@@ -22,8 +22,9 @@ final class CrosstopherVectorTests: XCTestCase {
     static let tolerance = 1e-9
 
     static let families = [
-        "frames", "eyes", "blink", "ease", "gaze-toward", "finish-wake", "lamp-fold", "room-lamp",
-        "touch-follow", "touch-poke", "touch-tilt", "touch-tilt-filter",
+        "frames", "eyes", "blink", "ease", "gaze-toward", "finish-wake", "milestone-wake",
+        "wake-beats", "lamp-fold", "room-lamp", "touch-follow", "touch-poke", "touch-tilt",
+        "touch-tilt-filter",
     ]
 
     private func cases(_ family: String) throws -> [[String: Any]] {
@@ -122,6 +123,53 @@ final class CrosstopherVectorTests: XCTestCase {
                 "wake": [
                     "block": wake.block, "cell": wake.cell, "gaze": [wake.gaze.x, wake.gaze.y],
                 ] as [String: Any]
+            ]
+        }
+    }
+
+    /// The glance at half and three quarters of a live fill: once per milestone, never under
+    /// Reduce Motion, the finish wake's moment its own.
+    func test_milestoneWake() throws {
+        try run("milestone-wake") { c in
+            let given = try XCTUnwrap(c["given"] as? [String: Any])
+            let when = try XCTUnwrap(c["when"] as? [String: Any])
+            let reduce = try XCTUnwrap(when["reduce"] as? Bool)
+            let steps = try XCTUnwrap(when["steps"] as? [[String: Any]])
+            var watch = MilestoneWatch(
+                cols: try XCTUnwrap(given["cols"] as? Int),
+                rows: try XCTUnwrap(given["rows"] as? Int),
+                blocks: Set(try XCTUnwrap(given["blocks"] as? [Int])),
+                filled: Set(try XCTUnwrap(given["filled"] as? [Int])),
+                spent: Set(try XCTUnwrap(given["spent"] as? [Double])))
+            var beats: [[String: Any]] = []
+            for (i, s) in steps.enumerated() {
+                let glance = watch.step(
+                    cell: try XCTUnwrap(s["cell"] as? Int),
+                    filled: try XCTUnwrap(s["filled"] as? Bool), reduce: reduce)
+                guard let glance else { continue }
+                beats.append([
+                    "step": i, "milestone": glance.milestone, "block": glance.block,
+                    "word": [
+                        "direction": glance.word.direction.rawValue, "cells": glance.word.cells,
+                    ] as [String: Any],
+                    "gaze": [glance.gaze.x, glance.gaze.y],
+                ])
+            }
+            return ["beats": beats]
+        }
+    }
+
+    func test_wakeBeats() throws {
+        try run("wake-beats") { c in
+            let raw = try XCTUnwrap((c["given"] as? [String: Any])?["kind"] as? String)
+            let kind = try XCTUnwrap(WakeKind(rawValue: raw))
+            let t = try XCTUnwrap((c["when"] as? [String: Any])?["t"] as? Double) / 1000
+            let phase = FinishWakeBeats.phase(elapsed: t, kind: kind)
+            return [
+                "phase": phase.rawValue,
+                "expression": FinishWakeBeats.expression(phase).rawValue,
+                "lifted": FinishWakeBeats.lifted(elapsed: t, kind: kind),
+                "done": t >= FinishWakeBeats.duration(kind),
             ]
         }
     }

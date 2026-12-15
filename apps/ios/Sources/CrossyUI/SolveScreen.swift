@@ -558,11 +558,15 @@ public struct SolveScreen: View {
             // The room's check landing and the three vote beats (PROTOCOL.md §6, §10; D32):
             // the card, the haptics, and the reveal. Fired only for live sequenced events.
             wireCheckVoteBeats()
+            wireMilestones()
         }
         // The sink closes over the grid it validates against, so the live room's
         // retarget from the 1x1 stand-in must re-wire it (the stand-in would drop
-        // every reaction as out of range forever).
-        .onChange(of: puzzle) { _, _ in wireReactionSink() }
+        // every reaction as out of range forever). The milestone glance reads the grid too.
+        .onChange(of: puzzle) { _, _ in
+            wireReactionSink()
+            wireMilestones()
+        }
         // The personal set changed while the room stands (a Settings edit, or /me
         // landing after the push): re-dress the fan with the new five (D25). The
         // rebuild closes an open fan, which is the safe reading of a set change
@@ -1570,6 +1574,21 @@ public struct SolveScreen: View {
             }
         }
         if case .fire(let emoji) = effect { fireReaction(emoji) }
+    }
+
+    /// The milestone glance (CrosstopherMilestone.swift): each live fill goes to the board's wake
+    /// model, which glances at half and three quarters of the fill, once per milestone per game in
+    /// the session (keyed by the room's code), and never while the finish wake is up.
+    private func wireMilestones() {
+        let puzzle = self.puzzle
+        let finishWake = self.finishWake
+        let reduce = reduceMotion
+        let key = inviteCode
+        store.onLiveFill = { cell, filled, before in
+            finishWake.observeFill(
+                cell: cell, filled: filled, before: before, reduceMotion: reduce,
+                cols: puzzle.cols, rows: puzzle.rows, blocks: puzzle.blocks, memoryKey: key)
+        }
     }
 
     /// Inbound reactions land here (GameStore.onReaction, the onConflictFlash

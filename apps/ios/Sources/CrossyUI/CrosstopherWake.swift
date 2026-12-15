@@ -58,29 +58,47 @@ public enum FinishWakeChooser {
     }
 }
 
-/// The wake's beats, as the web plays them (wakeBeats.ts): he lifts, one eye opens, he looks and
-/// holds about seven seconds (the owner's "6 to 8", 2026-12-14), closes, settles. Pure over elapsed
-/// seconds, the MosaicEnvelope pattern.
+/// Which board wake: the finish wake, or the milestone glance.
+public enum WakeKind: String, Equatable, Sendable {
+    case finish, milestone
+}
+
+/// The board wakes' beats, as the web plays them (wakeBeats.ts), held to
+/// vectors/crosstopher/wake-beats.json: he lifts, one eye opens, he looks, closes, settles. The
+/// finish wake holds the look about seven seconds (the owner's "6 to 8", 2026-12-14); the milestone
+/// glance is about a second. Pure over elapsed seconds, the MosaicEnvelope pattern.
 public enum FinishWakeBeats {
     public enum Phase: String, Equatable, Sendable {
         case enter, waking, look, close, leave
     }
 
-    /// The beat boundaries, seconds from the wake's start.
-    static let waking = 0.3
-    static let look = 0.72
-    static let close = 7.3
-    static let leave = 7.65
-    /// When the layer unmounts.
-    public static let duration = 7.95
+    /// Each kind's beat boundaries and end, seconds from the wake's start.
+    struct Beats {
+        let waking, look, close, leave, done: Double
+    }
+
+    static func beats(_ kind: WakeKind) -> Beats {
+        switch kind {
+        case .finish: Beats(waking: 0.3, look: 0.72, close: 7.3, leave: 7.65, done: 7.95)
+        case .milestone: Beats(waking: 0.12, look: 0.3, close: 0.65, leave: 0.7, done: 1.0)
+        }
+    }
+
+    /// When the finish wake's layer unmounts.
+    public static let duration = beats(.finish).done
+    /// When a wake of `kind`'s layer unmounts.
+    public static func duration(_ kind: WakeKind) -> Double { beats(kind).done }
+    /// When he lifts out of his cell.
+    static let liftAt = 0.05
     /// The lift's ease, seconds (a strong ease-out, as on web).
     public static let liftDuration = 0.24
 
-    public static func phase(elapsed t: TimeInterval) -> Phase {
-        if t < waking { return .enter }
-        if t < look { return .waking }
-        if t < close { return .look }
-        if t < leave { return .close }
+    public static func phase(elapsed t: TimeInterval, kind: WakeKind = .finish) -> Phase {
+        let b = beats(kind)
+        if t < b.waking { return .enter }
+        if t < b.look { return .waking }
+        if t < b.close { return .look }
+        if t < b.leave { return .close }
         return .leave
     }
 
@@ -93,8 +111,8 @@ public enum FinishWakeBeats {
     }
 
     /// Whether he stands lifted out of his cell (tilted, his cell's frame showing).
-    public static func lifted(elapsed t: TimeInterval) -> Bool {
-        t >= 0.05 && phase(elapsed: t) != .leave
+    public static func lifted(elapsed t: TimeInterval, kind: WakeKind = .finish) -> Bool {
+        t >= liftAt && t < duration(kind) && phase(elapsed: t, kind: kind) != .leave
     }
 
     /// From this cell size, in points, he is the rendered tile; below it, a flat face.
