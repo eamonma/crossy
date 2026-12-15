@@ -131,6 +131,15 @@ export const ALLOWLIST = new Map([
       "(set revoked_at). Reviewed as expand-only 2026-07-17 (SHARE.md wave S2).",
   ],
   [
+    "0018_screen_seats.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's grants " +
+      "on screen_seats and screen_pairings, the known false positive 0007 and 0013 carry. The " +
+      "file adds two tables, three FKs, three indexes, four CHECKs, the API write grants, a " +
+      "session SELECT grant on screen_seats, and RLS; it drops, renames, retypes, and backfills " +
+      "nothing. The API needs UPDATE to set token_hash, first_used_at and revoked_at, and to bind " +
+      "a pairing to its seat. Reviewed as expand-only 2026-12-15 (PROTOCOL.md section 12b).",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +
