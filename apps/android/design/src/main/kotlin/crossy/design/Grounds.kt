@@ -109,13 +109,13 @@ object Ground {
     )
 
     /// Observatory's silhouette (apps/ios/DESIGN.md §5): a small lit object on a dark card. Open
-    /// squares are the bone ink at low lamp, blocks the recessed void, so the pattern leads the card
-    /// (7.4:1, 4.6:1 off the Material card face Android paints) without becoming a slab. A done room
-    /// dims to 0.5 and still reads at 3.0:1 on that face.
+    /// squares are moonlight, a cool grey-blue tile, blocks the recessed void, so the pattern leads
+    /// the card (8.0:1, 5.0:1 off the Material card face Android paints) without becoming a slab. A
+    /// done room dims to 0.5 and still reads at 3.2:1 on that face.
     val observatorySilhouette = SilhouetteTokens(
-        open = RGBColor(0xA29E95),
+        open = RGBColor(0x9DA5B3),
         block = RGBColor(0x0A0910),
-        line = RGBColor(0x8A867E),
+        line = RGBColor(0x878E9A),
         terminalOpacity = 0.5,
     )
 }

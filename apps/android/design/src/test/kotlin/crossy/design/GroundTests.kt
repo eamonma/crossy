@@ -57,9 +57,9 @@ class GroundTests {
     @Test
     fun observatorySilhouette_matchesDesignTable_ID6() {
         val tones = Ground.observatorySilhouette
-        assertEquals(0xA29E95, tones.open.rgb24)
+        assertEquals(0x9DA5B3, tones.open.rgb24)
         assertEquals(0x0A0910, tones.block.rgb24)
-        assertEquals(0x8A867E, tones.line.rgb24)
+        assertEquals(0x878E9A, tones.line.rgb24)
         assertEquals(0.5, tones.terminalOpacity)
     }
 
