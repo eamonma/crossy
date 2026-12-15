@@ -50,8 +50,10 @@ public struct BoardTokens: Hashable, Sendable {
     public let check: RGBColor
     /// Pencil letters (D33): the same typeface, size and place as ink, in graphite and
     /// one weight lighter, so a guess reads softer than ink and never faint. The ground's
-    /// ink a third of the way to the open square: 5.9:1 on Studio's square and 5.7:1 on
-    /// Observatory's, 4.5:1 and 4.7:1 on the check coat, against ink's 17.2:1 and 10.3:1.
+    /// ink mixed toward the open square, as light as holds 3:1 on the open square, the
+    /// word coat and the check coat (owner ruling 2026-12-15: the cursor's coat may dip
+    /// below). Studio 4.5:1 on the square, 3.4:1 on the check coat, 3.7:1 on the word;
+    /// Observatory 4.3:1, 3.6:1 and 3.3:1. Ink sits at 17.2:1 and 10.3:1.
     public let graphite: RGBColor
 
     public init(
@@ -119,8 +121,8 @@ public enum Ground {
         number: RGBColor(0x8B877D),
         // A quiet warm rose over the white cell, in family with the bone canvas.
         check: RGBColor(0xF5DAD6),
-        // Ink 0x1D1B18 mixed 32% toward the white square.
-        graphite: RGBColor(0x656462)
+        // Ink 0x1D1B18 mixed 40% toward the white square.
+        graphite: RGBColor(0x777674)
     )
 
     /// Observatory's board, the illuminated instrument panel (owner direction 2026-12-05,
@@ -136,8 +138,8 @@ public enum Ground {
         number: RGBColor(0x8E8B96),
         // A wine a step warmer and lighter than the square: the bone ink stays crisp.
         check: RGBColor(0x5E3540),
-        // Bone 0xEDEAE2 mixed 32% toward the lifted square.
-        graphite: RGBColor(0xB2AFAE)
+        // Bone 0xEDEAE2 mixed 45% toward the lifted square.
+        graphite: RGBColor(0x9A9898)
     )
 
     /// Studio's silhouette: white paper, ink blocks, the bone lattice (apps/ios/DESIGN.md

@@ -1,3 +1,4 @@
+import CrossyDesign
 import XCTest
 
 @testable import CrossyUI
@@ -94,5 +95,37 @@ final class PencilUnderlineTests: XCTestCase {
                 PencilUnderline.rect(in: cell, scale: scale).height * scale,
                 PencilUnderline.weightPoints, accuracy: 0.001)
         }
+    }
+}
+
+// Graphite against the coats a pencil letter can sit on (D33; owner ruling 2026-12-15):
+// at least 3:1 on the open square, the word coat and the check coat, for every roster
+// colour in both mark styles. The cursor's coat may dip below 3:1 and is reported, not held.
+final class PencilContrastTests: XCTestCase {
+    private func worst(_ ground: GridGround, alpha: (BoardMarkStyle) -> Double) -> Double {
+        let board = ground.board
+        return BoardMarkStyle.allCases.flatMap { style in
+            IdentityRoster.colors.map { identity in
+                board.graphite.contrast(
+                    with: board.cell.mixed(
+                        toward: ground.rosterColor(identity), amount: alpha(style)))
+            }
+        }.min() ?? 0
+    }
+
+    func test_graphite_holds3To1OnTheOpenWordAndCheckCoats_D33() {
+        for ground in GridGround.allCases {
+            let board = ground.board
+            XCTAssertGreaterThanOrEqual(board.graphite.contrast(with: board.cell), 3, "\(ground)")
+            XCTAssertGreaterThanOrEqual(board.graphite.contrast(with: board.check), 3, "\(ground)")
+            XCTAssertGreaterThanOrEqual(worst(ground) { $0.wordAlpha }, 3, "\(ground) word")
+        }
+    }
+
+    func test_graphite_onTheCursorsCoat_isReportedNotHeld_D33() {
+        // The measured floor, pinned so a retune shows up in review: Studio 2.49:1 and
+        // Observatory 2.02:1 at worst (the outlined style's heavier coat).
+        XCTAssertEqual(worst(.studio) { $0.cursorAlpha }, 2.49, accuracy: 0.01)
+        XCTAssertEqual(worst(.observatory) { $0.cursorAlpha }, 2.02, accuracy: 0.01)
     }
 }
