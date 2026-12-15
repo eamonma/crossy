@@ -520,7 +520,7 @@ function PaperPage({
     () => (index: number, word: string | null) => {
       const w = word === null ? undefined : engine.wordIndex.get(word);
       if (w) engine.openWord(w);
-      else engine.land(index);
+      else engine.browse(index, false);
     },
     [engine],
   );
@@ -644,7 +644,7 @@ function PaperPage({
     if (t?.kind === "open") {
       const word = engine.wordIndex.get(wordKey(t.word));
       if (word) engine.openWord(word);
-    } else if (t) engine.glideTo(t.row);
+    } else if (t) engine.browse(t.row, true);
   };
 
   return (

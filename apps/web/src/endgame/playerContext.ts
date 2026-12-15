@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { EndgamePlayer, Frame, Snapshot } from "./player";
+import type { PlayerHandle } from "./playerHandle";
 
 export const EngineContext = createContext<EndgamePlayer | null>(null);
 
@@ -20,6 +21,12 @@ export function useEngine(): EndgamePlayer {
 /** The engine, or null while the room's keystrokes are still on their way. */
 export function useMaybeEngine(): EndgamePlayer | null {
   return useContext(EngineContext);
+}
+
+/** The player's handle, the one door for code that drives the endgame (playerHandle.ts), or null
+ * while the room's keystrokes are still on their way. */
+export function useEndgameHandle(): PlayerHandle | null {
+  return useContext(EngineContext)?.handle ?? null;
 }
 
 export function useSnap(): Snapshot {
