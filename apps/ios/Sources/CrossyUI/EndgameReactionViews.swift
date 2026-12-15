@@ -219,8 +219,12 @@ struct EndgameDockView<Faces: View>: View {
 
     private func emojiKey(_ index: Int, react: EndgameReactHandle, d: EndgameDock, open: Bool) -> some View {
         let count = react.emojis.count
-        let frame = d.slotFrame(index, open: open, count: count)
         let rest = d.slotFrame(index, open: true, count: count)
+        // Closed, a key rides fused inside the transport's glass; divided, inside the half
+        // nearer its own place, so the whole transport never shows through the gap.
+        let halves = d.halves
+        let closed = !divided ? d.transport : rest.midX < halves.right.minX ? halves.left : halves.right
+        let frame = open ? rest : closed
         let radius = min(d.corner, frame.width / 2)
         let lit = react.highlighted == index && open
         return ZStack {
