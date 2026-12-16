@@ -287,9 +287,12 @@ const KEYS = '[aria-label="On-screen keyboard"]';
 /** The solve screen's standing parts, measured. */
 const partsOf = (page: Page) =>
   page.evaluate((keys) => {
+    // The first drawn match: the clue band has a desk form, hidden on a phone.
     const box = (sel: string) => {
-      const el = document.querySelector(sel);
-      if (el === null) return null;
+      const el = Array.from(document.querySelectorAll(sel)).find(
+        (e) => e.getBoundingClientRect().height > 0,
+      );
+      if (el === undefined) return null;
       const r = el.getBoundingClientRect();
       return {
         top: r.top,
@@ -487,7 +490,8 @@ for (const [label, options] of PHONES) {
     const after = await partsOf(page);
     for (const part of ["header", "band", "stage", "keys"] as const)
       expect(after[part], part).toEqual(before[part]);
-    // A touch 21 px above or below the middle of any standing control still reaches it.
+    // Every standing control's tap box is 44 px tall: from its middle, a touch reaches it 44 px
+    // of the way up and down, or as far as the page's edge.
     const short = await page.evaluate((sel) => {
       const scope = [
         "header button",
@@ -511,19 +515,20 @@ for (const [label, options] of PHONES) {
         )
           continue;
         const x = r.left + r.width / 2;
-        const mid = r.top + r.height / 2;
-        // The page's own edge bounds a touch: a box that reaches it reaches far enough.
-        const inPage = (y: number) =>
-          Math.min(Math.max(y, 0.5), window.innerHeight - 0.5);
-        for (const y of [inPage(mid - 21), inPage(mid + 21)]) {
+        const reaches = (y: number) => {
           const hit = document.elementFromPoint(x, y);
-          if (hit === null || !(hit === el || el.contains(hit))) {
-            out.push(
-              `${el.getAttribute("aria-label") ?? el.textContent}: ${Math.round(r.height)} px tall`,
-            );
-            break;
-          }
-        }
+          return hit !== null && (hit === el || el.contains(hit));
+        };
+        let top = r.top + r.height / 2;
+        while (top > 0.5 && reaches(top - 0.5)) top -= 0.5;
+        let bottom = r.top + r.height / 2;
+        while (bottom < window.innerHeight - 0.5 && reaches(bottom + 0.5))
+          bottom += 0.5;
+        const atEdge = top <= 0.5 || bottom >= window.innerHeight - 0.5;
+        if (!atEdge && bottom - top < 43.5)
+          out.push(
+            `${el.getAttribute("aria-label") ?? el.textContent}: ${bottom - top} px to the touch`,
+          );
       }
       return out;
     }, KEYS);

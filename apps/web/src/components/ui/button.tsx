@@ -50,10 +50,10 @@ const buttonVariants = cva(
         "icon-sm":
           "size-[1.5rem] rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         // The one touch-first square (mobile clue-bar steppers): a thumb target, so the
-        // icon scales up with it, and a 44px tap box past its 36px face (hit-target,
-        // styles.css), so the bar keeps its height.
+        // icon scales up with it, and a 44px tap box past its 36px face, set low under the
+        // toolbar's (hit-target, hit-target-low, styles.css), so the bar keeps its height.
         "icon-lg":
-          "hit-target size-[2.25rem] [&_svg:not([class*='size-'])]:size-4",
+          "hit-target hit-target-low size-[2.25rem] [&_svg:not([class*='size-'])]:size-4",
       },
     },
     compoundVariants: [{ variant: "quietLink", class: "h-auto px-0" }],

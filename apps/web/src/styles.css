@@ -372,6 +372,16 @@
 }
 
 /*
+ * `hit-target-low` sets the box 5px lower, for a row whose top 4px the row above's boxes already
+ * reach into: the phone's clue bar, 42px tall under the toolbar (GameToolbar's hit-target-y). Its
+ * boxes run from there over its foot into the stage's 6px gutter, so each is 44px tall and no two
+ * rows' boxes overlap.
+ */
+.hit-target-low::after {
+  transform: translate(-50%, calc(-50% + 5px));
+}
+
+/*
  * Conflict flash (Decision 2.1d-1; PROTOCOL section 8): the cell fills with the writer's
  * presence color at full opacity and fades to transparent over 300 ms, ease-out, leaving
  * the new letter. Gameplay's one motion exception besides completion confetti.
