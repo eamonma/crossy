@@ -405,8 +405,8 @@ whole caption room, headline over deck, the page under it giving way as before; 
 step the moments when the room opens, since the board's quiet focus (`data-quiet-focus`)
 leaves them to the room until the person clicks the board or tabs into it. On a phone the
 strip spans the column's top over the margin rule, at 17, 16 or 15 px, and the board drops
-its 30 px floor once the replay is entered (`data-replayed`), and keeps the solve's frame
-before that. A repaired square traces back in as a flash in the colour of the hand that put
+its 30 px floor once the replay is entered (`data-replayed`: played, stepped or scrubbed; a
+word's view alone is not the replay), and keeps the solve's frame before that. A repaired square traces back in as a flash in the colour of the hand that put
 it back. A press of play on a moment's row in a room watching together carries the row the
 replay starts on. The party TV keeps its veil and takes the same moments.
 

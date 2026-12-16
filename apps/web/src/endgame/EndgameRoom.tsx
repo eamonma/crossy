@@ -115,16 +115,16 @@ function useBloom(
   return { phase, onSettled };
 }
 
-/** Whether the replay has been entered: anything off the finished board at rest (playing, a
- * moment stepped or scrubbed to, a word open). Once true it stays, so the board takes its replay
- * size once and keeps it (ENDGAME-SURFACE.md 2.8). */
+/** Whether the replay has been entered: the log played, or stepped or scrubbed off the finished
+ * board. A word's view is not the replay, and leaves the board where it stands. Once true it
+ * stays, so the board takes its replay size once and keeps it (ENDGAME-SURFACE.md 2.8). */
 function useReplayed(engine: EndgamePlayer | null): boolean {
   const [replayed, setReplayed] = useState(false);
   useEffect(() => {
     if (!engine || replayed) return;
     const check = () => {
       const s = engine.getSnapshot();
-      if (s.playing || s.storyKey !== null || s.pill !== null)
+      if (s.storyKey === null && (s.playing || s.pill !== null))
         setReplayed(true);
     };
     check();
