@@ -15,7 +15,7 @@ import type {
   WebSocketRoute,
 } from "@playwright/test";
 import { serveWeb } from "./harness";
-import { expectToolbarClear } from "./toolbar";
+import { expectTitleKeepsFirstWord, expectToolbarClear } from "./toolbar";
 import { PINNED, settle } from "./settle";
 
 interface ShiftEntry {
@@ -462,6 +462,7 @@ for (const width of [320, 360, 390, 430]) {
     await atRest(room.page);
     await expect(room.page.locator("header [data-part=clock]")).toHaveCount(1);
     await expectToolbarClear(room.page, width);
+    await expectTitleKeepsFirstWord(room.page);
     await room.page.context().close();
   });
 }

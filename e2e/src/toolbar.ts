@@ -45,9 +45,11 @@ export async function expectToolbarClear(
       ];
       const phase = h.querySelector("[data-part=phase]");
       if (phase !== null) parts.push(box("phase", phase));
-      // Pencil, beside you, only where someone can type (absent in a finished room).
+      // Pencil, beside you, only where someone can type (absent in a finished room), and from
+      // `sm` up (a phone's keys carry it).
       const pencil = h.querySelector("[data-part=pencil]");
-      if (pencil !== null) parts.push(box("pencil", pencil));
+      if (pencil !== null && pencil.getBoundingClientRect().width > 0)
+        parts.push(box("pencil", pencil));
       parts.push(box("you", h.querySelector("[data-part=self]")));
       return parts;
     });
@@ -64,4 +66,77 @@ export async function expectToolbarClear(
   }
   // The time is never cut: it is the one number the row exists to show.
   expect(parts.find((p) => p.name === "time")?.clipped).toBe(false);
+}
+
+/** The room's name keeps at least its first word, whole, and room for the ellipsis after it when
+ * more of the name is cut: a name is never truncated to nothing, or to a stub of its first word. */
+export async function expectTitleKeepsFirstWord(page: Page): Promise<void> {
+  await settle(page);
+  const seen = await page
+    .locator("header [data-part=room-name]")
+    .first()
+    .evaluate((button) => {
+      // The first drawn text: skip anything hidden.
+      const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      let node: Text | null = null;
+      let start = 0;
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+        const parent = n.parentElement!;
+        if (getComputedStyle(parent).visibility === "hidden") continue;
+        const at = (n.textContent ?? "").search(/\S/);
+        if (at === -1) continue;
+        node = n as Text;
+        start = at;
+        break;
+      }
+      if (node === null) throw new Error("the room's name draws no text");
+      const text = node.textContent ?? "";
+      const rest = text.slice(start).search(/\s/);
+      const end = rest === -1 ? text.length : start + rest;
+      const word = text.slice(start, end);
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const r = range.getBoundingClientRect();
+      // The tightest box that clips it, from its own span up to the button.
+      let left = -Infinity;
+      let right = Infinity;
+      for (
+        let el: Element | null = node.parentElement;
+        el !== null;
+        el = el === button ? null : el.parentElement
+      ) {
+        const s = getComputedStyle(el);
+        if (s.overflowX === "visible") continue;
+        const b = el.getBoundingClientRect();
+        left = Math.max(left, b.left + parseFloat(s.borderLeftWidth));
+        right = Math.min(right, b.right - parseFloat(s.borderRightWidth));
+      }
+      // The whole name, read as one: the button's text with spacing collapsed.
+      const name = (button.textContent ?? "").replace(/\s+/g, " ").trim();
+      const canvas = document.createElement("canvas").getContext("2d")!;
+      canvas.font = getComputedStyle(node.parentElement!).font;
+      return {
+        word,
+        name,
+        wordLeft: r.left,
+        wordRight: r.right,
+        clipLeft: left,
+        clipRight: right,
+        ellipsis: canvas.measureText(" …").width,
+      };
+    });
+  expect(
+    seen.wordLeft,
+    `"${seen.word}" starts inside its box`,
+  ).toBeGreaterThanOrEqual(seen.clipLeft - 0.5);
+  expect(seen.wordRight, `"${seen.word}" is whole`).toBeLessThanOrEqual(
+    seen.clipRight + 0.5,
+  );
+  // More name after the first word: the box leaves room to say so.
+  if (seen.name.length > seen.word.length)
+    expect(
+      seen.clipRight - seen.wordRight,
+      `room for the ellipsis after "${seen.word}"`,
+    ).toBeGreaterThanOrEqual(seen.ellipsis - 1);
 }

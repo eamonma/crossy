@@ -7,9 +7,10 @@
 // cells with no dead gap between them, each at least 44 px tall. A key types on the touch's first
 // contact, so a fast pair of thumbs never waits on a lift or loses a key to an overlap, and its cap
 // shows the press at once. A click with no touch before it (a keyboard, assistive tech) types too.
+// Delete held down repeats, as a phone's own does; letters never do.
 import { Copy } from "@crossy/copy/web";
 import { Pencil1Icon } from "@radix-ui/react-icons";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { CSSProperties, PointerEvent, MouseEvent } from "react";
 import { cx } from "./primitives";
 import { useKeysInset } from "./keysInset";
@@ -39,14 +40,25 @@ function BackspaceGlyph() {
 /** A click this soon after the same key's touch is that touch's own click, already typed. */
 const CLICK_AFTER_TOUCH_MS = 1000;
 
+/** Delete held this long starts to repeat: past a deliberate tap, short of a wait. */
+export const DELETE_HOLD_MS = 400;
+
+/** A repeating delete's beat, about twelve a second: quick, still easy to lift in time. */
+export const DELETE_REPEAT_MS = 80;
+
 export function Keyboard({
   onKey,
   disabled = false,
   pencil,
+  deleteRepeats,
 }: {
   /** Receives a single key: an uppercase letter, or "Backspace". */
   onKey: (key: string) => void;
   disabled?: boolean;
+  /** Whether a held delete has more to delete, asked before each repeat: false once the cursor's
+   * word has nothing left (input/actions.ts, deleteLeftInWord). Absent, a hold repeats until the
+   * lift. */
+  deleteRepeats?: (() => boolean) | undefined;
   /** Pencil mode (D33) and its toggle. Present, its key takes the empty slot before Z, opposite
    * backspace and at its width, as iOS puts REBUS there; absent, the slot stays a spacer. */
   pencil?: { on: boolean; onToggle: () => void } | undefined;
@@ -56,6 +68,39 @@ export function Keyboard({
   useKeysInset(ref);
   // The key a touch last typed, and when: the click that touch ends in types nothing more.
   const touched = useRef<{ key: EventTarget; at: number } | null>(null);
+  // A held delete's repeat: its key, and the timer that runs it (the wait, then the beat). The
+  // timer reads the latest props, so each repeat acts on the board as it stands.
+  const repeat = useRef<{ key: EventTarget; timer: number } | null>(null);
+  const latest = useRef({ onKey, deleteRepeats });
+  useEffect(() => {
+    latest.current = { onKey, deleteRepeats };
+  });
+  const stopRepeat = () => {
+    if (repeat.current === null) return;
+    window.clearTimeout(repeat.current.timer);
+    window.clearInterval(repeat.current.timer);
+    repeat.current = null;
+  };
+  const startRepeat = (key: EventTarget) => {
+    const tick = () => {
+      const { onKey: type, deleteRepeats: more } = latest.current;
+      if (more !== undefined && !more()) stopRepeat();
+      else type("Backspace");
+    };
+    const held = { key, timer: 0 };
+    held.timer = window.setTimeout(() => {
+      if (repeat.current !== held) return;
+      tick();
+      if (repeat.current === held)
+        held.timer = window.setInterval(tick, DELETE_REPEAT_MS);
+    }, DELETE_HOLD_MS);
+    repeat.current = held;
+  };
+  // A key that goes dead, or leaves, ends a hold.
+  useEffect(() => {
+    if (disabled) stopRepeat();
+  }, [disabled]);
+  useEffect(() => stopRepeat, []);
 
   const act = (slot: KeySlot) => {
     if (slot.kind === "letter") onKey(slot.key);
@@ -64,6 +109,7 @@ export function Keyboard({
   };
   const release = (e: PointerEvent<HTMLButtonElement>) => {
     delete e.currentTarget.dataset["pressed"];
+    if (repeat.current?.key === e.currentTarget) stopRepeat();
     // The click follows the lift, not the press: time the window from here, so a key held
     // longer than it still types once.
     const t = touched.current;
@@ -74,7 +120,10 @@ export function Keyboard({
       if (disabled || e.button !== 0) return;
       e.currentTarget.dataset["pressed"] = "";
       touched.current = { key: e.currentTarget, at: performance.now() };
+      // Any new touch ends a held delete, so two thumbs never interleave a run with a letter.
+      stopRepeat();
       act(slot);
+      if (slot.kind === "delete") startRepeat(e.currentTarget);
     },
     onPointerUp: release,
     onPointerCancel: release,

@@ -9,6 +9,7 @@ import {
   spaceTarget,
   tabTarget,
   typingAdvance,
+  wordBounds,
 } from "@crossy/engine";
 import type { Direction, Grid, Toward } from "@crossy/engine";
 import { DEFAULT_NAV_PREFS, type NavPrefs } from "./prefs";
@@ -176,6 +177,22 @@ export function keyEffect(
       };
     }
   }
+}
+
+/**
+ * Whether Backspace, pressed again, has a letter left to clear in the cursor's word: one at the
+ * cursor, or before it in the word, which Backspace steps back to (backspaceTarget). Letters after
+ * the cursor, and the words before it, never count, so a held delete (ui/Keyboard.tsx) empties one
+ * word and stops at its start, even with backspace into the previous word on.
+ */
+export function deleteLeftInWord(env: InputEnv): boolean {
+  const { grid, filled, selection, frozen } = env;
+  if (frozen || grid.blocks.has(selection.cell)) return false;
+  const { start } = wordBounds(grid, selection.direction, selection.cell);
+  const stride = selection.direction === "across" ? 1 : grid.cols;
+  for (let cell = start; cell <= selection.cell; cell += stride)
+    if (filled.has(cell)) return true;
+  return false;
 }
 
 /** Arrow along the current axis moves one block-skipping cell; across it, toggles

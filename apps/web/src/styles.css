@@ -56,6 +56,10 @@
 @custom-variant split (@media (min-width: 64rem) and (min-aspect-ratio: 5/4));
 @custom-variant stack (@media not all and (min-width: 64rem) and (min-aspect-ratio: 5/4));
 
+/* A device whose only pointer is a finger and that cannot hover: a phone, or a tablet with no
+   keyboard or trackpad. Keyboard hints hide here; a laptop's touch screen keeps them. */
+@custom-variant touch-only (@media (hover: none) and (pointer: coarse));
+
 @keyframes crossy-enter {
   from {
     opacity: 0;
@@ -93,6 +97,11 @@
   body {
     margin: 0;
     min-height: 100dvh;
+    /* The page runs to the screen's edges (index.html, viewport-fit=cover); on a phone on its
+       side, the notch and the rounded corners stand in these insets, and the ground shows there.
+       The bottom inset is each surface's own (the keys, the endgame's foot, a sheet, the toasts). */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: 1.625rem;
@@ -218,7 +227,9 @@
  * same board. Cells stop at a 15px floor, iOS's legibility floor (a 10pt glyph, 24/36 of the
  * cell): a board that would go smaller pans in its stage instead, which follows the square you
  * are on (ui/boardFollow.ts). A 15 by 15 fits a 320px phone's width; a 21 by 21 fits from 327px;
- * a short window (Safari's bars up on a small phone) pans up and down.
+ * a short window (Safari's bars up on a small phone) pans up and down. The height the board
+ * leaves over goes above it, as on iOS, so the board and its tray sit on the keys, near the
+ * thumbs; like the width, it reads the viewport, so the endgame's board keeps the solve's top.
  * Desktop (md+): the stage becomes a size container and the fit box resolves against
  * both axes, so the whole board is always inside the viewport. No scrolling, ever.
  */
@@ -236,12 +247,14 @@
     2.25rem + 2.625rem + 1px + 2 * var(--board-gutter) + 3.25rem + 2px +
       var(--keys-block)
   );
+  /* The board's room on a phone: the viewport's height less the chrome. */
+  --board-room: calc(100dvh - var(--phone-chrome));
   /* A phone's cap, 7rem a cell, holds a mini in a tablet's width; the desk's --cell-cap
      (below) holds it at 64px. */
   width: min(
     100%,
     calc(var(--board-cols, 15) * 7rem),
-    calc((100dvh - var(--phone-chrome)) * var(--board-aspect, 1))
+    calc(var(--board-room) * var(--board-aspect, 1))
   );
   /* Inline auto margins center a board that fits and zero out when it overflows the
      stage (column flex, cross axis), so a panning board keeps its left gutter
@@ -258,6 +271,28 @@
     padding: var(--board-gutter);
     overscroll-behavior: contain;
     -webkit-tap-highlight-color: transparent;
+  }
+  /* The room the board leaves, over it: the room less the board's height, its width (above, at
+     the floor where that holds) over its aspect. A margin's percentage reads the stage's width,
+     as the width's does. None where the board pans, and none for a spectator (--board-lift: 0
+     on the room's frame), who has no keys to sit on and a banner over the board. */
+  .board-fit {
+    margin-top: calc(
+      var(--board-lift, 1) *
+        max(
+          0px,
+          var(--board-room) -
+            max(
+              min(
+                100%,
+                calc(var(--board-cols, 15) * 7rem),
+                calc(var(--board-room) * var(--board-aspect, 1))
+              ),
+              calc(var(--board-cols, 15) * var(--cell-floor))
+            ) /
+            (var(--board-aspect, 1))
+        )
+    );
   }
 }
 
