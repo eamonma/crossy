@@ -44,6 +44,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,7 @@ fun ReactionFan(
     // Reduce Motion opens the fan on opacity alone (no scale pop) and drops the highlight enlargement,
     // matching iOS ReactionFan's reduceMotion transition and its scaleEffect guard.
     reduceMotion: Boolean = false,
+    solidCapsule: Boolean = false,
 ) {
     var fan by remember(emojis) { mutableStateOf(ReactionFanModel(emojis)) }
 
@@ -101,6 +104,7 @@ fun ReactionFan(
                 highlighted = fan.highlighted,
                 ground = ground,
                 reduceMotion = reduceMotion,
+                solid = solidCapsule,
                 onTap = { index ->
                     val step = fan.tapEmoji(at = index)
                     fan = step.model
@@ -118,6 +122,7 @@ fun ReactionFan(
             enabled = enabled,
             open = fan.isOpen,
             count = fan.emojis.size,
+            onActivate = { fan = fan.holdBegan().holdEnded(over = null, onButton = true, now = reactionNow()).model },
             onHoldBegan = { fan = fan.holdBegan() },
             onHoldMoved = { slot -> fan = fan.holdMoved(over = slot) },
             onHoldEnded = { slot, onButton ->
@@ -144,6 +149,7 @@ private fun FanButton(
     enabled: Boolean,
     open: Boolean,
     count: Int,
+    onActivate: () -> Unit,
     onHoldBegan: () -> Unit,
     onHoldMoved: (Int?) -> Unit,
     onHoldEnded: (slot: Int?, onButton: Boolean) -> Unit,
@@ -181,7 +187,11 @@ private fun FanButton(
             .size(BUTTON_SIZE_DP.dp)
             .clip(CircleShape)
             .background(surface)
-            .semantics { contentDescription = Copy.room.reactions.react; role = Role.Button }
+            .semantics {
+                contentDescription = Copy.room.reactions.react
+                role = Role.Button
+                if (enabled) onClick { onActivate(); true } else disabled()
+            }
             .pointerInput(enabled, count) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
@@ -214,9 +224,11 @@ private fun FanCapsule(
     highlighted: Int?,
     ground: GridGround,
     reduceMotion: Boolean,
+    solid: Boolean,
     onTap: (Int) -> Unit,
 ) {
-    val surface = if (ground.isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
+    val surface = if (solid) ground.tokens.cell.toColor()
+    else if (ground.isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(28.dp))
@@ -230,7 +242,11 @@ private fun FanCapsule(
                 modifier = Modifier
                     .size(ReactionFanLayout.SLOT_SIZE.dp)
                     .clip(CircleShape)
-                    .semantics { contentDescription = Copy.room.reactions.send(emoji = emoji); role = Role.Button }
+                    .semantics {
+                        contentDescription = Copy.room.reactions.send(emoji = emoji)
+                        role = Role.Button
+                        onClick { onTap(index); true }
+                    }
                     .pointerInput(emojis) { detectTapGestures(onTap = { onTap(index) }) },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,

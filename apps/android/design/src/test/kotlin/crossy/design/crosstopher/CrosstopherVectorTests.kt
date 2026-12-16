@@ -136,6 +136,36 @@ class CrosstopherVectorTests {
     }
 
     @TestFactory
+    fun milestoneWake(): List<DynamicTest> = run("milestone-wake") { c ->
+        val given = c.obj("given")
+        val watch = MilestoneWatch(
+            cols = given.getValue("cols").jsonPrimitive.int,
+            rows = given.getValue("rows").jsonPrimitive.int,
+            blocks = given.getValue("blocks").jsonArray.map { it.jsonPrimitive.int }.toSet(),
+            spent = given.getValue("spent").jsonArray.map { it.jsonPrimitive.double }.toSet(),
+        )
+        watch.reseed(given.getValue("filled").jsonArray.map { it.jsonPrimitive.int }.toSet())
+        val whenSteps = c.obj("when")
+        val reduce = whenSteps.getValue("reduce").jsonPrimitive.boolean
+        val beats = whenSteps.getValue("steps").jsonArray.mapIndexedNotNull { index, step ->
+            val event = step.jsonObject
+            val glance = watch.step(
+                event.getValue("cell").jsonPrimitive.int,
+                event.getValue("filled").jsonPrimitive.boolean,
+                reduce,
+            ) ?: return@mapIndexedNotNull null
+            mapOf(
+                "step" to index,
+                "milestone" to glance.milestone,
+                "block" to glance.block,
+                "word" to mapOf("direction" to glance.word.direction.name.lowercase(), "cells" to glance.word.cells),
+                "gaze" to listOf(glance.gaze.x, glance.gaze.y),
+            )
+        }
+        mapOf("beats" to beats)
+    }
+
+    @TestFactory
     fun lampFold(): List<DynamicTest> = run("lamp-fold") { c ->
         var seen = false
         val lamps = c.obj("when").getValue("syncs").jsonArray.map { raw ->
@@ -318,16 +348,14 @@ class CrosstopherVectorTests {
 
         val FAMILIES = listOf(
             "frames", "eyes", "blink", "ease", "gaze-toward", "finish-wake", "wake-beats", "lamp-fold",
-            "room-lamp",
+            "room-lamp", "milestone-wake",
         )
 
         /**
-         * Families this runner knows but does not execute yet: Crosstopher on touch, and the
-         * milestone glance, which Android has not taken. The web and iOS execute them; they run here
-         * when Android draws them.
+         * Families this runner knows but does not execute yet: Crosstopher on touch.
          */
         val PENDING = listOf(
-            "milestone-wake", "touch-follow", "touch-poke", "touch-tilt", "touch-tilt-filter",
+            "touch-follow", "touch-poke", "touch-tilt", "touch-tilt-filter",
         )
 
         /** vectors/crosstopher, found by walking up from the test's working directory. */

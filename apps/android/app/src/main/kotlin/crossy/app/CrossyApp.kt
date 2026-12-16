@@ -1388,6 +1388,7 @@ private fun RoomHost(
             store = store,
             puzzle = puzzle,
             roomName = roomName,
+            gameId = gameId,
             onExit = onExit,
             onShare = onShare,
             reactionEmojis = reactionEmojis,

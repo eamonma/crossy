@@ -75,6 +75,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -86,21 +87,24 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.design.crosstopher.replayArrivedAtFinish
 import crossy.store.endgame.CaptionRoom
 import crossy.store.endgame.CaptionUp
 import crossy.store.endgame.ClockNumbers
 import crossy.store.endgame.DrawnRow
 import crossy.store.endgame.EndgameKey
+import crossy.store.endgame.GridWord
 import crossy.store.endgame.KeyCommand
-import crossy.store.endgame.LINE
 import crossy.store.endgame.LogRect
 import crossy.store.endgame.LogRow
 import crossy.store.endgame.LogTarget
@@ -150,6 +154,21 @@ internal object PlayFeel {
     const val ROOM_CLEAR_DP = 30f
     /** The veil's soft foot, where the page under the room comes back. */
     const val VEIL_FOOT_DP = 9f
+
+    /** The midpoint from the board to the bottom bar, expressed in the log viewport's coordinates.
+     *  A tall row can raise it, and the caption room can lower it, never so far that the row on the
+     *  line runs under the bar. */
+    fun logLine(height: Double, above: Double, captionFloor: Double, rowTail: Double): Double {
+        val middle = (height - above) / 2
+        val lowest = height - rowTail
+        return maxOf(minOf(middle, lowest), minOf(captionFloor, lowest)).coerceIn(0.0, height)
+    }
+
+    /** The least line for the caption room above it: under the room's top and its clear band, two
+     *  halves `gap` apart, each holding two lines at the smallest step or the room's `tallest`
+     *  caption at that step, whichever is more, and a hair for rounding. */
+    fun captionFloor(top: Double, clear: Double, gap: Double, line: Double, tallest: Double): Double =
+        top + clear + gap + 2 * (maxOf(2 * line, tallest) + 1)
 }
 
 /**
@@ -163,6 +182,7 @@ internal class PlayController(
     val stage: StageState,
     val numbers: ClockNumbers,
     runUp: Double,
+    private val onReplayFinish: (Int) -> Unit = {},
 ) {
     val endRow = rows.size - 1
     val openable: List<RowWord> = wordsInOrder(rows)
@@ -251,8 +271,15 @@ internal class PlayController(
         }
     }
 
-    /** One frame of the frame loop, at frame time `nanos`. */
-    fun tick(nanos: Long) = refresh(nanos / 1e9, null, nanos)
+    /** Only the playback clock can land the last square for the replay wake. */
+    fun tick(nanos: Long) {
+        val before = frame.pos
+        val playing = frame.playing && player.isPlaying
+        refresh(nanos / 1e9, null, nanos)
+        if (replayArrivedAtFinish(playing, before, frame.pos, log.count)) {
+            log.events.lastOrNull()?.let { onReplayFinish(it.cell) }
+        }
+    }
 
     /**
      * Ask the player for the frame at `t` and draw it: a motion that has run out is settled first, so
@@ -347,11 +374,18 @@ internal class PlayController(
         refresh()
     }
 
-    /** A tap on a row: travel to it, the board following the log all the way. */
-    fun glideTo(row: Int) {
-        player.browse(row, now(), travel = true)
-        refresh()
+    /** A tapped moment opens its named word. With no word, it lands under the line. */
+    fun tapMoment(row: Int) {
+        val word = momentWord(row)
+        if (word != null) {
+            openDetail(word)
+        } else {
+            player.browse(row, now(), travel = true)
+            refresh()
+        }
     }
+
+    fun momentWord(row: Int): RowWord? = wordUnderLine(rows, row, openable)
 
     /** A moment in the list, Up or Down: put a row under the line at once, with the board at its
      *  moment. */
@@ -389,19 +423,30 @@ internal class PlayController(
 
     // ---- The word detail -------------------------------------------------------------------------
 
-    /** Open a word. Play pauses, and closing the word resumes it ([Player.openPeek]). */
-    fun openDetail(word: RowWord) {
+    /** Open a word. Play pauses, and closing the word resumes it ([Player.openPeek]). `tapped` is the
+     *  board square that chose it, if a board tap did; it rides on the word until the word closes. */
+    fun openDetail(word: RowWord, tapped: Int? = null) {
         if (detail == null) {
             peeker.openPeek(now())
             refresh()
             stage.atRest = false
         }
         detail = word
+        lastCell = tapped
+    }
+
+    /** The clue browser knows every grid word, even one without a finished row in the log. */
+    fun openClue(word: GridWord) {
+        val key = wordKey(word.clue)
+        val detailWord = openable.firstOrNull { wordKey(it.clue) == key }
+            ?: RowWord(word.clue, word.cells, emptyList())
+        if (detailWord.cells.isNotEmpty()) openDetail(detailWord)
     }
 
     fun closeDetail() {
         if (detail == null) return
         detail = null
+        lastCell = null
         // The board goes back to the log's moment, and play goes on if it was on.
         stage.clearOverride()
         refresh(motion = StageMotion.INSTANT)
@@ -411,14 +456,13 @@ internal class PlayController(
 
     private var lastCell: Int? = null
 
-    /** A square's word: the across word first, the same square again for the down word. */
+    /** A clear tap on a square, play running or not: the word [boardWord] chooses (ENDGAME-SURFACE.md
+     *  section 2.7), read against the row under the line while no word is open. */
     fun openAt(cell: Int) {
-        val here = openable.filter { cell in it.cells }
-        val across = here.firstOrNull { it.clue.direction == crossy.protocol.Direction.ACROSS } ?: here.firstOrNull() ?: return
-        val other = here.firstOrNull { it != across }
-        val again = lastCell == cell && detail?.let { wordKey(it.clue) == wordKey(across.clue) } == true
-        lastCell = cell
-        openDetail(if (again && other != null) other else across)
+        val open = detail
+        val line = if (open == null) rows.getOrNull(player.currentRow(now())) else null
+        val word = boardWord(cell, openable, line, open?.clue, lastCell) ?: return
+        openDetail(word, tapped = cell)
     }
 
     private companion object {
@@ -470,7 +514,7 @@ internal fun PlayBay(
     // play without a touch first.
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { runCatching { focus.requestFocus() } }
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .semantics { isTraversalGroup = true }
             .focusRequester(focus)
@@ -490,6 +534,8 @@ internal fun PlayBay(
             .focusable(),
     ) {
         val detail = controller.detail
+        // The room's bay starts 8 dp below the board and ends at the top of its actions.
+        val pageHeight = maxHeight + 8.dp
         // For a screen reader, after the board the first thing reached is the picks, as a list in
         // time order, before the controls and the log. It lies beneath the log and draws nothing.
         if (detail == null) {
@@ -505,8 +551,18 @@ internal fun PlayBay(
                 .graphicsLayer { alpha = if (detail == null) 1f else 0f }
                 .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
         ) {
-            PlayHead(controller, ground, playable, onToggle = { controller.toggle() }, onStep = { dir, travel -> step(dir, travel) })
-            PlayLogView(controller, people, ground, ink, muted, onStep = { step(it, true) }, modifier = Modifier.weight(1f))
+            PlayHead(
+                controller, ground, playable,
+                onToggle = { if (controller.detail == null) controller.toggle() },
+                onStep = { dir, travel -> if (controller.detail == null) step(dir, travel) },
+            )
+            PlayLogView(
+                controller, people, ground, ink, muted,
+                pageHeight = pageHeight,
+                onStep = { step(it, true) },
+                enabled = detail == null,
+                modifier = Modifier.weight(1f),
+            )
         }
         if (detail != null) {
             WordDetail(
@@ -629,7 +685,9 @@ private fun PlayLogView(
     ground: GridGround,
     ink: Color,
     muted: Color,
+    pageHeight: Dp,
     onStep: (Int) -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
@@ -663,9 +721,9 @@ private fun PlayLogView(
             .onSizeChanged { viewport = it.height }
             .onPlaced { drawn.box = it }
             // The log takes one gesture: a drag scrolls wherever it starts, and only a clear tap
-            // acts, read from where the rows are drawn. A word row opens a word wherever it is
-            // tapped; a sentence row or the end row comes under the line.
-            .pointerInput(controller) {
+            // acts, read from the caption or row as drawn. A tappable word opens in detail.
+            .pointerInput(controller, enabled) {
+                if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     var moved = 0f
@@ -673,21 +731,28 @@ private fun PlayLogView(
                     withTimeoutOrNull(TAP_MS) {
                         while (lift == null) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
                             moved = maxOf(moved, (change.position - down.position).getDistance())
-                            if (!change.pressed) lift = change
+                            if (!change.pressed) {
+                                lift = change
+                            } else {
+                                val final = awaitPointerEvent(PointerEventPass.Final)
+                                if (final.changes.any { it.id == down.id && it.isConsumed }) break
+                            }
                         }
                     }
                     val up = lift ?: return@awaitEachGesture
                     if (!isLogTap(moved.toDp().value.toDouble(), up.uptimeMillis - down.uptimeMillis)) return@awaitEachGesture
-                    when (val target = drawn.target(up.position, controller.rows)) {
+                    when (val target = drawn.target(up.position, controller)) {
                         is LogTarget.Word -> (controller.rows[target.row] as LogRow.Word).words.getOrNull(target.word)
                             ?.takeIf { it.cells.isNotEmpty() }?.let { controller.openDetail(it) }
-                        is LogTarget.Moment -> controller.glideTo(target.row)
+                        is LogTarget.Moment -> controller.tapMoment(target.row)
                         null -> Unit
                     }
                 }
             }
-            .pointerInput(controller) {
+            .pointerInput(controller, enabled) {
+                if (!enabled) return@pointerInput
                 var dx = 0f
                 detectHorizontalDragGestures(
                     onDragStart = { dx = 0f },
@@ -697,11 +762,32 @@ private fun PlayLogView(
                     change.consume()
                 }
             }
-            .scrollable(scrollable, Orientation.Vertical, flingBehavior = fling),
+            .scrollable(scrollable, Orientation.Vertical, enabled = enabled, flingBehavior = fling),
     ) {
-        val lineY = viewport * LINE
         val roomTopPx = with(density) { PlayFeel.ROOM_TOP_DP.dp.toPx() }
-        val roomFootPx = (lineY - with(density) { PlayFeel.ROOM_CLEAR_DP.dp.toPx() }).toFloat()
+        val clearPx = with(density) { PlayFeel.ROOM_CLEAR_DP.dp.toPx() }
+        // The room's tallest caption at the smallest step, so the line sits low enough for every
+        // caption to be read whole in its half where the page allows.
+        val smallest = captionStyle(CAPTION_STEPS.last())
+        val measurer = rememberTextMeasurer()
+        val textWidth = constraints.maxWidth - with(density) { 40.dp.roundToPx() }
+        val tallest = remember(controller.rows, textWidth, density) {
+            controller.rows.maxOfOrNull { row ->
+                (row as? LogRow.Pick)?.pick?.takeIf { it.said }?.let { pickCaptionHeight(it, measurer, smallest, textWidth) } ?: 0
+            } ?: 0
+        }
+        val captionFloor = with(density) {
+            PlayFeel.captionFloor(
+                top = roomTopPx.toDouble(),
+                clear = clearPx.toDouble(),
+                gap = CaptionRoom.SLOT_GAP.dp.toPx().toDouble(),
+                line = smallest.lineHeight.toPx().toDouble(),
+                tallest = tallest.toDouble(),
+            )
+        }
+        val above = with(density) { pageHeight.toPx() } - viewport
+        val lineY = PlayFeel.logLine(viewport.toDouble(), above.toDouble(), captionFloor.toDouble(), drawn.rowTail).toFloat()
+        val roomFootPx = (lineY - clearPx).coerceAtLeast(0f)
         val veilFootPx = with(density) { PlayFeel.VEIL_FOOT_DP.dp.toPx() }
         Column(
             modifier = Modifier
@@ -728,6 +814,7 @@ private fun PlayLogView(
                     onWordPlaced = { w, coords -> drawn.words[i][w] = coords },
                     modifier = Modifier.onPlaced { coords ->
                         drawn.rows[i] = coords
+                        drawn.measure(i, coords.size.height)
                         controller.place(i, coords.positionInParent().y + coords.size.height / 2.0)
                     },
                 )
@@ -757,18 +844,17 @@ private fun PlayLogView(
                 },
         )
         val roomDp = with(density) { (roomFootPx - roomTopPx).coerceAtLeast(0f).toDp().value.toDouble() }
-        CaptionRoomView(controller, roomDp, roomTopPx, constraints.maxWidth, people, ink)
-        // The line: two short ticks at the log's edges, 60 percent of the way down. It never moves.
+        CaptionRoomView(controller, drawn, roomDp, roomTopPx, constraints.maxWidth, people, ink)
+        // The line: fixed marks at the edges of the visible page.
         val tick = tokens.ink.toColor().copy(alpha = 0.55f)
         Box(
             Modifier
                 .fillMaxSize()
                 .drawWithContent {
-                    val yLine = size.height * LINE.toFloat()
                     val len = 10.dp.toPx()
                     val w = 2.dp.toPx()
-                    drawRoundRect(tick, Offset(0f, yLine - w / 2), Size(len, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
-                    drawRoundRect(tick, Offset(size.width - len, yLine - w / 2), Size(len, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
+                    drawRoundRect(tick, Offset(0f, lineY - w / 2), Size(len, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
+                    drawRoundRect(tick, Offset(size.width - len, lineY - w / 2), Size(len, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
                 },
         )
     }
@@ -777,14 +863,27 @@ private fun PlayLogView(
 /** The caption room: two fixed halves above the line, each caption in the half it appeared in for
  *  its whole life, so none changes size mid-read and a second never moves the first. */
 @Composable
-private fun CaptionRoomView(controller: PlayController, roomDp: Double, roomTopPx: Float, widthPx: Int, people: EndgamePeople, ink: Color) {
+private fun CaptionRoomView(
+    controller: PlayController,
+    drawn: DrawnLog,
+    roomDp: Double,
+    roomTopPx: Float,
+    widthPx: Int,
+    people: EndgamePeople,
+    ink: Color,
+) {
     val frame = controller.frame
     for (up in listOfNotNull(frame.partner, frame.caption)) {
         val pick = (controller.rows.getOrNull(up.row) as? LogRow.Pick)?.pick ?: continue
         // A pick this build cannot say lights its squares for its read and sets no caption.
         if (!pick.said) continue
+        val slot = CaptionRoom.slot(up.slot, roomDp)
+        if (slot.height <= 0) continue
         key(up.index) {
-            CaptionInRoom(pick, up, CaptionRoom.slot(up.slot, roomDp), roomTopPx, widthPx, controller.numbers.arrive, people, ink)
+            CaptionInRoom(
+                pick, up, slot, roomTopPx, widthPx, controller.numbers.arrive, people, ink,
+                Modifier.onPlaced { drawn.captions[up.row] = it },
+            )
         }
     }
 }
@@ -811,15 +910,30 @@ private class DrawnLog(size: Int) {
     var column: LayoutCoordinates? = null
     val rows = arrayOfNulls<LayoutCoordinates>(size)
     val words = Array(size) { HashMap<Int, LayoutCoordinates>() }
+    val captions = HashMap<Int, LayoutCoordinates>()
+    private val heights = IntArray(size)
+    var rowTail by mutableStateOf(0.0)
+        private set
 
-    fun target(at: Offset, logRows: List<LogRow>): LogTarget? {
-        val col = column?.takeIf { it.isAttached } ?: return null
+    fun measure(row: Int, height: Int) {
+        if (heights[row] == height) return
+        heights[row] = height
+        rowTail = (heights.maxOrNull() ?: 0) / 2.0
+    }
+
+    fun target(at: Offset, controller: PlayController): LogTarget? {
         val from = box?.takeIf { it.isAttached } ?: return null
+        for (up in listOfNotNull(controller.frame.caption, controller.frame.partner)) {
+            if (CaptionRoom.shown(up.age, up.opacity, controller.numbers.arrive) <= 0.05) continue
+            val coords = captions[up.row]?.takeIf { it.isAttached } ?: continue
+            if (from.localBoundingBoxOf(coords, clipBounds = true).contains(at)) return LogTarget.Moment(up.row)
+        }
+        val col = column?.takeIf { it.isAttached } ?: return null
         val p = col.localPositionOf(from, at)
         val drawn = rows.mapIndexed { i, rc ->
             if (rc == null || !rc.isAttached) return null
             val r = col.localBoundingBoxOf(rc, clipBounds = false)
-            val frames = (logRows[i] as? LogRow.Word)?.words?.indices?.map { w ->
+            val frames = (controller.rows[i] as? LogRow.Word)?.words?.indices?.map { w ->
                 val wc = words[i][w]?.takeIf { it.isAttached } ?: return null
                 col.localBoundingBoxOf(wc, clipBounds = false).let { LogRect(it.left.toDouble(), it.top.toDouble(), it.right.toDouble(), it.bottom.toDouble()) }
             }
@@ -851,6 +965,7 @@ private fun CaptionInRoom(
     arrive: Double,
     people: EndgamePeople,
     ink: Color,
+    modifier: Modifier,
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -873,7 +988,9 @@ private fun CaptionInRoom(
             .padding(start = 20.dp, end = 20.dp)
             .offset { androidx.compose.ui.unit.IntOffset(0, (top + rise).toInt()) }
             .height(slot.height.dp)
+            .then(modifier)
             .graphicsLayer { alpha = shown },
+        maxLines = with(density) { (slot.height.dp.toPx() / (size + 6).sp.toPx()).toInt().coerceAtLeast(1) },
     )
 }
 
@@ -917,12 +1034,11 @@ private fun LogRowView(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 row.words.forEachIndexed { w, word ->
-                    val name = Copy.solve.clueName(number = word.clue.number, direction = directionWire(word.clue.direction))
                     val open = word.cells.isNotEmpty()
                     Row(
                         modifier = Modifier
                             .clearAndSetSemantics {
-                                contentDescription = Copy.endgame.log.openWord(label = name)
+                                contentDescription = wordButtonLabel(word)
                                 role = Role.Button
                                 if (open) onClick { onWord(word); true }
                             }
@@ -951,6 +1067,11 @@ private fun LogRowView(
     }
 }
 
+/** A word in a word row, for a screen reader: its clue's name and "Open word detail". It names
+ *  nobody (ENDGAME-SURFACE.md section 3). */
+internal fun wordButtonLabel(word: RowWord): String =
+    Copy.endgame.log.openWord(label = Copy.solve.clueName(number = word.clue.number, direction = directionWire(word.clue.direction)))
+
 /** The picks and the finished board as a list for a screen reader. It lies in the head's top margin,
  *  where nothing else is, so no other element covers it (an element under another is hidden from a
  *  screen reader); its items share that strip, so every one is on screen and none needs a scroll
@@ -969,12 +1090,14 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
         controller.rows.forEachIndexed { i, row ->
             if (row is LogRow.Word) return@forEachIndexed
             val label = momentLabel(row.t, (row as? LogRow.Pick)?.pick)
+            val word = controller.momentWord(i)
             Box(
                 Modifier
                     .clearAndSetSemantics {
                         contentDescription = label
                         role = Role.Button
                         onClick { onChoose(i); true }
+                        if (word != null) customActions = listOf(momentWordAction(word, controller::openDetail))
                     }
                     .fillMaxWidth()
                     .weight(1f),
