@@ -11,6 +11,7 @@ The endgame replay's holds and its size on a phone. The owner called the endgame
 - Rewinding: "rewinding always gets the moment shown, even if rewound to after the moment."
 
 What was rejected:
+
 - a hold that lands just before the end;
 - a hold on a word that fills in at once;
 - a moment card that takes half the phone screen for long.
