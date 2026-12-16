@@ -284,15 +284,6 @@ const PHONES: [string, BrowserContextOptions][] = [
 
 const KEYS = '[aria-label="On-screen keyboard"]';
 
-interface Box {
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
-  width: number;
-  height: number;
-}
-
 /** The solve screen's standing parts, measured. */
 const partsOf = (page: Page) =>
   page.evaluate((keys) => {

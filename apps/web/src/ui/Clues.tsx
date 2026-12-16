@@ -219,8 +219,7 @@ export function ClueBar({
         onClick={onPrev}
         disabled={loading}
         aria-label={Copy.solve.previousClue}
-        // 36 px arrows with a 44 px tap box (styles.css), so the bar keeps its height.
-        className="self-center hit-target"
+        className="self-center"
       >
         <ChevronLeftIcon />
       </Button>
@@ -267,7 +266,7 @@ export function ClueBar({
         onClick={onNext}
         disabled={loading}
         aria-label={Copy.solve.nextClue}
-        className="self-center hit-target"
+        className="self-center"
       >
         <ChevronRightIcon />
       </Button>
