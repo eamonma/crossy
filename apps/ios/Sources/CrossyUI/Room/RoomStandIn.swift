@@ -9,6 +9,7 @@
 //   -demoParty playing     the room playing from an early pick, the TV pacing it
 //   -demoParty mover       another member plays and pauses the room every 1.6 s
 //   -demoParty outOfDate   the room is on another build's rows
+//   -demoParty shown       another member has a word up on the TV, the room paused on a pick
 //   -demoParty none        the link wired, no TV: the endgame alone
 //
 // Compose with -demoEndgameScript: row:3@3 steps out (a browse), watching:off@3 turns Watching
@@ -23,7 +24,7 @@
     @MainActor
     public final class RoomStandIn: PartyLink {
         public enum Start: String {
-            case none, following, playing, mover, outOfDate
+            case none, following, playing, mover, outOfDate, shown
         }
 
         private let fp: String
@@ -73,6 +74,13 @@
                 known = PartyKnown(
                     playback: RoomPlayback(rev: 1, touchRev: 1, fp: fp, row: at, state: .paused, by: other),
                     screens: 1)
+            case .shown:
+                rev = 1
+                let word = room.words.first.map { PlaybackWord(dir: $0.clue.direction, num: $0.clue.number) }
+                known = PartyKnown(
+                    playback: RoomPlayback(
+                        rev: 1, touchRev: 1, fp: fp, row: at, state: .paused, by: other, word: word),
+                    screens: 1)
             case .outOfDate:
                 rev = 1
                 known = PartyKnown(
@@ -105,13 +113,16 @@
 
         // MARK: - The session's part
 
-        /// Last touch wins; a cue moves a playing room forward on its own rows.
+        /// Last touch wins; a cue moves a playing room forward on its own rows. A word rides only a
+        /// paused press, and any other touch clears it.
         private func receive(_ message: MovePlaybackMessage, from: String) {
             switch message {
             case .touch(let t):
+                if t.word != nil, t.via != .press || t.state != .paused { return }
                 rev += 1
                 emit(
-                    RoomPlayback(rev: rev, touchRev: rev, fp: t.fp, row: t.row, state: t.state, by: from),
+                    RoomPlayback(
+                        rev: rev, touchRev: rev, fp: t.fp, row: t.row, state: t.state, by: from, word: t.word),
                     via: t.via.via, nonce: t.nonce)
             case .cue(let c):
                 guard let room = known.playback, room.state == .playing, c.fp == room.fp, c.row > room.row
@@ -129,7 +140,7 @@
             let frame = PartyFrame.playback(
                 PlaybackNotice(
                     rev: room.rev, touchRev: room.touchRev, fp: room.fp, row: room.row, state: room.state,
-                    by: room.by, via: via, nonce: nonce))
+                    by: room.by, via: via, nonce: nonce, word: room.word))
             known.take(frame)
             for listener in listeners.sorted(by: { $0.key < $1.key }).map(\.value) { listener(frame) }
         }
@@ -208,6 +219,8 @@
             case outOfDate
             /// Following; the TV menu turns Watching together off.
             case watchingOff
+            /// Another member has a word up on the TV.
+            case shown
             /// The link wired, no TV.
             case noTV
 
@@ -220,6 +233,7 @@
                 case .out, .watchingOff: .following
                 case .outOfDate: .outOfDate
                 case .noTV: .none
+                case .shown: .shown
                 }
             }
 

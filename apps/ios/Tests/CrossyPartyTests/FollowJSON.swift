@@ -14,12 +14,14 @@ struct FollowRead {
 
     static func error(_ message: String) -> Failure { Failure(description: message) }
 
-    /// The object, holding exactly `keys`.
-    static func object(_ value: Any, _ keys: Set<String>, _ context: String) throws -> [String: Any] {
+    /// The object, holding exactly `keys`, plus any of `optional`.
+    static func object(
+        _ value: Any, _ keys: Set<String>, _ context: String, optional: Set<String> = []
+    ) throws -> [String: Any] {
         guard let object = value as? [String: Any] else {
             throw error("\(context): expected an object, found \(value)")
         }
-        guard Set(object.keys) == keys else {
+        guard Set(object.keys).subtracting(optional) == keys else {
             throw error("\(context): expected keys \(keys.sorted()), found \(object.keys.sorted())")
         }
         return object
@@ -87,13 +89,22 @@ struct FollowRead {
         return FollowConfig(me: me, log: log, reduceMotion: try bool(c, "reduceMotion", context))
     }
 
+    /// A shown word, when the object carries one: absent is none, never `null`.
+    static func word(_ object: [String: Any], _ context: String) throws -> PlaybackWord? {
+        guard let value = object["word"] else { return nil }
+        let w = try self.object(value, ["dir", "num"], "\(context).word")
+        return PlaybackWord(dir: try raw(w, "dir", "\(context).word"), num: try int(w, "num", "\(context).word"))
+    }
+
     static func room(_ value: Any, _ context: String) throws -> RoomPlayback? {
         if value is NSNull { return nil }
-        let r = try object(value, ["rev", "touchRev", "fp", "row", "state", "by"], context)
+        let r = try object(
+            value, ["rev", "touchRev", "fp", "row", "state", "by"], context, optional: ["word"])
         return RoomPlayback(
             rev: try int(r, "rev", context), touchRev: try int(r, "touchRev", context),
             fp: try string(r, "fp", context), row: try int(r, "row", context),
-            state: try raw(r, "state", context), by: try string(r, "by", context))
+            state: try raw(r, "state", context), by: try string(r, "by", context),
+            word: try word(r, context))
     }
 
     static func state(_ value: Any, _ name: String) throws -> FollowState {
@@ -139,6 +150,13 @@ struct FollowRead {
         case "peekClose":
             _ = try object(value, ["kind"], context)
             return .peekClose
+        case "showWord":
+            let t = try object(value, ["kind", "word"], context)
+            guard let shown = try word(t, context) else { throw error("\(context): showWord needs a word") }
+            return .showWord(shown)
+        case "closeWord":
+            _ = try object(value, ["kind"], context)
+            return .closeWord
         default:
             throw error("\(context): unknown touch \(kind)")
         }
@@ -157,14 +175,16 @@ struct FollowRead {
             let i = try object(value, ["type", "notice"], context)
             let n = try object(
                 i["notice"] as Any,
-                ["type", "rev", "touchRev", "fp", "row", "state", "by", "via", "nonce"], context)
+                ["type", "rev", "touchRev", "fp", "row", "state", "by", "via", "nonce"], context,
+                optional: ["word"])
             guard n["type"] as? String == "playback" else { throw error("\(context): not a playback") }
             return .notice(
                 PlaybackNotice(
                     rev: try int(n, "rev", context), touchRev: try int(n, "touchRev", context),
                     fp: try string(n, "fp", context), row: try int(n, "row", context),
                     state: try raw(n, "state", context), by: try string(n, "by", context),
-                    via: try raw(n, "via", context), nonce: try string(n, "nonce", context)))
+                    via: try raw(n, "via", context), nonce: try string(n, "nonce", context),
+                    word: try word(n, context)))
         case "snapshot":
             let i = try object(value, ["type", "playback"], context)
             return .snapshot(try room(i["playback"] as Any, "\(context).playback"))
@@ -198,12 +218,18 @@ struct FollowRead {
 }
 
 enum FollowWrite {
+    static func word(_ word: PlaybackWord) -> Any {
+        ["dir": word.dir.rawValue, "num": word.num] as [String: Any]
+    }
+
     static func room(_ room: RoomPlayback?) -> Any {
         guard let room else { return NSNull() }
-        return [
+        var out: [String: Any] = [
             "rev": room.rev, "touchRev": room.touchRev, "fp": room.fp, "row": room.row,
             "state": room.state.rawValue, "by": room.by,
-        ] as [String: Any]
+        ]
+        if let shown = room.word { out["word"] = word(shown) }
+        return out
     }
 
     static func state(_ s: FollowState) -> Any {
@@ -223,6 +249,7 @@ enum FollowWrite {
             "via": m.via.rawValue, "nonce": m.nonce,
         ]
         if case .cue(let cue) = m { out["since"] = cue.since }
+        if case .touch(let touch) = m, let shown = touch.word { out["word"] = word(shown) }
         return out
     }
 
@@ -238,6 +265,10 @@ enum FollowWrite {
         case .nameMover(let userId): ["nameMover": userId]
         case .send(let m): ["send": message(m)]
         case .outOfDate(let value): ["outOfDate": value]
+        case .showWord(let shown, let by): ["showWord": word(shown), "by": by] as [String: Any]
+        case .hideWord: ["hideWord": true]
+        case .wordShown(let shown, let by): ["wordShown": word(shown), "by": by] as [String: Any]
+        case .wordCleared: ["wordCleared": true]
         }
     }
 }

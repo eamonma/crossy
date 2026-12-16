@@ -442,8 +442,7 @@ asserted, so a fold that keeps an extra field in its state fails.
 - Each `then` was written by hand from these rules, then checked against a throwaway fold
   written separately.
 - The shown-word cases are named `follow: show a word: `. Words are 4 and 5 Across. The Swift
-  reader skips cases by that prefix until its port learns the word; the prefix is the skip, so
-  a new shown-word case needs no Swift reader change. The Kotlin reader binds every case.
+  and Kotlin readers run every case.
 
 ### What the follower does not pin, and why
 

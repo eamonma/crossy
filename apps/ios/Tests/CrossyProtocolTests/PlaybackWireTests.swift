@@ -111,4 +111,93 @@ final class PlaybackWireTests: XCTestCase {
         XCTAssertNil(sync.board.playback)
         XCTAssertEqual(sync.board.screens, 0)
     }
+
+    // MARK: - A shown word (§4, §9a)
+
+    private static let showFrame =
+        #"{"type":"movePlayback","fp":"212-4be1a09c","row":14,"state":"paused","via":"press","nonce":"n","word":{"dir":"across","num":14}}"#
+
+    func test_movePlaybackPress_carriesAPausedPressWord_andRoundTrips() throws {
+        let decoded = try JSONDecoder().decode(ClientMessage.self, from: Data(Self.showFrame.utf8))
+        let word = PlaybackWord(dir: .across, num: 14)
+        XCTAssertEqual(
+            decoded,
+            .movePlayback(
+                .touch(
+                    MovePlaybackTouch(
+                        fp: "212-4be1a09c", row: 14, state: .paused, via: .press, nonce: "n", word: word))))
+        XCTAssertEqual(
+            try jsonObject(JSONEncoder().encode(decoded)) as? NSDictionary,
+            try jsonObject(Data(Self.showFrame.utf8)) as? NSDictionary)
+    }
+
+    func test_movePlaybackTouch_withoutAWord_encodesNoWordKey() throws {
+        let touch = MovePlaybackMessage.touch(
+            MovePlaybackTouch(fp: "12-0a1b2c3d", row: 3, state: .paused, via: .press, nonce: "t1"))
+        let object = try XCTUnwrap(try jsonObject(JSONEncoder().encode(touch)) as? [String: Any])
+        XCTAssertNil(object["word"], "absence is no word, never null (§9a)")
+    }
+
+    // Where a word may go is the step's rule, not the codec's: a scrub's word still decodes.
+    func test_movePlaybackTouch_wordOnAScrub_stillDecodes() throws {
+        let frame = Self.showFrame.replacingOccurrences(of: #""press""#, with: #""scrub""#)
+        let decoded = try JSONDecoder().decode(ClientMessage.self, from: Data(frame.utf8))
+        guard case .movePlayback(.touch(let touch)) = decoded else { return XCTFail("not a touch") }
+        XCTAssertEqual(touch.word, PlaybackWord(dir: .across, num: 14))
+    }
+
+    func test_word_ignoresUnknownFields() throws {
+        let frame = Self.showFrame.replacingOccurrences(of: #""num":14}"#, with: #""num":14,"text":"x"}"#)
+        let decoded = try JSONDecoder().decode(ClientMessage.self, from: Data(frame.utf8))
+        guard case .movePlayback(.touch(let touch)) = decoded else { return XCTFail("not a touch") }
+        XCTAssertEqual(touch.word, PlaybackWord(dir: .across, num: 14))
+    }
+
+    func test_word_malformedOrOnACue_isMalformed() {
+        let wordJSON = #"{"dir":"across","num":14}"#
+        let bad = ["null", #""14A""#, #"{"dir":"Across","num":14}"#, #"{"dir":"across","num":1.5}"#, #"{"dir":"across"}"#]
+        var frames = bad.map { Self.showFrame.replacingOccurrences(of: wordJSON, with: $0) }
+        frames.append(
+            #"{"type":"movePlayback","fp":"f","row":1,"state":"playing","via":"cue","since":2,"nonce":"c","word":{"dir":"across","num":14}}"#)
+        for frame in frames {
+            XCTAssertThrowsError(try JSONDecoder().decode(ClientMessage.self, from: Data(frame.utf8)), frame)
+        }
+    }
+
+    func test_playbackNotice_carriesItsWord_andOneWithoutInventsNone() throws {
+        let shown =
+            #"{"type":"playback","rev":8,"touchRev":8,"fp":"212-4be1a09c","row":14,"state":"paused","by":"u1","via":"press","nonce":"n","word":{"dir":"down","num":3}}"#
+        let decoded = try JSONDecoder().decode(ServerMessage.self, from: Data(shown.utf8))
+        guard case .playback(let notice) = decoded else { return XCTFail("not a notice") }
+        XCTAssertEqual(notice.word, PlaybackWord(dir: .down, num: 3))
+        XCTAssertEqual(notice.playback.word, PlaybackWord(dir: .down, num: 3))
+        XCTAssertEqual(
+            try jsonObject(JSONEncoder().encode(decoded)) as? NSDictionary,
+            try jsonObject(Data(shown.utf8)) as? NSDictionary)
+
+        let plain = try pinServerFrame(PlaybackNotice.self, "playback")
+        XCTAssertNil(plain.word)
+        XCTAssertNil(plain.playback.word)
+    }
+
+    func test_boardPlayback_carriesItsWord_andRejectsAMalformedOne() throws {
+        let room =
+            #"{"rev":7,"touchRev":7,"fp":"212-4be1a09c","row":14,"state":"paused","by":"u1","word":{"dir":"across","num":14}}"#
+        let decoded = try JSONDecoder().decode(RoomPlayback.self, from: Data(room.utf8))
+        XCTAssertEqual(
+            decoded,
+            RoomPlayback(
+                rev: 7, touchRev: 7, fp: "212-4be1a09c", row: 14, state: .paused, by: "u1",
+                word: PlaybackWord(dir: .across, num: 14)))
+        XCTAssertEqual(
+            try jsonObject(JSONEncoder().encode(decoded)) as? NSDictionary,
+            try jsonObject(Data(room.utf8)) as? NSDictionary)
+        for word in ["null", #"{"dir":"sideways","num":1}"#] {
+            let bad = room.replacingOccurrences(of: #"{"dir":"across","num":14}"#, with: word)
+            XCTAssertThrowsError(try JSONDecoder().decode(RoomPlayback.self, from: Data(bad.utf8)), bad)
+        }
+        let none = try JSONEncoder().encode(
+            RoomPlayback(rev: 1, touchRev: 1, fp: "f", row: 0, state: .paused, by: "u1"))
+        XCTAssertNil((try jsonObject(none) as? [String: Any])?["word"])
+    }
 }

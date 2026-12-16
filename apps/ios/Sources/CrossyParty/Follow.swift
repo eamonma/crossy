@@ -63,6 +63,12 @@ private struct Fold {
     private mutating func moveToRoom() {
         let row = state.room?.row ?? endRow
         let then: FollowThen = (state.room?.state ?? .paused) == .playing ? .play : .pause
+        move(to: row, then: then)
+    }
+
+    /// Move to `row`, then play or rest: a glide, or under Reduce Motion a step to the pick or end
+    /// row at or before it.
+    private mutating func move(to row: Int, then: FollowThen) {
         if config.reduceMotion {
             let rows = config.log?.rows ?? []
             let landing =
@@ -145,6 +151,35 @@ private struct Fold {
     mutating func notice(_ notice: PlaybackNotice) {
         // Ordering 1: stale notices are discarded whole.
         guard notice.rev > state.lastRev else { return }
+        let before = state.room
+        follow(notice)
+        word(before: before, after: state.room, fromNotice: true)
+    }
+
+    mutating func snapshot(_ playback: RoomPlayback?) {
+        let before = state.room
+        follow(playback)
+        word(before: before, after: playback, fromNotice: false)
+    }
+
+    /// A shown word, after an applied notice or snapshot moved the room from `before` to `after`:
+    /// for every device, whatever its mode, rows, touches, finger or peek, and last in the step. A
+    /// screen opens or closes the word; a member is told it is up or down and is never opened to
+    /// it. A notice always shows a word it carries (a new rev with the same word plays it again); a
+    /// snapshot does not when the room it replaces carried the same word at the same rev.
+    private mutating func word(before: RoomPlayback?, after: RoomPlayback?, fromNotice: Bool) {
+        if let after, let word = after.word {
+            let unchanged =
+                !fromNotice && before != nil && before?.rev == after.rev && before?.word == word
+            guard !unchanged else { return }
+            effects.append(isScreen ? .showWord(word, by: after.by) : .wordShown(word, by: after.by))
+        } else if before?.word != nil {
+            effects.append(isScreen ? .hideWord : .wordCleared)
+        }
+    }
+
+    /// A notice past `lastRev`: ordering, then following.
+    private mutating func follow(_ notice: PlaybackNotice) {
         // Ordering 2: the room is the notice less type, via and nonce; a cue on these rows says the
         // pace is alive.
         state.lastRev = notice.rev
@@ -172,7 +207,8 @@ private struct Fold {
         }
     }
 
-    mutating func snapshot(_ playback: RoomPlayback?) {
+    /// A snapshot: ordering resets from it, then following.
+    private mutating func follow(_ playback: RoomPlayback?) {
         state.lastRev = playback?.rev ?? 0
         state.pending = []
         state.myTouchRev = nil
@@ -194,6 +230,11 @@ private struct Fold {
 
     mutating func touch(_ touch: FollowTouch, nonce: String) {
         guard !isScreen, config.log != nil else { return }
+        switch touch {
+        case .showWord(let word): return wordTouch(word, nonce: nonce)
+        case .closeWord: return wordTouch(nil, nonce: nonce)
+        default: break
+        }
         if let row = touch.row { state.at = row }
         guard state.mode == .following else { return }
 
@@ -213,6 +254,8 @@ private struct Fold {
             stepOut()
         case .peekOpen:
             state.peek = FollowPeek(moved: false)
+        case .showWord, .closeWord:
+            break  // Handled above: they act on the room's screens, not the player.
         case .peekClose:
             let moved = state.peek?.moved ?? false
             state.peek = nil
@@ -224,6 +267,29 @@ private struct Fold {
                 cueRule(room.row)
             }
         }
+    }
+
+    /// Show on TV (`word`) and its Close (nil): a paused press that keeps the room where it is, at
+    /// its row (the end row when nobody has pressed), with the word or without it. From any mode,
+    /// since the word is the room's screens and not this player, but never out of date: a press on
+    /// these rows would re-anchor the room, which only Play from here does. A following member
+    /// rests where the room will; then this member is told at once. A Close with no word up and
+    /// none of this device's touches in flight sends nothing.
+    private mutating func wordTouch(_ word: PlaybackWord?, nonce: String) {
+        guard case .member(let me) = config.me, let log = config.log, !outOfDate else { return }
+        if word == nil, state.room?.word == nil, state.pending.isEmpty { return }
+        let row = state.room?.row ?? endRow
+        let touch = MovePlaybackTouch(
+            fp: log.fp, row: row, state: .paused, via: .press, nonce: nonce, word: word)
+        effects.append(.send(.touch(touch)))
+        state.pending.append(nonce)
+        state.holding = nil
+        guard let word else {
+            effects.append(.wordCleared)
+            return
+        }
+        if state.mode == .following { move(to: row, then: .pause) }
+        effects.append(.wordShown(word, by: me))
     }
 
     // MARK: - Pacing
