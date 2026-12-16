@@ -2667,11 +2667,6 @@ export const remote = {
       }
     },
     /**
-     * This game ended too long ago to show on a TV.
-     * Note: Error under the code field when the game finished or was ended two hours ago or more.
-     */
-    windowClosed: "This game ended too long ago to show on a TV.",
-    /**
      * Too many tries. Wait a few minutes, then try again.
      * Note: Error under the code field after too many codes in a short time.
      */

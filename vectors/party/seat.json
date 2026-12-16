@@ -3794,88 +3794,13 @@
     }
   },
   {
-    "name": "§12b handshake: two hours after completion the seat is expired",
-    "intent": "g1 completed exactly 2 h ago; s1 was paired 3 h ago, so its own 12 h has not run out. The completion bound is earlier and wins: UNAUTHORIZED.",
+    "name": "§12b handshake: a game's end does not end its seats: two hours after completion the seat is admitted",
+    "intent": "g1 completed exactly 2 h ago; s1 was paired 3 h ago, so its own 12 h has not run out. A seat lasts 12 hours from pairing, whenever its game ends (owner ruling, 2026-12-15, which removed the bound of 2 hours after the end): admitted, and entitled, since its pairer joined before completion and is still a member.",
     "given": {
       "denylist": [],
       "games": {
         "g1": {
           "completedAt": "2026-12-15T18:00:00.000Z",
-          "abandonedAt": null
-        },
-        "g2": {
-          "completedAt": null,
-          "abandonedAt": null
-        }
-      },
-      "members": [
-        {
-          "gameId": "g1",
-          "userId": "u1"
-        },
-        {
-          "gameId": "g2",
-          "userId": "u2"
-        }
-      ],
-      "now": "2026-12-15T20:00:00.000Z",
-      "seats": [
-        {
-          "seatId": "s1",
-          "gameId": "g1",
-          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
-          "pairedBy": "u1",
-          "pairerJoinedAt": "2026-12-15T16:00:00.000Z",
-          "createdAt": "2026-12-15T17:00:00.000Z",
-          "expiresAt": "2026-12-16T05:00:00.000Z",
-          "revokedAt": null
-        },
-        {
-          "seatId": "s2",
-          "gameId": "g2",
-          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
-          "pairedBy": "u2",
-          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
-          "createdAt": "2026-12-15T19:00:00.000Z",
-          "expiresAt": "2026-12-16T07:00:00.000Z",
-          "revokedAt": null
-        },
-        {
-          "seatId": "s3",
-          "gameId": "g1",
-          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
-          "pairedBy": "u1",
-          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
-          "createdAt": "2026-12-15T19:00:00.000Z",
-          "expiresAt": "2026-12-16T07:00:00.000Z",
-          "revokedAt": "2026-12-15T19:30:00.000Z"
-        }
-      ]
-    },
-    "when": {
-      "gameId": "g1",
-      "hello": {
-        "type": "hello",
-        "protocolVersion": 1,
-        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-      }
-    },
-    "then": {
-      "close": {
-        "type": "error",
-        "code": "UNAUTHORIZED",
-        "fatal": true
-      }
-    }
-  },
-  {
-    "name": "§12b handshake: just under two hours after completion the seat is admitted",
-    "intent": "The control: g1 completed 1 h 59 m 59 s ago. The seat plays on, and its pairer, a member who joined before completion, gives it the entitlement.",
-    "given": {
-      "denylist": [],
-      "games": {
-        "g1": {
-          "completedAt": "2026-12-15T18:00:01.000Z",
           "abandonedAt": null
         },
         "g2": {
@@ -3946,8 +3871,85 @@
     }
   },
   {
-    "name": "§12b handshake: twelve hours after pairing wins over a later completion bound",
-    "intent": "s1 was paired 12 h ago and g1 completed 30 m ago. The earlier of the two bounds is the 12 h one, now: UNAUTHORIZED.",
+    "name": "§12b handshake: a seat paired hours after its game completed is admitted and entitled",
+    "intent": "Any member may pair a TV to a completed game at any time. g1 completed 11 h ago and s1 was paired 3 h ago, 8 h after completion. u1 joined before completion and is still a member, so the seat holds the play-log entitlement: it may read the play log and pace the room's replay.",
+    "given": {
+      "denylist": [],
+      "games": {
+        "g1": {
+          "completedAt": "2026-12-15T09:00:00.000Z",
+          "abandonedAt": null
+        },
+        "g2": {
+          "completedAt": null,
+          "abandonedAt": null
+        }
+      },
+      "members": [
+        {
+          "gameId": "g1",
+          "userId": "u1"
+        },
+        {
+          "gameId": "g2",
+          "userId": "u2"
+        }
+      ],
+      "now": "2026-12-15T20:00:00.000Z",
+      "seats": [
+        {
+          "seatId": "s1",
+          "gameId": "g1",
+          "tokenHash": "46ad9d6e690ec5afbc051acb09171bac11bcd212e0f9c8104269f7bacfea7cea",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T08:00:00.000Z",
+          "createdAt": "2026-12-15T17:00:00.000Z",
+          "expiresAt": "2026-12-16T05:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s2",
+          "gameId": "g2",
+          "tokenHash": "5947289955c86d6489df5c2d88df157dd6bf79c8fefd60a3d7a835b4e7f9f9d7",
+          "pairedBy": "u2",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": null
+        },
+        {
+          "seatId": "s3",
+          "gameId": "g1",
+          "tokenHash": "4878dc74e31a29069300a3f5c76b5026a79a9d503a79726f43ce098bd8f5e45a",
+          "pairedBy": "u1",
+          "pairerJoinedAt": "2026-12-15T18:00:00.000Z",
+          "createdAt": "2026-12-15T19:00:00.000Z",
+          "expiresAt": "2026-12-16T07:00:00.000Z",
+          "revokedAt": "2026-12-15T19:30:00.000Z"
+        }
+      ]
+    },
+    "when": {
+      "gameId": "g1",
+      "hello": {
+        "type": "hello",
+        "protocolVersion": 1,
+        "seat": "seatOnexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    "then": {
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": true
+      }
+    }
+  },
+  {
+    "name": "§12b handshake: a seat of a completed game is expired at twelve hours after pairing",
+    "intent": "s1 was paired 12 h ago and g1 completed 30 m ago. Completion neither shortens nor extends a seat: its one bound, 12 h after pairing, is now: UNAUTHORIZED.",
     "given": {
       "denylist": [],
       "games": {
@@ -4021,8 +4023,8 @@
     }
   },
   {
-    "name": "§12b handshake: an abandoned game bounds its seats like a completed one",
-    "intent": "g1 was abandoned exactly 2 h ago. The end bound counts from either terminal state, so the seat is expired: UNAUTHORIZED.",
+    "name": "§12b handshake: an abandoned game does not end its seats",
+    "intent": "g1 was abandoned exactly 2 h ago; s1 was paired 3 h ago. Abandonment changes nothing about expiry, as completion does not: admitted. An abandoned game never completed, so the seat is not entitled.",
     "given": {
       "denylist": [],
       "games": {
@@ -4088,10 +4090,12 @@
       }
     },
     "then": {
-      "close": {
-        "type": "error",
-        "code": "UNAUTHORIZED",
-        "fatal": true
+      "admit": {
+        "self": {
+          "kind": "screen",
+          "seatId": "s1"
+        },
+        "entitled": false
       }
     }
   },

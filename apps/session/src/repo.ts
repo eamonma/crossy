@@ -160,14 +160,13 @@ export async function loadMembers(
 // session's comparisons (expiry, the entitlement's joined-at-or-before-completion and kicked-after)
 // order exactly as the API's SQL does on the same values.
 
-/** One seat with its game's terminal instants and its pairer's standing, for `SeatFacts`. */
+/** One seat with its game's completion and its pairer's standing, for `SeatFacts`. */
 const SEAT_FACTS_SELECT = `
   select s.seat_id, s.game_id, s.token_hash,
          s.revoked_at is not null as revoked,
          extract(epoch from s.expires_at) * 1000 as expires_at_ms,
          extract(epoch from s.pairer_joined_at) * 1000 as pairer_joined_at_ms,
          extract(epoch from gs.completed_at) * 1000 as completed_at_ms,
-         extract(epoch from gs.abandoned_at) * 1000 as abandoned_at_ms,
          exists (
            select 1 from memberships m
             where m.game_id = s.game_id and m.user_id = s.paired_by
@@ -185,7 +184,6 @@ interface SeatFactsRow {
   expires_at_ms: string | number;
   pairer_joined_at_ms: string | number;
   completed_at_ms: string | number | null;
-  abandoned_at_ms: string | number | null;
   pairer_is_member: boolean;
   pairer_kicked_at_ms: string | number | null;
 }
@@ -201,7 +199,6 @@ function toSeatFacts(row: SeatFactsRow): SeatFacts {
     expiresAtMs: Number(row.expires_at_ms),
     pairerJoinedAtMs: Number(row.pairer_joined_at_ms),
     completedAtMs: msOrNull(row.completed_at_ms),
-    abandonedAtMs: msOrNull(row.abandoned_at_ms),
     pairerIsMember: row.pairer_is_member,
     pairerKickedAtMs: msOrNull(row.pairer_kicked_at_ms),
   };

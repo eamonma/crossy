@@ -98,7 +98,6 @@ import {
   IdleGrace,
   SeatHandshakeGuard,
   SeatSyncLimiter,
-  seatEffectiveExpiryMs,
   seatVerdict,
   type SeatFacts,
 } from "./party/seat";
@@ -978,16 +977,16 @@ class SeatSocket {
     ) => void,
     private readonly deps: ConnectionDeps,
   ) {
-    this.expiresAtMs = seatEffectiveExpiryMs(facts);
+    this.expiresAtMs = facts.expiresAtMs;
     this.conn = {
       seatId,
       socketId: randomUUID(),
       send: (frame) => {
         if (!this.welcomed) return;
         this.sendRaw(frame);
-        // The game's end moves the seat's expiry forward and completion may entitle it: read the
-        // row again (PROTOCOL.md §12b). The terminal state is flushed before it is broadcast.
-        if (frame.type === "gameCompleted" || frame.type === "gameAbandoned") {
+        // Completion may entitle the seat: read the row again (PROTOCOL.md §12b). The terminal
+        // state is flushed before it is broadcast.
+        if (frame.type === "gameCompleted") {
           void this.reread();
         }
       },
@@ -1135,7 +1134,7 @@ class SeatSocket {
     }
   }
 
-  /** Close the seat at its expiry, the earlier bound, by timer (PROTOCOL.md §12b). */
+  /** Close the seat at its expiry, 12 hours after pairing, by timer (PROTOCOL.md §12b). */
   private armExpiry(): void {
     if (this.expiryTimer !== null) clearTimeout(this.expiryTimer);
     const delay = Math.max(0, this.expiresAtMs - this.deps.now().getTime());

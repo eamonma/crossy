@@ -52,7 +52,6 @@ function factsOf(world: SeatWorld, tokenHash: string): SeatFacts | null {
     expiresAtMs: Date.parse(seat.expiresAt),
     pairerJoinedAtMs: Date.parse(seat.pairerJoinedAt),
     completedAtMs: ms(game?.completedAt ?? null),
-    abandonedAtMs: ms(game?.abandonedAt ?? null),
     pairerIsMember: world.members.some(
       (m) => m.gameId === seat.gameId && m.userId === seat.pairedBy,
     ),

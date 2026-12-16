@@ -37,11 +37,8 @@ export const SCREEN_COLLECT_GRACE_MS = 2 * 60 * 1000;
  */
 export const SEAT_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-/** A seat's own lifetime: it expires 12 hours after pairing. */
+/** A seat's lifetime: it expires 12 hours after pairing, whenever its game ends. */
 export const SEAT_TTL_MS = 12 * 60 * 60 * 1000;
-
-/** A seat also expires this long after its game completes or is abandoned: 2 hours. */
-export const SEAT_AFTER_END_MS = 2 * 60 * 60 * 1000;
 
 /**
  * Seat sockets keep a game's actor alive for at most this long after the room's last member
@@ -148,7 +145,7 @@ export interface ScreenPollPaired {
   readonly gameId: string;
   readonly seatId: string;
   readonly token: string;
-  /** The seat's expiry as of now; completion may bring it earlier (§12b). */
+  /** The seat's expiry, 12 hours after pairing (§12b). */
   readonly expiresAt: string;
 }
 
@@ -171,7 +168,7 @@ export interface ScreenSeatView {
   /** The member who redeemed the code. */
   readonly pairedBy: string;
   readonly createdAt: string;
-  /** The effective expiry: the earlier of 12 h after pairing and 2 h after the game ended. */
+  /** The seat's expiry, 12 h after pairing. */
   readonly expiresAt: string;
 }
 

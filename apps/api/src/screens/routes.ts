@@ -198,18 +198,11 @@ export function roomScreenRoutes(deps: AppDeps): Hono<ApiEnv> {
     const gameId = c.req.param("id");
     const now = clock();
     const room = UUID.test(gameId)
-      ? await roomForScreens(deps.db, gameId, identity.userId, now)
+      ? await roomForScreens(deps.db, gameId, identity.userId)
       : null;
     if (room === null) return fail(c, "GAME_NOT_FOUND", "no such game");
     if (!room.member) {
       return fail(c, "NOT_PARTICIPANT", "not a member of this game");
-    }
-    if (room.windowClosed) {
-      return fail(
-        c,
-        "SCREEN_WINDOW_CLOSED",
-        "this room can no longer take a screen",
-      );
     }
 
     // A code that reads as no code still meets the cap first, so in a full room the answer is
@@ -247,7 +240,7 @@ export function roomScreenRoutes(deps: AppDeps): Hono<ApiEnv> {
     const gameId = c.req.param("id");
     const now = clock();
     const room = UUID.test(gameId)
-      ? await roomForScreens(deps.db, gameId, identity.userId, now)
+      ? await roomForScreens(deps.db, gameId, identity.userId)
       : null;
     if (room === null) return fail(c, "GAME_NOT_FOUND", "no such game");
     if (!room.member) {
@@ -267,7 +260,7 @@ export function roomScreenRoutes(deps: AppDeps): Hono<ApiEnv> {
     const seatId = c.req.param("seatId");
     const now = clock();
     const room = UUID.test(gameId)
-      ? await roomForScreens(deps.db, gameId, identity.userId, now)
+      ? await roomForScreens(deps.db, gameId, identity.userId)
       : null;
     if (room === null) return fail(c, "GAME_NOT_FOUND", "no such game");
     if (!room.member) {

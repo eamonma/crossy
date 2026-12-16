@@ -536,7 +536,7 @@ describe("threat model 2: the token is stored only as its hash, and each collect
 });
 
 describe("threat model 3: redemption's limits, its order and the seat cap", () => {
-  it("checks in order: the game, membership, the window, the cap, and the code last", async () => {
+  it("checks in order: the game, membership, the cap, and the code last", async () => {
     const app = makeApp();
     const { gameId, host } = await room(app);
     const stranger = await account();
@@ -587,30 +587,19 @@ describe("threat model 3: redemption's limits, its order and the seat cap", () =
     expect(bodies[2]).toEqual(bodies[0]);
   });
 
-  it("refuses a game ended 2 hours or more ago SCREEN_WINDOW_CLOSED, leaving the code redeemable", async () => {
+  it("takes a screen for a game that completed or was abandoned long ago, the seat expiring 12 hours after pairing", async () => {
+    // Owner ruling: no window after a game ends. A month-old game pairs like an ongoing one.
     const app = makeApp();
-    const closed = await room(app);
-    const open = await room(app);
-    const pairing = await startPairing(app);
-    await endGame(closed.gameId, "completed", 2 * HOUR);
-    const res = await redeem(app, closed.gameId, closed.host, pairing.code);
-    expect(res.status).toBe(422);
-    expect(await res.json()).toMatchObject({ error: "SCREEN_WINDOW_CLOSED" });
-
-    const abandoned = await room(app);
-    await endGame(abandoned.gameId, "abandoned", 2 * HOUR + 1);
-    expect(
-      (await redeem(app, abandoned.gameId, abandoned.host, pairing.code))
-        .status,
-    ).toBe(422);
-
-    // A game that ended inside the window takes a screen, born to expire 2 h after the end.
-    const ended = await endGame(open.gameId, "completed", 2 * HOUR - MINUTE);
-    const ok = await redeem(app, open.gameId, open.host, pairing.code);
-    expect(ok.status).toBe(201);
-    expect(((await ok.json()) as { expiresAt: string }).expiresAt).toBe(
-      new Date(Date.parse(ended) + 2 * HOUR).toISOString(),
-    );
+    for (const how of ["completed", "abandoned"] as const) {
+      const { gameId, host } = await room(app);
+      await endGame(gameId, how, 30 * 24 * HOUR);
+      const pairing = await startPairing(app);
+      const res = await redeem(app, gameId, host, pairing.code);
+      expect(res.status).toBe(201);
+      expect(((await res.json()) as { expiresAt: string }).expiresAt).toBe(
+        new Date(nowMs + 12 * HOUR).toISOString(),
+      );
+    }
   });
 
   it("caps a game at four seats, counting a redeemed seat not yet collected, leaving the fifth code redeemable", async () => {
@@ -1031,7 +1020,7 @@ describe("threat model 5: the seat's reads (beyond the vectors)", () => {
     expect(rows[0].same).toBe(true);
   });
 
-  it("expiry: 12 hours after pairing, that instant included, and completion brings it forward", async () => {
+  it("expiry: 12 hours after pairing, that instant included, and a game's end moves nothing", async () => {
     const app = makeApp();
     const { gameId, host } = await room(app);
     const tv = await pairTv(app, gameId, host);
@@ -1047,20 +1036,22 @@ describe("threat model 5: the seat's reads (beyond the vectors)", () => {
     expect(expired.status).toBe(401);
     expect(await expired.json()).toMatchObject({ error: "UNAUTHORIZED" });
 
-    nowMs = paired;
-    const other = await room(app);
-    const tv2 = await pairTv(app, other.gameId, other.host);
-    await endGame(other.gameId, "completed", 0);
-    nowMs = paired + 2 * HOUR - 1;
-    expect(
-      (await call(app, "GET", `/games/${other.gameId}`, { seat: tv2.token }))
-        .status,
-    ).toBe(200);
-    nowMs = paired + 2 * HOUR;
-    expect(
-      (await call(app, "GET", `/games/${other.gameId}`, { seat: tv2.token }))
-        .status,
-    ).toBe(401);
+    // A seat of a game that completes or is abandoned right after pairing lives its 12 hours.
+    for (const how of ["completed", "abandoned"] as const) {
+      nowMs = paired;
+      const other = await room(app);
+      const tv2 = await pairTv(app, other.gameId, other.host);
+      await endGame(other.gameId, how, 0);
+      const read = async (): Promise<number> =>
+        (await call(app, "GET", `/games/${other.gameId}`, { seat: tv2.token }))
+          .status;
+      nowMs = paired + 2 * HOUR;
+      expect(await read()).toBe(200);
+      nowMs = paired + 12 * HOUR - 1;
+      expect(await read()).toBe(200);
+      nowMs = paired + 12 * HOUR;
+      expect(await read()).toBe(401);
+    }
   });
 
   it("answers a seat's 121st request in a minute 429", async () => {
@@ -1205,7 +1196,7 @@ describe("POST /screens/{pairingId}/poll limits (PROTOCOL.md section 12b rate li
 });
 
 describe("revocation and the room's list (PROTOCOL.md section 12b)", () => {
-  it("lists live seats only, oldest first, with who paired each and the effective expiry", async () => {
+  it("lists live seats only, oldest first, with who paired each and its expiry", async () => {
     const app = makeApp();
     const { gameId, host, members } = await room(app, 1);
     const first = await pairTv(app, gameId, host);
@@ -1235,18 +1226,22 @@ describe("revocation and the room's list (PROTOCOL.md section 12b)", () => {
     expect(JSON.stringify(screens)).not.toContain(first.token);
     expect(JSON.stringify(screens)).not.toContain(sha256(first.token));
 
+    // Completion moves no seat's expiry; each leaves the list at 12 hours after its pairing.
+    const firstPaired = nowMs - 2000;
     const ended = await endGame(gameId, "completed", 0);
+    nowMs = Date.parse(ended) + 2 * HOUR;
     const after = (await (
       await call(app, "GET", `/games/${gameId}/screens`, { bearer: host.token })
     ).json()) as ScreenSeatList;
-    expect(after.screens[0]!.expiresAt).toBe(
-      new Date(Date.parse(ended) + 2 * HOUR).toISOString(),
-    );
-    nowMs = Date.parse(ended) + 2 * HOUR;
+    expect(after.screens.map((s) => s.expiresAt)).toEqual([
+      new Date(firstPaired + 12 * HOUR).toISOString(),
+      new Date(firstPaired + 1000 + 12 * HOUR).toISOString(),
+    ]);
+    nowMs = firstPaired + 12 * HOUR;
     const gone = (await (
       await call(app, "GET", `/games/${gameId}/screens`, { bearer: host.token })
     ).json()) as ScreenSeatList;
-    expect(gone.screens).toEqual([]);
+    expect(gone.screens.map((s) => s.seatId)).toEqual([second.seatId]);
   });
 
   it("is member-only: a stranger is NOT_PARTICIPANT, an unknown game GAME_NOT_FOUND", async () => {
