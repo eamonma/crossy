@@ -2,8 +2,9 @@
 // (Endgame's `head`), which renders it inside the player's context: it finds the player there,
 // follows the room through the store's room feed, and draws Band while a TV is in the room. With
 // no TV it draws nothing, and the follower sends nothing, so the endgame is exactly the person's
-// own. It also offers Show on TV in the word view (endgame/wordAction.ts, WordOnTv.tsx), to a
-// member whose touch would send.
+// own. It also offers Show on TV in the word view and, at rest on a moment, for the word the
+// moment names (endgame/wordAction.ts, WordOnTv.tsx), to a member whose touch would send. While
+// the room plays on a TV it turns the page quiet (quiet.ts, endgame/pageQuiet.ts).
 import {
   useCallback,
   useEffect,
@@ -12,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { PlaybackWord } from "@crossy/protocol";
+import { useOfferQuiet } from "../../endgame/pageQuiet";
 import { useMaybeEngine } from "../../endgame/playerContext";
 import { useRoomBits } from "../../endgame/roomBits";
 import { useOfferWordAction } from "../../endgame/wordAction";
@@ -22,6 +24,7 @@ import { createFollower, roomFeedOf } from "../follower/follower";
 import type { Follower, FollowerView } from "../follower/follower";
 import { followerLogOf } from "../follower/followerLog";
 import { Band } from "./Band";
+import { quietWhile } from "./quiet";
 import { WordOnTv } from "./WordOnTv";
 
 export interface PartyRemoteProps {
@@ -53,6 +56,8 @@ function WordOnTvMount({
   word: PlaybackWord;
 }) {
   const view = useFollowerView(follower);
+  // While the room plays on a TV, the TV tells the moments big and this page goes quiet.
+  useOfferQuiet(quietWhile(view));
   if (view === null) return null;
   return (
     <WordOnTv
@@ -89,6 +94,8 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
   }, [engine, store, selfId, reduced]);
 
   const view = useFollowerView(follower);
+  // While the room plays on a TV, the TV tells the moments big and this page goes quiet.
+  useOfferQuiet(quietWhile(view));
 
   const action = useMemo<WordAction | null>(
     () =>

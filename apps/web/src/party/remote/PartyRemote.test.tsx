@@ -13,6 +13,8 @@ import { peopleOf } from "../../endgame/people";
 import { EndgamePlayer } from "../../endgame/player";
 import { EngineContext } from "../../endgame/playerContext";
 import { buildPlayLog } from "../../endgame/playLog";
+import { QuietContext, createQuietSlot } from "../../endgame/pageQuiet";
+import type { QuietSlot } from "../../endgame/pageQuiet";
 import { RoomContext } from "../../endgame/roomBits";
 import {
   WordActionContext,
@@ -48,6 +50,7 @@ let sent: ClientMessage[];
 let store: GameStore;
 let engine: EndgamePlayer;
 let fp: string;
+let quiet: QuietSlot;
 
 function board(o: Partial<Board>): Board {
   return {
@@ -104,6 +107,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  quiet = createQuietSlot();
   act(() =>
     root.render(
       <RoomContext.Provider
@@ -115,8 +119,10 @@ beforeEach(() => {
       >
         <EngineContext.Provider value={engine}>
           <WordActionContext.Provider value={createWordActionSlot()}>
-            <PartyRemote store={store} selfId={ME} />
-            <WordHead />
+            <QuietContext.Provider value={quiet}>
+              <PartyRemote store={store} selfId={ME} />
+              <WordHead />
+            </QuietContext.Provider>
           </WordActionContext.Provider>
         </EngineContext.Provider>
       </RoomContext.Provider>,
@@ -290,6 +296,45 @@ describe("the remote at the head of the finished room", () => {
       }),
     });
     expect(headButtons()).toEqual([]);
+  });
+
+  const playing = (
+    state: "playing" | "paused",
+    rev: number,
+  ): ServerMessage => ({
+    type: "playback",
+    rev,
+    touchRev: rev,
+    fp,
+    row: 3,
+    state,
+    by: "fixture-user-2",
+    via: "press",
+    nonce: `n${rev}`,
+  });
+
+  it("a quiet phone while a TV plays: quiet while the room plays, the page the phone's when it pauses", () => {
+    receive(welcome(1));
+    expect(quiet.get()).toBe(false);
+    receive(playing("playing", 1));
+    expect(quiet.get()).toBe(true);
+    receive(playing("paused", 2));
+    expect(quiet.get()).toBe(false);
+    receive(playing("playing", 3));
+    expect(quiet.get()).toBe(true);
+    // Together off: the page is the phone's again.
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[role="switch"]')!.click(),
+    );
+    expect(quiet.get()).toBe(false);
+  });
+
+  it("a quiet phone while a TV plays: the TV leaving gives the page back", () => {
+    receive(welcome(1));
+    receive(playing("playing", 1));
+    expect(quiet.get()).toBe(true);
+    receive({ type: "screens", count: 0 });
+    expect(quiet.get()).toBe(false);
   });
 
   it("§12b: the TV leaving takes Band away", () => {

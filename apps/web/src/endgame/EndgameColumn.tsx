@@ -45,6 +45,7 @@ import type { RenderedPick } from "./sentences";
 import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
 import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
+import { usePageQuiet } from "./pageQuiet";
 import { useWordAction } from "./wordAction";
 import { StoryScroll } from "./storyScroll";
 import {
@@ -183,6 +184,9 @@ function Frame({
   const engine = useEngine();
   const story = snap.storyKey !== null ? engine.story?.parts : null;
   const cluesKey = useRef<HTMLButtonElement>(null);
+  // While a TV plays the room, the TV tells each moment big: here it is one line, even on a desktop.
+  const quiet = usePageQuiet();
+  const strip = !desktop || quiet;
   // A phone's moments stand shorter: a glance under the board (ENDGAME-SURFACE.md 2.8).
   useEffect(() => engine.setPhone(!desktop), [engine, desktop]);
   return (
@@ -200,11 +204,11 @@ function Frame({
           under={cluesOpen}
         />
       ) : (
-        <PaperPage g={g} desktop={desktop} under={cluesOpen} />
+        <PaperPage g={g} desktop={!strip} quiet={quiet} under={cluesOpen} />
       )}
       <span className="ec-tick" aria-hidden />
       {/* A phone's moment: a strip over the column's top, the margin rule under it. */}
-      {!story && !desktop && <PaperSlot g={g} desktop={false} />}
+      {!story && strip && <PaperSlot g={g} desktop={false} />}
       {story ? <StoryHead parts={story} under={cluesOpen} /> : <PaperStamp />}
       <CluePage open={cluesOpen} onClose={onCloseClues} opener={cluesKey} />
       <div className="ec-foot">
@@ -517,10 +521,14 @@ function rowTarget(
 function PaperPage({
   g,
   desktop,
+  quiet,
   under,
 }: {
   g: ColumnGeometry;
+  /** Moments are told in the desktop's caption room over the page, not the strip. */
   desktop: boolean;
+  /** A TV plays the room: the log steps away, so the page is the board, the strip and the bar. */
+  quiet: boolean;
   /** The clue list is up over it: out of reach. */
   under: boolean;
 }) {
@@ -662,6 +670,7 @@ function PaperPage({
     <div
       ref={page}
       className="ec-page ec-paper"
+      data-quiet={quiet ? "" : undefined}
       inert={under}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
