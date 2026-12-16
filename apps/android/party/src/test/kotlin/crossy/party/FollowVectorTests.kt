@@ -31,7 +31,7 @@ class FollowVectorTests {
     @Test
     fun everyFollowCaseIsBoundToThisSuite() {
         // A case addition updates this count deliberately, so an empty or partial load cannot pass.
-        assertEquals(80, loadCases().size, "vectors/party/follow.json case count")
+        assertEquals(93, loadCases().size, "vectors/party/follow.json case count")
     }
 
     @TestFactory
@@ -148,6 +148,8 @@ class FollowVectorTests {
             "browse" -> FollowTouch.Browse(o.int("row", at))
             "peekOpen" -> FollowTouch.PeekOpen
             "peekClose" -> FollowTouch.PeekClose
+            "showWord" -> FollowTouch.ShowWord(decodeWord(o, at) ?: error("$at: showWord needs a word"))
+            "closeWord" -> FollowTouch.CloseWord
             else -> error("$at: unknown touch kind \"$kind\"")
         }
 

@@ -61,6 +61,10 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
         val room = s.room
         val row = room?.row ?: endRow(rows)
         val then = room?.let { thenOf(it.state) } ?: FollowThen.Pause
+        moveTo(rows, row, then)
+    }
+
+    private fun moveTo(rows: List<LogRowKind>, row: Int, then: FollowThen) {
         val target = if (config.reduceMotion) landingAtOrBefore(rows, row) else row
         effects += if (config.reduceMotion) FollowEffect.StepTo(target, then) else FollowEffect.GlideTo(target, then)
         s = s.copy(at = target, holding = null)
@@ -183,12 +187,17 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
     private fun touch(t: FollowTouch, nonce: String) {
         val log = log ?: return
         if (isScreen) return
+        when (t) {
+            is FollowTouch.ShowWord -> return wordTouch(log, t.word, nonce)
+            FollowTouch.CloseWord -> return wordTouch(log, null, nonce)
+            else -> Unit
+        }
         val row = when (t) {
             is FollowTouch.Press -> t.row
             is FollowTouch.Scrub -> t.row
             is FollowTouch.Release -> t.row
             is FollowTouch.Browse -> t.row
-            FollowTouch.PeekOpen, FollowTouch.PeekClose -> null
+            FollowTouch.PeekOpen, FollowTouch.PeekClose, is FollowTouch.ShowWord, FollowTouch.CloseWord -> null
         }
         if (row != null) s = s.copy(at = row)
         if (s.mode != FollowMode.Following) return
@@ -209,7 +218,26 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
             is FollowTouch.Browse -> stepOut()
             FollowTouch.PeekOpen -> s = s.copy(peek = FollowPeek(moved = false))
             FollowTouch.PeekClose -> peekClose()
+            is FollowTouch.ShowWord, FollowTouch.CloseWord -> Unit
         }
+    }
+
+    /** Show on TV or Close: a paused press where the room is (its end row when nobody pressed), told
+     *  at once. A member out of date sends nothing, and Close with nothing up or pending is a no-op. */
+    private fun wordTouch(log: FollowLog, word: PlaybackWord?, nonce: String) {
+        val self = config.self as? FollowSelf.Member ?: return
+        val room = s.room
+        if (outOfDate(room)) return
+        if (word == null && room?.word == null && s.pending.isEmpty()) return
+        val row = room?.row ?: endRow(log.rows)
+        effects += FollowEffect.Send(MovePlaybackTouch(log.fp, row, PlaybackState.Paused, PlaybackVia.Press, nonce, word))
+        s = s.copy(pending = s.pending + nonce, holding = null)
+        if (word == null) {
+            effects += FollowEffect.WordCleared
+            return
+        }
+        if (s.mode == FollowMode.Following) moveTo(log.rows, row, FollowThen.Pause)
+        effects += FollowEffect.WordShown(word, self.userId)
     }
 
     private fun peekClose() {

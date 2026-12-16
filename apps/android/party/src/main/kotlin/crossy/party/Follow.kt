@@ -88,6 +88,12 @@ sealed interface FollowTouch {
     data object PeekOpen : FollowTouch
 
     data object PeekClose : FollowTouch
+
+    /** Show on TV: a paused press where the room is, carrying the word. */
+    data class ShowWord(val word: PlaybackWord) : FollowTouch
+
+    /** Close: the same press without a word. */
+    data object CloseWord : FollowTouch
 }
 
 /** One input to the fold. A `nonce` rides every input that may send, used only if it does. */
