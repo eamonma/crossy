@@ -1,11 +1,18 @@
 // Gilt, the party TV's sound (docs/design/brand-log/2026-12-15-party-sound-is-gilt.md).
 //
 // Gilt porcelain is porcelain with a gold edge, and that is the whole idea. Everything frequent is
-// a thing on screen making the sound it would make if you could touch it: bone tiles set on a
-// table for letters, a cup set on its saucer for an arrival, a spoon on a cup to call a vote, a
-// knock of unglazed clay for a check mark. Nothing frequent has a pitch. The rare moments that
-// mark something done are a short tune on one gold bell: the finish rises and lands home, a passed
-// vote steps down three notes, the letter that ends a stall lifts three.
+// a thing on screen making the sound it would make if you could touch it: one glazed tile struck
+// by a hand for letters, a cup set on its saucer for an arrival, a spoon on a cup to call a vote, a
+// knock of unglazed clay for a check mark. The rare moments that mark something done are a short
+// tune on one gold bell: the finish rises and lands home, a passed vote steps down three notes,
+// the letter that ends a stall lifts three.
+//
+// One key. Everything that rings sits on the bell's scale, C D E G A (C major less its two half
+// steps), so any two sounds that overlap agree: the vote is called on G and answered G E C,
+// people sit down up the scale, a letter's tile rings on C. Less: a person leaving and the second
+// and later erasures in a run make no sound. And the letters are one tile, struck in five places
+// with three weights, firmly to start a run and lighter after, never twice in one place running,
+// and softer as letters per second rise, so a burst thickens without growing.
 //
 // The bell is tuned the way a handbell is: its strong modes sit at two and three times the note,
 // so a phone or TV speaker that loses the note itself still hears its pitch from the modes above,
@@ -13,19 +20,29 @@
 // keeps it metal. Nothing above about 5 kHz lasts: it glows, it does not glitter.
 //
 // Recipes and levels are the sound prototype's, tuned by ear and by measurement on phone and TV
-// speakers; a sound built here matches the prototype's to the sample. Pure: `buildGilt` turns a
-// sample rate into sounds, `cues` turns a moment into what to play when.
+// speakers, with the tile, the cup and the clay retuned as the sound study tunes them; a sound
+// built here matches the study's to the sample. Pure: `buildGilt` turns a sample rate into sounds,
+// `cues` turns a moment into what to play when.
 import { blank, filter, finish, midi, mixInto, puff, ring, rng } from "./dsp";
 import type { Mono, Partial, Sound, Stereo } from "./dsp";
 import type { Moment } from "./moments";
 
 export const SOUND_NAMES = [
-  "tick0",
-  "tick1",
-  "tick2",
-  "tick3",
-  "tick4",
-  "tick5",
+  "strike_0_0",
+  "strike_0_1",
+  "strike_0_2",
+  "strike_1_0",
+  "strike_1_1",
+  "strike_1_2",
+  "strike_2_0",
+  "strike_2_1",
+  "strike_2_2",
+  "strike_3_0",
+  "strike_3_1",
+  "strike_3_2",
+  "strike_4_0",
+  "strike_4_1",
+  "strike_4_2",
   "set0",
   "set1",
   "lift0",
@@ -52,39 +69,76 @@ export const SPACE = {
   roomDb: -6,
 } as const;
 
+// ---- The scale ----------------------------------------------------------------------------
+
+/** The tile every letter is: its strongest mode is the C two octaves over the bell's home. */
+export const TILE = midi(96);
+/** The heavy tile (a person sitting down, a ballot) rings an octave under it. */
+export const HEAVY = midi(84);
+/** The cup that calls the vote: G, the note the carried phrase starts from. */
+export const CUP = midi(91);
+
+/** Each person sits down on the next note up: C D E G A, and round again. The first is where
+ * the first cup always rang, so the room hears the same cup, then a scale. */
+export const arrivalNote = (order: number): number =>
+  [84, 86, 88, 91, 93][order % 5] as number;
+
+/** The cup's faint ring over its tile: G or A, whichever agrees with the tile's note. */
+export const cupNote = (order: number): number =>
+  [91, 93, 93, 91, 93][order % 5] as number;
+
+/** Each ballot is a step up: D E G A, toward the phrase that carries the vote. */
+export const ballotNote = (n: number): number =>
+  [86, 88, 91, 93][Math.max(0, Math.min(3, n - 2))] as number;
+
+/** The rate that plays a sound built at `from` hertz on a note. */
+const rateOf = (note: number, from: number): number => midi(note) / from;
+
 // ---- Porcelain's recipes ------------------------------------------------------------------
 
-/** A glazed tile meeting a table. `size` scales its modes (bigger is lower), `ringing` how long
- * the glaze sings, `body` how much table answers, `hard` how sharp the contact is. */
+// A glazed tile's modes (a free square plate's ratios, near enough), as ratios to the strongest,
+// with their levels and how long each rings at the prototype's 2250 Hz.
+const GLAZE: readonly (readonly [number, number, number])[] = [
+  [1, 1.0, 0.05],
+  [3580 / 2250, 0.62, 0.036],
+  [4815 / 2250, 0.5, 0.028],
+  [5960 / 2250, 0.34, 0.02],
+  [7650 / 2250, 0.2, 0.014],
+  [9675 / 2250, 0.1, 0.01],
+];
+// The table under it: a short wooden knock.
+const TABLE: readonly (readonly [number, number, number])[] = [
+  [285, 0.55, 0.07],
+  [470, 0.42, 0.05],
+  [760, 0.26, 0.034],
+];
+
+/** A glazed tile meeting a table, its pitch a number: `main` is where the strongest mode sits,
+ * `size` scales the modes (bigger is lower), `ringing` how long the glaze sings, `body` how much
+ * table answers, `hard` how sharp the contact is. Ring times keep ring time times frequency what
+ * the prototype's tile has, since that product is what the ear reads as the material. */
 function tile(
   sr: number,
   seed: number,
-  o: { size: number; ringing: number; body: number; hard: number },
+  o: {
+    main: number;
+    size: number;
+    ringing: number;
+    body: number;
+    hard: number;
+  },
 ): Mono {
   const rand = rng(seed);
   const j = (spread: number): number => 1 + (rand() * 2 - 1) * spread;
   const out = blank(sr, 0.5 * Math.max(1, o.ringing * 0.5));
-  // A small plate's modes are not harmonic; these ratios are a free square plate's, near enough.
-  const modes: [number, number, number][] = [
-    [2250, 1.0, 0.05],
-    [3580, 0.62, 0.036],
-    [4815, 0.5, 0.028],
-    [5960, 0.34, 0.02],
-    [7650, 0.2, 0.014],
-    [9675, 0.1, 0.01],
-  ];
-  const partials: Partial[] = modes.map(([f, a, t60]) => ({
-    f: (f * j(0.035)) / o.size,
+  const scale = 2250 / o.main;
+  const partials: Partial[] = GLAZE.map(([ratio, a, t60]) => ({
+    f: (o.main * ratio * j(0.002)) / o.size,
     a: a * j(0.25),
-    t60: t60 * o.ringing,
+    t60: t60 * scale * o.ringing,
     phase: rand() * 0.6,
   }));
-  // The table under it: a short wooden knock.
-  for (const [f, a, t60] of [
-    [285, 0.55, 0.07],
-    [470, 0.42, 0.05],
-    [760, 0.26, 0.034],
-  ] as const)
+  for (const [f, a, t60] of TABLE)
     partials.push({
       f: (f * j(0.05)) / Math.sqrt(o.size),
       a: a * o.body,
@@ -105,6 +159,79 @@ function tile(
     sr,
     0,
     0.4 * o.body,
+  );
+  return filter(filter(out, sr, "lowpass", 9500, 0.6), sr, "highpass", 140);
+}
+
+/** How much of a mode a contact of a given length excites: the spectrum of a smooth pulse (a
+ * raised cosine), which falls away above about one over its length. */
+function pulse(hz: number, seconds: number): number {
+  const x = hz * seconds;
+  if (Math.abs(x - 1) < 1e-6) return 0.5;
+  const sinc = x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+  return Math.abs(sinc / (1 - x * x));
+}
+
+/** Where on the tile a letter is struck, from edge (0) to edge (1). */
+export const PLACES = [0.08, 0.3, 0.52, 0.74, 0.93] as const;
+/** How firmly: light, middling, firm. */
+export const WEIGHTS = [0.35, 0.6, 1] as const;
+
+/** One tile, struck. A real tile set down twice has the same modes both times; what changes is
+ * where it is touched (which modes are driven, and how much) and how firmly. A firmer strike is a
+ * shorter contact, so it drives the high modes harder (Hertz: contact time falls as the fifth
+ * root of the speed), and a gentle one still has a fingertip on the tile, which shortens the
+ * ring. At full weight in the middle this is the prototype's tile, moved to C. */
+function struck(
+  sr: number,
+  seed: number,
+  o: { place: number; weight: number },
+): Mono {
+  const rand = rng(seed);
+  const out = blank(sr, 0.5);
+  const contact = (w: number): number => 0.0003 * w ** -0.2;
+  const finger = 0.62 + 0.38 * o.weight;
+  const scale = 2250 / TILE;
+  const partials: Partial[] = GLAZE.map(([ratio, a, t60], i) => {
+    const f = TILE * ratio;
+    // Where on the tile: each mode has places it answers from and places it does not.
+    const shape =
+      0.3 +
+      0.7 *
+        Math.abs(
+          Math.sin(Math.PI * (i + 1) * (0.18 + 0.64 * o.place) + 0.5 * i),
+        );
+    const reach = pulse(f, contact(o.weight)) / pulse(f, contact(1));
+    return {
+      f,
+      a: a * (i === 0 ? 0.85 + 0.15 * shape : shape * 1.25) * reach,
+      t60: t60 * scale * finger * (i === 0 ? 1 : 0.8 + 0.4 * rand()),
+      attack: contact(o.weight) / 2,
+      phase: rand() * 0.6,
+    };
+  });
+  const body = 0.7;
+  for (const [f, a, t60] of TABLE)
+    partials.push({
+      f: f * (1 + (rand() * 2 - 1) * 0.03),
+      a: a * body * (0.8 + 0.4 * rand()),
+      t60,
+      attack: 0.0012,
+    });
+  ring(out, sr, partials);
+  mixInto(
+    out,
+    puff(sr, rand, { seconds: 0.02, t60: 0.004, hp: 2400 }),
+    sr,
+    0,
+    0.5 * o.weight ** 1.2,
+  );
+  mixInto(
+    out,
+    puff(sr, rand, { seconds: 0.05, t60: 0.022, lp: 520, hp: 150 }),
+    sr,
+    0,
+    0.4 * body,
   );
   return filter(filter(out, sr, "lowpass", 9500, 0.6), sr, "highpass", 140);
 }
@@ -279,31 +406,31 @@ type Note = keyof typeof NOTES;
 /** One sound by name, at a sample rate. Each recipe seeds its own randomness, so a sound is the
  * same whichever others are built, and in whatever order. */
 export function buildSound(sr: number, name: SoundName): Sound {
-  const small = { size: 1, ringing: 1, body: 0.7, hard: 1 };
   const done = <T extends Sound>(s: T): T => finish(s, sr, 0.9);
-  const tick = /^tick(\d)$/.exec(name);
-  if (tick) return done(tile(sr, 100 + Number(tick[1]), small));
+  const strike = /^strike_(\d)_(\d)$/.exec(name);
+  if (strike) {
+    // The letter: one tile on C, struck at a place with a weight.
+    const p = Number(strike[1]);
+    const w = Number(strike[2]);
+    return done(
+      struck(sr, 1200 + p * 10 + w, {
+        place: PLACES[p] as number,
+        weight: WEIGHTS[w] as number,
+      }),
+    );
+  }
   const set = /^set(\d)$/.exec(name);
   if (set) {
-    // A word's last tile rocks flat: contacts that come quicker and fainter.
+    // A word's last tile rocks flat: the same tile, so the same pitch at every contact, coming
+    // quicker and fainter.
     const i = Number(set[1]);
-    const a = tile(sr, 200 + i, { ...small, ringing: 1.5 });
-    const b = tile(sr, 210 + i, {
-      size: 0.94,
-      ringing: 1.3,
-      body: 0.5,
-      hard: 0.7,
-    });
-    const c = tile(sr, 220 + i, {
-      size: 0.9,
-      ringing: 1.1,
-      body: 0.3,
-      hard: 0.5,
-    });
+    const at = (seed: number, ringing: number, body: number, hard: number) =>
+      tile(sr, seed, { main: TILE, size: 1, ringing, body, hard });
+    const c = at(220 + i, 1.1, 0.3, 0.5);
     return done(
       hits(sr, 0.4, [
-        { sound: a, at: 0, gain: 1 },
-        { sound: b, at: 0.036, gain: 0.5 },
+        { sound: at(200 + i, 1.5, 0.7, 1), at: 0, gain: 1 },
+        { sound: at(210 + i, 1.3, 0.5, 0.7), at: 0.036, gain: 0.5 },
         { sound: c, at: 0.059, gain: 0.3 },
         { sound: c, at: 0.073, gain: 0.16 },
       ]),
@@ -332,10 +459,11 @@ export function buildSound(sr: number, name: SoundName): Sound {
   }
   const heavy = /^heavy(\d)$/.exec(name);
   if (heavy)
-    // Something with weight set down: a person arriving, a ballot.
+    // Something with weight set down: a person arriving, a ballot. Built on C, played on its note.
     return done(
       tile(sr, 500 + Number(heavy[1]), {
-        size: 1.9,
+        main: HEAVY * 2,
+        size: 2,
         ringing: 3.4,
         body: 1.2,
         hard: 0.7,
@@ -349,32 +477,24 @@ export function buildSound(sr: number, name: SoundName): Sound {
     return done(bell(sr, NOTES[key], seed));
   }
   switch (name) {
-    case "clack":
-      // Tile on tile: someone wrote over someone.
+    case "clack": {
+      // Tile on tile: someone wrote over someone. Two tiles a step apart, D and E: still a clack,
+      // now a clack in the key.
+      const hard = (seed: number, note: number, ringing: number, h: number) =>
+        tile(sr, seed, {
+          main: midi(note),
+          size: 1,
+          ringing,
+          body: 0.1,
+          hard: h,
+        });
       return done(
         hits(sr, 0.3, [
-          {
-            sound: tile(sr, 400, {
-              size: 0.84,
-              ringing: 1.3,
-              body: 0.1,
-              hard: 1.5,
-            }),
-            at: 0,
-            gain: 1,
-          },
-          {
-            sound: tile(sr, 401, {
-              size: 0.78,
-              ringing: 1.2,
-              body: 0.1,
-              hard: 1.3,
-            }),
-            at: 0.009,
-            gain: 0.8,
-          },
+          { sound: hard(400, 98, 1.3, 1.5), at: 0, gain: 1 },
+          { sound: hard(401, 100, 1.2, 1.3), at: 0.009, gain: 0.8 },
         ]),
       );
+    }
     case "lid":
       return done(lid(sr, 600, 4300));
     case "blink":
@@ -385,10 +505,11 @@ export function buildSound(sr: number, name: SoundName): Sound {
         ]),
       );
     case "cup":
-      // A spoon on a cup: how a room is asked for its attention.
+      // A spoon on a cup: how a room is asked for its attention. On G, so the vote is asked on
+      // the note its carried phrase answers from.
       return done(
         vessel(sr, 700, {
-          f: 1480,
+          f: CUP,
           ratios: [1, 2.34, 4.07, 6.15, 7.98],
           t60: 0.8,
           split: 3.1,
@@ -398,13 +519,14 @@ export function buildSound(sr: number, name: SoundName): Sound {
       );
     case "bisque": {
       // Unglazed clay: the dull knock of a square the check marks. Not a buzzer; it has no
-      // opinion.
+      // opinion. On the bell's home note, so it sits inside the phrase it lands under.
+      const k = midi(72) / 540;
       const out = blank(sr, 0.12);
       ring(out, sr, [
-        { f: 540, a: 1, t60: 0.032, attack: 0.001 },
-        { f: 985, a: 0.6, t60: 0.024 },
-        { f: 1660, a: 0.34, t60: 0.016 },
-        { f: 2480, a: 0.16, t60: 0.01 },
+        { f: 540 * k, a: 1, t60: 0.032, attack: 0.001 },
+        { f: 985 * k, a: 0.6, t60: 0.024 },
+        { f: 1660 * k, a: 0.34, t60: 0.016 },
+        { f: 2480 * k, a: 0.16, t60: 0.01 },
       ]);
       mixInto(
         out,
@@ -449,11 +571,37 @@ export interface Play {
   fade?: number;
 }
 
-/** What a cue may ask of its player: the night's one random source, and the governor on
- * anything dense (true at most once per `gap` seconds for a key). */
+/** What the hand remembers between letters, over one night. */
+export interface Hand {
+  /** When each of the last second's letters sounded. */
+  letters: number[];
+  lastLetter: number;
+  /** Letters since the hand last rested. */
+  run: number;
+  lastPlace: number;
+  lastErase: number;
+}
+
+export const freshHand = (): Hand => ({
+  letters: [],
+  lastLetter: -Infinity,
+  run: 0,
+  lastPlace: -1,
+  lastErase: -Infinity,
+});
+
+/** A hand rests this long before the next letter starts a run, and an erasure sounds again. */
+const REST_LETTER = 1.2;
+const REST_ERASE = 1.5;
+/** Each letter's level by weight: light, middling, firm. */
+const STRIKE_DB = [-19, -16, -12.5] as const;
+
+/** What a cue may ask of its player: the night's one random source, the governor on anything
+ * dense (true at most once per `gap` seconds for a key), and the hand that plays the letters. */
 export interface CueCtx {
   rand: () => number;
   gate: (key: string, gap: number, at: number) => boolean;
+  hand: Hand;
 }
 
 /** A note of a phrase: which, when (seconds from its start), how loud, and when a hand damps it
@@ -506,13 +654,13 @@ const ACQUIRED: readonly Step[] = [
 export function cues(m: Moment, at: number, x: CueCtx): Play[] {
   switch (m.k) {
     case "arrive": {
-      // A cup set down on its saucer: someone has sat down.
+      // A cup set down on its saucer: someone has sat down, on the next note up the scale.
       const plays: Play[] = [
         {
           name: m.order % 2 === 0 ? "heavy0" : "heavy1",
           at,
           db: -4,
-          rate: 0.9 + m.order * 0.028,
+          rate: rateOf(arrivalNote(m.order), HEAVY),
           pan: -0.5 + m.order * 0.14,
           room: -12,
         },
@@ -520,29 +668,50 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
           name: "cup",
           at: at + 0.004,
           db: -24,
-          rate: 0.8 + m.order * 0.02,
+          rate: rateOf(cupNote(m.order), CUP),
           room: -10,
         },
       ];
-      // He blinks at whoever came in, when the screen shows him blink.
+      // He blinks at whoever came in, when the screen shows him blink: once for people who come
+      // in together.
       if (m.blink) plays.push({ name: "blink", at: at + 0.3, db: -15 });
       return plays;
     }
     case "leave":
-      return [{ name: "lift0", at, db: -10, rate: 0.72 }];
+      // Someone going is the strip's to show, not the room's to hear.
+      return [];
     case "key": {
+      const hand = x.hand;
+      if (m.erase) {
+        // A run of erasures is one thought: it sounds once.
+        const inRun = at - hand.lastErase < REST_ERASE;
+        hand.lastErase = at;
+        if (inRun || !x.gate("key", 0.028, at)) return [];
+        return [
+          {
+            name: m.i % 2 === 0 ? "lift0" : "lift1",
+            at,
+            db: -21,
+            pan: m.x * 0.6,
+          },
+        ];
+      }
       if (!x.gate("key", 0.028, at)) return [];
       const pan = m.x * 0.6;
-      if (m.erase)
-        return [{ name: m.i % 2 === 0 ? "lift0" : "lift1", at, db: -21, pan }];
-      if (m.over) return [{ name: "clack", at, db: -15, pan }];
+      const rested = at - hand.lastLetter > REST_LETTER;
+      hand.lastLetter = at;
+      hand.run = rested ? 0 : hand.run + 1;
+      hand.letters = hand.letters.filter((t) => at - t < 1);
+      hand.letters.push(at);
+      // The more letters a second, the softer each: a burst thickens and barely grows.
+      const thin = -8 * Math.log10(Math.max(1, hand.letters.length / 3));
+      if (m.over) return [{ name: "clack", at, db: -15 + thin, pan }];
       if (m.words > 0) {
         const plays: Play[] = [
           {
             name: m.i % 2 === 0 ? "set0" : "set1",
             at,
             db: -10,
-            rate: 0.97 + x.rand() * 0.06,
             pan,
             room: -16,
           },
@@ -552,14 +721,25 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
             name: (m.i + 1) % 2 === 0 ? "set0" : "set1",
             at: at + 0.085,
             db: -13,
-            rate: 1.1,
             pan,
           });
         return plays;
       }
-      const name = `tick${Math.floor(x.rand() * 6)}` as SoundName;
-      const db = (m.first ? -12 : -17) + x.rand() * 3;
-      return [{ name, at, db, rate: 0.95 + x.rand() * 0.11, pan }];
+      // The letter that starts a run is set down firmly; the rest fall light and lighter, in
+      // twos, with the odd one out. Never twice running in one place.
+      let weight = rested || m.first ? 2 : hand.run % 2 === 1 ? 0 : 1;
+      if (weight < 2 && x.rand() < 0.25) weight = 1 - weight;
+      let place = Math.floor(x.rand() * PLACES.length);
+      if (place === hand.lastPlace) place = (place + 1) % PLACES.length;
+      hand.lastPlace = place;
+      return [
+        {
+          name: `strike_${place}_${weight}` as SoundName,
+          at,
+          db: (STRIKE_DB[weight] as number) + x.rand() * 1.2 + thin,
+          pan,
+        },
+      ];
     }
     case "doze":
       // The lights go down. Nothing else marks a silence: the room can hear its own.
@@ -584,23 +764,25 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
           name: m.n % 2 === 0 ? "heavy0" : "heavy1",
           at,
           db: -9,
-          rate: 1.02 + m.n * 0.045,
+          // A step up the scale each, toward the phrase that carries the vote.
+          rate: rateOf(ballotNote(m.n), HEAVY),
           pan: -0.4 + m.n * 0.16,
           room: -14,
         },
       ];
     case "votePass":
       return [
-        { name: "heavy0", at, db: -6, rate: 0.8, room: -12 },
+        // Set down on G, the note the vote was called on and the phrase answers from.
+        { name: "heavy0", at, db: -6, rate: rateOf(79, HEAVY), room: -12 },
         ...phrase(at + 0.03, CARRIED, { db: -8, room: -9 }),
       ];
     case "mark":
+      // Every mark the same knock: a line that fell with each one would be an opinion.
       return [
         {
           name: "bisque",
           at,
-          db: -8,
-          rate: 1 - m.n * 0.05,
+          db: -8 - x.rand() * 1.5,
           pan: m.x * 0.6,
           room: -14,
         },

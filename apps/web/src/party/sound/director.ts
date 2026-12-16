@@ -1,8 +1,8 @@
-// The night's conductor: the one seeded random source every cue draws from, and the governor that
-// keeps a dense moment (letters landing all at once) from piling up. Pure; the player owns the
-// clock and hands it `at`, seconds on the audio clock.
+// The night's conductor: the one seeded random source every cue draws from, the governor that
+// keeps a dense moment (letters landing all at once) from piling up, and the hand that remembers
+// the last letter. Pure; the player owns the clock and hands it `at`, seconds on the audio clock.
 import { rng } from "./dsp";
-import { cues, greet } from "./gilt";
+import { cues, freshHand, greet } from "./gilt";
 import type { CueCtx, Play } from "./gilt";
 import type { Moment } from "./moments";
 
@@ -17,6 +17,7 @@ export class Director {
       this.gates.set(key, at);
       return true;
     },
+    hand: freshHand(),
   };
 
   cues(m: Moment, at: number): Play[] {
