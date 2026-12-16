@@ -723,6 +723,48 @@ never a dead end. The camera itself is the app target's (AVFoundation behind a
 scanner slot and a verdict enum, AD-2); CrossyUI renders chrome and digests
 payloads, and the digest is pure and pinned (InviteScanTests).
 
+**Arrival notes: the camera sheet** (2026-12-15, a proposal built for the owner to rule on;
+it amends the join panel above and Show on a TV's first sheet, which shared its grammar).
+One sheet for every code read off another screen (`CodeSheet`): Join a room and Show on a TV
+differ only in their words and the code's shape. Three things and nothing else: the window,
+the squares, one line.
+
+- **The window** (`CodeWindow`) is the dark pane, with one mark in its middle: a square of
+  the board drawn as four corners, saying where to hold the code. When a code is read or
+  written the corners close into a whole square, which fills with ink (one of the board's
+  black squares) while the picture dims; an accepted code draws a check on it. A refusal
+  opens the corners again.
+- **The squares** (`CodeSquares`) are the code as a crossword entry, in the board's own
+  squares and lattice (`BoardTokens`), as wide as the window: two threes for a TV, two
+  fours for an invite. They replace the dotted field. The square the next key lands in
+  wears the person's cursor, coat and rim, the one colour on the sheet (people are the
+  only colour, §3). A real text field lies over them with its text unseen, so the system
+  keyboard, paste and VoiceOver meet a field.
+- **No button.** The camera fills the squares or a hand does, and the last square sends
+  (`CodeSheetModel`). A refused code stands in the quiet tone with its sentence in the
+  line: the next key starts over, delete edits it, return sends it again. A final refusal
+  (`DENIED`) is never asked again.
+- **One line** under the squares does all the talking: "or type the code" at rest, the
+  progress word, the refusal, the result. It keeps its height, so nothing above it moves.
+- **Dismiss on success.** An accepted code is shown for a beat (0.9 s for a TV, 0.45 s for
+  a join, whose confirmation is the room itself) and the sheet closes itself. For a TV the
+  room then says "The TV will show the room in a moment." in its notice capsule
+  (`RoomNotice.tvConnected`), so the result outlives the sheet; nothing ever blocks. The
+  room's TVs and Disconnect are the share menu's alone (`ScreensMenu`), so the sheet holds
+  the one act.
+- **The camera stays live under the keyboard**, as ruled 2026-07-11: the window is
+  flexible between a 120 pt floor and its resting height, and the sheet rises from its
+  resting detent to its typing detent with the squares' focus. The capture session never
+  tears down.
+- **No camera** (refused, absent, or a code that arrived already refused from a tapped
+  link): no window at all, where the old sheet kept a dark box holding a sentence. The
+  sheet is a card as tall as what it holds, the keyboard part of its rise; the line says
+  the camera is off, and Open Settings (a quiet capsule) opens this app's page in Settings.
+- Haptics: a medium impact when the camera reads a code, the error notification at a
+  refusal (with one short shake of the squares, none under Reduce Motion), success at an
+  accepted code. Reduce Motion also stills the mark's breath and the light that passes
+  along the squares while a code is on its way.
+
 **The deck is the keyboard, to the system** (owner ask 2026-12-13: "setting the
 keyboard area to be an actual keyboard, but maintaining the animations"). iOS rests a
 Picture in Picture or FaceTime window above whatever it believes is the keyboard, and

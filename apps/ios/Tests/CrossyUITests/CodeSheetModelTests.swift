@@ -1,0 +1,372 @@
+import SwiftUI
+import XCTest
+
+@testable import CrossyUI
+
+// The camera sheet's model (CodeSheetModel), the one Join a room and Show on a TV share: the
+// squares keep only what a code can hold, the last square sends, a scan takes the typed path
+// once per code, a refused code stands until the next key, and an accepted one closes the sheet
+// by itself after a held beat.
+
+/// What the sheet was asked to send, and what it is told back.
+@MainActor
+private final class Wire {
+    var sent: [String] = []
+    var answer: CodeAnswer = .accepted
+    var done = 0
+    /// The beats the sheet held before closing.
+    var held: [Duration] = []
+    /// A send in flight parks here until the test lets it land.
+    var gate: CheckedContinuation<Void, Never>?
+    var gated = false
+
+    func send(_ code: String) async -> CodeAnswer {
+        sent.append(code)
+        if gated { await withCheckedContinuation { gate = $0 } }
+        return answer
+    }
+
+    func open() {
+        gate?.resume()
+        gate = nil
+    }
+}
+
+@MainActor
+final class CodeSheetModelTests: XCTestCase {
+    private func sheet(
+        _ wire: Wire, rule: CodeRule = .screen, incomplete: String? = "Six characters.",
+        standing: CodeSheetModel.Standing? = nil, camera: CodeCamera? = nil
+    ) -> CodeSheetModel {
+        CodeSheetModel(
+            rule: rule, incomplete: incomplete, standing: standing, camera: camera,
+            doneHold: .milliseconds(700),
+            send: { await wire.send($0) },
+            onDone: { wire.done += 1 },
+            wait: { wire.held.append($0) })
+    }
+
+    private func camera(allowed: Bool) -> CodeCamera {
+        CodeCamera(authority: { allowed }, view: { _ in AnyView(EmptyView()) })
+    }
+
+    // MARK: The squares
+
+    func test_INV1_theSquaresKeepOnlyWhatACodeCanHold() async {
+        let wire = Wire()
+        let model = sheet(wire)
+
+        model.typed("a")
+        XCTAssertEqual(model.code, "A", "ASCII upper case as typed")
+        // O and 0 are in no TV code; a space is not a square.
+        model.typed("AO0 b")
+        XCTAssertEqual(model.code, "AB")
+        // A Turkish dotless i is not an I, and I is in no code either (INV-1).
+        model.typed("AB\u{0131}i")
+        XCTAssertEqual(model.code, "AB")
+        XCTAssertEqual(wire.sent, [])
+    }
+
+    func test_theLastSquareSends_once() async {
+        let wire = Wire()
+        let model = sheet(wire)
+
+        model.typed("ABC34")
+        XCTAssertEqual(wire.sent, [], "five squares send nothing")
+        model.typed("ABC347")
+        await model.settle()
+
+        XCTAssertEqual(wire.sent, ["ABC347"])
+    }
+
+    func test_aPastedTVLinkFillsTheSquaresAndSends() async {
+        let wire = Wire()
+        let model = sheet(wire)
+
+        model.typed("https://crossy.ing/tv/abc347")
+        await model.settle()
+
+        XCTAssertEqual(model.code, "ABC347")
+        XCTAssertEqual(wire.sent, ["ABC347"])
+    }
+
+    func test_anInviteCodeIsEightSquaresInTwoFours() async {
+        let wire = Wire()
+        let model = sheet(wire, rule: .invite)
+
+        XCTAssertEqual(CodeRule.invite.groups, [4, 4])
+        XCTAssertEqual(CodeRule.screen.groups, [3, 3])
+        model.typed("ab23-cd4")
+        XCTAssertEqual(model.code, "AB23CD4")
+        XCTAssertEqual(wire.sent, [])
+        model.typed("AB23CD45")
+        await model.settle()
+        XCTAssertEqual(wire.sent, ["AB23CD45"])
+    }
+
+    func test_returnOnAShortCodeSaysWhatIsMissing_andSendsNothing() async {
+        let wire = Wire()
+        let model = sheet(wire)
+        model.typed("ABC")
+
+        model.submitted()
+        await model.settle()
+
+        XCTAssertEqual(model.phase, .refused("Six characters."))
+        XCTAssertEqual(wire.sent, [])
+        // The next key takes the sentence down and keeps what was typed.
+        model.typed("ABC3")
+        XCTAssertEqual(model.phase, .entering)
+        XCTAssertEqual(model.code, "ABC3")
+    }
+
+    func test_returnOnAShortCodeIsNothingWhereTheSheetHasNoWordsForIt() async {
+        let wire = Wire()
+        let model = sheet(wire, rule: .invite, incomplete: nil)
+        model.typed("AB23")
+
+        model.submitted()
+
+        XCTAssertEqual(model.phase, .entering)
+    }
+
+    // MARK: Sending
+
+    func test_whileACodeIsOnItsWayTheSquaresAreHeld() async {
+        let wire = Wire()
+        wire.gated = true
+        let model = sheet(wire)
+
+        model.typed("ABC347")
+        await Task.yield()
+        XCTAssertEqual(model.phase, .sending)
+        model.typed("ABC34")
+        model.scanned("https://crossy.ing/tv/TVK479")
+        model.submitted()
+        XCTAssertEqual(model.code, "ABC347", "nothing edits a code in flight")
+
+        wire.open()
+        await model.settle()
+        XCTAssertEqual(wire.sent, ["ABC347"], "and nothing sends a second one")
+    }
+
+    // MARK: Refused
+
+    func test_aRefusedCodeStandsWithItsSentence() async {
+        let wire = Wire()
+        wire.answer = .refused(sentence: "That code didn't work.", final: false)
+        let model = sheet(wire)
+
+        model.typed("ABC347")
+        await model.settle()
+
+        XCTAssertEqual(model.phase, .refused("That code didn't work."))
+        XCTAssertEqual(model.code, "ABC347", "the code stays to be read against the TV")
+        XCTAssertTrue(model.stale)
+        XCTAssertEqual(model.refusals, 1)
+        XCTAssertEqual(wire.done, 0)
+    }
+
+    func test_theNextKeyAfterARefusalStartsOver() async {
+        let wire = Wire()
+        wire.answer = .refused(sentence: "That code didn't work.", final: false)
+        let model = sheet(wire)
+        model.typed("ABC347")
+        await model.settle()
+
+        // The field holds six characters; a seventh key arrives after them.
+        model.typed("ABC347T")
+
+        XCTAssertEqual(model.code, "T")
+        XCTAssertEqual(model.phase, .entering)
+        XCTAssertFalse(model.stale)
+    }
+
+    func test_deleteAfterARefusalEditsTheCodeThatStands() async {
+        let wire = Wire()
+        wire.answer = .refused(sentence: "That code didn't work.", final: false)
+        let model = sheet(wire)
+        model.typed("ABC347")
+        await model.settle()
+
+        model.typed("ABC34")
+
+        XCTAssertEqual(model.code, "ABC34")
+        XCTAssertEqual(model.phase, .entering)
+        XCTAssertFalse(model.stale)
+        // Finishing it again sends it again.
+        wire.answer = .accepted
+        model.typed("ABC349")
+        await model.settle()
+        XCTAssertEqual(wire.sent, ["ABC347", "ABC349"])
+    }
+
+    func test_returnSendsARefusedCodeAgain() async {
+        let wire = Wire()
+        wire.answer = .refused(sentence: "Couldn't reach the TV.", final: false)
+        let model = sheet(wire)
+        model.typed("ABC347")
+        await model.settle()
+
+        wire.answer = .accepted
+        model.submitted()
+        await model.settle()
+
+        XCTAssertEqual(wire.sent, ["ABC347", "ABC347"])
+        XCTAssertEqual(model.phase, .done)
+    }
+
+    func test_aFinalRefusalIsNeverAskedAgain_typedOrScanned() async {
+        let wire = Wire()
+        wire.answer = .refused(sentence: "The host removed you.", final: true)
+        let model = sheet(wire, rule: .invite, incomplete: nil)
+        model.typed("AB23CD45")
+        await model.settle()
+        XCTAssertEqual(wire.sent, ["AB23CD45"])
+
+        model.submitted()
+        await model.settle()
+        model.scanned("https://crossy.ing/AB23CD45")
+        await model.settle()
+        // Typed afresh, square by square.
+        model.typed("AB23CD45A")
+        model.typed("AB23CD45")
+        await model.settle()
+
+        XCTAssertEqual(wire.sent, ["AB23CD45"], "the same answer costs no second request")
+        XCTAssertEqual(model.phase, .refused("The host removed you."))
+    }
+
+    // MARK: Scanning
+
+    func test_aScanTakesTheTypedPath_oneTryPerCode() async {
+        let wire = Wire()
+        wire.answer = .refused(sentence: "That code didn't work.", final: false)
+        let model = sheet(wire)
+
+        model.scanned("https://crossy.ing/tv/abc347")
+        await model.settle()
+        XCTAssertEqual(model.code, "ABC347", "the squares show what the camera read")
+        XCTAssertEqual(model.locks, 1)
+
+        // The same code still in front of the lens.
+        model.scanned("https://crossy.ing/tv/abc347")
+        model.scanned("ABC 347")
+        await model.settle()
+
+        XCTAssertEqual(wire.sent, ["ABC347"])
+        XCTAssertEqual(model.locks, 1)
+    }
+
+    func test_whatReadsAsNoCodeIsPassedOver() async {
+        let wire = Wire()
+        let model = sheet(wire)
+        model.typed("AB")
+
+        // A room's invite QR, a menu, a Wi-Fi card.
+        model.scanned("https://crossy.ing/AB23CD45")
+        model.scanned("WIFI:S:cafe;T:WPA;P:secret;;")
+        await model.settle()
+
+        XCTAssertEqual(wire.sent, [])
+        XCTAssertEqual(model.code, "AB", "and what was typed is left alone")
+        XCTAssertEqual(model.locks, 0)
+    }
+
+    // MARK: Accepted
+
+    func test_anAcceptedCodeClosesTheSheetByItself_afterTheHeldBeat() async {
+        let wire = Wire()
+        wire.gated = true
+        let model = sheet(wire)
+
+        model.typed("ABC347")
+        await Task.yield()
+        XCTAssertEqual(wire.done, 0, "nothing closes while the code is on its way")
+        wire.open()
+        await model.settle()
+
+        XCTAssertEqual(model.phase, .done)
+        XCTAssertEqual(wire.held, [.milliseconds(700)], "the result is shown before it leaves")
+        XCTAssertEqual(wire.done, 1, "the sheet is asked to close, once")
+    }
+
+    func test_onceDoneNothingSendsAgain() async {
+        let wire = Wire()
+        let model = sheet(wire)
+        model.typed("ABC347")
+        await model.settle()
+
+        model.scanned("https://crossy.ing/tv/TVK479")
+        model.typed("TVK479")
+        model.submitted()
+        await model.settle()
+
+        XCTAssertEqual(wire.sent, ["ABC347"])
+        XCTAssertEqual(wire.done, 1)
+    }
+
+    func test_aSheetClosedByHandDuringTheBeatIsNotClosedAgain() async {
+        let wire = Wire()
+        var model: CodeSheetModel!
+        model = CodeSheetModel(
+            rule: .screen, incomplete: nil,
+            doneHold: .milliseconds(700),
+            send: { await wire.send($0) },
+            onDone: { wire.done += 1 },
+            // The person swipes the sheet down while the result is showing.
+            wait: { _ in model.closed() })
+
+        model.typed("ABC347")
+        await model.settle()
+
+        XCTAssertEqual(model.phase, .done)
+        XCTAssertEqual(wire.done, 0, "a sheet already gone is not closed a second time")
+    }
+
+    // MARK: A code that arrives already refused
+
+    func test_aStandingCodeOpensWithItsSentence_andSendsNothing() async {
+        let wire = Wire()
+        let model = sheet(
+            wire, rule: .invite, incomplete: nil,
+            standing: .init(code: "AB23CD45", sentence: "That code doesn't match any room.", final: false))
+        await model.settle()
+
+        XCTAssertEqual(model.code, "AB23CD45")
+        XCTAssertEqual(model.phase, .refused("That code doesn't match any room."))
+        XCTAssertTrue(model.stale)
+        XCTAssertEqual(wire.sent, [])
+    }
+
+    // MARK: The camera
+
+    func test_withNoCameraTheSheetIsTheSquaresAlone() async {
+        let model = sheet(Wire())
+        XCTAssertEqual(model.camera, .none)
+        await model.lookForCamera()
+        XCTAssertEqual(model.camera, .none)
+    }
+
+    func test_theCameraIsAskedForWhenTheSheetOpens() async {
+        let wire = Wire()
+        let allowed = sheet(wire, camera: camera(allowed: true))
+        XCTAssertEqual(allowed.camera, .probing, "the window holds its place while iOS asks")
+        await allowed.lookForCamera()
+        XCTAssertEqual(allowed.camera, .live)
+
+        let refused = sheet(wire, camera: camera(allowed: false))
+        await refused.lookForCamera()
+        XCTAssertEqual(refused.camera, .denied)
+    }
+
+    func test_aStandingCodeNeverAsksForTheCamera() async {
+        // A tapped invite link that failed opens the sheet: no camera prompt for a link.
+        let model = sheet(
+            Wire(), rule: .invite, incomplete: nil,
+            standing: .init(code: "AB23CD45", sentence: "No.", final: false),
+            camera: camera(allowed: true))
+        await model.lookForCamera()
+        XCTAssertEqual(model.camera, .none)
+    }
+}

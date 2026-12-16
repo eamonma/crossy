@@ -155,7 +155,10 @@ final class RealRoom {
         clues = .empty
         roomName = ""
         api = CrossyAPIClient(baseURL: apiBaseURL, tokenProvider: tokenProvider)
-        screens = .live(store: store, port: LiveScreensPort(api: api, gameId: gameId))
+        screens = .live(
+            store: store, port: LiveScreensPort(api: api, gameId: gameId),
+            // Show on a TV closes itself once its code is accepted; the room says the rest.
+            onConnected: { [notice] in notice.post(.tvConnected) })
         selection = SelectionModel(
             store: store, puzzle: placeholder, navigationPrefs: navigationPrefs)
 

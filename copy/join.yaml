@@ -28,19 +28,23 @@ messages:
   join.typeInstead:
     text: or type the code
     platforms: [ios, android]
-    note: Line under the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+    note: Line with the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; on iOS the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
   join.hint:
     text: Enter the invite code a host shared with you.
     platforms: [android]
     note: Line under the title when the device has no camera to scan with, so the field is the only way in.
   join.field:
     text: Invite code or link
-    platforms: [android]
-    note: Floating label of the field for the room's invite code. A pasted invite link works too.
+    platforms: [ios, android]
+    note: Label of the field for the room's invite code. A pasted invite link works too. On Android it floats over the field; on iOS the field is a row of eight squares and this is its spoken label.
   join.scanDenied:
     text: The camera's off for Crossy. Type the code, or turn it on in Settings.
     platforms: [ios, android]
-    note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's.
+    note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's. On iOS, Open Settings (join.openSettings) follows it.
+  join.openSettings:
+    text: Open Settings
+    platforms: [ios]
+    note: Button under join.scanDenied, in Join a room and Show on a TV. It opens the iPhone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple gives that app.
   join.scanPermission:
     text: Crossy uses the camera to scan a room's invite code or the code on a TV.
     platforms: [ios]
@@ -53,8 +57,8 @@ messages:
   join.joining:
     text: Joining…
     inProgress: true
-    platforms: [android]
-    note: Label of the Join button while the join is under way.
+    platforms: [ios, android]
+    note: Shown while the join is under way. On Android it is the Join button's label; on iOS it is the line under the code's squares, which send themselves once the last is filled.
   join.back:
     text: Back
     platforms: [android]

@@ -175,7 +175,8 @@ final class CopyRatchetTests: XCTestCase {
         let names = Set(urls.map(\.lastPathComponent))
         for name in [
             "RoomsScreen.swift", "RoomCard.swift", "PuzzlesScreen.swift", "PuzzleCard.swift",
-            "JoinCodeScreen.swift", "InviteScan.swift", "CameraScan.swift", "ArrivalCopy.swift",
+            "JoinCodeScreen.swift", "CodeSheet.swift", "CodeSheetModel.swift", "CodeSquares.swift",
+            "CodeWindow.swift", "InviteScan.swift", "CameraScan.swift", "ArrivalCopy.swift",
             "ArrivalCopyMaps.swift",
         ] {
             XCTAssertTrue(names.contains(name), "not scanned: \(name)")
@@ -333,6 +334,11 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/PuzzlesScreen.swift",
         "Sources/CrossyUI/PuzzleCard.swift",
         "Sources/CrossyUI/JoinCodeScreen.swift",
+        // The camera sheet Join a room and Show on a TV share: its words arrive as CodeSheetWords.
+        "Sources/CrossyUI/CodeSheet.swift",
+        "Sources/CrossyUI/CodeSheetModel.swift",
+        "Sources/CrossyUI/CodeSquares.swift",
+        "Sources/CrossyUI/CodeWindow.swift",
         "Sources/CrossyUI/InviteScan.swift",
         "Sources/CrossyUI/ArrivalCopy.swift",
         "Sources/CrossyUI/ArrivalCopyMaps.swift",

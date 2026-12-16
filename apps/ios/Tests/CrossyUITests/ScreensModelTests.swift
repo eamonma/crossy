@@ -1,4 +1,5 @@
 import CrossyCopy
+import CrossyDesign
 import CrossyProtocol
 import Foundation
 import XCTest
@@ -112,16 +113,45 @@ final class ScreensModelTests: XCTestCase {
         XCTAssertEqual(ScreenPairProblem.limit.sentence, "This room is already on 4 TVs.")
     }
 
-    func test_editingTheFieldClearsTheLastWord() async {
+    // MARK: The sheet closes itself; the room says the rest
+
+    func test_onceTheSheetHasGoneTheRoomSaysTheTVIsOnItsWay_once() async {
+        let port = StubScreensPort()
+        var said = 0
+        let screens = ScreensModel(
+            port: port, me: { "u-me" }, nameOf: { _ in nil }, relistAfter: [],
+            onConnected: { said += 1 })
+
+        await screens.pair("ABC347")
+        XCTAssertEqual(said, 0, "nothing is said over the sheet while it is still up")
+
+        screens.sheetClosed()
+        XCTAssertEqual(said, 1)
+        // The sheet opened again and closed by hand, with no code sent.
+        screens.sheetClosed()
+        XCTAssertEqual(said, 1, "one accepted code is announced once")
+    }
+
+    func test_aSheetClosedOnARefusedCodeSaysNothing() async {
         let port = StubScreensPort()
         await port.set(answer: .refused(code: "SCREEN_CODE_INVALID"))
-        let screens = model(port)
+        var said = 0
+        let screens = ScreensModel(
+            port: port, me: { "u-me" }, nameOf: { _ in nil }, relistAfter: [],
+            onConnected: { said += 1 })
+
         await screens.pair("ABC347")
+        screens.sheetClosed()
 
-        screens.edited()
+        XCTAssertEqual(said, 0)
+    }
 
-        XCTAssertNil(screens.problem)
-        XCTAssertFalse(screens.sent)
+    func test_theCursorInTheSquaresIsThisMembersColour() {
+        let screens = ScreensModel(
+            port: StubScreensPort(), me: { "u-me" }, nameOf: { _ in nil },
+            myColor: { IdentityRoster.teal })
+        XCTAssertEqual(screens.cursor, IdentityRoster.teal)
+        XCTAssertNil(model(StubScreensPort()).cursor, "no colour known: the cursor is ink")
     }
 
     func test_anAcceptedCodeReadsTheListAgainSoTheTVAppears() async throws {

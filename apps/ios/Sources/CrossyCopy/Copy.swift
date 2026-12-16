@@ -1161,12 +1161,20 @@ public enum Copy {
         public static var title: String { CopyTable.string("join.title", "Join") }
 
         /// or type the code
-        /// Note: Line under the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+        /// Note: Line with the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; on iOS the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
         public static var typeInstead: String { CopyTable.string("join.typeInstead", "Join") }
 
+        /// Invite code or link
+        /// Note: Label of the field for the room's invite code. A pasted invite link works too. On Android it floats over the field; on iOS the field is a row of eight squares and this is its spoken label.
+        public static var field: String { CopyTable.string("join.field", "Join") }
+
         /// The camera's off for Crossy. Type the code, or turn it on in Settings.
-        /// Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's.
+        /// Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's. On iOS, Open Settings (join.openSettings) follows it.
         public static var scanDenied: String { CopyTable.string("join.scanDenied", "Join") }
+
+        /// Open Settings
+        /// Note: Button under join.scanDenied, in Join a room and Show on a TV. It opens the iPhone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple gives that app.
+        public static var openSettings: String { CopyTable.string("join.openSettings", "Join") }
 
         /// Crossy uses the camera to scan a room's invite code or the code on a TV.
         /// Note: The reason iOS shows under its own question, the first time Join a room or Show on a TV opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
@@ -1175,6 +1183,10 @@ public enum Copy {
         /// Join
         /// Note: Button that joins the room whose code is in the field.
         public static var submit: String { CopyTable.string("join.submit", "Join") }
+
+        /// Joining…
+        /// Note: Shown while the join is under way. On Android it is the Join button's label; on iOS it is the line under the code's squares, which send themselves once the last is filled.
+        public static var joining: String { CopyTable.string("join.joining", "Join") }
 
         public enum error {
             /// That code doesn't match any room.
@@ -1230,11 +1242,11 @@ public enum Copy {
 
         public enum tv {
             /// Show on a TV
-            /// Note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the field.
+            /// Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
             public static var show: String { CopyTable.string("remote.tv.show", "Remote") }
 
             /// Code on the TV
-            /// Note: Label of the field where a member types the six characters a TV shows. On iOS it is the field's spoken label.
+            /// Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
             public static var codeLabel: String { CopyTable.string("remote.tv.codeLabel", "Remote") }
 
             /// Open Crossy on the TV, then scan the code it shows or type it.
@@ -1242,15 +1254,15 @@ public enum Copy {
             public static var codeHint: String { CopyTable.string("remote.tv.codeHint", "Remote") }
 
             /// Show the room
-            /// Note: Button that sends the typed code, so the TV starts showing this room.
+            /// Note: Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends.
             public static var connect: String { CopyTable.string("remote.tv.connect", "Remote") }
 
             /// Connecting…
-            /// Note: The code's button while the code is on its way.
+            /// Note: Shown while the code is on its way. On web it is the code's button; on iOS it is the line under the squares.
             public static var connecting: String { CopyTable.string("remote.tv.connecting", "Remote") }
 
             /// The TV will show the room in a moment.
-            /// Note: Shown after a code was accepted, until the TV appears in the list.
+            /// Note: Shown after a code was accepted, until the TV appears in the list. On iOS it is the line under the squares for a moment, then, once the sheet has closed itself, a short notice at the top of the room.
             public static var connected: String { CopyTable.string("remote.tv.connected", "Remote") }
 
             /// Type the six characters the TV shows.

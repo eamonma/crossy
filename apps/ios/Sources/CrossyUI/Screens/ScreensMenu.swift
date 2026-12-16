@@ -43,7 +43,9 @@ struct ScreensMenu: View {
     }
 }
 
-/// Presents Show on a TV from the control that owns the menu.
+/// Presents Show on a TV from the control that owns the menu. The sheet closes itself once a
+/// code is accepted (CodeSheetModel); when it has gone, by itself or by hand, the room says the
+/// TV is on its way (ScreensModel.sheetClosed), so the result outlives the sheet.
 @available(iOS 17.0, macOS 14.0, *)
 struct ScreensSheetHost: ViewModifier {
     let screens: ScreensModel?
@@ -51,10 +53,17 @@ struct ScreensSheetHost: ViewModifier {
     @Binding var presented: Bool
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: $presented) {
+        content.sheet(isPresented: $presented, onDismiss: dismissed) {
             if let screens {
-                ShowOnTVSheet(screens: screens, ground: ground)
+                ShowOnTVSheet(screens: screens, ground: ground) { presented = false }
+                    #if os(iOS)
+                        .presentationDragIndicator(.visible)
+                    #endif
             }
         }
+    }
+
+    private func dismissed() {
+        screens?.sheetClosed()
     }
 }

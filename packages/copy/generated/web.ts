@@ -2744,7 +2744,7 @@ export const remote = {
   tv: {
     /**
      * Show on a TV
-     * Note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the field.
+     * Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
      */
     show: "Show on a TV",
     /**
@@ -2759,7 +2759,7 @@ export const remote = {
     useThisScreen: "Use this screen instead",
     /**
      * Code on the TV
-     * Note: Label of the field where a member types the six characters a TV shows. On iOS it is the field's spoken label.
+     * Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
      */
     codeLabel: "Code on the TV",
     /**
@@ -2769,17 +2769,17 @@ export const remote = {
     codeHint: "Open Crossy on the TV and type the code it shows.",
     /**
      * Show the room
-     * Note: Button that sends the typed code, so the TV starts showing this room.
+     * Note: Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends.
      */
     connect: "Show the room",
     /**
      * Connecting…
-     * Note: The code's button while the code is on its way.
+     * Note: Shown while the code is on its way. On web it is the code's button; on iOS it is the line under the squares.
      */
     connecting: "Connecting…",
     /**
      * The TV will show the room in a moment.
-     * Note: Shown after a code was accepted, until the TV appears in the list.
+     * Note: Shown after a code was accepted, until the TV appears in the list. On iOS it is the line under the squares for a moment, then, once the sheet has closed itself, a short notice at the top of the room.
      */
     connected: "The TV will show the room in a moment.",
     /**

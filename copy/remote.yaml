@@ -2,14 +2,15 @@
 # scrub the room's replay and every screen follows. On web it is a band at the head of the
 # finished room, saying the room's state in words, and the room menu's Show on a TV, where a member
 # types the code a TV shows to put the room on it. On iOS, Show on a TV is a row in the room's
-# share menu that opens a sheet: a camera that scans the TV's QR code, with the code field under
-# it, and the room's TVs listed with Disconnect; the band is web's alone.
+# share menu that opens a sheet: a camera that scans the TV's QR code, with the code's six
+# squares under it. The sheet closes once the code is accepted, and the room's TVs are listed in
+# the share menu with Disconnect; the band is web's alone.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
-# Read from other surfaces: a list's separators are common.list. On iOS, the line under the camera
-# and the camera's refusal are join.typeInstead and join.scanDenied, the camera prompt
-# join.scanPermission.
+# Read from other surfaces: a list's separators are common.list. On iOS, the line under the squares
+# and the camera's refusal are join.typeInstead and join.scanDenied with join.openSettings, the
+# camera prompt join.scanPermission.
 surface: remote
 platforms: [web, ios]
 banned:
@@ -123,7 +124,7 @@ messages:
 
   remote.tv.show:
     text: Show on a TV
-    note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the field.
+    note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
   remote.tv.openOnTv:
     text: "On the TV, open {address}, then type the code it shows."
     args: { address: string }
@@ -135,7 +136,7 @@ messages:
     note: Row at the foot of the web's Show on a TV dialog. Opens Party mode on this screen, the other way to show the room big, for a laptop plugged into a TV or a projector.
   remote.tv.codeLabel:
     text: Code on the TV
-    note: Label of the field where a member types the six characters a TV shows. On iOS it is the field's spoken label.
+    note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
   remote.tv.codeHint:
     text: Open Crossy on the TV and type the code it shows.
     note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
@@ -145,14 +146,14 @@ messages:
         why: The iPhone has a camera over the field, so scanning comes first and typing is the fallback.
   remote.tv.connect:
     text: Show the room
-    note: Button that sends the typed code, so the TV starts showing this room.
+    note: Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends.
   remote.tv.connecting:
     text: Connecting…
     inProgress: true
-    note: The code's button while the code is on its way.
+    note: Shown while the code is on its way. On web it is the code's button; on iOS it is the line under the squares.
   remote.tv.connected:
     text: The TV will show the room in a moment.
-    note: Shown after a code was accepted, until the TV appears in the list.
+    note: Shown after a code was accepted, until the TV appears in the list. On iOS it is the line under the squares for a moment, then, once the sheet has closed itself, a short notice at the top of the room.
   remote.tv.malformed:
     text: Type the six characters the TV shows.
     note: Error under the code field when what was typed cannot be a TV's code (the wrong length, or a character codes never use).

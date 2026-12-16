@@ -49,6 +49,12 @@ enum ShellTab: Hashable {
     }
 }
 
+/// A tapped invite link whose join failed: the code and why, for the join sheet to open with.
+struct DeepLinkRefusal: Equatable {
+    let code: String
+    let failure: ArrivalFailure
+}
+
 struct ArrivalRootView: View {
     @State private var model = ArrivalModel.resolve()
     @State private var path: [ArrivalRoute] = []
@@ -65,14 +71,11 @@ struct ArrivalRootView: View {
     /// hierarchy; the button downstream stamps itself as the matching source.
     /// `-i3Join` opens it at launch (fixture demos and screenshots of the panel).
     @State private var showJoin = LaunchFacts.flag("i3Join")
-    /// The camera's standing on this device, resolved when the join sheet rises
-    /// (CameraScanAuthority; the simulator resolves denied, the panel keeps its
-    /// typed path).
-    @State private var joinScan: JoinScanState = .probing
-    /// A Universal Link's code, when a direct join failed: the join sheet opens
-    /// pre-filled with it (code-only, no camera probe) so the reason is one tap
-    /// away. Empty for a hand-tapped Join, which gets the camera-first panel.
-    @State private var deepLinkPrefill = ""
+    /// A Universal Link's code, when a direct join failed, with why: the join sheet
+    /// opens with the code standing in its squares and the reason under it (no
+    /// camera, so no camera prompt for a tapped link). Nil for a hand-tapped Join,
+    /// which gets the camera sheet.
+    @State private var deepLinkRefusal: DeepLinkRefusal?
     @State private var tab: ShellTab = .launchSelection
     /// The legal page a footer button staged (Welcome and Settings each present
     /// from their own context): one Safari sheet per context, the URL resolved
@@ -298,10 +301,10 @@ struct ArrivalRootView: View {
                 tab = .launchSelection
             }
         }
-        // The pre-fill is a one-shot for a failed deep link; a later hand-tapped
-        // Join must open the camera-first panel, never a stale code.
+        // The standing code is a one-shot for a failed deep link; a later hand-tapped
+        // Join must open the camera sheet, never a stale code.
         .onChange(of: showJoin) { _, open in
-            if !open { deepLinkPrefill = "" }
+            if !open { deepLinkRefusal = nil }
         }
     }
 
@@ -383,8 +386,8 @@ struct ArrivalRootView: View {
                 // and the scan reads as doing nothing (the reported bug).
                 tab = .rooms
                 path = [roomRoute(for: gameId)]
-            case .failure:
-                deepLinkPrefill = code
+            case .failure(let failure):
+                deepLinkRefusal = DeepLinkRefusal(code: code, failure: failure)
                 showJoin = true
             }
         }
@@ -560,64 +563,58 @@ struct ArrivalRootView: View {
         .tint(Color(rgb: ground.tokens.ink))
     }
 
-    /// The join surface: a glass sheet grown from the Join capsule, camera-first
-    /// with the typed path always beneath (DESIGN.md §4). Success dismisses the
-    /// sheet and makes the room the sole pushed element (the old push replaced
-    /// the join route on the path; the sheet replaces that step exactly), so back
-    /// from the room is Rooms, never a stale code field. The camera's standing
-    /// resolves as the sheet rises; scanning works in every composition (a
-    /// payload is digested locally), the fixture just stubs where the join goes.
+    /// The join surface: the camera sheet (CodeSheet through JoinCodeScreen), grown
+    /// from the Join capsule (DESIGN.md §4). A joined code stages the room, the sheet
+    /// shows its closed mark for a beat and asks to be closed, and the room is made
+    /// the sole pushed element once it has gone (the old push replaced the join
+    /// route on the path; the sheet replaces that step exactly), so back from the
+    /// room is Rooms, never a stale code. The camera's standing resolves as the
+    /// sheet rises, inside the sheet's own model; scanning works in every
+    /// composition (a payload is digested locally), the fixture just stubs where
+    /// the join goes.
     private var joinSheet: some View {
-        // A failed deep link opens this pre-filled and code-only (scanState .none):
-        // a tapped invite must never trigger a camera prompt. A hand-tapped Join is
-        // the camera-first panel.
-        let prefilled = !deepLinkPrefill.isEmpty
-        return JoinCodeScreen(
-            scanState: prefilled ? .none : joinScan,
-            initialCode: deepLinkPrefill,
+        // A failed deep link opens this with its code standing and no camera: a
+        // tapped invite must never trigger a camera prompt. A hand-tapped Join is
+        // the camera sheet.
+        JoinCodeScreen(
+            camera: .launch,
+            cursor: model.selfIdentity.map { IdentityRoster.color(for: $0.userId) },
+            standing: deepLinkRefusal.map { (code: $0.code, failure: $0.failure) },
             onJoin: { code in
                 switch await model.rooms.join(code: code) {
                 case .success(let gameId):
-                    // Sequence the continuity (slice 2, DESIGN.md §4): dismiss the
-                    // sheet first so it melts back into the Join capsule, and stage
-                    // the room. The room pushes only when the dismissal completes
-                    // (the .onDisappear below), growing out of that same capsule.
-                    // Setting both in one beat would push while the sheet is still
-                    // mid-dismiss, and the room would jolt over the melting sheet.
+                    // Sequence the continuity (slice 2, DESIGN.md §4): stage the room
+                    // here; the sheet closes after its beat (onDone), melting back into
+                    // the Join capsule, and the room pushes only when the dismissal
+                    // completes (the .onDisappear below), growing out of that same
+                    // capsule. Pushing while the sheet is still mid-dismiss would jolt
+                    // the room over the melting sheet.
                     pendingJoinGameId = gameId
-                    showJoin = false
                     return nil
                 case .failure(let failure):
                     return failure
                 }
-            }
-        ) { onScan in
-            CameraScanView(onScan: onScan)
-        }
-        // The screen owns its detents now, because it owns the focus that raises
-        // them: focusing the field lifts the camera-first panel so the compact
-        // live strip and the field clear the keyboard (camera stays live under the
-        // keyboard, owner ruling). The drag indicator and the zoom source stay
-        // here, where the sheet is presented.
+            },
+            onDone: { showJoin = false }
+        )
+        // The sheet owns its detents, because it owns the focus that raises them:
+        // the squares taking the keyboard lifts the camera sheet so the live window
+        // and the squares clear the keys (camera stays live under the keyboard,
+        // owner ruling). The drag indicator and the zoom source stay here, where the
+        // sheet is presented.
         .presentationDragIndicator(.visible)
         .joinSheetZoom(from: JoinSheetSource(namespace: joinZoom))
         // The dismissal's completion hook (slice 2): when the sheet has fully melted
         // back into the Join capsule, push the staged room so it grows out of that
         // same capsule (native continuity, DESIGN.md §4). Naming the capsule as the
         // zoom source pairs the push to the capsule the sheet just poured into. A
-        // hand dismiss (no join) stages nothing, so this is a no-op there.
+        // hand dismiss with no join stages nothing, so this is a no-op there; a hand
+        // dismiss during a joined code's beat opens the room just the same.
         .onDisappear {
             guard let gameId = pendingJoinGameId else { return }
             pendingJoinGameId = nil
             roomZoomSourceID = RoomZoomSource.joinCapsuleID
             path = [roomRoute(for: gameId)]
-        }
-        .task {
-            // The pre-filled failure card scans nothing, so it never probes the
-            // camera (no permission prompt on a tapped link).
-            guard !prefilled else { return }
-            joinScan = .probing
-            joinScan = await CameraScanAuthority.resolve() ? .live : .denied
         }
     }
 

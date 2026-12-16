@@ -130,8 +130,9 @@ struct DemoRoomView: View {
     /// island writes the very images the room already resolved (no second fetch).
     @State private var avatarCache = AvatarImageCache()
     @State private var shareInvite: ShareInvitePayload?
-    /// The room's notice under the bar (RoomNotice): offline, only Copy link speaks.
-    @State private var notice = RoomNoticeModel()
+    /// The room's notice under the bar (RoomNotice): offline, Copy link speaks, and Show on a
+    /// TV once its sheet has closed.
+    @State private var notice: RoomNoticeModel
     @Environment(\.colorScheme) private var colorScheme
     /// The personal reaction set the fan wears (D25): the arrival flow passes the
     /// model's shared store so a Settings edit reaches this room live; the standalone
@@ -155,9 +156,12 @@ struct DemoRoomView: View {
     ) {
         let room = arguments.map { DemoRoom(arguments: $0) } ?? DemoRoom()
         _room = State(initialValue: room)
+        let notice = RoomNoticeModel()
+        _notice = State(initialValue: notice)
         _screens = State(
             initialValue: Self.screens(
-                arguments ?? ProcessInfo.processInfo.arguments, store: room.store))
+                arguments ?? ProcessInfo.processInfo.arguments, store: room.store,
+                onConnected: { notice.post(.tvConnected) }))
         self.reactionSets = reactionSets
         self.typingPrefs = typingPrefs
         self.onBack = onBack
@@ -253,11 +257,13 @@ extension DemoRoomView {
     /// The share menu's TVs over the offline stand-in (-demoScreens, debug only), named from the
     /// demo room's roster: the stand-in's other member is the room's first other person.
     @MainActor
-    static func screens(_ arguments: [String], store: GameStore) -> ScreensModel? {
+    static func screens(
+        _ arguments: [String], store: GameStore, onConnected: @escaping @MainActor () -> Void
+    ) -> ScreensModel? {
         #if DEBUG
             guard let start = ScreensStandIn.requested(arguments) else { return nil }
             return ScreensModel(
-                port: ScreensStandIn(start: start),
+                port: ScreensStandIn(start: start, delay: ScreensStandIn.delay(arguments)),
                 me: { ScreensStandIn.meId },
                 nameOf: { id in
                     let other = store.participants.first { $0.userId != store.selfUserId }
@@ -265,7 +271,9 @@ extension DemoRoomView {
                         ? other?.displayName
                         : store.participants.first { $0.userId == id }?.displayName
                 },
-                scanner: .camera)
+                myColor: { ScreensModel.color(of: store.selfUserId, in: store) },
+                camera: .launch,
+                onConnected: onConnected)
         #else
             return nil
         #endif
