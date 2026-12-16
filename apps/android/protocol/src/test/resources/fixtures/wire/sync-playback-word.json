@@ -32,9 +32,7 @@
       }
     ],
     "cursors": [],
-    "recentCommandIds": [
-      "cmd-9"
-    ],
+    "recentCommandIds": ["cmd-9"],
     "stats": {
       "solveTimeSeconds": 2272,
       "totalEvents": 899,
