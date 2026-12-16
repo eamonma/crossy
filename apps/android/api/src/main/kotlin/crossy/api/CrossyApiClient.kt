@@ -33,8 +33,11 @@ import crossy.protocol.ProtocolJson
 import crossy.protocol.PuzzleSummary
 import crossy.protocol.PuzzleView
 import crossy.protocol.PuzzlesListResponse
+import crossy.protocol.RedeemScreenRequest
+import crossy.protocol.RedeemScreenResponse
 import crossy.protocol.Role
 import crossy.protocol.RoleChangeRequest
+import crossy.protocol.ScreenSeatList
 import crossy.protocol.ShareResponse
 import crossy.protocol.UpdateDisplayNameRequest
 import crossy.protocol.UpdateReactionSetRequest
@@ -203,6 +206,35 @@ public class CrossyApiClient(
      *  the system-share text are built from ([ShareCard]); INV-6 holds (no solution content). */
     public suspend fun mintShare(gameId: String): ShareResponse =
         send(Endpoint("POST", listOf("games", gameId, "share")), ShareResponse.serializer())
+
+    // MARK: - Screen seats, the member side (§12b)
+
+    /** `POST /games/{id}/screens {code}`: bind the TV showing [code] to this room as a screen seat
+     *  (201). The code rides the body, never the path, and is read on the phone first
+     *  ([crossy.protocol.ScreenCode.read]); the API reads it again and is the authority. A code that
+     *  names no pairing waiting for a room is `SCREEN_CODE_INVALID`, a room with four seats is
+     *  `SCREEN_LIMIT`, both 422 and surfaced as the typed [CrossyApiError.Api]. Only ever called
+     *  from inside the room with what the member typed or scanned there, never from a link the app
+     *  was opened with (§12b step 2). */
+    public suspend fun redeemScreen(gameId: String, code: String): RedeemScreenResponse =
+        send(
+            Endpoint(
+                "POST",
+                listOf("games", gameId, "screens"),
+                body = encode(RedeemScreenRequest.serializer(), RedeemScreenRequest(code)),
+            ),
+            RedeemScreenResponse.serializer(),
+        )
+
+    /** `GET /games/{id}/screens`: the room's live seats, oldest first (§12b). */
+    public suspend fun screens(gameId: String): ScreenSeatList =
+        send(Endpoint("GET", listOf("games", gameId, "screens")), ScreenSeatList.serializer())
+
+    /** `DELETE /games/{id}/screens/{seatId}`: disconnect a seat. Any member may; idempotent `204`,
+     *  a seat already gone or another game's answered the same (§12b). */
+    public suspend fun revokeScreen(gameId: String, seatId: String) {
+        perform(Endpoint("DELETE", listOf("games", gameId, "screens", seatId)))
+    }
 
     // MARK: - Account (§12: DELETE /account)
 

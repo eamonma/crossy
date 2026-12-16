@@ -18,6 +18,8 @@ class FixtureCoverageTests {
         "gameCompleted", "puzzleChecked", "gameAbandoned",
         "playerConnected", "playerDisconnected", "cursor", "reaction", "kicked",
         "error-nonfatal", "error-fatal",
+        "movePlayback-press", "movePlayback-cue", "movePlayback-word",
+        "playback", "playback-word", "screens", "sync-playback", "sync-playback-word",
     )
 
     // Every REST fixture RestSnapshotTests pins.
@@ -30,6 +32,7 @@ class FixtureCoverageTests {
         "analysis-view", "analysis-view-null-moments",
         "delete-account-response",
         "me-response",
+        "screen-redeem-request", "screen-redeem-response", "screen-list", "screen-code-invalid", "screen-limit",
     )
 
     @Test

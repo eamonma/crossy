@@ -32,12 +32,14 @@ import crossy.protocol.GameStatus
 import crossy.protocol.HeartbeatMessage
 import crossy.protocol.KickedMessage
 import crossy.protocol.MoveCursorMessage
+import crossy.protocol.MovePlaybackMessage
 import crossy.protocol.Participant
 import crossy.protocol.PlaceLetterMessage
 import crossy.protocol.PuzzleCheckedMessage
 import crossy.protocol.ReactMessage
 import crossy.protocol.RequestSyncMessage
 import crossy.protocol.Role
+import crossy.protocol.RoomPlayback
 import crossy.protocol.ServerMessage
 import crossy.protocol.Stats
 import crossy.protocol.normalizeValue
@@ -218,6 +220,14 @@ data class RenderModel(
      * null when the finish came by snapshot (a welcome or sync names no finishing square). The finish
      * wake's input, the web store's `finalCell` and the iOS `GameStore.finalCell`. */
     val finalCell: Int? = null,
+    /** The room's place in the replay of a completed game (PROTOCOL.md §4, §9a), null until a member
+     * first presses. Set by every snapshot and by each `playback` notice past its `rev` (the notice
+     * order, never `seq`); its `rev` is this client's `lastRev`, 0 when null. Not sequenced state:
+     * nothing reconciles it, and a touch made offline is lost (§9a). */
+    val playback: RoomPlayback? = null,
+    /** Connected screen seats with the play-log entitlement, as last announced (PROTOCOL.md §4,
+     * §12b): pacing goes by it (§9a). Set by every snapshot and every `screens` notice. */
+    val screens: Int = 0,
 ) {
     /**
      * The connected voting members: host and solver, connected now (PROTOCOL.md §10). The proposer
@@ -308,6 +318,8 @@ class GameStore(
     private var checkVote: VoteView? = null
     private var pendingVoteCommandId: String? = null
     private var finalCell: Int? = null
+    private var playback: RoomPlayback? = null
+    private var screens: Int = 0
 
     /** The last sequenced `cellSet`'s square since the last snapshot: the finishing square once a
      * `gameCompleted` follows it. */
@@ -410,6 +422,8 @@ class GameStore(
             checkVote = checkVote,
             pendingVoteCommandId = pendingVoteCommandId,
             finalCell = finalCell,
+            playback = playback,
+            screens = screens,
         )
 
     /** Republish the render model. StateFlow only emits when the snapshot differs, so a no-op
@@ -448,6 +462,16 @@ class GameStore(
     fun react(emoji: String, cell: Int) {
         if (sync == SyncState.CONNECTING) return
         emit(ClientMessage.React(ReactMessage(emoji, cell)))
+    }
+
+    /** Move the room's replay (PROTOCOL.md §5, §9a): a touch or a cue, built by the caller (the
+     * follower decides what to send). Presence family like [moveCursor]: no overlay, no seq, no
+     * error reply, and never re-sent, so one made while reconnecting is lost and the screen returns
+     * to the snapshot's state (§9a). Refused before the first snapshot. The prediction it implies
+     * is the follower's, not the store's: `playback` moves only when the notice comes back. */
+    fun movePlayback(command: MovePlaybackMessage) {
+        if (sync == SyncState.CONNECTING) return
+        emit(ClientMessage.MovePlayback(command))
     }
 
     /** Liveness ping (PROTOCOL.md §5, §9). The adapter owns the 15 s timer
@@ -762,6 +786,14 @@ class GameStore(
                     onVoteClosed?.invoke(VoteClosed(event.voteSeq, event.outcome, event.reason))
                 }
             }
+            is ServerMessage.Playback -> {
+                // Ordered by `rev` alone (PROTOCOL.md §7, §9a): apply iff past `lastRev`, whatever
+                // the sequenced state is doing. A jump is not a gap and never asks for a sync.
+                val notice = message.message
+                if (notice.rev <= (playback?.rev ?: 0)) return
+                playback = notice.playback
+            }
+            is ServerMessage.Screens -> screens = message.message.count
             is ServerMessage.Kicked -> {
                 // Followed by close 1008; the transport surfaces the closure. Nothing to reconcile
                 // (the notice carries no seq), so hand it to the composition root and return.
@@ -868,6 +900,11 @@ class GameStore(
         // The open vote rides every snapshot too (PROTOCOL.md §4, §10; D32): a reconnect mid-vote
         // reconstructs the whole vote wholesale, and a snapshot with no vote clears a stale one.
         checkVote = board.checkVote?.let(::voteViewFromSnapshot)
+        // The playback and the screen count ride every snapshot too (PROTOCOL.md §4, §9a): the
+        // snapshot resets the playback order (`lastRev` becomes its `rev`, or 0), which is what
+        // recovers a restarted actor whose `rev` starts over.
+        playback = board.playback
+        screens = board.screens
         // A snapshot never replays a proposal or ballot, and it already shows whether one landed, so
         // an intent still in flight is moot (the web store's rule): release the controls.
         pendingVoteCommandId = null

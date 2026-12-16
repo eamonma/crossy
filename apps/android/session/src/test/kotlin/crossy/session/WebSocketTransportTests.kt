@@ -15,10 +15,12 @@ package crossy.session
 import crossy.protocol.CheckPuzzleMessage
 import crossy.protocol.ClearCellMessage
 import crossy.protocol.ClientMessage
+import crossy.protocol.ClientMessageSerializer
 import crossy.protocol.Direction
 import crossy.protocol.HeartbeatMessage
 import crossy.protocol.MoveCursorMessage
 import crossy.protocol.PlaceLetterMessage
+import crossy.protocol.ProtocolJson
 import crossy.protocol.RequestSyncMessage
 import crossy.protocol.ServerMessage
 import kotlinx.coroutines.runBlocking
@@ -149,6 +151,30 @@ class WebSocketTransportTests {
         assertTrue(cursor is ServerMessage.Cursor, "a data frame with valid JSON content still decodes")
         cursor as ServerMessage.Cursor
         assertEquals("u2", cursor.message.userId)
+    }
+
+    @Test
+    fun playbackAndScreensArriveTypedAndAMovePlaybackLeavesFixtureExact_PROTOCOL6_PROTOCOL9a() = stackTest {
+        transport.connect()
+        val socket = server.serverSocket()
+        socket.send(WireFixtures.text("playback-word"))
+        socket.send(WireFixtures.text("screens"))
+
+        val playback = reader.next()
+        assertTrue(playback is ServerMessage.Playback, "a playback notice is delivered, not dropped as unknown")
+        playback as ServerMessage.Playback
+        assertEquals(8, playback.message.rev)
+        assertEquals(14, playback.message.word?.num)
+        val screens = reader.next()
+        assertTrue(screens is ServerMessage.Screens, "a screens notice is delivered")
+        screens as ServerMessage.Screens
+        assertEquals(1, screens.message.count)
+        assertTrue(log.logged.isEmpty(), "nothing was ignored or dropped: ${log.logged}")
+
+        val press = ProtocolJson.decodeFromString(ClientMessageSerializer, WireFixtures.text("movePlayback-word"))
+        transport.send(press)
+        val frames = server.awaitReceived(2)
+        assertJsonEquivalent(WireFixtures.text("movePlayback-word"), frames[1], "movePlayback")
     }
 
     // MARK: - Unknown type: ignore and log (PROTOCOL.md §3)

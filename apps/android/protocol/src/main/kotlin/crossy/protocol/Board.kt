@@ -167,4 +167,17 @@ public data class Board(
      * snapshot heals the whole vote for a reconnecting client.
      */
     val checkVote: CheckVoteSnapshot? = null,
+    /**
+     * The room's place in the replay of a completed game (PROTOCOL.md §4, §9a), null until a member
+     * first presses and always null while the game is not completed. A client resets its playback
+     * ordering from it (`lastRev` becomes its `rev`, or 0). Additive (§14): absent and an explicit
+     * null both read as null, and a null re-encodes absent, as on iOS.
+     */
+    val playback: RoomPlayback? = null,
+    /**
+     * Connected screen seats with the play-log entitlement, as last announced (PROTOCOL.md §4,
+     * §12b); pacing goes by it (§9a). Additive (§14): absent reads as 0, and 0 re-encodes absent,
+     * as on iOS. A negative count is malformed, the codec's `asNonNegativeInt`.
+     */
+    @Serializable(with = NonNegativeIntSerializer::class) val screens: Int = 0,
 )
