@@ -252,8 +252,10 @@ public struct RoomsScreen: View {
     }
 
     /// The shelf, drawn once for both states so a loading shelf and a loaded one cannot
-    /// disagree on a gap: the featured wall (FeaturedWall), the compact rows past it, then
-    /// the Solved and Ended sections under their real headers, each only when it has cards.
+    /// disagree on a gap: the featured wall (FeaturedWall), the compact rows past it, the
+    /// Recently solved rail and the Earlier solves section under their real headers, then the
+    /// ended rooms folded into one quiet "N ended rooms" disclosure (never a shelf of their
+    /// own), each only when it has cards.
     @ViewBuilder
     private func shelf(live: [ShelfSlot], solved: [ShelfSlot], ended: [ShelfSlot], recent: [RoomCardModel] = []) -> some View
     {

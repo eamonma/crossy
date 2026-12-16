@@ -542,8 +542,9 @@ function RecentGamesLoading() {
 }
 
 /**
- * The ready sidebar list: live games first, ordered by the coalesce rule (sortByActivity), then a
- * collapsed "Solved" disclosure, then an "Ended" one for host-ended games, each gathering its
+ * The ready sidebar list: live games first, ordered by the coalesce rule (sortByActivity), then the
+ * collapsed solved shelves (Recently solved, Earlier solves), then one quiet "N ended rooms"
+ * disclosure for host-ended games (no Ended shelf beside the solved ones), each gathering its
  * terminal games out of the main flow so the recents read current. A game is classified by its
  * mutually exclusive terminal timestamps (PROTOCOL §12): completed into Solved, abandoned into
  * Ended, neither stays live. Each disclosure defaults collapsed but opens when the active game
@@ -551,7 +552,7 @@ function RecentGamesLoading() {
  * manual toggle wins after that. An empty group renders no disclosure at all (the shelf's
  * no-empty-header rule).
  */
-function RecentGamesList({
+export function RecentGamesList({
   games,
   activeGameId,
   onOpen,
@@ -592,7 +593,8 @@ function RecentGamesList({
         now={now}
       />
       <CollapsedShelf
-        label={Copy.rooms.section.ended}
+        label={Copy.rooms.section.endedCount({ count: ended.length })}
+        quiet
         games={ended}
         activeGameId={activeGameId}
         onOpen={onOpen}
@@ -613,6 +615,7 @@ function RecentGamesList({
 function CollapsedShelf({
   reveal = null,
   label,
+  quiet = false,
   games,
   activeGameId,
   onOpen,
@@ -620,6 +623,9 @@ function CollapsedShelf({
 }: {
   reveal?: string | null;
   label: string;
+  /** The ended rooms' disclosure: the label is the whole sentence, counted ("2 ended rooms"),
+   * in sentence case and the muted caption, so it reads as a fold, not a shelf. */
+  quiet?: boolean;
   games: readonly GameSummary[];
   activeGameId: string | null;
   onOpen: (gameId: string) => void;
@@ -642,7 +648,10 @@ function CollapsedShelf({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="flex w-full items-center gap-1.5 px-2 py-1.5 text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text-subtle hover:text-text-muted"
+          className={cn(
+            "flex w-full items-center gap-1.5 px-2 py-1.5 text-caption text-text-subtle hover:text-text-muted",
+            !quiet && "font-semibold uppercase tracking-[var(--tracking-caps)]",
+          )}
         >
           {expanded ? (
             <ChevronDownIcon className="size-3.5 shrink-0" />
@@ -650,9 +659,11 @@ function CollapsedShelf({
             <ChevronRightIcon className="size-3.5 shrink-0" />
           )}
           <span>{label}</span>
-          <span aria-hidden className="font-mono tabular-nums">
-            · {games.length}
-          </span>
+          {!quiet && (
+            <span aria-hidden className="font-mono tabular-nums">
+              · {games.length}
+            </span>
+          )}
         </button>
       </SidebarMenuItem>
       {expanded &&

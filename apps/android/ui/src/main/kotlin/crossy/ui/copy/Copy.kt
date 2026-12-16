@@ -1829,7 +1829,7 @@ object Copy {
 
             /**
              * Ended
-             * Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+             * Note: Never a shelf on web, where ended rooms fold into the N ended rooms disclosure; there it is only a word the command menu's search matches for a host-ended room. On Android it still labels the rooms a host ended before the puzzle was solved, in capitals by styling; write it in sentence case.
              */
             val ended: String get() = CopyRuntime.string(R.string.rooms_section_ended)
         }
