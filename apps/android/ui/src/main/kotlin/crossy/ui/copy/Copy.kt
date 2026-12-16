@@ -1387,7 +1387,7 @@ object Copy {
 
         /**
          * or type the code
-         * Note: Line under the camera view, which scans a room's QR code. It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+         * Note: Line under the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
          */
         val typeInstead: String get() = CopyRuntime.string(R.string.join_type_instead)
 
@@ -1405,7 +1405,7 @@ object Copy {
 
         /**
          * The camera's off for Crossy. Type the code, or turn it on in Settings.
-         * Note: Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's.
+         * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's.
          */
         val scanDenied: String get() = CopyRuntime.string(R.string.join_scan_denied)
 

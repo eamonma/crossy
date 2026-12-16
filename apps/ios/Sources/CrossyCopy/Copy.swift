@@ -1119,15 +1119,15 @@ public enum Copy {
         public static var title: String { CopyTable.string("join.title", "Join") }
 
         /// or type the code
-        /// Note: Line under the camera view, which scans a room's QR code. It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+        /// Note: Line under the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
         public static var typeInstead: String { CopyTable.string("join.typeInstead", "Join") }
 
         /// The camera's off for Crossy. Type the code, or turn it on in Settings.
-        /// Note: Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's.
+        /// Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's.
         public static var scanDenied: String { CopyTable.string("join.scanDenied", "Join") }
 
-        /// Crossy uses the camera to scan a room's invite code.
-        /// Note: The reason iOS shows under its own question, the first time Join a room opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
+        /// Crossy uses the camera to scan a room's invite code or the code on a TV.
+        /// Note: The reason iOS shows under its own question, the first time Join a room or Show on a TV opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
         public static var scanPermission: String { CopyTable.string("join.scanPermission", "Join") }
 
         /// Join
@@ -1178,6 +1178,88 @@ public enum Copy {
         /// Note: Spoken label of a puzzle's New game button, naming the puzzle it starts. title is the puzzle's name.
         public static func startLabel(title: String) -> String {
             CopyTable.format("puzzles.startLabel", "Puzzles", title)
+        }
+    }
+
+    public enum remote {
+        /// Someone
+        /// Note: Stands in for a member's name in the band's second line when the room no longer lists them.
+        public static var someone: String { CopyTable.string("remote.someone", "Remote") }
+
+        public enum tv {
+            /// Show on a TV
+            /// Note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the field.
+            public static var show: String { CopyTable.string("remote.tv.show", "Remote") }
+
+            /// Code on the TV
+            /// Note: Label of the field where a member types the six characters a TV shows. On iOS it is the field's spoken label.
+            public static var codeLabel: String { CopyTable.string("remote.tv.codeLabel", "Remote") }
+
+            /// Open Crossy on the TV, then scan the code it shows or type it.
+            /// Note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+            public static var codeHint: String { CopyTable.string("remote.tv.codeHint", "Remote") }
+
+            /// Show the room
+            /// Note: Button that sends the typed code, so the TV starts showing this room.
+            public static var connect: String { CopyTable.string("remote.tv.connect", "Remote") }
+
+            /// Connecting…
+            /// Note: The code's button while the code is on its way.
+            public static var connecting: String { CopyTable.string("remote.tv.connecting", "Remote") }
+
+            /// The TV will show the room in a moment.
+            /// Note: Shown after a code was accepted, until the TV appears in the list.
+            public static var connected: String { CopyTable.string("remote.tv.connected", "Remote") }
+
+            /// Type the six characters the TV shows.
+            /// Note: Error under the code field when what was typed cannot be a TV's code (the wrong length, or a character codes never use).
+            public static var malformed: String { CopyTable.string("remote.tv.malformed", "Remote") }
+
+            /// That code didn't work. Check the TV and try again.
+            /// Note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
+            public static var invalid: String { CopyTable.string("remote.tv.invalid", "Remote") }
+
+            /// {max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}
+            /// Note: Error under the code field when the room has as many TVs as it may. max is that limit (4 today).
+            public static func limit(max: Int) -> String {
+                CopyTable.format("remote.tv.limit", "Remote", max)
+            }
+
+            /// Too many tries. Wait a few minutes, then try again.
+            /// Note: Error under the code field after too many codes in a short time.
+            public static var rateLimited: String { CopyTable.string("remote.tv.rateLimited", "Remote") }
+
+            /// Couldn't reach the TV. Try again.
+            /// Note: Error under the code field when the request failed for any other reason (no connection, a server error).
+            public static var failed: String { CopyTable.string("remote.tv.failed", "Remote") }
+
+            /// TV
+            /// Note: A connected TV in the room menu. TVs have no names of their own.
+            public static var listName: String { CopyTable.string("remote.tv.listName", "Remote") }
+
+            /// Shown by {name}
+            /// Note: Under a connected TV in the room menu, naming the member who put the room on it. name is their display name.
+            public static func pairedBy(name: String) -> String {
+                CopyTable.format("remote.tv.pairedBy", "Remote", name)
+            }
+
+            /// Shown by you
+            /// Note: Under a connected TV in the room menu, when the person reading it put the room on that TV.
+            public static var pairedByYou: String { CopyTable.string("remote.tv.pairedByYou", "Remote") }
+
+            /// Disconnect
+            /// Note: Button beside a connected TV in the room menu. Takes the room off that TV. Any member may.
+            public static var disconnect: String { CopyTable.string("remote.tv.disconnect", "Remote") }
+
+            /// Disconnect the TV {name} shows the room on
+            /// Note: Spoken name of a TV's Disconnect button. name is the member who put the room on it, or You for the person reading it.
+            public static func disconnectLabel(name: String) -> String {
+                CopyTable.format("remote.tv.disconnectLabel", "Remote", name)
+            }
+
+            /// Disconnect the TV you showed the room on
+            /// Note: Spoken name of the Disconnect button beside a TV the person reading it put the room on. remote.tv.disconnectLabel is the same for a TV someone else put it on.
+            public static var disconnectYoursLabel: String { CopyTable.string("remote.tv.disconnectYoursLabel", "Remote") }
         }
     }
 

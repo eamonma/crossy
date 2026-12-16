@@ -1,52 +1,67 @@
 # The remote: once a game is solved and a TV shows the room, any member can play, pause, step or
 # scrub the room's replay and every screen follows. On web it is a band at the head of the
 # finished room, saying the room's state in words, and the room menu's Show on a TV, where a member
-# types the code a TV shows to put the room on it.
+# types the code a TV shows to put the room on it. On iOS, Show on a TV is a row in the room's
+# share menu that opens a sheet: a camera that scans the TV's QR code, with the code field under
+# it, and the room's TVs listed with Disconnect; the band is web's alone.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
-# Read from other surfaces: a list's separators are common.list.
+# Read from other surfaces: a list's separators are common.list. On iOS, the line under the camera
+# and the camera's refusal are join.typeInstead and join.scanDenied, the camera prompt
+# join.scanPermission.
 surface: remote
-platforms: [web]
+platforms: [web, ios]
 banned:
   sync: Say follow, or with the room. Nobody syncs a TV.
 messages:
   remote.name:
     text: The room's replay
+    platforms: [web]
     note: Spoken name of the band at the head of a finished room, for screen readers. It holds the room's state, who moved it, and the Together switch.
 
   remote.state.alone:
     text: Watching on your own
+    platforms: [web]
     note: The band's headline while Together is off. The replay on this screen is the person's own and moves nobody else's.
   remote.state.waiting:
     text: Watching with the room
+    platforms: [web]
     note: The band's headline while Together is on and nobody has pressed play yet.
   remote.state.playing:
     text: Playing with the room
+    platforms: [web]
     note: The band's headline while this screen follows the room's replay and the room is playing.
   remote.state.paused:
     text: Paused with the room
+    platforms: [web]
     note: The band's headline while this screen follows the room's replay and the room is paused.
   remote.state.out:
     text: You're looking around
+    platforms: [web]
     note: The band's headline after the person browsed the replay on their own. Their screen no longer follows the room until they go back or play from where they are.
   remote.state.outOfDate:
     text: Your replay is out of date
+    platforms: [web]
     note: The band's headline when the room plays a replay built differently from this screen's (another version of the app started it). Back to the room is not offered; Play from here for everyone still is.
 
   remote.alone:
     text: The TV and the others carry on without you.
+    platforms: [web]
     note: Second line of the band while Together is off.
   remote.first:
     text: Press play and every screen follows.
+    platforms: [web]
     note: Second line of the band while Together is on and nobody has pressed play yet.
   remote.mover.them:
     text: "{verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} other {{name} is moving it}}"
     args: { verb: string, name: string }
+    platforms: [web]
     note: Second line of the band, naming the member who last moved the room's replay. verb is play, pause, move (they dragged it somewhere) or moving (they are dragging it now). name is their display name.
   remote.mover.you:
     text: "{verb, select, play {You pressed play} pause {You paused} move {You moved it} other {You're moving it}}"
     args: { verb: string }
+    platforms: [web]
     note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere) or moving (dragging it now).
   remote.someone:
     text: Someone
@@ -54,26 +69,34 @@ messages:
 
   remote.back:
     text: Back to the room
+    platforms: [web]
     note: Button on the band after the person looked around on their own. Their screen goes back to following the room's replay.
   remote.playFromHere:
     text: Play from here for everyone
+    platforms: [web]
     note: Button on the band after the person looked around on their own. Every screen in the room plays on from where this person's replay stands.
   remote.together:
     text: Together
+    platforms: [web]
     note: Short visible label beside the band's switch. On, this screen follows the room's replay and its play, pause and scrub move every screen.
   remote.togetherSwitch:
     text: Watching together
+    platforms: [web]
     note: Spoken name of the band's switch, which Together labels. On, this screen follows the room's replay and moves every screen.
 
   remote.tv.show:
     text: Show on a TV
-    note: Row in the room menu. Opens a field for the code a TV shows, to put this room on that TV.
+    note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the field.
   remote.tv.codeLabel:
     text: Code on the TV
-    note: Label of the field where a member types the six characters a TV shows.
+    note: Label of the field where a member types the six characters a TV shows. On iOS it is the field's spoken label.
   remote.tv.codeHint:
     text: Open Crossy on the TV and type the code it shows.
     note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+    overrides:
+      ios:
+        text: Open Crossy on the TV, then scan the code it shows or type it.
+        why: The iPhone has a camera over the field, so scanning comes first and typing is the fallback.
   remote.tv.connect:
     text: Show the room
     note: Button that sends the typed code, so the TV starts showing this room.
@@ -117,6 +140,11 @@ messages:
     text: "Disconnect the TV {name} shows the room on"
     args: { name: string }
     note: Spoken name of a TV's Disconnect button. name is the member who put the room on it, or You for the person reading it.
+  remote.tv.disconnectYoursLabel:
+    text: Disconnect the TV you showed the room on
+    platforms: [ios]
+    note: Spoken name of the Disconnect button beside a TV the person reading it put the room on. remote.tv.disconnectLabel is the same for a TV someone else put it on.
   remote.tv.you:
     text: you
+    platforms: [web]
     note: Stands in for the reader's own name inside remote.tv.disconnectLabel, lower case mid-sentence.

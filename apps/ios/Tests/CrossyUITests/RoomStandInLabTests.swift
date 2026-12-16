@@ -45,6 +45,15 @@
             }
         }
 
+        func test_everyState_carriesTheRoomsTVsForShowOnATV() {
+            for state in RoomStandInLab.State.allCases {
+                XCTAssertEqual(
+                    RoomScreensStandIn.requested(state.arguments),
+                    state == .noTV ? RoomScreensStandIn.Start.none : .one,
+                    "\(state)")
+            }
+        }
+
         func test_theStates_coverEachFaceOfTheRemote() {
             XCTAssertEqual(
                 RoomStandInLab.State.allCases.map(\.start),

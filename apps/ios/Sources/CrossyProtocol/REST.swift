@@ -51,19 +51,26 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     case reactionSetDuplicate = "REACTION_SET_DUPLICATE"
     // The write window is spent (PATCH /me is rate-limited per user); carries Retry-After.
     case rateLimited = "RATE_LIMITED"
+    // Screen seats (§12b): a redemption the room cannot take is 422, one answer per reason (the
+    // code is checked last, so a refusal for any other reason leaves the TV's code redeemable).
+    // The TV's poll that yields nothing is one 404; a phone never polls, but the twin is whole.
+    case screenCodeInvalid = "SCREEN_CODE_INVALID"
+    case screenLimit = "SCREEN_LIMIT"
+    case screenPairingNotFound = "SCREEN_PAIRING_NOT_FOUND"
 
     /// The HTTP status the §12 tables pair with each code.
     public var httpStatus: Int {
         switch self {
         case .unauthorized: return 401
         case .fullAccountRequired, .notParticipant, .denied, .forbidden: return 403
-        case .gameNotFound, .puzzleNotFound: return 404
+        case .gameNotFound, .puzzleNotFound, .screenPairingNotFound: return 404
         case .validation: return 400
         case .internalError: return 500
         case .rateLimited: return 429
         case .unsolvableCell, .rebusTooLong, .oversizeGrid, .ambiguousSolution,
             .degenerateGrid, .diagramless, .nameRequired, .nameTooLong, .nameInvalid,
-            .reactionSetLength, .reactionSetInvalid, .reactionSetDuplicate:
+            .reactionSetLength, .reactionSetInvalid, .reactionSetDuplicate,
+            .screenCodeInvalid, .screenLimit:
             return 422
         }
     }

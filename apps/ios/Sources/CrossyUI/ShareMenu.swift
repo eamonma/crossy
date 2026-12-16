@@ -162,6 +162,10 @@ struct ShareMenuPill: View {
     /// Menu row cannot present its own sheet (the menu dismisses on tap), so
     /// the row stages the intent and the sheet fires on the pill itself.
     @State private var qrPresented = false
+    /// The room's TVs (Room/RoomScreens), where the composition root wires them: the menu's last
+    /// section, and Show on a TV's sheet, staged like the QR's.
+    @Environment(\.roomScreens) private var roomScreens
+    @State private var tvPresented = false
 
     var body: some View {
         Group {
@@ -187,6 +191,9 @@ struct ShareMenuPill: View {
         .sheet(isPresented: $qrPresented) {
             ShareQRSheet(ground: ground, code: code, urlString: urlString, link: link)
         }
+        .modifier(RoomScreensSheetHost(screens: roomScreens, ground: ground, presented: $tvPresented))
+        // The menu lists the room's TVs: read them as the pill stands; the sheet reads them again.
+        .task { await roomScreens?.refresh() }
     }
 
     /// The system glass button pads and shapes its own capsule (RosterMenu's
@@ -268,6 +275,9 @@ struct ShareMenuPill: View {
             // The read-aloud channel (the card's headline): the titled
             // section keeps the code visible while the menu stands.
             Text(verbatim: ShareMenuList.sectionHeader(code: code))
+        }
+        if let roomScreens {
+            RoomScreensMenu(screens: roomScreens, onShow: { tvPresented = true })
         }
     }
 

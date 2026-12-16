@@ -193,6 +193,33 @@ public struct CrossyAPIClient: Sendable {
         try await send(Endpoint(method: "POST", path: ["games", gameId, "share"]))
     }
 
+    // MARK: - Screen seats, the member side (PROTOCOL.md section 12b)
+
+    /// `POST /games/{id}/screens {code}`: put the room on the TV showing `code`. Any member, any
+    /// role. Pairing always starts from inside the room: the code is what the member typed or
+    /// scanned in Show on a TV, never one from a link the app was opened with. The refusals are
+    /// typed envelopes in section 12b's order: `RATE_LIMITED` (429), `GAME_NOT_FOUND`,
+    /// `NOT_PARTICIPANT`, `SCREEN_LIMIT`, then `SCREEN_CODE_INVALID`
+    /// (one answer for unknown, expired and spent).
+    public func pairScreen(gameId: String, code: String) async throws -> RedeemScreenResponse {
+        try await send(
+            Endpoint(
+                method: "POST", path: ["games", gameId, "screens"],
+                body: try encode(RedeemScreenRequest(code: code))))
+    }
+
+    /// `GET /games/{id}/screens`: the room's live seats, oldest first, for the room menu.
+    public func listScreens(gameId: String) async throws -> ScreenSeatList {
+        try await send(Endpoint(method: "GET", path: ["games", gameId, "screens"]))
+    }
+
+    /// `DELETE /games/{id}/screens/{seatId}`: take the room off a TV. A seat belongs to the room,
+    /// so any member may; `204` whether or not there was anything to revoke.
+    public func disconnectScreen(gameId: String, seatId: String) async throws {
+        try await sendNoContent(
+            Endpoint(method: "DELETE", path: ["games", gameId, "screens", seatId]))
+    }
+
     // MARK: - Live Activity push (PROTOCOL.md section 12a)
 
     /// `POST /games/{gameId}/live-activity-tokens`: register the per-activity APNs update
