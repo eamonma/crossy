@@ -149,6 +149,13 @@ struct EndgamePaperForm: View {
         case .caption?: return (f.caption?.age ?? 0) >= player.numbers.arrive && f.playing
         case .stamp?: return (f.stamp?.age ?? 0) >= player.numbers.press * 2
         case .hold?: return player.boosted && f.playing
+        case .repair?:
+            guard f.playing, let c = f.caption, c.live, c.row == f.lit,
+                let pick = rows[c.row].rendered?.pick, pick.kind == "written-over",
+                f.pos >= Double(EndgameLive.moment(pick, player.log))
+            else { return false }
+            let back = EndgameLive.cells(pick, log: player.log, at: f.pos).count
+            return back > 0 && back < pick.cells.count
         case nil: return false
         }
     }

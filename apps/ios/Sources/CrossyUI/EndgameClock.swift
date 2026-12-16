@@ -381,14 +381,18 @@ public enum EndgameClock {
                 var live = false
                 var read = finish ? n.endHold : EndgameClock.standTime(liveSpan: nil, n).stand
                 if !finish, let span = EndgameLive.span(pick.pick, log: log) {
-                    let o = min(span.open, p)
+                    // Told live from where the stretch opens; a stretch that runs on past its own
+                    // moment (a repair) and cannot be told whole is told live from that moment.
                     let c = min(span.close, Double(count))
-                    let wall = (Self.uFirst(us, ps, c) - Self.uFirst(us, ps, o)) / s
-                    let stood = EndgameClock.standTime(liveSpan: wall, n)
-                    read = stood.stand
-                    if stood.live {
-                        open = o
-                        live = true
+                    for o in [min(span.open, p), p] where o < c - 1e-9 {
+                        let wall = (Self.uFirst(us, ps, c) - Self.uFirst(us, ps, o)) / s
+                        let stood = EndgameClock.standTime(liveSpan: wall, n)
+                        read = stood.stand
+                        if stood.live {
+                            open = o
+                            live = true
+                            break
+                        }
                     }
                 }
                 // The rewind: only a moment whose start lies ahead plays.

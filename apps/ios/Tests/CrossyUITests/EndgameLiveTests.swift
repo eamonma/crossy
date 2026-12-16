@@ -197,6 +197,31 @@ final class EndgameLiveTests: XCTestCase {
         XCTAssertEqual(c.read, Self.n.stand, accuracy: 1e-9)
     }
 
+    /// A write-over spread too far to tell whole is told from its own moment, the last square
+    /// written over, so the repair is still traced back in.
+    func test_live_onTheClock_aLongWriteOverIsToldFromItsMoment_andItsRepairTraced() {
+        let log = Self.log { keys in
+            for (k, cell) in [(30, 5), (31, 6), (52, 7)] {
+                keys[k] = Key(cell: cell, user: "b", value: "Z", correct: false, first: false)
+            }
+            for (k, cell) in [(53, 5), (54, 6), (55, 7)] {
+                keys[k] = Key(cell: cell, user: "a", correct: true, first: false)
+            }
+        }
+        let pick = EndgamePick(
+            slot: "clash", kind: "written-over", atSeconds: log.events[52].atSeconds,
+            playFromSeconds: log.events[30].atSeconds - 1, cells: [5, 6, 7], sentences: [])
+        XCTAssertEqual(EndgameLive.span(pick, log: log), EndgameLive.Span(open: 31, close: 56))
+        let tl = EndgameClock.Timeline(rows: Self.rows(log, [pick]), log: log, numbers: Self.n)
+        let c = tl.captions[0]
+        XCTAssertTrue(c.live)
+        XCTAssertEqual(c.open, 53)
+        XCTAssertEqual(c.at, tl.uFirst(53), accuracy: 1e-9)
+        XCTAssertEqual(
+            c.read, max(Self.n.standMin, tl.wall(tl.uFirst(56) - tl.uFirst(53)) + Self.n.resolve),
+            accuracy: 1e-9)
+    }
+
     func test_live_onTheClock_aSilenceIsToldInItsOwnBeat_unstamped() {
         let log = Self.log { $0[40].gap = 600 }
         let at = log.events[40].atSeconds
