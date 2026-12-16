@@ -287,6 +287,13 @@ public struct Board: Sendable, Equatable, Codable {
     public let cursors: [Cursor]
     public let recentCommandIds: [String]
     public let stats: Stats?
+    /// The room's place in the replay of a completed game (PROTOCOL.md §4, §9a), nil until a
+    /// member first presses and always nil while the game is not completed. A client resets its
+    /// playback ordering from it. Additive (§14): absent reads as nil.
+    public let playback: RoomPlayback?
+    /// Connected screen seats with the play-log entitlement, as last announced (§4, §12b); pacing
+    /// goes by it (§9a). Additive (§14): absent reads as 0.
+    public let screens: Int
 
     public init(
         seq: Int,
@@ -301,7 +308,9 @@ public struct Board: Sendable, Equatable, Codable {
         participants: [Participant],
         cursors: [Cursor],
         recentCommandIds: [String],
-        stats: Stats?
+        stats: Stats?,
+        playback: RoomPlayback? = nil,
+        screens: Int = 0
     ) {
         self.seq = seq
         self.status = status
@@ -316,6 +325,8 @@ public struct Board: Sendable, Equatable, Codable {
         self.cursors = cursors
         self.recentCommandIds = recentCommandIds
         self.stats = stats
+        self.playback = playback
+        self.screens = screens
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -332,6 +343,8 @@ public struct Board: Sendable, Equatable, Codable {
         case cursors
         case recentCommandIds
         case stats
+        case playback
+        case screens
     }
 
     public init(from decoder: any Decoder) throws {
@@ -354,6 +367,9 @@ public struct Board: Sendable, Equatable, Codable {
         cursors = try container.decode([Cursor].self, forKey: .cursors)
         recentCommandIds = try container.decode([String].self, forKey: .recentCommandIds)
         stats = try container.decode(Stats?.self, forKey: .stats)
+        // Absent (an older server) or null both mean no playback yet (§4, §9a, §14).
+        playback = try container.decodeIfPresent(RoomPlayback.self, forKey: .playback)
+        screens = container.contains(.screens) ? try decodeCount(container, .screens) : 0
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -373,5 +389,8 @@ public struct Board: Sendable, Equatable, Codable {
         try container.encode(cursors, forKey: .cursors)
         try container.encode(recentCommandIds, forKey: .recentCommandIds)
         try container.encode(stats, forKey: .stats)
+        // Encoded only when present, as the vote is: absent reads as null and 0 (§14).
+        try container.encodeIfPresent(playback, forKey: .playback)
+        if screens != 0 { try container.encode(screens, forKey: .screens) }
     }
 }

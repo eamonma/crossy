@@ -58,6 +58,9 @@ struct EndgamePaperForm: View {
     /// The room's reaction key (EndgameReactions.swift): a circle leading the room's bar, and at
     /// rest a press on a square opens the fan there (D). Nil where no room is wired.
     var reactions: EndgameReactionKey? = nil
+    /// The remote (Room/RoomFollower.swift): with a TV paired the bar drives the room's replay.
+    /// Nil, or hidden with no TV: the bar is the person's alone.
+    var remote: RoomFollower? = nil
 
     private let numbers = EndgamePaperNumbers.ios
     /// Story's close has committed: the bar takes Paper's faces while the sheet goes.
@@ -591,19 +594,51 @@ struct EndgamePaperForm: View {
     ) -> some View {
         let d = dock
         let faces = EndgameDock.faces(wordOpen: scene != nil, closing: storyClosing, steps: false)
+        let remote = remote.flatMap { $0.face == .hidden ? nil : $0 }
         return EndgameDockView(
             dock: d, react: reactions.map { glassHandle($0) }, ground: ground, still: false,
-            faces: faces
+            faces: faces, divided: faces != .story && remote?.face == .out
         ) {
             if faces == .story, let scene, let parts {
                 StoryTransport(
                     scene: scene, actions: storyActions(parts),
                     faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height))
                     .transition(.opacity)
+            } else if let remote {
+                RoomRemoteTransport(
+                    remote: remote, ground: ground, people: model.people,
+                    size: d.transport.size, still: reduceMotion,
+                    pressAt: { pressFace(at: $0, width: d.transport.width) }
+                ) {
+                    paperFaces(f, width: d.transport.width)
+                }
+                .transition(.opacity)
             } else {
                 paperFaces(f, width: d.transport.width)
                     .transition(.opacity)
             }
+        }
+    }
+
+    /// A tap that went through the remote's mover beat: the face beneath it.
+    private func pressFace(at point: CGPoint, width: CGFloat) {
+        let p = EndgameDock.PaperFaces(width: width, height: numbers.transport)
+        if p.previous.contains(point) {
+            step(-1)
+        } else if p.play.contains(point) {
+            toggle()
+        } else if p.next.contains(point) {
+            step(1)
+        }
+    }
+
+    /// The speed's slot: the speed, or with a TV paired the TV's menu, which holds it.
+    @ViewBuilder private var leadSlot: some View {
+        let reading = EndgameSpeedReading(chosen: player.chosenSpeed, held: player.boosted)
+        if let remote, remote.face != .hidden {
+            RoomTVSlot(remote: remote, ink: ink, speed: reading) { chooseSpeed($0) }
+        } else {
+            EndgameSpeedControl(reading: reading, ink: ink, minWidth: 56) { chooseSpeed($0) }
         }
     }
 
@@ -614,10 +649,7 @@ struct EndgamePaperForm: View {
         let spoken = f.playing ? Copy.endgame.play.pause : Copy.endgame.play.start
         return ZStack(alignment: .topLeading) {
             Color.clear
-            EndgameSpeedControl(
-                reading: EndgameSpeedReading(chosen: player.chosenSpeed, held: player.boosted),
-                ink: ink, minWidth: 56
-            ) { chooseSpeed($0) }
+            leadSlot
             .frame(width: p.speed.width, height: p.speed.height)
             .position(x: p.speed.midX, y: p.speed.midY)
             Rectangle().fill(ink.opacity(0.14)).frame(width: 1, height: 22)
@@ -1092,6 +1124,8 @@ struct EndgamePaperForm: View {
         case .holdWord(let step): holdWord(step, head: nil, underFinger: false)
         case .tapRow(let row): tapRow(row, instant: false)
         case .toggleWord: toggleWord()
+        // The remote's switch: the surface's (EndgameSurface).
+        case .watching: break
         case .freeze(let moment): freezeOn = moment
         case .swipeWord(let x): storyPose = StoryPose(swipe: CGFloat(x), pull: nil)
         case .pullWord(let y):

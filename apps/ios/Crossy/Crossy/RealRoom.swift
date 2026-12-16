@@ -30,6 +30,9 @@ import UIKit
 @MainActor
 final class RealRoom {
     let store = GameStore()
+    /// The room's playback for the endgame's remote (PROTOCOL.md §9a): each connection's
+    /// transport is routed through it, so its frames reach the party and never the store.
+    let party = PartyLine()
     let chrome = RoomChromeModel()
     /// The room's notice (RoomNotice): what a host action that failed after its sheet or menu
     /// closed says, under the bar, and the Copy link confirmation. RealRoomView stands it.
@@ -230,6 +233,7 @@ final class RealRoom {
         let store = store
         let chrome = chrome
         let tokenProvider = tokenProvider
+        let party = party
         let driver = SessionDriver(
             store: store,
             // The reconnect countdown deadline (DESIGN.md §8): the driver owns the clock
@@ -243,10 +247,11 @@ final class RealRoom {
                 // inside connect() through the same seam REST rides: the Keychain
                 // session refreshes silently in production, the harness answers its
                 // injected fact.
-                WebSocketTransport(
-                    url: wsURL,
-                    tokenProvider: { try await tokenProvider.currentToken() },
-                    resumeFromSeq: store.seq == 0 ? nil : store.seq)
+                party.route(
+                    WebSocketTransport(
+                        url: wsURL,
+                        tokenProvider: { try await tokenProvider.currentToken() },
+                        resumeFromSeq: store.seq == 0 ? nil : store.seq))
             })
         // Run the driver's loop inline, exactly as DemoRoom awaits its mailbox. The
         // ContentView `.task` owns this task's lifetime: when the room leaves the

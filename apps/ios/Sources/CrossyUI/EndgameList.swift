@@ -30,6 +30,9 @@ struct EndgameListForm: View {
     /// The room's reaction key: the circle leading the bar, as in the play, dividing the
     /// transport into the five without motion where nothing travels. Nil where no room is wired.
     var reactions: EndgameReactionKey? = nil
+    /// The remote (Room/RoomFollower.swift): with a TV paired the steps drive the room, and the
+    /// list follows it by pick. Nil, or hidden with no TV: the list is the person's alone.
+    var remote: RoomFollower? = nil
 
     private let numbers = EndgamePaperNumbers.ios
 
@@ -42,6 +45,8 @@ struct EndgameListForm: View {
     @State private var repeatTask: Task<Void, Never>?
     /// The word a screen reader is on, reading the board one word at a time.
     @State private var boardWord = 0
+    /// The list following the unseen player while a remote moves it.
+    @State private var unfollow: (@MainActor () -> Void)?
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
 
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
@@ -149,7 +154,28 @@ struct EndgameListForm: View {
         .onChange(of: detail == nil) { _, _ in
             if let key = reactions { reactDriver(key).close() }
         }
-        .onDisappear { repeatTask?.cancel() }
+        .onDisappear {
+            repeatTask?.cancel()
+            unfollow?()
+            unfollow = nil
+        }
+        .onAppear { followPlayer() }
+        .onChange(of: remote == nil) { _, _ in followPlayer() }
+    }
+
+    /// While a remote moves the unseen player (by pick, under Reduce Motion), the list chooses the
+    /// moment it lands on. Alone, only the list moves the player, so nothing listens.
+    private func followPlayer() {
+        unfollow?()
+        unfollow = nil
+        guard remote != nil, let handle = model.player?.handle else { return }
+        unfollow = handle.subscribe { event in
+            guard case .moved(let row, _) = event, row != chosen,
+                list.items.contains(where: { $0.id == row })
+            else { return }
+            chosen = row
+            wake()
+        }
     }
 
     // MARK: - The page
@@ -288,19 +314,57 @@ struct EndgameListForm: View {
     private func dockView(scene: StoryScene?, parts: EndgameStoryParts?) -> some View {
         let d = dock
         let faces = EndgameDock.faces(wordOpen: scene != nil, closing: false, steps: true)
+        let remote = remote.flatMap { $0.face == .hidden ? nil : $0 }
         return EndgameDockView(
             dock: d, react: reactions.map { glassHandle($0) }, ground: ground, still: still,
-            faces: faces
+            faces: faces, divided: faces != .story && remote?.face == .out
         ) {
             if faces == .story, let scene, let parts {
                 StoryTransport(
                     scene: scene, actions: storyActions(parts),
                     faces: EndgameDock.StoryFaces(width: d.transport.width, height: d.bar.height))
                     .transition(.opacity)
+            } else if let remote {
+                RoomRemoteTransport(
+                    remote: remote, ground: ground, people: model.people, size: d.transport.size,
+                    still: true,
+                    pressAt: { point in
+                        let f = remoteSteps(width: d.transport.width)
+                        if f.previous.contains(point) { step(-1) } else if f.next.contains(point) { step(1) }
+                    }
+                ) {
+                    remoteStepsView(remote, width: d.transport.width)
+                }
+                .transition(.opacity)
             } else {
                 steps(width: d.transport.width).transition(.opacity)
             }
         }
+    }
+
+    /// With a TV paired the TV's slot leads, where Paper's speed sits, and the steps share the
+    /// rest.
+    private func remoteSteps(width: CGFloat) -> (tv: CGRect, rule: CGFloat, previous: CGRect, next: CGRect) {
+        let paper = EndgameDock.PaperFaces(width: width, height: numbers.transport)
+        let rest = EndgameDock.StepFaces(width: max(0, width - paper.rule - 1), height: numbers.transport)
+        let x = paper.rule + 1
+        return (paper.speed, paper.rule, rest.previous.offsetBy(dx: x, dy: 0), rest.next.offsetBy(dx: x, dy: 0))
+    }
+
+    private func remoteStepsView(_ remote: RoomFollower, width: CGFloat) -> some View {
+        let f = remoteSteps(width: width)
+        return ZStack(alignment: .topLeading) {
+            Color.clear
+            RoomTVSlot(remote: remote, ink: ink)
+                .frame(width: f.tv.width, height: f.tv.height)
+                .position(x: f.tv.midX, y: f.tv.midY)
+            Rectangle().fill(ink.opacity(0.14)).frame(width: 1, height: 22)
+                .position(x: f.rule + 0.5, y: f.tv.midY)
+                .accessibilityHidden(true)
+            stepButton(-1, frame: f.previous)
+            stepButton(1, frame: f.next)
+        }
+        .foregroundStyle(ink)
     }
 
     private func steps(width: CGFloat) -> some View {
@@ -418,6 +482,8 @@ struct EndgameListForm: View {
         // The list is the Reduce Motion form: the tap lands on the go's end.
         case .tapRow(let row): tapRow(row, instant: true)
         case .toggleWord: toggleWord()
+        // The remote's switch: the surface's (EndgameSurface).
+        case .watching: break
         }
     }
 

@@ -119,10 +119,16 @@ final class DemoRoom {
     let solution: [Int: String]
     /// The endgame room `-demoEndgame` named, whose two reads the demo answers offline.
     let endgameFixture: EndgameFixture?
+    /// -demoParty (RoomStandIn, debug only): a stand-in for the room's playback, with a TV. Nil
+    /// without it, and always in release: the endgame stays alone.
+    let party: RoomParty?
     private let transport: LoopbackTransport
+    /// The launch line this room reads: the process's, or a debug lab's (PartyRemoteLab), so a
+    /// phone with no launch arguments can open a scripted room.
+    private let arguments: [String]
 
-    init() {
-        let arguments = ProcessInfo.processInfo.arguments
+    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        self.arguments = arguments
         let spectating = arguments.contains("-i2cSpectator")
         let stress = arguments.contains("-stress")
         let selfRole: Role = spectating ? .spectator : .host
@@ -130,6 +136,11 @@ final class DemoRoom {
         // -demoEndgame (EndgameDemo.swift): one of the endgame lab's synthetic rooms, finished.
         let endgameRoom = DemoFixture.requestedEndgameRoom(arguments)
         endgameFixture = endgameRoom
+        #if DEBUG
+            party = endgameRoom.flatMap { RoomStandIn.requested(arguments, room: $0) }
+        #else
+            party = nil
+        #endif
         let fixture =
             endgameRoom.map {
                 DemoFixture.endgame($0, live: arguments.contains("-i2dComplete"))
@@ -179,7 +190,6 @@ final class DemoRoom {
     }
 
     private func script() async {
-        let arguments = ProcessInfo.processInfo.arguments
         try? await Task.sleep(for: .milliseconds(400))  // let the welcome land
 
         // Bee cheers on a loose cadence (Wave 7.5), default-on so the fixture room
@@ -644,7 +654,6 @@ extension DemoRoom {
         }
         // A lead so the recorder is rolling before the first open (-demoFanLead <ms>
         // stretches it, to open the fan after a scripted completion, say).
-        let arguments = ProcessInfo.processInfo.arguments
         let lead =
             arguments.firstIndex(of: "-demoFanLead").flatMap {
                 arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil
@@ -1176,7 +1185,7 @@ actor LoopbackTransport: Transport {
                         seq: seq, cell: clear.cell, value: nil,
                         by: selfUserId, commandId: clear.commandId, at: Self.now())))
         case .hello, .moveCursor, .react, .checkPuzzle, .castCheckVote, .heartbeat,
-            .requestSync:
+            .requestSync, .movePlayback:
             // Ephemerals vanish exactly as a serverless room would swallow them;
             // a react in particular is never echoed even by real servers
             // (PROTOCOL.md §9), so the local echo is the only sticker you see.

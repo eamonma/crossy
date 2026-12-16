@@ -467,3 +467,56 @@ messages:
     text: Close clues
     platforms: [web]
     note: Spoken label of the close button, drawn as an x, at the top of a finished room's clue list. Pressing it closes the list and returns to the log or the word that was open. Not visible.
+
+  # The remote (iOS): with a TV paired to the room, the endgame's bar drives the room's one shared
+  # replay, and every screen follows (PROTOCOL.md section 9a). The speed's place in the bar holds
+  # the TV's menu instead. Someone else's move takes the bar for a moment. Stepping out of the room
+  # divides the bar into the two ways back. Web and Android ship their own remotes later.
+
+  endgame.remote.tv:
+    text: TV
+    platforms: [ios]
+    note: Spoken label of the TV button in the endgame's bar, where the speed sits without a TV. It opens a menu that holds Watching together and the playback speed. Its spoken value is endgame.remote.tvState or endgame.remote.alone. Not visible.
+  endgame.remote.watching:
+    text: Watching together
+    platforms: [ios]
+    note: Switch in the TV menu. On, this phone follows the TV and its play, pause and arrows move the replay for everyone in the room. Off, the replay on this phone is the person's own and moves nobody else. It turns on when a TV is paired to the room.
+  endgame.remote.tvState:
+    text: "{state, select, playing {The TV is playing at {time}} other {The TV is paused at {time}}}"
+    args: { state: string, time: string }
+    platforms: [ios]
+    note: Line at the top of the TV menu, and the spoken value of the TV button. state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+  endgame.remote.alone:
+    text: The TV plays on without you
+    platforms: [ios]
+    note: Line at the top of the TV menu while Watching together is off, and the spoken value of the TV button then. This phone's replay is the person's own; the TV and everyone else follow the room.
+  endgame.remote.moved:
+    text: "{verb, select, played {{name} pressed play} paused {{name} paused} other {{name} moved the replay}}"
+    args: { verb: string, name: string }
+    platforms: [ios]
+    note: Shown for a moment in place of the bar's buttons when someone else moves the room's replay, and spoken politely. verb is played (they pressed play), paused (they paused) or moved (they stepped or dragged it somewhere). name is that person's display name. A tap on it goes through to the button beneath.
+  endgame.remote.back:
+    text: Back to the room
+    platforms: [ios]
+    note: The left half of the bar after the person stepped out of the room's replay by looking around the log on their own. It takes this phone back to where the TV is.
+  endgame.remote.tvAt:
+    text: The TV is at {time}
+    args: { time: string }
+    platforms: [ios]
+    note: Small line under Back to the room. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+  endgame.remote.playHere:
+    text: Play from here
+    platforms: [ios]
+    note: The right half of the bar after the person stepped out. It plays the room's replay for everyone from where this phone stands. The line endgame.remote.forEveryone sits under it.
+  endgame.remote.forEveryone:
+    text: for everyone
+    platforms: [ios]
+    note: Small line under Play from here, lower case on purpose. It reads on from the words above it.
+  endgame.remote.playHereSpoken:
+    text: Play from here for everyone
+    platforms: [ios]
+    note: Spoken label of Play from here. Also the bar's one button when this phone's replay differs from the room's, with endgame.remote.outOfDate under it.
+  endgame.remote.outOfDate:
+    text: This replay differs from the room’s
+    platforms: [ios]
+    note: Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay.
