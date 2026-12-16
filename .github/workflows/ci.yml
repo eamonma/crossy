@@ -15,6 +15,15 @@ jobs:
   checks:
     name: lint + typecheck + unit
     runs-on: ubuntu-latest
+    # Ryuk (the Testcontainers reaper) off in CI. Every Testcontainers process adopts whichever
+    # Ryuk container is already running, and `pnpm test` runs packages in parallel: when one
+    # package's last connection drops, that Ryuk exits about 10 s later, and a package starting
+    # its first container in that window connects to a Ryuk on its way out ("Failed to connect
+    # to Reaper"). The runner is discarded after the job and every suite removes its own
+    # container (`stopContainer` in @crossy/db/testing), so Ryuk has nothing to reap here.
+    # Locally it stays on: it is what cleans up after a killed run.
+    env:
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       # Full history: ds:validate --ci compares the design-system baselines with the merge
       # base against origin/main, which a depth-1 checkout cannot find.
@@ -61,6 +70,9 @@ jobs:
   smoke:
     name: M1 Playwright smoke
     runs-on: ubuntu-latest
+    # Ryuk off for the same reason as the unit job above; the harness removes its container.
+    env:
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

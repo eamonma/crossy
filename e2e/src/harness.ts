@@ -24,6 +24,7 @@ import { dirname, extname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { stopContainer } from "@crossy/db/testing";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 
@@ -445,7 +446,7 @@ export class SmokeHarness {
     await new Promise<void>((r) =>
       this.web ? this.web.close(() => r()) : r(),
     );
-    await this.container?.stop();
+    await stopContainer(this.container);
   }
 
   private async postJson(

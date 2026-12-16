@@ -23,6 +23,7 @@ import fc from "fast-check";
 import { Pool } from "pg";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { stopContainer } from "@crossy/db/testing";
 import { applyMigrations } from "@crossy/db";
 import { Sim, simUserId } from "./sim";
 import type { SimClientSpec, SimPuzzle } from "./sim";
@@ -96,7 +97,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await sessionPool?.end();
   await adminPool?.end();
-  await container?.stop();
+  await stopContainer(container);
 }, 60_000);
 
 async function seedGame(

@@ -22,6 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Hono } from "hono";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { stopContainer } from "@crossy/db/testing";
 import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
@@ -312,7 +313,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await apiPool?.end();
   await adminPool?.end();
-  await container?.stop();
+  await stopContainer(container);
 }, 60_000);
 
 describe("GET /games/{id}/keystrokes serves the play log (ENDGAME.md sections 4, 7.1; PROTOCOL.md section 12)", () => {

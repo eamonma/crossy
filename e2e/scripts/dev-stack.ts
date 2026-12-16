@@ -23,6 +23,7 @@ import type { Server } from "node:http";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { stopContainer } from "@crossy/db/testing";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { Client } from "pg";
 import {
@@ -405,7 +406,7 @@ async function shutdown(signal: string, code = 0): Promise<void> {
     await killChild(web, "SIGTERM");
     await killChild(api, "SIGKILL");
     await new Promise<void>((r) => (jwks ? jwks.close(() => r()) : r()));
-    await container?.stop();
+    await stopContainer(container);
   })();
   await Promise.race([drain, delay(DRAIN_TIMEOUT_MS)]);
   forceKillAll();

@@ -20,6 +20,7 @@ import type { PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { stopContainer } from "./testing";
 import { applyMigrations } from "./migrator";
 import * as schema from "./schema";
 
@@ -123,7 +124,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool?.end();
-  await container?.stop();
+  await stopContainer(container);
 }, 60_000);
 
 describe("data model shape (DESIGN.md §9)", () => {
