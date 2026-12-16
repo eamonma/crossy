@@ -3,9 +3,8 @@
 // never an arbitrary square.
 import { describe, expect, it, vi } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
-import { Timeline } from "./clock";
 import { buildPlayLog } from "./playLog";
-import { EndgamePlayer } from "./player";
+import { EndgamePlayer, GLIDE } from "./player";
 import type { PlayerRoom } from "./player";
 
 function controller(initialClue: PlayerRoom["initialClue"] = null): {
@@ -156,61 +155,168 @@ describe("a click and its preview are one rule", () => {
   });
 });
 
-describe("two captions at once (seams.ts COLLISION)", () => {
-  /** A demo room whose play pairs two captions, and the play second the second appears. */
-  function paired(): { engine: EndgamePlayer; u: number } {
-    for (const name of ["four", "seven", "sittings", "big", "solo"]) {
-      const f = endgameFixture(name);
-      const engine = new EndgamePlayer(
-        {
-          puzzle: f.puzzle,
-          members: f.members.map(({ userId, name, color }) => ({
-            userId,
-            name,
-            color,
-          })),
-          log: buildPlayLog(f.keystrokes),
-          finished: f.keystrokes.rows,
-          picks: f.picks,
-          words: [...f.puzzle.acrossClues, ...f.puzzle.downClues],
-        },
-        false,
-        () => {},
-      );
-      const tl = new Timeline(engine.rows, engine.log);
-      const c = tl.collisions.find((c) => c.paired);
-      const second = tl.captions.find((k) => k.row === c?.row);
-      if (c && second) return { engine, u: second.at + 0.05 };
-    }
-    throw new Error("no demo room pairs two captions");
-  }
+/** Drive the player's clock: a frame at `ms`. */
+function at(
+  engine: EndgamePlayer,
+  clock: { mockReturnValue(v: number): unknown },
+  ms: number,
+) {
+  clock.mockReturnValue(ms);
+  (engine as unknown as { tick(): void }).tick();
+  return engine.frame();
+}
 
-  it("the frame carries both captions in their own halves, and the board lights both rows", () => {
-    const { engine, u } = paired();
+/** Play on from now for `seconds`, a frame every 50 ms: the caption rows seen. */
+function watch(
+  engine: EndgamePlayer,
+  clock: { mockReturnValue(v: number): unknown },
+  from: number,
+  seconds: number,
+): Set<number> {
+  const seen = new Set<number>();
+  for (let ms = from; ms <= from + seconds * 1000; ms += 50) {
+    const f = at(engine, clock, ms);
+    if (f.caption) seen.add(f.caption.row);
+    for (const r of f.litRows) seen.add(r);
+  }
+  return seen;
+}
+
+const pickRow = (engine: EndgamePlayer, kind: string): number =>
+  engine.rows.findIndex((r) => r.kind === "pick" && r.pick.pick.kind === kind);
+
+describe("rewind is honest (ENDGAME-SURFACE.md 2.8)", () => {
+  it("pressing play at rest on a moment's row replays it from just before its start", () => {
     const clock = vi.spyOn(performance, "now");
     try {
       clock.mockReturnValue(1000);
-      engine.play();
-      clock.mockReturnValue(1000 + u * 1000);
-      const f = engine.frame();
-      expect(f.caption).not.toBeNull();
-      expect(f.partner).not.toBeNull();
-      expect(f.partner!.slot).not.toBe(f.caption!.slot);
-      expect(f.litRows).toHaveLength(2);
-      const cells = engine.spotlight(f).cells ?? [];
-      for (const row of f.litRows)
-        for (const cell of engine.litCells(row)) expect(cells).toContain(cell);
-      // The snapshot a render reads names both, each with its half.
-      engine.point(null);
-      engine.point(0);
-      const snap = engine.getSnapshot();
-      expect(snap.captionIndex).toBe(f.caption!.index);
-      expect(snap.partnerIndex).toBe(f.partner!.index);
-      expect(snap.partnerSlot).toBe(f.partner!.slot);
-      expect(snap.captionSlot).toBe(f.caption!.slot);
+      const { engine } = controller();
+      const run = pickRow(engine, "run");
+      engine.browse(run, false);
+      const rest = engine.frame().pos;
+      engine.toggle();
+      expect(engine.getSnapshot().playing).toBe(true);
+      // The board goes back to the moment's lead-in, before it opens.
+      const back = at(engine, clock, 1000 + GLIDE * 1000);
+      const start = engine.timelineOf().openOf(run)!;
+      expect(back.pos).toBeLessThan(start);
+      expect(back.pos).toBeLessThan(rest);
+      expect(watch(engine, clock, 1000 + GLIDE * 1000, 6)).toContain(run);
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("a play driven through the handle from a moment's row plays on from there, and the moment it stands on is passed", () => {
+    const clock = vi.spyOn(performance, "now");
+    try {
+      clock.mockReturnValue(1000);
+      const { engine } = controller();
+      const run = pickRow(engine, "run");
+      engine.handle.seek(run, false);
+      const rest = engine.frame().pos;
+      engine.handle.play();
+      expect(at(engine, clock, 1100).pos).toBeGreaterThanOrEqual(rest);
+      expect(watch(engine, clock, 1100, 6)).not.toContain(run);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("a rewind to after a moment, then play, shows nothing for it", () => {
+    const clock = vi.spyOn(performance, "now");
+    try {
+      clock.mockReturnValue(1000);
+      const { engine } = controller();
+      const run = pickRow(engine, "run");
+      engine.browse(run + 1, false);
+      engine.toggle();
+      expect(watch(engine, clock, 1000, 8)).not.toContain(run);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("a rewind to before a moment, then play, crosses it, so it plays", () => {
+    const clock = vi.spyOn(performance, "now");
+    try {
+      clock.mockReturnValue(1000);
+      const { engine } = controller();
+      const run = pickRow(engine, "run");
+      const before = run - 2;
+      expect(engine.rows[before]?.kind).toBe("word");
+      engine.browse(before, false);
+      engine.toggle();
+      expect(watch(engine, clock, 1000, 8)).toContain(run);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
+
+describe("the board in play (ENDGAME-SURFACE.md 2.8)", () => {
+  it("no veil while playing: the outline is the highlight; the veil is for a moment stopped on", () => {
+    const clock = vi.spyOn(performance, "now");
+    try {
+      clock.mockReturnValue(1000);
+      const { engine } = controller();
+      const run = pickRow(engine, "run");
+      engine.browse(run, false);
+      const rest = engine.spotlight(engine.frame());
+      expect(rest.cells?.length).toBeGreaterThan(0);
+      expect(rest.veil).toBe(true);
+      engine.toggle();
+      let seen = false;
+      for (let ms = 1000; ms < 9000; ms += 50) {
+        const f = at(engine, clock, ms);
+        const spot = engine.spotlight(f);
+        if (f.playing && spot.cells !== null) {
+          seen = true;
+          expect(spot.veil).toBe(false);
+        }
+      }
+      expect(seen).toBe(true);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("a run's outline grows as its squares land, and its count ticks up to what was sent", () => {
+    const clock = vi.spyOn(performance, "now");
+    try {
+      clock.mockReturnValue(1000);
+      const { engine } = controller();
+      const run = pickRow(engine, "run");
+      const row = engine.rows[run]!;
+      if (row.kind !== "pick") throw new Error("expected a pick");
+      engine.browse(run, false);
+      engine.toggle();
+      const sizes: number[] = [];
+      const texts = new Set<string>();
+      for (let ms = 1000; ms < 9000; ms += 25) {
+        const f = at(engine, clock, ms);
+        if (f.caption?.row !== run || !f.caption.reading) continue;
+        sizes.push(engine.spotlight(f).cells?.length ?? 0);
+        texts.add(engine.toldText(run, f.pos)?.text ?? "");
+      }
+      expect(sizes[0]).toBe(1);
+      expect(sizes[sizes.length - 1]).toBe(row.pick.pick.cells.length);
+      for (let i = 1; i < sizes.length; i++)
+        expect(sizes[i]).toBeGreaterThanOrEqual(sizes[i - 1]!);
+      // Several counts on the way, ending on the sentence as sent.
+      expect(texts.size).toBeGreaterThan(3);
+      expect(texts).toContain(row.pick.text);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("a moment stands the screen's time: shorter on a phone", () => {
+    const { engine } = controller();
+    const desk = engine.timelineOf().captions[0]!.read;
+    engine.setPhone(true);
+    const phone = engine.timelineOf().captions[0]!.read;
+    expect(phone).toBeLessThan(desk);
   });
 });
 

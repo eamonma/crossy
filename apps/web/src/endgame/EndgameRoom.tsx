@@ -115,6 +115,24 @@ function useBloom(
   return { phase, onSettled };
 }
 
+/** Whether the replay has been entered: anything off the finished board at rest (playing, a
+ * moment stepped or scrubbed to, a word open). Once true it stays, so the board takes its replay
+ * size once and keeps it (ENDGAME-SURFACE.md 2.8). */
+function useReplayed(engine: EndgamePlayer | null): boolean {
+  const [replayed, setReplayed] = useState(false);
+  useEffect(() => {
+    if (!engine || replayed) return;
+    const check = () => {
+      const s = engine.getSnapshot();
+      if (s.playing || s.storyKey !== null || s.pill !== null)
+        setReplayed(true);
+    };
+    check();
+    return engine.subscribe(check);
+  }, [engine, replayed]);
+  return replayed;
+}
+
 const NO_DOTS: ReadonlySet<number> = new Set();
 const noColor = (): string => "transparent";
 
@@ -142,6 +160,9 @@ export function EndgameRoom({
   const handover = useHandover(solve !== undefined, form !== "loading");
   const showSolve = solve !== undefined && handover !== "done";
   const bloom = useBloom(solve, engine);
+  // On a phone the whole grid fits once the replay is entered, so a moment's squares are never
+  // off screen; at rest on the finished board it keeps the solve's frame.
+  const replayed = useReplayed(engine);
   // The bloom starts as the solve starts to lift, so the colour draws in as the column does: one
   // moment, whatever the endgame's data took to arrive.
   const showBloom =
@@ -159,6 +180,7 @@ export function EndgameRoom({
       data-form={form}
       data-handover={handover}
       data-bloom={bloom.phase}
+      data-replayed={replayed ? "" : undefined}
       style={
         {
           "--er-handover": `${HANDOVER_MS}ms`,

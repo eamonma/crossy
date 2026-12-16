@@ -289,8 +289,8 @@ reaches the toolbar through an `onClock` prop, not a window global.
   live and ongoing, then completed); a reload or a revisit opens at rest, and with the endgame
   off lands on the settled record with no re-bloom. While the solve fades it takes no input.
 - The open decisions as seams, one swappable thing each in `seams.ts`, today's choice pinned
-  by `seams.test.ts`: the collision rule (`collision.ts`) and Story's clue band
-  (`STORY_KEEPS_BAND`, kept).
+  by `seams.test.ts`: the collision rule (`collision.ts`, retired on 2026-12-16 for one
+  moment at a time, ENDGAME-SURFACE.md 2.8) and Story's clue band (`STORY_KEEPS_BAND`, kept).
 
 **Ruled since (owner, 2026-12-13).**
 
