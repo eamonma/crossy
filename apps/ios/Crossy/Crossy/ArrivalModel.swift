@@ -630,6 +630,36 @@ struct FixtureRooms: RoomsProviding {
                         // A believable code so the seeded share pill has a live payload
                         // in the fixture walk (the goo capture shows a working share).
                         inviteCode: "TUESDAY1"),
+                    // One room solved hours ago, so the Recently solved rail and its Watch
+                    // replay are judgeable in the fixture walk (-i3Fixture -i3SignedIn): the rail
+                    // holds rooms solved in the last seven days, so its times follow the clock.
+                    RoomCardModel(
+                        gameId: "fixture-recent", name: "Friday lunch",
+                        puzzleTitle: "Crossed wires", rows: 13, cols: 13,
+                        mask: [
+                            "....#....#...", "....#....#...", "....#....#...",
+                            "##.....#.....", ".....#.....#.", "...#.....#...",
+                            "##....#....##", "...#.....#...", ".#.....#.....",
+                            ".....#.....##", "...#....#....", "...#....#....",
+                            "...#....#....",
+                        ],
+                        memberCount: 3, createdBy: "you",
+                        createdAt: Date.now.addingTimeInterval(-5 * 3600).ISO8601Format(),
+                        completedAt: Date.now.addingTimeInterval(-3 * 3600).ISO8601Format(),
+                        abandonedAt: nil,
+                        lastActivityAt: Date.now.addingTimeInterval(-3 * 3600).ISO8601Format(),
+                        members: [
+                            RoomCardMember(
+                                userId: "you", name: "You", avatarUrl: nil,
+                                isHost: true, isSpectator: false),
+                            RoomCardMember(
+                                userId: "bee", name: "Bee", avatarUrl: nil,
+                                isHost: false, isSpectator: false),
+                            RoomCardMember(
+                                userId: "june", name: "June", avatarUrl: nil,
+                                isHost: false, isSpectator: false),
+                        ],
+                        inviteCode: "FRIDAY13"),
                     // One solved room, so the trailing "Solved" section is judgeable in the
                     // fixture walk (-i3Fixture -i3SignedIn): a real completedAt gathers it into
                     // the shelf and dims its silhouette. The others stay live above it.

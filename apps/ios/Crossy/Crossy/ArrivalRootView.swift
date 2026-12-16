@@ -27,7 +27,9 @@ import UIKit
 /// Everything the arrival flow can push. Join is a sheet now, not a push, so it is
 /// no longer a route: the room is the only thing the join lands.
 enum ArrivalRoute: Hashable {
-    case room(gameId: String)
+    /// `opening` is how the push opened the room: as it stands, or Watch replay's replay from
+    /// the top (RoomOpening). It rides the route, so it belongs to this one push.
+    case room(gameId: String, opening: RoomOpening)
     /// The -i3Fixture composition's room: the loopback DemoRoom, no network.
     case fixtureRoom
 }
@@ -451,7 +453,7 @@ struct ArrivalRootView: View {
                 NavigationStack(path: $path) {
                     RoomsScreen(
                         loadPage: { before in await model.rooms.loadPage(before: before) },
-                        onOpenRoom: { room in
+                        onOpenRoom: { room, opening in
                             // The tapped card is the push's zoom source: name it
                             // BEFORE appending, so the room grows out of this card
                             // and pours back into it on the pop (native continuity,
@@ -467,7 +469,7 @@ struct ArrivalRootView: View {
                                 members: room.members, inviteCode: room.inviteCode,
                                 completedAt: room.completedAt,
                                 abandonedAt: room.abandonedAt)
-                            path.append(roomRoute(for: room.gameId))
+                            path.append(roomRoute(for: room.gameId, opening: opening))
                         },
                         onJoinWithCode: { showJoin = true },
                         joinSheetSource: JoinSheetSource(namespace: joinZoom),
@@ -711,7 +713,7 @@ struct ArrivalRootView: View {
     @ViewBuilder
     private func destination(_ route: ArrivalRoute, pop: @escaping () -> Void) -> some View {
         switch route {
-        case .room(let gameId):
+        case .room(let gameId, let opening):
             if let facts = model.liveRoomFacts {
                 RealRoomView(
                     room: RealRoom(
@@ -725,6 +727,7 @@ struct ArrivalRootView: View {
                         // arrival. RealRoom seeds the store's roster and the share
                         // payload from it before the REST fetch.
                         seed: roomSeeds[gameId],
+                        opening: opening,
                         navigationPrefs: { typingPrefs.navigationPrefs },
                         swipeTuning: { typingPrefs.swipeTuning },
                         outlinedMarks: { typingPrefs.outlinedBoardMarks }),
@@ -748,8 +751,8 @@ struct ArrivalRootView: View {
         }
     }
 
-    private func roomRoute(for gameId: String) -> ArrivalRoute {
-        model.liveRoomFacts == nil ? .fixtureRoom : .room(gameId: gameId)
+    private func roomRoute(for gameId: String, opening: RoomOpening = .room) -> ArrivalRoute {
+        model.liveRoomFacts == nil ? .fixtureRoom : .room(gameId: gameId, opening: opening)
     }
 }
 
