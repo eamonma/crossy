@@ -2,7 +2,9 @@
 // clock, the group, the phase slot, and you at the far right (roomBar.ts derives the order).
 //
 // - The room's name opens the room: its facts (title, author, how the game stands), Invite (link,
-//   code, QR, opened in place) and Party mode.
+//   code, QR, opened in place), the room's TVs and one row, Show on a TV, which opens its dialog
+//   with Party mode inside (party/remote/ShowOnTv.tsx). Where the room cannot be shown on a TV,
+//   Party mode is a row of its own.
 // - The clock opens the game: the time, the record, Check puzzle for hosts and solvers (the vote
 //   over the wire, PROTOCOL.md §5/§10), and the host's End game (POST /games/{id}/abandon), quiet
 //   in the panel with its red only in its confirm. Spectators see the facts only. The connection
@@ -55,10 +57,11 @@ import {
   roomPhase,
 } from "./roomBar";
 import type { ClockMark, PhaseSlot } from "./roomBar";
+import { identityColor } from "./identityRoster";
 import { Face, SelfSquare } from "./roomFaces";
 import { HoldButton } from "./checkVote/HoldButton";
 import { roomCommands } from "./roomCommands";
-import { ShowOnTv } from "../party/remote/ShowOnTv";
+import { ShowOnTv, ShowOnTvDialog } from "../party/remote/ShowOnTv";
 import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
 import { useOpenShortcuts } from "../shortcuts/opener";
@@ -1274,6 +1277,8 @@ export function GameToolbar({
   const [door, setDoor] = useState<Door | null>(null);
   const opener = (d: Door) => (open: boolean) => setDoor(open ? d : null);
   const close = (): void => setDoor(null);
+  // Show on a TV's dialog lives here, beside the doors: the room's door closes as it opens.
+  const [tvOpen, setTvOpen] = useState(false);
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const openShortcuts = useOpenShortcuts();
@@ -1295,6 +1300,16 @@ export function GameToolbar({
   const spectator = roomActions?.spectator ?? false;
   const self =
     selfId === null ? undefined : members.find((m) => m.userId === selfId);
+  // A member who can show the room on a TV finds Party mode in that dialog, as this screen being
+  // the TV; anyone else finds it in the room's door.
+  const showsOnTv = admin !== null && status !== "abandoned";
+  const enterParty =
+    onEnterParty === undefined
+      ? undefined
+      : () => {
+          close();
+          onEnterParty();
+        };
   const others = groupOf(members, selfId);
   const solvers = members.filter(
     (m) => m.role === "host" || m.role === "solver",
@@ -1358,20 +1373,32 @@ export function GameToolbar({
               shareUrl={shareUrl}
               inviteCode={inviteCode}
               link={link}
-              onEnterParty={
-                onEnterParty === undefined
-                  ? undefined
-                  : () => {
-                      close();
-                      onEnterParty();
-                    }
-              }
+              onEnterParty={showsOnTv ? undefined : enterParty}
             />
-            {admin !== null && status !== "abandoned" && (
-              <ShowOnTv api={admin} members={members} selfId={selfId ?? null} />
+            {showsOnTv && (
+              <ShowOnTv
+                api={admin}
+                members={members}
+                selfId={selfId ?? null}
+                onShow={() => {
+                  close();
+                  setTvOpen(true);
+                }}
+              />
             )}
           </PopoverContent>
         </Popover>
+        {admin !== null && (
+          <ShowOnTvDialog
+            api={admin}
+            open={tvOpen && showsOnTv}
+            onOpenChange={setTvOpen}
+            onUseThisScreen={enterParty}
+            you={
+              self === undefined ? undefined : identityColor(self.color, isDark)
+            }
+          />
+        )}
       </div>
 
       {/* The clock is the game's door. The connection dot and the solved check ride on it. */}

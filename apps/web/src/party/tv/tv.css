@@ -14,6 +14,8 @@
   --tv-ink: #edeae2;
   --tv-muted: #a3a5b4;
   --tv-subtle: #747686;
+  /* A key in the row of controls, a step up from the ground. */
+  --tv-raised: #1d1c26;
   /* The bloom's field: each person's colour pulled toward the house gold. */
   --tv-gold-anchor: #b9a88d;
   /* The moonlit board (the board's paint tokens, read by CrosswordGrid and StageBoard). */
@@ -362,69 +364,132 @@
   color: var(--tv-muted);
 }
 
-/* ---- Leaving: party mode, or a paired TV taking the room off itself (TvLeave.tsx) ---------
-   Quiet words in the corner opposite Sound. On a paired TV one press opens a question in the
-   same place and on the same line: the question in the muted voice, its two answers in the
-   words' own, the focus ring saying which one OK will press. */
+/* ---- Footlights: the screen's controls (Footlights.tsx) ---------------------------------
+   One row of keys along the stage's front edge, down until someone presses a key or moves the
+   mouse, standing over the faces strip on a ground of its own so nothing shows half lit behind
+   it. The lit key is the one you are on: bone, with the room's ground for its words.
 
-.tv-leave,
-.tv-leave-ask {
+   Read from a sofa. The keys' words are 1.8u, 28.8 px on a 1920 by 1080 screen: tvOS sets its
+   body text at about 29 pt on the same screen, the size Apple holds readable from across a room,
+   and the TV's own lines (.tv-line) are 1.8u too. The question and the hint are no smaller. */
+
+.tv-foot {
   position: absolute;
-  right: calc(var(--u) * 1.6);
-  bottom: calc(var(--u) * 1.2);
-}
-.tv-leave,
-.tv-leave-choice {
-  padding: calc(var(--u) * 0.3) calc(var(--u) * 0.5);
-  border: 0;
-  border-radius: calc(var(--u) * 0.4);
-  background: transparent;
-  color: var(--tv-subtle);
-  font: inherit;
-  font-size: calc(var(--u) * 1.4);
-  text-decoration: underline dashed;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-  transition: color 150ms ease-out;
-}
-.tv-leave:hover,
-.tv-leave:focus-visible,
-.tv-leave-choice:hover,
-.tv-leave-choice:focus-visible {
-  color: var(--tv-ink);
-}
-.tv-leave:focus-visible,
-.tv-leave-choice:focus-visible {
-  outline: calc(var(--u) * 0.15) solid var(--tv-muted);
-  outline-offset: calc(var(--u) * 0.15);
-}
-.tv-leave-ask {
+  inset: auto 0 0 0;
   display: flex;
-  align-items: baseline;
-  gap: calc(var(--u) * 0.4);
-  animation: tv-leave-ask 150ms ease-out;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 5) calc(var(--u) * 3.5) calc(var(--u) * 2.4);
+  background: linear-gradient(
+    to top,
+    var(--tv-ground) 70%,
+    rgb(18 17 24 / 0.9) 84%,
+    rgb(18 17 24 / 0)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--u) * 3));
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
 }
-.tv-leave-question {
-  margin: 0 calc(var(--u) * 0.6) 0 0;
-  color: var(--tv-muted);
-  font-size: calc(var(--u) * 1.4);
+.tv-foot[data-up] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  transition-duration: 280ms;
+  transition-timing-function: var(--ease-out);
 }
-.tv-leave-choice[aria-disabled] {
+/* The lights' own line, along the stage's front edge. */
+.tv-foot::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: calc(var(--u) * 0.12);
+  background: linear-gradient(
+    to right,
+    rgb(237 234 226 / 0),
+    rgb(237 234 226 / 0.5),
+    rgb(237 234 226 / 0)
+  );
+  pointer-events: none;
+}
+.tv-foot-ask {
+  margin: 0 calc(var(--u) * 1) 0 0;
+  color: var(--tv-ink);
+  font-size: calc(var(--u) * 1.8);
+}
+.tv-foot-key {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.9);
+  height: calc(var(--u) * 4.8);
+  padding: 0 calc(var(--u) * 2.2);
+  border: 0;
+  border-radius: 999px;
+  background: var(--tv-raised);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  color: var(--tv-ink);
+  font: inherit;
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease-out,
+    color 140ms ease-out,
+    box-shadow 140ms ease-out;
+}
+.tv-foot-key svg {
+  flex: none;
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 2);
+}
+/* The key you are on is the lit one. */
+.tv-foot-key[data-at] {
+  background: var(--tv-ink);
+  box-shadow: 0 0 calc(var(--u) * 3.5) rgb(237 234 226 / 0.22);
+  color: var(--tv-ground);
+}
+.tv-foot-key:focus-visible {
+  outline: calc(var(--u) * 0.15) solid var(--tv-ink);
+  outline-offset: calc(var(--u) * 0.2);
+}
+.tv-foot-key[aria-disabled] {
   cursor: default;
-  text-decoration: none;
 }
-@keyframes tv-leave-ask {
-  from {
-    opacity: 0;
-  }
+/* Quiet: the mouse's cursor hides over the screen until it moves again. */
+.tv:has(.tv-foot[data-quiet]),
+.tv:has(.tv-foot[data-quiet]) * {
+  cursor: none;
 }
+
+/* Shown for six seconds when the screen starts showing a room. */
+.tv-foot-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 1.3);
+  margin: 0;
+  color: var(--tv-muted);
+  font-size: calc(var(--u) * 1.8);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 600ms ease-out;
+}
+.tv-foot-hint[data-shown] {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tv-leave,
-  .tv-leave-choice {
-    transition: none;
+  .tv-foot {
+    transform: none;
+    transition-property: opacity;
   }
-  .tv-leave-ask {
-    animation: none;
+  .tv-foot-key {
+    transition: none;
   }
 }
 
@@ -685,7 +750,6 @@
   .tv-face,
   .tv-bloom,
   .tv-front-row img,
-  .tv-leave,
   .tv-left,
   .tv-right {
     transition: none;

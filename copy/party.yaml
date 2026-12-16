@@ -22,7 +22,7 @@ messages:
     note: Name of the view that shows a room big on a shared screen. The button in the room's Share panel that opens it.
   party.leave:
     text: Leave party mode
-    note: Button that goes back from Party mode to the room.
+    note: Key in the row of controls along the bottom of Party mode. Goes back from Party mode to the room.
   party.progress:
     text: "{total, plural, one {{solved} of # clue} other {{solved} of # clues}}"
     args: { solved: number, total: number }
@@ -47,10 +47,10 @@ messages:
     note: Line under Share the solve on the shared screen. Someone in front of the screen scans the QR code with a phone's camera to open the solve's share link, which anyone can open to see the finished puzzle.
   party.sound.on:
     text: Sound on
-    note: The shared screen's sound control while it plays quiet sounds for what happens in the room (people arriving, letters landing, a vote, the finish). Pressing it turns the sound off. Shows the current state, so it says on while sound is on.
+    note: The shared screen's sound key, in its row of controls, while it plays quiet sounds for what happens in the room (people arriving, letters landing, a vote, the finish). Pressing it turns the sound off. Shows the current state, so it says on while sound is on.
   party.sound.off:
     text: Sound off
-    note: The shared screen's sound control while its sound is off. Pressing it turns the sound back on. Shows the current state, so it says off while sound is off.
+    note: The shared screen's sound key, in its row of controls, while its sound is off. Pressing it turns the sound back on. Shows the current state, so it says off while sound is off.
 
   party.pair.title:
     text: Show a room here
@@ -89,19 +89,27 @@ messages:
   party.showHere:
     text: Show it here
     note: Button under party.elsewhere. Puts the room back on this screen.
+  party.controls.name:
+    text: Controls
+    note: Spoken name of the row of keys along the bottom of a shared screen (Sound, Full screen, and taking the room off it or leaving Party mode). Any key or a move of the mouse raises the row; Escape or a few quiet seconds puts it away.
+  party.controls.hint:
+    text: Move the mouse or press a key for controls
+    note: One line at the bottom of a shared screen for six seconds when it starts showing a room. The controls are the row of keys described in party.controls.name. Read from across a room, so keep it short.
+  party.controls.fullScreen:
+    text: Full screen
+    note: Key in the shared screen's row of controls. Makes the browser fill the whole screen. Shown only where the browser can, and not while it already does.
   party.disconnect.button:
-    text: Disconnect…
-    opensConfirmation: true
-    note: A TV's own control, quiet words in the corner opposite the sound control while it shows a room. A TV remote reaches it with its arrows. Opens party.disconnect.ask; nothing is disconnected until that is answered.
+    text: Take the room off this TV
+    note: A TV's own key in its row of controls while it shows a room. Opens party.disconnect.ask in the same row; nothing is disconnected until that is answered.
   party.disconnect.ask:
     text: Take the room off this screen?
-    note: Asked in the TV's corner after party.disconnect.button. Answering yes ends this TV's connection to the room for good, and the TV shows a new code. The people in the room see the TV leave their room menu.
+    note: Asked in the TV's row of controls after party.disconnect.button. Answering yes ends this TV's connection to the room for good, and the TV shows a new code. The people in the room see the TV leave their room menu.
   party.disconnect.confirm:
     text: Disconnect
     note: Button after party.disconnect.ask. Takes the room off this TV.
   party.disconnect.keep:
     text: Keep showing
-    note: Button after party.disconnect.ask, and the one a remote's OK presses first. Puts the question away and keeps the room on this TV.
+    note: Key after party.disconnect.ask, lit first so Enter presses it unless the person moves to Disconnect. Puts the question away and keeps the room on this TV.
   party.disconnect.working:
     text: Disconnecting…
     inProgress: true

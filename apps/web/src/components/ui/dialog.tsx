@@ -52,11 +52,15 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  scrim = "dim",
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
+  /** dim: the page steps back under a blur. light: a faint wash and no blur, for a small, brief
+   * dialog the page should stay present behind (Show on a TV). */
+  scrim?: "dim" | "light";
 }) {
   // Radix hands focus back only to a Trigger, and most dialogs here open from a chord or a
   // command with none, which drops focus on the body: typing stops reaching the board. So the
@@ -65,7 +69,14 @@ function DialogContent({
   const opener = React.useRef<HTMLElement | null>(null);
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay
+        data-scrim={scrim}
+        className={
+          scrim === "light"
+            ? "bg-sand-a5 supports-backdrop-filter:backdrop-blur-none"
+            : undefined
+        }
+      />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(

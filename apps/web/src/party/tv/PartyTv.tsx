@@ -50,7 +50,6 @@ import { visibleCheckMarks } from "../../ui/roomActions";
 import { connectionLine, roomTitle } from "../../ui/roomLines";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useWakeLock } from "../../ui/useWakeLock";
-import { SoundControl } from "../sound/SoundControl";
 import { usePartySound } from "../sound/usePartySound";
 import {
   blinksOnJoin,
@@ -60,6 +59,7 @@ import {
   wakes,
 } from "./beats";
 import { FinishBoard } from "./FinishBoard";
+import { Footlights } from "./Footlights";
 import { FrontRow } from "./FrontRow";
 import { boardBox, joinShown, spacedCode } from "./layout";
 import { LiftedWord } from "./LiftedWord";
@@ -67,7 +67,6 @@ import { LiveBoard } from "./LiveBoard";
 import { partyProgress } from "./partyProgress";
 import { PeopleStrip } from "./PeopleStrip";
 import { ScreeningBoard } from "./ScreeningBoard";
-import { TvLeave } from "./TvLeave";
 import { moverWords, screeningShot, shownWordLines } from "./screening";
 import {
   useFollowerView,
@@ -108,8 +107,8 @@ export function PartyTv({
   /** Leave party mode, back to the interactive game. Undefined on a TV opened straight from a
    * ?party link with nowhere in-app to return; the control only renders when set. */
   onExit?: () => void;
-  /** A paired TV takes the room off itself (TvLeave.tsx), in Leave's corner; false if it could
-   * not. Set only on a paired TV, which has no room of its own to go back to. */
+  /** A paired TV takes the room off itself, from its row of controls (Footlights.tsx); false if it
+   * could not. Set only on a paired TV, which has no room of its own to go back to. */
   onLeaveTv?: () => Promise<boolean>;
   /** Mints the solve's share link (`POST /games/{id}/share`): a member's projector has one, a
    * paired TV never does (a seat reaches no share link, §12b). A solved room offers that link in
@@ -498,16 +497,16 @@ export function PartyTv({
         </p>
       )}
 
-      {onLeaveTv !== undefined ? (
-        <TvLeave onLeave={onLeaveTv} sound={sound.control} />
-      ) : (
-        onExit !== undefined && (
-          <button type="button" className="tv-leave" onClick={onExit}>
-            {Copy.party.leave}
-          </button>
-        )
-      )}
-      <SoundControl on={sound.on} onToggle={sound.toggle} ref={sound.control} />
+      <Footlights
+        sound={sound}
+        exit={
+          onLeaveTv !== undefined
+            ? { kind: "tv", onLeave: onLeaveTv }
+            : onExit !== undefined
+              ? { kind: "party", onExit }
+              : null
+        }
+      />
     </div>
   );
 }
