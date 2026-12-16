@@ -114,7 +114,8 @@ struct EndgameListForm: View {
                 if let scene, let parts {
                     let frame = EndgameStory.frame(viewport: viewport, dock: dock)
                     EndgameStory(
-                        scene: scene, size: frame.size, actions: storyActions(parts), still: true
+                        scene: scene, size: frame.size, actions: storyActions(parts), still: true,
+                        remote: remote.flatMap { $0.face == .hidden ? nil : $0 }
                     )
                     .offset(x: frame.minX, y: frame.minY)
                     .transition(.opacity)
@@ -124,6 +125,24 @@ struct EndgameListForm: View {
                 // The room's bar, in the play's frames.
                 dockView(scene: scene, parts: parts)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
+
+                // A word up on the TV: its line floats over the bar while the list is up.
+                ZStack {
+                    if let remote, remote.face != .hidden, detailNow == nil, let shown = remote.shown {
+                        RoomShownLine(shown: shown, people: model.people, ground: ground) {
+                            if let word = model.words.first(where: { $0.clue == shown.clue }) {
+                                show(word, cell: nil)
+                            }
+                        }
+                        .frame(maxWidth: dock.bar.width)
+                        .position(
+                            x: dock.bar.midX,
+                            y: dock.bar.minY - RoomShownLine.gap - RoomShownLine.height / 2)
+                        .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.15), value: detailNow == nil ? remote?.shown?.take : nil)
+                .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 // The square a reaction will land on, ringed while the fan is open.
                 if let key = reactions, key.fan.wrappedValue.isOpen {
@@ -484,6 +503,8 @@ struct EndgameListForm: View {
         case .toggleWord: toggleWord()
         // The remote's switch: the surface's (EndgameSurface).
         case .watching: break
+        case .showOnTV: if let d = detail { remote?.show(d.word.clue) }
+        case .closeOnTV: remote?.closeShown()
         }
     }
 

@@ -132,13 +132,13 @@ final class RoomFollowerTests: XCTestCase {
 
     private func notice(
         _ r: Room, row: Int, _ state: PlaybackState, via: PlaybackVia = .press, by: String? = nil,
-        fp: String? = nil, nonce: String = "n"
+        fp: String? = nil, nonce: String = "n", word: PlaybackWord? = nil
     ) -> PartyFrame {
         let p = playback(r, row: row, state, by: by, fp: fp)
         return .playback(
             PlaybackNotice(
                 rev: p.rev, touchRev: p.touchRev, fp: p.fp, row: p.row, state: p.state, by: p.by,
-                via: via, nonce: nonce))
+                via: via, nonce: nonce, word: word))
     }
 
     /// A shared pick row past the top, and the next one after it.
@@ -420,5 +420,106 @@ final class RoomFollowerTests: XCTestCase {
         XCTAssertEqual(r.player.handle.row, r.rows.shown(picks(r)[1]), "a lower rev after a restart")
         link.deliver(notice(r, row: picks(r)[3], .paused))
         XCTAssertEqual(r.player.handle.row, r.rows.shown(picks(r)[3]), "and the next notice applies")
+    }
+
+    // MARK: - Show on TV (PROTOCOL.md §9a, "Showing a word")
+
+    private func clue(_ index: Int = 0) -> EndgameClue { EndgameFixtures.room("seven").words[index].clue }
+
+    private func wire(_ clue: EndgameClue) -> PlaybackWord {
+        PlaybackWord(dir: clue.direction, num: clue.number)
+    }
+
+    private func label(_ clue: EndgameClue) -> String { EndgameSentences.clueName(clue) }
+
+    func test_aWordsView_offersShowOnTV_whileATVIsInTheRoom_PROTOCOL9a() {
+        let (r, _) = following()
+        XCTAssertEqual(r.follower.wordControl(for: clue()), .show)
+    }
+
+    func test_showOnTV_isNotOffered_withNoTV_orOutOfDate_whereTheFoldWouldNotSend_PROTOCOL9a() {
+        let r = room()
+        link.deliver(.snapshot(playback: playback(r, row: picks(r)[1], .paused), screens: 0))
+        XCTAssertNil(r.follower.wordControl(for: clue()), "no TV, nothing to show it on")
+        link.deliver(.screens(1))
+        XCTAssertEqual(r.follower.wordControl(for: clue()), .show)
+        link.deliver(notice(r, row: 2, .paused, fp: "99-0a1b2c3d"))
+        XCTAssertNil(r.follower.wordControl(for: clue()), "out of date: a send would re-anchor the room")
+        r.follower.show(clue())
+        XCTAssertEqual(link.sent, [], "and none is sent")
+    }
+
+    func test_showOnTV_sendsAPausedPressWithTheWord_restsHere_andSaysYoureShowingIt_PROTOCOL9a() {
+        let (r, at) = following()
+        r.follower.show(clue())
+        XCTAssertEqual(
+            link.sent,
+            [.touch(MovePlaybackTouch(fp: r.rows.fp, row: at, state: .paused, via: .press, nonce: "x1", word: wire(clue())))])
+        XCTAssertEqual(r.player.handle.state, .paused)
+        XCTAssertEqual(r.follower.shown?.clue, clue())
+        XCTAssertEqual(r.follower.shown?.mine, true)
+        XCTAssertEqual(r.follower.shown?.line, Copy.endgame.remote.youreShowing(label: label(clue())))
+        XCTAssertNil(r.follower.mover, "the sender's own line is the word, never a pause")
+        XCTAssertEqual(r.follower.wordControl(for: clue()), .close, "while it is up, Close")
+        XCTAssertEqual(r.follower.wordControl(for: clue(1)), .show, "another word can take its place")
+    }
+
+    func test_theSendersEcho_keepsTheWordUp_andStillNamesNobody_PROTOCOL9a() {
+        let (r, at) = following()
+        r.follower.show(clue())
+        link.deliver(notice(r, row: at, .paused, by: r.me.userId, nonce: "x1", word: wire(clue())))
+        XCTAssertEqual(r.follower.shown?.mine, true)
+        XCTAssertNil(r.follower.mover)
+        XCTAssertFalse(said.contains { $0.contains(Copy.endgame.remote.moved(verb: "paused", name: r.me.name)) })
+    }
+
+    func test_close_sendsAPausedPressWithoutTheWord_andTheLineGoes_PROTOCOL9a() {
+        let (r, at) = following()
+        r.follower.show(clue())
+        link.deliver(notice(r, row: at, .paused, by: r.me.userId, nonce: "x1", word: wire(clue())))
+        r.follower.closeShown()
+        XCTAssertEqual(
+            link.sent.last,
+            .touch(MovePlaybackTouch(fp: r.rows.fp, row: at, state: .paused, via: .press, nonce: "x2")))
+        XCTAssertNil(r.follower.shown)
+        XCTAssertEqual(r.follower.wordControl(for: clue()), .show)
+    }
+
+    func test_anotherMembersWord_isSaidAsTheirs_notAsAPause_PROTOCOL9a() {
+        let (r, at) = following()
+        link.deliver(notice(r, row: at, .paused, word: wire(clue())))
+        XCTAssertEqual(r.follower.shown?.clue, clue())
+        XCTAssertEqual(r.follower.shown?.by, r.other.userId)
+        XCTAssertEqual(r.follower.shown?.mine, false)
+        XCTAssertEqual(
+            r.follower.shown?.line, Copy.endgame.remote.showing(name: r.other.name, label: label(clue())))
+        XCTAssertNil(r.follower.mover, "the word's line says it; no beat says they paused")
+        XCTAssertEqual(said, [Copy.endgame.remote.showing(name: r.other.name, label: label(clue()))])
+        XCTAssertEqual(r.follower.wordControl(for: clue()), .close, "anyone may close the word up")
+    }
+
+    func test_pressingPlay_clearsTheWord_PROTOCOL9a() {
+        let (r, at) = following()
+        link.deliver(notice(r, row: at, .paused, word: wire(clue())))
+        link.deliver(notice(r, row: at, .playing))
+        XCTAssertNil(r.follower.shown)
+    }
+
+    func test_aMemberSteppedOut_isStillTold_andMayShowAWord_PROTOCOL9a() {
+        let (r, at) = following()
+        r.player.browse(to: 0, at: time.t, travel: false)
+        link.deliver(notice(r, row: at, .paused, word: wire(clue())))
+        XCTAssertEqual(r.follower.shown?.clue, clue())
+        r.follower.show(clue(1))
+        XCTAssertEqual(touches(.press).last?.word, wire(clue(1)))
+        XCTAssertEqual(r.player.handle.row, 0, "out, its own player moves nowhere")
+    }
+
+    func test_aSnapshotWithAWordUp_tellsAMemberJoining_PROTOCOL9a() {
+        let r = room()
+        var p = playback(r, row: picks(r)[1], .paused)
+        p = RoomPlayback(rev: p.rev, touchRev: p.touchRev, fp: p.fp, row: p.row, state: p.state, by: p.by, word: wire(clue()))
+        link.deliver(.snapshot(playback: p, screens: 1))
+        XCTAssertEqual(r.follower.shown?.clue, clue())
     }
 }

@@ -165,6 +165,8 @@ struct EndgameStory: View {
     var neighbour: ((_ delta: Int) -> StoryScene?)? = nil
     /// Rigs only: a swipe or a pull held part way.
     var pose: StoryPose? = nil
+    /// The remote, with a TV paired: each word's head offers Show on TV, or Close while it is up.
+    var remote: RoomFollower? = nil
 
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -263,7 +265,7 @@ struct EndgameStory: View {
                     scene: item.scene, width: width, height: pagesHeight, sizes: sizes,
                     live: item.side == 0, reduceMotion: reduceMotion,
                     scrollLocked: axis == .across || pulling,
-                    tap: actions.tap, step: step, onTop: { atTop = $0 }
+                    tap: actions.tap, step: step, onTop: { atTop = $0 }, remote: remote
                 )
                 .offset(x: x + CGFloat(item.side) * width)
                 .transition(.opacity)
@@ -575,6 +577,8 @@ private struct StoryLeaf: View {
     let tap: (_ row: Int, _ instant: Bool) -> Void
     let step: (_ delta: Int) -> Void
     let onTop: (Bool) -> Void
+    /// The remote, for the head's Show on TV.
+    var remote: RoomFollower? = nil
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// The row a finger just chose, which is in sight already and stays where it is.
@@ -620,8 +624,9 @@ private struct StoryLeaf: View {
     // MARK: The head
 
     /// The head's first line: the label as a pager, in quiet type. The chevrons step through the
-    /// ring of words, each a whole target; the label between them is the page's heading. The end
-    /// of the line is left for the close, which Story holds still.
+    /// ring of words, each a whole target; the label between them is the page's heading. With a TV
+    /// paired, Show on TV (or Close) is the word's, so it rides this line and turns with the page.
+    /// The end of the line is left for the close, which Story holds still.
     private var pager: some View {
         let quiet = scene.ink.opacity(StoryType.quiet)
         return HStack(spacing: -12) {
@@ -652,7 +657,19 @@ private struct StoryLeaf: View {
                 }
                 .accessibilitySortPriority(8)
             }
-            Spacer(minLength: StoryMetrics.line + 8)
+            Spacer(minLength: 20)
+            HStack(spacing: 0) {
+                if let remote {
+                    RoomWordTVButton(
+                        remote: remote, clue: scene.word.clue, ground: scene.ground, size: sizes.small,
+                        compact: sizes.stacked
+                    )
+                    .accessibilitySortPriority(7.5)
+                }
+                // The close's place, which Story holds still over every page.
+                Color.clear.frame(width: StoryMetrics.line + max(0, margin - 17), height: 1)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.leading, scene.ring == nil ? margin : max(0, margin - 18))
         .frame(minHeight: StoryMetrics.line)

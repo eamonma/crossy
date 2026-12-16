@@ -236,3 +236,27 @@
 
 /* Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay. */
 "endgame.remote.outOfDate" = "This replay differs from the room’s";
+
+/* Button at the top of a word's view while a TV is paired to the room. It pauses the room's replay where it stands and opens this word on the TV for everyone, until someone closes it or presses play. */
+"endgame.remote.showOnTv" = "Show on TV";
+
+/* Spoken label of Show on TV. label is the word's spoken name, like 17 Across (solve.clueName). */
+"endgame.remote.showOnTvSpoken" = "Show %1$@ on the TV";
+
+/* The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line. */
+"endgame.remote.closeOnTv" = "Close";
+
+/* Spoken label of Close on the TV. label is the word's spoken name, like 17 Across (solve.clueName). */
+"endgame.remote.closeOnTvSpoken" = "Close %1$@ on the TV";
+
+/* Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view. */
+"endgame.remote.showing" = "%1$@ is showing %2$@";
+
+/* The same line while the word up on the TV is the one this person showed. label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view. */
+"endgame.remote.youreShowing" = "You’re showing %1$@";
+
+/* The same line when the member who showed the word has no name this phone knows. label is the word's spoken name, like 17 Across (solve.clueName). */
+"endgame.remote.onTv" = "%1$@ is on the TV";
+
+/* Spoken hint on the line endgame.remote.showing or endgame.remote.youreShowing. A tap opens the word that is up on the TV, on this phone only. */
+"endgame.remote.openShown" = "Opens the word";

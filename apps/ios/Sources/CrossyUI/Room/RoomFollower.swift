@@ -75,6 +75,25 @@ public struct RoomMover: Equatable, Sendable {
     public var line: String { Copy.endgame.remote.moved(verb: verb.rawValue, name: name) }
 }
 
+/// A word up on the room's TV (PROTOCOL.md §9a, "Showing a word"): which, who showed it, and the
+/// line that says so. A phone is told, never opened to it.
+public struct RoomShownWord: Equatable, Sendable {
+    public let clue: EndgameClue
+    public let by: String
+    /// This member showed it.
+    public let mine: Bool
+    /// "Sena is showing 17 Across", or "You're showing 17 Across".
+    public let line: String
+    /// Counts each show, so the same word shown again is a new one.
+    public let take: Int
+}
+
+/// What a word's view offers for the TV: Show on TV, or while that word is up, Close.
+public enum RoomWordControl: Equatable, Sendable {
+    case show
+    case close
+}
+
 /// What the bar shows.
 public enum RoomRemoteFace: Equatable, Sendable {
     /// No TV in the room: the endgame as it is alone.
@@ -101,6 +120,8 @@ public final class RoomFollower {
     public private(set) var mover: RoomMover?
     /// This phone's rows differ from the room's.
     public private(set) var outOfDate = false
+    /// The word up on the room's TV, nil when none is.
+    public private(set) var shown: RoomShownWord?
 
     @ObservationIgnored private let link: any PartyLink
     @ObservationIgnored private let handle: EndgameHandle
@@ -118,6 +139,7 @@ public final class RoomFollower {
     @ObservationIgnored private var driving = false
     @ObservationIgnored private var heardScreens = false
     @ObservationIgnored private var serial = 0
+    @ObservationIgnored private var takes = 0
     @ObservationIgnored private var holdSerial = 0
     @ObservationIgnored private var lastScrubAt: Double?
     @ObservationIgnored private var pendingScrub: Int?
@@ -200,6 +222,28 @@ public final class RoomFollower {
         guard watching else { return Copy.endgame.remote.alone }
         guard let time = roomTime else { return Copy.endgame.remote.outOfDate }
         return Copy.endgame.remote.tvState(state: (state.room?.state ?? .paused).rawValue, time: time)
+    }
+
+    // MARK: - Show on TV
+
+    /// What `clue`'s view offers for the TV, only where the fold would send: a TV in the room and
+    /// this phone's rows the room's (a send on other rows would re-anchor the room, which only
+    /// Play from here does). Close while that word is up, whoever showed it.
+    public func wordControl(for clue: EndgameClue) -> RoomWordControl? {
+        guard state.screens > 0, !outOfDate else { return nil }
+        return shown?.clue == clue ? .close : .show
+    }
+
+    /// Show on TV: the room rests where it stands and the TV opens `clue`.
+    public func show(_ clue: EndgameClue) {
+        guard wordControl(for: clue) != nil else { return }
+        fold(.touch(.showWord(PlaybackWord(dir: clue.direction, num: clue.number)), nonce: newNonce()))
+    }
+
+    /// Close: the word comes off the TV; the room stays paused.
+    public func closeShown() {
+        guard shown != nil, !outOfDate else { return }
+        fold(.touch(.closeWord, nonce: newNonce()))
     }
 
     // MARK: - The bar's choices
@@ -367,8 +411,12 @@ public final class RoomFollower {
             }
         case .outOfDate(let value):
             outOfDate = value
-        case .showWord, .hideWord, .wordShown, .wordCleared:
-            break
+        case .wordShown(let word, let by):
+            told(word, by: by)
+        case .wordCleared:
+            shown = nil
+        case .showWord, .hideWord:
+            break  // A screen's: a phone is never opened to the word.
         }
     }
 
@@ -395,8 +443,28 @@ public final class RoomFollower {
         (0...max(0, row)).reversed().first { rows.isStop($0) } ?? 0
     }
 
+    /// A word is up: the line says who showed it. Spoken when it is another member's and new, so
+    /// an echo of a word already said is not said again.
+    private func told(_ word: PlaybackWord, by: String) {
+        let clue = EndgameClue(number: word.num, direction: word.dir)
+        let mine = config.me == .member(userId: by)
+        let label = EndgameSentences.clueName(clue)
+        let name = mine ? nil : nameOf(by).flatMap { $0.isEmpty ? nil : $0 }
+        let line =
+            mine
+            ? Copy.endgame.remote.youreShowing(label: label)
+            : name.map { Copy.endgame.remote.showing(name: $0, label: label) }
+                ?? Copy.endgame.remote.onTv(label: label)
+        let again = shown?.clue == clue && shown?.by == by
+        takes += 1
+        shown = RoomShownWord(clue: clue, by: by, mine: mine, line: line, take: takes)
+        if !mine, !again { say(line) }
+    }
+
     private func name(_ userId: String, before: RoomPlayback?) {
         guard let name = nameOf(userId), !name.isEmpty, let room = state.room else { return }
+        // A press that shows a word is said by the word's line (`told`), last in the same step.
+        guard room.word == nil else { return }
         // Play or pause when the state changed; otherwise the replay was moved.
         let verb: RoomMover.Verb =
             before?.fp == room.fp && before?.state == room.state

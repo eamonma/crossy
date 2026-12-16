@@ -197,7 +197,7 @@ struct EndgamePaperForm: View {
                         scene: scene, size: frame.size, actions: storyActions(parts),
                         offset: sheetY,
                         neighbour: { delta in model.restingScene(beside: detail.word, by: delta, at: t, ground: ground) },
-                        pose: storyPose)
+                        pose: storyPose, remote: remote.flatMap { $0.face == .hidden ? nil : $0 })
                         // While the word replays, a still touch on its page is the hold for 2x
                         // (section 2.6), a row's go included. A tap on a row lifts before a hold
                         // arms. The tape is the bar's, so a thumb on it never boosts.
@@ -214,6 +214,9 @@ struct EndgamePaperForm: View {
                 // never the bar.
                 dockView(f, scene: scene, parts: parts)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
+
+                // A word up on the TV: its line floats over the bar while the log is up.
+                shownLine
 
                 if let key = reactions {
                     reactLayer(key, lit: f.lit)
@@ -619,6 +622,26 @@ struct EndgamePaperForm: View {
                     .transition(.opacity)
             }
         }
+    }
+
+    /// The word up on the room's TV, over the bar while no word's view is open (a word's own
+    /// view says it in its head). A tap opens that word.
+    @ViewBuilder private var shownLine: some View {
+        let d = dock
+        ZStack {
+            if let remote, remote.face != .hidden, detail == nil, let shown = remote.shown {
+                RoomShownLine(shown: shown, people: model.people, ground: ground) {
+                    if let word = model.words.first(where: { $0.clue == shown.clue }) { open(word) }
+                }
+                .frame(maxWidth: d.bar.width)
+                .position(x: d.bar.midX, y: d.bar.minY - RoomShownLine.gap - RoomShownLine.height / 2)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 8)))
+            }
+        }
+        .animation(
+            reduceMotion ? .easeOut(duration: 0.15) : .crossyChrome,
+            value: detail == nil ? remote?.shown?.take : nil)
+        .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
     }
 
     /// A tap that went through the remote's mover beat: the face beneath it.
@@ -1127,6 +1150,8 @@ struct EndgamePaperForm: View {
         case .toggleWord: toggleWord()
         // The remote's switch: the surface's (EndgameSurface).
         case .watching: break
+        case .showOnTV: if let d = detail { remote?.show(d.word.clue) }
+        case .closeOnTV: remote?.closeShown()
         case .freeze(let moment): freezeOn = moment
         case .swipeWord(let x): storyPose = StoryPose(swipe: CGFloat(x), pull: nil)
         case .pullWord(let y):

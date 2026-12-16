@@ -57,7 +57,7 @@
         func test_theStates_coverEachFaceOfTheRemote() {
             XCTAssertEqual(
                 RoomStandInLab.State.allCases.map(\.start),
-                [.playing, .mover, .following, .outOfDate, .following, .none])
+                [.playing, .mover, .following, .outOfDate, .following, .shown, .none])
         }
     }
 

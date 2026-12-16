@@ -1110,6 +1110,48 @@ public enum Copy {
             /// This replay differs from the room’s
             /// Note: Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay.
             public static var outOfDate: String { CopyTable.string("endgame.remote.outOfDate", "Endgame") }
+
+            /// Show on TV
+            /// Note: Button at the top of a word's view while a TV is paired to the room. It pauses the room's replay where it stands and opens this word on the TV for everyone, until someone closes it or presses play.
+            public static var showOnTv: String { CopyTable.string("endgame.remote.showOnTv", "Endgame") }
+
+            /// Show {label} on the TV
+            /// Note: Spoken label of Show on TV. label is the word's spoken name, like 17 Across (solve.clueName).
+            public static func showOnTvSpoken(label: String) -> String {
+                CopyTable.format("endgame.remote.showOnTvSpoken", "Endgame", label)
+            }
+
+            /// Close
+            /// Note: The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line.
+            public static var closeOnTv: String { CopyTable.string("endgame.remote.closeOnTv", "Endgame") }
+
+            /// Close {label} on the TV
+            /// Note: Spoken label of Close on the TV. label is the word's spoken name, like 17 Across (solve.clueName).
+            public static func closeOnTvSpoken(label: String) -> String {
+                CopyTable.format("endgame.remote.closeOnTvSpoken", "Endgame", label)
+            }
+
+            /// {name} is showing {label}
+            /// Note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+            public static func showing(name: String, label: String) -> String {
+                CopyTable.format("endgame.remote.showing", "Endgame", name, label)
+            }
+
+            /// You’re showing {label}
+            /// Note: The same line while the word up on the TV is the one this person showed. label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+            public static func youreShowing(label: String) -> String {
+                CopyTable.format("endgame.remote.youreShowing", "Endgame", label)
+            }
+
+            /// {label} is on the TV
+            /// Note: The same line when the member who showed the word has no name this phone knows. label is the word's spoken name, like 17 Across (solve.clueName).
+            public static func onTv(label: String) -> String {
+                CopyTable.format("endgame.remote.onTv", "Endgame", label)
+            }
+
+            /// Opens the word
+            /// Note: Spoken hint on the line endgame.remote.showing or endgame.remote.youreShowing. A tap opens the word that is up on the TV, on this phone only.
+            public static var openShown: String { CopyTable.string("endgame.remote.openShown", "Endgame") }
         }
     }
 

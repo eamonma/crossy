@@ -205,6 +205,9 @@ public struct EndgameCommand: Equatable, Sendable {
         case react(cell: Int?, slot: Int?)
         /// The TV menu's Watching together switch, as the person would flip it (the remote).
         case watching(Bool)
+        /// The open word's Show on TV, and Close for the word up on the TV (the remote).
+        case showOnTV
+        case closeOnTV
     }
 
     public let id: Int
@@ -216,7 +219,7 @@ public struct EndgameCommand: Equatable, Sendable {
     /// way), and for
     /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
     /// press:<cell> (held over a square at rest) and press:<cell>:<slot>; and for the remote
-    /// watching:on and watching:off.
+    /// watching:on, watching:off, tv:show (the open word's Show on TV) and tv:close.
     public static func scripted(_ name: String) -> Action? {
         func number(_ prefix: String) -> Int? {
             name.hasPrefix(prefix) ? Int(name.dropFirst(prefix.count)) : nil
@@ -232,6 +235,8 @@ public struct EndgameCommand: Equatable, Sendable {
         case "replay": return .toggleWord
         case "watching:on": return .watching(true)
         case "watching:off": return .watching(false)
+        case "tv:show": return .showOnTV
+        case "tv:close": return .closeOnTV
         default: break
         }
         if let cell = number("word:") { return .openWord(cell: cell) }

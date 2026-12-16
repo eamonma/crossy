@@ -15,6 +15,7 @@
 
 import CrossyCopy
 import CrossyDesign
+import CrossyProtocol
 import SwiftUI
 
 // MARK: - The room's party, for the endgame
@@ -259,5 +260,111 @@ struct RoomPress: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 1), value: configuration.isPressed)
+    }
+}
+
+// MARK: - A word up on the TV
+
+/// The line over the bar while a word is up on the room's TV: the shower's puck, and "Sena is
+/// showing 17 Across" (or "You're showing 17 Across"). It stands until the word comes down, a
+/// small glass capsule floating over the page as the system's own accessories do; a tap opens
+/// that word's view on this phone only. It names a word, never a pause.
+struct RoomShownLine: View {
+    static let height: CGFloat = 40
+    /// The clear space between the line and the bar under it.
+    static let gap: CGFloat = 10
+
+    let shown: RoomShownWord
+    let people: EndgamePeople
+    let ground: GridGround
+    let open: () -> Void
+
+    private var ink: Color { Color(rgb: ground.tokens.ink) }
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 9) {
+                ZStack {
+                    Circle().fill(Color(rgb: people.color(shown.by)))
+                    Image(systemName: "tv.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Color(rgb: ground.tokens.cell))
+                }
+                .frame(width: 24, height: 24)
+                Text(verbatim: shown.line)
+                    .font(.system(size: EndgameType.control, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(ink.opacity(EndgameType.quiet))
+            }
+            .foregroundStyle(ink)
+            .padding(.leading, 8)
+            .padding(.trailing, 14)
+            .frame(height: Self.height)
+            .modifier(ChromeGlassSurface(cornerRadius: Self.height / 2))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(RoomPress())
+        .accessibilityLabel(Text(verbatim: shown.line))
+        .accessibilityHint(Text(verbatim: Copy.endgame.remote.openShown))
+        .accessibilityShowsLargeContentViewer {
+            Image(systemName: "tv.fill")
+            Text(verbatim: shown.line)
+        }
+    }
+}
+
+/// Show on TV, at the top of a word's view, and while that word is up, Close. Offered only where
+/// the fold would send (RoomFollower.wordControl). Showing is a quiet tinted capsule; a word on
+/// the TV turns it solid ink, on air, so Close reads as the TV's and not the view's own x.
+struct RoomWordTVButton: View {
+    let remote: RoomFollower
+    let clue: EndgameClue
+    let ground: GridGround
+    /// The head's quiet type size.
+    let size: CGFloat
+    /// At the accessibility text sizes the glyph stands alone.
+    var compact = false
+
+    private var ink: Color { Color(rgb: ground.tokens.ink) }
+
+    var body: some View {
+        if let control = remote.wordControl(for: clue) {
+            let up = control == .close
+            let label = EndgameSentences.clueName(clue)
+            let spoken =
+                up
+                ? Copy.endgame.remote.closeOnTvSpoken(label: label)
+                : Copy.endgame.remote.showOnTvSpoken(label: label)
+            Button {
+                if up { remote.closeShown() } else { remote.show(clue) }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: up ? "tv.fill" : "tv")
+                        .font(.system(size: min(size, 17) * 0.9, weight: .semibold))
+                    if !compact {
+                        Text(verbatim: up ? Copy.endgame.remote.closeOnTv : Copy.endgame.remote.showOnTv)
+                            .font(.system(size: min(size, 17), weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                .foregroundStyle(up ? Color(rgb: ground.tokens.canvas) : ink)
+                .padding(.horizontal, compact ? 9 : 12)
+                .frame(height: 32)
+                .background(Capsule().fill(up ? ink : ink.opacity(0.08)))
+                .frame(minHeight: StoryMetrics.line)
+                .contentShape(Rectangle())
+                .animation(.crossyChrome, value: up)
+            }
+            .buttonStyle(RoomPress())
+            .accessibilityLabel(Text(verbatim: spoken))
+            .accessibilityShowsLargeContentViewer {
+                Image(systemName: up ? "tv.fill" : "tv")
+                Text(verbatim: spoken)
+            }
+        }
     }
 }

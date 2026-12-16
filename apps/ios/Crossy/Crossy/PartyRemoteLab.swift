@@ -76,6 +76,7 @@ struct PartyRemoteLab: View {
         case .outOfDate: "Out of date"
         case .watchingOff: "Watching together off"
         case .noTV: "No TV"
+        case .shown: "A word on the TV"
         }
     }
 
@@ -87,6 +88,7 @@ struct PartyRemoteLab: View {
         case .outOfDate: "The room is on another build's rows: only Play from here is offered."
         case .watchingOff: "Tap the TV in the bar, then turn off Watching together."
         case .noTV: "The link is wired but no TV is paired: today's endgame, sending nothing."
+        case .shown: "Another member has a word up on the TV. Tap the line to open it, then Close."
         }
     }
 }
