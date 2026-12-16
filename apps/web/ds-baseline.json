@@ -158,7 +158,7 @@
   },
   "apps/web/src/ui/Home.tsx": {
     "limit-per-view": {
-      "Button variant=\"default\"": 2
+      "Button variant=\"default\"": 1
     }
   },
   "apps/web/src/ui/MomentumRibbon.tsx": {

@@ -48,7 +48,7 @@ messages:
     note: The reason iOS shows under its own question, the first time Join a room or Show on a TV opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
   join.submit:
     text: Join
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: Button that joins the room whose code is in the field.
   join.joining:
     text: Joining…
@@ -73,7 +73,7 @@ messages:
         why: On web a person joins only by link, and it is the link that found nothing.
   join.error.invalidCode:
     text: That isn't a code Crossy recognizes.
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: Shown when the server could not read what was sent as a code.
   join.error.linkInvalid:
     text: That invite link isn't valid anymore.

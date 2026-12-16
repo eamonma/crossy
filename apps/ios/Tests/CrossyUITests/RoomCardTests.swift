@@ -222,3 +222,33 @@ final class RoomCardTests: XCTestCase {
         XCTAssertEqual(RoomCardDots.counts(memberCount: -1).dots, 0)
     }
 }
+
+extension RoomCardTests {
+    func testHomeShelves_INV4() throws {
+        let now = try Date("2026-07-08T00:00:00Z", strategy: .iso8601)
+        let fresh = model(completedAt: "2026-07-07T23:59:00.000Z")
+        let edge = model(completedAt: "2026-07-01T00:00:00Z")
+        let old = model(completedAt: "2026-06-30T23:59:59Z")
+        let empty = model(members: 0)
+        let ended = model(abandonedAt: "2026-07-07T00:00:00Z")
+        let rooms = [edge, old, fresh, empty, ended]
+        let shelf = HomeShelves(rooms, now: now)
+        XCTAssertEqual(FeaturedWall.split(rooms, hasRecent: true).featured.count, 2)
+        XCTAssertEqual(shelf.live, [empty])
+        XCTAssertEqual(shelf.recent, [fresh, edge])
+        XCTAssertEqual(shelf.archive, [old])
+        XCTAssertEqual(shelf.ended, [ended])
+        XCTAssertEqual(HomeShelves(Array(repeating: fresh, count: 5), now: now).archive.count, 1)
+    }
+
+    func testInvite_INV4() {
+        let code = "ABCDEFGH"
+        XCTAssertTrue(model(members: 1, inviteCode: code).canCopyInvite)
+        XCTAssertFalse(model(members: 1).canCopyInvite)
+        XCTAssertFalse(model(members: 0, inviteCode: code).canCopyInvite)
+        XCTAssertFalse(model(members: 2, inviteCode: code).canCopyInvite)
+        XCTAssertFalse(model(members: 1, abandonedAt: "ended", inviteCode: code).canCopyInvite)
+        XCTAssertFalse(model(members: 1, completedAt: "done", inviteCode: code).canCopyInvite)
+        XCTAssertFalse(model(members: 1, lastActivityAt: "played", inviteCode: code).canCopyInvite)
+    }
+}

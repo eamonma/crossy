@@ -17,3 +17,42 @@
 
 /* Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more. */
 "rooms.card.moreMembers" = "+%1$lld";
+
+/* How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it. */
+"rooms.sidebar.age.now" = "now";
+
+/* How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows. */
+"rooms.sidebar.age.minutes" = "%1$lldm";
+
+/* How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows. */
+"rooms.sidebar.age.hours" = "%1$lldh";
+
+/* How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows. */
+"rooms.sidebar.age.days" = "%1$lldd";
+
+/* How long ago a room was made, in weeks, in the narrow column beside its name in the sidebar. w abbreviates weeks; keep it as short as your language allows. */
+"rooms.sidebar.age.weeks" = "%1$lldw";
+
+/* How long ago a room was made, in months, in the narrow column beside its name in the sidebar. mo abbreviates months; keep it as short as your language allows. */
+"rooms.sidebar.age.months" = "%1$lldmo";
+
+/* How long ago a room was made, in years, in the narrow column beside its name in the sidebar. y abbreviates years; keep it as short as your language allows. */
+"rooms.sidebar.age.years" = "%1$lldy";
+
+/* Rooms finished in the last seven days. */
+"rooms.section.recent" = "Recently solved";
+
+/* Heading for the compact list after the recent rooms. */
+"rooms.section.archive" = "Earlier solves";
+
+/* Opens the finished room's endgame. */
+"rooms.card.replay" = "Watch replay";
+
+/* Copies the room link for a new solo room. */
+"rooms.card.copyInvite" = "Copy invite";
+
+/* Time since the solve, such as 14m ago. */
+"rooms.card.finished" = "Solved %1$@";
+
+/* Short relative time with a unit, such as 14m. */
+"rooms.card.ago" = "%1$@ ago";

@@ -51,16 +51,17 @@ import {
 import { Divider, Logo } from "./primitives";
 import { OnStageProvider, useStageTaken } from "./arrivals/onStage";
 import { cn } from "@/lib/utils";
+import { useRoomClock } from "./useRoomClock";
 import { useTheme } from "./useTheme";
 import type { Resource } from "./useResource";
 import {
   compactTime,
   gameTitle,
   isCompleted,
-  partitionRooms,
+  sidebarShelves,
+  lastTouched,
   recentsRestingRows,
   roomState,
-  sortByActivity,
 } from "./homeData";
 import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
 import { railOpen } from "./railRest";
@@ -250,7 +251,7 @@ function ShellCommands({
 }) {
   const { open, toggleSidebar } = useSidebar();
   const { preference, setPreference } = useTheme();
-  const now = useMemo(() => new Date(), []);
+  const now = useRoomClock();
   const mac = useMemo(
     () =>
       typeof navigator !== "undefined" && isMacPlatform(navigator.userAgent),
@@ -352,7 +353,7 @@ function CrossySidebar({
     },
     [setOpenMobile, navigate],
   );
-  const now = useMemo(() => new Date(), []);
+  const now = useRoomClock();
   const onStage = useStageTaken();
 
   return (
@@ -481,8 +482,8 @@ function RecentGames({
   // Remember how many rows the list stood at rest, for the next first load (zero included).
   useEffect(() => {
     if (games.phase === "ready")
-      writeSkeletonCount("recents", recentsRestingRows(games.data));
-  }, [games]);
+      writeSkeletonCount("recents", recentsRestingRows(games.data, now));
+  }, [games, now]);
   if (games.phase === "loading") return <RecentGamesLoading />;
   if (games.phase === "error") {
     return (
@@ -559,7 +560,7 @@ function RecentGamesList({
   onOpen: (gameId: string) => void;
   now: Date;
 }) {
-  const { live, solved, ended } = partitionRooms(sortByActivity(games));
+  const { live, recent, archive, ended, reveal } = sidebarShelves(games, now);
   return (
     <SidebarMenu className="gap-0.5">
       {live.map((g) => (
@@ -574,8 +575,16 @@ function RecentGamesList({
       ))}
 
       <CollapsedShelf
-        label={Copy.rooms.section.solved}
-        games={solved}
+        label={Copy.rooms.section.recent}
+        reveal={reveal}
+        games={recent}
+        activeGameId={activeGameId}
+        onOpen={onOpen}
+        now={now}
+      />
+      <CollapsedShelf
+        label={Copy.rooms.section.archive}
+        games={archive}
         activeGameId={activeGameId}
         onOpen={onOpen}
         now={now}
@@ -592,8 +601,7 @@ function RecentGamesList({
 }
 
 /**
- * A collapsed disclosure of terminal games (Solved or Ended), the sidebar's trailing-shelf shape
- * shared by both terminal groups. Defaults collapsed, but reveals whenever the active game moves
+ * Terminal groups open for fresh solves or whenever the active game moves
  * into it (so an aria-current row is never invisible); the shell persists across navigation, so
  * this tracks the transition, not just mount. The effect only ever opens; a manual collapse
  * afterwards stands until the active game changes into the shelf again. Renders nothing when the
@@ -601,12 +609,14 @@ function RecentGamesList({
  * section, so rows here drop it (showCheck={false}); row content is otherwise identical.
  */
 function CollapsedShelf({
+  reveal = null,
   label,
   games,
   activeGameId,
   onOpen,
   now,
 }: {
+  reveal?: string | null;
   label: string;
   games: readonly GameSummary[];
   activeGameId: string | null;
@@ -614,7 +624,10 @@ function CollapsedShelf({
   now: Date;
 }) {
   const activeInside = games.some((g) => g.gameId === activeGameId);
-  const [expanded, setExpanded] = useState(activeInside);
+  const [expanded, setExpanded] = useState(activeInside || !!reveal);
+  useEffect(() => {
+    if (reveal) setExpanded(true);
+  }, [reveal]);
   useEffect(() => {
     if (activeInside) setExpanded(true);
   }, [activeInside, activeGameId]);
@@ -690,7 +703,7 @@ function RecentGameRow({
         )}
         <span className="min-w-0 flex-1 truncate">{title}</span>
         <span className="shrink-0 font-mono text-caption tabular-nums text-text-subtle">
-          {compactTime(game.createdAt, now)}
+          {compactTime(lastTouched(game), now)}
         </span>
       </SidebarMenuButton>
     </SidebarMenuItem>

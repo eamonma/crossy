@@ -1,12 +1,3 @@
-// One room card (EXPERIENCE.md §3 Rooms): geometry fingerprint, member dots, puzzle
-// title, optional game name. Cards sell people, not progress: no fill fraction, and no
-// lifecycle chip on the card face. The endpoint DOES carry a lifecycle fact
-// (`completedAt`, PROTOCOL.md §12, the completed read expand), but a solved room's
-// quiet is the section's to tell, not a chip's: the Rooms screen gathers solved rooms
-// into a trailing "Solved" shelf and dims their silhouette, so the card stays about
-// people. The card is paper, not glass (DESIGN.md §1: glass is what you hold, and a
-// scrolling list is content); people are the only color on it.
-
 import CrossyCopy
 import CrossyDesign
 import SwiftUI
@@ -14,7 +5,7 @@ import SwiftUI
 /// One member as the room layer reads it, plain data (the RosterMember pattern:
 /// CrossyUI names its own types, protocol twins stay in their ring, AD-2). The
 /// composition root maps a `GET /games` row's member stack here, so the room-open
-/// chrome and a future card stack can be born true at tap time (PROTOCOL.md §12)
+/// chrome and the card stack can be born true at tap time (PROTOCOL.md §12)
 /// without a second fetch.
 public struct RoomCardMember: Equatable, Sendable {
     public let userId: String
@@ -57,43 +48,12 @@ public struct RoomCardModel: Identifiable, Equatable, Sendable {
     /// back to the bare geometry lattice. INV-6-safe (no letters, numbers, or solution).
     public let mask: [String]
     public let memberCount: Int
-    /// The creator's user id: the one member the list row names, so the one honest
-    /// person-color the card can carry.
     public let createdBy: String
-    /// When the room was created (ISO 8601), the fallback sort key for a room no one
-    /// has played yet (§12). Kept off the card face; it feeds ordering only.
     public let createdAt: String
-    /// When the room completed (ISO 8601), or nil while it is ongoing AND nil for an
-    /// abandoned room, which never completed (§12, the completed read expand). A non-nil
-    /// value gathers the room into the trailing "Solved" shelf. INV-6-safe (a bare timestamp,
-    /// never a cell value). Kept off the card face; the section tells the story.
     public let completedAt: String?
-    /// When a host ended the room (ISO 8601), or nil unless it was abandoned (§12). The twin
-    /// terminal fact to `completedAt` and mutually exclusive with it: a non-nil value gathers
-    /// the room into the trailing "Ended" shelf rather than leaving it in the live shelf (both
-    /// nil reads ongoing). INV-6-safe (a bare timestamp, never a cell value). Kept off the card
-    /// face; the section tells the story.
     public let abandonedAt: String?
-    /// The room's last activity (ISO 8601), or nil when no one has played yet: the
-    /// newest board event's time, `MAX(cell_events.at)` server-side (§12). The rooms list
-    /// orders on `lastActivityAt ?? createdAt` (COALESCE), most recent first, so a fresh
-    /// unplayed room keys on its creation time and is not banished below every played room.
-    /// INV-6-safe (a bare timestamp, never a cell value). Kept off the card face; it feeds
-    /// ordering.
     public let lastActivityAt: String?
-    /// The room's full membership as display identity, join-ordered (first joiner first,
-    /// PROTOCOL.md §12), so the arrival layer can seed the room-open chrome true at tap
-    /// time. Empty when the server predates the row stack (§14) or in fixtures that carry
-    /// none; `memberCount` stays the honest total either way. Not rendered on the card
-    /// face: the identity-true stack feeds the seeded-birth choreography (the room-open
-    /// chrome), not the card silhouette.
     public let members: [RoomCardMember]
-    /// The room's invite code (§12), member-only and on every list row under the same
-    /// member-scoped rule the game view carries it (the list is member-scoped, so every
-    /// row's reader is a member). Nil when the server predates the field (§14) or in
-    /// fixtures that carry none. Not on the card face: it feeds the seeded-birth share
-    /// pill (born from this code, so the share payload exists pre-REST) and never a
-    /// visible label.
     public let inviteCode: String?
 
     public var id: String { gameId }
@@ -106,8 +66,6 @@ public struct RoomCardModel: Identifiable, Equatable, Sendable {
     /// Mutually exclusive with `isSolved` (a terminal room is one or the other, never both).
     public var isAbandoned: Bool { abandonedAt != nil }
 
-    /// True when the room is terminal (solved or ended): both dim their silhouette and drop the
-    /// activity line, the quiet the two trailing shelves share. Neither is ever featured.
     public var isTerminal: Bool { isSolved || isAbandoned }
 
     public init(
@@ -179,15 +137,8 @@ public struct RoomCardModel: Identifiable, Equatable, Sendable {
         }
     }
 
-    /// Split rooms into the three shelves the Rooms screen renders (the web's grammar,
-    /// Home.tsx GamesList): live rooms lead, then solved rooms, then host-ended rooms, each
-    /// gathered trailing. A room is classified by its mutually exclusive terminal timestamps
-    /// (§12): completed into `solved`, abandoned into `ended`, neither into `live`. The
-    /// partition PRESERVES the input order within each group and never re-sorts, so the
-    /// caller's activity order carries through and appended pages stay stable (§12 pagination:
-    /// pages are createdAt-bounded and appended, never globally re-sorted, so a terminal room
-    /// from page 2 lands after page 1's terminal rooms). When a group is empty the screen draws
-    /// no trailing header for it. Pure and non-mutating.
+    /// Preserve page order within each lifecycle group. HomeShelves then ranks
+    /// completed games by completion time for the recent rail and archive.
     public static func shelved(
         _ rooms: [RoomCardModel]
     ) -> (live: [RoomCardModel], solved: [RoomCardModel], ended: [RoomCardModel]) {
@@ -207,9 +158,7 @@ public struct RoomCardModel: Identifiable, Equatable, Sendable {
     }
 }
 
-/// The member-dot arithmetic, pure so it pins headlessly: at most `cap` dots, the
-/// rest a +N (the count-badge vocabulary the board already speaks, root DESIGN.md
-/// §10).
+/// Show at most four initials and count the rest in a +N label.
 public enum RoomCardDots {
     public static let cap = 4
 
@@ -226,82 +175,72 @@ public enum RoomCardDots {
 public struct RoomCard: View {
     /// nil while the list's first load is out.
     private let model: RoomCardModel?
+    /// Which row a blank card holds the place of: a live room, or a solved or ended one.
+    private let blankIsTerminal: Bool
     private let ground: GridGround
 
-    /// How much the silhouette dims for a terminal room, solved or ended: a quiet
-    /// muted-silhouette echo of the web's `Silhouette muted` (Home.tsx), the smallest honest
-    /// signal that a room is done, so the trailing "Solved" and "Ended" sections read finished
-    /// without a loud badge. Only the fingerprint dims; the headline and people stay full ink.
-    /// Per ground, set with the silhouette's tones (SilhouetteTokens.terminalOpacity) so the
-    /// dimmed pattern stays legible on both.
-    public static func solvedFingerprintOpacity(on ground: GridGround) -> Double {
-        ground.silhouette.terminalOpacity
-    }
-
     public init(model: RoomCardModel, ground: GridGround) {
-        self.init(model: Optional(model), ground: ground)
+        self.init(model: Optional(model), blankIsTerminal: model.isTerminal, ground: ground)
     }
 
-    private init(model: RoomCardModel?, ground: GridGround) {
+    private init(model: RoomCardModel?, blankIsTerminal: Bool, ground: GridGround) {
         self.model = model
+        self.blankIsTerminal = blankIsTerminal
         self.ground = ground
     }
 
-    /// The card before its room arrives: the typical room's lines (a headline and its
-    /// people), no subline, since most rooms carry no game name.
-    public static func loading(ground: GridGround) -> RoomCard {
-        RoomCard(model: nil, ground: ground)
+    /// The card before its room arrives, with the lines of the row it stands in for: a live
+    /// room's face, headline and people by default, or with `terminal` a solved or ended
+    /// room's small face, headline and people on one line.
+    public static func loading(ground: GridGround, terminal: Bool = false) -> RoomCard {
+        RoomCard(model: nil, blankIsTerminal: terminal, ground: ground)
     }
 
+    private var isTerminal: Bool { model?.isTerminal ?? blankIsTerminal }
+
     public var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             Group {
                 if let model {
                     PuzzleSilhouetteView(
                         rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
-                        .opacity(model.isTerminal ? Self.solvedFingerprintOpacity(on: ground) : 1)
                 } else {
                     BlankBlock(Rectangle(), ground: ground)
                 }
             }
-            .frame(width: 52, height: 52)
-
-            VStack(alignment: .leading, spacing: 4) {
+            .frame(width: isTerminal ? 28 : 42, height: isTerminal ? 28 : 42)
+            if isTerminal {
                 if let model {
                     Text(verbatim: model.headline)
-                        .font(CardLineStyle.headline.font)
-                        .foregroundStyle(Color(rgb: ground.tokens.ink))
-                        .lineLimit(1)
-                    if let subline = model.subline {
-                        Text(verbatim: subline)
-                            .font(CardLineStyle.subline.font)
-                            .foregroundStyle(Color(rgb: ground.tokens.number))
-                            .lineLimit(1)
-                    }
+                        .font(CardLineStyle.finishedRowHeadline.font).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Crew(model: model, ground: ground)
+                    RoomAge(model: model)
                 } else {
-                    BlankLine(.headline, width: 0.62, ground: ground)
+                    BlankLine(.finishedRowHeadline, width: 0.62, ground: ground)
+                    BlankBlock(Circle(), ground: ground).frame(width: 22, height: 22)
                 }
-                MemberDotsRow(
-                    memberCount: model?.memberCount ?? MemberDotsRow.loadingCount,
-                    createdBy: model?.createdBy ?? "", ground: ground, blank: model == nil
-                )
-                .padding(.top, 2)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let model {
+                        Text(verbatim: model.headline)
+                            .font(CardLineStyle.rowHeadline.font).lineLimit(1)
+                        LiveFooter(model: model, ground: ground)
+                    } else {
+                        BlankLine(.rowHeadline, width: 0.62, ground: ground)
+                        BlankBlock(Circle(), ground: ground).frame(width: 22, height: 22)
+                    }
+                }
             }
-            Spacer(minLength: 0)
         }
-        .padding(14)
-        .background(CardPaper(cornerRadius: 16, ground: ground))
+        .foregroundStyle(Color(rgb: ground.tokens.ink))
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: isTerminal ? 44 : 66, alignment: .leading)
+        .background(CardPaper(cornerRadius: 12, ground: ground))
     }
 }
 
-/// A featured room card (EXPERIENCE.md §3 Rooms): the same paper card grammar as
-/// `RoomCard`, stood up vertically so the silhouette leads as a large face, the way the
-/// web home leads its live rooms with a real grid (Home.tsx). The screen renders the few
-/// most-recently-active live rooms this way (a 2x2 wall, RoomsScreen), the rest and the
-/// solved rooms as the compact `RoomCard`. Featured rooms are live by construction (the
-/// screen never features a solved room), so no muted-silhouette branch here. Paper, not
-/// glass (DESIGN.md §1: a scrolling list is content); people are the only color. Loading
-/// (`FeaturedRoomCard.loading`) draws the same frame with blank paper in every slot.
+/// The live wall leads with one row when a replay rail follows, otherwise up to two.
 public struct FeaturedRoomCard: View {
     /// nil while the list's first load is out.
     private let model: RoomCardModel?
@@ -348,9 +287,11 @@ public struct FeaturedRoomCard: View {
                 } else {
                     BlankLine(.headline, width: 0.7, ground: ground)
                 }
-                MemberDotsRow(
-                    memberCount: model?.memberCount ?? MemberDotsRow.loadingCount,
-                    createdBy: model?.createdBy ?? "", ground: ground, blank: model == nil)
+                if let model {
+                    LiveFooter(model: model, ground: ground)
+                } else {
+                    BlankBlock(Circle(), ground: ground).frame(width: 22, height: 22)
+                }
             }
         }
         .padding(12)
@@ -374,57 +315,103 @@ struct CardPaper: View {
     }
 }
 
-/// Member dots, shared by the compact and featured cards. The list row names one member
-/// (the creator), so one dot carries that person's roster color and the rest stay quiet;
-/// painting invented colors on unknown members would be dressing (people are the only
-/// color, and only real people earn it). The +N overflow speaks the count-badge
-/// vocabulary the board already speaks (root DESIGN.md §10). Blank (a loading card), every
-/// dot is a blank-paper block at the dot's own size: no one is known yet, so no color.
-public struct MemberDotsRow: View {
-    private let memberCount: Int
-    private let createdBy: String
-    private let ground: GridGround
-    private let blank: Bool
+private struct Crew: View {
+    let model: RoomCardModel
+    let ground: GridGround
 
-    /// The dots a loading card draws: a small room's worth, under the cap so no +N line.
-    static let loadingCount = 3
-
-    public init(memberCount: Int, createdBy: String, ground: GridGround) {
-        self.init(memberCount: memberCount, createdBy: createdBy, ground: ground, blank: false)
-    }
-
-    init(memberCount: Int, createdBy: String, ground: GridGround, blank: Bool) {
-        self.memberCount = memberCount
-        self.createdBy = createdBy
-        self.ground = ground
-        self.blank = blank
-    }
-
-    public var body: some View {
-        let (count, overflow) = RoomCardDots.counts(memberCount: memberCount)
-        return HStack(spacing: 5) {
-            ForEach(0..<count, id: \.self) { index in
-                Group {
-                    if blank {
-                        BlankBlock(Circle(), ground: ground)
-                    } else {
-                        Circle()
-                            .fill(
-                                index == 0
-                                    ? Color(
-                                        rgb: ground.rosterColor(IdentityRoster.color(for: createdBy)))
-                                    : Color(rgb: ground.tokens.number).opacity(0.45)
-                            )
-                    }
-                }
-                .frame(width: 8, height: 8)
+    var body: some View {
+        let counts = RoomCardDots.counts(memberCount: model.members.count)
+        HStack(spacing: -4) {
+            ForEach(model.members.prefix(counts.dots), id: \.userId) { person in
+                let member = RosterMember(
+                    userId: person.userId, displayName: person.name, wireColor: "",
+                    avatarUrl: nil, isHost: person.isHost, isSpectator: person.isSpectator,
+                    connected: true)
+                RosterPuckBody(member: member, ground: ground, diameter: 22, avatar: nil)
             }
-            if overflow > 0 {
-                Text(verbatim: Copy.rooms.card.moreMembers(count: overflow))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color(rgb: ground.tokens.number))
+            if counts.overflow > 0 {
+                Text(verbatim: Copy.rooms.card.moreMembers(count: counts.overflow))
+                    .font(.caption2).padding(.leading, 7)
             }
         }
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: model.members.map(\.name).joined(separator: ", ")))
+    }
+}
+
+private struct RoomAge: View {
+    let model: RoomCardModel
+    var recent = false
+
+    var body: some View {
+        let stamp = model.completedAt ?? model.abandonedAt ?? model.lastActivityAt ?? model.createdAt
+        if let date = RoomCardModel.instant(stamp) {
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                let age = compactAge(context.date.timeIntervalSince(date))
+                let time = age == Copy.rooms.sidebar.age.now ? age : Copy.rooms.card.ago(time: age)
+                Text(verbatim: recent ? Copy.rooms.card.finished(time: time) : age)
+                    .font(recent ? .caption : .caption2.monospaced())
+                    .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
+    }
+
+    private func compactAge(_ seconds: TimeInterval) -> String {
+        let minutes = Int(seconds / 60)
+        if minutes < 1 { return Copy.rooms.sidebar.age.now }
+        if minutes < 60 { return Copy.rooms.sidebar.age.minutes(minutes: minutes) }
+        if minutes < 1440 { return Copy.rooms.sidebar.age.hours(hours: minutes / 60) }
+        return Copy.rooms.sidebar.age.days(days: minutes / 1440)
+    }
+}
+
+private struct LiveFooter: View {
+    let model: RoomCardModel
+    let ground: GridGround
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Crew(model: model, ground: ground)
+            Spacer(minLength: 0)
+            if !model.canCopyInvite { RoomAge(model: model) }
+        }
+        .frame(minHeight: 22)
+    }
+}
+
+struct RecentRoomCard: View {
+    let model: RoomCardModel
+    let ground: GridGround
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 11) {
+                VStack(spacing: 2) {
+                    PuzzleSilhouetteView(rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
+                        .frame(width: 58, height: 58)
+                    HStack(spacing: 0) {
+                        ForEach(model.members, id: \.userId) { person in
+                            Color(rgb: ground.rosterColor(IdentityRoster.color(for: person.userId)))
+                        }
+                    }
+                    .frame(width: 58, height: 3)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: model.headline).font(.subheadline.bold()).lineLimit(1)
+                    RoomAge(model: model, recent: true)
+                    Crew(model: model, ground: ground)
+                }
+            }
+            Divider()
+            Label(Copy.rooms.card.replay, systemImage: "play.fill").font(.footnote.weight(.semibold))
+        }
+        .foregroundStyle(Color(rgb: ground.tokens.ink))
+        .padding(12)
+        .frame(width: 274, alignment: .leading)
+        .background(shape.fill(Color(rgb: RGBColor(ground.base == .studio ? 0xFAF8F0 : 0x1A1915))))
+        .overlay(shape.strokeBorder(Color(rgb: RGBColor(0xB49252)).opacity(0.42)))
     }
 }
 
@@ -444,6 +431,7 @@ public struct MemberDotsRow: View {
                     }
                     RoomCard.loading(ground: ground)
                     RoomCard(model: room, ground: ground)
+                    RoomCard.loading(ground: ground, terminal: true)
                 }
                 .padding(16)
                 .background(Color(rgb: ground.tokens.canvas))

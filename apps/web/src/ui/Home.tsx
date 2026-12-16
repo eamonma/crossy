@@ -1,27 +1,14 @@
-// The signed-in content surfaces inside the shell (AppShell owns the sidebar and chrome). One
-// idea runs through both: a crossword's black-square pattern is its face. The API ships that
-// pattern as a solution-free `mask` (PROTOCOL section 12) on every list row, and the Silhouette
-// component renders it small in the board's own ink-on-paper tokens.
-//
-// `/` is the shelf: the rooms you're in as physical objects, cards whose material is the puzzle's
-// silhouette, the serif welcome above and the one gold New game action beside it. Each card
-// carries the room name, the human facts (players, your role, when it started), and its
-// completion state (the base branch's `completedAt`); finished rooms gather in a trailing, quiet
-// "Solved" shelf so the live rooms stay up top. Newest first throughout.
-//
-// `/puzzles` is the hybrid gallery: the few most recent uploads as larger silhouette cards, the
-// deeper archive as the existing tight index rows below (date-led, byline, size). Every entry
-// starts a fresh game (POST /games), the replay-without-reupload path. The /new dropzone is a
-// separate decision and is not absorbed here. `?play=<puzzleId>` is the extension's post-ingest
-// play intent (D22): the named puzzle leads the library preselected, one explicit click starts
-// the room, and the param is consumed once (playIntent.ts) so a refresh never re-fires it.
-//
-// Titles and authors come off the API where ingestion parsed them; nothing here invents a
-// lifecycle status, because status is session-owned and the API reports only completion
-// (DESIGN.md section 9). Both reads are solution-free (INV-6). Fetch shapes and the pure
-// formatters live in homeData; the silhouette is the artwork, typography does the rest.
+import { colorForUser } from "@crossy/protocol";
+import { Link2Icon, PlayIcon, PlusIcon } from "@radix-ui/react-icons";
+import { buildShareUrl } from "../domain/invite";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useTheme } from "./useTheme";
+import { useRoomClock } from "./useRoomClock";
+import { RoomJoin } from "./RoomJoin";
+import { copyWithToast } from "./copyToast";
+import { Face, SelfSquare } from "./roomFaces";
+import { identityColor } from "./identityRoster";
 import { Fragment, useEffect, useState } from "react";
-import { PlusIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
 import { cx, CapsLabel, Divider, PageTitle } from "./primitives";
@@ -43,14 +30,14 @@ import {
   fetchPuzzles,
   gameTitle,
   geometry,
-  isAbandoned,
-  isCompleted,
+  canCopyInvite,
+  compactTime,
+  membersOf,
   lastTouched,
-  partitionRooms,
+  homeShelves,
   puzzleTitle,
   relativeTime,
   roomState,
-  sortByActivity,
   startGameFromPuzzle,
   type GameSummary,
   type PuzzleSummary,
@@ -101,6 +88,8 @@ export function Home({
         <div className="min-h-0 flex-1">
           {surface === "games" ? (
             <GamesPanel
+              apiBase={apiBase}
+              bearer={bearer}
               state={games}
               reload={reloadGames}
               session={session}
@@ -249,44 +238,38 @@ function welcome(session: IdentitySession | null): string {
 }
 
 function GamesPanel({
+  apiBase,
+  bearer,
   state,
   reload,
   session,
   onOpen,
   onCreate,
 }: {
+  apiBase: string;
+  bearer: Bearer;
   state: Resource<GameSummary[]>;
   reload: () => void;
   session: IdentitySession | null;
   onOpen: (gameId: string) => void;
   onCreate: () => void;
 }) {
-  // Remember the shelf's shape (per section) for the next first load, zero included.
-  useEffect(() => {
-    if (state.phase !== "ready") return;
-    const { live, solved, ended } = partitionRooms(state.data);
-    writeRoomsShelf({
-      live: live.length,
-      solved: solved.length,
-      ended: ended.length,
-    });
-  }, [state]);
   const empty = state.phase === "ready" && state.data.length === 0;
   return (
     <PanelShell
       title={welcome(session)}
-      subtitle={Copy.rooms.hint}
-      // An empty list puts New game under him instead: one primary on the page.
       action={
-        empty ? undefined : (
-          <Button variant="default" onClick={onCreate}>
-            <PlusIcon />
-            {Copy.shell.nav.newGame}
-          </Button>
-        )
+        <div className="flex flex-wrap gap-2">
+          <RoomJoin apiBase={apiBase} bearer={bearer} onOpen={onOpen} />
+          {!empty && (
+            <Button size="lg" onClick={onCreate}>
+              <PlusIcon />
+              {Copy.shell.nav.newGame}
+            </Button>
+          )}
+        </div>
       }
     >
-      {state.phase === "loading" && <RoomsLoading />}
       {state.phase === "error" && (
         <PanelError
           label={Copy.rooms.loadFailed}
@@ -294,249 +277,330 @@ function GamesPanel({
           onRetry={reload}
         />
       )}
-      {state.phase === "ready" &&
-        (state.data.length === 0 ? (
-          <QuietAlcove onStart={onCreate} />
-        ) : (
-          <GamesList games={state.data} onOpen={onOpen} />
-        ))}
+      {empty ? (
+        <QuietAlcove onStart={onCreate} />
+      ) : (
+        state.phase !== "error" && (
+          <GamesList
+            games={state.phase === "ready" ? state.data : null}
+            selfId={session?.userId}
+            onOpen={onOpen}
+          />
+        )
+      )}
     </PanelShell>
   );
 }
 
-/** The room card's frame, shared by RoomCard and RoomCardLoading so the two cannot drift. */
-const roomCard = {
-  frame:
-    "flex w-full flex-col overflow-hidden rounded-4 border border-border bg-panel text-left",
-  face: "block border-b border-border bg-sand-2 p-4",
-  art: "mx-auto h-auto w-full max-w-[8rem]",
-  body: "flex min-w-0 flex-col gap-1 px-4 py-3",
-  name: "text-3 font-medium",
-  facts: "text-1",
+type CardProps = {
+  game: GameSummary;
+  now: Date;
+  onOpen: (id: string) => void;
+  selfId: string | undefined;
 };
 
-/** The room grid's columns: one on a phone, more as the panel widens. */
-const ROOM_GRID =
-  "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+function Crew({
+  game,
+  selfId,
+  bar = false,
+}: {
+  game: GameSummary;
+  selfId: string | undefined;
+  bar?: boolean;
+}) {
+  const dark = useTheme().theme === "dark";
+  const members = membersOf(game);
+  if (!members.length) return null;
+  if (bar)
+    return (
+      <span className="flex h-0.75 overflow-hidden rounded-full">
+        {members.map((m) => (
+          <span
+            key={m.userId}
+            className="flex-1"
+            style={{ background: identityColor(colorForUser(m.userId), dark) }}
+          />
+        ))}
+      </span>
+    );
+  return (
+    <span
+      className="flex shrink-0 items-center -space-x-1"
+      title={members.map((m) => m.name).join(", ")}
+    >
+      {members.slice(0, 4).map((m) => {
+        const member = {
+          ...m,
+          initial: m.name.trim(),
+          avatarUrl: null,
+          connected: true,
+          color: colorForUser(m.userId),
+        };
+        return m.userId === selfId ? (
+          <SelfSquare key={m.userId} member={member} isDark={dark} />
+        ) : (
+          <Face key={m.userId} member={member} isDark={dark} ring />
+        );
+      })}
+      {members.length > 4 && (
+        <span className="pl-2 text-caption">+{members.length - 4}</span>
+      )}
+    </span>
+  );
+}
 
-/**
- * One room as a physical object: the puzzle's silhouette is the card's material, the name and
- * facts sit beside it. The whole card opens the game. A completed room reads quietly done, the
- * silhouette dimmed and a small "Solved" caption in place of the started line, no loud badge. A
- * host-ended room reads the same quiet way, its caption "Ended" instead: both terminal, both out
- * of the live flow, distinguished only by the caption and their trailing section.
- */
+function roomAge(iso: string, now: Date) {
+  const time = compactTime(iso, now);
+  return time === Copy.rooms.sidebar.age.now
+    ? time
+    : Copy.rooms.card.ago({ time });
+}
+
 function RoomCard({
   game,
   now,
   onOpen,
-}: {
-  game: GameSummary;
-  now: Date;
-  onOpen: (gameId: string) => void;
-}) {
+  selfId,
+  kind,
+}: { kind: "live" | "recent" | "row" } & CardProps) {
   const title = gameTitle(game);
-  const done = isCompleted(game);
-  const ended = isAbandoned(game);
-  // Both terminal states dim the silhouette and drop the activity line; the two are mutually
-  // exclusive (PROTOCOL §12), so at most one is true.
-  const terminal = done || ended;
-  const players = game.memberCount;
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(game.gameId)}
-      aria-label={Copy.rooms.card.label({ title, state: roomState(game) })}
-      data-testid="room-card"
-      className={cx(
-        roomCard.frame,
-        "group transition-colors hover:border-border-strong focus-visible:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-      )}
-    >
-      {/* The silhouette fills the card's top: the face you recognize before the name. */}
-      <span className={roomCard.face}>
-        <Silhouette
-          mask={game.puzzle.mask}
-          muted={terminal}
-          className={roomCard.art}
-        />
-      </span>
-      <span className={roomCard.body}>
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            className={cx("min-w-0 flex-1 truncate text-text", roomCard.name)}
-          >
-            {title}
+  const crew = <Crew game={game} selfId={selfId} />;
+  const link = canCopyInvite(game)
+    ? buildShareUrl({ code: game.inviteCode ?? null })
+    : null;
+  const age = compactTime(
+    game.completedAt ?? game.abandonedAt ?? lastTouched(game),
+    now,
+  );
+  const label = Copy.rooms.card.label({ title, state: roomState(game) });
+  const props = {
+    "data-testid": "room-card",
+    onClick: () => onOpen(game.gameId),
+  };
+  const name = (
+    <span className="block truncate text-ui font-semibold">{title}</span>
+  );
+  if (kind === "recent" && game.completedAt) {
+    const time = Copy.rooms.card.finished({
+      time: roomAge(game.completedAt, now),
+    });
+    return (
+      <button
+        {...props}
+        aria-label={[title, time, Copy.rooms.card.replay].join(", ")}
+        className={RECENT}
+      >
+        <span className="flex items-center gap-3">
+          <span className="flex w-16 shrink-0 flex-col gap-1">
+            <Silhouette mask={game.puzzle.mask} className="size-16" />
+            <Crew game={game} selfId={selfId} bar />
           </span>
-          {game.role !== "host" && (
-            <Badge variant="neutral" className="shrink-0 capitalize">
-              {Copy.rooms.card.role({ role: game.role })}
-            </Badge>
+          <span className="flex min-w-0 flex-col gap-1">
+            {name}
+            <span className="text-caption text-text-muted">{time}</span>
+            {crew}
+          </span>
+        </span>
+        <span className="flex border-t border-dashed border-gold-6 pt-2">
+          <span className="inline-flex items-center gap-1 rounded-2 border border-border bg-panel px-2 py-1 text-caption font-medium">
+            <PlayIcon />
+            {Copy.rooms.card.replay}
+          </span>
+        </span>
+      </button>
+    );
+  }
+  const row = kind === "row";
+  return (
+    <div className="relative min-w-0">
+      <button {...props} aria-label={label} className={row ? ROW : LIVE}>
+        {row ? (
+          <Silhouette mask={game.puzzle.mask} className="size-7 shrink-0" />
+        ) : (
+          <span className={FACE}>
+            <Silhouette
+              mask={game.puzzle.mask}
+              className="mx-auto size-28 max-w-full"
+            />
+          </span>
+        )}
+        <span
+          className={
+            row
+              ? "min-w-0 flex-1"
+              : "flex flex-1 flex-col justify-between gap-2 p-2 md:p-3"
+          }
+        >
+          {name}
+          {!row &&
+            game.name &&
+            game.puzzle.title &&
+            game.puzzle.title !== title && (
+              <span className="-mt-2 hidden truncate text-caption text-text-subtle md:block">
+                {game.puzzle.title}
+              </span>
+            )}
+          {!row && (
+            <span className="flex min-h-5 flex-wrap items-center justify-between gap-1">
+              {crew}
+              {!link && (
+                <span className="font-mono text-caption text-text-muted">
+                  {age}
+                </span>
+              )}
+            </span>
           )}
         </span>
-        <span className={cx(roomCard.facts, "text-text-muted")}>
-          {done ? (
-            <span className="text-text-subtle">
-              {Copy.rooms.card.solved({ players })}
-            </span>
-          ) : ended ? (
-            <span className="text-text-subtle">
-              {Copy.rooms.card.ended({ players })}
-            </span>
-          ) : game.lastActivityAt !== null ? (
-            // A played game reads by when it was last touched, the activity the list orders on.
-            Copy.rooms.card.active({
-              players,
-              time: relativeTime(lastTouched(game), now),
-            })
+        {row &&
+          (link ? (
+            <>
+              {crew}
+              <span className="w-28 shrink-0" />
+            </>
           ) : (
-            // Never played: fall back to when the room was created.
-            Copy.rooms.card.started({
-              players,
-              time: relativeTime(game.createdAt, now),
-            })
+            <>
+              {crew}
+              <span className="min-w-6 text-right font-mono text-caption text-text-muted">
+                {age}
+              </span>
+            </>
+          ))}
+      </button>
+      {link && (
+        <button
+          type="button"
+          onClick={() => void copyWithToast(link, "inviteLink")}
+          className={cx(
+            "absolute right-2 flex min-h-11 items-center",
+            row ? "top-0" : "bottom-0",
           )}
-        </span>
-      </span>
-    </button>
-  );
-}
-
-/** A room card before its room arrives: the same frame, a sand square where the silhouette
- * will sit (the mask is unknown, so square), a bar per line. Not a button, not focusable. */
-function RoomCardLoading() {
-  return (
-    <div className={roomCard.frame} data-testid="room-card">
-      <div className={roomCard.face}>
-        <Skeleton className={cx(roomCard.art, "aspect-square")} />
-      </div>
-      <div className={roomCard.body}>
-        <SkeletonText className={roomCard.name} bar="w-3/5" />
-        <SkeletonText className={roomCard.facts} bar="w-2/5" />
-      </div>
-    </div>
-  );
-}
-
-/** `count` loading room cards in the room grid, or nothing for an empty section. */
-function RoomGridLoading({ count }: { count: number }) {
-  if (count === 0) return null;
-  return (
-    <div className={ROOM_GRID}>
-      {Array.from({ length: count }, (_, i) => (
-        <RoomCardLoading key={i} />
-      ))}
-    </div>
-  );
-}
-
-/** The rooms shelf's first load, in last visit's shape: live cards, then the Solved and Ended
- * sections with their real labels, capped (skeletonCount). Read once, when loading begins. */
-function RoomsLoading() {
-  const [plan] = useState(readRoomsShelf);
-  return (
-    <RoomShelf
-      {...busyRegion(Copy.rooms.loading)}
-      live={<RoomGridLoading count={plan.live} />}
-      solved={plan.solved > 0 && <RoomGridLoading count={plan.solved} />}
-      ended={plan.ended > 0 && <RoomGridLoading count={plan.ended} />}
-    />
-  );
-}
-
-/** A responsive gallery of room cards: one column on a phone, more as the panel widens. */
-function RoomGrid({
-  games,
-  now,
-  onOpen,
-}: {
-  games: readonly GameSummary[];
-  now: Date;
-  onOpen: (gameId: string) => void;
-}) {
-  return (
-    <div className={ROOM_GRID}>
-      {games.map((g) => (
-        <RoomCard key={g.gameId} game={g} now={now} onOpen={onOpen} />
-      ))}
-    </div>
-  );
-}
-
-/**
- * The rooms shelf's frame, shared by GamesList and RoomsLoading so the two cannot drift: the
- * live grid, then a labelled Solved section, then a labelled Ended section. A section passed
- * `false` renders nothing, its label included.
- */
-function RoomShelf({
-  live,
-  solved,
-  ended,
-  ...props
-}: Omit<React.ComponentProps<"div">, "className" | "children"> & {
-  live: React.ReactNode;
-  solved: React.ReactNode;
-  ended: React.ReactNode;
-}) {
-  return (
-    <div {...props} className={SHELF}>
-      {live}
-      {solved !== false && (
-        <ShelfSection label={Copy.rooms.section.solved}>{solved}</ShelfSection>
-      )}
-      {ended !== false && (
-        <ShelfSection label={Copy.rooms.section.ended}>{ended}</ShelfSection>
+        >
+          <span className="inline-flex items-center gap-1 rounded-2 border border-gold-6 bg-fill-gold px-2 py-1 text-caption font-medium text-text-accent">
+            <Link2Icon />
+            {Copy.rooms.card.copyInvite}
+          </span>
+        </button>
       )}
     </div>
   );
 }
 
-/** One trailing shelf section: its caps label over its grid. */
-function ShelfSection({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4">
-      <CapsLabel className="text-text-subtle">{label}</CapsLabel>
-      {children}
-    </section>
-  );
-}
+const LIVE =
+  "flex h-54 w-full flex-col overflow-hidden rounded-3 border border-border bg-panel text-left hover:border-border-strong md:h-62";
+const FACE =
+  "flex h-34 shrink-0 items-center justify-center border-b border-border bg-sand-2 p-2 md:h-36";
+const ROW =
+  "flex h-11 w-full items-center gap-2 border-b border-border text-left hover:bg-sand-2 md:gap-3";
+const RECENT =
+  "flex h-36 w-68 shrink-0 snap-start flex-col justify-between rounded-3 border border-gold-6 bg-panel-feature p-3 text-left hover:border-gold-8 md:w-auto md:min-w-0";
+const GRID = "grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-3";
+const STRIP =
+  "flex snap-x gap-3 overflow-x-auto md:grid md:grid-cols-2 lg:grid-cols-3";
 
-/**
- * The shelf: live rooms first as silhouette cards, then a trailing "Solved" section, then an
- * "Ended" section for host-ended rooms, each gathering its terminal rooms so the shelf reads calm
- * and current at the top. Ordering inside each group is most-recently-active first (sortByActivity),
- * the same order the API sends, so the room you last touched leads. An empty group renders no
- * section, so an all-live shelf carries no trailing headers.
- */
 function GamesList({
   games,
   onOpen,
+  selfId,
 }: {
-  games: readonly GameSummary[];
-  onOpen: (gameId: string) => void;
+  games: readonly GameSummary[] | null;
+  onOpen: (id: string) => void;
+  selfId: string | undefined;
 }) {
-  const now = new Date();
-  const { live, solved, ended } = partitionRooms(sortByActivity(games));
+  const now = useRoomClock();
+  const phone = useIsMobile();
+  const limit = phone ? 4 : 3;
+  const [plan] = useState(readRoomsShelf);
+  const [remembered] = useState(() =>
+    readSkeletonCount("rooms-recent", { fallback: 0, cap: 4 }),
+  );
+  const { live, recent, archive, ended } = homeShelves(games ?? [], now, limit);
+  useEffect(() => {
+    if (!games) return;
+    writeRoomsShelf({
+      live: live.length,
+      solved: recent.length + archive.length,
+      ended: ended.length,
+    });
+    writeSkeletonCount("rooms-recent", recent.length);
+  }, [games, live.length, recent.length, archive.length, ended.length]);
+  const recentCount = games
+    ? recent.length
+    : Math.min(plan.solved, remembered, limit);
+  const liveCount = games ? live.length : plan.live;
+  const archiveCount = games ? archive.length : plan.solved - recentCount;
+  const endedCount = games ? ended.length : plan.ended;
+  const cap = phone ? 2 : liveCount;
+  function cards(
+    list: GameSummary[],
+    count: number,
+    kind: "live" | "recent" | "row",
+  ) {
+    if (games)
+      return list.map((game) => (
+        <RoomCard key={game.gameId} {...{ game, selfId, onOpen, now, kind }} />
+      ));
+    return Array.from({ length: count }, (_, i) => (
+      <div
+        key={i}
+        data-testid="room-card"
+        className={kind === "live" ? LIVE : kind === "recent" ? RECENT : ROW}
+      >
+        {kind === "live" && (
+          <div className={FACE}>
+            <Skeleton className="size-28" />
+          </div>
+        )}
+        <div className="w-full p-2">
+          <SkeletonText className="text-ui" bar="w-3/5" />
+        </div>
+      </div>
+    ));
+  }
   return (
-    <RoomShelf
-      live={
-        live.length > 0 && <RoomGrid games={live} now={now} onOpen={onOpen} />
-      }
-      solved={
-        solved.length > 0 && (
-          <RoomGrid games={solved} now={now} onOpen={onOpen} />
-        )
-      }
-      ended={
-        ended.length > 0 && <RoomGrid games={ended} now={now} onOpen={onOpen} />
-      }
-    />
+    <div
+      {...(games ? {} : busyRegion(Copy.rooms.loading))}
+      className="flex min-w-0 flex-col gap-4 px-3 pt-3 md:gap-5 md:px-5 md:pt-4"
+    >
+      {liveCount > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-body font-semibold">{Copy.rooms.section.live}</h2>
+          <div className={GRID}>
+            {cards(live.slice(0, cap), Math.min(cap, liveCount), "live")}
+          </div>
+          {liveCount > cap && (
+            <div>{cards(live.slice(cap), liveCount - cap, "row")}</div>
+          )}
+        </div>
+      )}
+      {recentCount > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-body font-semibold">
+            {Copy.rooms.section.recent}
+          </h2>
+          <div className={STRIP}>{cards(recent, recentCount, "recent")}</div>
+        </section>
+      )}
+      {(archiveCount > 0 || endedCount > 0) && (
+        <div className="border-t border-dashed border-border pt-2">
+          {archiveCount > 0 && (
+            <section>
+              <CapsLabel className="text-text-subtle">
+                {Copy.rooms.section.archive}
+              </CapsLabel>
+              {cards(archive, archiveCount, "row")}
+            </section>
+          )}
+          {endedCount > 0 && (
+            <details>
+              <summary className="cursor-pointer py-3 text-caption text-text-muted">
+                {Copy.rooms.section.endedCount({ count: endedCount })}
+              </summary>
+              {cards(ended, endedCount, "row")}
+            </details>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -742,7 +806,7 @@ const puzzleCard = {
   frame:
     "flex flex-col overflow-hidden rounded-4 border border-border bg-panel",
   face: "border-b border-border bg-sand-2 p-4",
-  art: "mx-auto h-auto w-full max-w-[9rem]",
+  art: "mx-auto h-auto w-full max-w-36",
   body: "flex min-w-0 flex-1 flex-col gap-1 px-4 py-3",
   name: "text-3 font-medium",
   byline: "text-1",
