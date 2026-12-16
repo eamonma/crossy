@@ -5,7 +5,8 @@
 // moved it; at the end Front row sees the room out. Pure: which picture, and the mover's words.
 import { Copy } from "@crossy/copy/web";
 import type { RoomPlayback } from "@crossy/protocol";
-import type { MoverLine } from "../follower/follower";
+import type { Clue, Puzzle } from "../../domain/types";
+import type { MoverLine, ShownWord } from "../follower/follower";
 
 export type ScreeningShot = "playing" | "paused" | "end";
 
@@ -28,4 +29,35 @@ export function moverWords(
   if (line === null) return null;
   const name = nameOf(line.userId)?.trim() || Copy.remote.someone;
   return Copy.remote.mover.them({ verb: line.verb, name });
+}
+
+/** What the TV says around a shown word: its clue, its name, who showed it and the subtitle. */
+export interface ShownWordLines {
+  readonly clue: Clue;
+  /** The word's name, like 17 Across. */
+  readonly label: string;
+  /** Who showed it: the member who sent it up, never who solved it. */
+  readonly by: string;
+  /** The clue, the one subtitle line. */
+  readonly subtitle: string;
+}
+
+/** The lines for a word a member shows on the TV; null for none, or a word the puzzle lacks. */
+export function shownWordLines(
+  puzzle: Puzzle,
+  shown: ShownWord | null,
+  nameOf: (userId: string) => string | null,
+): ShownWordLines | null {
+  if (shown === null) return null;
+  const { dir, num } = shown.word;
+  const clues = dir === "across" ? puzzle.acrossClues : puzzle.downClues;
+  const clue = clues.find((c) => c.number === num);
+  if (clue === undefined) return null;
+  const name = nameOf(shown.by)?.trim() || Copy.remote.someone;
+  return {
+    clue,
+    label: Copy.solve.clueName({ number: num, direction: dir }),
+    by: Copy.party.screening.shownBy({ name }),
+    subtitle: clue.text ?? "",
+  };
 }

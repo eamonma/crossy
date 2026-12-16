@@ -209,7 +209,9 @@ platforms still follow the room alike. The types are `packages/protocol/src/foll
   - `{ type: "touch", touch, nonce }`: the person touched the player. `touch` is the
     endgame player's handle's classification (`apps/web/src/endgame/playerHandle.ts` on the
     web): `press { row, state }`, `scrub { row }`, `release { row, state }`, `browse { row }`,
-    `peekOpen`, `peekClose`. Each platform maps its own gestures and rows to these.
+    `peekOpen`, `peekClose`. Each platform maps its own gestures and rows to these. Two more
+    come from the phone's word view, not the player: `showWord { word }`, its Show on TV, and
+    `closeWord`, its Close. They carry no row.
   - `{ type: "notice", notice }`: a `playback` frame. `{ type: "snapshot", playback }`: a
     `welcome` or `sync` arrived with `board.playback`.
   - `{ type: "reached", row, nonce }`: the player, playing, arrived at a pick row or the end
@@ -299,6 +301,27 @@ the person's own. A `following` member:
 
 Every send is `{ type: "movePlayback", fp: log.fp, row, state, via, nonce }` with the
 input's nonce, which joins the end of `pending`. A press, scrub or release clears `holding`.
+
+**Show on TV and Close.** `showWord` and `closeWord` act on the room's screens, not the
+player, so a member sends them from any mode; a screen and a device with no `log` ignore them
+as they do every touch, and so does an out-of-date member: a send speaks its own rows, and a
+press on them would re-anchor the room, which only Play from here does. Each is a paused press
+that keeps the room where it is, at `room.row`, or at the end row when `room` is `null` (the
+press starts the room on the finished board). Its send is `{ type: "movePlayback", fp:
+log.fp, row, state: "paused", via: "press", word, nonce }`; Close's is the same without
+`word`. The nonce joins `pending` and `holding` clears.
+
+- `showWord`: after the send, a `following` member moves to that row to rest, a
+  `{ glideTo }` or under Reduce Motion a `{ stepTo }` to the pick at or before it, as moving
+  to the room does; an open peek stays as it is, since the phone's own touch is not another
+  member's move. Last, `{ wordShown: word, by }` with `by` this member: the sender is told at
+  once.
+- `closeWord`: with no word on `room` and `pending` empty it does nothing, so a Close that
+  comes after someone pressed play never pauses the room. Otherwise, after the send,
+  `{ wordCleared: true }`. Nothing moves: the phone already rests where the word was shown.
+
+Their echoes are echoes: they move nothing and name no one. Their word effects follow the
+shown-word rule below, so an echo says again what the touch already told.
 
 **Pacing.** A screen paces whenever it follows. A member paces when no screen is connected
 and `myTouchRev` equals `room.touchRev`: the device whose touch the room is playing, so a

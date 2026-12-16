@@ -211,6 +211,19 @@ describe("what the TV draws", () => {
     tv.stop();
   });
 
+  it("§9a: says where the board stands, so a shown word opens on the squares the paused board holds", () => {
+    const tv = screen();
+    let painted = -1;
+    const off = tv.onFrame((f) => (painted = f.pos));
+    expect(tv.pos()).toBe(tv.board.count);
+    tv.handle.seek(0, false);
+    run(0.1);
+    expect(tv.pos()).toBeLessThan(tv.board.count);
+    expect(tv.pos()).toBe(painted);
+    off();
+    tv.stop();
+  });
+
   it("at rest on a pick, says that pick's words: a pause, and Reduce Motion, which only rests", () => {
     for (const reduced of [false, true]) {
       const tv = screen(reduced);

@@ -110,6 +110,9 @@ export interface ScreenPlayer {
   readonly board: PlayLog;
   start(): void;
   stop(): void;
+  /** The board's place in the play log now, in keystrokes landed: where a shown word's squares
+   * stand before the screening clears them. */
+  pos(): number;
   onFrame(listener: (f: ScreenFrame) => void): () => void;
   subscribe(listener: () => void): () => void;
   snapshot(): ScreenSnapshot;
@@ -218,6 +221,7 @@ export function createScreenPlayer(opts: {
     board: room.log,
     start: () => player.start(),
     stop: () => player.stop(),
+    pos: () => player.frame().pos,
     onFrame(listener) {
       return player.onFrame((f, p) => {
         const { cells } = p.spotlight(f);

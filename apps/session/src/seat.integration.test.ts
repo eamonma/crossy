@@ -12,6 +12,7 @@ import { Pool } from "pg";
 import { WebSocket } from "ws";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { stopContainer } from "@crossy/db/testing";
 import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
@@ -372,7 +373,7 @@ afterAll(async () => {
   for (const srv of servers) await srv.close();
   await sessionPool?.end();
   await adminPool?.end();
-  await container?.stop();
+  await stopContainer(container);
 }, 60_000);
 
 describe("seat handshake (PROTOCOL.md §2, §12b)", () => {

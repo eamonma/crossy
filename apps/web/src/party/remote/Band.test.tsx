@@ -52,6 +52,7 @@ const base: FollowerView = {
   holding: false,
   line: { userId: "u2", self: false, verb: "play" },
   named: 1,
+  shown: null,
 };
 
 function render(view: Partial<FollowerView>): void {

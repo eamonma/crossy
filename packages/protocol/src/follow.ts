@@ -78,7 +78,8 @@ export interface FollowState {
 /**
  * A touch, as the endgame player's handle classifies the person's gestures (each platform maps
  * its own gestures and its own rows; `row` here is the shared index). `state` is the player's once
- * the touch applied.
+ * the touch applied. `showWord` and `closeWord` are the phone's Show on TV and its Close: they
+ * act on the room's screens, not the player, so they carry no row.
  */
 export type FollowTouch =
   | {
@@ -94,7 +95,9 @@ export type FollowTouch =
     }
   | { readonly kind: "browse"; readonly row: number }
   | { readonly kind: "peekOpen" }
-  | { readonly kind: "peekClose" };
+  | { readonly kind: "peekClose" }
+  | { readonly kind: "showWord"; readonly word: PlaybackWord }
+  | { readonly kind: "closeWord" };
 
 /**
  * One input to the fold. A `nonce` rides every input that may send, fresh each time, and is used

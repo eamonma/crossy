@@ -39,6 +39,12 @@ messages:
   party.qr.noLink:
     text: An invite link will appear here once this room has one.
     note: Shown in place of the QR code when the room's invite link is not known on this page.
+  party.qr.solved.title:
+    text: Share the solve
+    note: Heading beside the QR code on the shared screen once the room's puzzle is solved, in place of Scan to join. Scanning it opens the solve's share link, a page that plays the solve back with no letters.
+  party.qr.solved.hint:
+    text: Point your phone camera to see the finished puzzle.
+    note: Line under Share the solve on the shared screen. Someone in front of the screen scans the QR code with a phone's camera to open the solve's share link, which anyone can open to see the finished puzzle.
   party.sound.on:
     text: Sound on
     note: The shared screen's sound control while it plays quiet sounds for what happens in the room (people arriving, letters landing, a vote, the finish). Pressing it turns the sound off. Shows the current state, so it says on while sound is on.
@@ -109,3 +115,7 @@ messages:
   party.screening.paused:
     text: Paused
     note: Beside the replay's clock on the TV while the room has paused it.
+  party.screening.shownBy:
+    text: Shown by {name}
+    args: { name: string }
+    note: Under a word's name, like 17 Across, on the TV while a member shows that word to the room. The word rises out of the board and its tries play back. name is the member who chose to show it, never who solved it.

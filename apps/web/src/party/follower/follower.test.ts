@@ -487,6 +487,41 @@ describe("the TV", () => {
   });
 });
 
+describe("a shown word", () => {
+  const A4 = { dir: "across", num: 4 } as const;
+
+  it("§9a: the TV holds the word a member showed, who showed it, and a new take for each show", () => {
+    const r = rig({ role: "tv" });
+    r.feed.push(snapshot(r.room({ row: 32, state: "playing" }), 1));
+    expect(r.follower.view().shown).toBeNull();
+    r.feed.push(r.notice({ row: 32, state: "paused", by: SENA, word: A4 }));
+    expect(r.follower.view().shown).toEqual({ word: A4, by: SENA, take: 1 });
+    // The same word again plays it again: a new take.
+    r.feed.push(r.notice({ row: 32, state: "paused", by: IVO, word: A4 }));
+    expect(r.follower.view().shown).toEqual({ word: A4, by: IVO, take: 2 });
+    // Close: a paused press with no word.
+    r.feed.push(r.notice({ row: 32, state: "paused", by: IVO }));
+    expect(r.follower.view().shown).toBeNull();
+  });
+
+  it("§9a: a TV that connects while a word is up gets it from the snapshot", () => {
+    const r = rig({ role: "tv" });
+    r.feed.push(
+      snapshot(r.room({ row: 32, state: "paused", by: SENA, word: A4 }), 1),
+    );
+    expect(r.follower.view().shown).toEqual({ word: A4, by: SENA, take: 1 });
+  });
+
+  it("§9a: a phone is told the word is up and down, never opened to it", () => {
+    const r = rig();
+    r.feed.push(snapshot(r.room({ row: 32, state: "playing" }), 1));
+    r.feed.push(r.notice({ row: 32, state: "paused", by: SENA, word: A4 }));
+    expect(r.follower.view().shown).toEqual({ word: A4, by: SENA, take: 1 });
+    r.feed.push(r.notice({ row: 40, state: "playing", by: IVO }));
+    expect(r.follower.view().shown).toBeNull();
+  });
+});
+
 describe("Reduce Motion", () => {
   it("follows by pick: rests on the last pick at or before the room's row, never playing", () => {
     const r = rig({ reduced: true });

@@ -98,6 +98,11 @@ function moveToRoom(s: Step, log: Log): void {
   const room = s.state.room;
   const row = room === null ? log.rows.length - 1 : room.row;
   const then = room !== null && room.state === "playing" ? "play" : "pause";
+  moveTo(s, log, row, then);
+}
+
+/** Move to `row`, then play or rest: a glide, or under Reduce Motion a step to the pick. */
+function moveTo(s: Step, log: Log, row: number, then: "play" | "pause"): void {
   if (s.config.reduceMotion) {
     let to = 0;
     for (let i = row; i >= 0; i--) {
@@ -304,9 +309,51 @@ function send(
   set(s, { pending: [...s.state.pending, nonce], holding: null });
 }
 
+/**
+ * Show on TV and its Close: a paused press that keeps the room where it is, at its row (a room
+ * nobody has pressed starts on the end row), with the word or without it. From any mode, since
+ * the word is the room's screens and not this player, but never out of date: a press on this
+ * device's rows would re-anchor the room, which only Play from here does. A following member
+ * rests where the room will; then this member is told at once. A Close with no word up and none
+ * of this device's touches in flight sends nothing.
+ */
+function onWordTouch(
+  s: Step,
+  log: Log,
+  word: PlaybackWord | null,
+  nonce: string,
+): void {
+  const self = s.config.self;
+  if (self.kind !== "member") return;
+  const room = s.state.room;
+  if (outOfDate(s.config, room)) return;
+  if (word === null && room?.word === undefined && s.state.pending.length === 0)
+    return;
+  const row = room === null ? log.rows.length - 1 : room.row;
+  const message: MovePlaybackMessage = {
+    type: "movePlayback",
+    fp: log.fp,
+    row,
+    state: "paused",
+    via: "press",
+    ...(word === null ? {} : { word }),
+    nonce,
+  };
+  s.effects.push({ send: message });
+  set(s, { pending: [...s.state.pending, nonce], holding: null });
+  if (word === null) {
+    s.effects.push({ wordCleared: true });
+    return;
+  }
+  if (s.state.mode === "following") moveTo(s, log, row, "pause");
+  s.effects.push({ wordShown: word, by: self.userId });
+}
+
 function onTouch(s: Step, touch: FollowTouch, nonce: string): void {
   const log = s.config.log;
   if (s.config.self.kind === "screen" || log === null) return;
+  if (touch.kind === "showWord") return onWordTouch(s, log, touch.word, nonce);
+  if (touch.kind === "closeWord") return onWordTouch(s, log, null, nonce);
   if ("row" in touch) set(s, { at: touch.row });
   if (s.state.mode !== "following") return;
 

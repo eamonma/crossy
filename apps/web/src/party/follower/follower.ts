@@ -36,6 +36,7 @@ import type {
   FollowState,
   MovePlaybackMessage,
   PlaybackVia,
+  PlaybackWord,
   RoomPlayback,
 } from "@crossy/protocol";
 import { GLIDE } from "../../endgame/player";
@@ -105,6 +106,14 @@ export interface MoverLine {
   readonly verb: MoverVerb;
 }
 
+/** A word up on the room's screens: which, who showed it, and which show of it this is. */
+export interface ShownWord {
+  readonly word: PlaybackWord;
+  readonly by: string;
+  /** Counts every show, so a screen plays the same word again on a new one. */
+  readonly take: number;
+}
+
 /** What a remote draws. */
 export interface FollowerView {
   readonly mode: FollowMode;
@@ -117,6 +126,8 @@ export interface FollowerView {
   readonly line: MoverLine | null;
   /** Counts each time the line names another member, so the remote can mark it fresh. */
   readonly named: number;
+  /** The word up on the room's screens: a TV opens it, a phone only says so. */
+  readonly shown: ShownWord | null;
 }
 
 export interface Follower {
@@ -192,6 +203,8 @@ export function createFollower(opts: FollowerOptions): Follower {
   let pill = false;
   let line: MoverLine | null = null;
   let named = 0;
+  let shown: ShownWord | null = null;
+  let takes = 0;
   let view: FollowerView = makeView();
   const listeners = new Set<() => void>();
 
@@ -434,8 +447,13 @@ export function createFollower(opts: FollowerOptions): Follower {
       );
     else if ("send" in e) send(e.send);
     else if ("outOfDate" in e) outOfDate = e.outOfDate;
-    // A shown word (showWord, hideWord, wordShown, wordCleared) moves nothing here: the room's
-    // pause arrives as its own effects, and the word's view and line are drawn elsewhere.
+    // A shown word moves nothing here: the room's pause arrives as its own effects. The view
+    // holds it; a TV opens it (showWord) and a phone only says so (wordShown).
+    else if ("showWord" in e)
+      shown = { word: e.showWord, by: e.by, take: ++takes };
+    else if ("wordShown" in e)
+      shown = { word: e.wordShown, by: e.by, take: ++takes };
+    else if ("hideWord" in e || "wordCleared" in e) shown = null;
   };
 
   function input(i: FollowInput): void {
@@ -457,6 +475,7 @@ export function createFollower(opts: FollowerOptions): Follower {
       holding: state.holding !== null,
       line,
       named,
+      shown,
     };
   }
 

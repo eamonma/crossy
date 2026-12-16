@@ -1,0 +1,325 @@
+// A word a member shows on the party TV, Lifted (brand log 2026-12-15): the word rises out of the
+// board in place while the board dims, its tries replay large in its own squares (a wrong letter
+// ringed in its typist's colour, an erasure struck), then the finished word holds. Close sets it
+// back down into the board. Drawn over the screening's board, in the board's own TV units.
+//
+// The TV paces the word itself (wordScreening.ts): every frame is a function of the time since
+// this show arrived, so the same word shown again plays again from its tries. Under Reduce Motion
+// nothing travels: the word is up at once and goes at once, its tries still replay, and no letter
+// lands with a fade.
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import type { Puzzle } from "../../domain/types";
+import { SETTLED_WASH_ALPHA, WASH_ALPHA } from "../../ui/mosaicReveal";
+import type { ShownWord } from "../follower/follower";
+import type { ScreenPlayer } from "../follower/screen";
+import {
+  SCREENING,
+  easeOut,
+  facesAt,
+  frameAt,
+  screenWord,
+  standingFaces,
+  wordKeys,
+} from "../follower/wordScreening";
+import type { Face } from "../follower/wordScreening";
+import { flight, lifted, onBoard, placeOf, squares } from "./lifted";
+import type { Box, Rect } from "./lifted";
+
+/** One show of a word: its squares, its clue number, when it arrived and whether it was up. */
+interface Take {
+  readonly take: number;
+  readonly cells: readonly number[];
+  readonly number: number;
+  readonly at: number;
+  /** The same word as the show before, still up: its tries replay without rising again. */
+  readonly again: boolean;
+}
+
+/** How dark the board goes under a lifted word. */
+const VEIL = 0.8;
+
+export function LiftedWord({
+  shown,
+  puzzle,
+  player,
+  box,
+  colorOf,
+  reduced,
+}: {
+  shown: ShownWord | null;
+  puzzle: Puzzle;
+  player: ScreenPlayer;
+  box: Box;
+  colorOf: (userId: string | null) => string;
+  reduced: boolean;
+}) {
+  const [up, setUp] = useState<Take | null>(null);
+  const [leaving, setLeaving] = useState<{ take: Take; at: number } | null>(
+    null,
+  );
+  const upRef = useRef<Take | null>(null);
+  upRef.current = up;
+
+  // A new show opens its word (or plays it again); none sets the word back down.
+  const key =
+    shown === null
+      ? null
+      : `${shown.take}:${shown.word.dir}:${String(shown.word.num)}`;
+  useEffect(() => {
+    const was = upRef.current;
+    const clues =
+      shown?.word.dir === "across" ? puzzle.acrossClues : puzzle.downClues;
+    const clue =
+      shown === null
+        ? undefined
+        : clues.find((c) => c.number === shown.word.num);
+    if (shown === null || clue === undefined) {
+      setUp(null);
+      setLeaving(was === null || reduced ? null : { take: was, at: now() });
+      return;
+    }
+    setLeaving(null);
+    setUp({
+      take: shown.take,
+      cells: clue.cells,
+      number: clue.number,
+      at: now(),
+      again:
+        was !== null &&
+        was.cells.length === clue.cells.length &&
+        was.cells.every((c, i) => c === clue.cells[i]),
+    });
+    // The key names the show; puzzle and reduced never change under one.
+  }, [key]);
+
+  const word = up ?? leaving?.take ?? null;
+  const screening = useMemo(
+    () =>
+      word === null
+        ? null
+        : screenWord(wordKeys(player.board, word.cells), word.cells),
+    [player, word],
+  );
+
+  // The clock: every frame while the word rises, replays or goes; still once it holds.
+  const [t, setT] = useState(now);
+  const held =
+    up !== null &&
+    screening !== null &&
+    frameAt(screening, t - up.at, { reduced, again: up.again }).phase ===
+      "held";
+  const ticking = (up !== null && !held) || leaving !== null;
+  useEffect(() => {
+    if (!ticking) return;
+    let raf = 0;
+    const tick = (): void => {
+      const n = now();
+      setT(n);
+      setLeaving((l) =>
+        l !== null && n - l.at >= SCREENING.closeMs ? null : l,
+      );
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ticking]);
+
+  if (word === null || screening === null) return null;
+
+  const frame =
+    up === null
+      ? null
+      : frameAt(screening, t - up.at, { reduced, again: up.again });
+  const open =
+    leaving !== null
+      ? 1 - easeOut((t - leaving.at) / SCREENING.closeMs)
+      : (frame?.open ?? 0);
+  // What the board stands at under the word: before its tries clear it, and as it goes back.
+  const standing = (): Face[] =>
+    standingFaces(player.board, word.cells, player.pos());
+  const { faces, ink } =
+    frame === null
+      ? { faces: standing(), ink: 1 }
+      : frame.phase === "opening" || frame.phase === "lead"
+        ? {
+            faces: up?.again
+              ? facesAt(screening, screening.keys.length)
+              : standing(),
+            ink: 1 - frame.clear,
+          }
+        : { faces: facesAt(screening, frame.step), ink: 1 };
+
+  const place = placeOf(word.cells, puzzle.cols);
+  const from = onBoard(place, puzzle.cols, puzzle.rows, box);
+  const to = lifted(place, puzzle.cols, puzzle.rows, box);
+  const rects = word.cells.map((_, i) => flight(from, to, i, 1, open));
+
+  return (
+    <div
+      className="tv-lifted"
+      aria-hidden
+      data-reduced={reduced || undefined}
+      data-phase={leaving !== null ? "closing" : frame?.phase}
+      style={{ "--lift": open } as CSSProperties}
+    >
+      <div className="tv-lifted-veil" style={{ opacity: VEIL * open }} />
+      {/* The socket the word rose out of: its squares, empty and in shadow. */}
+      <div className="tv-lifted-socket" style={{ opacity: open }}>
+        {squares(from, place.len).map((r, i) => (
+          <i key={i} style={at(r)} />
+        ))}
+      </div>
+      <WordSquares
+        rects={rects}
+        faces={faces}
+        ink={ink}
+        step={frame?.step ?? 0}
+        settled={frame?.phase === "held" && leaving === null}
+        number={word.number}
+        colorOf={colorOf}
+        reduced={reduced}
+      />
+    </div>
+  );
+}
+
+const now = (): number => performance.now();
+
+const at = (r: Rect): CSSProperties => ({
+  left: `calc(var(--u) * ${r.x})`,
+  top: `calc(var(--u) * ${r.y})`,
+  width: `calc(var(--u) * ${r.size})`,
+  height: `calc(var(--u) * ${r.size})`,
+});
+
+/** The stage board's square, in its own 36 units (StageBoard.tsx), drawn at any size. */
+const CELL = 36;
+
+const letterSize = (length: number): number =>
+  length <= 1 ? 24 : length === 2 ? 15 : length === 3 ? 11 : 8.5;
+
+/**
+ * The word's squares off the board: each the stage board's own square (its hairline, the owner's
+ * wash under a right letter, the typist's ring round a wrong one, the clue number), and an erasure
+ * as the word detail draws it, the struck letter in the eraser's colour.
+ */
+function WordSquares({
+  rects,
+  faces,
+  ink,
+  step,
+  settled,
+  number,
+  colorOf,
+  reduced,
+}: {
+  rects: readonly Rect[];
+  faces: readonly Face[];
+  /** How much of the letters show: the lead fades the paused board's letters out. */
+  ink: number;
+  /** The step the faces are at: a fresh square lands once per step. */
+  step: number;
+  /** The word is whole and held: its washes settle to the endgame's settled weight. */
+  settled: boolean;
+  number: number;
+  colorOf: (userId: string | null) => string;
+  reduced: boolean;
+}) {
+  return (
+    <div className="tv-lifted-word">
+      {rects.map((r, i) => {
+        const f = faces[i] ?? { k: "empty" };
+        const fresh = f.k !== "empty" && f.fresh && !reduced;
+        return (
+          <svg
+            key={i}
+            className="tv-lifted-sq"
+            viewBox={`0 0 ${CELL} ${CELL}`}
+            style={at(r)}
+          >
+            <rect
+              width={CELL}
+              height={CELL}
+              fill="var(--cell-default)"
+              stroke="var(--stroke)"
+              strokeWidth={0.6}
+            />
+            {f.k === "letter" && f.correct && (
+              <rect
+                x={0.3}
+                y={0.3}
+                width={CELL - 0.6}
+                height={CELL - 0.6}
+                className="tv-lifted-wash"
+                fill={colorOf(f.by)}
+                style={{
+                  opacity: settled ? SETTLED_WASH_ALPHA : WASH_ALPHA * ink,
+                }}
+              />
+            )}
+            {f.k === "letter" && !f.correct && (
+              <rect
+                x={2.6}
+                y={2.6}
+                width={CELL - 5.2}
+                height={CELL - 5.2}
+                rx={2}
+                fill="none"
+                stroke={colorOf(f.by)}
+                strokeWidth={2.4}
+                opacity={ink}
+              />
+            )}
+            {i === 0 && (
+              <text
+                x={2}
+                y={10}
+                fontSize={10}
+                fontWeight={700}
+                fill="var(--clue-number)"
+              >
+                {number}
+              </text>
+            )}
+            {f.k !== "empty" && (
+              <text
+                key={fresh ? `${step}` : "still"}
+                className={fresh ? "tv-lifted-land" : undefined}
+                x={CELL / 2}
+                y={32 - (f.letter.length > 1 ? 6 : 0)}
+                fontSize={letterSize(f.letter.length)}
+                textAnchor="middle"
+                fill="var(--letter)"
+                opacity={(f.k === "erased" ? 0.5 : 1) * ink}
+              >
+                {f.letter}
+              </text>
+            )}
+            {f.k === "erased" && (
+              <line
+                x1={10}
+                y1={27}
+                x2={26}
+                y2={9}
+                stroke={colorOf(f.by)}
+                strokeWidth={2}
+                strokeLinecap="round"
+                opacity={ink}
+              />
+            )}
+            {fresh && f.k === "erased" && (
+              <rect
+                key={`flash-${step}`}
+                className="tv-lifted-flash"
+                width={CELL}
+                height={CELL}
+                fill={colorOf(f.by)}
+              />
+            )}
+          </svg>
+        );
+      })}
+    </div>
+  );
+}

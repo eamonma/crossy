@@ -506,6 +506,17 @@ export function LiveApp({
     setState({ phase: "loading" });
     setAttempt((n) => n + 1);
   }, []);
+  // The party projector's solved corner mints the solve's share link with the member's bearer,
+  // as the share popover does. Stable per room, so the corner mints once.
+  const bearer = useBearer(identity, params.get("token"));
+  const shareApi = state.phase === "ready" ? state.ready.apiBase : null;
+  const solvedShareLink = useCallback(
+    () =>
+      shareApi === null
+        ? Promise.reject(new Error("the room is not open"))
+        : mintShareLink(shareApi, bearer, gameId),
+    [shareApi, bearer, gameId],
+  );
 
   if (state.phase === "loading") {
     return <LoadingGameShell inShell={inShell} />;
@@ -610,6 +621,7 @@ export function LiveApp({
         puzzle={state.ready.puzzle}
         code={state.ready.code}
         name={state.ready.name}
+        solvedShareLink={solvedShareLink}
         // Leaving party mode drops ?party=1 and lands back on the interactive game, the exit
         // side of the same toggle the sidebar menu opens.
         onExit={() =>
