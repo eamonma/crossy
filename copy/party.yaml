@@ -83,6 +83,26 @@ messages:
   party.showHere:
     text: Show it here
     note: Button under party.elsewhere. Puts the room back on this screen.
+  party.disconnect.button:
+    text: Disconnect…
+    opensConfirmation: true
+    note: A TV's own control, quiet words in the corner opposite the sound control while it shows a room. A TV remote reaches it with its arrows. Opens party.disconnect.ask; nothing is disconnected until that is answered.
+  party.disconnect.ask:
+    text: Take the room off this screen?
+    note: Asked in the TV's corner after party.disconnect.button. Answering yes ends this TV's connection to the room for good, and the TV shows a new code. The people in the room see the TV leave their room menu.
+  party.disconnect.confirm:
+    text: Disconnect
+    note: Button after party.disconnect.ask. Takes the room off this TV.
+  party.disconnect.keep:
+    text: Keep showing
+    note: Button after party.disconnect.ask, and the one a remote's OK presses first. Puts the question away and keeps the room on this TV.
+  party.disconnect.working:
+    text: Disconnecting…
+    inProgress: true
+    note: Shown in place of party.disconnect.confirm while the TV disconnects.
+  party.disconnect.failed:
+    text: Couldn't disconnect. Try again.
+    note: Shown in place of party.disconnect.ask when the TV could not reach Crossy to disconnect. The room stays on the TV.
   party.screening.name:
     text: The room's replay
     note: Spoken name of the board while the TV plays the solve back with the room, for screen readers.

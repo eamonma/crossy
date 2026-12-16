@@ -202,3 +202,24 @@ export async function fetchSeatView(
     return { ok: false, forget: false };
   }
 }
+
+/**
+ * `DELETE /screens/self` with the seat's credential: the TV takes the room off itself (§12b
+ * Revocation). `204` is left. So is `401`, a token that names no seat: there is nothing left to
+ * hold. Anything else (a rate limit, a server error, no network) has not left, and the TV keeps
+ * the room so it can try again.
+ */
+export async function leaveSeat(
+  apiBase: string,
+  token: string,
+  fetchFn: Fetch,
+): Promise<"left" | "failed"> {
+  try {
+    const res = await seatFetch(token, fetchFn)(`${apiBase}/screens/self`, {
+      method: "DELETE",
+    });
+    return res.status === 204 || res.status === 401 ? "left" : "failed";
+  } catch {
+    return "failed";
+  }
+}

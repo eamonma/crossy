@@ -2372,6 +2372,38 @@ export const party = {
    * Note: Button under party.elsewhere. Puts the room back on this screen.
    */
   showHere: "Show it here",
+  disconnect: {
+    /**
+     * Disconnect…
+     * Note: A TV's own control, quiet words in the corner opposite the sound control while it shows a room. A TV remote reaches it with its arrows. Opens party.disconnect.ask; nothing is disconnected until that is answered.
+     */
+    button: "Disconnect…",
+    /**
+     * Take the room off this screen?
+     * Note: Asked in the TV's corner after party.disconnect.button. Answering yes ends this TV's connection to the room for good, and the TV shows a new code. The people in the room see the TV leave their room menu.
+     */
+    ask: "Take the room off this screen?",
+    /**
+     * Disconnect
+     * Note: Button after party.disconnect.ask. Takes the room off this TV.
+     */
+    confirm: "Disconnect",
+    /**
+     * Keep showing
+     * Note: Button after party.disconnect.ask, and the one a remote's OK presses first. Puts the question away and keeps the room on this TV.
+     */
+    keep: "Keep showing",
+    /**
+     * Disconnecting…
+     * Note: Shown in place of party.disconnect.confirm while the TV disconnects.
+     */
+    working: "Disconnecting…",
+    /**
+     * Couldn't disconnect. Try again.
+     * Note: Shown in place of party.disconnect.ask when the TV could not reach Crossy to disconnect. The room stays on the TV.
+     */
+    failed: "Couldn’t disconnect. Try again.",
+  },
   screening: {
     /**
      * The room's replay

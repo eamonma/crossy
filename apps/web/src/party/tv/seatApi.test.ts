@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fetchSeatView,
+  leaveSeat,
   pollPairing,
   requestPairing,
   seatFetch,
@@ -186,6 +187,34 @@ describe("fetchSeatView", () => {
         ok: false,
         forget: false,
       });
+    }
+  });
+});
+
+describe("leaveSeat", () => {
+  it("revokes the seat with DELETE /screens/self and the Seat scheme, the token never in the URL", async () => {
+    const f = fake(() => new Response(null, { status: 204 }));
+    expect(await leaveSeat(API, TOKEN, f.fetchFn)).toBe("left");
+    const c = f.calls[0]!;
+    expect(c.url).toBe(`${API}/screens/self`);
+    expect(c.init?.method).toBe("DELETE");
+    expect(header(c, "authorization")).toBe(`Seat ${TOKEN}`);
+    expect(c.url).not.toContain(TOKEN);
+  });
+
+  it("reads 401 as left: the token names no seat, so there is nothing left to hold", async () => {
+    const f = fake(() => json(401, { error: "UNAUTHORIZED" }));
+    expect(await leaveSeat(API, TOKEN, f.fetchFn)).toBe("left");
+  });
+
+  it("reads a rate limit, a server error or no network as failed, so the TV keeps the room", async () => {
+    for (const answer of [
+      () => json(429, { error: "RATE_LIMITED" }),
+      () => json(503, {}),
+      () => Promise.reject(new Error("offline")),
+    ]) {
+      const f = fake(answer);
+      expect(await leaveSeat(API, TOKEN, f.fetchFn)).toBe("failed");
     }
   });
 });
