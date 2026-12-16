@@ -10,10 +10,15 @@
 // other reason keeps the seat and tries again. On 1013 the room is idle (no member for a while):
 // the TV keeps showing the last board; on 4001 another screen of this seat took over, and the TV
 // waits to be asked to show the room here again.
+//
+// The TV can also leave on its own (`DELETE /screens/self`): once the API agrees, it forgets the seat
+// and pairs afresh, without the line saying the room was taken away. Its own revocation may reach
+// the socket first as a fatal error; while a leave is in flight that is held, and read as the room
+// gone only if the leave then fails.
 import type { ClientMessage, ServerMessage } from "@crossy/protocol";
 import type { Puzzle } from "../../domain/types";
 import { GameStore } from "../../store/gameStore";
-import { fetchSeatView, seatFetch } from "./seatApi";
+import { fetchSeatView, leaveSeat, seatFetch } from "./seatApi";
 import type { Fetch } from "./seatApi";
 import { forgetSeat, readSeat, writeSeat } from "./seatStorage";
 import type { StoredSeat } from "./seatStorage";
@@ -65,6 +70,8 @@ export interface TvSession {
   paired(seat: StoredSeat): void;
   /** After another screen took over: show the room on this one again. */
   showHere(): void;
+  /** Take the room off this TV: revoke the seat, forget it, pair afresh. False if it did not. */
+  leave(): Promise<boolean>;
   dispose(): void;
 }
 
@@ -93,6 +100,10 @@ export function createTvSession(deps: {
   let misses = 0;
   let generation = 0;
   let disposed = false;
+  /** The seat the room is open on; the leave revokes it. */
+  let current: StoredSeat | null = null;
+  /** A leave in flight, and whether the socket ended the seat while it was. */
+  let leaving: { ended: boolean } | null = null;
 
   const set = (next: TvState) => {
     state = next;
@@ -104,13 +115,13 @@ export function createTvSession(deps: {
     socket = null;
   };
 
-  const lose = () => {
+  const lose = (lost = true) => {
     generation += 1;
     if (retry !== null) clearTimeout(retry);
     retry = null;
     closeSocket();
     forgetSeat(deps.storage);
-    set({ kind: "pairing", lost: true });
+    set({ kind: "pairing", lost });
   };
 
   const patchRoom = (p: { idle?: boolean; elsewhere?: boolean }) => {
@@ -133,6 +144,7 @@ export function createTvSession(deps: {
       return;
     }
     misses = 0;
+    current = seat;
     const { view } = read;
     let store: GameStore | null = null;
     const s = openSocket(deps.wsOverride ?? view.session.ws, seat.token, {
@@ -140,7 +152,8 @@ export function createTvSession(deps: {
       onConnectionLost: () => store?.connectionLost(),
       onEnded: (end) => {
         if (mine !== generation) return;
-        if (end === "forget") lose();
+        if (end === "forget" && leaving !== null) leaving.ended = true;
+        else if (end === "forget") lose();
         else patchRoom({ elsewhere: true });
       },
       onIdle: (waiting) => {
@@ -184,6 +197,19 @@ export function createTvSession(deps: {
       if (state.kind !== "room" || !state.elsewhere || socket === null) return;
       patchRoom({ elsewhere: false });
       socket.connect();
+    },
+    async leave() {
+      if (state.kind !== "room" || leaving !== null || current === null)
+        return false;
+      const mine = generation;
+      const flight = { ended: false };
+      leaving = flight;
+      const result = await leaveSeat(deps.apiBase, current.token, deps.fetch);
+      leaving = null;
+      if (disposed || mine !== generation) return result === "left";
+      if (result === "left") lose(false);
+      else if (flight.ended) lose();
+      return result === "left";
     },
     dispose() {
       disposed = true;

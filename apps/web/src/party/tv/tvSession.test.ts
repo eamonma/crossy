@@ -35,6 +35,8 @@ const json = (status: number, b: unknown) =>
 
 let storage: Storage;
 let viewAnswers: (() => Response)[];
+let leaveAnswers: (() => Response | Promise<Response>)[];
+let leaveCalls: { url: string; init: RequestInit | undefined }[];
 let sockets: {
   url: string;
   token: string;
@@ -44,7 +46,12 @@ let sockets: {
 }[];
 let session: TvSession;
 
-const fetchFn = (url: string) => {
+const fetchFn = (url: string, init?: RequestInit) => {
+  if (url.endsWith("/screens/self")) {
+    leaveCalls.push({ url, init });
+    const a = leaveAnswers.shift();
+    return a ? Promise.resolve(a()) : Promise.reject(new Error("offline"));
+  }
   if (url.endsWith("/games/g-1")) {
     const a = viewAnswers.shift();
     return a ? Promise.resolve(a()) : Promise.reject(new Error("offline"));
@@ -77,6 +84,8 @@ const flush = async () => {
 beforeEach(() => {
   storage = memory();
   viewAnswers = [];
+  leaveAnswers = [];
+  leaveCalls = [];
   sockets = [];
 });
 afterEach(() => {
@@ -215,5 +224,73 @@ describe("the TV's session", () => {
     });
     expect(s.room.store.sync).toBe("live");
     expect(s.room.store.selfUserId).toBeNull();
+  });
+
+  it("leaves from the TV (§12b DELETE /screens/self): revokes, forgets the seat, closes the socket and pairs afresh", async () => {
+    writeSeat(storage, SEAT);
+    viewAnswers = [() => json(200, VIEW)];
+    leaveAnswers = [() => new Response(null, { status: 204 })];
+    start();
+    await flush();
+    expect(await session.leave()).toBe(true);
+    expect(leaveCalls).toHaveLength(1);
+    expect(leaveCalls[0]!.init?.method).toBe("DELETE");
+    expect(new Headers(leaveCalls[0]!.init?.headers).get("authorization")).toBe(
+      `Seat ${TOKEN}`,
+    );
+    expect(sockets[0]!.closed).toBe(true);
+    expect(readSeat(storage)).toBeNull();
+    // The TV chose to leave: a fresh code, not the line saying the room was taken away.
+    expect(session.state()).toEqual({ kind: "pairing", lost: false });
+  });
+
+  it("does not read its own revocation, arriving on the socket first, as the room taken away", async () => {
+    writeSeat(storage, SEAT);
+    viewAnswers = [() => json(200, VIEW)];
+    let answer: (r: Response) => void = () => {};
+    leaveAnswers = [() => new Promise<Response>((r) => (answer = r))];
+    start();
+    await flush();
+    const leaving = session.leave();
+    await flush();
+    // The session's hint can close the socket DENIED before the DELETE's answer lands.
+    sockets[0]!.on.onEnded("forget");
+    answer(new Response(null, { status: 204 }));
+    expect(await leaving).toBe(true);
+    expect(session.state()).toEqual({ kind: "pairing", lost: false });
+  });
+
+  it("keeps the room and the seat when the leave fails, so it can be tried again", async () => {
+    writeSeat(storage, SEAT);
+    viewAnswers = [() => json(200, VIEW)];
+    leaveAnswers = [() => json(503, {})];
+    start();
+    await flush();
+    expect(await session.leave()).toBe(false);
+    expect(session.state().kind).toBe("room");
+    expect(sockets[0]!.closed).toBe(false);
+    expect(readSeat(storage)).toEqual(SEAT);
+  });
+
+  it("returns to pairing, the room gone, when a member disconnected it while its own leave failed", async () => {
+    writeSeat(storage, SEAT);
+    viewAnswers = [() => json(200, VIEW)];
+    let answer: (r: Response) => void = () => {};
+    leaveAnswers = [() => new Promise<Response>((r) => (answer = r))];
+    start();
+    await flush();
+    const leaving = session.leave();
+    await flush();
+    sockets[0]!.on.onEnded("forget");
+    answer(json(503, {}));
+    expect(await leaving).toBe(false);
+    expect(session.state()).toEqual({ kind: "pairing", lost: true });
+    expect(readSeat(storage)).toBeNull();
+  });
+
+  it("does nothing outside a room", async () => {
+    start();
+    expect(await session.leave()).toBe(false);
+    expect(leaveCalls).toHaveLength(0);
   });
 });

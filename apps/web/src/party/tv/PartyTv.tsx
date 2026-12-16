@@ -65,6 +65,7 @@ import { LiveBoard } from "./LiveBoard";
 import { partyProgress } from "./partyProgress";
 import { PeopleStrip } from "./PeopleStrip";
 import { ScreeningBoard } from "./ScreeningBoard";
+import { TvLeave } from "./TvLeave";
 import { moverWords, screeningShot } from "./screening";
 import { useFollowerView, useScreenSnapshot } from "./useScreening";
 import type { TvScreening } from "./useScreening";
@@ -85,6 +86,7 @@ export function PartyTv({
   code,
   name,
   onExit,
+  onLeaveTv,
   screening = null,
   note = null,
 }: {
@@ -99,6 +101,9 @@ export function PartyTv({
   /** Leave party mode, back to the interactive game. Undefined on a TV opened straight from a
    * ?party link with nowhere in-app to return; the control only renders when set. */
   onExit?: () => void;
+  /** A paired TV takes the room off itself (TvLeave.tsx), in Leave's corner; false if it could
+   * not. Set only on a paired TV, which has no room of its own to go back to. */
+  onLeaveTv?: () => Promise<boolean>;
 }) {
   // The screen is meant to stay lit for hours.
   useWakeLock(true);
@@ -428,10 +433,14 @@ export function PartyTv({
         </p>
       )}
 
-      {onExit !== undefined && (
-        <button type="button" className="tv-leave" onClick={onExit}>
-          {Copy.party.leave}
-        </button>
+      {onLeaveTv !== undefined ? (
+        <TvLeave onLeave={onLeaveTv} sound={sound.control} />
+      ) : (
+        onExit !== undefined && (
+          <button type="button" className="tv-leave" onClick={onExit}>
+            {Copy.party.leave}
+          </button>
+        )
       )}
       <SoundControl on={sound.on} onToggle={sound.toggle} ref={sound.control} />
     </div>

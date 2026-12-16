@@ -7,7 +7,8 @@
 //   - the room is solved; a member presses play and the TV screens the replay with the room,
 //     naming who moved it, and paces the room with cues;
 //   - the other member scrubs the log and the TV follows to where the scrub let go;
-//   - a member disconnects the TV and it returns to the pairing screen.
+//   - a member disconnects the TV and it returns to the pairing screen;
+//   - a TV takes the room off itself with a remote's arrows and OK, and the room stops listing it.
 //
 // With TV_STILLS set to a folder, the TV is captured at 1920 by 1080 in each state, and a second TV
 // under Reduce Motion mid-screening. Chromium runs with no audio output: the TV's sound would
@@ -296,4 +297,43 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   expect(
     await tv.evaluate(() => localStorage.getItem("crossy.tv.seat")),
   ).toBeNull();
+});
+
+test("a TV takes the room off itself from its corner with a remote's arrows and OK", async () => {
+  test.setTimeout(120_000);
+  const tv = await context({ viewport: TV_VIEW });
+  const a = await context({ viewport: { width: 1440, height: 900 } });
+  await openRoom(a, game.hostToken);
+  await showOnTv(a, await openTv(tv));
+  await expect(tvRoot(tv)).toHaveAttribute("data-phase", "rest", {
+    timeout: 30_000,
+  });
+  const { seatId } = JSON.parse(
+    (await tv.evaluate(() => localStorage.getItem("crossy.tv.seat"))) ?? "{}",
+  ) as { seatId?: string };
+  await still(tv, "08-disconnect");
+  // An arrow lands on Sound; the right arrow goes on to Disconnect….
+  await tv.keyboard.press("ArrowDown");
+  await tv.keyboard.press("ArrowRight");
+  await expect(tv.locator(".tv-leave")).toBeFocused();
+  await still(tv, "09-disconnect-focused");
+  // One OK only asks, on Keep showing; the left arrow and OK disconnect.
+  await tv.keyboard.press("Enter");
+  await expect(tv.locator(".tv-leave-ask")).toBeVisible();
+  await still(tv, "10-disconnect-ask");
+  await tv.keyboard.press("ArrowLeft");
+  await tv.keyboard.press("Enter");
+  await expect(tvRoot(tv)).toHaveAttribute("data-tv-state", "showing", {
+    timeout: 15_000,
+  });
+  await expect(tv.locator(".tv-pair-lost")).toHaveCount(0);
+  expect(
+    await tv.evaluate(() => localStorage.getItem("crossy.tv.seat")),
+  ).toBeNull();
+  await still(tv, "11-pairing-after-disconnect");
+  const listed = await fetch(`${harness.apiUrl}/games/${game.gameId}/screens`, {
+    headers: { authorization: `Bearer ${game.hostToken}` },
+  }).then((r) => r.json() as Promise<{ screens: { seatId: string }[] }>);
+  expect(seatId).toBeDefined();
+  expect(listed.screens.map((x) => x.seatId)).not.toContain(seatId);
 });

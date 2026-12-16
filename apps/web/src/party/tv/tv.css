@@ -362,12 +362,19 @@
   color: var(--tv-muted);
 }
 
-/* ---- Leaving party mode ----------------------------------------------------------------- */
+/* ---- Leaving: party mode, or a paired TV taking the room off itself (TvLeave.tsx) ---------
+   Quiet words in the corner opposite Sound. On a paired TV one press opens a question in the
+   same place and on the same line: the question in the muted voice, its two answers in the
+   words' own, the focus ring saying which one OK will press. */
 
-.tv-leave {
+.tv-leave,
+.tv-leave-ask {
   position: absolute;
   right: calc(var(--u) * 1.6);
   bottom: calc(var(--u) * 1.2);
+}
+.tv-leave,
+.tv-leave-choice {
   padding: calc(var(--u) * 0.3) calc(var(--u) * 0.5);
   border: 0;
   border-radius: calc(var(--u) * 0.4);
@@ -381,12 +388,44 @@
   transition: color 150ms ease-out;
 }
 .tv-leave:hover,
-.tv-leave:focus-visible {
+.tv-leave:focus-visible,
+.tv-leave-choice:hover,
+.tv-leave-choice:focus-visible {
   color: var(--tv-ink);
 }
-.tv-leave:focus-visible {
+.tv-leave:focus-visible,
+.tv-leave-choice:focus-visible {
   outline: calc(var(--u) * 0.15) solid var(--tv-muted);
   outline-offset: calc(var(--u) * 0.15);
+}
+.tv-leave-ask {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 0.4);
+  animation: tv-leave-ask 150ms ease-out;
+}
+.tv-leave-question {
+  margin: 0 calc(var(--u) * 0.6) 0 0;
+  color: var(--tv-muted);
+  font-size: calc(var(--u) * 1.4);
+}
+.tv-leave-choice[aria-disabled] {
+  cursor: default;
+  text-decoration: none;
+}
+@keyframes tv-leave-ask {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-leave,
+  .tv-leave-choice {
+    transition: none;
+  }
+  .tv-leave-ask {
+    animation: none;
+  }
 }
 
 /* ---- The screening: the room's replay with the lights down (screening.ts) ---------------

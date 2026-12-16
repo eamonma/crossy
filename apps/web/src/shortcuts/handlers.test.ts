@@ -72,6 +72,10 @@ const HANDLERS: Record<string, Entry> = {
   "ui/checkVote/HoldButton.tsx": {
     widget: "A hold-to-confirm button: Enter and Space hold, Escape lets go.",
   },
+  "party/tv/TvLeave.tsx": {
+    widget:
+      "The party TV's Disconnect question: Left and Right move between its two answers, Back puts it away.",
+  },
   "party/sound/usePartySound.ts": {
     widget:
       "The party TV's sound: any first key opens its audio, and an arrow with nothing focused moves focus to the Sound control. It consumes no key.",

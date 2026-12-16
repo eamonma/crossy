@@ -29,7 +29,10 @@ const SIX = ["Ada", "Bo", "Cy", "Dee", "Eve", "Fay"].map((n) =>
   person(n.toLowerCase(), n),
 );
 
-function tv(over: Partial<Board>): string {
+function tv(
+  over: Partial<Board>,
+  props: Partial<Parameters<typeof PartyTv>[0]> = {},
+): string {
   const store = new GameStore({ transport: { send() {} } });
   store.receive({
     type: "welcome",
@@ -53,7 +56,13 @@ function tv(over: Partial<Board>): string {
     },
   });
   return renderToStaticMarkup(
-    <PartyTv store={store} puzzle={puzzle} code="K7MPX4QD" name="Friday" />,
+    <PartyTv
+      store={store}
+      puzzle={puzzle}
+      code="K7MPX4QD"
+      name="Friday"
+      {...props}
+    />,
   );
 }
 
@@ -118,5 +127,14 @@ describe("PartyTv", () => {
     expect(html).not.toContain(Copy.party.qr.hint);
     expect(html).toContain(Copy.completion.solved({ company: "solo" }));
     expect(html).toContain("9:00");
+  });
+
+  it("§12b: a paired TV says Disconnect… in Leave's corner, never Leave party mode", () => {
+    const paired = tv({}, { onLeaveTv: () => Promise.resolve(true) });
+    expect(paired).toContain(Copy.party.disconnect.button);
+    expect(paired).not.toContain(Copy.party.leave);
+    const member = tv({}, { onExit: () => {} });
+    expect(member).toContain(Copy.party.leave);
+    expect(member).not.toContain(Copy.party.disconnect.button);
   });
 });
