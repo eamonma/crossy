@@ -154,7 +154,8 @@ struct EndgameBalance: Layout {
 
 /// The strip (section 2.5, iOS): the moment up as one line in the band under the board, its
 /// first sentence alone, never half the screen. It is set at 17 pt and steps down to 15 before it
-/// would run past the edge; two lines at 15 are the last resort, so a line is never clipped. A
+/// would run past the edge; two lines at 15 are the last resort, and a sentence longer still runs
+/// on past the band rather than be cut, so a line is never clipped. A
 /// stamp stands at the band's far end, beside the line when there is room for both at the line's
 /// own size, else it gives way. The line comes in on a fade over ARRIVE and dissolves in place.
 struct EndgameStripView: View {
@@ -178,7 +179,7 @@ struct EndgameStripView: View {
         EndgameSentenceView(
             pick: pick, people: people, size: size * scale, ink: ink, stacked: false
         )
-        .lineLimit(lines)
+        .lineLimit(lines > 0 ? lines : nil)
         .opacity(EndgamePaperPage.shown(age: age, out: out, arrive: arrive))
     }
 
@@ -192,7 +193,8 @@ struct EndgameStripView: View {
 
     var body: some View {
         if let pick = line {
-            ViewThatFits(in: .horizontal) {
+            // Checked across and down: a line must fit the width, two lines at 15 the band.
+            ViewThatFits(in: [.horizontal, .vertical]) {
                 ForEach(EndgameStrip.sizes, id: \.self) { size in
                     if stamp != nil {
                         HStack(spacing: 12) {
@@ -203,7 +205,11 @@ struct EndgameStripView: View {
                     }
                     text(pick, size).fixedSize()
                 }
-                text(pick, EndgameStrip.sizes.last ?? 15, lines: 2)
+                // Two lines at 15 where they fit the band; past that a long name runs on over the
+                // page's fade rather than be cut: never "...at 20".
+                text(pick, EndgameStrip.sizes.last ?? 15, lines: 0)
+                    .fixedSize(horizontal: false, vertical: true)
+                text(pick, EndgameStrip.sizes.last ?? 15, lines: 0)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .id(pick.pick.slot + "\(pick.pick.atSeconds)")

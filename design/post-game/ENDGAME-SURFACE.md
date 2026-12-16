@@ -296,8 +296,9 @@ the margin's text column to the trailing edge (`EndgameStripView`):
 
 - **Form.** The pick's first sentence alone, semibold, in ink, with each name's dot. The
   deck stays in the row. 17 pt, stepping to 16 and 15 before it would run past the edge;
-  two lines at 15 inside the band are the last resort, so a line is never clipped. It grows
-  with the text size to 1.15 times.
+  two lines at 15 inside the band are the last resort, and a sentence longer still (a long
+  name) runs on over the page's fade rather than be cut, so a line is never clipped. It
+  hangs from the band's top and grows with the text size to 1.15 times.
 - **The page.** It never clears or dims for a moment. The band clears under the strip as
   it does under a stamp, and the moment's own row is not drawn while the strip tells it,
   so the same words never show twice.

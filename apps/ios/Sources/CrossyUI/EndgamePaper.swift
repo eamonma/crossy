@@ -437,7 +437,11 @@ struct EndgamePaperForm: View {
             out: c?.opacity ?? 0, arrive: player.numbers.arrive, stamp: stamp(f),
             life: player.numbers.stamp, press: player.numbers.press
         )
-        .frame(width: p.width - p.textX - numbers.trailing, height: numbers.runningLine, alignment: .leading)
+        .padding(.top, 6)
+        .frame(
+            width: p.width - p.textX - numbers.trailing, height: numbers.runningLine,
+            alignment: .topLeading
+        )
         .offset(x: p.textX)
         .allowsHitTesting(false)
         // Never said (section 3: nothing is announced while play runs); its words are its row's,
