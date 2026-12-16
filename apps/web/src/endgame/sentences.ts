@@ -186,6 +186,94 @@ const SENTENCES: Readonly<Record<string, Sentence>> = {
     clue: "clue",
     time: "time",
   }),
+  "quiet.gap": sentence(pick.quiet.gap, { span: "duration" }),
+  "quiet.typed": sentence(pick.quiet.typed, {
+    count: "count",
+    span: "duration",
+  }),
+  "quiet.next": sentence(pick.quiet.next, { user: "user", clue: "clue" }),
+  "quiet.nextFollowed": sentence(pick.quiet.nextFollowed, {
+    user: "user",
+    count: "count",
+    window: "duration",
+  }),
+  "quiet.beatTyped": sentence(pick.quiet.beatTyped, { span: "duration" }),
+  "surge.squares": sentence(pick.surge.squares, {
+    count: "count",
+    span: "duration",
+  }),
+  "surge.everyone": sentence(pick.surge.everyone, { count: "count" }),
+  "surge.pair": sentence(pick.surge.pair, { first: "user", second: "user" }),
+  "surge.more": sentence(pick.surge.more, {
+    first: "user",
+    second: "user",
+    count: "count",
+  }),
+  "manyHands.all": sentence(pick.manyHands.all, {
+    clue: "clue",
+    count: "count",
+    span: "duration",
+  }),
+  "manyHands.both": sentence(pick.manyHands.both, {
+    clue: "clue",
+    span: "duration",
+  }),
+  "wiped.squares": sentence(pick.wiped.squares, {
+    user: "user",
+    count: "count",
+  }),
+  "wiped.squaresOf": sentence(pick.wiped.squaresOf, {
+    user: "user",
+    count: "count",
+    owner: "user",
+  }),
+  "wiped.back": sentence(pick.wiped.back, { span: "duration" }),
+  "wiped.beat": sentence(pick.wiped.beat, {
+    user: "user",
+    count: "count",
+    span: "duration",
+  }),
+  "check.markedSquares": sentence(pick.check.markedSquares, { count: "count" }),
+  "check.rightLater": sentence(pick.check.rightLater, {
+    count: "count",
+    span: "duration",
+  }),
+  "check.calledIt": sentence(pick.check.calledIt, { user: "user" }),
+  "vote.down": fixed(pick.vote.down),
+  "vote.off": fixed(pick.vote.off),
+  "sittingBreak.back": sentence(pick.sittingBreak.back, { span: "duration" }),
+  "sittingBreak.typedFirst": sentence(pick.sittingBreak.typedFirst, {
+    user: "user",
+  }),
+  "finish.beat": sentence(pick.finish.beat, { user: "user" }),
+  "finish.fullWrong": sentence(pick.finish.fullWrong, {
+    time: "time",
+    count: "count",
+  }),
+  "finish.lastAfter": sentence(pick.finish.lastAfter, {
+    user: "user",
+    span: "duration",
+  }),
+  "finish.twoHands": sentence(pick.finish.twoHands, {
+    first: "user",
+    second: "user",
+    time: "time",
+  }),
+  "everyoneIn.all": sentence(pick.everyoneIn.all, { count: "count" }),
+  "everyoneIn.late": sentence(pick.everyoneIn.late, {
+    user: "user",
+    time: "time",
+  }),
+  "halfway.time": sentence(pick.halfway.time, { time: "time" }),
+  "longOne.squares": sentence(pick.longOne.squares, {
+    clue: "clue",
+    count: "count",
+  }),
+  "twoAtOnce.words": sentence(pick.twoAtOnce.words, {
+    first: "clue",
+    second: "clue",
+  }),
+  "toGo.squares": sentence(pick.toGo.squares, { count: "count" }),
 };
 
 /** Every key this build can say, with each argument's value type: the web's copy of

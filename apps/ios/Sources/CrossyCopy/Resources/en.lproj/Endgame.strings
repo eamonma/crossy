@@ -63,6 +63,57 @@
 /* The whole of the finishing moment when the last letter completed no new word, because its words had been completed earlier. user typed it. clue is the word the square is in, like 64 Across. time is when, on the solve clock, as clock digits like 27:50. */
 "endgame.pick.finish.plain" = "%1$@ placed the last square in %2$@, at %3$@.";
 
+/* First line of a moment when nobody typed. Also its whole beat. span is how long, as clock digits like 2:40. */
+"endgame.pick.quiet.gap" = "Quiet for %1$@.";
+
+/* Follows Quiet for 2:40. user typed the first letter after the quiet (or solved the next square), in the word clue, like 17 Across. */
+"endgame.pick.quiet.next" = "Then %1$@, in %2$@.";
+
+/* The whole beat for a stretch when people typed but no square was solved. span is how long, as clock digits like 1:34. */
+"endgame.pick.quiet.beatTyped" = "No new square for %1$@.";
+
+/* Follows 14 squares in 0:28 when two people did it. first and second are their names, the one who solved more first. */
+"endgame.pick.surge.pair" = "%1$@ and %2$@.";
+
+/* The same moment in a room of two, where both built the word back and forth. clue is the word; span runs from its first square to the letter that completed it. */
+"endgame.pick.manyHands.both" = "%1$@ took both of you, in %2$@.";
+
+/* Follows the wiped line. span is how soon every square was right again, as clock digits like 0:04. */
+"endgame.pick.wiped.back" = "Back in %1$@.";
+
+/* Last line of a room check that went to a vote. user proposed the check. */
+"endgame.pick.check.calledIt" = "%1$@ called it.";
+
+/* The whole beat when a vote to check the puzzle failed. */
+"endgame.pick.vote.down" = "Check voted down.";
+
+/* The whole beat when a vote to check the puzzle was cancelled. */
+"endgame.pick.vote.off" = "Check called off.";
+
+/* First line when the room came back to the puzzle after a long time away, and its whole beat. span is the wall time away, as clock digits like 20:00:00. */
+"endgame.pick.sittingBreak.back" = "Back after %1$@.";
+
+/* Follows Back after 20:00:00. user typed the first letter on coming back. */
+"endgame.pick.sittingBreak.typedFirst" = "%1$@ typed first.";
+
+/* The finishing moment in one line, for a screen with room for one. user typed the last letter. */
+"endgame.pick.finish.beat" = "%1$@ placed the last square.";
+
+/* Follows Full at 18:20 with 2 squares wrong. user typed the last letter, span after the grid was full, as clock digits like 1:05. */
+"endgame.pick.finish.lastAfter" = "%1$@ placed the last square %2$@ later.";
+
+/* The whole finish when the last two squares went in from two people almost at once. first placed the second to last, second the last. time is when, as clock digits like 20:14. */
+"endgame.pick.finish.twoHands" = "%1$@ and %2$@ placed the last two squares within a second, at %3$@.";
+
+/* A beat when the last person to join in solved their first square well into the solve. user is that person; time is when, as clock digits like 6:10. */
+"endgame.pick.everyoneIn.late" = "%1$@, in at %2$@.";
+
+/* A beat when half the grid was solved. time is when, as clock digits like 13:50. */
+"endgame.pick.halfway.time" = "Halfway, at %1$@.";
+
+/* A beat when a single letter completed two long words at once, an across and a down. first and second are the words, like 23 Across and 9 Down. It names nobody. */
+"endgame.pick.twoAtOnce.words" = "One letter finished %1$@ and %2$@.";
+
 /* Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. */
 "endgame.sentenceJoin" = "%1$@ %2$@";
 
