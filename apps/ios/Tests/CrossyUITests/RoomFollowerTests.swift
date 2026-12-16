@@ -273,6 +273,61 @@ final class RoomFollowerTests: XCTestCase {
         XCTAssertEqual(link.sent, [])
     }
 
+    // MARK: - The TV stages, the phones glance
+
+    func test_quiet_whileTheRoomPlaysOnATV_andThePageIsThePhonesWhenItPauses() {
+        let (r, at) = following()
+        XCTAssertFalse(r.follower.quiet, "paused: the page is the phone's")
+        link.deliver(notice(r, row: at, .playing))
+        XCTAssertTrue(r.follower.quiet, "the room plays on the TV: board, strip and bar")
+        link.deliver(notice(r, row: at, .paused))
+        XCTAssertFalse(r.follower.quiet)
+        link.deliver(notice(r, row: at, .playing))
+        r.follower.setWatching(false)
+        XCTAssertFalse(r.follower.quiet, "Watching together off: the page is the phone's")
+    }
+
+    func test_quiet_endsWhenThePlayRunsOutToTheEnd() {
+        let (r, at) = following()
+        link.deliver(notice(r, row: at, .playing))
+        XCTAssertTrue(r.follower.quiet)
+        link.deliver(notice(r, row: r.rows.kinds.count - 1, .playing, via: .cue))
+        XCTAssertFalse(r.follower.quiet, "the room's play stays playing on the end row: the page is the phone's")
+    }
+
+    func test_quiet_neverWithNoTV() {
+        let (r, at) = following()
+        link.deliver(notice(r, row: at, .playing))
+        link.deliver(.screens(0))
+        XCTAssertFalse(r.follower.quiet)
+    }
+
+    func test_liftAMoment_offersTheWordItNamesFirst_andNothingForOneThatNamesNone() {
+        let r = room()
+        let named = r.player.rows.indices.first { (r.player.rows[$0].rendered?.clues.isEmpty ?? true) == false }!
+        XCTAssertEqual(EndgameLift.word(r.player.rows[named]), r.player.rows[named].rendered?.clues.first)
+        if let none = r.player.rows.indices.first(where: {
+            r.player.rows[$0].rendered.map { $0.clues.isEmpty } ?? false
+        }) {
+            XCTAssertNil(EndgameLift.word(r.player.rows[none]), "a moment that names no word offers nothing")
+        }
+        let word = r.player.rows.indices.first { r.player.rows[$0].rendered == nil }!
+        XCTAssertNil(EndgameLift.word(r.player.rows[word]), "a word row is no moment")
+    }
+
+    func test_liftAMoment_sendsTodaysShowAWordPress_forItsWord_PROTOCOL9a() {
+        let r = room()
+        let at = picks(r).first { EndgameLift.word(r.player.rows[r.rows.shown($0)]) != nil }!
+        link.deliver(.snapshot(playback: playback(r, row: at, .paused), screens: 1))
+        run(r, to: 1)
+        let word = EndgameLift.word(r.player.rows[r.rows.shown(at)])!
+        XCTAssertEqual(r.follower.wordControl(for: word), .show)
+        r.follower.show(word)
+        XCTAssertEqual(
+            link.sent,
+            [.touch(MovePlaybackTouch(fp: r.rows.fp, row: at, state: .paused, via: .press, nonce: "x1", word: wire(word)))])
+    }
+
     // MARK: - Scrubs, echoes
 
     func test_scrubs_goOutAtMostEvery250ms_andTheReleaseAtOnce_PROTOCOL9a() {

@@ -316,7 +316,8 @@ struct RoomShownLine: View {
     }
 }
 
-/// Show on TV, at the top of a word's view, and while that word is up, Close. Offered only where
+/// Show on TV, at the top of a word's view, and while that word is up, Close; under the board at
+/// rest on a moment, the same for the word the moment names (EndgameLift). Offered only where
 /// the fold would send (RoomFollower.wordControl). Showing is a quiet tinted capsule; a word on
 /// the TV turns it solid ink, on air, so Close reads as the TV's and not the view's own x.
 struct RoomWordTVButton: View {
@@ -327,6 +328,9 @@ struct RoomWordTVButton: View {
     let size: CGFloat
     /// At the accessibility text sizes the glyph stands alone.
     var compact = false
+    /// Name the word on the face: a moment's word, lifted from under the board, where nothing
+    /// beside it says which word it is.
+    var named = false
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
@@ -345,7 +349,10 @@ struct RoomWordTVButton: View {
                     Image(systemName: up ? "tv.fill" : "tv")
                         .font(.system(size: min(size, 17) * 0.9, weight: .semibold))
                     if !compact {
-                        Text(verbatim: up ? Copy.endgame.remote.closeOnTv : Copy.endgame.remote.showOnTv)
+                        Text(
+                            verbatim: up
+                                ? Copy.endgame.remote.closeOnTv
+                                : named ? Copy.endgame.remote.liftOnTv(label: label) : Copy.endgame.remote.showOnTv)
                             .font(.system(size: min(size, 17), weight: .semibold))
                             .lineLimit(1)
                             .fixedSize()
