@@ -2615,8 +2615,8 @@ export const remote = {
   first: "Press play and every screen follows.",
   mover: {
     /**
-     * {verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} other {{name} is moving it}}
-     * Note: Second line of the band, naming the member who last moved the room's replay. verb is play, pause, move (they dragged it somewhere) or moving (they are dragging it now). name is their display name.
+     * {verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} show {{name} showed a word} close {{name} closed the word} other {{name} is moving it}}
+     * Note: Second line of the band, naming the member who last moved the room's replay; on the TV, the line beside its clock. verb is play, pause, move (they dragged it somewhere), show (they put a word up on the TV), close (they took that word down) or moving (they are dragging it now). name is their display name.
      */
     them: (args: { verb: string; name: string }): string => {
       switch (args.verb) {
@@ -2626,13 +2626,17 @@ export const remote = {
           return args.name + " paused";
         case "move":
           return args.name + " moved it";
+        case "show":
+          return args.name + " showed a word";
+        case "close":
+          return args.name + " closed the word";
         default:
           return args.name + " is moving it";
       }
     },
     /**
-     * {verb, select, play {You pressed play} pause {You paused} move {You moved it} other {You're moving it}}
-     * Note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere) or moving (dragging it now).
+     * {verb, select, play {You pressed play} pause {You paused} move {You moved it} show {You showed a word} close {You closed the word} other {You're moving it}}
+     * Note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere), show (put a word up on the TV), close (took that word down) or moving (dragging it now).
      */
     you: (args: { verb: string }): string => {
       switch (args.verb) {
@@ -2642,10 +2646,58 @@ export const remote = {
           return "You paused";
         case "move":
           return "You moved it";
+        case "show":
+          return "You showed a word";
+        case "close":
+          return "You closed the word";
         default:
           return "You’re moving it";
       }
     },
+  },
+  shown: {
+    /**
+     * {name} is showing {label}
+     * Note: Second line of the band while a member has a word up on the room's TV, in place of who moved the replay. A tap opens that word on this screen. name is the member who showed it; label is the word's name, like 17 Across (solve.clueName).
+     */
+    them: (args: { name: string; label: string }): string => args.name + " is showing " + args.label,
+    /**
+     * You're showing {label}
+     * Note: Second line of the band while the person reading it has a word up on the room's TV. A tap opens that word on this screen. label is the word's name, like 17 Across (solve.clueName).
+     */
+    you: (args: { label: string }): string => "You’re showing " + args.label,
+  },
+  word: {
+    /**
+     * Show on TV
+     * Note: Button in a finished room's word view, beside the word's name, while a TV shows the room. Puts this word up on every TV in the room, where it rises out of the board and its tries play back.
+     */
+    show: "Show on TV",
+    /**
+     * Show {label} on the TV
+     * Note: Spoken name of remote.word.show. label is the word's name, like 17 Across (solve.clueName).
+     */
+    showLabel: (args: { label: string }): string => "Show " + args.label + " on the TV",
+    /**
+     * Show again
+     * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again.
+     */
+    again: "Show again",
+    /**
+     * Show {label} on the TV again
+     * Note: Spoken name of remote.word.again. label is the word's name, like 17 Across (solve.clueName).
+     */
+    againLabel: (args: { label: string }): string => "Show " + args.label + " on the TV again",
+    /**
+     * Close
+     * Note: Button beside remote.word.again while this word is up on the TV. Takes the word down, back into the TV's board. The word stays open on this screen.
+     */
+    close: "Close",
+    /**
+     * Close {label} on the TV
+     * Note: Spoken name of remote.word.close. label is the word's name, like 17 Across (solve.clueName).
+     */
+    closeLabel: (args: { label: string }): string => "Close " + args.label + " on the TV",
   },
   /**
    * Someone

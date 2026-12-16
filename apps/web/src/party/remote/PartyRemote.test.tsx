@@ -14,6 +14,11 @@ import { EndgamePlayer } from "../../endgame/player";
 import { EngineContext } from "../../endgame/playerContext";
 import { buildPlayLog } from "../../endgame/playLog";
 import { RoomContext } from "../../endgame/roomBits";
+import {
+  WordActionContext,
+  createWordActionSlot,
+  useWordAction,
+} from "../../endgame/wordAction";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../../reactions/reactionSet";
 import type { UseReactions } from "../../reactions/useReactions";
 import { GameStore } from "../../store/gameStore";
@@ -62,6 +67,16 @@ function board(o: Partial<Board>): Board {
   };
 }
 
+/** The word view's header, as StoryHead draws the slot: the word action for 5 Across. */
+function WordHead() {
+  const action = useWordAction();
+  return (
+    <header data-testid="word-head">
+      {action?.({ number: 5, direction: "across" })}
+    </header>
+  );
+}
+
 const receive = (m: ServerMessage) => act(() => store.receive(m));
 const text = () => host.textContent?.replace(/\s+/g, " ") ?? "";
 
@@ -99,7 +114,10 @@ beforeEach(() => {
         }}
       >
         <EngineContext.Provider value={engine}>
-          <PartyRemote store={store} selfId={ME} />
+          <WordActionContext.Provider value={createWordActionSlot()}>
+            <PartyRemote store={store} selfId={ME} />
+            <WordHead />
+          </WordActionContext.Provider>
         </EngineContext.Provider>
       </RoomContext.Provider>,
     ),
@@ -189,6 +207,89 @@ describe("the remote at the head of the finished room", () => {
     expect(text()).toContain(Copy.remote.state.alone);
     act(() => engine.toggle());
     expect(sent).toEqual([]);
+  });
+
+  const head = () =>
+    host.querySelector<HTMLElement>("[data-testid=word-head]")!;
+  const headButtons = () => [...head().querySelectorAll("button")];
+
+  it("§12b: with no TV the word view offers no Show on TV", () => {
+    receive(welcome(0));
+    expect(headButtons()).toEqual([]);
+  });
+
+  it("§9a: Show on TV in the word view puts the word up: a paused press carrying it, and the line says so", () => {
+    receive(welcome(1));
+    expect(headButtons().map((b) => b.textContent)).toEqual([
+      Copy.remote.word.show,
+    ]);
+    act(() => headButtons()[0]!.click());
+    expect(sent.at(-1)).toMatchObject({
+      type: "movePlayback",
+      fp,
+      state: "paused",
+      via: "press",
+      word: { dir: "across", num: 5 },
+    });
+    expect(text()).toContain(Copy.remote.shown.you({ label: "5 Across" }));
+    expect(headButtons().map((b) => b.textContent)).toEqual([
+      Copy.remote.word.again,
+      Copy.remote.word.close,
+    ]);
+    act(() => headButtons()[1]!.click());
+    const close = sent.at(-1)!;
+    expect(close).toMatchObject({ via: "press", state: "paused" });
+    expect("word" in close).toBe(false);
+    expect(text()).toContain(Copy.remote.mover.you({ verb: "close" }));
+    expect(headButtons().map((b) => b.textContent)).toEqual([
+      Copy.remote.word.show,
+    ]);
+  });
+
+  it("another member's word: the line names them, and a tap opens that word here", () => {
+    receive(welcome(1));
+    receive({
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp,
+      row: 3,
+      state: "paused",
+      by: "fixture-user-2",
+      via: "press",
+      word: { dir: "across", num: 5 },
+      nonce: "n1",
+    });
+    expect(text()).toContain(
+      Copy.remote.shown.them({ name: "Ivo", label: "5 Across" }),
+    );
+    act(() =>
+      host.querySelector<HTMLButtonElement>("[data-part=shown-word]")!.click(),
+    );
+    expect(engine.story?.parts.word).toMatchObject({
+      number: 5,
+      direction: "across",
+    });
+  });
+
+  it("§9a: an out-of-date member is offered no Show on TV", () => {
+    receive({
+      type: "welcome",
+      protocolVersion: 1,
+      self: { userId: ME, role: "solver" },
+      board: board({
+        playback: {
+          rev: 1,
+          touchRev: 1,
+          fp: "13-7e5f9a01",
+          row: 3,
+          state: "paused",
+          by: "fixture-user-2",
+        },
+        screens: 1,
+      }),
+    });
+    expect(headButtons()).toEqual([]);
   });
 
   it("§12b: the TV leaving takes Band away", () => {

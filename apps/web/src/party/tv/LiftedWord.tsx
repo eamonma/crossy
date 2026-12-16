@@ -7,6 +7,11 @@
 // this show arrived, so the same word shown again plays again from its tries. Under Reduce Motion
 // nothing travels: the word is up at once and goes at once, its tries still replay, and no letter
 // lands with a fade.
+//
+// A TV with no screening (no play log for its seat, or a room on rows this build tells
+// differently) has no tries to play: the word rises out of the finished board holding its
+// finished answer, each square in its writer's wash, and a show of the same word again leaves it
+// standing.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Puzzle } from "../../domain/types";
@@ -22,7 +27,7 @@ import {
   standingFaces,
   wordKeys,
 } from "../follower/wordScreening";
-import type { Face } from "../follower/wordScreening";
+import type { Face, Frame } from "../follower/wordScreening";
 import { flight, lifted, onBoard, placeOf, squares } from "./lifted";
 import type { Box, Rect } from "./lifted";
 
@@ -39,17 +44,58 @@ interface Take {
 /** How dark the board goes under a lifted word. */
 const VEIL = 0.8;
 
+/** The finished board, for a TV with no tries to play: each square's letter and its writer. */
+export interface FinishedWord {
+  readonly letters: ReadonlyMap<number, string>;
+  readonly writers: ReadonlyMap<number, string>;
+}
+
+/** The word with no tries: it rises (at once under Reduce Motion, and not again for the same
+ * word), then holds. */
+function stillFrame(
+  ms: number,
+  o: { reduced: boolean; again: boolean },
+): Frame {
+  if (o.reduced || o.again || ms >= SCREENING.openMs)
+    return { phase: "held", open: 1, clear: 1, step: 0 };
+  return {
+    phase: "opening",
+    open: easeOut(ms / SCREENING.openMs),
+    clear: 0,
+    step: 0,
+  };
+}
+
+/** The finished answer in the word's squares, every one right, in its writer's wash. */
+function finishedFaces(f: FinishedWord, cells: readonly number[]): Face[] {
+  return cells.map((cell): Face => {
+    const letter = f.letters.get(cell);
+    if (letter === undefined) return { k: "empty" };
+    return {
+      k: "letter",
+      letter,
+      correct: true,
+      by: f.writers.get(cell) ?? "",
+      fresh: false,
+    };
+  });
+}
+
 export function LiftedWord({
   shown,
   puzzle,
   player,
+  finished,
   box,
   colorOf,
   reduced,
 }: {
   shown: ShownWord | null;
   puzzle: Puzzle;
-  player: ScreenPlayer;
+  /** The screening's player, for the word's tries; null on a TV with no screening. */
+  player: ScreenPlayer | null;
+  /** The finished board, drawn in the word when there is no player. */
+  finished?: FinishedWord;
   box: Box;
   colorOf: (userId: string | null) => string;
   reduced: boolean;
@@ -98,17 +144,24 @@ export function LiftedWord({
     () =>
       word === null
         ? null
-        : screenWord(wordKeys(player.board, word.cells), word.cells),
+        : screenWord(
+            player === null ? [] : wordKeys(player.board, word.cells),
+            word.cells,
+          ),
     [player, word],
   );
+
+  const frameOf = (s: NonNullable<typeof screening>, take: Take, at: number) =>
+    player === null
+      ? stillFrame(at - take.at, { reduced, again: take.again })
+      : frameAt(s, at - take.at, { reduced, again: take.again });
 
   // The clock: every frame while the word rises, replays or goes; still once it holds.
   const [t, setT] = useState(now);
   const held =
     up !== null &&
     screening !== null &&
-    frameAt(screening, t - up.at, { reduced, again: up.again }).phase ===
-      "held";
+    frameOf(screening, up, t).phase === "held";
   const ticking = (up !== null && !held) || leaving !== null;
   useEffect(() => {
     if (!ticking) return;
@@ -127,28 +180,29 @@ export function LiftedWord({
 
   if (word === null || screening === null) return null;
 
-  const frame =
-    up === null
-      ? null
-      : frameAt(screening, t - up.at, { reduced, again: up.again });
+  const frame = up === null ? null : frameOf(screening, up, t);
   const open =
     leaving !== null
       ? 1 - easeOut((t - leaving.at) / SCREENING.closeMs)
       : (frame?.open ?? 0);
   // What the board stands at under the word: before its tries clear it, and as it goes back.
   const standing = (): Face[] =>
-    standingFaces(player.board, word.cells, player.pos());
+    player === null
+      ? finishedFaces(finished ?? NOTHING, word.cells)
+      : standingFaces(player.board, word.cells, player.pos());
   const { faces, ink } =
-    frame === null
+    player === null
       ? { faces: standing(), ink: 1 }
-      : frame.phase === "opening" || frame.phase === "lead"
-        ? {
-            faces: up?.again
-              ? facesAt(screening, screening.keys.length)
-              : standing(),
-            ink: 1 - frame.clear,
-          }
-        : { faces: facesAt(screening, frame.step), ink: 1 };
+      : frame === null
+        ? { faces: standing(), ink: 1 }
+        : frame.phase === "opening" || frame.phase === "lead"
+          ? {
+              faces: up?.again
+                ? facesAt(screening, screening.keys.length)
+                : standing(),
+              ink: 1 - frame.clear,
+            }
+          : { faces: facesAt(screening, frame.step), ink: 1 };
 
   const place = placeOf(word.cells, puzzle.cols);
   const from = onBoard(place, puzzle.cols, puzzle.rows, box);
@@ -185,6 +239,8 @@ export function LiftedWord({
 }
 
 const now = (): number => performance.now();
+
+const NOTHING: FinishedWord = { letters: new Map(), writers: new Map() };
 
 const at = (r: Rect): CSSProperties => ({
   left: `calc(var(--u) * ${r.x})`,

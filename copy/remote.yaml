@@ -54,15 +54,52 @@ messages:
     platforms: [web]
     note: Second line of the band while Together is on and nobody has pressed play yet.
   remote.mover.them:
-    text: "{verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} other {{name} is moving it}}"
+    text: "{verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} show {{name} showed a word} close {{name} closed the word} other {{name} is moving it}}"
     args: { verb: string, name: string }
     platforms: [web]
-    note: Second line of the band, naming the member who last moved the room's replay. verb is play, pause, move (they dragged it somewhere) or moving (they are dragging it now). name is their display name.
+    note: Second line of the band, naming the member who last moved the room's replay; on the TV, the line beside its clock. verb is play, pause, move (they dragged it somewhere), show (they put a word up on the TV), close (they took that word down) or moving (they are dragging it now). name is their display name.
   remote.mover.you:
-    text: "{verb, select, play {You pressed play} pause {You paused} move {You moved it} other {You're moving it}}"
+    text: "{verb, select, play {You pressed play} pause {You paused} move {You moved it} show {You showed a word} close {You closed the word} other {You're moving it}}"
     args: { verb: string }
     platforms: [web]
-    note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere) or moving (dragging it now).
+    note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere), show (put a word up on the TV), close (took that word down) or moving (dragging it now).
+  remote.shown.them:
+    text: "{name} is showing {label}"
+    args: { name: string, label: string }
+    platforms: [web]
+    note: Second line of the band while a member has a word up on the room's TV, in place of who moved the replay. A tap opens that word on this screen. name is the member who showed it; label is the word's name, like 17 Across (solve.clueName).
+  remote.shown.you:
+    text: "You're showing {label}"
+    args: { label: string }
+    platforms: [web]
+    note: Second line of the band while the person reading it has a word up on the room's TV. A tap opens that word on this screen. label is the word's name, like 17 Across (solve.clueName).
+  remote.word.show:
+    text: Show on TV
+    platforms: [web]
+    note: Button in a finished room's word view, beside the word's name, while a TV shows the room. Puts this word up on every TV in the room, where it rises out of the board and its tries play back.
+  remote.word.showLabel:
+    text: "Show {label} on the TV"
+    args: { label: string }
+    platforms: [web]
+    note: Spoken name of remote.word.show. label is the word's name, like 17 Across (solve.clueName).
+  remote.word.again:
+    text: Show again
+    platforms: [web]
+    note: remote.word.show while this word is already up on the TV. The TV plays its tries again.
+  remote.word.againLabel:
+    text: "Show {label} on the TV again"
+    args: { label: string }
+    platforms: [web]
+    note: Spoken name of remote.word.again. label is the word's name, like 17 Across (solve.clueName).
+  remote.word.close:
+    text: Close
+    platforms: [web]
+    note: Button beside remote.word.again while this word is up on the TV. Takes the word down, back into the TV's board. The word stays open on this screen.
+  remote.word.closeLabel:
+    text: "Close {label} on the TV"
+    args: { label: string }
+    platforms: [web]
+    note: Spoken name of remote.word.close. label is the word's name, like 17 Across (solve.clueName).
   remote.someone:
     text: Someone
     note: Stands in for a member's name in the band's second line when the room no longer lists them.

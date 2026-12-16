@@ -69,7 +69,11 @@ import { PeopleStrip } from "./PeopleStrip";
 import { ScreeningBoard } from "./ScreeningBoard";
 import { TvLeave } from "./TvLeave";
 import { moverWords, screeningShot, shownWordLines } from "./screening";
-import { useFollowerView, useScreenSnapshot } from "./useScreening";
+import {
+  useFollowerView,
+  useScreenSnapshot,
+  useWordWatch,
+} from "./useScreening";
 import type { TvScreening } from "./useScreening";
 import { FINISH_MS, tvBloom, tvPhase } from "./phase";
 import type { TvPhase } from "./phase";
@@ -254,7 +258,12 @@ export function PartyTv({
   const solved = store.status === "completed";
   const title = roomTitle(name, puzzle.cols, puzzle.rows);
 
-  const follow = useFollowerView(screening?.follower ?? null);
+  // With no screening, a word a member shows still rises out of the finished board.
+  const watch = useWordWatch(
+    solved && screening === null ? store : null,
+    reduced,
+  );
+  const follow = useFollowerView(screening?.follower ?? watch);
   const replay = useScreenSnapshot(screening?.player ?? null);
   const shot =
     solved && follow !== null && replay !== null
@@ -264,11 +273,11 @@ export function PartyTv({
     people.find((p) => p.userId === id)?.displayName ?? null;
   const mover = moverWords(follow?.line ?? null, nameOf);
   // A word a member shows the room (Lifted): it rises out of the screening's board, its clue the
-  // one subtitle, its name and who showed it on the left.
-  const shownWord =
-    shot !== null
-      ? shownWordLines(puzzle, follow?.shown ?? null, nameOf)
-      : null;
+  // one subtitle, its name and who showed it on the left. A TV with no screening, or out of date,
+  // lifts it out of the finished board with its finished answer.
+  const shownWord = solved
+    ? shownWordLines(puzzle, follow?.shown ?? null, nameOf)
+    : null;
   const subtitle =
     shownWord !== null
       ? shownWord.subtitle
@@ -372,13 +381,24 @@ export function PartyTv({
               />
             </>
           ) : solved ? (
-            <FinishBoard
-              puzzle={puzzle}
-              letters={fills}
-              writers={writers}
-              colorOf={colorOf}
-              bloom={bloom}
-            />
+            <>
+              <FinishBoard
+                puzzle={puzzle}
+                letters={fills}
+                writers={writers}
+                colorOf={colorOf}
+                bloom={bloom}
+              />
+              <LiftedWord
+                shown={follow?.shown ?? null}
+                puzzle={puzzle}
+                player={null}
+                finished={{ letters: fills, writers }}
+                box={box}
+                colorOf={colorOf}
+                reduced={reduced}
+              />
+            </>
           ) : (
             <LiveBoard
               store={store}
