@@ -5,8 +5,8 @@
 // and the REST API never collide even though both are served by this one process.
 //
 // Three endpoints, all public and unauthenticated:
-//   GET /.well-known/apple-app-site-association  the AASA claiming the whole host (`/*`) for the
-//     iOS app, so an installed app opens `{invite-host}/{code}` directly as a universal link.
+//   GET /.well-known/apple-app-site-association  the AASA claiming the host (`/*`, all but `/tv/*`)
+//     for the iOS app, so an installed app opens `{invite-host}/{code}` directly as a universal link.
 //   GET /tv/{code}  where the QR a TV shows while it waits lands a phone's camera (PROTOCOL.md §12b):
 //     a static page that says how to put a room on the TV, the same bytes for every code. See tvPage.
 //   GET /{code}  the smart expander. It resolves the code to a game and serves two audiences from
@@ -45,9 +45,12 @@ const CODE_LIMIT_PER_WINDOW = 60;
 const CODE_WINDOW_MS = 60_000;
 
 /**
- * The invite host's app-site-association. It claims the whole host (`components: [{ "/": "/*" }]`)
- * because every path on the invite host is an invite link, so an installed app intercepts
- * `{invite-host}/{code}` as a universal link. Fail closed with 404 when no app identifier is
+ * The invite host's app-site-association. It claims the whole host (`{ "/": "/*" }`) because its
+ * paths are invite links, so an installed app intercepts `{invite-host}/{code}` as a universal
+ * link. All but `/tv/*`, the QR a TV shows while it waits (§12b): the camera that scans it opens
+ * the page that says what to do. The app reads no code from that path, so it would open on
+ * nothing, and it must never pair from a link anyway. Apple matches components in order, so the
+ * exclusion comes first. Fail closed with 404 when no app identifier is
  * configured, exactly as the core AASA does: an unconfigured deploy publishes no association
  * rather than a broken one. Apple's CDN fetches this anonymously and follows no redirect, so it is
  * answered directly with Content-Type application/json.
@@ -59,7 +62,12 @@ function serveAasa(
   if (appleAppId === undefined || appleAppId === "") return c.body(null, 404);
   const aasa = {
     applinks: {
-      details: [{ appIDs: [appleAppId], components: [{ "/": "/*" }] }],
+      details: [
+        {
+          appIDs: [appleAppId],
+          components: [{ "/": "/tv/*", exclude: true }, { "/": "/*" }],
+        },
+      ],
     },
   };
   return c.body(JSON.stringify(aasa), 200, {
