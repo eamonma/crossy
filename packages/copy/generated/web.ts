@@ -2696,6 +2696,11 @@ export const remote = {
      */
     showLabel: (args: { label: string }): string => "Show " + args.label + " on the TV",
     /**
+     * Show {label} on TV
+     * Note: Button at the top of a finished room's log while it rests on a moment and a TV shows the room. Puts the word that moment names up on every TV in the room, as remote.word.show does from the word view. label is the word's name, like 17 Across (solve.clueName); its spoken name is remote.word.showLabel.
+     */
+    lift: (args: { label: string }): string => "Show " + args.label + " on TV",
+    /**
      * Show again
      * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again.
      */
@@ -3335,7 +3340,7 @@ export const rooms = {
     solved: "Solved",
     /**
      * Ended
-     * Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+     * Note: Never a shelf on web, where ended rooms fold into the N ended rooms disclosure; there it is only a word the command menu's search matches for a host-ended room. On Android it still labels the rooms a host ended before the puzzle was solved, in capitals by styling; write it in sentence case.
      */
     ended: "Ended",
     /**
@@ -3355,7 +3360,7 @@ export const rooms = {
     archive: "Earlier solves",
     /**
      * {count, plural, one {# ended room} other {# ended rooms}}
-     * Note: Disclosure for rooms ended by a host.
+     * Note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them.
      */
     endedCount: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
@@ -3379,22 +3384,6 @@ export const rooms = {
           return "Open " + args.title + " (ended)";
         default:
           return "Open " + args.title;
-      }
-    },
-    /**
-     * {role, select, host {Host} solver {Solver} spectator {Spectator} other {Player}}
-     * Note: Small badge on a room's card naming the person's part in it. Shown when they are not the host. A solver fills in the grid; a spectator watches.
-     */
-    role: (args: { role: string }): string => {
-      switch (args.role) {
-        case "host":
-          return "Host";
-        case "solver":
-          return "Solver";
-        case "spectator":
-          return "Spectator";
-        default:
-          return "Player";
       }
     },
     /**
@@ -3539,7 +3528,7 @@ export const rooms = {
 export const settings = {
   /**
    * Settings
-   * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+   * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it, and on iOS the spoken label of the person's picture at the top of Rooms, which opens Settings.
    */
   title: "Settings",
   /**

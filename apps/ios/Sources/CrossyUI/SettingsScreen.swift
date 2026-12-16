@@ -1,6 +1,7 @@
-// The Settings tab (design/settings/UX.md, Phase 16): one Ledger tree, the same on
-// every platform. The tab hosts its own NavigationStack; the root holds rows and each
-// section is its own pushed page:
+// Settings (design/settings/UX.md, Phase 16): one Ledger tree, the same on every
+// platform. On iOS it is a sheet the person's avatar on Rooms opens, no tab; the sheet
+// hosts its own NavigationStack, the root holds rows and Done, and each section is its
+// own pushed page:
 //
 //   Profile                    avatar + name ("Add your name"; "Guest" for a guest)
 //   Reactions, Solving         the five emoji trailing; Solving bare
@@ -70,6 +71,9 @@ public struct SettingsScreen: View {
     /// every room's island host reads, so a flip here reaches an open room at once.
     @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
         LiveActivityPreference.defaultValue
+    /// Close Settings. The shell presents Settings as a sheet from the avatar on Rooms, so the
+    /// root carries Done, as the App Store's account sheet does. nil (previews) draws none.
+    private let onDone: (() -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var path: [SettingsRoute]
@@ -94,7 +98,8 @@ public struct SettingsScreen: View {
         liveActivitySystemEnabled: Bool? = nil,
         onOpenSystemSettings: @escaping () -> Void = {},
         appIcons: AppIconStore? = nil,
-        initialPath: [SettingsRoute] = []
+        initialPath: [SettingsRoute] = [],
+        onDone: (() -> Void)? = nil
     ) {
         self.identity = identity
         self.typingPrefs = typingPrefs
@@ -109,6 +114,7 @@ public struct SettingsScreen: View {
         self.liveActivitySystemEnabled = liveActivitySystemEnabled
         self.onOpenSystemSettings = onOpenSystemSettings
         self.appIcons = appIcons
+        self.onDone = onDone
         _path = State(initialValue: initialPath)
         _currentName = State(initialValue: identity.displayName)
     }
@@ -211,6 +217,17 @@ public struct SettingsScreen: View {
         }
         .settingsList(g)
         .navigationTitle(Copy.settings.title)
+        .toolbar {
+            if let onDone {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(action: onDone) {
+                        Text(verbatim: Copy.settings.done)
+                            .fontWeight(.semibold)
+                    }
+                    .tint(g.ink)
+                }
+            }
+        }
     }
 
     /// The Profile row: the live puck and the name, or "Add your name", or "Guest".

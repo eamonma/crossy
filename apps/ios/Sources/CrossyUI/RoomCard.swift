@@ -62,7 +62,8 @@ public struct RoomCardModel: Identifiable, Equatable, Sendable {
     /// gathers on (§12). Null (ongoing, or an abandoned room) reads as not solved.
     public var isSolved: Bool { completedAt != nil }
 
-    /// True when a host ended the room: the fact the trailing "Ended" shelf gathers on (§12).
+    /// True when a host ended the room: the fact the "N ended rooms" disclosure gathers on (§12);
+    /// ended rooms are never a shelf of their own beside the solved ones.
     /// Mutually exclusive with `isSolved` (a terminal room is one or the other, never both).
     public var isAbandoned: Bool { abandonedAt != nil }
 

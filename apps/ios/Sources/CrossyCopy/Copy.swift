@@ -1121,6 +1121,12 @@ public enum Copy {
                 CopyTable.format("endgame.remote.showOnTvSpoken", "Endgame", label)
             }
 
+            /// Show {label} on TV
+            /// Note: Button under the board while the log rests on a moment and a TV is paired to the room. It puts the word that moment names up on the TV, as Show on TV does from the word's view. label is the word's name, like 17 Across (solve.clueName); its spoken label is endgame.remote.showOnTvSpoken.
+            public static func liftOnTv(label: String) -> String {
+                CopyTable.format("endgame.remote.liftOnTv", "Endgame", label)
+            }
+
             /// Close
             /// Note: The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line.
             public static var closeOnTv: String { CopyTable.string("endgame.remote.closeOnTv", "Endgame") }
@@ -1584,10 +1590,6 @@ public enum Copy {
             /// Note: Label over the rooms whose puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
             public static var solved: String { CopyTable.string("rooms.section.solved", "Rooms") }
 
-            /// Ended
-            /// Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
-            public static var ended: String { CopyTable.string("rooms.section.ended", "Rooms") }
-
             /// Recently solved
             /// Note: Rooms finished in the last seven days.
             public static var recent: String { CopyTable.string("rooms.section.recent", "Rooms") }
@@ -1597,7 +1599,7 @@ public enum Copy {
             public static var archive: String { CopyTable.string("rooms.section.archive", "Rooms") }
 
             /// {count, plural, one {# ended room} other {# ended rooms}}
-            /// Note: Disclosure for rooms ended by a host.
+            /// Note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them.
             public static func endedCount(count: Int) -> String {
                 CopyTable.format("rooms.section.endedCount", "Rooms", count)
             }
@@ -1678,8 +1680,12 @@ public enum Copy {
 
     public enum settings {
         /// Settings
-        /// Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+        /// Note: Title of the Settings screen. Also the label of the tab or menu item that opens it, and on iOS the spoken label of the person's picture at the top of Rooms, which opens Settings.
         public static var title: String { CopyTable.string("settings.title", "Settings") }
+
+        /// Done
+        /// Note: Button that leaves Settings. On iOS it closes the Settings sheet the person's picture at the top of Rooms opened; on Android it returns to the home tab.
+        public static var done: String { CopyTable.string("settings.done", "Settings") }
 
         public enum root {
             /// Crossy {version} ({build})

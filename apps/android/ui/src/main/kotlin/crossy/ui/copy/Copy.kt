@@ -2070,7 +2070,7 @@ object Copy {
 
             /**
              * Ended
-             * Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+             * Note: Never a shelf on web, where ended rooms fold into the N ended rooms disclosure; there it is only a word the command menu's search matches for a host-ended room. On Android it still labels the rooms a host ended before the puzzle was solved, in capitals by styling; write it in sentence case.
              */
             val ended: String get() = CopyRuntime.string(R.string.rooms_section_ended)
 
@@ -2088,7 +2088,7 @@ object Copy {
 
             /**
              * {count, plural, one {# ended room} other {# ended rooms}}
-             * Note: Disclosure for rooms ended by a host.
+             * Note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them.
              */
             fun endedCount(count: Int): String = CopyRuntime.plural(R.plurals.rooms_section_ended_count, count, count)
         }
@@ -2157,13 +2157,13 @@ object Copy {
     object settings {
         /**
          * Settings
-         * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+         * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it, and on iOS the spoken label of the person's picture at the top of Rooms, which opens Settings.
          */
         val title: String get() = CopyRuntime.string(R.string.settings_title)
 
         /**
          * Done
-         * Note: Button that leaves Settings and returns to the home tab.
+         * Note: Button that leaves Settings. On iOS it closes the Settings sheet the person's picture at the top of Rooms opened; on Android it returns to the home tab.
          */
         val done: String get() = CopyRuntime.string(R.string.settings_done)
 

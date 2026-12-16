@@ -80,26 +80,30 @@ const members = fixture.members.map(({ userId, name, color }) => ({
   color,
 }));
 
-function screen(reduceMotion = false): ScreenPlayer {
+function screen(reduceMotion = false, room = fixture): ScreenPlayer {
   const s = createScreenPlayer({
-    play: { keystrokes: fixture.keystrokes, picks: fixture.picks },
-    puzzle: fixture.puzzle,
-    members,
+    play: { keystrokes: room.keystrokes, picks: room.picks },
+    puzzle: room.puzzle,
+    members: room.members.map(({ userId, name, color }) => ({
+      userId,
+      name,
+      color,
+    })),
     reduceMotion,
   });
   s.start();
   return s;
 }
 
-function phone(): EndgamePlayer {
+function phone(room = fixture): EndgamePlayer {
   const p = new EndgamePlayer(
     {
-      puzzle: fixture.puzzle,
+      puzzle: room.puzzle,
       members,
-      log: buildPlayLog(fixture.keystrokes),
-      finished: fixture.keystrokes.rows,
-      picks: fixture.picks,
-      words: [...fixture.puzzle.acrossClues, ...fixture.puzzle.downClues],
+      log: buildPlayLog(room.keystrokes),
+      finished: room.keystrokes.rows,
+      picks: room.picks,
+      words: [...room.puzzle.acrossClues, ...room.puzzle.downClues],
     },
     true,
     () => {},
@@ -254,6 +258,50 @@ describe("what the TV draws", () => {
     expect(seen.some((f) => (f.spot?.length ?? 0) > 0)).toBe(true);
     expect(tv.board.count).toBe(fixture.keystrokes.events.length);
     tv.stop();
+  });
+});
+
+describe("the TV stages (ENDGAME-SURFACE.md 2.8)", () => {
+  const seven = endgameFixture("seven");
+  const kinds = new Set(seven.picks.map((p) => p.kind));
+
+  it("its board stands still on a wrong letter, a writing over and a check, and is veiled only then", () => {
+    for (const kind of ["wrong-letter", "written-over", "check"])
+      expect(kinds.has(kind)).toBe(true);
+    const tv = screen(false, seven);
+    const seen: ScreenFrame[] = [];
+    tv.onFrame((f) => seen.push(f));
+    tv.handle.seek(0, false);
+    tv.handle.play();
+    runUntil(() => tv.snapshot().atEnd, 600);
+    const moving = seen.filter((f) => f.forward);
+    const still = moving.filter((f) => f.still);
+    // About 0.6 s at 60 frames a second, for each wrong state crossed.
+    expect(still.length).toBeGreaterThanOrEqual(3 * 30);
+    for (const f of moving) expect(f.veil).toBe(f.still);
+    tv.stop();
+  });
+
+  it("a phone's board, playing the same room, never stops", () => {
+    const ph = phone(seven);
+    ph.setPhone(true);
+    let still = 0;
+    let last = -1;
+    let stuck = 0;
+    ph.onFrame((f, p) => {
+      if (!f.playing) return;
+      if (f.still) still++;
+      if (p.spotlight(f).veil) still++;
+      // The board's place only ever moves on while it plays (a beat moves it slowly).
+      if (f.pos === last && f.pos < ph.log.count) stuck++;
+      last = f.pos;
+    });
+    ph.handle.seek(0, false);
+    ph.handle.play();
+    runUntil(() => ph.atRestOnFinish(), 600);
+    expect(still).toBe(0);
+    expect(stuck).toBe(0);
+    ph.stop();
   });
 });
 

@@ -12,8 +12,9 @@ import {
 } from "react";
 import type { ClueRef } from "./wire";
 
-/** What the slot draws for the open word. */
-export type WordAction = (word: ClueRef) => ReactNode;
+/** What the slot draws for a word: the open word, beside its name in the word view; or, with
+ * `named`, the word a moment names, at rest on that moment, where the control names the word. */
+export type WordAction = (word: ClueRef, named?: boolean) => ReactNode;
 
 export interface WordActionSlot {
   get(): WordAction | null;

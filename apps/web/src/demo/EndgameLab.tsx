@@ -10,12 +10,14 @@
 //   time=<seconds>                                the toolbar's time, held there (a long clock)
 //   prose=1                                       clue prose over a grid that has none
 //                                                 (endgameProse.ts), for the clue list
+//   names=longest                                 every person a moment names is the room's
+//                                                 longest name: the worst case for a line
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's reactions are inert here: there is no session to send them to.
 import { useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
-import type { EndgameData } from "../endgame/wire";
+import type { EndgameData, WirePick } from "../endgame/wire";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
 import { formatDuration } from "../ui/gameTime";
@@ -45,16 +47,20 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
     return prose && bare ? { ...f, puzzle: withProse(f.puzzle) } : f;
   }, [roomName, prose]);
   const as = params.get("as") ?? "member";
+  const longest = params.get("names") === "longest";
   const data = useMemo<EndgameData>(() => {
-    if (as === "late") return { kind: "list", picks: fixture.picks };
+    const picks = longest
+      ? longestNames(fixture.picks, fixture.members)
+      : fixture.picks;
+    if (as === "late") return { kind: "list", picks };
     if (as === "nobody") return { kind: "rest" };
     if (as === "loading") return { kind: "loading" };
     return {
       kind: "play",
       keystrokes: fixture.keystrokes,
-      picks: fixture.picks,
+      picks,
     };
-  }, [as, fixture]);
+  }, [as, fixture, longest]);
   const [clock, setClock] = useState<number | null>(null);
   const heldTime = Number.parseInt(params.get("time") ?? "", 10);
 
@@ -88,4 +94,29 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
       </div>
     </div>
   );
+}
+
+/** The picks with every person they name swapped for the room's longest name. */
+function longestNames(
+  picks: readonly WirePick[],
+  members: readonly { userId: string; name: string }[],
+): WirePick[] {
+  const longest = [...members].sort((a, b) => b.name.length - a.name.length)[0];
+  if (longest === undefined) return [...picks];
+  const swap = (value: unknown): unknown =>
+    typeof value === "object" &&
+    value !== null &&
+    "user" in value &&
+    typeof (value as { user: unknown }).user === "string"
+      ? { user: longest.userId }
+      : value;
+  return picks.map((pick) => ({
+    ...pick,
+    sentences: pick.sentences.map((s) => ({
+      ...s,
+      args: Object.fromEntries(
+        Object.entries(s.args).map(([k, v]) => [k, swap(v)]),
+      ),
+    })),
+  }));
 }

@@ -257,21 +257,77 @@ describe("a moment stands for the screen's time, not its words (2.8)", () => {
 });
 
 describe("one moment at a time (2.8)", () => {
-  it("a moment due while another stands takes the room at once, and the board never waits", () => {
+  it("a moment due while another has stood STAND_MIN takes the room at once, and the board never waits", () => {
+    const b = room(372, [
+      { kind: "traded", at: 150 },
+      { kind: "vote", at: 166 },
+    ]);
+    const tl = new Timeline(b.rows, b.log);
+    const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
+    const second = tl.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
+    expect(second.at - first.at).toBeGreaterThan(NUMBERS.standMin * tl.speed);
+    expect(second.at).toBeCloseTo(tl.uFirst(167), 9);
+    expect(first.light).toBeCloseTo(second.at - first.at, 9);
+    expect(tl.caption(second.at - 0.01)?.row).toBe(first.row);
+    expect(tl.caption(second.at + 0.01)?.row).toBe(second.row);
+    expect(tl.litRows(second.at + 0.01)).toEqual([second.row]);
+  });
+
+  it("a moment cut short stands STAND_MIN first: the next waits while the board keeps moving", () => {
+    const b = room(372, [
+      { kind: "traded", at: 150 },
+      { kind: "vote", at: 153 },
+    ]);
+    for (const speed of [1, 2]) {
+      const tl = new Timeline(b.rows, b.log, NUMBERS, speed);
+      const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
+      const second = tl.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
+      expect(second.live).toBe(true);
+      // Due three keystrokes on, well inside the first's STAND_MIN: it waits for it.
+      expect(tl.uFirst(154) - first.at).toBeLessThan(NUMBERS.standMin * speed);
+      expect(tl.wall(first.light)).toBeCloseTo(NUMBERS.standMin, 9);
+      expect(second.at).toBeCloseTo(first.at + NUMBERS.standMin * speed, 9);
+      expect(tl.caption(second.at - 0.01)?.row).toBe(first.row);
+      expect(tl.caption(second.at + 0.01)?.row).toBe(second.row);
+      // The board keeps its one step through the wait.
+      for (let k = 2; k <= 372; k++)
+        expect(tl.uFirst(k) - tl.uFirst(k - 1)).toBeCloseTo(tl.step, 9);
+    }
+  });
+
+  it("a change of speed during the wait keeps the waiting moment, still behind the one up", () => {
     const b = room(372, [
       { kind: "traded", at: 150 },
       { kind: "vote", at: 153 },
     ]);
     const tl = new Timeline(b.rows, b.log);
     const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
+    // Past the vote's own start, while it waits for the run.
+    const u = tl.uFirst(155);
+    expect(u).toBeLessThan(first.at + NUMBERS.standMin);
+    const again = new Timeline(b.rows, b.log, NUMBERS, 2, tl.state(u));
+    const up = again.captions.find((c) => c.row === first.row)!;
+    const next = again.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
+    expect(next.live).toBe(true);
+    expect(again.wall(up.light)).toBeCloseTo(NUMBERS.standMin, 9);
+    expect(next.at).toBeCloseTo(up.at + NUMBERS.standMin * 2, 9);
+    expect(again.caption(again.resumedAt)?.row).toBe(first.row);
+  });
+
+  it("a wait that would carry a moment into the end zone drops it, and the one up stands whole", () => {
+    // The vote lands just before the zone opens: on its own it fits, but waiting STAND_MIN for
+    // the run before it would carry it in.
+    const b = room(372, [
+      { kind: "traded", at: 300 },
+      { kind: "vote", at: 310 },
+    ]);
+    const tl = new Timeline(b.rows, b.log);
+    const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
     const second = tl.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
-    expect(second.at).toBeCloseTo(tl.uFirst(154), 9);
-    expect(first.light).toBeCloseTo(second.at - first.at, 9);
-    expect(tl.caption(second.at - 0.01)?.row).toBe(first.row);
-    expect(tl.caption(second.at + 0.01)?.row).toBe(second.row);
-    expect(tl.litRows(second.at + 0.01)).toEqual([second.row]);
-    for (let k = 2; k <= 372; k++)
-      expect(tl.uFirst(k) - tl.uFirst(k - 1)).toBeCloseTo(tl.step, 9);
+    expect(first.live).toBe(true);
+    expect(second.live).toBe(false);
+    expect(first.light).toBeCloseTo(first.read * tl.speed, 9);
+    expect(shows(tl, second.row)).toBe(false);
   });
 });
 

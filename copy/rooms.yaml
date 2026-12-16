@@ -12,6 +12,7 @@ surface: rooms
 platforms: [web, ios, android]
 banned:
   Completed: Say Solved, the shelf's word for a finished room.
+  Spectator: A seat type, never visible. A card says whose room it is, not your seat.
 messages:
   # The home page's heading, web only
 
@@ -63,7 +64,8 @@ messages:
     note: Label over the rooms whose puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
   rooms.section.ended:
     text: Ended
-    note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
+    platforms: [web, android]
+    note: Never a shelf on web, where ended rooms fold into the N ended rooms disclosure; there it is only a word the command menu's search matches for a host-ended room. On Android it still labels the rooms a host ended before the puzzle was solved, in capitals by styling; write it in sentence case.
 
   # A room's card
 
@@ -72,11 +74,6 @@ messages:
     args: { title: string, state: string }
     platforms: [web]
     note: Spoken label of a room's card, which opens the room. title is the room's name. state is solved when the puzzle was solved, ended when a host ended the room, anything else while it is live.
-  rooms.card.role:
-    text: "{role, select, host {Host} solver {Solver} spectator {Spectator} other {Player}}"
-    args: { role: string }
-    platforms: [web]
-    note: Small badge on a room's card naming the person's part in it. Shown when they are not the host. A solver fills in the grid; a spectator watches.
   rooms.card.solved:
     text: "{players, plural, one {# player · Solved} other {# players · Solved}}"
     args: { players: number }
@@ -169,7 +166,7 @@ messages:
     text: "{count, plural, one {# ended room} other {# ended rooms}}"
     args: { count: number }
     platforms: [web, ios, android]
-    note: Disclosure for rooms ended by a host.
+    note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them.
   rooms.card.replay:
     text: Watch replay
     platforms: [web, ios, android]

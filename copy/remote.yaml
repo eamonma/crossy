@@ -83,6 +83,11 @@ messages:
     args: { label: string }
     platforms: [web]
     note: Spoken name of remote.word.show. label is the word's name, like 17 Across (solve.clueName).
+  remote.word.lift:
+    text: "Show {label} on TV"
+    args: { label: string }
+    platforms: [web]
+    note: Button at the top of a finished room's log while it rests on a moment and a TV shows the room. Puts the word that moment names up on every TV in the room, as remote.word.show does from the word view. label is the word's name, like 17 Across (solve.clueName); its spoken name is remote.word.showLabel.
   remote.word.again:
     text: Show again
     platforms: [web]

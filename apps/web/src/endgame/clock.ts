@@ -12,7 +12,8 @@
 //                 STAND, or a stretch its own play and RESOLVE, held between STAND_MIN and
 //                 STAND_MAX wall seconds; a stretch too long for that opens partway. Then it fades
 //                 over FADE. One is up at a time: a moment due while another stands takes its
-//                 place at once, and the board never waits.
+//                 place once that one has stood STAND_MIN, waiting until then while the board
+//                 keeps moving; a wait that would reach the end zone drops it.
 //   rewind        a moment plays only when play crosses its start: one whose start the play has
 //                 already passed when it starts is not shown in that play.
 //   the end       the last END_KEYS keystrokes or END_PLAY play seconds, whichever is longer,
@@ -22,6 +23,7 @@
 // Two clocks: play seconds move the board and scale with speed; standing is in wall seconds.
 import { Copy } from "@crossy/copy/web";
 import { liveOf } from "./live";
+import { stillAt } from "./still";
 import type { Live } from "./live";
 import { isSaid, spanDigits } from "./sentences";
 import type { LogRow } from "./logRows";
@@ -54,6 +56,9 @@ export interface ClockNumbers {
   endPlay: number;
   /** END_HOLD: the finished board's hold after the last keystroke, in wall seconds. */
   endHold: number;
+  /** FREEZE: how long the board stands still on a wrong state, in wall seconds; 0 for none. Only
+   * the party TV's board stops (still.ts). */
+  freeze: number;
 }
 
 /** The web's numbers (ENDGAME-SURFACE.md section 7.1), STAND the desktop's. */
@@ -78,10 +83,20 @@ export const NUMBERS: ClockNumbers = {
   endKeys: 12,
   endPlay: 4,
   endHold: 2.5,
+  freeze: 0,
 };
 
 /** STAND on a phone, where a moment is one line under the board: a glance. */
 export const PHONE_STAND = 2;
+
+/** The party TV's numbers: the desktop's, and its board stands still FREEZE on a wrong letter, a
+ * writing over and a check, so the sofa sees the wrong state before it is put right. */
+export const TV_NUMBERS: ClockNumbers = { ...NUMBERS, freeze: 0.6 };
+
+/** The most of the keystrokes since the room last met that a freeze takes back. */
+const TAKE_MOST = 0.5;
+
+const NO_HOLDS: ReadonlyMap<number, number> = new Map();
 
 /** The numbers for a screen: a phone's moments stand shorter than a desktop's. */
 export const numbersFor = (phone: boolean): ClockNumbers =>
@@ -231,9 +246,6 @@ function uLastOf(us: number[], ps: number[], p: number): number {
   );
 }
 
-/** Hold the knots still at position `p` for `d` seconds; everything after moves later. Returns
- * where the hold starts. */
-
 /** The position at play second `u`. */
 function posOf(us: number[], ps: number[], u: number): number {
   if (!(u > (us[0] ?? 0))) return ps[0] ?? 0;
@@ -258,6 +270,12 @@ const clamp = (x: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, x));
 
 // ---- The timeline ---------------------------------------------------------------------------
+
+/** The caption up when a play is built again: where it opened, and where it opens now. */
+interface Up {
+  natural: number;
+  at: number;
+}
 
 /** One play's time at one speed: knots of (play second, position), every moment and beat, and
  * each row's arrival. Built whole from the top, or from a `Resume`. */
@@ -284,6 +302,8 @@ export class Timeline {
   readonly speed: number;
   private readonly us: number[];
   private readonly ps: number[];
+  /** The play seconds the board stands still, as [start, end) spans. */
+  private readonly stills: (readonly [number, number])[];
   /** The live captions' indexes, in the order they open. */
   private readonly order: number[];
 
@@ -330,50 +350,115 @@ export class Timeline {
       asked > allowed && plain.length > 0 ? allowed / plain.length : n.beat;
     const isGap = new Set(gaps);
 
-    const us = [0];
-    const ps = [0];
-    let u = 0;
-    for (let p = 1; p <= count; p++) {
-      const rise =
-        p === 1
-          ? n.start
-          : quiet.has(p)
-            ? Math.max(step, n.quietBeat)
-            : isGap.has(p)
-              ? Math.max(step, beat)
-              : step;
-      u += Math.max(rise, 1e-6);
-      us.push(u);
-      ps.push(p);
-    }
-    this.us = us;
-    this.ps = ps;
-    const uEnd = us[us.length - 1] ?? 0;
-    this.zone =
+    const rises = [0];
+    for (let p = 1; p <= count; p++)
+      rises.push(
+        Math.max(
+          p === 1
+            ? n.start
+            : quiet.has(p)
+              ? Math.max(step, n.quietBeat)
+              : isGap.has(p)
+                ? Math.max(step, beat)
+                : step,
+          1e-6,
+        ),
+      );
+    // Where the room meets: each moment's row, where a following device waits for the room's cue.
+    const meets = rows.flatMap((row, i) =>
+      row.kind === "pick" ? [Math.min(at[i] as number, count)] : [],
+    );
+    const knotsOf = (holds: ReadonlyMap<number, number>) => {
+      const r = [...rises];
+      // A stop is taken back from the keystrokes since the room last met, so the board still
+      // reaches the next moment's row when every other screen does: at most TAKE_MOST of them.
+      for (const [p, h] of holds) {
+        const met = Math.max(
+          resume?.pos ?? 0,
+          ...meets.filter((m) => m < p - 1e-9),
+          ...[...holds.keys()].filter((m) => m < p - 1e-9),
+        );
+        const lo = Math.max(2, Math.floor(met) + 1);
+        let w = 0;
+        for (let k = lo; k <= p; k++) w += r[k] as number;
+        const take = Math.min(h, w * TAKE_MOST);
+        if (w > 0)
+          for (let k = lo; k <= p; k++)
+            r[k] = ((r[k] as number) * (w - take)) / w;
+      }
+      const us = [0];
+      const ps = [0];
+      let u = holds.get(0) ?? 0;
+      if (u > 0) {
+        us.push(u);
+        ps.push(0);
+      }
+      for (let p = 1; p <= count; p++) {
+        u += r[p] as number;
+        us.push(u);
+        ps.push(p);
+        const h = holds.get(p);
+        if (h !== undefined) {
+          u += h;
+          us.push(u);
+          ps.push(p);
+        }
+      }
+      return { us, ps };
+    };
+    const zoneOf = (us: number[], ps: number[]): number =>
       count === 0
         ? 0
         : Math.max(
             0,
             Math.min(
               uFirstOf(us, ps, Math.max(0, count - n.endKeys)),
-              uEnd - n.endPlay,
+              (us[us.length - 1] ?? 0) - n.endPlay,
             ),
           );
-
     // Where play starts, and the moments it has already passed.
-    let resumedAt = 0;
-    let from = 0;
-    if (resume !== null) {
-      from = resume.from ?? resume.pos;
-      resumedAt =
-        resume.caption === null
+    const startOf = (us: number[], ps: number[]): number =>
+      resume === null
+        ? 0
+        : resume.caption === null
           ? uFirstOf(us, ps, resume.pos)
           : uLastOf(us, ps, resume.pos);
+    const from = resume === null ? 0 : (resume.from ?? resume.pos);
+
+    let { us, ps } = knotsOf(NO_HOLDS);
+    // The TV stands still FREEZE on a wrong state (still.ts), for a moment play crosses, before
+    // the end zone. A phone's numbers have no freeze.
+    const holds = new Map<number, number>();
+    if (n.freeze > 0 && count > 0) {
+      const zone = zoneOf(us, ps);
+      rows.forEach((row, i) => {
+        const l = lives[i];
+        if (row.kind !== "pick" || i === finish || !l) return;
+        const p = stillAt(row.pick.pick, log);
+        if (p === null || p > count) return;
+        if (l.open < from - 1e-9 || p < (resume?.pos ?? 0) - 1e-9) return;
+        if (uFirstOf(us, ps, p) + n.freeze * s > zone + 1e-9) return;
+        holds.set(p, n.freeze * s);
+      });
+      if (holds.size > 0) ({ us, ps } = knotsOf(holds));
     }
+    this.us = us;
+    this.ps = ps;
+    this.stills = [...holds.keys()].map((p) => [
+      uFirstOf(us, ps, p),
+      uLastOf(us, ps, p),
+    ]);
+    this.zone = zoneOf(us, ps);
+    const uEnd = us[us.length - 1] ?? 0;
+    const resumedAt = startOf(us, ps);
     this.resumedAt = resumedAt;
     this.from = from;
 
     const instant = clamp(n.stand, n.standMin, n.standMax);
+    /** The caption up when the play was rebuilt: where it opened in this play, and where it
+     * opens now that it keeps its age. */
+    let up: Up | null = null;
+    const waiting: { index: number; natural: number }[] = [];
     const captions: Caption[] = [];
     const moments: Moment[] = [];
     rows.forEach((row, i) => {
@@ -407,13 +492,17 @@ export class Timeline {
         const age = mark.gone
           ? Math.max(mark.age, read + n.fade + 1e-6)
           : mark.age;
-        uOpen = resumedAt - age * s;
+        up = { natural: uOpen, at: resumedAt - age * s };
+        uOpen = up.at;
         live = true;
-      } else
-        live =
-          uOpen >= resumedAt - 1e-9 &&
+      } else {
+        const fits =
           posOf(us, ps, uOpen) >= from - 1e-9 &&
           (last || uOpen + (read + n.fade) * s <= this.zone + 1e-9);
+        live = fits && uOpen >= resumedAt - 1e-9;
+        // Opened before the rebuild, after the caption up: it may still be waiting for it.
+        if (said && fits && !live) waiting.push({ index, natural: uOpen });
+      }
       if (said)
         captions.push({
           row: i,
@@ -428,17 +517,47 @@ export class Timeline {
       else moments.push({ row: i, open, at: uOpen, light: read * s, live });
     });
 
-    // One at a time: a moment due while another stands takes its place.
-    const order = captions
+    // A play built again keeps what waited behind the caption up waiting.
+    // (Set inside the loop above, which narrowing does not see.)
+    const held = up as Up | null;
+    if (held !== null)
+      for (const w of waiting)
+        if (w.natural > held.natural + 1e-9) {
+          const c = captions[w.index] as Caption;
+          c.live = true;
+          c.at = Math.max(c.at, held.at);
+        }
+
+    // One at a time: a moment due while another stands takes its place, once that one has stood
+    // STAND_MIN. Until then it waits, the board keeping pace; a wait that would carry it into the
+    // end zone drops it.
+    const due = captions
       .map((_, k) => k)
       .filter((k) => (captions[k] as Caption).live)
       .sort(
-        (a, b) => (captions[a] as Caption).at - (captions[b] as Caption).at,
+        (a, b) =>
+          (captions[a] as Caption).at - (captions[b] as Caption).at ||
+          (captions[a] as Caption).row - (captions[b] as Caption).row,
       );
-    for (let k = 1; k < order.length; k++) {
-      const a = captions[order[k - 1] as number] as Caption;
-      const b = captions[order[k] as number] as Caption;
-      if (b.at < a.at + a.light - 1e-9) a.light = Math.max(0, b.at - a.at);
+    const order: number[] = [];
+    for (const k of due) {
+      const c = captions[k] as Caption;
+      const prev = order.length > 0 ? captions[order.at(-1) as number] : null;
+      if (prev && c.at < prev.at + prev.light - 1e-9) {
+        const free = prev.at + Math.min(prev.light, n.standMin * s);
+        if (c.at < free - 1e-9) {
+          if (
+            c.row !== finish &&
+            free + (c.read + n.fade) * s > this.zone + 1e-9
+          ) {
+            c.live = false;
+            continue;
+          }
+          c.at = free;
+        }
+        prev.light = Math.max(0, c.at - prev.at);
+      }
+      order.push(k);
     }
     this.order = order;
 
@@ -488,6 +607,11 @@ export class Timeline {
   /** The board's position at play second `u`. */
   pos(u: number): number {
     return posOf(this.us, this.ps, u);
+  }
+
+  /** Whether the board stands still at `u` (the TV's freeze). */
+  still(u: number): boolean {
+    return this.stills.some(([a, b]) => u >= a - 1e-9 && u < b - 1e-9);
   }
 
   uFirst(p: number): number {

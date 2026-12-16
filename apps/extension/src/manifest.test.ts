@@ -112,9 +112,12 @@ describe("manifest", () => {
 
   it("ships _locales in every build: the build copies it, and Firefox keeps the same fields", () => {
     const pkg = JSON.parse(read("../package.json")) as {
-      scripts: { build: string };
+      scripts: { build: string; "build:dev": string; assets: string };
     };
-    expect(pkg.scripts.build).toContain("cp -R public/_locales dist/");
+    // Both builds copy the static files through the one assets step.
+    expect(pkg.scripts.assets).toContain("cp -R public/_locales dist/");
+    expect(pkg.scripts.build).toContain("pnpm run assets");
+    expect(pkg.scripts["build:dev"]).toContain("pnpm run assets");
     const firefox = toFirefoxManifest(manifest as Record<string, unknown>);
     expect(firefox["default_locale"]).toBe("en");
     expect(firefox["name"]).toBe(manifest.name);
