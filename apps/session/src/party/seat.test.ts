@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  SEAT_AFTER_END_MS,
   SEAT_HELLO_MAX_PER_MINUTE,
   SEAT_IDLE_GRACE_MS,
 } from "@crossy/protocol";
@@ -15,7 +14,6 @@ import {
   ScreensFold,
   SeatHandshakeGuard,
   SeatSyncLimiter,
-  seatEffectiveExpiryMs,
   seatEntitled,
   seatVerdict,
   type SeatFacts,
@@ -34,27 +32,13 @@ function facts(over: Partial<SeatFacts> = {}): SeatFacts {
     expiresAtMs: T0 + 10 * HOUR,
     pairerJoinedAtMs: T0 - 5 * HOUR,
     completedAtMs: null,
-    abandonedAtMs: null,
     pairerIsMember: true,
     pairerKickedAtMs: null,
     ...over,
   };
 }
 
-describe("seatEffectiveExpiryMs and seatEntitled (PROTOCOL.md §12b lifetime, entitlement)", () => {
-  it("is the row's own expiry until the game ends, then the earlier of it and two hours after the end", () => {
-    expect(seatEffectiveExpiryMs(facts())).toBe(T0 + 10 * HOUR);
-    expect(seatEffectiveExpiryMs(facts({ completedAtMs: T0 }))).toBe(
-      T0 + SEAT_AFTER_END_MS,
-    );
-    expect(seatEffectiveExpiryMs(facts({ abandonedAtMs: T0 - HOUR }))).toBe(
-      T0 - HOUR + SEAT_AFTER_END_MS,
-    );
-    expect(seatEffectiveExpiryMs(facts({ completedAtMs: T0 + 9 * HOUR }))).toBe(
-      T0 + 10 * HOUR,
-    );
-  });
-
+describe("seatEntitled (PROTOCOL.md §12b entitlement)", () => {
   it("entitles only a completed game's seat whose pairer was in at completion and has not left since", () => {
     expect(seatEntitled(facts())).toBe(false);
     expect(seatEntitled(facts({ completedAtMs: T0 }))).toBe(true);
@@ -64,7 +48,6 @@ describe("seatEffectiveExpiryMs and seatEntitled (PROTOCOL.md §12b lifetime, en
     expect(
       seatEntitled(facts({ completedAtMs: T0, pairerJoinedAtMs: T0 + 1 })),
     ).toBe(false);
-    expect(seatEntitled(facts({ abandonedAtMs: T0 }))).toBe(false);
     const gone = { completedAtMs: T0, pairerIsMember: false };
     expect(seatEntitled(facts(gone))).toBe(false);
     expect(seatEntitled(facts({ ...gone, pairerKickedAtMs: T0 }))).toBe(false);
@@ -79,10 +62,18 @@ describe("seatVerdict: the re-read of a connected seat's row (PROTOCOL.md §12b 
     close: { type: "error", code: "UNAUTHORIZED", fatal: true },
   };
 
-  it("keeps a live seat and reports its entitlement and effective expiry", () => {
+  it("keeps a live seat and reports its entitlement and its row's expiry", () => {
     expect(seatVerdict(facts({ completedAtMs: T0 }), T0, HASH)).toEqual({
-      live: { entitled: true, expiresAtMs: T0 + SEAT_AFTER_END_MS },
+      live: { entitled: true, expiresAtMs: T0 + 10 * HOUR },
     });
+  });
+
+  it("§12b lifetime: a game's end moves nothing, so a seat lives to 12 h after pairing however long ago its game completed", () => {
+    // Completed 4 h ago: the bound of 2 h after the end, removed by owner ruling, would have
+    // closed it 2 h ago.
+    expect(
+      seatVerdict(facts({ completedAtMs: T0 - 4 * HOUR }), T0, HASH),
+    ).toEqual({ live: { entitled: true, expiresAtMs: T0 + 10 * HOUR } });
   });
 
   it("closes a revoked seat DENIED, before expiry", () => {

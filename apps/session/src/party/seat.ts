@@ -3,8 +3,8 @@
 // and the screens count (seat.vectors.test.ts reads them through this file and handshake.ts).
 //
 // - `gateFrame` decides every frame after the handshake by who sent it.
-// - `seatEffectiveExpiryMs`, `seatEntitled` and `seatVerdict` turn a seat row's facts into where
-//   the seat stands: its expiry, its play-log entitlement, and the re-read's verdict.
+// - `seatEntitled` and `seatVerdict` turn a seat row's facts into where the seat stands: its
+//   play-log entitlement, and the re-read's verdict.
 // - `ScreensFold` is `board.screens`: entitled seats holding a socket, a rise at once and a fall
 //   after the settle, and the socket cap with its 4001 close.
 // - `IdleGrace` keeps, per game and outliving the actor, when the room's last member left, so seat
@@ -13,7 +13,6 @@
 //   on is client-ip.ts's `clientIpKey`.
 
 import {
-  SEAT_AFTER_END_MS,
   SEAT_EVICTED_CLOSE_CODE,
   SEAT_HELLO_MAX_PER_MINUTE,
   SEAT_SOCKETS_MAX,
@@ -101,8 +100,8 @@ export function gateFrame(
 // --- The seat row (PROTOCOL.md §12b) ---
 
 /**
- * What the session reads for one seat: its `screen_seats` row, its game's terminal instants, and
- * whether its pairer is a member now or on the denylist. Instants are epoch milliseconds, kept to
+ * What the session reads for one seat: its `screen_seats` row, its game's completion, and whether
+ * its pairer is a member now or on the denylist. Instants are epoch milliseconds, kept to
  * the database's sub-millisecond precision, so comparisons agree with the API's.
  */
 export interface SeatFacts {
@@ -111,26 +110,14 @@ export interface SeatFacts {
   /** Null until the TV collects a token. */
   readonly tokenHash: string | null;
   readonly revoked: boolean;
-  /** The row's own `expires_at`: 12 hours after pairing. */
+  /** The row's `expires_at`, 12 hours after pairing: the seat's one bound, whenever its game ends. */
   readonly expiresAtMs: number;
   /** The pairer's `joined_at`, copied at redemption. */
   readonly pairerJoinedAtMs: number;
   readonly completedAtMs: number | null;
-  readonly abandonedAtMs: number | null;
   readonly pairerIsMember: boolean;
   /** The pairer's denylist `kicked_at` for this game, or null when they are not on it. */
   readonly pairerKickedAtMs: number | null;
-}
-
-/**
- * When a seat expires (PROTOCOL.md §12b lifetime): the earlier of its own expiry and 2 hours after
- * its game ended, completed or abandoned. Expired at that instant and after.
- */
-export function seatEffectiveExpiryMs(facts: SeatFacts): number {
-  const end = facts.completedAtMs ?? facts.abandonedAtMs;
-  return end === null
-    ? facts.expiresAtMs
-    : Math.min(facts.expiresAtMs, end + SEAT_AFTER_END_MS);
 }
 
 /**
@@ -172,7 +159,7 @@ export function seatVerdict(
     return { close: gateError("UNAUTHORIZED", true) };
   }
   if (facts.revoked) return { close: gateError("DENIED", true) };
-  const expiresAtMs = seatEffectiveExpiryMs(facts);
+  const { expiresAtMs } = facts;
   if (nowMs >= expiresAtMs) return { close: gateError("UNAUTHORIZED", true) };
   return { live: { entitled: seatEntitled(facts), expiresAtMs } };
 }

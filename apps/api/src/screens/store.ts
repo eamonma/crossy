@@ -12,7 +12,6 @@ import type { SQL } from "drizzle-orm";
 import {
   SCREEN_CODE_TTL_MS,
   SCREEN_COLLECT_GRACE_MS,
-  SEAT_AFTER_END_MS,
   SEAT_TTL_MS,
   SEATS_PER_GAME_MAX,
 } from "@crossy/protocol";
@@ -44,12 +43,12 @@ function iso(expr: SQL): SQL {
 /** The game's end, when it has one: `completed_at`, or `abandoned_at` for an abandoned game. */
 const GAME_END = sql`coalesce(gs.completed_at, gs.abandoned_at)`;
 
-/** A seat's effective expiry: the earlier of its own and 2 hours after its game ended. */
-const EFFECTIVE_EXPIRY = sql`least(s.expires_at, ${GAME_END} + ${span(SEAT_AFTER_END_MS)})`;
-
-/** Whether seat `s` (with its game's `gs`) is expired at `now`, that instant included. */
+/**
+ * Whether seat `s` is expired at `now`, that instant included. Its `expires_at`, 12 hours after
+ * pairing, is its one bound: the game's end moves nothing (section 12b).
+ */
 function expiredAt(now: Date): SQL {
-  return sql`(${at(now)} >= ${EFFECTIVE_EXPIRY})`;
+  return sql`(${at(now)} >= s.expires_at)`;
 }
 
 /**
@@ -169,7 +168,7 @@ export async function pairingForPoll(
   };
 }
 
-/** A token the TV collected: the seat it names and the seat's effective expiry. */
+/** A token the TV collected: the seat it names and the seat's expiry. */
 export interface CollectedToken {
   readonly gameId: string;
   readonly seatId: string;
@@ -188,7 +187,7 @@ export async function collectToken(
   now: Date,
 ): Promise<CollectedToken | null> {
   const token = mintSecret();
-  const rows = rowsOf<{ game_id: string; seat_id: string }>(
+  const rows = rowsOf<{ game_id: string; seat_id: string; expires_at: string }>(
     await db.execute(
       sql`update screen_seats set token_hash = ${sha256Hex(token)}
            where seat_id = ${seatId}
@@ -198,62 +197,48 @@ export async function collectToken(
                 where p.seat_id = ${seatId}
                   and ${at(now)} < p.expires_at + ${span(SCREEN_COLLECT_GRACE_MS)}
              )
-         returning game_id, seat_id`,
+         returning game_id, seat_id, ${iso(sql`expires_at`)} as expires_at`,
     ),
   );
   const row = rows[0];
   if (row === undefined) return null;
-  const expiresAt = await effectiveExpiry(db, row.seat_id);
-  return { gameId: row.game_id, seatId: row.seat_id, token, expiresAt };
-}
-
-/** A seat's effective expiry: the earlier of 12 h after pairing and 2 h after its game ended. */
-async function effectiveExpiry(db: Db, seatId: string): Promise<string> {
-  const rows = rowsOf<{ expires_at: string }>(
-    await db.execute(
-      sql`select ${iso(EFFECTIVE_EXPIRY)} as expires_at
-            from screen_seats s
-            left join game_state gs on gs.game_id = s.game_id
-           where s.seat_id = ${seatId}`,
-    ),
-  );
-  return rows[0]!.expires_at;
+  return {
+    gameId: row.game_id,
+    seatId: row.seat_id,
+    token,
+    expiresAt: row.expires_at,
+  };
 }
 
 // --- Redemption and the room's list (POST, GET, DELETE /games/{id}/screens) ---
 
-/** The game a member names, and whether it can still take a screen. */
+/** The game a member names. It takes a screen in any state, however long ago it ended. */
 export interface RoomForScreens {
   /** The caller holds a membership, any role. */
   readonly member: boolean;
-  /** Completed or abandoned 2 hours or more ago: a seat would be born expired. */
-  readonly windowClosed: boolean;
 }
 
 export async function roomForScreens(
   db: Db,
   gameId: string,
   userId: string,
-  now: Date,
 ): Promise<RoomForScreens | null> {
-  const rows = rowsOf<{ member: boolean; window_closed: boolean }>(
+  const rows = rowsOf<{ member: boolean }>(
     await db.execute(
       sql`select
             exists (
               select 1 from memberships m where m.game_id = g.game_id and m.user_id = ${userId}
-            ) as member,
-            coalesce(${at(now)} >= ${GAME_END} + ${span(SEAT_AFTER_END_MS)}, false) as window_closed
+            ) as member
             from games g
-            left join game_state gs on gs.game_id = g.game_id
            where g.game_id = ${gameId}`,
     ),
   );
   const row = rows[0];
   if (row === undefined) return null;
-  return { member: row.member, windowClosed: row.window_closed };
+  return { member: row.member };
 }
 
-/** The outcome of a redemption, after the game, membership and window checks passed. */
+/** The outcome of a redemption, after the game and membership checks passed. */
 export type Redemption =
   | {
       readonly ok: true;
@@ -295,7 +280,6 @@ export async function redeem(
         await tx.execute(
           sql`select count(*)::int as n
                 from screen_seats s
-                left join game_state gs on gs.game_id = s.game_id
                 left join screen_pairings p on p.seat_id = s.seat_id
                where s.game_id = ${gameId}
                  and s.revoked_at is null
@@ -326,7 +310,7 @@ export async function redeem(
       );
       if (pairing.length === 0) throw new RedemptionRefused("code");
 
-      const seat = rowsOf<{ seat_id: string }>(
+      const seat = rowsOf<{ seat_id: string; expires_at: string }>(
         await tx.execute(
           sql`insert into screen_seats
                 (game_id, paired_by, pairer_joined_at, created_at, expires_at)
@@ -334,28 +318,19 @@ export async function redeem(
                      ${at(new Date(now.getTime() + SEAT_TTL_MS))}
                 from memberships m
                where m.game_id = ${gameId} and m.user_id = ${userId}
-              returning seat_id`,
+              returning seat_id, ${iso(sql`expires_at`)} as expires_at`,
         ),
       );
       // The membership went between the route's check and this lock (a kick, a deletion).
       if (seat.length === 0) throw new RedemptionRefused("member");
-      const seatId = seat[0]!.seat_id;
+      const { seat_id: seatId, expires_at: expiresAt } = seat[0]!;
 
       const bound = await tx.execute(
         sql`update screen_pairings set seat_id = ${seatId}
              where pairing_id = ${pairing[0]!.pairing_id} and seat_id is null`,
       );
       if (bound.rowCount !== 1) throw new RedemptionRefused("code");
-
-      const expiry = rowsOf<{ expires_at: string }>(
-        await tx.execute(
-          sql`select ${iso(EFFECTIVE_EXPIRY)} as expires_at
-                from screen_seats s
-                left join game_state gs on gs.game_id = s.game_id
-               where s.seat_id = ${seatId}`,
-        ),
-      );
-      return { ok: true, seatId, expiresAt: expiry[0]!.expires_at } as const;
+      return { ok: true, seatId, expiresAt } as const;
     });
   } catch (err) {
     if (err instanceof RedemptionRefused)
@@ -386,9 +361,8 @@ export async function liveSeats(
   }>(
     await db.execute(
       sql`select s.seat_id, s.paired_by, ${iso(sql`s.created_at`)} as created_at,
-                 ${iso(EFFECTIVE_EXPIRY)} as expires_at
+                 ${iso(sql`s.expires_at`)} as expires_at
             from screen_seats s
-            left join game_state gs on gs.game_id = s.game_id
            where s.game_id = ${gameId}
              and s.token_hash is not null
              and s.revoked_at is null
@@ -480,7 +454,7 @@ export interface SeatStanding {
   /** The seat is paired to this game. */
   readonly ownGame: boolean;
   readonly revoked: boolean;
-  /** At or past the earlier of its own expiry and 2 hours after its game ended. */
+  /** At or past its `expires_at`, 12 hours after pairing. */
   readonly expired: boolean;
   readonly completed: boolean;
   /**

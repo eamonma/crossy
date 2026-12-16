@@ -129,7 +129,6 @@ describe("Show on a TV", () => {
   it.each([
     ["SCREEN_CODE_INVALID", Copy.remote.tv.invalid],
     ["SCREEN_LIMIT", Copy.remote.tv.limit({ max: 4 })],
-    ["SCREEN_WINDOW_CLOSED", Copy.remote.tv.windowClosed],
     ["RATE_LIMITED", Copy.remote.tv.rateLimited],
     ["INTERNAL", Copy.remote.tv.failed],
   ])("§12b: a refused %s says why", async (code, words) => {

@@ -614,8 +614,7 @@ export const gamePicks = pgTable("game_picks", {
  * `token_hash` is the lowercase hex SHA-256 of the token's ASCII bytes; the token itself is never
  * stored. Null until the TV first collects. `pairer_joined_at` is the pairer's
  * `memberships.joined_at`, copied at redemption: the seat's play-log entitlement rests on it.
- * `expires_at` is `created_at` plus 12 hours; the earlier bound, 2 hours after the game ended, is
- * applied on read from `game_state`, so completion never rewrites the row.
+ * `expires_at` is `created_at` plus 12 hours, the seat's one bound, whenever its game ends.
  *
  * `game_id` cascades with the game aggregate; `paired_by` is ON DELETE NO ACTION for the same
  * tombstone reason as every other user id (DESIGN.md section 8).

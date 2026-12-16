@@ -39,7 +39,7 @@ The numbers:
 | `pollSecret` | 256 random bits, base64url, stored hashed, never shown, never in a URL                                        |
 | seat token   | 256 random bits, base64url, stored as SHA-256 hex, never in a URL                                             |
 | collection   | until the seat's first use, at most 2 min after the code expires; each collect replaces the token             |
-| seat expiry  | the earlier of 12 h after pairing and 2 h after the game completes or is abandoned                            |
+| seat expiry  | 12 h after pairing, whenever the game ends; a game takes a screen however long ago it ended                   |
 | seats a room | at most 4 counting the uncollected ones still collectable, counted and inserted under a per-game lock         |
 | sockets      | at most 3 per seat; a fourth closes the oldest with `4001`, opened elsewhere                                  |
 | re-read      | the session re-reads every connected seat's row at least every 30 s, hint or no hint                          |
@@ -192,7 +192,7 @@ uses that TV's browser later can open the TV page and keep watching, or read the
 the developer tools, until it expires or is revoked. What they get is bounded:
 
 - one game only, read-only plus forward cues;
-- at most 12 hours after pairing, and at most 2 hours after the game ends;
+- at most 12 hours after pairing, whenever the game ends;
 - gone the moment any member presses Disconnect, or the TV's own Disconnect is used (which
   revokes server-side and clears storage);
 - never a person's sign-in: the TV holds no member credential, and the TV page must never read
@@ -299,7 +299,7 @@ the typecheck.
    replaces the hash, and a socket admitted with the replaced token is closed `UNAUTHORIZED`
    by the next re-read.
 3. Redemption counts every attempt against the per-user and per-IP limits, and a refusal for
-   the window, the cap or a limit leaves the TV's code redeemable. Two redemptions racing for
+   the cap or a limit leaves the TV's code redeemable. Two redemptions racing for
    the fourth place, one of them for a seat not yet collected, yield one seat.
 4. A seat credential is refused on every route outside the four: enumerate the router, do not
    list by hand. `DELETE /screens/self` is `204` for a revoked or expired seat and `401` only
@@ -314,8 +314,8 @@ the typecheck.
 6. A revocation closes every live socket of that seat with `DENIED`, and a frame racing it is
    never acted on. With the membership-changed hint dropped on the floor, the re-read still
    closes the seat within 30 seconds.
-7. Expiry closes the socket at the earlier bound, and completion or abandonment brings a live
-   seat's bound forward.
+7. Expiry closes the socket 12 hours after pairing, and completion or abandonment moves no
+   seat's expiry. A game that ended long ago still takes a screen.
 8. No seat token or `pollSecret` appears in a URL or a log line.
 9. A seat without the play-log entitlement never paces: its cue is dropped at the gate, and
    while it is the only seat connected, the member in `by` still paces. Completion entitles a
@@ -351,6 +351,16 @@ the typecheck.
   lobby QR on the TV; a kicked user stays denylisted, and a joiner appears on the roster. The
   code can also outlast the first letter by the session's write-behind window, about five
   seconds.
+- **No window after a game ends** (owner ruling, 2026-12-15, replacing a bound of 2 hours after
+  the game completed or was abandoned). Any member may pair a TV to a game at any time, and a
+  seat lasts 12 hours from pairing whenever its game ends. What changes: a token taken from a
+  finished room now works up to 12 hours after pairing rather than up to 2 hours after the end,
+  and a TV can be paired to an old room. What it reaches does not grow. A finished room's board
+  no longer changes, and the play log still follows the entitlement, which rests on membership
+  at completion, so a later joiner who pairs a TV gets no play log. The invite code is never on
+  a finished room's view. The seat cap, revocation and the room menu are unchanged. The idle
+  grace still bounds the actor: a TV in an old room holds it for at most 2 hours after the last
+  member left, then is closed `1013` until a member returns.
 - **A seat without the play log never paces.** The gate drops its cue, and `board.screens`
   counts only entitled seats, so the step's `seatConnected` (`screens > 0`) and every
   follower's pacing and holds ignore it (PROTOCOL.md section 12b), with no change to section 9a,

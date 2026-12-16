@@ -20,7 +20,7 @@ import type { ScreenSelf } from "./seat";
 
 /**
  * Where a seat stands as the session knows it when a frame arrives (PROTOCOL.md §12b): `revoked`
- * once a member or the TV disconnected it, `expired` at or past its effective expiry.
+ * once a member or the TV disconnected it, `expired` at or past its `expiresAt`.
  */
 export type SeatStanding = "live" | "revoked" | "expired";
 
@@ -58,8 +58,8 @@ export type GateOutcome =
 
 /**
  * A `screen_seats` row as the session and the API read it (PROTOCOL.md §12b). `tokenHash` is the
- * lowercase hex SHA-256 of the token's ASCII bytes. `expiresAt` is `createdAt` plus 12 hours; the
- * end bound is applied on read from the game's terminal time.
+ * lowercase hex SHA-256 of the token's ASCII bytes. `expiresAt` is `createdAt` plus 12 hours, the
+ * seat's one bound, whenever its game ends.
  */
 export interface SeatRow {
   readonly seatId: string;

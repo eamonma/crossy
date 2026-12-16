@@ -17,7 +17,6 @@ import {
   SCREEN_CODE_PATTERN,
   SCREEN_CODE_TTL_MS,
   SCREEN_POLL_INTERVAL_MS,
-  SEAT_AFTER_END_MS,
   SEAT_AUTH_SCHEME,
   SEAT_EVICTED_CLOSE_CODE,
   SEAT_HELLO_MAX_PER_MINUTE,
@@ -238,12 +237,9 @@ function seatFor(world: SeatWorld, token: unknown): SeatRow | null {
   return world.seats.find((r) => r.tokenHash === sha256(token)) ?? null;
 }
 
+/** A seat's one bound is its own `expiresAt`, that instant included; a game's end moves nothing. */
 function expired(world: SeatWorld, row: SeatRow): boolean {
-  const game = world.games[row.gameId]!;
-  const ended = game.completedAt ?? game.abandonedAt;
-  const now = Date.parse(world.now);
-  if (now >= Date.parse(row.expiresAt)) return true;
-  return ended !== null && now >= Date.parse(ended) + SEAT_AFTER_END_MS;
+  return Date.parse(world.now) >= Date.parse(row.expiresAt);
 }
 
 /**
@@ -623,7 +619,6 @@ describe("§12b constants", () => {
   it("§12b: the lifetimes and limits", () => {
     expect(SCREEN_CODE_TTL_MS).toBe(10 * 60 * 1000);
     expect(SEAT_TTL_MS).toBe(12 * 60 * 60 * 1000);
-    expect(SEAT_AFTER_END_MS).toBe(2 * 60 * 60 * 1000);
     expect(SEAT_IDLE_GRACE_MS).toBe(2 * 60 * 60 * 1000);
     expect(SEATS_PER_GAME_MAX).toBe(4);
     expect(SEAT_SOCKETS_MAX).toBe(3);

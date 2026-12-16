@@ -519,16 +519,17 @@ admitSeat(world, gameId, hello) -> { admit: { self, entitled } } | { close: erro
   gate's `entitled` for every later frame and whether `board.screens` counts the seat.
 
 `tokenHash` is real: the lowercase hex SHA-256 of the token's ASCII bytes, so a reader hashes
-`hello.seat` and looks it up, exactly as the session will. The test tokens are 43 characters
-of base64url padded with `x`. The cases pin each step of section 2's seat order against the
-next (a case that fails two checks answers the earlier), both expiry bounds at and one second
-inside their edges, the earlier bound winning, and the entitlement: a pairer in at
-completion, at its very instant and one second after; an ongoing and an abandoned game; a
-pairer kicked before completion, at its instant and after it; and a deleted pairer. Every case
-is a seat `hello`, plus the two credential-shape refusals (both `token` and `seat`, neither);
-the member path's checks are the session's existing tests. Every case assumes a room inside
-its idle grace and under its handshake limits: the `1013` refusals need a clock and are the
-session's to test.
+`hello.seat` and looks it up, exactly as the session will. The test tokens are 43 characters of
+base64url padded with `x`. The cases pin each step of section 2's seat order against the next
+(a case that fails two checks answers the earlier), the 12-hour expiry at and one second inside
+its edge, a game's end moving nothing (a seat admitted 2 hours after completion or abandonment,
+one paired hours after completion, and one expired at 12 hours on a completed game), and the
+entitlement: a pairer in at completion, at its very instant and one second after; an ongoing
+and an abandoned game; a pairer kicked before completion, at its instant and after it; and a
+deleted pairer. Every case is a seat `hello`, plus the two credential-shape refusals (both
+`token` and `seat`, neither); the member path's checks are the session's existing tests. Every
+case assumes a room inside its idle grace and under its handshake limits: the `1013` refusals
+need a clock and are the session's to test.
 
 ### The reads
 
