@@ -108,6 +108,8 @@ import crossy.store.endgame.KeyCommand
 import crossy.store.endgame.LogRect
 import crossy.store.endgame.LogRow
 import crossy.store.endgame.LogTarget
+import crossy.store.endgame.OpeningSlot
+import crossy.store.endgame.arrive
 import crossy.store.endgame.PlayLog
 import crossy.store.endgame.Player
 import crossy.store.endgame.PlayerHandle
@@ -182,6 +184,8 @@ internal class PlayController(
     val stage: StageState,
     val numbers: ClockNumbers,
     runUp: Double,
+    // How the room was opened; Watch replay presses play once the log first stands.
+    private val arrival: OpeningSlot? = null,
     private val onReplayFinish: (Int) -> Unit = {},
 ) {
     val endRow = rows.size - 1
@@ -238,7 +242,12 @@ internal class PlayController(
             laidOut = true
             val old = takingOver
             takingOver = null
-            if (old != null) player.resume(old.player, now()) else player.land(endRow)
+            if (old != null) {
+                player.resume(old.player, now())
+            } else {
+                player.land(endRow)
+                arrival?.take()?.let { player.arrive(it, now()) }
+            }
             refresh(motion = StageMotion.INSTANT)
         }
     }

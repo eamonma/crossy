@@ -3452,7 +3452,7 @@ export const rooms = {
     replay: "Watch replay",
     /**
      * Copy invite
-     * Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short.
+     * Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS and Android the button reads Copied for about two seconds afterwards, so keep it short.
      */
     copyInvite: "Copy invite",
     /**

@@ -75,6 +75,8 @@ import crossy.store.endgame.stepRow
 import crossy.store.endgame.wordKey
 import crossy.store.endgame.wordUnderLine
 import crossy.store.endgame.wordsInOrder
+import crossy.store.endgame.OpeningSlot
+import crossy.store.endgame.RoomOpening
 import crossy.ui.copy.Copy
 import kotlin.math.min
 
@@ -83,6 +85,8 @@ import kotlin.math.min
 class EndgameHost(
     val keystrokes: suspend () -> RouteResult<KeystrokesResponse>,
     val picks: suspend () -> RouteResult<List<WirePick>>,
+    // How the room was opened (Watch replay plays from the top), taken once by the play.
+    val opening: OpeningSlot = OpeningSlot(RoomOpening.ROOM),
 )
 
 /** Which post-game a room draws. With no [EndgameHost] (the device has not opted in) it is always
@@ -147,6 +151,7 @@ fun EndgameRoom(
     boardOverlay: @Composable BoxScope.() -> Unit = {},
     analysisContent: (@Composable () -> Unit)? = null,
     onReplayFinish: (Int) -> Unit = {},
+    opening: OpeningSlot? = null,
 ) {
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
     val words = remember(puzzle) {
@@ -201,6 +206,7 @@ fun EndgameRoom(
                 onOpenClueChanged = { openClue = it },
                 onReactionCellChanged = { reactionCell = it },
                 onReplayFinish = onReplayFinish,
+                opening = opening,
             )
         } else {
             ListForm(
@@ -263,6 +269,7 @@ private fun PlayForm(
     onOpenClueChanged: (ClueRef?) -> Unit,
     onReactionCellChanged: (Int?) -> Unit,
     onReplayFinish: (Int) -> Unit,
+    opening: OpeningSlot?,
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -272,7 +279,7 @@ private fun PlayForm(
     val last = remember { arrayOfNulls<PlayController>(1) }
     val replayFinish = rememberUpdatedState(onReplayFinish)
     val controller = remember(log, rows) {
-        PlayController(log, rows, stage, ClockNumbers.ANDROID, runUp) { replayFinish.value(it) }
+        PlayController(log, rows, stage, ClockNumbers.ANDROID, runUp, arrival = opening) { replayFinish.value(it) }
     }
     SideEffect {
         val old = last[0]

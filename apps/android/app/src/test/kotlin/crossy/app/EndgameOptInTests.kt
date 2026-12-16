@@ -1,7 +1,6 @@
-// The endgame ships dark (ROADMAP Phase 18, Wave 18.6): a finished room draws today's post-game
-// unless this device opted in. The opt-in is the web's model on the app's own links: opening any
-// crossy:// link that carries `endgame=1` stores the flag, `endgame=0` clears it, and with no
-// parameter what was stored stands. The server knows nothing of it.
+// Every finished room opens the endgame, as on iOS and the web. A device can still opt out on the
+// app's own links: opening any crossy:// link that carries `endgame=0` stores the choice, `endgame=1`
+// turns it back on, and with no parameter what was stored stands. The server knows nothing of it.
 
 package crossy.app
 
@@ -17,15 +16,15 @@ import org.junit.jupiter.api.Test
 class EndgameOptInTests {
     private class Memory : EndgameFlagBackend {
         var stored: Boolean? = null
-        override fun read(): Boolean = stored ?: false
+        override fun read(): Boolean? = stored
         override fun write(on: Boolean) {
             stored = on
         }
     }
 
     @Test
-    fun aFreshDeviceHasNotOptedIn() {
-        assertFalse(EndgameOptIn(Memory()).enabled)
+    fun aFreshDeviceOpensTheEndgame() {
+        assertTrue(EndgameOptIn(Memory()).enabled, "on by default, as on iOS and the web")
     }
 
     @Test

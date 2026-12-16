@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -110,6 +109,8 @@ import crossy.ui.RosterAvatars
 import crossy.ui.rememberSolveHapticPlayer
 import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
+import crossy.ui.SelfPuck
+import crossy.store.endgame.RoomOpening
 import crossy.ui.SettingsLoading
 import crossy.ui.SettingsScreen
 import crossy.ui.orderedByActivity
@@ -141,9 +142,11 @@ internal sealed interface Screen {
     // naming policy: the server-computed needsName decides.
     data object Arrival : Screen
     data class Onboarding(val prefill: String) : Screen
-    // The signed-in home: the three-tab shell (Rooms / Puzzles / Settings). The selected tab lives in
-    // CrossyApp so it survives a room round trip; this is the marker that renders the shell.
+    // The signed-in home: the two-tab shell (Rooms / Puzzles). The selected tab lives in CrossyApp so
+    // it survives a room round trip; this is the marker that renders the shell.
     data object Shell : Screen
+    // Settings, opened from your puck at the top of Rooms. Back returns to the shell.
+    data object Settings : Screen
     // prefill carries an invite deep link's code (empty for a hand-tapped Join): the field opens
     // with it so the join is one tap away (iOS honorPendingInvite's deepLinkPrefill).
     data class Join(val prefill: String = "") : Screen
@@ -173,6 +176,9 @@ internal sealed interface Screen {
         // game, and the demo room (no card); the welcome remains the authority.
         val completedAt: String? = null,
         val abandonedAt: String? = null,
+        // How the room was opened: as it stands, or (Watch replay) with its replay playing from the
+        // top. The endgame takes it once.
+        val opening: RoomOpening = RoomOpening.ROOM,
     ) : Screen
 }
 
@@ -181,13 +187,13 @@ internal sealed interface Screen {
  *  shell, so back returns to it, the way iOS pops a room off its tab's stack. A handler composed
  *  inside a screen (a sheet, the vote card, a Settings page) registers later and wins first. */
 internal fun Screen.backDestination(): Screen? = when (this) {
-    is Screen.Room, is Screen.Join, Screen.Create -> Screen.Shell
+    is Screen.Room, is Screen.Join, Screen.Create, Screen.Settings -> Screen.Shell
     Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
 }
 
-/** The signed-in shell's three places (iOS ShellTab), named by their tabs. Held in CrossyApp so a
- *  room round trip returns to the tab it was opened from. */
-private enum class ShellTab { ROOMS, PUZZLES, SETTINGS }
+/** The signed-in shell's two places, named by their tabs. Held in CrossyApp so a room round trip
+ *  returns to the tab it was opened from. Settings is no tab: your puck at the top of Rooms opens it. */
+private enum class ShellTab { ROOMS, PUZZLES }
 
 /** The REST game view's membership as a seed roster (mirrors iOS RoomMapping.roster): each member is
  *  the roster, not presence, so it seeds not-yet-heard-from (`connected = false`) with no display name
@@ -266,6 +272,8 @@ fun CrossyApp(
     // and threaded to the room's send fan. Held here rather than in the room so a Settings edit is
     // reflected the NEXT time a room is entered (live mid-room propagation is not required).
     var reactionSet by remember { mutableStateOf<List<String>?>(null) }
+    // Who is signed in, from GET /me at arrival: the puck at the top of Rooms.
+    var me by remember { mutableStateOf<MeResponse?>(null) }
     // The upload a play link named, waiting for the Puzzles tab to bring its card into view; cleared
     // once the tab has looked for it, so a later visit to the tab never rings it again.
     var puzzlesPlayIntent by remember { mutableStateOf<String?>(null) }
@@ -319,7 +327,7 @@ fun CrossyApp(
     // Build a Room screen from a REST game view plus the tapped card's terminal facts (null for a
     // code-join, a freshly started game, or the demo room): the one place the room-open payload is
     // assembled, so every path (a room card, a join, a puzzle start) births the store the same way.
-    fun openRoom(view: GameView, completedAt: String?, abandonedAt: String?) {
+    fun openRoom(view: GameView, completedAt: String?, abandonedAt: String?, opening: RoomOpening = RoomOpening.ROOM) {
         screen = Screen.Room(
             puzzle = view.puzzle,
             name = view.name,
@@ -330,6 +338,7 @@ fun CrossyApp(
             roster = view.seedRoster(),
             completedAt = completedAt,
             abandonedAt = abandonedAt,
+            opening = opening,
         )
     }
 
@@ -365,12 +374,14 @@ fun CrossyApp(
                     // routes. The /me read also seeds the personal reaction set (null = the defaults).
                     Screen.Arrival -> ArrivalHost(
                         session = session,
-                        onNeedsName = { me ->
-                            reactionSet = me.reactionSet
-                            screen = Screen.Onboarding(prefill = me.displayName.orEmpty())
+                        onNeedsName = { loaded ->
+                            reactionSet = loaded.reactionSet
+                            me = loaded
+                            screen = Screen.Onboarding(prefill = loaded.displayName.orEmpty())
                         },
-                        onReady = { me ->
-                            reactionSet = me.reactionSet
+                        onReady = { loaded ->
+                            reactionSet = loaded.reactionSet
+                            me = loaded
                             screen = Screen.Shell
                         },
                     )
@@ -391,21 +402,33 @@ fun CrossyApp(
                         onJoin = { screen = Screen.Join() },
                         onCreate = { screen = Screen.Create },
                         onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
+                        me = me,
+                        onOpenSettings = { screen = Screen.Settings },
+                        playIntent = puzzlesPlayIntent,
+                        onPlayIntentSettled = { puzzlesPlayIntent = null },
+                    )
+
+                    // Settings, pushed over the shell from your puck; back and Done return to Rooms.
+                    Screen.Settings -> SettingsHost(
+                        session = session,
+                        onBack = { screen = Screen.Shell },
                         onSignOut = {
                             scope.launch { runCatching { session.auth.signOut() } }
                             session.clearSession()
                             tab = ShellTab.ROOMS
+                            me = null
                             screen = Screen.SignIn
                         },
                         onDeleted = {
                             tab = ShellTab.ROOMS
+                            me = null
                             screen = Screen.SignIn
                         },
                         // A saved reaction set (null = the defaults) updates the shell root, so the next
                         // room entry's fan wears it (live mid-room propagation is not required).
                         onReactionSetChanged = { reactionSet = it },
-                        playIntent = puzzlesPlayIntent,
-                        onPlayIntentSettled = { puzzlesPlayIntent = null },
+                        // A saved name or photo shows on your puck when Rooms comes back.
+                        onMeChanged = { me = it },
                     )
 
                     is Screen.Join -> JoinHost(
@@ -439,6 +462,7 @@ fun CrossyApp(
                         // join / start / demo).
                         completedAt = s.completedAt,
                         abandonedAt = s.abandonedAt,
+                        opening = s.opening,
                         // The personal five (null -> the protocol defaults): read at room entry.
                         reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
                         onExit = { screen = Screen.Shell },
@@ -461,15 +485,12 @@ private fun SignedInShell(
     ground: GridGround,
     tab: ShellTab,
     onTabChange: (ShellTab) -> Unit,
-    onOpenGame: (GameView, String?, String?) -> Unit,
+    onOpenGame: (GameView, String?, String?, RoomOpening) -> Unit,
     onJoin: () -> Unit,
     onCreate: () -> Unit,
     onOpenDemo: () -> Unit,
-    onSignOut: () -> Unit,
-    // Account deletion lands back at sign-in (the server tombstoned the account; the local purge
-    // already ran inside the host's delete closure).
-    onDeleted: () -> Unit,
-    onReactionSetChanged: (List<String>?) -> Unit,
+    me: MeResponse?,
+    onOpenSettings: () -> Unit,
     playIntent: String?,
     onPlayIntentSettled: () -> Unit,
 ) {
@@ -481,9 +502,6 @@ private fun SignedInShell(
                 }
                 ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
                     PuzzlesTabGlyph()
-                }
-                ShellTabItem(tab, ShellTab.SETTINGS, Copy.settings.title, onTabChange) {
-                    Icon(Icons.Filled.Settings, contentDescription = null)
                 }
             }
         },
@@ -504,24 +522,17 @@ private fun SignedInShell(
                     onJoin = onJoin,
                     onCreate = onCreate,
                     onOpenDemo = onOpenDemo,
+                    me = me,
+                    onOpenSettings = onOpenSettings,
                 )
                 ShellTab.PUZZLES -> PuzzlesHost(
                     session = session,
                     ground = ground,
                     // A puzzle start creates an ongoing game, so no terminal seed.
-                    onStarted = { view -> onOpenGame(view, null, null) },
+                    onStarted = { view -> onOpenGame(view, null, null, RoomOpening.ROOM) },
                     onCreate = onCreate,
                     playIntent = playIntent,
                     onPlayIntentSettled = onPlayIntentSettled,
-                )
-                ShellTab.SETTINGS -> SettingsHost(
-                    session = session,
-                    // In a tab, "back" is a return to the home tab rather than a pop (SettingsScreen
-                    // keeps its back affordance; the shell relocates where it lands).
-                    onBack = { onTabChange(ShellTab.ROOMS) },
-                    onSignOut = onSignOut,
-                    onDeleted = onDeleted,
-                    onReactionSetChanged = onReactionSetChanged,
                 )
             }
         }
@@ -759,11 +770,16 @@ internal fun Throwable.startFailureSentence(): String = ArrivalCopy.puzzleStartF
 private fun RoomsHost(
     session: AppSession,
     ground: GridGround,
-    onOpenGame: (GameView, String?, String?) -> Unit,
+    onOpenGame: (GameView, String?, String?, RoomOpening) -> Unit,
     onJoin: () -> Unit,
     onCreate: () -> Unit,
     onOpenDemo: () -> Unit,
+    me: MeResponse?,
+    onOpenSettings: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val avatars = rememberAvatarImageCache()
+    val selfAvatar = rememberAvatarBitmap(avatars, me?.avatarUrl)
     var games by remember { mutableStateOf<List<GameSummary>>(emptyList()) }
     // The cursor for the next page ([ApiPage.nextBefore]); null once exhausted. `exhausted` also flips
     // on an empty page (the §12 end of iteration).
@@ -801,21 +817,32 @@ private fun RoomsHost(
         loading = false
     }
 
+    // Open a card's room: as it stands, or with its replay playing (Watch replay). The tapped card
+    // carries the room's terminal facts (§12): thread them into the store's birth so a done room
+    // retires its deck from the first frame (iOS seed).
+    fun open(summary: GameSummary, opening: RoomOpening) {
+        scope.launch {
+            runCatching { session.api.game(summary.gameId) }
+                .onSuccess { onOpenGame(it, summary.completedAt, summary.abandonedAt, opening) }
+                .onFailure { error = it.arrivalFailure().sentence }
+        }
+    }
+
     RoomsListScreen(
         games = games,
         ground = ground,
         isLoading = loading,
         isRefreshing = refreshing,
         error = error,
-        onOpen = { summary ->
-            scope.launch {
-                runCatching { session.api.game(summary.gameId) }
-                    // The tapped card carries the room's terminal facts (§12): thread them into the
-                    // store's birth so a done room retires its deck from the first frame (iOS seed).
-                    .onSuccess { onOpenGame(it, summary.completedAt, summary.abandonedAt) }
-                    .onFailure { error = it.arrivalFailure().sentence }
-            }
+        onOpen = { summary -> open(summary, RoomOpening.ROOM) },
+        onReplay = { summary -> open(summary, RoomOpening.REPLAY) },
+        inviteHost = AppConfig.inviteHost(),
+        onCopyInvite = { link ->
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText(Copy.rooms.card.copyInvite, link))
         },
+        self = me?.let { SelfPuck(it.userId, it.displayName.orEmpty(), selfAvatar) },
+        onOpenSettings = onOpenSettings,
         onRefresh = { scope.launch { refreshing = true; reload(); refreshing = false } },
         onLoadMore = {
             val cursor = nextBefore
@@ -1032,13 +1059,16 @@ private fun SettingsHost(
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
     onReactionSetChanged: (List<String>?) -> Unit,
+    onMeChanged: (MeResponse) -> Unit = {},
 ) {
     var me by remember { mutableStateOf<MeResponse?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
     LaunchedEffect(reloadKey) {
         error = null
-        runCatching { session.api.me() }.onSuccess { me = it }.onFailure { error = it.arrivalFailure().sentence }
+        runCatching { session.api.me() }
+            .onSuccess { me = it; onMeChanged(it) }
+            .onFailure { error = it.arrivalFailure().sentence }
     }
     val context = LocalContext.current
     val loaded = me
@@ -1079,7 +1109,7 @@ private fun SettingsHost(
         }
         return
     }
-    SettingsContent(session, loaded, onBack, onSignOut, onDeleted, onReactionSetChanged)
+    SettingsContent(session, loaded, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
 }
 
 @Composable
@@ -1090,6 +1120,7 @@ private fun SettingsContent(
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
     onReactionSetChanged: (List<String>?) -> Unit,
+    onMeChanged: (MeResponse) -> Unit,
 ) {
     val context = LocalContext.current
     // The per-device typing prefs (the same persisted store the room reads) and the avatar cache the
@@ -1140,7 +1171,7 @@ private fun SettingsContent(
             }
         },
         // The Profile name editor: the same resilient PATCH /me submit onboarding uses.
-        onSaveDisplayName = { name -> submitDisplayName(session, name) },
+        onSaveDisplayName = { name -> submitDisplayName(session, name, onMeChanged) },
         reactions = reactions,
         onOpenLegal = { page -> AuthBrowser.open(context, legalUrl(page)) },
         version = appVersion(),
@@ -1169,9 +1200,14 @@ private suspend fun submitReactionSet(session: AppSession, set: List<String>?): 
  *  NAME_* rejection keeps the field for a correction; a 429 carries its Retry-After; every other
  *  failure (transport, 5xx, even a post-refresh 401) is retryable within the model's bound and
  *  never signs the person out (INV-11). The server's canonical value is what the client adopts. */
-private suspend fun submitDisplayName(session: AppSession, name: String): DisplayNameOutcome =
+private suspend fun submitDisplayName(
+    session: AppSession,
+    name: String,
+    onSaved: (MeResponse) -> Unit = {},
+): DisplayNameOutcome =
     try {
         val me = session.api.updateDisplayName(name)
+        onSaved(me)
         DisplayNameOutcome.Saved(me.displayName ?: name)
     } catch (e: CrossyApiError.RateLimited) {
         DisplayNameOutcome.RateLimited(e.retryAfterSeconds)
@@ -1269,6 +1305,7 @@ private fun RoomHost(
     roster: List<Participant>,
     completedAt: String?,
     abandonedAt: String?,
+    opening: RoomOpening,
     reactionEmojis: List<String>,
     onExit: () -> Unit,
 ) {
@@ -1281,8 +1318,8 @@ private fun RoomHost(
     // receive-haptics preference read on room entry (a stored default, ON, no Settings UI, matching iOS).
     val haptics = rememberSolveHapticPlayer()
     val reactionSettings = rememberReactionSettingsStore()
-    // The endgame (Wave 18.6), shipped dark: read at room entry, like the settings above. Off, the
-    // room gets no EndgameHost and draws today's post-game exactly; the demo room never gets one.
+    // The endgame: on unless this device opted out, read at room entry like the settings above. Off,
+    // the room gets no EndgameHost and draws the older post-game; the demo room never gets one.
     val endgameOptIn = rememberEndgameOptIn()
     val endgame = remember(gameId, session) {
         val routes = EndgameRoutes(session.api)
@@ -1290,6 +1327,7 @@ private fun RoomHost(
             optedIn = endgameOptIn.enabled,
             gameId = gameId,
             reads = EndgameReads(keystrokes = { routes.keystrokes(it) }, picks = { routes.picks(it) }),
+            opening = opening,
         )
     }
     // The store is born, then seeded with the tapped card's facts BEFORE the socket dials, so the

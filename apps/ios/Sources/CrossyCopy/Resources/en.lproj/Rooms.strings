@@ -48,7 +48,7 @@
 /* Button on a recently solved room's card. Opens the finished room to watch its replay from the start. */
 "rooms.card.replay" = "Watch replay";
 
-/* Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short. */
+/* Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS and Android the button reads Copied for about two seconds afterwards, so keep it short. */
 "rooms.card.copyInvite" = "Copy invite";
 
 /* Time since the solve, such as 14m ago. */

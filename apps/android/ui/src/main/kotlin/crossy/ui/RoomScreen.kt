@@ -902,6 +902,7 @@ fun RoomScreen(
                     )
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                opening = endgame?.opening,
                 onReplayFinish = { cell ->
                     FinishWakeChooser.wake(true, cell, reduceMotion, geometry.cols, geometry.blocks)?.let {
                         showWake(BoardWakeRun(it.block, it.gaze, WakeKind.FINISH, reactionNow()))

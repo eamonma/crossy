@@ -1832,6 +1832,24 @@ object Copy {
              * Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
              */
             val ended: String get() = CopyRuntime.string(R.string.rooms_section_ended)
+
+            /**
+             * Recently solved
+             * Note: Rooms finished in the last seven days.
+             */
+            val recent: String get() = CopyRuntime.string(R.string.rooms_section_recent)
+
+            /**
+             * Earlier solves
+             * Note: Heading for the compact list after the recent rooms.
+             */
+            val archive: String get() = CopyRuntime.string(R.string.rooms_section_archive)
+
+            /**
+             * {count, plural, one {# ended room} other {# ended rooms}}
+             * Note: Disclosure for rooms ended by a host.
+             */
+            fun endedCount(count: Int): String = CopyRuntime.plural(R.plurals.rooms_section_ended_count, count, count)
         }
 
         object card {
@@ -1840,6 +1858,58 @@ object Copy {
              * Note: Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more.
              */
             fun moreMembers(count: Int): String = CopyRuntime.string(R.string.rooms_card_more_members, count)
+
+            /**
+             * Watch replay
+             * Note: Button on a recently solved room's card. Opens the finished room to watch its replay from the start.
+             */
+            val replay: String get() = CopyRuntime.string(R.string.rooms_card_replay)
+
+            /**
+             * Copy invite
+             * Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS and Android the button reads Copied for about two seconds afterwards, so keep it short.
+             */
+            val copyInvite: String get() = CopyRuntime.string(R.string.rooms_card_copy_invite)
+
+            /**
+             * Solved {time}
+             * Note: Time since the solve, such as 14m ago.
+             */
+            fun finished(time: String): String = CopyRuntime.string(R.string.rooms_card_finished, time)
+
+            /**
+             * {time} ago
+             * Note: Short relative time with a unit, such as 14m.
+             */
+            fun ago(time: String): String = CopyRuntime.string(R.string.rooms_card_ago, time)
+        }
+
+        object sidebar {
+            object age {
+                /**
+                 * now
+                 * Note: How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it.
+                 */
+                val now: String get() = CopyRuntime.string(R.string.rooms_sidebar_age_now)
+
+                /**
+                 * {minutes}m
+                 * Note: How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows.
+                 */
+                fun minutes(minutes: Int): String = CopyRuntime.string(R.string.rooms_sidebar_age_minutes, minutes)
+
+                /**
+                 * {hours}h
+                 * Note: How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows.
+                 */
+                fun hours(hours: Int): String = CopyRuntime.string(R.string.rooms_sidebar_age_hours, hours)
+
+                /**
+                 * {days}d
+                 * Note: How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows.
+                 */
+                fun days(days: Int): String = CopyRuntime.string(R.string.rooms_sidebar_age_days, days)
+            }
         }
     }
 
