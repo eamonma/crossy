@@ -290,18 +290,34 @@ class Player(
     val isPlaying: Boolean get() = motion is Motion.Playing
 
     /** Play from where the log sits; from the top on the end row. The end row arrives as the last
-     *  keystroke lands, before the finished board's hold, so that is where the top begins. */
-    fun play(t: Double) {
-        var shown = frame(t).y
+     *  keystroke lands, before the finished board's hold, so that is where the top begins. Or, with
+     *  [fromPos], from that position (a moment's lead-in). The play tells only what lies ahead of
+     *  where it starts (ENDGAME-SURFACE.md section 2.8, honest rewind). */
+    fun play(t: Double, fromPos: Double? = null) {
+        val shown = frame(t).y
         var u = playSecondAt(shown)
-        if (u >= timeline.landed - 0.01) {
-            u = 0.0
-            shown = top
-        }
-        val feed = Feed(timeline, centres, numbers.rowGlide, runUp)
-        run = Run(timeline, feed)
+        if (fromPos == null && u >= timeline.landed - 0.01) u = 0.0
+        val start = fromPos ?: if (u <= 1e-9) 0.0 else timeline.pos(u)
+        val tl = Timeline(rows, log, numbers, rate, from = start)
+        val u0 = if (start <= 1e-9) 0.0 else tl.uFirst(start)
+        val feed = Feed(tl, centres, numbers.rowGlide, runUp)
+        run = Run(tl, feed)
         finish = null
-        motion = Motion.Playing(PlayClock(u, t, shown - feed.y(u)))
+        val from = if (fromPos == null && u <= 1e-9 && start <= 1e-9) top else shown
+        motion = Motion.Playing(PlayClock(u0, t, from - feed.y(u0)))
+    }
+
+    /** Where "show me that again" plays from (section 2.8, rule 2): at rest on a moment's row, its
+     *  lead-in, at least one keystroke before it opens. Null anywhere else. */
+    fun leadIn(t: Double): Double? {
+        if (playState != PlayState.PAUSED || centres.isEmpty()) return null
+        val here = frame(t).y
+        val row = rowNearest(centres, here)
+        if (abs(centres[row] - here) > atRest) return null
+        val pick = (rows[row] as? LogRow.Pick)?.pick?.pick ?: return null
+        if (pick.slot == "finish") return null
+        val open = Live.span(pick, log)?.open ?: Live.moment(pick, log).toDouble()
+        return minOf(log.toPosition(pick.playFromSeconds), open - 1).coerceAtLeast(0.0)
     }
 
     /** Pause. During play the log glides forward onto the row in flight in 0.6 of GLIDE while the
@@ -531,7 +547,8 @@ class Player(
 
     /** The play button, Space: play or pause. A [Touch.Press]. */
     fun pressToggle(t: Double) {
-        toggle(t)
+        val lead = leadIn(t)
+        if (lead != null) play(t, lead) else toggle(t)
         touched(Touch.Press(currentRow(t), playState), t)
     }
 

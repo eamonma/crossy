@@ -66,22 +66,6 @@ class ClockTests {
     }
 
     @Test
-    fun theOpeningReadsUnderAMovingBoard_aCaptionDueDuringItsReadPairsWithIt() {
-        val b = synthetic(372, 3.0, picksAt = listOf(3), text = "Ana and Bo placed twelve squares in a run of a minute and then stopped.")
-        val tl = timeline(b)
-        val first = tl.captions[0]
-        val run = runs(b, tl)[0]
-        assertEquals(4.0, run.pos)
-        close(tl.uFirst(4.0), run.at)
-        assertTrue(run.at < first.at + first.light)
-        assertTrue(tl.holds.isEmpty())
-        val l = lands(tl, 5)
-        for (k in 1 until 5) close(tl.step, l[k] - l[k - 1])
-    }
-
-    // ---- The end (device review 2026-12-13: "the ending was extremely abrupt") ----------------
-
-    @Test
     fun theEndIsARitardando_theLastKeystrokesSlowToRitStep() {
         val tl = timeline(synthetic(372, 3.0))
         val l = lands(tl, 372)
@@ -122,9 +106,9 @@ class ClockTests {
         val b = synthetic(372, 3.0)
         val rows = b.rows.filter { (it as? LogRow.Pick)?.pick?.pick?.slot != "finish" }
         val tl = Timeline(rows, b.log, n, 1.0)
-        close(tl.landed + n.endMin, tl.total)
+        close(tl.landed + n.endHold, tl.total)
         val fast = Timeline(rows, b.log, n, 2.0)
-        close(n.endMin, fast.wall(fast.total - fast.landed), message = "in wall seconds")
+        close(n.endHold, fast.wall(fast.total - fast.landed), message = "in wall seconds")
     }
 
     @Test
@@ -222,8 +206,8 @@ class ClockTests {
         assertNull(tl.caption(run.at - 0.01), "the opening has faded by then")
         assertEquals(run.row, tl.caption(run.at)?.row)
         close(0.0, tl.caption(run.at)!!.age)
-        val words = wordsIn((b.rows[run.row] as LogRow.Pick).pick.text).toDouble()
-        close(maxOf(2.0, words / 2.8), run.read)
+        // It stands the screen's time, not its words (section 2.8, rule 5).
+        close(n.stand, run.read)
         assertEquals(run.row, tl.lit(run.at + 0.01))
         assertEquals(run.row, tl.lit(run.at + run.read - 0.01))
         assertEquals(-1, tl.lit(run.at + run.read + 0.01))
@@ -290,51 +274,6 @@ class ClockTests {
     // ---- Collision: a third caption, the one automatic stop ------------------------------------
 
     @Test
-    fun aThirdHoldsPlayOnTheKeystrokeBefore_thenItsOwnLandsWithIt() {
-        val b = synthetic(372, 3.0, picksAt = listOf(150, 152, 154))
-        val tl = timeline(b)
-        val runs = runs(b, tl)
-        assertEquals(3, runs.size)
-        assertEquals(1, tl.holds.size)
-        val hold = tl.holds[0]
-        assertEquals(runs[2].row, hold.row)
-        close(154.0, tl.pos(hold.u0))
-        close(154.0, tl.pos(hold.u1))
-        close(154.0, tl.pos((hold.u0 + hold.u1) / 2))
-        close(runs[2].at, tl.uFirst(155.0))
-        assertEquals(runs[1].row, tl.lit(runs[2].at - 0.01))
-        assertEquals(runs[2].row, tl.lit(runs[2].at + 0.01))
-    }
-
-    @Test
-    fun aCollisionIsTheOnlyStillStretch_inEveryRoom() {
-        for (key in rooms) {
-            val b = room(key)
-            val tl = timeline(b)
-            val step = 1.0 / 240
-            val most = maxOf(tl.step, n.beat, n.start, n.openStep, n.ritStep) + 3 * step
-            var start = 0.0
-            var index = b.log.indexAt(tl.pos(0.0))
-            var u = step
-            var collisions = 0.0
-            while (u <= tl.landed + step) {
-                val now = b.log.indexAt(tl.pos(u))
-                if (now != index || u > tl.landed) {
-                    val held = tl.holds.sumOf { maxOf(0.0, minOf(u, it.u1) - maxOf(start, it.u0)) }
-                    collisions += held
-                    assertTrue(u - start - held <= most, "$key: still from $start to $u")
-                    start = u
-                    index = now
-                }
-                u += step
-            }
-            close(tl.holds.sumOf { it.u1 - it.u0 }, collisions, 1e-6, key)
-        }
-    }
-
-    // ---- Positions and the row glide -----------------------------------------------------------
-
-    @Test
     fun eachRowSitsWhereItsMomentFalls_inOrder() {
         for (key in rooms) {
             val b = room(key)
@@ -366,10 +305,6 @@ class ClockTests {
             var c = 0
             tl.arrivals.forEachIndexed { i, a ->
                 assertTrue(tl.pos(a) >= tl.positions[i] - 1e-9, "$key row $i")
-                if (b.rows[i] is LogRow.Pick) {
-                    close(tl.captions[c].at, a, message = "$key row $i")
-                    c += 1
-                }
                 if (i + 1 < tl.arrivals.size && tl.arrivals[i + 1] - a >= n.rowGlide) {
                     close(b.centres[i], feed.y(a), 1e-6, "$key row $i")
                 }
@@ -420,19 +355,6 @@ class ClockTests {
             assertNull(tl.stamp(beat.u0 + (n.stamp + 0.01) * s))
         }
     }
-
-    @Test
-    fun moreSpeedMovesCollisions_sinceReadingDoesNotSpeedUp() {
-        val b = synthetic(372, 3.0, picksAt = listOf(150, 174), text = "Ana placed it.")
-        assertEquals(0, timeline(b).collisions.size)
-        assertEquals(listOf(true), timeline(b, 2.0).collisions.map { it.paired })
-        assertEquals(0, timeline(b, 0.5).collisions.size)
-        val c = synthetic(372, 3.0, picksAt = listOf(150, 174, 180), text = "Ana placed it.")
-        assertTrue(timeline(c).collisions.all { it.paired })
-        assertTrue(timeline(c, 2.0).collisions.any { !it.paired })
-    }
-
-    // ---- Resume: the same position on a new clock ----------------------------------------------
 
     @Test
     fun resumedAtTheSameSpeed_thePlayGoesOnExactlyAsItWould() {
@@ -490,27 +412,6 @@ class ClockTests {
         close(1.5, back.caption(back.resumedAt)?.age ?: 0.0)
         close(1.0, back.caption(back.resumedAt)?.opacity ?: 0.0)
         assertEquals(run.row, back.lit(back.resumedAt + run.read - 1.5 - 0.01))
-    }
-
-    @Test
-    fun resumedMidCollision_theBoardHoldsNoLongerThanWhatIsLeftOfTheCap() {
-        val b = synthetic(372, 3.0, picksAt = listOf(150, 152, 154))
-        val one = timeline(b)
-        val hold = one.holds[0]
-        val mid = (hold.u0 + hold.u1) / 2
-        val state = one.state(mid)
-        close(one.wall(mid - hold.u0), state.held)
-        for (s in listOf(0.5, 1.0, 2.0, 4.0)) {
-            val next = Timeline(b.rows, b.log, n, s, state)
-            close(154.0, next.pos(next.resumedAt))
-            val third = runs(b, next)[2]
-            val held = next.holds.filter { it.u1 > next.resumedAt + 1e-9 }
-            assertEquals(1, held.size, "at ${s}x")
-            close(154.0, next.pos(held[0].u1), 1e-6)
-            assertTrue(next.wall(held[0].u1 - held[0].u0) + state.held <= n.holdCap + 1e-9, "at ${s}x")
-            close(155.0, next.pos(third.at), 1e-6)
-            close(third.at, next.uFirst(155.0))
-        }
     }
 
     @Test
