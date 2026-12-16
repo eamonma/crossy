@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { channels, loudestRms, midi, peakOf } from "./dsp";
 import type { Sound } from "./dsp";
 import {
@@ -18,6 +18,10 @@ import {
 } from "./gilt";
 import type { CueCtx, Play, SoundName } from "./gilt";
 import type { Moment } from "./moments";
+
+// Synthesis is CPU-bound: a full build takes a few seconds on a shared CI runner, and several
+// tests here build again. The default 5 s timeout failed green tests on slow runners.
+vi.setConfig({ testTimeout: 30_000 });
 
 const SR = 44100;
 const built = buildGilt(SR);
