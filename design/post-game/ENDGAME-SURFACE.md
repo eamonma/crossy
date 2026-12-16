@@ -249,7 +249,7 @@ there is no speed control and no reaction fan, and there is no hover.
   caption takes the top half unless the one before it is still up as it appears, then the
   other, and keeps its half for its whole life. It overlays the record and never pushes it,
   so the line never moves under the reader when a caption comes or goes. The line sits low
-  enough for a full caption above it for the whole play.
+  enough for three caption lines above it for the whole play.
 - **Arrival.** In over ARRIVE on the curve a row's glide lands on, from 6 pt below. The
   page under the room gives way on the same number, a cross-fade through the bare ground,
   so a caption and a row are never both half there over the same lines. **The web** fades
@@ -544,10 +544,10 @@ other looks and are rejected.
 - **The running line.** A 38 pt band at the top of the page that holds only the stamp
   (2.5). The page fades out a clear band under it while a stamp stands, and runs up to the
   board when none does.
-- **The line.** A short ink stroke out of the margin, 9 by 2 pt, at LINE of the page's
-  height. Where the times would meet it, the stroke shortens first, to 5 pt, then the
-  times step down, so the two never touch. It sits low enough for a full caption above it
-  and never moves during a play.
+- **The line.** A short ink stroke out of the margin, 9 by 2 pt, in the middle of what the
+  page shows: halfway from the board's floor to the top of the room's bar. Where the times would meet it, the stroke shortens first, to 5 pt, then the
+  times step down, so the two never touch. It rises if the room's longest row would run under
+  the bar, sits low enough for three caption lines above it, and never moves during a play.
 - **Rows.** A word row is ROW tall for each line of words. Its words are the board's own
   squares, SQUARE on a side, paper, lattice, wash and glyph, joined edge to edge, each
   after its clue tag. Words that do not fit on one line stack one to a line, and a long
@@ -623,7 +623,6 @@ layout numbers are A.6 and A.5.
 | page  | ROW         | 44 pt a line of words        | 48 px phone, 52 px desktop                                        | -                   | a row's height                                                 |
 | page  | SQUARE      | 22 pt                        | 18 px                                                             | -                   | a word row's squares, at most                                  |
 | page  | QUIET       | 0.42                         | 0.42                                                              | -                   | the ink of rows away from the line                             |
-| page  | LINE        | 0.52                         | about 0.5                                                         | -                   | the line's place, as a share of the page's height              |
 
 ### 7.1 The Metronome clock
 
