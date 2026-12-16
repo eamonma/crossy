@@ -1,7 +1,7 @@
 // A quiet page while a TV plays the room (ENDGAME-SURFACE.md 2.8, "The TV stages, the phones
 // glance"): the page keeps the board, the one-line strip and the bar; the log steps away, and a
-// desktop's caption room gives way to the strip, since the TV tells the moment big. And at rest on
-// a moment, the line offers that moment's word to the TV. As rendered markup.
+// desktop's caption room gives way to the strip, since the TV tells the moment big. As rendered
+// markup.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";

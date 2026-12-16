@@ -45,6 +45,7 @@ import type { RenderedPick } from "./sentences";
 import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
 import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
+import { MomentLift } from "./MomentLift";
 import { usePageQuiet } from "./pageQuiet";
 import { useWordAction } from "./wordAction";
 import { StoryScroll } from "./storyScroll";
@@ -209,6 +210,8 @@ function Frame({
       <span className="ec-tick" aria-hidden />
       {/* A phone's moment: a strip over the column's top, the margin rule under it. */}
       {!story && strip && <PaperSlot g={g} desktop={false} />}
+      {/* At rest on a moment, the word it names, for whatever fills the word action (Show on TV). */}
+      {!story && <MomentLift desktop={!strip} />}
       {story ? <StoryHead parts={story} under={cluesOpen} /> : <PaperStamp />}
       <CluePage open={cluesOpen} onClose={onCloseClues} opener={cluesKey} />
       <div className="ec-foot">

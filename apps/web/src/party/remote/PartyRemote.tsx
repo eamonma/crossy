@@ -47,21 +47,23 @@ function useFollowerView(follower: Follower | null): FollowerView | null {
   );
 }
 
-/** Show on TV for the word open in the word view, kept current with the room. */
+/** Show on TV for the word open in the word view, or for a moment's word, kept current with the
+ * room. */
 function WordOnTvMount({
   follower,
   word,
+  named,
 }: {
   follower: Follower;
   word: PlaybackWord;
+  named: boolean;
 }) {
   const view = useFollowerView(follower);
-  // While the room plays on a TV, the TV tells the moments big and this page goes quiet.
-  useOfferQuiet(quietWhile(view));
   if (view === null) return null;
   return (
     <WordOnTv
       word={word}
+      named={named}
       mayShow={view.mayShow}
       shown={view.shown}
       onShow={follower.showWord}
@@ -101,10 +103,11 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
     () =>
       follower === null
         ? null
-        : (w) => (
+        : (w, named = false) => (
             <WordOnTvMount
               follower={follower}
               word={{ dir: w.direction, num: w.number }}
+              named={named}
             />
           ),
     [follower],

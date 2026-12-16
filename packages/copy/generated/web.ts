@@ -2696,6 +2696,11 @@ export const remote = {
      */
     showLabel: (args: { label: string }): string => "Show " + args.label + " on the TV",
     /**
+     * Show {label} on TV
+     * Note: Button at the top of a finished room's log while it rests on a moment and a TV shows the room. Puts the word that moment names up on every TV in the room, as remote.word.show does from the word view. label is the word's name, like 17 Across (solve.clueName); its spoken name is remote.word.showLabel.
+     */
+    lift: (args: { label: string }): string => "Show " + args.label + " on TV",
+    /**
      * Show again
      * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again.
      */
