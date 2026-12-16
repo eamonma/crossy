@@ -150,6 +150,13 @@ struct FollowRead {
         case "peekClose":
             _ = try object(value, ["kind"], context)
             return .peekClose
+        case "showWord":
+            let t = try object(value, ["kind", "word"], context)
+            guard let shown = try word(t, context) else { throw error("\(context): showWord needs a word") }
+            return .showWord(shown)
+        case "closeWord":
+            _ = try object(value, ["kind"], context)
+            return .closeWord
         default:
             throw error("\(context): unknown touch \(kind)")
         }

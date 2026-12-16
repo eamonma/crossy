@@ -113,7 +113,8 @@ public struct FollowState: Sendable, Hashable {
 
 /// A touch, as the endgame player's handle classifies the person's gestures (each platform maps
 /// its own gestures and its own rows; `row` here is the shared index). `state` is the player's
-/// once the touch applied.
+/// once the touch applied. `showWord` and `closeWord` are the phone's Show on TV and its Close:
+/// they act on the room's screens, not the player, so they carry no row.
 public enum FollowTouch: Sendable, Hashable {
     case press(row: Int, state: PlaybackState)
     case scrub(row: Int)
@@ -121,12 +122,14 @@ public enum FollowTouch: Sendable, Hashable {
     case browse(row: Int)
     case peekOpen
     case peekClose
+    case showWord(PlaybackWord)
+    case closeWord
 
     /// The row the touch put the player at, for the touches that carry one.
     public var row: Int? {
         switch self {
         case .press(let row, _), .scrub(let row), .release(let row, _), .browse(let row): row
-        case .peekOpen, .peekClose: nil
+        case .peekOpen, .peekClose, .showWord, .closeWord: nil
         }
     }
 }

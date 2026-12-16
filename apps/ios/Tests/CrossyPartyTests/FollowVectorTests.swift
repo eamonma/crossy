@@ -22,7 +22,7 @@ final class FollowVectorTests: XCTestCase {
 
     /// The cases in follow.json when this reader was written. A load that finds none, or loses
     /// some, fails here before the fold is ever asked.
-    private static let expectedCaseCount = 80
+    private static let expectedCaseCount = 93
 
     struct Case {
         let name: String
