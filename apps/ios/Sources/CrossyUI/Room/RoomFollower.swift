@@ -209,6 +209,14 @@ public final class RoomFollower {
 
     public var roomPlaying: Bool { state.room?.state == .playing }
 
+    /// The TV stages, the phones glance (ENDGAME-SURFACE.md 2.8): while this phone follows a room
+    /// that plays on a TV, the page keeps the board, the strip and the bar, and the log steps
+    /// away. Paused, at the end (where the room's play stays playing once it has run out), alone,
+    /// out or with no TV, the page is the phone's.
+    public var quiet: Bool {
+        face == .following && roomPlaying && (state.room?.row ?? 0) < rows.kinds.count - 1
+    }
+
     /// Where the room stands on the solve clock, as clock digits; the end row's time when no one
     /// has pressed yet.
     public var roomTime: String? {

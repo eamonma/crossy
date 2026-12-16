@@ -58,6 +58,7 @@ import {
   stallDim,
   wakes,
 } from "./beats";
+import { Finale } from "./Finale";
 import { FinishBoard } from "./FinishBoard";
 import { Footlights } from "./Footlights";
 import { FrontRow } from "./FrontRow";
@@ -490,6 +491,8 @@ export function PartyTv({
           />
         )}
       </div>
+
+      {shot === "end" && <Finale />}
 
       {note !== null && (
         <p className="tv-notice" aria-live="polite">

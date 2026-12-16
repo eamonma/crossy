@@ -11,8 +11,11 @@ import type { Board, ClientMessage, ServerMessage } from "@crossy/protocol";
 import { endgameFixture } from "../../demo/endgameFixtures";
 import { peopleOf } from "../../endgame/people";
 import { EndgamePlayer } from "../../endgame/player";
+import { MomentLift } from "../../endgame/MomentLift";
 import { EngineContext } from "../../endgame/playerContext";
 import { buildPlayLog } from "../../endgame/playLog";
+import { QuietContext, createQuietSlot } from "../../endgame/pageQuiet";
+import type { QuietSlot } from "../../endgame/pageQuiet";
 import { RoomContext } from "../../endgame/roomBits";
 import {
   WordActionContext,
@@ -48,6 +51,9 @@ let sent: ClientMessage[];
 let store: GameStore;
 let engine: EndgamePlayer;
 let fp: string;
+let quiet: QuietSlot;
+/** The shared row of each of this phone's rows. */
+let shared: readonly number[];
 
 function board(o: Partial<Board>): Board {
   return {
@@ -101,9 +107,11 @@ beforeEach(() => {
   };
   engine = new EndgamePlayer(room, false, () => {});
   fp = followerLogOf(room).fp;
+  shared = followerLogOf(room).toShared;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  quiet = createQuietSlot();
   act(() =>
     root.render(
       <RoomContext.Provider
@@ -115,8 +123,13 @@ beforeEach(() => {
       >
         <EngineContext.Provider value={engine}>
           <WordActionContext.Provider value={createWordActionSlot()}>
-            <PartyRemote store={store} selfId={ME} />
-            <WordHead />
+            <QuietContext.Provider value={quiet}>
+              <PartyRemote store={store} selfId={ME} />
+              <WordHead />
+              <div data-testid="lift">
+                <MomentLift desktop={false} />
+              </div>
+            </QuietContext.Provider>
           </WordActionContext.Provider>
         </EngineContext.Provider>
       </RoomContext.Provider>,
@@ -290,6 +303,134 @@ describe("the remote at the head of the finished room", () => {
       }),
     });
     expect(headButtons()).toEqual([]);
+  });
+
+  const playing = (
+    state: "playing" | "paused",
+    rev: number,
+  ): ServerMessage => ({
+    type: "playback",
+    rev,
+    touchRev: rev,
+    fp,
+    row: 3,
+    state,
+    by: "fixture-user-2",
+    via: "press",
+    nonce: `n${rev}`,
+  });
+
+  it("a quiet phone while a TV plays: quiet while the room plays, the page the phone's when it pauses", () => {
+    receive(welcome(1));
+    expect(quiet.get()).toBe(false);
+    receive(playing("playing", 1));
+    expect(quiet.get()).toBe(true);
+    receive(playing("paused", 2));
+    expect(quiet.get()).toBe(false);
+    receive(playing("playing", 3));
+    expect(quiet.get()).toBe(true);
+    // Together off: the page is the phone's again.
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[role="switch"]')!.click(),
+    );
+    expect(quiet.get()).toBe(false);
+  });
+
+  it("a quiet phone while a TV plays: the play run out to the end gives the page back", () => {
+    receive(welcome(1));
+    receive(playing("playing", 1));
+    expect(quiet.get()).toBe(true);
+    receive({
+      type: "playback",
+      rev: 2,
+      touchRev: 1,
+      fp,
+      row: shared.at(-1)!,
+      state: "playing",
+      by: "fixture-user-2",
+      via: "cue",
+      nonce: "c2",
+    });
+    expect(quiet.get()).toBe(false);
+  });
+
+  it("a quiet phone while a TV plays: the TV leaving gives the page back", () => {
+    receive(welcome(1));
+    receive(playing("playing", 1));
+    expect(quiet.get()).toBe(true);
+    receive({ type: "screens", count: 0 });
+    expect(quiet.get()).toBe(false);
+  });
+
+  const lift = () => host.querySelector<HTMLElement>("[data-testid=lift]")!;
+  const liftButtons = () => [...lift().querySelectorAll("button")];
+  /** The first pick row that names a word, and the first that names none. */
+  const pickRow = (names: boolean) =>
+    engine.rows.findIndex(
+      (r) => r.kind === "pick" && r.pick.clues.length > 0 === names,
+    );
+
+  it("§9a: lift a moment to the TV: at rest on a moment, Show on TV for the word it names", () => {
+    receive(welcome(1));
+    const row = pickRow(true);
+    expect(row).toBeGreaterThanOrEqual(0);
+    const r = engine.rows[row]!;
+    if (r.kind !== "pick") throw new Error("not a pick");
+    const word = r.pick.clues[0]!;
+    const label = Copy.solve.clueName({
+      number: word.number,
+      direction: word.direction,
+    });
+    // The room rests on the moment, as a tap on its row leaves it, and so does this phone.
+    receive({
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp,
+      row: shared[row]!,
+      state: "paused",
+      by: ME,
+      via: "press",
+      nonce: "n0",
+    });
+    act(() => engine.land(row));
+    expect(liftButtons().map((b) => b.textContent)).toEqual([
+      Copy.remote.word.lift({ label }),
+    ]);
+    act(() => liftButtons()[0]!.click());
+    expect(sent.at(-1)).toMatchObject({
+      type: "movePlayback",
+      fp,
+      state: "paused",
+      via: "press",
+      word: { dir: word.direction, num: word.number },
+    });
+    // The phone follows the room back onto the moment it paused on (a glide this test lands).
+    act(() => engine.land(row));
+    // Up on the TV: Show again and Close, as in the word view.
+    expect(liftButtons().map((b) => b.textContent)).toEqual([
+      Copy.remote.word.again,
+      Copy.remote.word.close,
+    ]);
+  });
+
+  it("a moment that names no word offers nothing to the TV", () => {
+    receive(welcome(1));
+    const row = pickRow(false);
+    expect(row).toBeGreaterThanOrEqual(0);
+    act(() => engine.land(row));
+    expect(liftButtons()).toEqual([]);
+  });
+
+  it("no TV, or a word row: no lift", () => {
+    receive(welcome(0));
+    act(() => engine.land(pickRow(true)));
+    expect(liftButtons()).toEqual([]);
+    receive({ type: "screens", count: 1 });
+    act(() => engine.land(pickRow(true)));
+    expect(liftButtons()).toHaveLength(1);
+    act(() => engine.land(engine.rows.findIndex((r) => r.kind === "word")));
+    expect(liftButtons()).toEqual([]);
   });
 
   it("§12b: the TV leaving takes Band away", () => {
