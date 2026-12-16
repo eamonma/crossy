@@ -109,6 +109,7 @@ import crossy.store.endgame.LogRect
 import crossy.store.endgame.LogRow
 import crossy.store.endgame.LogTarget
 import crossy.store.endgame.OpeningSlot
+import crossy.protocol.Direction
 import crossy.store.endgame.arrive
 import crossy.store.endgame.PlayLog
 import crossy.store.endgame.Player
@@ -495,6 +496,8 @@ internal fun PlayBay(
     playable: Int,
     onStepTick: () -> Unit,
     modifier: Modifier = Modifier,
+    // The phone remote, with a TV in the room: the word's Show on TV and Close.
+    follower: RoomFollower? = null,
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -586,6 +589,13 @@ internal fun PlayBay(
                 backLabel = Copy.endgame.word.back,
                 onClose = { controller.closeDetail() },
                 modifier = Modifier.fillMaxSize(),
+                tvControl = follower?.wordControl(detail.clue.tvWord()),
+                onTv = {
+                    val f = follower
+                    if (f != null) {
+                        if (f.wordControl(detail.clue.tvWord()) == WordControl.CLOSE) f.closeShown() else f.show(detail.clue.tvWord())
+                    }
+                },
             )
         }
     }
@@ -1114,3 +1124,7 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
         }
     }
 }
+
+/** A clue as the room's shown word. */
+internal fun crossy.protocol.ClueRef.tvWord(): crossy.party.PlaybackWord =
+    crossy.party.PlaybackWord(if (direction == Direction.ACROSS) crossy.party.WordDirection.Across else crossy.party.WordDirection.Down, number)

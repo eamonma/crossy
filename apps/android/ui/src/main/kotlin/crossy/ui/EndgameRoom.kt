@@ -26,6 +26,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,6 +101,16 @@ class EndgameHost(
     val picks: suspend () -> RouteResult<List<WirePick>>,
     // How the room was opened (Watch replay plays from the top), taken once by the play.
     val opening: OpeningSlot = OpeningSlot(RoomOpening.ROOM),
+)
+
+/** The room's shared replay for the phone remote (PROTOCOL.md §9a): who this member is, the store's
+ *  playback frames and where the room stands now, the wire's send, and members' names. */
+class EndgameRemote(
+    val me: String,
+    val frames: kotlinx.coroutines.flow.Flow<crossy.store.PartyFrame>,
+    val now: () -> crossy.store.PartyFrame.Snapshot,
+    val send: (crossy.protocol.MovePlaybackMessage) -> Unit,
+    val nameOf: (String) -> String?,
 )
 
 /** Which post-game a room draws. With no [EndgameHost] (the device has not opted in) it is always
@@ -152,7 +176,9 @@ fun EndgameRoom(
     analysisContent: (@Composable () -> Unit)? = null,
     onReplayFinish: (Int) -> Unit = {},
     opening: OpeningSlot? = null,
+    remote: EndgameRemote? = null,
 ) {
+    var follower by remember(puzzle) { mutableStateOf<RoomFollower?>(null) }
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
     val words = remember(puzzle) {
         indexWords(
@@ -207,6 +233,8 @@ fun EndgameRoom(
                 onReactionCellChanged = { reactionCell = it },
                 onReplayFinish = onReplayFinish,
                 opening = opening,
+                remote = remote,
+                onFollower = { follower = it },
             )
         } else {
             ListForm(
@@ -220,6 +248,14 @@ fun EndgameRoom(
             )
         }
         Box(boardModifier, content = boardOverlay)
+        // Over the bar while the log has the bay; a word's own view says Show on TV or Close itself.
+        follower?.takeIf { openClue == null }?.let { f ->
+            RemoteLine(
+                f, ground,
+                onOpenShown = { shown -> clueRequest = words[wordKey(ClueRef(shown.word.num, if (shown.word.dir == crossy.party.WordDirection.Across) Direction.ACROSS else Direction.DOWN))] },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight + 6.dp),
+            )
+        }
         EndgameActions(
             ground = ground,
             onOpenClues = { sheet = EndgameSheet.CLUES },
@@ -270,6 +306,8 @@ private fun PlayForm(
     onReactionCellChanged: (Int?) -> Unit,
     onReplayFinish: (Int) -> Unit,
     opening: OpeningSlot?,
+    remote: EndgameRemote?,
+    onFollower: (RoomFollower?) -> Unit,
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -360,7 +398,95 @@ private fun PlayForm(
         dots = dots,
         description = controller.boardLabel,
     )
-    PlayBay(controller, picks, words, people, ground, geometry.playableCellCount, onStepTick, bayModifier)
+    // With a TV in the room, the play is the room's remote (RoomFollower over the follow fold).
+    val scope = rememberCoroutineScope()
+    val view = androidx.compose.ui.platform.LocalView.current
+    val follower = remember(controller, remote) {
+        remote?.let { r ->
+            RoomFollower(
+                me = r.me,
+                fp = crossy.store.endgame.sharedRows(rows).fingerprint,
+                kinds = RoomFollower.kinds(rows),
+                handle = controller.handle.asRemote(),
+                send = r.send,
+                reduceMotion = false,
+                nameOf = r.nameOf,
+                clueName = { w -> Copy.solve.clueName(number = w.num, direction = if (w.dir == crossy.party.WordDirection.Across) "across" else "down") },
+                schedule = { ms, block -> scope.launch { kotlinx.coroutines.delay(ms); block() } },
+                say = { line -> @Suppress("DEPRECATION") view.announceForAccessibility(line) },
+            )
+        }
+    }
+    DisposableEffect(follower) {
+        onFollower(follower)
+        onDispose { follower?.stop() }
+    }
+    LaunchedEffect(follower) {
+        val f = follower ?: return@LaunchedEffect
+        val r = remote ?: return@LaunchedEffect
+        f.heard(r.now())
+        r.frames.collect { f.heard(it) }
+    }
+    PlayBay(controller, picks, words, people, ground, geometry.playableCellCount, onStepTick, bayModifier, follower)
+}
+
+/** The remote's one line over the bar (iOS RoomRemote): who is showing which word, a tap opening it
+ *  on this phone; who just moved the replay, for a beat; or, stepped out of the room's replay, Back
+ *  to the room and Play from here for everyone. Nothing while the phone simply follows. */
+@Composable
+private fun RemoteLine(f: RoomFollower, ground: GridGround, onOpenShown: (RoomShownWord) -> Unit, modifier: Modifier) {
+    val ink = ground.tokens.ink.toColor()
+    val paper = ground.tokens.cell.toColor()
+    val capsule = Modifier
+        .clip(androidx.compose.foundation.shape.CircleShape)
+        .background(paper)
+        .border(1.dp, ground.tokens.gridLine.toColor(), androidx.compose.foundation.shape.CircleShape)
+    val shown = f.shown
+    val mover = f.mover
+    when {
+        f.out -> Row(modifier.then(capsule), verticalAlignment = Alignment.CenterVertically) {
+            RemoteButton(Copy.endgame.remote.back, null, ink, onClick = f::back)
+            Box(Modifier.width(1.dp).height(24.dp).background(ground.tokens.gridLine.toColor()))
+            RemoteButton(Copy.endgame.remote.playHere, Copy.endgame.remote.playHereSpoken, ink, onClick = f::playFromHere)
+        }
+        f.outOfDate && f.state.screens > 0 -> Text(
+            Copy.endgame.remote.outOfDate,
+            color = ink,
+            fontSize = 14.sp,
+            modifier = modifier.then(capsule).padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        shown != null -> Text(
+            shown.line,
+            color = ink,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = modifier
+                .then(capsule)
+                .clickable(onClickLabel = Copy.endgame.remote.openShown, role = androidx.compose.ui.semantics.Role.Button) { onOpenShown(shown) }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        mover != null -> Text(
+            mover.line,
+            color = ink,
+            fontSize = 14.sp,
+            modifier = modifier.then(capsule).padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun RemoteButton(label: String, spoken: String?, ink: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Text(
+        label,
+        color = ink,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    )
 }
 
 /** Wait for the press to end: the release (null if cancelled) and the farthest the finger went. */

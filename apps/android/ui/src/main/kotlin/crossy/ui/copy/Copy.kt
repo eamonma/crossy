@@ -1376,6 +1376,129 @@ object Copy {
              */
             fun stamp(time: String, name: String): String = CopyRuntime.string(R.string.endgame_word_stamp, time, name)
         }
+
+        object remote {
+            /**
+             * TV
+             * Note: Spoken label of the TV button in the endgame's bar, where the speed sits without a TV. It opens a menu that holds Watching together and the playback speed. Its spoken value is endgame.remote.tvState or endgame.remote.alone. Not visible.
+             */
+            val tv: String get() = CopyRuntime.string(R.string.endgame_remote_tv)
+
+            /**
+             * Watching together
+             * Note: Switch in the TV menu. On, this phone follows the TV and its play, pause and arrows move the replay for everyone in the room. Off, the replay on this phone is the person's own and moves nobody else. It turns on when a TV is paired to the room.
+             */
+            val watching: String get() = CopyRuntime.string(R.string.endgame_remote_watching)
+
+            /**
+             * {state, select, playing {The TV is playing at {time}} other {The TV is paused at {time}}}
+             * Note: Line at the top of the TV menu, and the spoken value of the TV button. state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+             */
+            fun tvState(state: String, time: String): String = when (state) {
+                "playing" -> CopyRuntime.string(R.string.endgame_remote_tv_state__playing, state, time)
+                else -> CopyRuntime.string(R.string.endgame_remote_tv_state__other, state, time)
+            }
+
+            /**
+             * The TV plays on without you
+             * Note: Line at the top of the TV menu while Watching together is off, and the spoken value of the TV button then. This phone's replay is the person's own; the TV and everyone else follow the room.
+             */
+            val alone: String get() = CopyRuntime.string(R.string.endgame_remote_alone)
+
+            /**
+             * {verb, select, played {{name} pressed play} paused {{name} paused} other {{name} moved the replay}}
+             * Note: Shown for a moment in place of the bar's buttons when someone else moves the room's replay, and spoken politely. verb is played (they pressed play), paused (they paused) or moved (they stepped or dragged it somewhere). name is that person's display name. A tap on it goes through to the button beneath.
+             */
+            fun moved(verb: String, name: String): String = when (verb) {
+                "played" -> CopyRuntime.string(R.string.endgame_remote_moved__played, verb, name)
+                "paused" -> CopyRuntime.string(R.string.endgame_remote_moved__paused, verb, name)
+                else -> CopyRuntime.string(R.string.endgame_remote_moved__other, verb, name)
+            }
+
+            /**
+             * Back to the room
+             * Note: The left half of the bar after the person stepped out of the room's replay by looking around the log on their own. It takes this phone back to where the TV is.
+             */
+            val back: String get() = CopyRuntime.string(R.string.endgame_remote_back)
+
+            /**
+             * The TV is at {time}
+             * Note: Small line under Back to the room. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+             */
+            fun tvAt(time: String): String = CopyRuntime.string(R.string.endgame_remote_tv_at, time)
+
+            /**
+             * Play from here
+             * Note: The right half of the bar after the person stepped out. It plays the room's replay for everyone from where this phone stands. The line endgame.remote.forEveryone sits under it.
+             */
+            val playHere: String get() = CopyRuntime.string(R.string.endgame_remote_play_here)
+
+            /**
+             * for everyone
+             * Note: Small line under Play from here, lower case on purpose. It reads on from the words above it.
+             */
+            val forEveryone: String get() = CopyRuntime.string(R.string.endgame_remote_for_everyone)
+
+            /**
+             * Play from here for everyone
+             * Note: Spoken label of Play from here. Also the bar's one button when this phone's replay differs from the room's, with endgame.remote.outOfDate under it.
+             */
+            val playHereSpoken: String get() = CopyRuntime.string(R.string.endgame_remote_play_here_spoken)
+
+            /**
+             * This replay differs from the room’s
+             * Note: Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay.
+             */
+            val outOfDate: String get() = CopyRuntime.string(R.string.endgame_remote_out_of_date)
+
+            /**
+             * Show on TV
+             * Note: Button at the top of a word's view while a TV is paired to the room. It pauses the room's replay where it stands and opens this word on the TV for everyone, until someone closes it or presses play.
+             */
+            val showOnTv: String get() = CopyRuntime.string(R.string.endgame_remote_show_on_tv)
+
+            /**
+             * Show {label} on the TV
+             * Note: Spoken label of Show on TV. label is the word's spoken name, like 17 Across (solve.clueName).
+             */
+            fun showOnTvSpoken(label: String): String = CopyRuntime.string(R.string.endgame_remote_show_on_tv_spoken, label)
+
+            /**
+             * Close
+             * Note: The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line.
+             */
+            val closeOnTv: String get() = CopyRuntime.string(R.string.endgame_remote_close_on_tv)
+
+            /**
+             * Close {label} on the TV
+             * Note: Spoken label of Close on the TV. label is the word's spoken name, like 17 Across (solve.clueName).
+             */
+            fun closeOnTvSpoken(label: String): String = CopyRuntime.string(R.string.endgame_remote_close_on_tv_spoken, label)
+
+            /**
+             * {name} is showing {label}
+             * Note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+             */
+            fun showing(name: String, label: String): String = CopyRuntime.string(R.string.endgame_remote_showing, name, label)
+
+            /**
+             * You’re showing {label}
+             * Note: The same line while the word up on the TV is the one this person showed. label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+             */
+            fun youreShowing(label: String): String = CopyRuntime.string(R.string.endgame_remote_youre_showing, label)
+
+            /**
+             * {label} is on the TV
+             * Note: The same line when the member who showed the word has no name this phone knows. label is the word's spoken name, like 17 Across (solve.clueName).
+             */
+            fun onTv(label: String): String = CopyRuntime.string(R.string.endgame_remote_on_tv, label)
+
+            /**
+             * Opens the word
+             * Note: Spoken hint on the line endgame.remote.showing or endgame.remote.youreShowing. A tap opens the word that is up on the TV, on this phone only.
+             */
+            val openShown: String get() = CopyRuntime.string(R.string.endgame_remote_open_shown)
+        }
     }
 
     object join {
