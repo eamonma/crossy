@@ -12,6 +12,7 @@ surface: rooms
 platforms: [web, ios, android]
 banned:
   Completed: Say Solved, the shelf's word for a finished room.
+  Spectator: A seat type, never visible. A card says whose room it is, not your seat.
 messages:
   # The home page's heading, web only
 
@@ -72,11 +73,6 @@ messages:
     args: { title: string, state: string }
     platforms: [web]
     note: Spoken label of a room's card, which opens the room. title is the room's name. state is solved when the puzzle was solved, ended when a host ended the room, anything else while it is live.
-  rooms.card.role:
-    text: "{role, select, host {Host} solver {Solver} spectator {Spectator} other {Player}}"
-    args: { role: string }
-    platforms: [web]
-    note: Small badge on a room's card naming the person's part in it. Shown when they are not the host. A solver fills in the grid; a spectator watches.
   rooms.card.solved:
     text: "{players, plural, one {# player · Solved} other {# players · Solved}}"
     args: { players: number }

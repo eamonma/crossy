@@ -3382,22 +3382,6 @@ export const rooms = {
       }
     },
     /**
-     * {role, select, host {Host} solver {Solver} spectator {Spectator} other {Player}}
-     * Note: Small badge on a room's card naming the person's part in it. Shown when they are not the host. A solver fills in the grid; a spectator watches.
-     */
-    role: (args: { role: string }): string => {
-      switch (args.role) {
-        case "host":
-          return "Host";
-        case "solver":
-          return "Solver";
-        case "spectator":
-          return "Spectator";
-        default:
-          return "Player";
-      }
-    },
-    /**
      * {players, plural, one {# player · Solved} other {# players · Solved}}
      * Note: Line under a solved room's name. players counts everyone in the room.
      */

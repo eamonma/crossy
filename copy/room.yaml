@@ -20,6 +20,7 @@ banned:
   kick: Say remove. The host removes a person from the room.
   cell: Say square, the solver's word.
   slot: Never visible or spoken. Say clue, or name the position.
+  Spectator: A seat type, never visible. Someone watching is Watching.
 messages:
   # The room bar
 

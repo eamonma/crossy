@@ -356,7 +356,9 @@ function roomAge(iso: string, now: Date) {
     : Copy.rooms.card.ago({ time });
 }
 
-function RoomCard({
+/** One room's card on the home shelf. It names the room, its people and its age, never the
+ * person's own seat: no role badge, and no "Spectator" anywhere (Home.test.tsx). */
+export function RoomCard({
   game,
   now,
   onOpen,
