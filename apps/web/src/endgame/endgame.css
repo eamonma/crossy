@@ -362,8 +362,12 @@
 .ec-tick {
   transition: opacity 220ms ease-out;
 }
-.ec-paper[data-quiet] ~ .ec-tick {
+.ec-paper[data-quiet] ~ .ec-tick,
+.ec-col:has(> .ec-paper[data-quiet]) > .ec-margin {
   opacity: 0;
+}
+.ec-margin {
+  transition: opacity 220ms ease-out;
 }
 .ec-row {
   position: relative;
