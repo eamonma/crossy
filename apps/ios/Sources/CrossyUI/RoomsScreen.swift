@@ -286,11 +286,11 @@ public struct RoomsScreen: View {
         }
         if !solved.isEmpty {
             sectionHeader(Copy.rooms.section.archive)
-            ForEach(solved) { slot in card(slot, featured: false) }
+            ForEach(solved) { slot in card(slot, featured: false, terminal: true) }
         }
         if !ended.isEmpty {
             DisclosureGroup {
-                ForEach(ended) { slot in card(slot, featured: false) }
+                ForEach(ended) { slot in card(slot, featured: false, terminal: true) }
             } label: {
                 Text(verbatim: Copy.rooms.section.endedCount(count: ended.count))
                     .font(.subheadline).frame(minHeight: 44)
@@ -302,7 +302,7 @@ public struct RoomsScreen: View {
 
     /// One slot's card: a room behind its tap, or a blank card that takes no tap.
     @ViewBuilder
-    private func card(_ slot: ShelfSlot, featured: Bool) -> some View {
+    private func card(_ slot: ShelfSlot, featured: Bool, terminal: Bool = false) -> some View {
         switch slot {
         case .room(let room):
             roomTap(room) {
@@ -325,7 +325,7 @@ public struct RoomsScreen: View {
             if featured {
                 FeaturedRoomCard.loading(ground: ground)
             } else {
-                RoomCard.loading(ground: ground)
+                RoomCard.loading(ground: ground, terminal: terminal)
             }
         }
     }

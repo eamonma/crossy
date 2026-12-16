@@ -175,47 +175,67 @@ public enum RoomCardDots {
 public struct RoomCard: View {
     /// nil while the list's first load is out.
     private let model: RoomCardModel?
+    /// Which row a blank card holds the place of: a live room, or a solved or ended one.
+    private let blankIsTerminal: Bool
     private let ground: GridGround
 
     public init(model: RoomCardModel, ground: GridGround) {
-        self.init(model: Optional(model), ground: ground)
+        self.init(model: Optional(model), blankIsTerminal: model.isTerminal, ground: ground)
     }
 
-    private init(model: RoomCardModel?, ground: GridGround) {
+    private init(model: RoomCardModel?, blankIsTerminal: Bool, ground: GridGround) {
         self.model = model
+        self.blankIsTerminal = blankIsTerminal
         self.ground = ground
     }
 
-    /// The card before its room arrives: the typical room's lines (a headline and its
-    /// people), no subline, since most rooms carry no game name.
-    public static func loading(ground: GridGround) -> RoomCard {
-        RoomCard(model: nil, ground: ground)
+    /// The card before its room arrives, with the lines of the row it stands in for: a live
+    /// room's face, headline and people by default, or with `terminal` a solved or ended
+    /// room's small face, headline and people on one line.
+    public static func loading(ground: GridGround, terminal: Bool = false) -> RoomCard {
+        RoomCard(model: nil, blankIsTerminal: terminal, ground: ground)
     }
+
+    private var isTerminal: Bool { model?.isTerminal ?? blankIsTerminal }
 
     public var body: some View {
         HStack(spacing: 10) {
-            if let model {
-                PuzzleSilhouetteView(rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
-                    .frame(width: model.isTerminal ? 28 : 42, height: model.isTerminal ? 28 : 42)
-                if model.isTerminal {
-                    Text(verbatim: model.headline).font(.subheadline.weight(.medium)).lineLimit(1)
+            Group {
+                if let model {
+                    PuzzleSilhouetteView(
+                        rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
+                } else {
+                    BlankBlock(Rectangle(), ground: ground)
+                }
+            }
+            .frame(width: isTerminal ? 28 : 42, height: isTerminal ? 28 : 42)
+            if isTerminal {
+                if let model {
+                    Text(verbatim: model.headline)
+                        .font(CardLineStyle.finishedRowHeadline.font).lineLimit(1)
                     Spacer(minLength: 0)
                     Crew(model: model, ground: ground)
                     RoomAge(model: model)
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: model.headline).font(.subheadline.bold()).lineLimit(1)
-                        LiveFooter(model: model, ground: ground)
-                    }
+                    BlankLine(.finishedRowHeadline, width: 0.62, ground: ground)
+                    BlankBlock(Circle(), ground: ground).frame(width: 22, height: 22)
                 }
             } else {
-                BlankBlock(Rectangle(), ground: ground).frame(width: 28, height: 28)
-                BlankLine(.headline, width: 0.62, ground: ground)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let model {
+                        Text(verbatim: model.headline)
+                            .font(CardLineStyle.rowHeadline.font).lineLimit(1)
+                        LiveFooter(model: model, ground: ground)
+                    } else {
+                        BlankLine(.rowHeadline, width: 0.62, ground: ground)
+                        BlankBlock(Circle(), ground: ground).frame(width: 22, height: 22)
+                    }
+                }
             }
         }
         .foregroundStyle(Color(rgb: ground.tokens.ink))
         .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, minHeight: model?.isTerminal == false ? 66 : 44, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: isTerminal ? 44 : 66, alignment: .leading)
         .background(CardPaper(cornerRadius: 12, ground: ground))
     }
 }
@@ -411,6 +431,7 @@ struct RecentRoomCard: View {
                     }
                     RoomCard.loading(ground: ground)
                     RoomCard(model: room, ground: ground)
+                    RoomCard.loading(ground: ground, terminal: true)
                 }
                 .padding(16)
                 .background(Color(rgb: ground.tokens.canvas))

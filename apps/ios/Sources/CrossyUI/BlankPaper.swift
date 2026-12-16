@@ -155,6 +155,10 @@ public struct CardLineStyle: Hashable, Sendable, CustomStringConvertible {
     public static let headline = CardLineStyle(size: 16, weight: .semibold)
     /// The quiet line under it: a puzzle title under a game name, an author.
     public static let subline = CardLineStyle(size: 13, weight: .regular)
+    /// A live room row's headline, beside its face and above its people.
+    public static let rowHeadline = CardLineStyle(size: 15, weight: .bold)
+    /// A solved or ended room row's headline, one quiet line beside its face.
+    public static let finishedRowHeadline = CardLineStyle(size: 15, weight: .medium)
 }
 
 /// One line of text that has not arrived (rule 3): a bar inside a box exactly one line of

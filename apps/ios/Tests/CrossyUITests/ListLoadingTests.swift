@@ -226,7 +226,10 @@ final class LoadingCardFrameTests: XCTestCase {
         puzzleId: "p1", title: "A door left ajar", author: "June Park", rows: 9, cols: 9)
 
     func test_aBarFillsItsLinesFullLineHeight_notTheFontSize_loadingMd3() {
-        for style in [CardLineStyle.headline, CardLineStyle.subline] {
+        for style in [
+            CardLineStyle.headline, CardLineStyle.subline, CardLineStyle.rowHeadline,
+            CardLineStyle.finishedRowHeadline,
+        ] {
             let line = size(
                 Text(verbatim: typicalRoom.headline).font(style.font).lineLimit(1), width: 300)
             let bar = size(BlankLine(style, ground: .studio), width: 300)
@@ -240,6 +243,19 @@ final class LoadingCardFrameTests: XCTestCase {
             XCTAssertEqual(
                 size(RoomCard.loading(ground: ground), width: 361),
                 size(RoomCard(model: typicalRoom, ground: ground), width: 361), "\(ground)")
+        }
+    }
+
+    func test_aLoadingFinishedRoomCardStandsAtItsLoadedSize_onEveryGround_loadingMd1() {
+        let solved = RoomCardModel(
+            gameId: "g2", name: nil, puzzleTitle: "Themeless Saturday", rows: 15, cols: 15,
+            mask: [], memberCount: 3, createdBy: "u1", createdAt: "2026-07-01T00:00:00.000Z",
+            completedAt: "2026-07-01T01:00:00.000Z", abandonedAt: nil, lastActivityAt: nil,
+            members: [], inviteCode: nil)
+        for ground in GridGround.allCases {
+            XCTAssertEqual(
+                size(RoomCard.loading(ground: ground, terminal: true), width: 361),
+                size(RoomCard(model: solved, ground: ground), width: 361), "\(ground)")
         }
     }
 
