@@ -158,10 +158,13 @@ function expectInput(x: unknown): asserts x is FollowInput {
         browse: ["kind", "row"],
         peekOpen: ["kind"],
         peekClose: ["kind"],
+        showWord: ["kind", "word"],
+        closeWord: ["kind"],
       };
       expect(Object.keys(want)).toContain(t.kind);
       expect(keys(t)).toEqual(want[t.kind]);
       if ("state" in t) expect(["playing", "paused"]).toContain(t.state);
+      if ("word" in t) expectWord(t.word);
       return;
     }
     case "notice": {
@@ -237,18 +240,25 @@ function expectEffect(
   expect(EFFECT_KEYS).toContain(keys(x).join(","));
   const w = x as FollowEffect;
   // A word is the puzzle's, not the log's: any device hears of it, a screen by opening it and
-  // a member by a line, and only a notice or snapshot brings it.
+  // a member by a line. A notice or snapshot brings it, or a member's own Show or Close, which
+  // tells that member at once.
+  const ownWordTouch = (kind: "showWord" | "closeWord"): boolean =>
+    input.type === "touch" && input.touch.kind === kind;
   if ("showWord" in w || "wordShown" in w) {
     expectWord("showWord" in w ? w.showWord : w.wordShown);
     expect(typeof w.by).toBe("string");
     expect(c.self.kind).toBe("showWord" in w ? "screen" : "member");
-    expect(["notice", "snapshot"]).toContain(input.type);
+    if (ownWordTouch("showWord")) {
+      expect("wordShown" in w && c.self.kind === "member").toBe(true);
+      if (c.self.kind === "member") expect(w.by).toBe(c.self.userId);
+    } else expect(["notice", "snapshot"]).toContain(input.type);
     return;
   }
   if ("hideWord" in w || "wordCleared" in w) {
     expect("hideWord" in w ? w.hideWord : w.wordCleared).toBe(true);
     expect(c.self.kind).toBe("hideWord" in w ? "screen" : "member");
-    expect(["notice", "snapshot"]).toContain(input.type);
+    if (!ownWordTouch("closeWord"))
+      expect(["notice", "snapshot"]).toContain(input.type);
     return;
   }
   // A device with no rows has nothing to move or send.
@@ -304,6 +314,24 @@ function expectEffect(
       expect(m.state).toBe("playing");
       expect(Number.isInteger(m.since) && m.since >= 1).toBe(true);
       expect(stopKind(m.row)).toBe(true);
+    } else if ("word" in m) {
+      // Show on TV: a paused press carrying the word, from a member's showWord alone (§9a).
+      expect(keys(m)).toEqual([
+        "fp",
+        "nonce",
+        "row",
+        "state",
+        "type",
+        "via",
+        "word",
+      ]);
+      expect(m.via).toBe("press");
+      expect(m.state).toBe("paused");
+      expectWord(m.word);
+      expect(input.type === "touch" && input.touch.kind === "showWord").toBe(
+        true,
+      );
+      expect(c.self.kind).toBe("member");
     } else {
       expect(keys(m)).toEqual(["fp", "nonce", "row", "state", "type", "via"]);
       expect(["press", "scrub", "release"]).toContain(m.via);
