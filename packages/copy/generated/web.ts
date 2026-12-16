@@ -2312,6 +2312,18 @@ export const party = {
      * Note: Shown in place of the QR code when the room's invite link is not known on this page.
      */
     noLink: "An invite link will appear here once this room has one.",
+    solved: {
+      /**
+       * Share the solve
+       * Note: Heading beside the QR code on the shared screen once the room's puzzle is solved, in place of Scan to join. Scanning it opens the solve's share link, a page that plays the solve back with no letters.
+       */
+      title: "Share the solve",
+      /**
+       * Point your phone camera to see the finished puzzle.
+       * Note: Line under Share the solve on the shared screen. Someone in front of the screen scans the QR code with a phone's camera to open the solve's share link, which anyone can open to see the finished puzzle.
+       */
+      hint: "Point your phone camera to see the finished puzzle.",
+    },
   },
   sound: {
     /**
@@ -2425,6 +2437,11 @@ export const party = {
      * Note: Beside the replay's clock on the TV while the room has paused it.
      */
     paused: "Paused",
+    /**
+     * Shown by {name}
+     * Note: Under a word's name, like 17 Across, on the TV while a member shows that word to the room. The word rises out of the board and its tries play back. name is the member who chose to show it, never who solved it.
+     */
+    shownBy: (args: { name: string }): string => "Shown by " + args.name,
   },
 } as const;
 
