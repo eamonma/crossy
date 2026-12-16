@@ -113,10 +113,10 @@
   },
   "apps/web/src/ui/Home.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 4
+      "count": 2
     },
     "shadcn/no-restyle": {
-      "count": 10
+      "count": 7
     }
   },
   "apps/web/src/ui/Keyboard.tsx": {
