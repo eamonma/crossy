@@ -50,10 +50,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import crossy.design.AttributionSwitches
-import crossy.design.crosstopher.FinishWake
-import crossy.design.crosstopher.FinishWakeBeats
-import crossy.design.crosstopher.FinishWakeRun
 import crossy.design.IdentityRoster
+import crossy.design.crosstopher.BoardWakeRun
+import crossy.design.crosstopher.FinishWakeChooser
+import crossy.design.crosstopher.FinishWakeRun
+import crossy.design.crosstopher.MilestoneWatch
+import crossy.design.crosstopher.WakeKind
+import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.GameStatus
@@ -71,6 +74,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import crossy.ui.copy.Copy
+import kotlin.math.ceil
+
+/** Glances are spent for this game across room visits in the app session. */
+private val spentRoomMilestones = mutableMapOf<String, Set<Double>>()
 
 @Composable
 fun RoomScreen(
@@ -151,6 +158,7 @@ fun RoomScreen(
     // and the Copy link confirmation, posted by the composition root. Shown under the room bar in the
     // status capsule and read out by TalkBack. Null (previews) shows nothing.
     notices: RoomNoticeModel? = null,
+    gameId: String? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
@@ -525,13 +533,35 @@ fun RoomScreen(
     var moment by remember(puzzle) { mutableStateOf(MosaicMoment()) }
     var confettiStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     var celebrationFired by remember(puzzle) { mutableStateOf(false) }
-    // Crosstopher's finish wake: once per game, at the live completion edge, the block beside the
-    // finishing square opens its eyes and looks at it (FinishWakeLayer). The run decides once; the
-    // gate's one firing is the only edge it is fed (INV-3), so a reconnect into a solved room, or a
-    // room opened finished, never wakes him, and he never wakes twice for one game.
-    val finishWakeRun = remember(puzzle) { FinishWakeRun() }
-    var finishWake by remember(puzzle) { mutableStateOf<FinishWake?>(null) }
-    var finishWakeStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
+    // One board overlay for live finish, milestones, and replay finish. Its own clock outlasts
+    // the bloom while the completed room hands the board to the replay.
+    val finishWakeRun = remember(store) { FinishWakeRun() }
+    var boardWake by remember(store) { mutableStateOf<BoardWakeRun?>(null) }
+    fun showWake(candidate: BoardWakeRun) {
+        boardWake = boardWake?.admit(candidate) ?: candidate
+    }
+    val milestones = remember(store, geometry, gameId) {
+        val spent = gameId?.let(spentRoomMilestones::get).orEmpty()
+        MilestoneWatch(geometry.cols, geometry.rows, geometry.blocks, spent)
+    }
+    val reduceMotionNow = rememberUpdatedState(reduceMotion)
+    LaunchedEffect(store, milestones) {
+        var lastCells: Map<Int, Cell>? = null
+        var confirmed = emptySet<Int>()
+        store.render.collect { next ->
+            if (lastCells !== next.cells) {
+                lastCells = next.cells
+                confirmed = next.cells.filterValues { it.v != null }.keys
+            }
+            val liveSequence = next.seq.takeIf { next.sync == SyncState.LIVE && next.status == GameStatus.ONGOING }
+            val glance = milestones.observe(liveSequence, confirmed, reduceMotionNow.value)
+            if (gameId != null) {
+                val spent = milestones.spent
+                if (spent.isNotEmpty()) spentRoomMilestones[gameId] = spent
+            }
+            glance?.let { showWake(BoardWakeRun(it.block, it.gaze, WakeKind.MILESTONE, reactionNow())) }
+        }
+    }
     // The solved notice shows where the retired deck stood, AFTER the moment settles on a live finish,
     // and at once on a reconnect into a room already solved (there is no moment to wait on).
     var solvedNoticeVisible by remember(puzzle) { mutableStateOf(false) }
@@ -565,9 +595,8 @@ fun RoomScreen(
         // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
         // pattern the player renders as the board's celebration, played exactly once per completed room.
         haptics.play(SolveHaptic.COMPLETION)
-        // The finish wake rides the same one firing (INV-3): the store's finishing square names the
-        // block; a finish learned by snapshot names none, and he stays asleep. Never with animations
-        // removed. He never reacts to letters, checks or reveals: this edge is his only input.
+        // The live finish rides the celebration gate's one firing (INV-3). A snapshot has no
+        // finishing square, and Reduce Motion suppresses the wake.
         finishWakeRun.observeEdge(
             finalCell = render.finalCell,
             reduceMotion = reduceMotion,
@@ -575,8 +604,7 @@ fun RoomScreen(
             blocks = geometry.blocks,
             nowSeconds = now,
         )?.let {
-            finishWake = it
-            finishWakeStartedAt = now
+            showWake(BoardWakeRun(it.block, it.gaze, WakeKind.FINISH, now))
         }
         // The bloom rides the gate's one firing: arm and set the trigger (ID-1 gated inside bloom, so a
         // muted switch arms but derives no wash). The settle lands on the STANDING wash below.
@@ -620,12 +648,13 @@ fun RoomScreen(
         }
     }
     // The wake's beats are over: the board is the board again.
-    LaunchedEffect(finishWakeStartedAt) {
-        if (finishWakeStartedAt == null) return@LaunchedEffect
-        delay((FinishWakeBeats.DURATION * 1000).toLong())
-        finishWakeRun.finish()
-        finishWake = null
-        finishWakeStartedAt = null
+    LaunchedEffect(boardWake, reduceMotion) {
+        val active = boardWake ?: return@LaunchedEffect
+        if (!reduceMotion) delay(ceil((active.endsAt - reactionNow()) * 1000).toLong())
+        if (boardWake == active) {
+            finishWakeRun.finish()
+            boardWake = null
+        }
     }
     // The confetti unmounts when its drift ends (iOS nils confettiStartedAt on the same clock).
     LaunchedEffect(confettiStartedAt) {
@@ -684,13 +713,13 @@ fun RoomScreen(
     // Fire a reaction at the current cursor cell: the 5/s sliding-window cap decides, an accepted
     // send echoes locally at once (the server never echoes, §9) and goes to the wire. A capped
     // attempt sends nothing and echoes nothing.
-    fun fireReaction(emoji: String) {
+    fun fireReaction(emoji: String, cell: Int = selection.cell) {
         val self = render.selfUserId ?: return
         val now = reactionNow()
         if (!ReactionSendCap.allows(reactionSentAt, now)) return
         reactionSentAt = ReactionSendCap.record(reactionSentAt, now)
-        stickers = ReactionBook.place(stickers, self, emoji, selection.cell, now)
-        store.react(emoji, selection.cell)
+        stickers = ReactionBook.place(stickers, self, emoji, cell, now)
+        store.react(emoji, cell)
         // A light confirmation under the fan's fire (iOS fireReaction; Wave 7.5): the send is the only
         // reaction haptic that never gates, it is your own hand.
         haptics.play(SolveHaptic.REACTION_SENT)
@@ -845,7 +874,39 @@ fun RoomScreen(
                 // once it settles (at once on a room opened already solved).
                 settled = solvedNoticeVisible,
                 onStepTick = { haptics.keyTick() },
+                onShareCard = onShareCard,
+                reactionEmojis = reactionEmojis,
+                onReact = if (render.selfUserId != null) {
+                    { emoji, cell -> fireReaction(emoji, cell ?: selection.cell) }
+                } else null,
+                boardOverlay = {
+                    ReactionStickerLayer(
+                        stickers = stickers,
+                        geometry = geometry,
+                        camera = null,
+                        reduceMotion = reduceMotion,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    boardWake?.takeUnless { reduceMotion }?.let {
+                        BoardWakeLayer(it, geometry, ground, Modifier.matchParentSize(), fitBoard = solvedNoticeVisible)
+                    }
+                },
+                analysisContent = {
+                    AnalysisPanel(
+                        phase = analysisModel.phase,
+                        members = members,
+                        selfUserId = render.selfUserId,
+                        ground = ground,
+                        company = company,
+                        onShareCard = onShareCard,
+                    )
+                },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                onReplayFinish = { cell ->
+                    FinishWakeChooser.wake(true, cell, reduceMotion, geometry.cols, geometry.blocks)?.let {
+                        showWake(BoardWakeRun(it.block, it.gaze, WakeKind.FINISH, reactionNow()))
+                    }
+                },
                 bloomBoard = { boardModifier ->
                     Box(boardModifier) {
                         CrossyGrid(
@@ -863,18 +924,6 @@ fun RoomScreen(
                             markStyle = markStyle,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        // The finish wake over the bloom's board, at rest (this board has no camera).
-                        val wake = finishWake
-                        val startedAt = finishWakeStartedAt
-                        if (wake != null && startedAt != null) {
-                            FinishWakeLayer(
-                                wake = wake,
-                                startedAt = startedAt,
-                                geometry = geometry,
-                                ground = ground,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
                     }
                 },
             )
@@ -950,14 +999,10 @@ fun RoomScreen(
                     reduceMotion = reduceMotion,
                     modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
                 )
-                // The finish wake over the board (FinishWakeLayer), sized to the grid as the stickers are
-                // and riding the same camera; it never hit-tests, so the board is untouched beneath him.
-                val wake = finishWake
-                val wakeStartedAt = finishWakeStartedAt
-                if (wake != null && wakeStartedAt != null) {
-                    FinishWakeLayer(
-                        wake = wake,
-                        startedAt = wakeStartedAt,
+                // The wake shares the grid's camera and dimensions with the stickers.
+                boardWake?.takeUnless { reduceMotion }?.let { wake ->
+                    BoardWakeLayer(
+                        run = wake,
                         geometry = geometry,
                         ground = ground,
                         camera = gridCamera,

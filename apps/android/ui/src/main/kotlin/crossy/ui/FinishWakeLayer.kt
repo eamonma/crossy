@@ -1,10 +1,4 @@
-// The finish wake on the board: once per game, on a finish seen live, the black square beside the
-// last square filled lifts out of its cell, opens its eyes, looks at that square, holds, and closes;
-// then the board is the board again (crossy.design.crosstopher.FinishWakeRun decides, FinishWakeBeats
-// times it). He is drawn over the board, never in it: a hit-inert layer on the block's cell, through
-// the grid camera's transform, so nothing the board does is touched and nothing here can move the
-// board. From a cell of 56 dp he is the rendered tile; below that, a flat face with drawn eyes. The
-// Compose twin of apps/web/src/crosstopher/FinishWake.tsx and the iOS FinishWakeLayer.
+// The board's finish wake and milestone glance share a hit-inert layer and the board's coordinates.
 
 package crossy.ui
 
@@ -24,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -40,8 +35,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import crossy.design.crosstopher.BoardWakeRun
 import crossy.design.crosstopher.FinishWake
 import crossy.design.crosstopher.FinishWakeBeats
+import crossy.design.crosstopher.WakeKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -64,19 +61,36 @@ fun FinishWakeLayer(
     modifier: Modifier = Modifier,
     camera: GridCamera? = null,
     heldAt: Double? = null,
+    fitBoard: Boolean = false,
 ) {
-    var elapsed by remember(wake, startedAt) { mutableDoubleStateOf(heldAt ?: (reactionNow() - startedAt)) }
-    LaunchedEffect(wake, startedAt, heldAt) {
+    BoardWakeLayer(
+        BoardWakeRun(wake.block, wake.gaze, WakeKind.FINISH, startedAt), geometry, ground, modifier,
+        camera, heldAt, fitBoard,
+    )
+}
+
+@Composable
+internal fun BoardWakeLayer(
+    run: BoardWakeRun,
+    geometry: GridGeometry,
+    ground: GridGround,
+    modifier: Modifier = Modifier,
+    camera: GridCamera? = null,
+    heldAt: Double? = null,
+    fitBoard: Boolean = false,
+) = key(run) {
+    var elapsed by remember { mutableDoubleStateOf(heldAt ?: (reactionNow() - run.startedAt)) }
+    LaunchedEffect(heldAt) {
         if (heldAt != null) {
             elapsed = heldAt
             return@LaunchedEffect
         }
-        while (elapsed < FinishWakeBeats.DURATION) {
-            withFrameNanos { elapsed = reactionNow() - startedAt }
+        while (elapsed < FinishWakeBeats.duration(run.kind)) {
+            withFrameNanos { elapsed = reactionNow() - run.startedAt }
         }
     }
-    val phase = FinishWakeBeats.phase(elapsed)
-    val up = FinishWakeBeats.lifted(elapsed)
+    val phase = FinishWakeBeats.phase(elapsed, run.kind)
+    val up = FinishWakeBeats.lifted(elapsed, run.kind)
     val lift by animateFloatAsState(
         targetValue = if (up) 1f else 0f,
         animationSpec = if (heldAt != null) tween(0) else tween((FinishWakeBeats.LIFT_DURATION * 1000).toInt(), easing = LiftEasing),
@@ -91,16 +105,16 @@ fun FinishWakeLayer(
         val vw = maxWidth.value
         val vh = maxHeight.value
         val cam = (camera ?: GridCamera.initial(vw, vh, geometry.rows, cols)).clamped(vw, vh, geometry.rows, cols)
-        val unit = cam.scale
-        val originX = cam.offsetX
-        val originY = cam.offsetY
-        val col = wake.block % cols
-        val row = wake.block / cols
+        val unit = if (fitBoard) vw / (cols * GridModule.UNIT) else cam.scale
+        val originX = if (fitBoard) 0f else cam.offsetX
+        val originY = if (fitBoard) 0f else cam.offsetY
+        val col = run.block % cols
+        val row = run.block / cols
         val cell = GridModule.UNIT * unit
         val x = originX + col * GridModule.UNIT * unit
         val y = originY + row * GridModule.UNIT * unit
         // Tile or flat is chosen once, at the cell size the finish happened at.
-        val glazed = remember(wake) { cell >= FinishWakeBeats.GLAZE_AT }
+        val glazed = remember { cell >= FinishWakeBeats.GLAZE_AT }
         Box(Modifier.offset(x.dp, y.dp).size(cell.dp)) {
             // His cell, as he lifts out of it: the board's hairline colour, an empty cell's frame.
             Box(
@@ -110,9 +124,9 @@ fun FinishWakeLayer(
                     .background(ground.board.gridLine.toColor()),
             )
             val expression = FinishWakeBeats.expression(phase)
-            val gaze = if (phase == FinishWakeBeats.Phase.LOOK) wake.gaze else null
+            val gaze = if (phase == FinishWakeBeats.Phase.LOOK) run.gaze else null
             // Seven seconds is long enough to stare: he blinks on his own while he looks, as on the web.
-            val blinks = phase == FinishWakeBeats.Phase.LOOK
+            val blinks = run.kind == WakeKind.FINISH && phase == FinishWakeBeats.Phase.LOOK
             Box(
                 Modifier
                     .fillMaxSize()

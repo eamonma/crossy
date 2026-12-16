@@ -13,12 +13,17 @@
 
 package crossy.ui
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -132,17 +137,23 @@ private fun StickerGlyph(
     )
 }
 
-/** Whether the device has animations disabled (accessibility). Under Reduce Motion the sticker sits
- *  upright and fades only (owner spec), matching the web's prefers-reduced-motion fallback. Read
- *  from ANIMATOR_DURATION_SCALE == 0, Android's closest signal to prefers-reduced-motion. */
+/** Developer Options and the accessibility Remove animations switch both write this scale. */
 @Composable
 fun rememberReduceMotion(): Boolean {
-    val context = LocalContext.current
-    return remember {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) == 0f
+    val resolver = LocalContext.current.contentResolver
+    val setting = Settings.Global.ANIMATOR_DURATION_SCALE
+    fun read(): Boolean = Settings.Global.getFloat(resolver, setting, 1f) == 0f
+
+    var reduce by remember(resolver) { mutableStateOf(read()) }
+    DisposableEffect(resolver) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                reduce = read()
+            }
+        }
+        resolver.registerContentObserver(Settings.Global.getUriFor(setting), false, observer)
+        reduce = read()
+        onDispose { resolver.unregisterContentObserver(observer) }
     }
+    return reduce
 }

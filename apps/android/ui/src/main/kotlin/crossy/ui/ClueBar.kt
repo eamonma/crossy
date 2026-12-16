@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -260,7 +261,7 @@ private fun AnalysisDoor(ground: GridGround, onTap: () -> Unit) {
  *  filled word de-emphasizes (achromatic emphasis, DESIGN.md §3). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ClueBrowserSheet(
+internal fun ClueBrowserSheet(
     acrossRows: List<ClueBrowserRow>,
     downRows: List<ClueBrowserRow>,
     ground: GridGround,
@@ -275,6 +276,7 @@ private fun ClueBrowserSheet(
     onIsolateSolver: ((String) -> Unit)? = null,
     onShareCard: (() -> Unit)? = null,
     company: String = solvedCompany(null, null),
+    endgameClues: Boolean = false,
 ) {
     val tokens = ground.tokens
     val sheetState = rememberModalBottomSheetState()
@@ -326,8 +328,8 @@ private fun ClueBrowserSheet(
                     company = company,
                 )
             } else {
-                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump)
-                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump)
+                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump, endgameClues)
+                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump, endgameClues)
             }
         }
     }
@@ -339,6 +341,7 @@ private fun ClueBrowserSection(
     rows: List<ClueBrowserRow>,
     ground: GridGround,
     onJump: (ClueBrowserRow) -> Unit,
+    endgameClues: Boolean,
 ) {
     if (rows.isEmpty()) return
     val tokens = ground.tokens
@@ -352,12 +355,17 @@ private fun ClueBrowserSection(
             .semantics { heading() },
     )
     for (row in rows) {
-        ClueBrowserRowItem(row, ground, onJump)
+        ClueBrowserRowItem(row, ground, onJump, endgameClues)
     }
 }
 
 @Composable
-private fun ClueBrowserRowItem(row: ClueBrowserRow, ground: GridGround, onJump: (ClueBrowserRow) -> Unit) {
+private fun ClueBrowserRowItem(
+    row: ClueBrowserRow,
+    ground: GridGround,
+    onJump: (ClueBrowserRow) -> Unit,
+    endgameClues: Boolean,
+) {
     val tokens = ground.tokens
     // Achromatic emphasis (DESIGN.md §3): the current word leans on a quiet ink wash, the crossing word
     // on half of one, a referenced clue on a fainter rung, everything else nothing.
@@ -374,12 +382,14 @@ private fun ClueBrowserRowItem(row: ClueBrowserRow, ground: GridGround, onJump: 
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
+            .then(if (endgameClues) Modifier.heightIn(min = 48.dp) else Modifier)
             .clip(RoundedCornerShape(10.dp))
             .background(tokens.ink.toColor().copy(alpha = wash))
             .semantics(mergeDescendants = true) {
                 contentDescription = clueRowSpeech(row)
                 role = Role.Button
                 if (rowState != null) stateDescription = rowState
+                onClick { onJump(row); true }
             }
             .pointerInput(row) { detectTapGestures { onJump(row) } }
             .padding(horizontal = 8.dp, vertical = 8.dp)
