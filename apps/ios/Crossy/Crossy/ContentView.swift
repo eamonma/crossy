@@ -121,6 +121,8 @@ struct ContentView: View {
 /// the standalone -i2* launches have nowhere to go and keep the no-op.
 struct DemoRoomView: View {
     @State private var room: DemoRoom
+    /// The share menu's TVs, offline (-demoScreens); nil keeps the menu without Show on a TV.
+    @State private var screens: ScreensModel?
     /// The endgame's escape hatch (EndgameOptOut): `-endgame.optOut YES` on the launch line
     /// shows the opted-out finished board, as a link carrying endgame=0 would.
     @AppStorage(EndgameOptOut.key) private var endgameOptedOut = false
@@ -151,7 +153,11 @@ struct DemoRoomView: View {
         arguments: [String]? = nil, reactionSets: ReactionSetStore? = nil,
         typingPrefs: NavigationSettingsStore? = nil, onBack: @escaping () -> Void = {}
     ) {
-        _room = State(initialValue: arguments.map { DemoRoom(arguments: $0) } ?? DemoRoom())
+        let room = arguments.map { DemoRoom(arguments: $0) } ?? DemoRoom()
+        _room = State(initialValue: room)
+        _screens = State(
+            initialValue: Self.screens(
+                arguments ?? ProcessInfo.processInfo.arguments, store: room.store))
         self.reactionSets = reactionSets
         self.typingPrefs = typingPrefs
         self.onBack = onBack
@@ -223,6 +229,8 @@ struct DemoRoomView: View {
         )
         // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
         .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
+        // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
+        .environment(\.screens, screens)
         .roomNotice(notice, ground: colorScheme == .dark ? .observatory : .studio)
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
@@ -238,6 +246,29 @@ struct DemoRoomView: View {
             try? await Task.sleep(for: .milliseconds(hold))
             opening = false
         }
+    }
+}
+
+extension DemoRoomView {
+    /// The share menu's TVs over the offline stand-in (-demoScreens, debug only), named from the
+    /// demo room's roster: the stand-in's other member is the room's first other person.
+    @MainActor
+    static func screens(_ arguments: [String], store: GameStore) -> ScreensModel? {
+        #if DEBUG
+            guard let start = ScreensStandIn.requested(arguments) else { return nil }
+            return ScreensModel(
+                port: ScreensStandIn(start: start),
+                me: { ScreensStandIn.meId },
+                nameOf: { id in
+                    let other = store.participants.first { $0.userId != store.selfUserId }
+                    return id == ScreensStandIn.otherId
+                        ? other?.displayName
+                        : store.participants.first { $0.userId == id }?.displayName
+                },
+                scanner: .camera)
+        #else
+            return nil
+        #endif
     }
 }
 
@@ -471,6 +502,8 @@ struct RealRoomView: View {
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
                 .environment(\.roomParty, RoomParty(link: room.party, me: room.store.selfUserId))
+                // Show on a TV in the share menu (PROTOCOL.md §12b): the room's TVs.
+                .environment(\.screens, room.screens)
                 // The island (I5a), same wiring as DemoRoom, plus the push-token
                 // registration (§12a): the live room threads its game id and REST sink so
                 // the server can drive the island. `total` is the puzzle's playable-cell

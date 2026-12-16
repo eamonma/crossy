@@ -2648,12 +2648,12 @@ export const remote = {
   tv: {
     /**
      * Show on a TV
-     * Note: Row in the room menu. Opens a field for the code a TV shows, to put this room on that TV.
+     * Note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the field.
      */
     show: "Show on a TV",
     /**
      * Code on the TV
-     * Note: Label of the field where a member types the six characters a TV shows.
+     * Note: Label of the field where a member types the six characters a TV shows. On iOS it is the field's spoken label.
      */
     codeLabel: "Code on the TV",
     /**

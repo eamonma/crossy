@@ -3,13 +3,13 @@
 <resources>
     <!-- Title of the screen or sheet for joining a room with a code. Also the spoken label of the Join button on the Rooms screen. -->
     <string name="join_title">Join a room</string>
-    <!-- Line under the camera view, which scans a room's QR code. It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view. -->
+    <!-- Line under the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view. -->
     <string name="join_type_instead">or type the code</string>
     <!-- Line under the title when the device has no camera to scan with, so the field is the only way in. -->
     <string name="join_hint">Enter the invite code a host shared with you.</string>
     <!-- Floating label of the field for the room's invite code. A pasted invite link works too. -->
     <string name="join_field">Invite code or link</string>
-    <!-- Shown in place of the camera view when Crossy may not use the camera. Settings is the phone's own settings app, not Crossy's. -->
+    <!-- Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's. -->
     <string name="join_scan_denied">The camera\'s off for Crossy. Type the code, or turn it on in Settings.</string>
     <!-- Button that joins the room whose code is in the field. -->
     <string name="join_submit">Join</string>

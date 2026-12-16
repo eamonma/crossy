@@ -55,6 +55,11 @@ final class RESTSnapshotTests: XCTestCase {
             "REACTION_SET_INVALID": 422,
             "REACTION_SET_DUPLICATE": 422,
             "RATE_LIMITED": 429,
+            // Screen seats (§12b): a redemption the room cannot take is 422; the TV's poll
+            // that yields nothing is one 404.
+            "SCREEN_CODE_INVALID": 422,
+            "SCREEN_LIMIT": 422,
+            "SCREEN_PAIRING_NOT_FOUND": 404,
         ]
         XCTAssertEqual(Set(APIErrorCode.allCases.map(\.rawValue)), Set(table.keys))
         for code in APIErrorCode.allCases {

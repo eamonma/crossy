@@ -368,6 +368,11 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/TerminalChrome.swift",
         "Crossy/Crossy/RealRoom.swift",
         "Crossy/Crossy/ContentView.swift",
+        // Show on a TV (Screens/): its words are copy/remote.yaml's remote.tv and join's camera lines.
+        "Sources/CrossyUI/Screens/ScreensModel.swift",
+        "Sources/CrossyUI/Screens/ScreensMenu.swift",
+        "Sources/CrossyUI/Screens/ShowOnTVSheet.swift",
+        "Crossy/Crossy/ScreensLive.swift",
     ]
 
     /// The files that compose what VoiceOver says in the room: their strings are spoken, so
