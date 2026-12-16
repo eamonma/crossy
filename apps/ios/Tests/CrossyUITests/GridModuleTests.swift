@@ -31,6 +31,23 @@ final class GridModuleTests: XCTestCase {
         XCTAssertEqual(GridModule.badgeCountFontSize, 9)
     }
 
+    // A puck carrying a photo takes the count badge's footprint (+29,+29, r7): at r5 a face is a
+    // smudge at a phone's cell size. A 1-unit ring keeps the teammate's color around the photo,
+    // and the letter steps 5 left instead of 3 so a wide capital clears the bigger circle.
+    func test_photoPuckTakesTheBadgeFootprint_rootDesignSection10() {
+        XCTAssertEqual(GridModule.photoCenter, GridModule.badgeCenter)
+        XCTAssertEqual(GridModule.photoRadius, GridModule.badgeRadius)
+        XCTAssertEqual(GridModule.photoRing, 1)
+        XCTAssertEqual(GridModule.glyphPhotoShift, -5)
+    }
+
+    func test_glyphShift_steppedClearOfWhateverPuckSharesTheCell() {
+        XCTAssertEqual(GridModule.glyphShift(marks: 0, photo: false), 0)
+        XCTAssertEqual(GridModule.glyphShift(marks: 1, photo: false), -3)
+        XCTAssertEqual(GridModule.glyphShift(marks: 1, photo: true), -5)
+        XCTAssertEqual(GridModule.glyphShift(marks: 2, photo: false), -3)
+    }
+
     func test_cellRect_walksRowMajor() {
         XCTAssertEqual(
             GridModule.cellRect(0, cols: 5), CGRect(x: 0, y: 0, width: 36, height: 36))

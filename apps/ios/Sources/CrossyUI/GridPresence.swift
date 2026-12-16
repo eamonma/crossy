@@ -11,22 +11,30 @@ import CrossyDesign
 /// and any conflict flash all borrow this color.
 public struct PresenceMark: Equatable, Sendable {
     public let userId: String
-    /// The 8 px grid-presence puck is always the initial, never the avatar image: at
-    /// 8 px an image is mud, unreadable and indistinct from its neighbors, where the
-    /// initial in the writer's color still reads (Wave 2.1d: the 8 px initial). The
-    /// avatar image lives only where it is legible, the roster pill cluster; here the
-    /// initial is the render, so this mark carries no avatarUrl. ASCII-uppercased from
-    /// the display name's first character (INV-1: no locale-aware casing).
+    /// The puck's fallback: ASCII-uppercased from the display name's first character
+    /// (INV-1: no locale-aware casing). It is the render whenever there is no photo.
     public let initial: String
     /// The roster color already resolved for the render ground.
     public let color: RGBColor
     public let isAcross: Bool
+    /// The participant's opaque avatar url (PROTOCOL.md §4), nil when they have none or
+    /// no roster entry has arrived. The puck used to be the initial alone, on the reading
+    /// that a photo at the r5 puck is mud. The photo shows now because it is the fastest
+    /// way to tell friends apart, and it no longer sits at r5: a puck carrying one grows
+    /// into the badge's footprint inside a ring of the teammate's color
+    /// (GridModule.photoRadius), so the face has room and the color still reads. A nil,
+    /// loading or failed url draws the initial, the floor.
+    public let avatarUrl: String?
 
-    public init(userId: String, initial: String, color: RGBColor, isAcross: Bool) {
+    public init(
+        userId: String, initial: String, color: RGBColor, isAcross: Bool,
+        avatarUrl: String? = nil
+    ) {
         self.userId = userId
         self.initial = initial
         self.color = color
         self.isAcross = isAcross
+        self.avatarUrl = avatarUrl
     }
 }
 
@@ -52,12 +60,18 @@ public enum GridPresence {
         /// roster slotting.
         public let color: String
         public let isSpectator: Bool
+        /// The opaque avatar url (PROTOCOL.md §4), nil for none.
+        public let avatarUrl: String?
 
-        public init(userId: String, displayName: String, color: String, isSpectator: Bool) {
+        public init(
+            userId: String, displayName: String, color: String, isSpectator: Bool,
+            avatarUrl: String? = nil
+        ) {
             self.userId = userId
             self.displayName = displayName
             self.color = color
             self.isSpectator = isSpectator
+            self.avatarUrl = avatarUrl
         }
     }
 
@@ -95,10 +109,23 @@ public enum GridPresence {
                 userId: cursor.userId,
                 initial: initial(of: participant?.displayName ?? ""),
                 color: ground.rosterColor(identity),
-                isAcross: cursor.isAcross)
+                isAcross: cursor.isAcross,
+                avatarUrl: participant?.avatarUrl)
             marks[cursor.cell, default: []].append(mark)
         }
         return marks
+    }
+
+    /// The photo a cell's puck paints, or nil for the colored initial. Only a lone
+    /// teammate gets one (several stay a count badge), and only once their url has
+    /// resolved: a nil url, one still loading, and one that failed are all absent from
+    /// `resolved`, so they draw the initial (PROTOCOL.md §4). Generic over the image type
+    /// so the rule is testable without SwiftUI.
+    public static func photo<Photo>(
+        for marks: [PresenceMark], in resolved: [String: Photo]
+    ) -> Photo? {
+        guard marks.count == 1, let url = marks.first?.avatarUrl else { return nil }
+        return resolved[url]
     }
 
     /// The avatar's fallback initial: the display name's first character,

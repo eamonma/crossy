@@ -96,6 +96,9 @@ public struct CrossyGridView: View {
     /// which SwiftUI cannot animate, so the follow pan interpolates by hand.
     @State private var followTask: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The room's avatar cache (SolveScreen injects it): teammates' photos for the
+    /// presence pucks. Nil in previews, where every puck is the initial.
+    @Environment(\.avatarImageCache) private var avatarCache
 
     /// `initialCamera` seeds the first camera (nil opens at the clamp, centered):
     /// the hook for restoring a solver's zoom across scene changes. Every camera is
@@ -164,6 +167,11 @@ public struct CrossyGridView: View {
                 store: store, puzzle: puzzle,
                 selection: selection, ground: ground,
                 crossReference: crossReference, pencilOn: pencilOn)
+            // Teammates' photos, read from the cache here in body so @Observable redraws
+            // the board when a load lands (the Canvas closure runs outside tracking). A url
+            // still loading or failed is absent, and its puck draws the initial.
+            let photoUrls = Self.presencePhotoUrls(frame.presence)
+            let photos = Self.presencePhotos(photoUrls, cache: avatarCache)
             // The mosaic snapshot (DESIGN.md §8): palette from the first-correct
             // owners when GET /analysis has landed (owner ruling 2026-07-13),
             // falling back to the sequenced event log's last writer otherwise. ID-1
@@ -210,8 +218,13 @@ public struct CrossyGridView: View {
                     Self.draw(
                         frame: frame, camera: camera, ground: ground,
                         flashes: flashes, mosaic: mosaic, wash: wash, now: now,
-                        markStyle: markStyle, context: &context, viewport: size)
+                        markStyle: markStyle, photos: photos, context: &context,
+                        viewport: size)
                 }
+            }
+            // Fetch each teammate's photo once; the cache dedupes and remembers misses.
+            .task(id: photoUrls) {
+                for url in photoUrls { avatarCache?.load(url) }
             }
             .background(Color(rgb: ground.tokens.canvas))
             // The sticker layer, a view overlay above the whole draw pass (mosaic
@@ -463,7 +476,8 @@ extension CrossyGridView {
     private nonisolated static func draw(
         frame: GridFrame, camera: GridCamera, ground: GridGround,
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
-        markStyle: BoardMarkStyle, context: inout GraphicsContext, viewport: CGSize
+        markStyle: BoardMarkStyle, photos: [String: Image], context: inout GraphicsContext,
+        viewport: CGSize
     ) {
         let puzzle = frame.puzzle
         let board = ground.board
@@ -484,9 +498,9 @@ extension CrossyGridView {
         // glyph and puck.
         drawRims(frame, markStyle, scale: camera.scale, &context)
         drawPencilUnderline(frame, ground.board, scale: camera.scale, &context)
-        drawCellContent(frame, visible, ground, &context)
+        drawCellContent(frame, visible, ground, photos, &context)
         if let mosaic {
-            drawMosaic(frame, visible, mosaic, now, ground, &context)
+            drawMosaic(frame, visible, mosaic, now, ground, photos, &context)
         }
         drawFlashes(puzzle, visible, flashes, now, &context)
 
@@ -604,7 +618,7 @@ extension CrossyGridView {
     /// Circles, numbers, glyphs, presence: the module contract (GridModule, Wave 2.1d).
     private nonisolated static func drawCellContent(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ ground: GridGround, _ context: inout GraphicsContext
+        _ ground: GridGround, _ photos: [String: Image], _ context: inout GraphicsContext
     ) {
         let puzzle = frame.puzzle
         let tokens = ground.tokens
@@ -615,6 +629,7 @@ extension CrossyGridView {
                 if puzzle.blocks.contains(cell) { continue }
                 let origin = GridModule.cellOrigin(cell, cols: puzzle.cols)
                 let marks = frame.presence[cell] ?? []
+                let photo = GridPresence.photo(for: marks, in: photos)
 
                 // Circles as inset rings; shaded circles as a soft achromatic wash
                 // (people are the only color, apps/ios/DESIGN.md §3).
@@ -649,7 +664,7 @@ extension CrossyGridView {
                 // weight (D33): graphite, one step lighter. No tint, italic or box.
                 if let value = frame.values[cell] {
                     let size = GridModule.glyphSize(forLength: value.count)
-                    let shift = marks.isEmpty ? 0 : GridModule.glyphPresenceShift
+                    let shift = GridModule.glyphShift(marks: marks.count, photo: photo != nil)
                     let isPencil = frame.pencil.contains(cell)
                     context.draw(
                         Text(verbatim: value)
@@ -668,19 +683,34 @@ extension CrossyGridView {
                         anchor: .center)
                 }
 
-                drawPresence(marks, at: origin, board: board, &context)
+                drawPresence(marks, photo: photo, at: origin, board: board, &context)
             }
         }
     }
 
     /// The Wave 2.1d presence stack: one teammate is a direction arrow top-right
     /// plus an avatar puck bottom-right; several collapse to a count badge in the
-    /// same bottom-right slot, never the colliding top-right one.
+    /// same bottom-right slot, never the colliding top-right one. A lone teammate's
+    /// resolved photo grows the puck into the badge's footprint, ringed in their color.
     private nonisolated static func drawPresence(
-        _ marks: [PresenceMark], at origin: CGPoint, board: BoardTokens,
+        _ marks: [PresenceMark], photo: Image?, at origin: CGPoint, board: BoardTokens,
         _ context: inout GraphicsContext
     ) {
-        if marks.count == 1, let mark = marks.first {
+        if marks.count == 1, let mark = marks.first, let photo {
+            context.fill(
+                arrowPath(isAcross: mark.isAcross, at: origin),
+                with: .color(Color(rgb: mark.color)))
+            let center = CGPoint(
+                x: origin.x + GridModule.photoCenter.x,
+                y: origin.y + GridModule.photoCenter.y)
+            context.fill(
+                Path(ellipseIn: rect(center: center, radius: GridModule.photoRadius)),
+                with: .color(Color(rgb: mark.color)))
+            drawPhoto(
+                photo,
+                in: rect(center: center, radius: GridModule.photoRadius - GridModule.photoRing),
+                &context)
+        } else if marks.count == 1, let mark = marks.first {
             context.fill(
                 arrowPath(isAcross: mark.isAcross, at: origin),
                 with: .color(Color(rgb: mark.color)))
@@ -708,6 +738,43 @@ extension CrossyGridView {
                     .foregroundStyle(Color(rgb: board.cell)),
                 at: center, anchor: .center)
         }
+    }
+
+    /// A photo aspect-filled into a circle: scaled to cover the square, centered, and
+    /// clipped round on a copy of the context so the clip ends with this puck.
+    private nonisolated static func drawPhoto(
+        _ photo: Image, in square: CGRect, _ context: inout GraphicsContext
+    ) {
+        var layer = context
+        layer.clip(to: Path(ellipseIn: square))
+        let resolved = layer.resolve(photo)
+        let size = resolved.size
+        guard size.width > 0, size.height > 0 else { return }
+        let scale = max(square.width / size.width, square.height / size.height)
+        let drawn = CGSize(width: size.width * scale, height: size.height * scale)
+        layer.draw(
+            resolved,
+            in: CGRect(
+                x: square.midX - drawn.width / 2, y: square.midY - drawn.height / 2,
+                width: drawn.width, height: drawn.height))
+    }
+
+    /// The urls of every lone teammate's photo on the board, sorted so the load task's
+    /// identity is stable across frames.
+    static func presencePhotoUrls(_ presence: [Int: [PresenceMark]]) -> [String] {
+        Set(presence.values.compactMap { $0.count == 1 ? $0.first?.avatarUrl : nil }).sorted()
+    }
+
+    /// The photos the cache has resolved for those urls. Read in body for observation.
+    private static func presencePhotos(
+        _ urls: [String], cache: AvatarImageCache?
+    ) -> [String: Image] {
+        guard let cache else { return [:] }
+        var photos: [String: Image] = [:]
+        for url in urls {
+            if let image = cache.image(for: url) { photos[url] = image }
+        }
+        return photos
     }
 
     /// The settled record's color field (apps/ios/DESIGN.md §8, ratified
@@ -778,7 +845,7 @@ extension CrossyGridView {
     private nonisolated static func drawMosaic(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
         _ mosaic: MosaicWash, _ now: TimeInterval, _ ground: GridGround,
-        _ context: inout GraphicsContext
+        _ photos: [String: Image], _ context: inout GraphicsContext
     ) {
         guard !mosaic.settled else { return }
         let intensity = MosaicEnvelope.intensity(elapsed: now - mosaic.startedAt)
@@ -794,8 +861,9 @@ extension CrossyGridView {
                 guard let value = frame.values[cell] else { continue }
                 let origin = GridModule.cellOrigin(cell, cols: puzzle.cols)
                 let size = GridModule.glyphSize(forLength: value.count)
-                let hasMarks = !(frame.presence[cell] ?? []).isEmpty
-                let shift = hasMarks ? GridModule.glyphPresenceShift : 0
+                let marks = frame.presence[cell] ?? []
+                let shift = GridModule.glyphShift(
+                    marks: marks.count, photo: GridPresence.photo(for: marks, in: photos) != nil)
                 context.draw(
                     Text(verbatim: value)
                         .font(.system(size: size, weight: Font.Weight(cssAxis: ground.glyphWeight)))
@@ -893,7 +961,7 @@ extension GridFrame {
             participants: store.participants.map {
                 GridPresence.ParticipantInput(
                     userId: $0.userId, displayName: $0.displayName, color: $0.color,
-                    isSpectator: $0.role == .spectator)
+                    isSpectator: $0.role == .spectator, avatarUrl: $0.avatarUrl)
             },
             selfUserId: store.selfUserId,
             ground: ground,

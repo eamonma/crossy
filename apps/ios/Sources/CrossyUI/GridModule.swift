@@ -2,7 +2,8 @@
 // (+2,+10), teammate presence anchored bottom-right, direction arrow top-right
 // (+27,+3, a 7-unit glyph), avatar circle bottom-right (center +30,+30, radius 5,
 // 8 px initial), count badge in the same bottom-right slot (center +29,+29, radius 7,
-// 9 px count). Those constants are the cross-client module contract; everything here
+// 9 px count). A puck carrying a photo takes the badge's footprint with a 1-unit ring
+// of the teammate's color, and the letter steps 5 left instead of 3. Those constants are the cross-client module contract; everything here
 // is in module units, scaled to points by the camera (GridCamera). Positions written
 // as baselines in the spec are converted for Canvas anchor drawing by capCenterY.
 
@@ -46,6 +47,24 @@ public enum GridModule {
     public static let badgeCenter = CGPoint(x: 29, y: 29)
     public static let badgeRadius: CGFloat = 7
     public static let badgeCountFontSize: CGFloat = 9
+
+    /// A puck carrying a teammate's photo grows into the badge's footprint: at r5 a face is a
+    /// smudge at a phone's cell size, and the badge's circle is the one the slot already
+    /// reserves. The photo fills the circle inside a ring of the teammate's color, because
+    /// color is identity and a photo is not (apps/ios/DESIGN.md §3: the people are the color).
+    public static let photoCenter = badgeCenter
+    public static let photoRadius: CGFloat = badgeRadius
+    public static let photoRing: CGFloat = 1
+    /// The letter steps further left beside the bigger photo puck, so a wide capital's
+    /// right stem (M, W) clears it (web parity: CrosswordGrid PHOTO_LETTER_SHIFT).
+    public static let glyphPhotoShift: CGFloat = -5
+
+    /// How far a cell's entry glyph steps left of center: clear of a photo puck, an initial
+    /// puck or a count badge, and centered with no teammate on the cell.
+    public static func glyphShift(marks: Int, photo: Bool) -> CGFloat {
+        guard marks > 0 else { return 0 }
+        return photo && marks == 1 ? glyphPhotoShift : glyphPresenceShift
+    }
 
     // MARK: Reaction stickers (PROTOCOL.md §9; native emoji, no assets)
 
