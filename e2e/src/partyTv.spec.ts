@@ -371,7 +371,7 @@ for (const scheme of STILLS === undefined
     await field.fill(wrong);
     const line = entry(a).locator("[data-part=tv-line]");
     await expect(line).toHaveText(
-      "That code didn't work. Check the TV and try again.",
+      "That code didn’t work. Check the TV and try again.",
     );
     await expect(field).toHaveValue(wrong);
     await expect(field).toHaveAttribute("aria-invalid", "true");
