@@ -37,10 +37,11 @@ async function makeApp(opts: {
   inviteHost?: string;
   webOrigin?: string;
   appleAppId?: string;
+  db?: Db;
 }): Promise<Hono<ApiEnv>> {
   const auth = await createFakeAuthProvider();
   return buildApp({
-    db: dbStub,
+    db: opts.db ?? dbStub,
     authPort: auth,
     sessionWsBase: "wss://session.crossy.test",
     ...(opts.inviteHost !== undefined ? { inviteHost: opts.inviteHost } : {}),
@@ -104,6 +105,90 @@ describe("invite host: GET /{code} pre-DB behavior (PROTOCOL.md §12; INV-6)", (
     });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(`${WEB_ORIGIN}/`);
+  });
+});
+
+// A db that resolves exactly one invite code, the single-row probe `findGameByInviteCode` makes, so
+// the two-audience response is proven here without a Postgres. Any other touch still throws.
+const GAME_ID = "00000000-0000-4000-8000-000000000001";
+const INVITE_CODE = "K7X4PM2Q";
+const oneGameDb = {
+  select: () => ({
+    from: () => ({
+      where: () => ({
+        limit: async () => [{ gameId: GAME_ID, inviteCode: INVITE_CODE }],
+      }),
+    }),
+  }),
+} as unknown as Db;
+
+describe("invite host: GET /{code} tells a link previewer from a person (PROTOCOL.md §12)", () => {
+  const gameUrl = `${WEB_ORIGIN}/game/${GAME_ID}?code=${INVITE_CODE}`;
+  // Exactly what Apple's LinkPresentation sends for the iOS share sheet header and every Messages
+  // bubble, logged from LPMetadataProvider: a navigate fetch under a previewer's User-Agent.
+  const apple = {
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+    "user-agent":
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
+  };
+
+  async function get(headers: Record<string, string>): Promise<Response> {
+    const app = await makeApp({ ...enabled, db: oneGameDb });
+    return app.request(`https://${INVITE_HOST}/${INVITE_CODE}`, { headers });
+  }
+
+  async function expectShell(res: Response): Promise<void> {
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(`${WEB_ORIGIN}/og-invite.jpg`);
+    expect(html).toContain(htmlText(Copy.join.link.title));
+    // Still forwards a person who lands here onward.
+    expect(html).toContain(gameUrl);
+  }
+
+  it("serves Apple's LinkPresentation the invite card even though it sends Sec-Fetch-Mode: navigate", async () => {
+    await expectShell(await get(apple));
+  });
+
+  for (const [name, ua] of [
+    ["Slack", "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)"],
+    [
+      "Discord",
+      "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+    ],
+    ["WhatsApp", "WhatsApp/2.23.20.0 A"],
+    ["Telegram", "TelegramBot (like TwitterBot)"],
+    [
+      "LinkedIn",
+      "LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)",
+    ],
+    [
+      "Facebook",
+      "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+    ],
+    ["X", "Twitterbot/1.0"],
+  ] as const) {
+    it(`serves ${name}'s unfurler the invite card on a navigate fetch`, async () => {
+      await expectShell(
+        await get({ "sec-fetch-mode": "navigate", "user-agent": ua }),
+      );
+    });
+  }
+
+  it("still 302s a person's browser navigation straight into the game", async () => {
+    const res = await get({
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-dest": "document",
+      "user-agent":
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(gameUrl);
+  });
+
+  it("serves the shell to a fetch with no navigate signal, whatever its User-Agent", async () => {
+    await expectShell(await get({ "user-agent": "curl/8.7.1" }));
   });
 });
 

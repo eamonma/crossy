@@ -11,12 +11,20 @@
 //  Two payloads ride this one presenter. The invite share sends ShareInvite.url (the same
 //  link the menu's QR sheet encodes and its Copy link row carries), alone while the room
 //  invites. Once the room is solved it sends the solve's share link instead, as Copy link and
-//  the QR do (ShareMenuLink; the invite link's own preview always reads "You're invited"), with
-//  the solve in words
-//  (ShareInvite.message, "Solved together in 20:37"), which also titles the sheet's preview, so
-//  a finished room's share describes the solve instead of inviting anyone to join. The
-//  completion share card (Wave 14.5) sends the SERVER-rendered card image plus the
-//  minted share URL, with the puzzle title as the mail subject.
+//  the QR do (ShareMenuLink; the invite link's own preview always reads "Saved you a seat"),
+//  with the solve in words (ShareInvite.message, "Solved together in 20:37"), which also title
+//  the link's preview, so a finished room's share describes the solve instead of inviting
+//  anyone to join. The completion share card (Wave 14.5) sends the SERVER-rendered card image
+//  plus the minted share URL, with the puzzle title as the mail subject.
+//
+//  A link's preview, the sheet's header and the bubble Messages sends, comes from one of two
+//  places. Left alone, LinkPresentation fetches the page: the header waits on it (two to six
+//  seconds against crossy.ing, measured with LPMetadataProvider) and Messages fetches again.
+//  Supplied (activityViewControllerLinkMetadata), the header draws at once and Messages takes
+//  the metadata as it is, fetching nothing: a preview with no image sends as a small bubble.
+//  So a supplied preview always carries the app's icon and, where the link has one, its card.
+//  The invite is left to fetch: its words (join.link) live in the server's copy table, not the
+//  app's, and the page serves them with the invite card to every previewer.
 //
 
 import LinkPresentation
@@ -34,11 +42,14 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     /// The invite payload: the shareable URL alone while the room invites; with the solve's
-    /// words, which also title the sheet's preview, once it is solved.
+    /// words, which also title the link's preview, once it is solved.
     init(invite: ShareInvitePayload) {
         if let message = invite.message {
             self.activityItems = [
-                message, ShareInviteURLItemSource(url: invite.url, title: message),
+                message,
+                ShareLinkItemSource(
+                    url: invite.url, title: message,
+                    image: SolveCardImage.provider(for: invite.url)),
             ]
         } else {
             self.activityItems = [invite.url]
@@ -59,16 +70,18 @@ struct ShareInvitePayload: Equatable {
     let message: String?
 }
 
-/// The link as an activity item whose preview in the sheet's header reads `title`, not the
-/// invite page's own preview ("You're invited to a crossword"): a solved room's share is about
-/// the solve.
-final class ShareInviteURLItemSource: NSObject, UIActivityItemSource {
+/// The link as an activity item with its preview supplied: `title`, the app's icon, and `image`
+/// when the link has a card. The sheet's header draws it at once, and Messages sends it as it
+/// is, a large card when there is an image.
+final class ShareLinkItemSource: NSObject, UIActivityItemSource {
     let url: URL
     let title: String
+    let image: NSItemProvider?
 
-    init(url: URL, title: String) {
+    init(url: URL, title: String, image: NSItemProvider?) {
         self.url = url
         self.title = title
+        self.image = image
     }
 
     func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any {
@@ -88,7 +101,56 @@ final class ShareInviteURLItemSource: NSObject, UIActivityItemSource {
         metadata.originalURL = url
         metadata.url = url
         metadata.title = title
+        if let icon = AppIconImage.current() {
+            metadata.iconProvider = NSItemProvider(object: icon)
+        }
+        metadata.imageProvider = image
         return metadata
+    }
+}
+
+/// The solve's card, the picture its share link's own page shows (`/s/{token}/card.png`, the
+/// landscape card the server renders for link previews), loaded only when the preview asks. Off
+/// the main actor: the load runs on whatever thread LinkPresentation and URLSession call it on.
+nonisolated enum SolveCardImage {
+    /// The card for a solve's share link, or nil for any other link (the invite a failed mint
+    /// passes on has no card).
+    static func provider(for url: URL) -> NSItemProvider? {
+        let path = url.pathComponents
+        guard path.count == 3, path[1] == "s" else { return nil }
+        let card = url.appendingPathComponent("card.png")
+        let provider = NSItemProvider()
+        provider.registerObject(ofClass: UIImage.self, visibility: .all) { @Sendable done in
+            let task = URLSession.shared.dataTask(with: card) { @Sendable data, response, error in
+                let ok = (response as? HTTPURLResponse)?.statusCode == 200
+                if ok, let data, let image = UIImage(data: data) {
+                    done(image, nil)
+                } else {
+                    done(nil, error ?? URLError(.badServerResponse))
+                }
+            }
+            task.resume()
+            return task.progress
+        }
+        return provider
+    }
+}
+
+/// The icon the home screen shows for the app right now, the chosen alternate icon included,
+/// as a picture for a link preview's icon.
+enum AppIconImage {
+    static func current() -> UIImage? {
+        if let alternate = UIApplication.shared.alternateIconName,
+            let image = UIImage(named: alternate)
+        {
+            return image
+        }
+        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+        let name =
+            (primary?["CFBundleIconFiles"] as? [String])?.last
+            ?? primary?["CFBundleIconName"] as? String
+        return name.flatMap { UIImage(named: $0) }
     }
 }
 
