@@ -227,7 +227,7 @@ export function ClueBar({
         type="button"
         onClick={onOpen}
         disabled={loading}
-        className="flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
+        className="hit-target-y hit-target-low flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
         aria-label={
           completed ? Copy.completion.showPanel : Copy.solve.clueList.show
         }

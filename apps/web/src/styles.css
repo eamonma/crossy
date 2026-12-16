@@ -132,9 +132,69 @@
   user-select: none;
 }
 
-/* The phone keys' two wide keys, pencil and backspace: one and a half letter keys and a bit. */
-.key-wide {
-  flex-grow: 1.6;
+/*
+ * The phone keys (ui/Keyboard.tsx; their geometry is ui/keyboardLayout.ts). Each row is a grid
+ * of half keys with no gap: a key's cell is its hit area, --key-hit tall, and its cap sits inside,
+ * inset by half of --key-gap, so the gap shows between caps while a touch in it lands on a key.
+ * The keyboard's own padding is the other half, so the outer caps stand a whole gap from the
+ * edges, and the bottom row clears the home indicator. A press shows at once: no transition, no
+ * tap highlight, no callout, no double-tap zoom.
+ */
+:root {
+  --key-hit: 48px;
+  --key-gap: 6px;
+  --key-columns: 20;
+  /* The keys' whole block: its rule, three rows and the padding over and under them. */
+  --keys-block: calc(
+    1px + 3 * var(--key-hit) + var(--key-gap) / 2 +
+      max(env(safe-area-inset-bottom), var(--key-gap) / 2)
+  );
+}
+
+.keys {
+  padding: calc(var(--key-gap) / 2) calc(var(--key-gap) / 2)
+    max(env(safe-area-inset-bottom), calc(var(--key-gap) / 2));
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.keys-row {
+  display: grid;
+  grid-template-columns: repeat(var(--key-columns), minmax(0, 1fr));
+}
+
+.key {
+  position: relative;
+  height: var(--key-hit);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.key-cap {
+  position: absolute;
+  inset: calc(var(--key-gap) / 2);
+}
+
+/* A and L reach the row's ends: their caps stand one key wide at the inner side of the cell. */
+.key[data-flank="start"] .key-cap {
+  left: auto;
+  width: calc(200% / 3 - var(--key-gap));
+}
+
+.key[data-flank="end"] .key-cap {
+  right: auto;
+  width: calc(200% / 3 - var(--key-gap));
+}
+
+.key:active .key-cap,
+.key[data-pressed] .key-cap {
+  background: var(--color-sand-4);
+}
+
+.key:disabled .key-cap {
+  opacity: 0.4;
 }
 
 /*
@@ -148,26 +208,57 @@
 
 /*
  * Board sizing. The stage is the calm space the board sits in; the fit box inside it is
- * the largest rectangle of the board's aspect that fits, capped so a mini's cells never
- * balloon past 64px. Reads --board-cols / --board-aspect set inline by the solve screen.
+ * the largest rectangle of the board's aspect that fits. Reads --board-cols / --board-aspect
+ * set inline by the solve screen; the loading shell and the endgame draw the same stage, so the
+ * board keeps one rect from the shell to a finished room.
  *
- * Mobile: width-driven. The board spans the stage up to the cell cap; below a 30px cell
- * the wrapper scrolls sideways instead of shrinking further (the .board-scroll floor).
+ * Phone: the board fits between the room's standing chrome (toolbar, clue bar, the tray's row,
+ * the keys) inside the viewport's height, and spans the stage's width where that height allows.
+ * It reads the viewport, never the stage, so the endgame's stage, a different height, draws the
+ * same board. Cells stop at a 15px floor, iOS's legibility floor (a 10pt glyph, 24/36 of the
+ * cell): a board that would go smaller pans in its stage instead, which follows the square you
+ * are on (ui/boardFollow.ts). A 15 by 15 fits a 320px phone's width; a 21 by 21 fits from 327px;
+ * a short window (Safari's bars up on a small phone) pans up and down.
  * Desktop (md+): the stage becomes a size container and the fit box resolves against
  * both axes, so the whole board is always inside the viewport. No scrolling, ever.
  */
+:root {
+  --board-gutter: 6px;
+  --cell-floor: 15px;
+}
+
 .board-fit {
-  /* --cell-cap is the largest a cell may render; 64px suits the game view's at-your-desk
-     reading, and the party view raises it so a small grid grows into a projector stage. */
-  width: min(100%, calc(var(--board-cols, 15) * var(--cell-cap, 64px)));
+  /* The phone's standing chrome over and under the board, top to bottom: the toolbar's row
+     (GameToolbar), the clue bar and its rule (ClueBar), the stage's gutters, the tray's row
+     (TRAY_ROW and the tray), and the keys. Declared here, not on :root, so a room with no keys
+     (a spectator's) zeroes --keys-block on its own frame. */
+  --phone-chrome: calc(
+    2.25rem + 2.625rem + 1px + 2 * var(--board-gutter) + 3.25rem + 2px +
+      var(--keys-block)
+  );
+  /* A phone's cap, 7rem a cell, holds a mini in a tablet's width; the desk's --cell-cap
+     (below) holds it at 64px. */
+  width: min(
+    100%,
+    calc(var(--board-cols, 15) * 7rem),
+    calc((100dvh - var(--phone-chrome)) * var(--board-aspect, 1))
+  );
   /* Inline auto margins center a board that fits and zero out when it overflows the
-     stage (column flex, cross axis), so a scrolling 15x15 keeps its left gutter
+     stage (column flex, cross axis), so a panning board keeps its left gutter
      instead of clipping its first column off-screen. */
   margin-inline: auto;
 }
 
 .board-scroll {
-  min-width: calc(var(--board-cols, 15) * 30px);
+  min-width: calc(var(--board-cols, 15) * var(--cell-floor));
+}
+
+@media (max-width: 47.99rem) {
+  .board-stage {
+    padding: var(--board-gutter);
+    overscroll-behavior: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 @media (min-width: 48rem) {
@@ -278,6 +369,16 @@
 
 .hit-target::after {
   min-width: var(--grid-touch-target);
+}
+
+/*
+ * `hit-target-low` sets the box 5px lower, for a row whose top 4px the row above's boxes already
+ * reach into: the phone's clue bar, 42px tall under the toolbar (GameToolbar's hit-target-y). Its
+ * boxes run from there over its foot into the stage's 6px gutter, so each is 44px tall and no two
+ * rows' boxes overlap.
+ */
+.hit-target-low::after {
+  transform: translate(-50%, calc(-50% + 5px));
 }
 
 /*
