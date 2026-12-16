@@ -65,6 +65,7 @@ import {
 } from "./homeData";
 import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
 import { railOpen } from "./railRest";
+import { accountMenuEntries } from "./accountMenu";
 import type { SidebarPref } from "./railRest";
 import { ShortcutsOpener } from "../shortcuts/opener";
 import { shellCommands } from "./shellCommands";
@@ -457,6 +458,7 @@ function CrossySidebar({
       {/* overflow-hidden clips the pinned-width user card at the rail edge mid-flight. */}
       <SidebarFooter className="overflow-hidden px-2 py-3">
         <UserCard
+          routeKind={route.kind}
           session={session}
           onSignOut={onSignOut}
           onSettings={() => go(settingsHref(params))}
@@ -710,18 +712,22 @@ function RecentGameRow({
   );
 }
 
-/** The account menu items, shared by the full card and the rail's avatar-only trigger.
+/** The account menu items, shared by the full card and the rail's avatar-only trigger. In a room
+ * the theme toggle stands down (accountMenu.ts): the rail's avatar is room chrome there.
  * Personal concerns only: party mode moved to the game toolbar's Share popover (owner ruling,
  * docs/design/room-actions-control.md R3 — the projector is the room's reach, not an account
  * setting). */
 function AccountMenu({
+  routeKind,
   onSignOut,
   onSettings,
 }: {
+  routeKind: Route["kind"];
   onSignOut: () => void;
   onSettings: () => void;
 }) {
   const { theme, toggle } = useTheme();
+  const entries = accountMenuEntries(routeKind);
   return (
     <>
       <DropdownMenuLabel className="text-text-muted">
@@ -731,10 +737,14 @@ function AccountMenu({
         <GearIcon />
         {Copy.settings.title}
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={toggle}>
-        {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-        {theme === "dark" ? Copy.shell.theme.toLight : Copy.shell.theme.toDark}
-      </DropdownMenuItem>
+      {entries.includes("theme") && (
+        <DropdownMenuItem onClick={toggle}>
+          {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          {theme === "dark"
+            ? Copy.shell.theme.toLight
+            : Copy.shell.theme.toDark}
+        </DropdownMenuItem>
+      )}
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={onSignOut}>
         <ExitIcon />
@@ -750,10 +760,12 @@ function AccountMenu({
  * pinned to its expanded width so its text never reflows while the rail moves, and the
  * footer clips it at the rail edge. */
 function UserCard({
+  routeKind,
   session,
   onSignOut,
   onSettings,
 }: {
+  routeKind: Route["kind"];
   session: IdentitySession | null;
   onSignOut: () => void;
   onSettings: () => void;
@@ -798,7 +810,11 @@ function UserCard({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
-            <AccountMenu onSignOut={onSignOut} onSettings={onSettings} />
+            <AccountMenu
+              routeKind={routeKind}
+              onSignOut={onSignOut}
+              onSettings={onSettings}
+            />
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -816,7 +832,11 @@ function UserCard({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="end" className="w-52">
-            <AccountMenu onSignOut={onSignOut} onSettings={onSettings} />
+            <AccountMenu
+              routeKind={routeKind}
+              onSignOut={onSignOut}
+              onSettings={onSettings}
+            />
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
