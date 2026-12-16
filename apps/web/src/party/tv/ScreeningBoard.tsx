@@ -1,7 +1,9 @@
 // The screening's board: the endgame's stage board (StageBoard) on the TV's moonlit paint, painted
 // frame by frame from the TV's replay player. A correct letter wears its square's owner, a wrong one
-// is ringed in its typist's colour, and the squares a caption names are outlined together while the
-// rest of the board steps back. Painted imperatively, as the endgame paints it: no render per frame.
+// is ringed in its typist's colour, and the squares a caption names are outlined together. The rest
+// of the board steps back (the veil) only while the board stands still on a wrong state or rests on
+// a moment; while it moves, the outline is the highlight, as on a phone (ENDGAME-SURFACE.md 2.8).
+// Painted imperatively, as the endgame paints it: no render per frame.
 import { useLayoutEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../../domain/types";
@@ -36,10 +38,11 @@ export function ScreeningBoard({
         b.setInstant(f.instant);
       }
       b.paint(f.pos, f.forward);
-      const key = f.spot === null ? "" : f.spot.join(",");
+      const key =
+        f.spot === null ? "" : `${f.veil ? "v" : ""}${f.spot.join(",")}`;
       if (key !== spot) {
         spot = key;
-        b.spotlight(f.spot, false);
+        b.spotlight(f.spot, false, f.veil);
       }
     });
   }, [player, colorOf]);
