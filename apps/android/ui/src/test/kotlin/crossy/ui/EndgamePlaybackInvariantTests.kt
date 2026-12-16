@@ -191,4 +191,17 @@ class EndgamePlaybackInvariantTests {
         assertEquals(100.0, PlayFeel.logLine(height = 220.0, above = 56.0, captionFloor = 100.0, rowTail = 48.0))
         assertEquals(116.0, PlayFeel.logLine(height = 320.0, above = 56.0, captionFloor = 100.0, rowTail = 204.0))
     }
+
+    @Test
+    fun `ENDGAME-SURFACE 6 the caption room never pushes the row on the line under the bar`() {
+        // The room's captions ask for 200 of a 220 page; the row on the line still shows whole.
+        assertEquals(172.0, PlayFeel.logLine(height = 220.0, above = 56.0, captionFloor = 200.0, rowTail = 48.0))
+    }
+
+    @Test
+    fun `ENDGAME-SURFACE 2_5 each half of the caption room holds two lines or the room's tallest caption`() {
+        // Top 6, clear 30, gap 10; a line 19 tall.
+        assertEquals(6.0 + 30 + 10 + 2 * 38 + 2, PlayFeel.captionFloor(top = 6.0, clear = 30.0, gap = 10.0, line = 19.0, tallest = 19.0))
+        assertEquals(6.0 + 30 + 10 + 2 * 57 + 2, PlayFeel.captionFloor(top = 6.0, clear = 30.0, gap = 10.0, line = 19.0, tallest = 57.0))
+    }
 }

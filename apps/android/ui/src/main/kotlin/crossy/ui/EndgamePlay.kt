@@ -156,11 +156,19 @@ internal object PlayFeel {
     const val VEIL_FOOT_DP = 9f
 
     /** The midpoint from the board to the bottom bar, expressed in the log viewport's coordinates.
-     *  A tall row can raise it, and the caption room can lower it. */
+     *  A tall row can raise it, and the caption room can lower it, never so far that the row on the
+     *  line runs under the bar. */
     fun logLine(height: Double, above: Double, captionFloor: Double, rowTail: Double): Double {
         val middle = (height - above) / 2
-        return maxOf(minOf(middle, height - rowTail), captionFloor).coerceIn(0.0, height)
+        val lowest = height - rowTail
+        return maxOf(minOf(middle, lowest), minOf(captionFloor, lowest)).coerceIn(0.0, height)
     }
+
+    /** The least line for the caption room above it: under the room's top and its clear band, two
+     *  halves `gap` apart, each holding two lines at the smallest step or the room's `tallest`
+     *  caption at that step, whichever is more, and a hair for rounding. */
+    fun captionFloor(top: Double, clear: Double, gap: Double, line: Double, tallest: Double): Double =
+        top + clear + gap + 2 * (maxOf(2 * line, tallest) + 1)
 }
 
 /**
@@ -758,8 +766,24 @@ private fun PlayLogView(
     ) {
         val roomTopPx = with(density) { PlayFeel.ROOM_TOP_DP.dp.toPx() }
         val clearPx = with(density) { PlayFeel.ROOM_CLEAR_DP.dp.toPx() }
+        // The room's tallest caption at the smallest step, so the line sits low enough for every
+        // caption to be read whole in its half where the page allows.
+        val smallest = captionStyle(CAPTION_STEPS.last())
+        val measurer = rememberTextMeasurer()
+        val textWidth = constraints.maxWidth - with(density) { 40.dp.roundToPx() }
+        val tallest = remember(controller.rows, textWidth, density) {
+            controller.rows.maxOfOrNull { row ->
+                (row as? LogRow.Pick)?.pick?.takeIf { it.said }?.let { pickCaptionHeight(it, measurer, smallest, textWidth) } ?: 0
+            } ?: 0
+        }
         val captionFloor = with(density) {
-            roomTopPx + clearPx + CaptionRoom.SLOT_GAP.dp.toPx() + 3 * captionStyle(CAPTION_STEPS.last()).lineHeight.toPx()
+            PlayFeel.captionFloor(
+                top = roomTopPx.toDouble(),
+                clear = clearPx.toDouble(),
+                gap = CaptionRoom.SLOT_GAP.dp.toPx().toDouble(),
+                line = smallest.lineHeight.toPx().toDouble(),
+                tallest = tallest.toDouble(),
+            )
         }
         val above = with(density) { pageHeight.toPx() } - viewport
         val lineY = PlayFeel.logLine(viewport.toDouble(), above.toDouble(), captionFloor.toDouble(), drawn.rowTail).toFloat()
