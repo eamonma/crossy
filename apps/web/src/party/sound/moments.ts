@@ -48,8 +48,7 @@ export type MomentKind = Moment["k"];
 
 // ---- Reading the room ---------------------------------------------------------------------
 
-/** The most check marks one check knocks: past this a run of knocks is a drum roll, and each
- * next knock is pitched lower than the last. */
+/** The most check marks one check knocks: past this a run of knocks is a drum roll. */
 export const MAX_MARKS = 10;
 /** The first mark knocks this long after the vote passes, the next ones this far apart. */
 const MARK_LEAD = 0.16;
