@@ -22,5 +22,10 @@
             android:name=".PencilLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The wire bench (WireLabActivity): the room's recovery paths over scripted frames. -->
+        <activity
+            android:name=".WireLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
     </application>
 </manifest>
