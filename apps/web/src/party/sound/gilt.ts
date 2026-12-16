@@ -9,10 +9,12 @@
 //
 // One key. Everything that rings sits on the bell's scale, C D E G A (C major less its two half
 // steps), so any two sounds that overlap agree: the vote is called on G and answered G E C,
-// people sit down up the scale, a letter's tile rings on C. Less: a person leaving and the second
-// and later erasures in a run make no sound. And the letters are one tile, struck in five places
-// with three weights, firmly to start a run and lighter after, never twice in one place running,
-// and softer as letters per second rise, so a burst thickens without growing.
+// people sit down up the scale, a letter's tile rings on C, and a filled word blooms quietly
+// underneath on C (lifting to G when two words fill at once). Less: a person leaving, the room
+// going quiet, and the second and later erasures in a run make no sound. And the letters are one
+// tile, struck in five places with three weights, firmly to start a run and lighter after, never
+// twice in one place running, and softer as letters per second rise, so a burst thickens without
+// growing.
 //
 // The bell is tuned the way a handbell is: its strong modes sit at two and three times the note,
 // so a phone or TV speaker that loses the note itself still hears its pitch from the modes above,
@@ -45,6 +47,7 @@ export const SOUND_NAMES = [
   "strike_4_2",
   "set0",
   "set1",
+  "bloom",
   "lift0",
   "lift1",
   "clack",
@@ -73,6 +76,8 @@ export const SPACE = {
 
 /** The tile every letter is: its strongest mode is the C two octaves over the bell's home. */
 export const TILE = midi(96);
+/** The warm harmonic bloom under a filled word: C an octave under the tile. */
+export const BLOOM = midi(84);
 /** The heavy tile (a person sitting down, a ballot) rings an octave under it. */
 export const HEAVY = midi(84);
 /** The cup that calls the vote: G, the note the carried phrase starts from. */
@@ -285,6 +290,46 @@ function vessel(
   return out;
 }
 
+/** A quiet, warm harmonic bloom under a filled word: C6 with its octave and fifth underneath,
+ * rising softly behind the ceramic attack and settling in about a third of a second. */
+function bloom(sr: number, seed: number): Mono {
+  const rand = rng(seed);
+  const out = blank(sr, 0.5);
+  const t60 = 0.3;
+  ring(out, sr, [
+    {
+      f: BLOOM * 0.5,
+      a: 0.45,
+      t60: t60 * 1.05,
+      attack: 0.022,
+      phase: rand() * 0.4,
+    },
+    {
+      f: BLOOM * 0.75,
+      a: 0.28,
+      t60: t60 * 0.95,
+      attack: 0.02,
+      phase: rand() * 0.4,
+    },
+    { f: BLOOM, a: 1, t60, attack: 0.016, phase: rand() * 0.4 },
+    {
+      f: BLOOM + 1.2,
+      a: 0.22,
+      t60: t60 * 0.9,
+      attack: 0.02,
+      phase: rand() * 0.4,
+    },
+    {
+      f: BLOOM * 2,
+      a: 0.14,
+      t60: t60 * 0.45,
+      attack: 0.01,
+      phase: rand() * 0.4,
+    },
+  ]);
+  return filter(filter(out, sr, "lowpass", 3600, 0.7), sr, "highpass", 120);
+}
+
 /** An eyelid: glaze meeting glaze, tiny. */
 function lid(sr: number, seed: number, f: number): Mono {
   const o = blank(sr, 0.08);
@@ -438,7 +483,7 @@ export function buildSound(sr: number, name: SoundName): Sound {
   }
   const lift = /^lift(\d)$/.exec(name);
   if (lift) {
-    // A tile lifted: fingers and a faint scrape, no knock.
+    // A tile lifted: warm fingers and a soft scrape around 1.4 to 1.8 kHz, no knock.
     const i = Number(lift[1]);
     const rand = rng(300 + i);
     const out = blank(sr, 0.16);
@@ -448,13 +493,16 @@ export function buildSound(sr: number, name: SoundName): Sound {
         seconds: 0.14,
         t60: 0.06,
         attack: 0.012,
-        bp: [2600 + i * 400, 1.1],
+        bp: [1300 + i * 160, 1.5],
+        lp: 1900,
       }),
       sr,
       0,
       1,
     );
-    ring(out, sr, [{ f: 3150 + i * 260, a: 0.12, t60: 0.03, at: 0.012 }]);
+    ring(out, sr, [
+      { f: midi(i === 0 ? 88 : 91), a: 0.06, t60: 0.03, at: 0.012 },
+    ]);
     return done(out);
   }
   const heavy = /^heavy(\d)$/.exec(name);
@@ -477,23 +525,28 @@ export function buildSound(sr: number, name: SoundName): Sound {
     return done(bell(sr, NOTES[key], seed));
   }
   switch (name) {
+    case "bloom":
+      return done(bloom(sr, 250));
     case "clack": {
-      // Tile on tile: someone wrote over someone. Two tiles a step apart, D and E: still a clack,
-      // now a clack in the key.
+      // Tile on tile: someone wrote over someone. Two tiles a step apart, D and E, with a soft
+      // mid-band shift an octave under them so it reads as a tile moving, not a dry click.
       const hard = (seed: number, note: number, ringing: number, h: number) =>
         tile(sr, seed, {
           main: midi(note),
           size: 1,
           ringing,
-          body: 0.1,
+          body: 0.14,
           hard: h,
         });
-      return done(
-        hits(sr, 0.3, [
-          { sound: hard(400, 98, 1.3, 1.5), at: 0, gain: 1 },
-          { sound: hard(401, 100, 1.2, 1.3), at: 0.009, gain: 0.8 },
-        ]),
-      );
+      const out = hits(sr, 0.3, [
+        { sound: hard(400, 98, 1.3, 1.5), at: 0, gain: 1 },
+        { sound: hard(401, 100, 1.2, 1.3), at: 0.009, gain: 0.8 },
+      ]);
+      ring(out, sr, [
+        { f: midi(86), a: 0.11, t60: 0.042, attack: 0.0015 },
+        { f: midi(88), a: 0.088, t60: 0.038, attack: 0.0015, at: 0.009 },
+      ]);
+      return done(out);
     }
     case "lid":
       return done(lid(sr, 600, 4300));
@@ -715,14 +768,25 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
             pan,
             room: -16,
           },
+          { name: "bloom", at, db: -12, pan, room: -12 },
         ];
         if (m.words > 1)
-          plays.push({
-            name: (m.i + 1) % 2 === 0 ? "set0" : "set1",
-            at: at + 0.085,
-            db: -13,
-            pan,
-          });
+          plays.push(
+            {
+              name: (m.i + 1) % 2 === 0 ? "set0" : "set1",
+              at: at + 0.085,
+              db: -13,
+              pan,
+            },
+            {
+              name: "bloom",
+              at: at + 0.085,
+              db: -12.5,
+              rate: rateOf(91, BLOOM),
+              pan,
+              room: -12,
+            },
+          );
         return plays;
       }
       // The letter that starts a run is set down firmly; the rest fall light and lighter, in
@@ -742,8 +806,8 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
       ];
     }
     case "doze":
-      // The lights go down. Nothing else marks a silence: the room can hear its own.
-      return [{ name: "lid", at, db: -20, rate: 0.8 }];
+      // Quiet means quiet: the lights go down in silence.
+      return [];
     case "wake": {
       const plays: Play[] = m.eyes
         ? [{ name: "lid", at: at + 0.07, db: -13, rate: 1.16 }]
@@ -754,7 +818,7 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
       return [0, 0.21, 0.42].map((dt, i) => ({
         name: "cup",
         at: at + dt,
-        db: -8 + i,
+        db: -10.5 + i,
         rate: 1 + (i - 1) * 0.004,
         room: -13,
       }));
@@ -773,8 +837,8 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
     case "votePass":
       return [
         // Set down on G, the note the vote was called on and the phrase answers from.
-        { name: "heavy0", at, db: -6, rate: rateOf(79, HEAVY), room: -12 },
-        ...phrase(at + 0.03, CARRIED, { db: -8, room: -9 }),
+        { name: "heavy0", at, db: -8.5, rate: rateOf(79, HEAVY), room: -12 },
+        ...phrase(at + 0.03, CARRIED, { db: -10.5, room: -9 }),
       ];
     case "mark":
       // Every mark the same knock: a line that fell with each one would be an opinion.

@@ -61,33 +61,45 @@ function fingerprint(s: Sound): number {
 
 // ---- Measuring a pitch ----------------------------------------------------------------------
 
-/** The level of one frequency in a Hann-windowed stretch: a single bin of a DFT, anywhere. */
-function bin(x: Float32Array, hz: number): number {
-  const w = (2 * Math.PI * hz) / SR;
-  let re = 0;
-  let im = 0;
-  for (let i = 0; i < x.length; i++) {
-    const v =
-      (x[i] as number) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / x.length));
-    re += v * Math.cos(w * i);
-    im += v * Math.sin(w * i);
+/** The level of one frequency in a pre-windowed stretch (Goertzel): exact single-bin DFT power. */
+function bin(win: Float32Array, hz: number): number {
+  const coeff = 2 * Math.cos((2 * Math.PI * hz) / SR);
+  let s1 = 0;
+  let s2 = 0;
+  for (let i = 0; i < win.length; i++) {
+    const s0 = (win[i] as number) + coeff * s1 - s2;
+    s2 = s1;
+    s1 = s0;
   }
-  return re * re + im * im;
+  return s1 * s1 + s2 * s2 - coeff * s1 * s2;
 }
 
-/** Where a sound rings loudest between `lo` and `hi` hertz: a coarse scan of its first 0.2 s,
- * then a fine one around the peak. The study read the same from an FFT. */
+/** Where a sound rings loudest between `lo` and `hi` hertz: an FFT peak over its Hann-windowed
+ * first 0.2 s, then a fine DFT scan around the peak. The study read the same from an FFT. */
 function strongest(s: Sound, lo: number, hi: number): number {
-  const x = (channels(s)[0] as Float32Array).slice(0, Math.floor(SR * 0.2));
+  const raw = (channels(s)[0] as Float32Array).slice(0, Math.floor(SR * 0.2));
+  const win = new Float32Array(raw.length);
+  for (let i = 0; i < raw.length; i++)
+    win[i] =
+      (raw[i] as number) *
+      (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / raw.length));
+  const { freqs, power } = spectrum(win);
   let at = lo;
   let best = -1;
-  for (let hz = lo; hz <= hi; hz += 2) {
-    const e = bin(x, hz);
-    if (e > best) [best, at] = [e, hz];
+  for (let i = 1; i < freqs.length; i++) {
+    const f = freqs[i] as number;
+    if (f < lo || f > hi) continue;
+    const e = power[i] as number;
+    if (e > best) [best, at] = [e, f];
   }
   const near = at;
-  for (let hz = near - 2; hz <= near + 2; hz += 0.05) {
-    const e = bin(x, hz);
+  best = -1;
+  for (
+    let hz = Math.max(lo, near - 4);
+    hz <= Math.min(hi, near + 4);
+    hz += 0.05
+  ) {
+    const e = bin(win, hz);
     if (e > best) [best, at] = [e, hz];
   }
   return at;
@@ -104,6 +116,92 @@ function offScale(hz: number): number {
     if (Math.abs(d) < Math.abs(best)) best = d;
   }
   return best * 100;
+}
+
+/** Radix-2 FFT magnitude-squared spectrum of a mono signal, zero-padded to a power of two. */
+function spectrum(x: Float32Array): {
+  freqs: Float64Array;
+  power: Float64Array;
+  n: number;
+} {
+  let n = 1;
+  while (n < x.length) n <<= 1;
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  for (let i = 0; i < x.length; i++) re[i] = x[i] as number;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j] as number, re[i] as number];
+      [im[i], im[j]] = [im[j] as number, im[i] as number];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wRe = Math.cos(ang);
+    const wIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let curRe = 1;
+      let curIm = 0;
+      for (let j = 0; j < len / 2; j++) {
+        const uRe = re[i + j] as number;
+        const uIm = im[i + j] as number;
+        const vRe =
+          (re[i + j + len / 2] as number) * curRe -
+          (im[i + j + len / 2] as number) * curIm;
+        const vIm =
+          (re[i + j + len / 2] as number) * curIm +
+          (im[i + j + len / 2] as number) * curRe;
+        re[i + j] = uRe + vRe;
+        im[i + j] = uIm + vIm;
+        re[i + j + len / 2] = uRe - vRe;
+        im[i + j + len / 2] = uIm - vIm;
+        const nextRe = curRe * wRe - curIm * wIm;
+        curIm = curRe * wIm + curIm * wRe;
+        curRe = nextRe;
+      }
+    }
+  }
+  const half = n / 2;
+  const freqs = new Float64Array(half + 1);
+  const power = new Float64Array(half + 1);
+  for (let i = 0; i <= half; i++) {
+    freqs[i] = (i * SR) / n;
+    power[i] =
+      (re[i] as number) * (re[i] as number) +
+      (im[i] as number) * (im[i] as number);
+  }
+  return { freqs, power, n };
+}
+
+/** Spectral centroid of a sound in hertz, weighted by power or by magnitude. */
+function centroid(s: Sound, mode: "power" | "magnitude" = "power"): number {
+  const { freqs, power } = spectrum(channels(s)[0] as Float32Array);
+  let num = 0;
+  let den = 0;
+  for (let i = 1; i < freqs.length; i++) {
+    const w =
+      mode === "power" ? (power[i] as number) : Math.sqrt(power[i] as number);
+    num += (freqs[i] as number) * w;
+    den += w;
+  }
+  return num / den;
+}
+
+/** Energy inside [lo, hi] Hz normalized to a 100 ms full-scale reference, in dB. */
+function bandDb(s: Sound, lo: number, hi: number): number {
+  const { freqs, power, n } = spectrum(channels(s)[0] as Float32Array);
+  let e = 0;
+  for (let i = 0; i < freqs.length; i++) {
+    const f = freqs[i] as number;
+    if (f >= lo && f <= hi) {
+      const side = i === 0 || i === freqs.length - 1 ? 1 : 2;
+      e += side * (power[i] as number);
+    }
+  }
+  return 10 * Math.log10(e / n / (SR * 0.1) + 1e-18);
 }
 
 /** Where each sound rings, measured once: a rung sound is heard at this times its cue's rate. */
@@ -143,6 +241,7 @@ describe("Gilt's sounds", () => {
   const LOUDNESS: Record<string, [number, number]> = {
     strike: [-23, -18],
     set: [-21.5, -16.5],
+    bloom: [-12, -9],
     lift: [-20.5, -16],
     clack: [-19.5, -16.5],
     heavy: [-18.5, -15],
@@ -267,8 +366,49 @@ describe("one key: everything that rings sits on the bell's scale, C D E G A", (
 
   it("a word's last tile rocks flat at one pitch: the same tile, no rate", () => {
     const two = cues(key({ words: 2, i: 4 }), 0, ctx());
-    for (const p of two) expect(p.rate).toBeUndefined();
+    const tiles = two.filter((p) => p.name.startsWith("set"));
+    expect(tiles).toHaveLength(2);
+    for (const p of tiles) expect(p.rate).toBeUndefined();
     expect(Math.abs(cents(ringOf("set0", 1500, 3200), TILE))).toBeLessThan(10);
+  });
+
+  it("a filled word adds a warm 250 to 400 ms harmonic bloom on C6 peaking in -14 to -12 dBFS", () => {
+    const one = cues(key({ words: 1, i: 4 }), 0, ctx());
+    const bloomPlay = one.find((p) => p.name === "bloom");
+    expect(bloomPlay).toBeDefined();
+    const s = built.bloom;
+    expect(s).toBeDefined();
+    const seconds = (channels(s)[0] as Float32Array).length / SR;
+    expect(seconds).toBeGreaterThanOrEqual(0.25);
+    expect(seconds).toBeLessThanOrEqual(0.4);
+    const hz = ringOf("bloom", 700, 1500) * (bloomPlay?.rate ?? 1);
+    expect(Math.abs(cents(hz, midi(84)))).toBeLessThan(10);
+    expect(Math.abs(offScale(hz))).toBeLessThan(10);
+    const peakDb = 20 * Math.log10(peakOf(s)) + (bloomPlay?.db ?? 0);
+    expect(peakDb).toBeGreaterThanOrEqual(-14);
+    expect(peakDb).toBeLessThanOrEqual(-12);
+  });
+
+  it("two words filled at once lift cleanly across two in-key notes (C6 then G6)", () => {
+    const two = cues(key({ words: 2, i: 4 }), 0, ctx());
+    const blooms = two.filter((p) => p.name === "bloom");
+    expect(blooms).toHaveLength(2);
+    const baseHz = ringOf("bloom", 700, 1500);
+    const firstHz = baseHz * (blooms[0]?.rate ?? 1);
+    const secondHz = baseHz * (blooms[1]?.rate ?? 1);
+    expect(Math.abs(cents(firstHz, midi(84)))).toBeLessThan(10);
+    expect(Math.abs(cents(secondHz, midi(91)))).toBeLessThan(10);
+    expect(Math.abs(offScale(firstHz))).toBeLessThan(10);
+    expect(Math.abs(offScale(secondHz))).toBeLessThan(10);
+    const baseSeconds = (channels(built.bloom)[0] as Float32Array).length / SR;
+    for (const p of blooms) {
+      const peakDb = 20 * Math.log10(peakOf(built.bloom)) + p.db;
+      expect(peakDb).toBeGreaterThanOrEqual(-14);
+      expect(peakDb).toBeLessThanOrEqual(-12);
+      const dur = baseSeconds / (p.rate ?? 1);
+      expect(dur).toBeGreaterThanOrEqual(0.25);
+      expect(dur).toBeLessThanOrEqual(0.4);
+    }
   });
 
   it("puts the tiles where the study tunes them: the letter on C, the heavy tile an octave under, the cup on G", () => {
@@ -281,6 +421,10 @@ describe("one key: everything that rings sits on the bell's scale, C D E G A", (
 describe("less: what does not sound", () => {
   it("lets a person leave in silence", () => {
     expect(cues({ k: "leave", order: 1 }, 0, ctx())).toEqual([]);
+  });
+
+  it("lets the room go quiet in silence", () => {
+    expect(cues({ k: "doze" }, 0, ctx())).toEqual([]);
   });
 
   it("sounds a run of erasures once", () => {
@@ -443,9 +587,80 @@ describe("Gilt's cues", () => {
     expect(plays.at(-2)?.db).toBe(loudest);
   });
 
-  it("a passed vote steps down three notes to home, over a ballot set down", () => {
+  it("the finish is bit-identical to before: same cue schedule and same buffers", () => {
+    const plays = cues({ k: "finish" }, 10, ctx());
+    const t0 = 10 + 0.02;
+    expect(plays).toEqual([
+      { name: "swell", at: 10, db: -15, room: -10 },
+      {
+        name: "bell_g4",
+        at: t0 + 0,
+        db: -11,
+        room: -8,
+        fadeAt: 0.5,
+        fade: 0.9,
+      },
+      {
+        name: "bell_c5",
+        at: t0 + 0.12,
+        db: -10,
+        room: -8,
+        fadeAt: 0.5,
+        fade: 0.9,
+      },
+      {
+        name: "bell_e5",
+        at: t0 + 0.24,
+        db: -9.5,
+        room: -8,
+        fadeAt: 0.5,
+        fade: 0.9,
+      },
+      {
+        name: "bell_g5",
+        at: t0 + 0.36,
+        db: -7.5,
+        room: -8,
+        fadeAt: 0.62,
+        fade: 0.9,
+      },
+      {
+        name: "bell_e5",
+        at: t0 + 0.72,
+        db: -11,
+        room: -8,
+        fadeAt: 0.3,
+        fade: 0.9,
+      },
+      {
+        name: "bell_g5",
+        at: t0 + 0.84,
+        db: -9,
+        room: -8,
+        fadeAt: 0.3,
+        fade: 0.9,
+      },
+      { name: "bell_c6", at: t0 + 0.96, db: -5, room: -8 },
+      { name: "bell_c5", at: t0 + 0.965, db: -8, room: -8 },
+    ]);
+    expect(fingerprint(built.swell)).toBe(174588649);
+    expect(fingerprint(built.bell_g4)).toBe(1973305354);
+    expect(fingerprint(built.bell_c5)).toBe(-849164193);
+    expect(fingerprint(built.bell_e5)).toBe(-822454061);
+    expect(fingerprint(built.bell_g5)).toBe(62020241);
+    expect(fingerprint(built.bell_c6)).toBe(624728951);
+  });
+
+  it("a passed vote steps down three notes to home, over a ballot set down, 2 to 3 dB below its prior level", () => {
     const plays = cues({ k: "votePass" }, 0, ctx());
     expect(names(plays)).toEqual(["heavy0", "bell_g5", "bell_e5", "bell_c5"]);
+    // Prior levels were -6 dB for the ballot knock and -13, -12, -8 dB for the carried bells.
+    const prior = [-6, -13, -12, -8];
+    plays.forEach((p, i) => {
+      const drop = (prior[i] as number) - p.db;
+      expect(drop, p.name).toBeGreaterThanOrEqual(2);
+      expect(drop, p.name).toBeLessThanOrEqual(3);
+    });
   });
 
   it("the letter that ends a stall lifts three notes and leaves the chord open on G", () => {
@@ -458,18 +673,40 @@ describe("Gilt's cues", () => {
     expect(names(plays)).toEqual(["bell_c5", "bell_e5", "bell_g5"]);
   });
 
-  it("a letter that fills a word sets a tile flat; filling two sets a second one after", () => {
+  it("a letter that fills a word sets a tile flat with a bloom; filling two sets a second tile and lifted bloom after", () => {
     const x = ctx();
-    expect(names(cues(key({ words: 1, i: 4 }), 0, x))).toEqual(["set0"]);
+    expect(names(cues(key({ words: 1, i: 4 }), 0, x))).toEqual([
+      "set0",
+      "bloom",
+    ]);
     const two = cues(key({ words: 2, i: 4 }), 1, x);
-    expect(names(two)).toEqual(["set0", "set1"]);
-    expect((two[1]?.at ?? 0) - (two[0]?.at ?? 0)).toBeCloseTo(0.085, 9);
+    expect(names(two)).toEqual(["set0", "bloom", "set1", "bloom"]);
+    expect((two[2]?.at ?? 0) - (two[0]?.at ?? 0)).toBeCloseTo(0.085, 9);
+    expect((two[3]?.at ?? 0) - (two[1]?.at ?? 0)).toBeCloseTo(0.085, 9);
   });
 
-  it("an erase lifts a tile, a letter over someone else's is tile on tile", () => {
+  it("an erase lifts a tile softly in the 1.2 to 2 kHz band; an over-write carries mid-band body", () => {
     const x = ctx();
-    expect(names(cues(key({ erase: true, i: 1 }), 0, x))).toEqual(["lift1"]);
+    const erase = cues(key({ erase: true, i: 1 }), 0, x);
+    expect(names(erase)).toEqual(["lift1"]);
+    expect(erase[0]?.db).toBeLessThanOrEqual(-20);
+    for (const name of ["lift0", "lift1"] as const) {
+      for (const mode of ["power", "magnitude"] as const) {
+        const c = centroid(built[name], mode);
+        expect(c, `${name} ${mode}`).toBeGreaterThanOrEqual(1200);
+        expect(c, `${name} ${mode}`).toBeLessThanOrEqual(2000);
+      }
+    }
     expect(names(cues(key({ over: true }), 1, x))).toEqual(["clack"]);
+    // Prior clack sat at -42.85 dB in 300-2000 Hz and -44.05 dB in 500-2000 Hz (high band -19.00 dB).
+    const midWide = bandDb(built.clack, 300, 2000);
+    const midCore = bandDb(built.clack, 500, 2000);
+    const high = bandDb(built.clack, 2000, 8000);
+    expect(midWide - -42.85).toBeGreaterThanOrEqual(2.5);
+    expect(midWide - -42.85).toBeLessThanOrEqual(3.5);
+    expect(midCore - -44.05).toBeGreaterThanOrEqual(2.5);
+    expect(midCore - -44.05).toBeLessThanOrEqual(3.5);
+    expect(Math.abs(high - -19.0)).toBeLessThan(0.5);
   });
 
   it("density: letters closer than 28 ms make one sound, so a burst never piles up", () => {
@@ -496,15 +733,21 @@ describe("Gilt's cues", () => {
     ).toEqual(["heavy1", "cup"]);
   });
 
-  it("the vote is called with three taps of a spoon on a cup; each ballot is set down", () => {
+  it("the vote is called with three taps of a spoon on a cup, 2 to 3 dB below its prior level; each ballot is set down", () => {
     const open = cues({ k: "voteOpen" }, 0, ctx());
     expect(names(open)).toEqual(["cup", "cup", "cup"]);
     expect(open.map((p) => p.at)).toEqual([0, 0.21, 0.42]);
+    // Prior taps were -8, -7, -6 dB.
+    [-8, -7, -6].forEach((was, i) => {
+      const drop = was - (open[i]?.db ?? 0);
+      expect(drop, `tap ${i}`).toBeGreaterThanOrEqual(2);
+      expect(drop, `tap ${i}`).toBeLessThanOrEqual(3);
+    });
     expect(names(cues({ k: "ballot", n: 2 }, 0, ctx()))).toEqual(["heavy0"]);
   });
 
-  it("the room going quiet is one small lid", () => {
-    expect(names(cues({ k: "doze" }, 0, ctx()))).toEqual(["lid"]);
+  it("the room going quiet schedules nothing", () => {
+    expect(cues({ k: "doze" }, 0, ctx())).toEqual([]);
   });
 
   it("the greeting when sound comes on is a blink and the gold's middle C", () => {
