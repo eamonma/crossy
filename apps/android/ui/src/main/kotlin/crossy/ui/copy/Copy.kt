@@ -1387,7 +1387,7 @@ object Copy {
 
         /**
          * or type the code
-         * Note: Line under the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below, where the code can be typed instead. Lowercase, as it continues the camera view.
+         * Note: Line with the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; on iOS the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
          */
         val typeInstead: String get() = CopyRuntime.string(R.string.join_type_instead)
 
@@ -1399,13 +1399,13 @@ object Copy {
 
         /**
          * Invite code or link
-         * Note: Floating label of the field for the room's invite code. A pasted invite link works too.
+         * Note: Label of the field for the room's invite code. A pasted invite link works too. On Android it floats over the field; on iOS the field is a row of eight squares and this is its spoken label.
          */
         val field: String get() = CopyRuntime.string(R.string.join_field)
 
         /**
          * The camera's off for Crossy. Type the code, or turn it on in Settings.
-         * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's.
+         * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's. On iOS, Open Settings (join.openSettings) follows it.
          */
         val scanDenied: String get() = CopyRuntime.string(R.string.join_scan_denied)
 
@@ -1417,7 +1417,7 @@ object Copy {
 
         /**
          * Joining…
-         * Note: Label of the Join button while the join is under way.
+         * Note: Shown while the join is under way. On Android it is the Join button's label; on iOS it is the line under the code's squares, which send themselves once the last is filled.
          */
         val joining: String get() = CopyRuntime.string(R.string.join_joining)
 

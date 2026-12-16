@@ -2,7 +2,8 @@
 // already closed. Ending the game confirms in the facts sheet, which closes; removing someone
 // confirms from the roster menu, which closes; the share card is a share menu row, and the
 // menu closes on the tap; Copy link closes its menu too. So when the request fails, or the
-// link lands on the pasteboard, nothing the person was touching is left to say so. The room
+// link lands on the pasteboard, nothing the person was touching is left to say so. Show on a TV
+// closes itself once its code is accepted, a moment before the TV shows the room. The room
 // says it instead: the check vote's status capsule (CheckVoteStatusCapsule, the room's one
 // transient caption), just under the bar the action came from, for a few seconds, and
 // VoiceOver reads it out in the same beat.
@@ -22,6 +23,8 @@ public enum RoomNotice: Equatable, Sendable {
     case removeFailed
     case shareCardFailed
     case linkCopied
+    /// A TV took the room's code: Show on a TV has closed, and the TV is a moment from showing it.
+    case tvConnected
 
     public var text: String {
         switch self {
@@ -29,11 +32,12 @@ public enum RoomNotice: Equatable, Sendable {
         case .removeFailed: return Copy.room.roster.remove.failed
         case .shareCardFailed: return Copy.share.card.failed
         case .linkCopied: return Copy.room.share.copied
+        case .tvConnected: return Copy.remote.tv.connected
         }
     }
 
-    /// How long the line stands: a failure long enough to read its sentence, the copy
-    /// confirmation a blink.
+    /// How long the line stands: a sentence long enough to be read, the copy confirmation a
+    /// blink.
     public var seconds: Double {
         self == .linkCopied ? 1.6 : 4
     }

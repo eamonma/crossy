@@ -6,6 +6,8 @@
 //   -demoScreens one    one TV, put there by another member
 //   -demoScreens two    that TV and one of yours
 //
+//   -demoScreensDelay <ms>   how long a code takes to be answered (600 ms unless said)
+//
 // A typed or scanned ABC347 is accepted and its TV appears a beat later, as a real TV collects its
 // token; TVK479 is refused as a full room, and every other code as one that didn't work. Evidence only: fixture data, never a wire payload from anywhere.
 
@@ -26,8 +28,10 @@
 
         private var seats: [ScreenSeatView]
         private var minted = 0
+        private let delay: Duration
 
-        public init(start: Start) {
+        public init(start: Start, delay: Duration = .milliseconds(600)) {
+            self.delay = delay
             let theirs = Self.seat("seat-them", by: Self.otherId)
             let mine = Self.seat("seat-you", by: Self.meId)
             switch start {
@@ -45,8 +49,16 @@
             return Start(rawValue: arguments[index + 1])
         }
 
+        /// How long a launch line says a code takes to be answered.
+        public static func delay(_ arguments: [String]) -> Duration {
+            guard let index = arguments.firstIndex(of: "-demoScreensDelay"),
+                arguments.indices.contains(index + 1), let ms = Int(arguments[index + 1])
+            else { return .milliseconds(600) }
+            return .milliseconds(ms)
+        }
+
         public func redeem(code: String) async -> ScreensCall {
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await Task.sleep(for: delay)
             switch code {
             case "ABC347":
                 minted += 1

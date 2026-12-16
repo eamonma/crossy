@@ -782,7 +782,10 @@ struct FixtureRooms: RoomsProviding {
     }
 
     func join(code: String) async -> Result<String, ArrivalFailure> {
-        try? await Task.sleep(for: .milliseconds(400))
+        // -i3JoinDelay <ms> (evidence only): how long the fixture's join takes, so the sheet's
+        // sending state can be looked at.
+        let ms = LaunchFacts.value("i3JoinDelay").flatMap(Int.init) ?? 400
+        try? await Task.sleep(for: .milliseconds(ms))
         if code == Self.notFoundCode {
             return .failure(ArrivalFailure(code: "GAME_NOT_FOUND"))
         }

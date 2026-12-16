@@ -9,10 +9,12 @@
 // code is accepted, so the list is read again shortly after.
 //
 // AD-2: the calls are a port (ScreensPort) the composition root answers over the REST client;
-// the camera is the app target's, handed in as ScreensScanner. This file holds the decisions:
-// what is sent, which words each refusal gets, how each TV is named.
+// the camera is the app target's, handed in as CodeCamera (the camera sheet's, CodeSheetModel).
+// This file holds the decisions: what is sent, which words each refusal gets, how each TV is
+// named.
 
 import CrossyCopy
+import CrossyDesign
 import CrossyProtocol
 import Observation
 import SwiftUI
@@ -34,22 +36,6 @@ public protocol ScreensPort: Sendable {
     func list() async -> [ScreenSeatView]?
     /// `DELETE /games/{id}/screens/{seatId}`: true once the room is off that TV.
     func disconnect(seatId: String) async -> Bool
-}
-
-/// The camera, from the app target (AD-2: AVFoundation stays there). `authority` asks for the
-/// camera and says whether scanning can happen; `view` builds the live scanner around the sheet's
-/// intake, which takes a payload the way the field takes typing.
-public struct ScreensScanner {
-    public let authority: @MainActor () async -> Bool
-    public let view: @MainActor (@escaping (String) -> Void) -> AnyView
-
-    public init(
-        authority: @escaping @MainActor () async -> Bool,
-        view: @escaping @MainActor (@escaping (String) -> Void) -> AnyView
-    ) {
-        self.authority = authority
-        self.view = view
-    }
 }
 
 // MARK: - The words
@@ -103,40 +89,51 @@ public struct ScreenRow: Equatable, Identifiable, Sendable {
 public final class ScreensModel {
     /// The room's live TVs, oldest first, as last read.
     public private(set) var seats: [ScreenSeatView] = []
-    /// Why the last code did not go in; nil once the field is edited.
+    /// Why the last code did not go in; nil while one is on its way and once one is accepted.
     public private(set) var problem: ScreenPairProblem?
     /// A code is on its way.
     public private(set) var busy = false
-    /// The last code was accepted: the TV will show the room in a moment.
+    /// The last code was accepted and the room has not said so yet (sheetClosed).
     public private(set) var sent = false
 
-    /// The camera, or nil where there is none (the macOS host, previews): the field alone.
-    public let scanner: ScreensScanner?
+    /// The camera, or nil where there is none (the macOS host, previews): the squares alone.
+    public let camera: CodeCamera?
 
     @ObservationIgnored private let port: any ScreensPort
     @ObservationIgnored private let me: @MainActor () -> String?
     @ObservationIgnored private let nameOf: @MainActor (String) -> String?
+    @ObservationIgnored private let myColor: @MainActor () -> IdentityColor?
+    @ObservationIgnored private let onConnected: @MainActor () -> Void
     @ObservationIgnored private let relistAfter: [Duration]
     @ObservationIgnored private var relist: Task<Void, Never>?
 
     /// - Parameters:
     ///   - me: this member's user id, once the room's welcome says it.
     ///   - nameOf: a member's display name, nil for one the room no longer lists.
+    ///   - myColor: this member's colour in the room, worn by the cursor in the code's squares.
     ///   - relistAfter: when to read the list again after a code is accepted; the TV polls
     ///     every 2 s (§12b), so two reads catch it.
+    ///   - onConnected: the room says the TV is on its way, once Show on a TV has closed.
     public init(
         port: any ScreensPort,
         me: @escaping @MainActor () -> String?,
         nameOf: @escaping @MainActor (String) -> String?,
+        myColor: @escaping @MainActor () -> IdentityColor? = { nil },
         relistAfter: [Duration] = [.milliseconds(2500), .seconds(6)],
-        scanner: ScreensScanner? = nil
+        camera: CodeCamera? = nil,
+        onConnected: @escaping @MainActor () -> Void = {}
     ) {
         self.port = port
         self.me = me
         self.nameOf = nameOf
+        self.myColor = myColor
         self.relistAfter = relistAfter
-        self.scanner = scanner
+        self.camera = camera
+        self.onConnected = onConnected
     }
+
+    /// This member's colour, for the cursor in the code's squares; nil is ink.
+    public var cursor: IdentityColor? { myColor() }
 
     /// The TVs as rows, each named by who put the room on it.
     public var rows: [ScreenRow] {
@@ -183,10 +180,12 @@ public final class ScreensModel {
         }
     }
 
-    /// The field changed: the last word no longer stands.
-    public func edited() {
-        problem = nil
+    /// Show on a TV has left the screen, by itself or by hand. If a code was accepted while it
+    /// was up, the room says the TV is on its way, once.
+    public func sheetClosed() {
+        guard sent else { return }
         sent = false
+        onConnected()
     }
 
     /// Take the room off a TV. Any member may, whoever put it there.

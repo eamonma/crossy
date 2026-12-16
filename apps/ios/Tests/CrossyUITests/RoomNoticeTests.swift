@@ -18,6 +18,7 @@ final class RoomNoticeTests: XCTestCase {
         XCTAssertEqual(RoomNotice.removeFailed.text, Copy.room.roster.remove.failed)
         XCTAssertEqual(RoomNotice.shareCardFailed.text, Copy.share.card.failed)
         XCTAssertEqual(RoomNotice.linkCopied.text, Copy.room.share.copied)
+        XCTAssertEqual(RoomNotice.tvConnected.text, Copy.remote.tv.connected)
     }
 
     // A failure stands long enough to read a sentence; the copy confirmation is a blink.
@@ -27,6 +28,8 @@ final class RoomNoticeTests: XCTestCase {
             XCTAssertGreaterThan(failure.seconds, RoomNotice.linkCopied.seconds)
         }
         XCTAssertLessThanOrEqual(RoomNotice.linkCopied.seconds, 2)
+        // A TV on its way is a sentence too.
+        XCTAssertGreaterThanOrEqual(RoomNotice.tvConnected.seconds, 3)
     }
 
     // The person who tried it hears it too: posting shows the line and hands it to the

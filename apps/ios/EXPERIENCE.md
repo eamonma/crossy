@@ -102,19 +102,25 @@ failures read as named, human sentences (section 5).
 
 ### Join a room (code or QR)
 
-Camera-first panel: a viewport scans any invite QR — the projector's share link,
-the `/g/{code}` unfurl link, or a bare code (InviteScan digests all three) — and
-beneath it the one field, the read-aloud alphabet, autocapitalized,
-ambiguity-free. A scan takes the typed path exactly: it fills the field and
-submits, one attempt per scanned code. The camera stays live while a code is
-typed (owner ruling 2026-07-11): focusing the field shrinks the viewport to a
-compact strip above the keyboard and raises the sheet to clear it, rather than
-folding the camera away, so a person can scan and type at once. `POST
-/games/join` resolves the code alone; `GAME_NOT_FOUND` reads "That code doesn't
-match any room." `DENIED` (kicked) is honest and final, scanned or typed. A
-refused or absent camera gives way to one plain sentence over the field — never a
-dead end. Success lands a full account in the room as a solver (owner decision
-2026-07-10).
+The camera sheet (`CodeSheet`, the sheet Show on a TV also is): a window, the code's
+squares, one line, and nothing else. The window scans any invite QR — the projector's
+share link, the `/g/{code}` unfurl link, or a bare code (InviteScan digests all three).
+Under it the code is a crossword entry: eight squares in two fours, the read-aloud
+alphabet, uppercased as typed, the next square wearing the person's own cursor. There is
+no field and no button: a scan fills the squares and the eighth square sends, one attempt
+per scanned code. While the code is on its way the window's mark closes into a square and
+the line says "Joining…"; a joined code draws its check, the sheet closes itself after a
+short beat, and the room opens. The camera stays live while a code is typed (owner ruling
+2026-07-11): the squares taking the keyboard raises the sheet a detent, and the window
+gives up height, never its picture, so a person can scan and type at once. `POST
+/games/join` resolves the code alone; `GAME_NOT_FOUND` reads "That code doesn't match
+any room." A refused code stands in the squares, quiet, with its sentence: the next key
+starts over, delete edits it, return sends it again. `DENIED` (kicked) is honest and
+final, scanned or typed. A refused or absent camera gives way to a card as tall as what
+it holds: the squares, up with the keyboard, the one plain sentence and Open Settings —
+never a dead end. A tapped invite link that failed opens the same card with its code
+standing and the reason under it. Success lands a full account in the room as a solver
+(owner decision 2026-07-10).
 
 ### The room (solve screen)
 
