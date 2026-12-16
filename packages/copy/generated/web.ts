@@ -3523,7 +3523,7 @@ export const rooms = {
 export const settings = {
   /**
    * Settings
-   * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+   * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it, and on iOS the spoken label of the person's picture at the top of Rooms, which opens Settings.
    */
   title: "Settings",
   /**

@@ -1674,8 +1674,12 @@ public enum Copy {
 
     public enum settings {
         /// Settings
-        /// Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+        /// Note: Title of the Settings screen. Also the label of the tab or menu item that opens it, and on iOS the spoken label of the person's picture at the top of Rooms, which opens Settings.
         public static var title: String { CopyTable.string("settings.title", "Settings") }
+
+        /// Done
+        /// Note: Button that leaves Settings. On iOS it closes the Settings sheet the person's picture at the top of Rooms opened; on Android it returns to the home tab.
+        public static var done: String { CopyTable.string("settings.done", "Settings") }
 
         public enum root {
             /// Crossy {version} ({build})

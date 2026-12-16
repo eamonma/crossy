@@ -1846,13 +1846,13 @@ object Copy {
     object settings {
         /**
          * Settings
-         * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+         * Note: Title of the Settings screen. Also the label of the tab or menu item that opens it, and on iOS the spoken label of the person's picture at the top of Rooms, which opens Settings.
          */
         val title: String get() = CopyRuntime.string(R.string.settings_title)
 
         /**
          * Done
-         * Note: Button that leaves Settings and returns to the home tab.
+         * Note: Button that leaves Settings. On iOS it closes the Settings sheet the person's picture at the top of Rooms opened; on Android it returns to the home tab.
          */
         val done: String get() = CopyRuntime.string(R.string.settings_done)
 

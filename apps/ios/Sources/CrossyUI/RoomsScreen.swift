@@ -1,7 +1,8 @@
 // Rooms, the signed-in home (EXPERIENCE.md §3): cards from GET /games, newest
 // first, cursor-paginated; the empty state is an invitation, one line and the
-// Join affordance. Join stands top-trailing as a small glass capsule (code or
-// QR, one panel; owner ruling 2026-07-10 late) — the bottom standing slot is
+// Join affordance. The person's puck trails the title and opens Settings (no
+// Settings tab, owner ruling 2026-12-16). Join stands top-trailing as a small glass
+// capsule (code or QR, one panel; owner ruling 2026-07-10 late) — the bottom standing slot is
 // New game's when the create-flow slice lands. Glass is chrome you hold; the
 // cards are paper (content).
 //
@@ -93,6 +94,11 @@ public struct RoomsScreen: View {
     /// The shelf's remembered shape (docs/design/loading.md, rule 4): read once for the
     /// first load's blank cards, written when a load lands.
     private let listShapes: ListShapeStore
+    /// The signed-in person, whose puck stands at the top of Rooms beside the title and opens
+    /// Settings (the account button of the App Store and Music; Settings is no tab). nil (the
+    /// harness identity, previews) draws no puck.
+    private let account: AccountIdentity?
+    private let onOpenSettings: (() -> Void)?
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var rooms: [RoomCardModel] = []
@@ -104,6 +110,9 @@ public struct RoomsScreen: View {
     /// What the first load draws before the rooms land, planned once when the screen is
     /// born so the blank shelf never reshapes under the eye.
     @State private var blankShelf: RoomsShelfShape
+    /// The puck's avatar layer reads a cache from the environment; Rooms mounts outside any
+    /// room, so it owns its own (SettingsScreen's pattern).
+    @State private var avatarCache = AvatarImageCache()
 
     public init(
         loadPage: @escaping (String?) async -> Result<RoomsPage, ArrivalFailure>,
@@ -112,7 +121,9 @@ public struct RoomsScreen: View {
         joinSheetSource: JoinSheetSource? = nil,
         roomZoomSource: RoomZoomSource? = nil,
         autoOpenFirstRoom: Bool = false,
-        listShapes: ListShapeStore = ListShapeStore()
+        listShapes: ListShapeStore = ListShapeStore(),
+        account: AccountIdentity? = nil,
+        onOpenSettings: (() -> Void)? = nil
     ) {
         self.loadPage = loadPage
         self.onOpenRoom = onOpenRoom
@@ -121,6 +132,8 @@ public struct RoomsScreen: View {
         self.roomZoomSource = roomZoomSource
         self.autoOpenFirstRoom = autoOpenFirstRoom
         self.listShapes = listShapes
+        self.account = account
+        self.onOpenSettings = onOpenSettings
         _blankShelf = State(initialValue: listShapes.roomsShelf())
     }
 
@@ -187,11 +200,19 @@ public struct RoomsScreen: View {
     private var content: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Self.shelfSpacing) {
-                Text(verbatim: Copy.shell.nav.rooms)
-                    .font(.system(size: 32, weight: .bold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .padding(.top, 8)
-                    .padding(.bottom, 8)
+                HStack(alignment: .center, spacing: 12) {
+                    Text(verbatim: Copy.shell.nav.rooms)
+                        .font(.system(size: 32, weight: .bold))
+                        .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                    if let account, let onOpenSettings {
+                        AccountButton(identity: account, ground: ground, action: onOpenSettings)
+                            .environment(\.avatarImageCache, avatarCache)
+                    }
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 8)
 
                 if !loaded {
                     // The first load (docs/design/loading.md): the shelf the last visit
@@ -419,6 +440,29 @@ public struct RoomsScreen: View {
             // refresh is the recovery.
             exhausted = false
         }
+    }
+}
+
+/// The person's puck at the top of Rooms, trailing the title as the account button stands in
+/// the App Store and Music: a tap opens Settings. The puck wears the person's own color and
+/// avatar (people are the only color, DESIGN.md §1); the chrome around it stays achromatic. The
+/// spoken label says where it goes, Settings; the touch stands 44 pt whatever the puck's size.
+private struct AccountButton: View {
+    let identity: AccountIdentity
+    let ground: GridGround
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            RosterPuckView(
+                member: identity.rosterMember(
+                    name: identity.isGuest ? nil : identity.displayName),
+                ground: ground, diameter: 34)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Circle().inset(by: -5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: Copy.settings.title))
     }
 }
 
