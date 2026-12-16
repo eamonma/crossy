@@ -67,7 +67,7 @@ final class EndgameSentencesTests: XCTestCase {
         }
         let have = EndgameSentences.keys.mapValues { $0.mapValues(\.rawValue) }
         XCTAssertEqual(have, want)
-        XCTAssertEqual(have.count, 39)
+        XCTAssertEqual(have.count, 71)
     }
 
     func test_everySentenceTheServerCanEmitRenders() throws {
