@@ -23,10 +23,12 @@ export function ScreeningBoard({
   colorOf: (userId: string | null) => string;
 }) {
   const api = useRef<StageBoardApi>(null);
+  const layer = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     let spot = "";
     let instant: boolean | null = null;
+    let still = false;
     const board = api.current;
     board?.invalidate();
     board?.setRest(false);
@@ -38,6 +40,10 @@ export function ScreeningBoard({
         b.setInstant(f.instant);
       }
       b.paint(f.pos, f.forward);
+      if (f.still !== still) {
+        still = f.still;
+        layer.current?.toggleAttribute("data-still", still);
+      }
       const key =
         f.spot === null ? "" : `${f.veil ? "v" : ""}${f.spot.join(",")}`;
       if (key !== spot) {
@@ -48,7 +54,7 @@ export function ScreeningBoard({
   }, [player, colorOf]);
 
   return (
-    <div className="tv-layer">
+    <div ref={layer} className="tv-layer">
       <StageBoard
         ref={api}
         puzzle={puzzle}
