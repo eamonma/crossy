@@ -168,16 +168,17 @@ struct ReactionKeyFan: View {
     /// The verb row's trailing key, under backspace. On, it wears the graphite of the
     /// letters it will write, its pencil in the square's paper; off, it is glass like its
     /// neighbours. It steps aside while the fan stands, whose last slot runs over its
-    /// place, and returns as the row re-gathers.
+    /// place, and returns as the row re-gathers. The key never scales or fades as a
+    /// whole: its face leaves from inside the glass (PencilKeyFace).
     @ViewBuilder
     private var pencil: some View {
         if showsVerbKeys {
             let frame = layout.pencilKey
             PencilKey(
-                ground: ground, isOn: isPencilOn, size: frame.size,
+                ground: ground, isOn: isPencilOn, steppedAside: fan.isOpen,
+                reduceMotion: reduceMotion, size: frame.size,
                 onPress: { onVerb(.pencil) }
             )
-            .modifier(GlyphReplace(shown: !fan.isOpen, reduceMotion: reduceMotion))
             .allowsHitTesting(!fan.isOpen)
             .accessibilityHidden(fan.isOpen)
             .position(x: frame.midX, y: frame.midY)
@@ -496,6 +497,25 @@ struct GlyphReplace: ViewModifier {
 
 // MARK: - The pencil key
 
+/// What the pencil key draws (D33), standing or stepped aside under the fan's last
+/// slot. The row's GlassEffectContainer renders each glass key with its content and
+/// does not honor an opacity applied outside the glass, so the face (the glyph, and the
+/// graphite while pencil mode is on) must leave from inside it. Glass itself stays: it
+/// fuses with the slot's glass over it, as the pieces riding inside the direction bar
+/// do. Paper and the blur fallback do not fuse, and the key is drawn over the row's
+/// pieces, so there the whole surface hides.
+struct PencilKeyFace: Equatable, Sendable {
+    let glyphShown: Bool
+    let graphiteOpacity: Double
+    let surfaceOpacity: Double
+
+    init(isOn: Bool, fanOpen: Bool, material: KeyMaterial) {
+        glyphShown = !fanOpen
+        graphiteOpacity = isOn && !fanOpen ? 1 : 0
+        surfaceOpacity = fanOpen && !material.fuses ? 0 : 1
+    }
+}
+
 /// The pencil toggle (D33): a pencil glyph on the deck's glass, pressed at touch-down with
 /// the deck's tick. On, the face fills with graphite and the glyph turns to the square's
 /// paper, so the key shows the style the next letter takes. VoiceOver reads it as a
@@ -504,23 +524,42 @@ struct GlyphReplace: ViewModifier {
 private struct PencilKey: View {
     let ground: GridGround
     let isOn: Bool
+    /// The fan stands over the key's place: its face leaves (PencilKeyFace).
+    let steppedAside: Bool
+    let reduceMotion: Bool
     let size: CGSize
     let onPress: () -> Void
 
     @State private var pressed = false
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    private var face: PencilKeyFace {
+        PencilKeyFace(
+            isOn: isOn, fanOpen: steppedAside,
+            material: KeyMaterial.resolve(
+                reduceTransparency: reduceTransparency,
+                increasedContrast: colorSchemeContrast == .increased || ground.increasedContrast,
+                glassAvailable: KeySurface.fusesGlass))
+    }
 
     var body: some View {
+        let face = face
         Image(systemName: "pencil")
             .font(.system(size: 18, weight: .medium))
             .foregroundStyle(Color(rgb: isOn ? ground.board.cell : ground.tokens.ink))
+            // The row's glyph grammar, inside the glass, so the glyph leaves in place
+            // with the other faces (the emoji grows in where the slot stands).
+            .modifier(GlyphReplace(shown: face.glyphShown, reduceMotion: reduceMotion))
             .frame(width: size.width, height: size.height)
             .background(
                 DeckKeyShape.shape
                     .fill(Color(rgb: ground.board.graphite))
-                    .opacity(isOn ? 1 : 0)
+                    .opacity(face.graphiteOpacity)
             )
             .contentShape(DeckKeyShape.shape)
             .modifier(KeySurface(ground: ground, pressed: pressed))
+            .opacity(face.surfaceOpacity)
             .scaleEffect(pressed ? 0.93 : 1)
             .animation(
                 .spring(
