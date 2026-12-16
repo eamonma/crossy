@@ -18,16 +18,17 @@ bold in `ENDGAME.md` section 4 mean the same here.
    4 still says pacing is driven by content. Is one pace the rule with named exceptions, or an
    aim?
 2. **First touch opens the word that finished first** (2.7, rule 4), not plain across. iOS
-   and the web ship it; Android opens across first (A.3). No vector holds it, though two
-   platforms now share it. Confirm, and say whether Android follows.
+   and the web ship it; Android takes rules 1 to 3 and still opens across on a first touch
+   (2.7). No vector holds it, though two platforms now share it. Confirm, and say whether
+   Android follows.
 3. **The finish takes in the words it reports** (2.1). iOS and the web drop the word rows the
    finish names; `ENDGAME.md` section 4 says every word has exactly one row. Android keeps
    every row.
 4. **The web's ending.** The web holds the finished board END_HOLD for the finish alone
    (2.8) and plays no ritardando (7.1). Port the ritardando, or keep the web's ending?
-5. **Android.** Its dark build plays the Metronome clock with the 2026-12-13 rulings, while
-   its touch, word view, layout and screen reader order are still the 2026-12-10 surface
-   (Appendix A). The 2026-12-12 pin was lifted for the web and not, on record, for Android.
+5. **Android.** Since 2026-12-16 every finished room opens the endgame, as on iOS and the
+   web, and it plays the replay rules of 2.8. Its word view, layout and screen reader order
+   are still the 2026-12-10 surface (Appendix A).
 6. **Prototype defaults no one ruled on**, shipped as the prototype had them: names always
    on, with no switch; a go ends after 20 s of quiet; the speed remembered on the device
    (iOS; the web starts at 1× every load); the Paper and Story slider values (section 7);
@@ -253,8 +254,12 @@ length or what is left (`endgame.play.length`, `endgame.play.left`). **The web**
 reads the step's time while Story is open; iOS's reads the final time then. **Android**
 keeps the 2026-12-10 head (A.3).
 
-**Android** keeps the controls of A.3 where they differ: a board tap opens across first,
-there is no speed control and no reaction fan, and there is no hover.
+**Android** keeps the controls of A.3 where they differ: a first board tap opens across,
+there is no speed control and no hover. Its bar has the clue list, the share card, the
+analysis and the reaction fan (5.1). With a TV in the room the play is the room's remote:
+its own controls drive the shared replay and follow it, a line over the bar says who moved
+it or who is showing which word, and stepped out it offers Back to the room and Play from
+here for everyone.
 
 ### 2.5 Captions
 
@@ -292,8 +297,8 @@ there is no speed control and no reaction fan, and there is no hover.
 
 What the play says is print; what it says about time is ink. Nothing here is a badge.
 
-**Android** sets a caption as one paragraph at 17, 15 or 13 sp in its caption room above
-the log's line (A.5).
+**Android** has no caption room either since 2026-12-16: its strip is the band between the
+board and the log's head (2.8, 7.4).
 
 **iOS: the strip** (shared rules 4, 5 and 8; since 2026-12-16). iOS has no caption room. A
 moment in play is one line in the running line, the 44 pt band under the board, set from
@@ -367,7 +372,8 @@ there. Plain across is right about half the time. The prototype's "First tap" sw
 compared the two; the build ships finished first (open question 2). The rule reads only
 `rows` and the words, so it is the device's (`EndgameWordPick`, `wordPick.ts`).
 
-**Android** opens across first, and the same square again for the down word (A.3).
+**Android** takes rules 1 to 3 (since 2026-12-16), in the play and in the stepped list; a
+first touch opens across, and the same square again its crossing word.
 
 ### 2.8 Moments in play
 
@@ -447,6 +453,15 @@ it back. A press of play on a moment's row in a room watching together carries t
 replay starts on. The party TV keeps its veil and takes the same moments.
 
 **iOS** and **Android**: their own parts, beside these rules.
+
+**Android.** `Clock.kt` (the timeline: `from`, the end zone, stand times, one at a time),
+`Live.kt` (where a moment opens, the squares its outline holds), `Player.kt` (`leadIn` for
+the person's press at rest on a moment's row; the handle's `play` never uses it). The strip
+is one line in a 48 dp band under the board, at 17, 16 or 15 sp, two lines at 15 only when
+nothing else fits, its first sentence alone; the moment's row in the log steps back while
+the strip says it. The board's veil (`StageState.veiled`) is off while playing. The board
+fits the solve's frame, so the whole grid is on screen. A counted moment's count and span
+do not yet tick up as it is told: the strip shows the sentence as sent.
 
 ## 3. The list, reduced motion and screen readers
 
@@ -649,7 +664,8 @@ exactly as a board tap or a log row does, play pausing and resuming as they do.
   owners' washes, and how many wrong letters went into its squares (`endgame.clues.wrong`).
   Nobody is named. It fades in place over the page it covers and nothing rises over the
   board. `ENDGAME-WEB-ROOM-PROTO.md` has its keys and focus.
-- **Android:** none in the endgame room yet.
+- **Android:** a sheet from the bar's Clues lists every clue at full strength; choosing one
+  opens its word (since 2026-12-16).
 
 ## 6. Layouts
 
@@ -913,6 +929,13 @@ PRESS, RIT_KEYS, RIT_STEP) stand.
 | STRIP      | 44 pt         | the running line, where the strip and the stamp stand                       |
 | STRIP_TYPE | 17, 16, 15 pt | the strip's steps; two lines at 15 the last resort; at most 1.15× text size |
 
+### 7.4 Android: the replay rules' numbers
+
+Since 2026-12-16 (`ClockNumbers.ANDROID`, `CaptionStrip`). The same as 7.3 but for the strip:
+STAND 2.4 s, STAND_MIN 1.6 s, STAND_MAX 3.5 s, RESOLVE 1.2 s, QUIET_BEAT 1.4 s, END_KEYS 12,
+END_ZONE 4 s, END_HOLD 2.5 s. The strip is a 48 dp band at 17, 16 or 15 sp, two lines at 15
+the last resort. Seen on an emulator, not yet on a phone.
+
 ## 8. Type
 
 iOS. Principles first; the sizes follow from them. They are iOS's, not a visual spec for
@@ -983,9 +1006,9 @@ The prototype is throwaway; none of its chrome ships.
 
 ## Appendix A. The 2026-12-10 surface
 
-The rules the surface had before the redesign. **Android**'s dark build keeps A.3 to A.6
-for its controls, head, screen reader order, word view and layout; its clock is section
-2.3's. No platform plays A.1 and A.2 any more: they stay as the record of Wave 18.3 and of
+The rules the surface had before the redesign. **Android** keeps A.3 to A.6 for its head,
+screen reader order, word view and layout, with the board tap of 2.7 rules 1 to 3; its clock
+is section 2.3's with the rules of 2.8. No platform plays A.1 and A.2 any more: they stay as the record of Wave 18.3 and of
 the requirement that the board and the log are one position. Code written to the
 2026-12-10 numbering cites its sections 2.2 and 2.3 for A.1 and A.2, its 2.4 for 2.4 with
 A.3's differences, and its 5, 6 and 7 for A.4, A.5 and A.6.
@@ -1053,15 +1076,14 @@ captions that stay until read.
 
 ### A.3 Controls, head and screen reader (Android)
 
-- **The board.** A tap on a square opens its word's detail, play running or not: the
-  across word first, the same square again for the down word, the solve screen's
-  convention. Play pauses and resumes when the word closes. A still press from 350 ms during
+- **The board.** A tap on a square opens its word's detail, play running or not, by 2.7's
+  rules 1 to 3; a first touch opens the across word. Play pauses and resumes when the word closes. A still press from 350 ms during
   play plays at twice the speed until it lifts. (Before 2026-12-13 a tap during play moved
   on and a press paused.)
 - **The head.** The log's head shows the play button, the clock at the playhead (also
   during play), one line under it ("plays in 0:48" at rest, "0:31 left" during play) and
   the count of squares in place over the total.
-- No speed control, no hover, no stamp drawn, no reaction fan.
+- No speed control, no hover, no stamp drawn. The reaction fan sits at the bar's end.
 - **Reduce Motion** (an animator duration scale of 0) shows the stepped list with the next
   and previous steps; choosing a pick sets the board with a short fade, and the word detail
   opens with every try shown and does not sweep.

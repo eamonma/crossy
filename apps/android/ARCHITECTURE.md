@@ -34,17 +34,17 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module      | ring             | imports          | iOS twin         | JVM-pure |
-| ----------- | ---------------- | ---------------- | ---------------- | -------- |
-| `:engine`   | domain           | nothing          | `CrossyEngine`   | yes      |
-| `:protocol` | domain edge      | kotlinx.ser      | `CrossyProtocol` | yes      |
-| `:store`    | application      | engine, protocol | `CrossyStore`    | yes      |
-| `:api`      | adapter          | protocol         | `CrossyAPI`      | yes      |
-| `:session`  | adapter          | store, protocol  | `CrossySession`  | yes      |
-| `:design`   | adapter          | nothing          | `CrossyDesign`   | yes      |
-| `:party`    | domain           | nothing          | none yet         | yes      |
-| `:ui`       | adapter          | store, design, party | `CrossyUI`   | no       |
-| `:app`      | composition root | everything       | app target       | no       |
+| module      | ring             | imports              | iOS twin         | JVM-pure |
+| ----------- | ---------------- | -------------------- | ---------------- | -------- |
+| `:engine`   | domain           | nothing              | `CrossyEngine`   | yes      |
+| `:protocol` | domain edge      | kotlinx.ser          | `CrossyProtocol` | yes      |
+| `:store`    | application      | engine, protocol     | `CrossyStore`    | yes      |
+| `:api`      | adapter          | protocol             | `CrossyAPI`      | yes      |
+| `:session`  | adapter          | store, protocol      | `CrossySession`  | yes      |
+| `:design`   | adapter          | nothing              | `CrossyDesign`   | yes      |
+| `:party`    | domain           | nothing              | none yet         | yes      |
+| `:ui`       | adapter          | store, design, party | `CrossyUI`       | no       |
+| `:app`      | composition root | everything           | app target       | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
