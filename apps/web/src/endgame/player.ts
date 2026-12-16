@@ -23,8 +23,11 @@ import { peopleOf } from "./people";
 import type { Puzzle } from "../domain/types";
 import type { RosterMember } from "./people";
 import type { ClueRef, FinishedRow, WirePick } from "./wire";
-import { Feed, NUMBERS, Timeline, easeOut } from "./clock";
-import type { CaptionUp, Resume, StampUp } from "./clock";
+import { Feed, Timeline, easeOut, numbersFor } from "./clock";
+import type { CaptionUp, ClockNumbers, Resume, StampUp } from "./clock";
+import { litAt, toldAt } from "./live";
+import { renderPick } from "./sentences";
+import type { RenderedPick } from "./sentences";
 import {
   headOf,
   markedRow,
@@ -103,8 +106,6 @@ export interface Frame {
   /** The row in full ink. */
   now: number;
   caption: CaptionUp | null;
-  /** Two at a time: the caption before the one up, still read or fading out beside it. */
-  partner: CaptionUp | null;
   stamp: StampUp | null;
   playing: boolean;
   /** At rest on the finish that play itself arrived at (the final hold), not one stepped,
@@ -131,10 +132,6 @@ export interface Snapshot {
   now: number;
   lit: number;
   captionIndex: number;
-  /** The caption's half of the caption room, and its partner's (two at a time), or -1. */
-  captionSlot: number;
-  partnerIndex: number;
-  partnerSlot: number;
   reached: number;
   stampIndex: number;
   speed: number;
@@ -185,10 +182,13 @@ type Mode =
       t0: number;
       dur: number;
       resume: boolean;
+      /** A replay's start: play goes on from this position when the glide lands. */
+      from?: number;
     }
   | { kind: "drag"; y: number };
 
 const now = () => performance.now() / 1000;
+const EMPTY: ReadonlySet<number> = new Set();
 
 const reducedQuery =
   typeof window !== "undefined"
@@ -210,6 +210,11 @@ export class EndgamePlayer {
   private mode: Mode;
   private chosen = 1;
   private held = false;
+  /** The clock's numbers for this screen: a phone's moments stand shorter (`setPhone`). */
+  private numbers: ClockNumbers = numbersFor(false);
+  private readonly nameOf: (userId: string) => string | null;
+  /** The last moment told live, by its key: a render only when the words change. */
+  private toldCache: { key: string; pick: RenderedPick } | null = null;
   private tlCache: Timeline | null = null;
   private storyState: StoryState | null = null;
   private storyClock = 0;
@@ -247,12 +252,13 @@ export class EndgamePlayer {
     this.log = room.log;
     this.people = peopleOf(room.members, isDark);
     const names = new Map(room.members.map((m) => [m.userId, m.name]));
+    this.nameOf = (id) => names.get(id) ?? null;
     this.rows = toldRows(
       room.log,
       room.finished,
       room.picks,
       room.words,
-      (id) => names.get(id) ?? null,
+      this.nameOf,
     );
     this.positions = new Timeline(this.rows, this.log).positions;
     this.wordIndex = new Map(room.words.map((w) => [wordKey(w), w]));
@@ -362,8 +368,24 @@ export class EndgamePlayer {
 
   private timeline(): Timeline {
     if (!this.tlCache || this.tlCache.speed !== this.rate)
-      this.tlCache = new Timeline(this.rows, this.log, NUMBERS, this.rate);
+      this.tlCache = new Timeline(this.rows, this.log, this.numbers, this.rate);
     return this.tlCache;
+  }
+
+  /** The play from the top at the current rate: where each moment opens and how long it stands. */
+  timelineOf(): Timeline {
+    return this.timeline();
+  }
+
+  /** A phone or not: on a phone a moment is one line under the board, and stands shorter. The play
+   * goes on from where it stands. */
+  setPhone(phone: boolean): void {
+    const next = numbersFor(phone);
+    if (next.stand === this.numbers.stand) return;
+    this.retime(() => {
+      this.numbers = next;
+      this.tlCache = null;
+    });
   }
 
   /** The whole play from the top at the current rate, in wall seconds. */
@@ -379,11 +401,17 @@ export class EndgamePlayer {
       const u = m.u0 + (t - m.t0) * m.tl.speed;
       const state: Resume = m.tl.state(u);
       change();
-      const tl = new Timeline(this.rows, this.log, NUMBERS, this.rate, state);
+      const tl = new Timeline(
+        this.rows,
+        this.log,
+        this.numbers,
+        this.rate,
+        state,
+      );
       this.mode = {
         kind: "play",
         tl,
-        feed: new Feed(tl, this.centres(), NUMBERS.rowGlide),
+        feed: new Feed(tl, this.centres(), this.numbers.rowGlide),
         t0: t,
         u0: tl.resumedAt,
       };
@@ -413,11 +441,6 @@ export class EndgamePlayer {
     this.retime(() => {
       this.held = on;
     });
-  }
-
-  /** Captions up at once (the collision rule's): 2 means the caption room is two halves. */
-  get together(): number {
-    return this.timeline().rule.together;
   }
 
   /** The row a caption index belongs to (the same on every timeline of these rows). */
@@ -491,7 +514,6 @@ export class EndgamePlayer {
     let lit = -1;
     let litRows: number[] | null = null;
     let caption: CaptionUp | null = null;
-    let partner: CaptionUp | null = null;
     let stamp: StampUp | null = null;
     let left = 0;
     let instant = false;
@@ -507,7 +529,6 @@ export class EndgamePlayer {
       y = m.feed.y(u);
       pos = m.tl.pos(u);
       caption = m.tl.caption(u);
-      partner = m.tl.partner(u);
       stamp = m.tl.stamp(u);
       lit = m.tl.lit(u);
       litRows = m.tl.litRows(u);
@@ -538,8 +559,6 @@ export class EndgamePlayer {
               age: 99,
               opacity: 1,
               reading: false,
-              // The finish keeps the half it played in, at rest too.
-              slot: tl.slots[tl.captions.length - 1] ?? 0,
             };
         }
       }
@@ -561,7 +580,6 @@ export class EndgamePlayer {
       litRows: litRows ?? (lit >= 0 ? [lit] : []),
       now: now_,
       caption,
-      partner,
       stamp,
       playing: m.kind === "play",
       finish: m.kind === "rest" && m.finish,
@@ -576,17 +594,78 @@ export class EndgamePlayer {
     };
   }
 
-  /** The squares to outline on the board now, and whether strongly. */
-  spotlight(f: Frame): { cells: number[] | null; strong: boolean } {
+  /** The squares to outline on the board now, whether strongly, and whether the rest of the
+   * board is veiled. In play the outline is the highlight and nothing is veiled; the veil is for a
+   * moment stopped on, and for a word replaying alone (ENDGAME-SURFACE.md 2.8). */
+  spotlight(f: Frame): {
+    cells: number[] | null;
+    strong: boolean;
+    veil: boolean;
+  } {
     if (this.storyState)
-      return { cells: [...this.storyState.parts.word.cells], strong: true };
+      return {
+        cells: [...this.storyState.parts.word.cells],
+        strong: true,
+        veil: true,
+      };
     if (f.litRows.length > 0) {
       const cells = new Set<number>();
       for (const row of f.litRows)
-        for (const c of this.litCells(row)) cells.add(c);
-      return { cells: [...cells], strong: false };
+        for (const c of f.playing
+          ? this.liveCells(row, f.pos)
+          : this.litCells(row))
+          cells.add(c);
+      return { cells: [...cells], strong: false, veil: !f.playing };
     }
-    return { cells: null, strong: false };
+    return { cells: null, strong: false, veil: false };
+  }
+
+  /** Where a row's moment is over: its position, within the log. */
+  private closeOf(row: number): number {
+    return Math.min(this.positions[row] ?? 0, this.log.count);
+  }
+
+  /** A moment's squares as play stands at `pos`: a stretch's grow as they land (live.ts). */
+  private liveCells(row: number, pos: number): number[] {
+    const r = this.rows[row];
+    const l = this.timeline().lives[row];
+    if (r?.kind !== "pick" || !l) return this.litCells(row);
+    return litAt(r.pick.pick.cells, l, this.closeOf(row), pos);
+  }
+
+  /** A pick row's words as play stands at `pos`: while its moment happens, its first sentence
+   * counting up; once it is over, what was sent (live.ts `toldAt`). Null for any other row. */
+  toldText(row: number, pos: number): RenderedPick | null {
+    const r = this.rows[row];
+    if (r?.kind !== "pick") return null;
+    const l = this.timeline().lives[row];
+    if (!l) return r.pick;
+    const wire = toldAt(r.pick.pick, l, this.closeOf(row), pos, this.log);
+    if (wire === r.pick.pick) return r.pick;
+    const key = `${row}:${JSON.stringify(wire.sentences)}`;
+    if (this.toldCache?.key === key) return this.toldCache.pick;
+    const pick = renderPick(wire, this.nameOf) ?? r.pick;
+    this.toldCache = { key, pick };
+    return pick;
+  }
+
+  private traceCache: { tl: Timeline; keys: Set<number> } | null = null;
+
+  /** The keystrokes, by index, that put a moment's square right again while it is told in this
+   * play: the board traces each back in. Empty when nothing plays. */
+  traces(): ReadonlySet<number> {
+    const m = this.mode;
+    if (m.kind !== "play") return EMPTY;
+    if (this.traceCache?.tl === m.tl) return this.traceCache.keys;
+    const keys = new Set<number>();
+    for (const c of m.tl.captions) {
+      const l = m.tl.lives[c.row];
+      if (!c.live || !l || c.mend === null) continue;
+      for (const k of l.mends)
+        if (m.tl.uFirst(k + 1) <= c.at + c.light + 1e-9) keys.add(k);
+    }
+    this.traceCache = { tl: m.tl, keys };
+    return keys;
   }
 
   atRestOnFinish(): boolean {
@@ -610,7 +689,11 @@ export class EndgamePlayer {
     } else if (m.kind === "glide") {
       if (t - m.t0 >= m.dur) {
         this.mode = { kind: "rest", y: m.y1, finish: false };
-        if (m.resume && !this.storyState) this.quietly(() => this.play());
+        const from = m.from;
+        if (m.resume && !this.storyState)
+          this.quietly(() =>
+            from === undefined ? this.play() : this.playFrom(from),
+          );
         this.emitSnap();
       }
     }
@@ -632,35 +715,63 @@ export class EndgamePlayer {
 
   // ---- The transport -----------------------------------------------------------------------
 
-  /** Play from where the log sits; from the top on the end row. */
-  play(): void {
+  /** Play from where the log sits; from the top on the end row. A moment play has passed when
+   * it starts is not shown (ENDGAME-SURFACE.md 2.8). `replay`: the person's own press at rest on a
+   * moment's row replays that moment from just before its start. */
+  play(replay = false): void {
     if (this.storyState) return this.storyToggle();
-    const t = now();
-    const m = this.mode;
-    const y = m.kind === "rest" || m.kind === "drag" ? m.y : this.frame(t).y;
-    const fromTop =
-      Math.round(y) >= this.rows.length - 1 &&
-      Math.abs(Math.round(y) - y) < 0.02;
-    const pos = fromTop ? 0 : this.scrub(y);
-    const resume: Resume = { pos, caption: null, stamp: null };
-    const tl = new Timeline(
-      this.rows,
-      this.log,
-      NUMBERS,
-      this.rate,
-      fromTop ? null : resume,
-    );
     if (this.reduced) {
       // Nothing advances by itself under Reduce Motion: step to the next pick instead.
       this.quietly(() => this.step(1, false));
       return;
     }
+    const m = this.mode;
+    const y = m.kind === "rest" || m.kind === "drag" ? m.y : this.frame().y;
+    const row = Math.round(y);
+    const onRow = Math.abs(row - y) < 0.02;
+    if (onRow && row >= this.rows.length - 1) return this.playFrom(null);
+    const start =
+      replay && m.kind === "rest" && onRow ? this.replayStart(row) : null;
+    if (start === null) return this.playFrom(this.scrub(y));
+    // Back to the moment's lead-in, the log and the board together, then on from there.
+    this.mode = {
+      kind: "glide",
+      y0: y,
+      y1: this.unscrub(start),
+      p0: null,
+      t0: now(),
+      dur: GLIDE * 0.6,
+      resume: true,
+      from: start,
+    };
+    this.emitSnap();
+  }
+
+  /** Where a replay of a pick row's moment starts: its lead-in (`playFromSeconds`), and at least
+   * one keystroke before it opens. Null for any other row. */
+  private replayStart(row: number): number | null {
+    const r = this.rows[row];
+    const open = this.timeline().openOf(row);
+    if (r?.kind !== "pick" || open === null) return null;
+    const lead = this.log.toPosition(r.pick.pick.playFromSeconds);
+    return Math.max(0, Math.min(lead, open - 1));
+  }
+
+  /** Play from position `pos`, or from the top. */
+  private playFrom(pos: number | null): void {
+    const tl = new Timeline(
+      this.rows,
+      this.log,
+      this.numbers,
+      this.rate,
+      pos === null ? null : { pos, caption: null, stamp: null },
+    );
     this.mode = {
       kind: "play",
       tl,
-      feed: new Feed(tl, this.centres(), NUMBERS.rowGlide),
-      t0: t,
-      u0: fromTop ? 0 : tl.resumedAt,
+      feed: new Feed(tl, this.centres(), this.numbers.rowGlide),
+      t0: now(),
+      u0: pos === null ? 0 : tl.resumedAt,
     };
     this.emitSnap();
   }
@@ -699,7 +810,7 @@ export class EndgamePlayer {
       () => {
         if (this.storyState) return this.storyToggle();
         if (this.playState() === "playing") this.pause();
-        else this.play();
+        else this.play(true);
       },
       () => (story ? null : this.press()),
     );
@@ -1252,9 +1363,6 @@ export class EndgamePlayer {
       now: f.now,
       lit: f.lit,
       captionIndex: f.caption?.index ?? -1,
-      captionSlot: f.caption?.slot ?? -1,
-      partnerIndex: f.partner?.index ?? -1,
-      partnerSlot: f.partner?.slot ?? -1,
       reached: f.reached,
       stampIndex: f.stamp?.index ?? -1,
       speed: this.chosen,

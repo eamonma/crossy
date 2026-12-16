@@ -35,8 +35,8 @@ export interface ColumnGeometry {
   /** The line's y, from the column's top. */
   readonly line: number;
   /** Paper's caption room, in the page's coordinates (from the header's foot): fixed for a size,
-   * clear of the row on the line. Two at a time it is two fixed halves (collision.ts `slot`), so
-   * a second caption pushes nothing: not the board, not the column, not the first. */
+   * clear of the row on the line, so a caption pushes nothing: not the board, not the column.
+   * One caption has it at a time (ENDGAME-SURFACE.md 2.8). */
   readonly caption: { readonly top: number; readonly height: number };
   /** The foot's height: the react circle and the capsule, with their air. */
   readonly foot: number;

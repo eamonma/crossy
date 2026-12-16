@@ -56,6 +56,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const painted = useRef({
     story: "",
+    index: -1,
     spot: "",
     rest: false,
     instant: false,
@@ -71,6 +72,9 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
   const pointerOn = useRef(false);
   /** The mount's own focus, which must not show the square. */
   const quiet = useRef(false);
+  /** The board holds that quiet focus still: its keys go to the room, so the arrows step the
+   * moments until the person clicks the board or tabs into it (useEndgameKeys.ts). */
+  const [quietFocus, setQuietFocus] = useState(false);
 
   useEffect(() => {
     // A live finish unmounts the grid that had focus; the board takes it, so the keyboard keeps
@@ -84,6 +88,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
       quiet.current = true;
       el.focus({ preventScroll: true });
       quiet.current = false;
+      if (document.activeElement === el) setQuietFocus(true);
     }
   }, []);
 
@@ -106,14 +111,30 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
         (cell, user) => b.flash(cell, user),
         f.step,
       );
-    } else b.paint(f.pos, f.forward);
+      painted.current.index = -1;
+    } else {
+      b.paint(f.pos, f.forward);
+      // A moment's squares put right again while it is told trace back in, in the hand that
+      // put each back (ENDGAME-SURFACE.md 2.8).
+      const index = e.log.indexAt(f.pos);
+      const from = painted.current.index;
+      if (f.forward && from >= 0 && index > from && index - from <= 4) {
+        const traces = e.traces();
+        for (let k = from; k < index; k++)
+          if (traces.has(k)) {
+            const ev = e.log.events[k]!;
+            b.flash(ev.cell, ev.userId);
+          }
+      }
+      painted.current.index = index;
+    }
     const spot = e.spotlight(f);
     const key =
       spot.cells === null
         ? ""
-        : `${spot.strong ? "s" : "w"}${spot.cells.join(",")}`;
+        : `${spot.strong ? "s" : "w"}${spot.veil ? "v" : ""}${spot.cells.join(",")}`;
     if (key !== painted.current.spot) {
-      b.spotlight(spot.cells, spot.strong);
+      b.spotlight(spot.cells, spot.strong, spot.veil);
       painted.current.spot = key;
     }
     const rest = e.atRestOnFinish();
@@ -152,6 +173,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
   const onPointerDown = (ev: React.PointerEvent) => {
     if (ev.button !== 0) return;
     setKeyed(false);
+    setQuietFocus(false);
     const cell = cellAt(ev.clientX, ev.clientY);
     const p = {
       id: ev.pointerId,
@@ -285,8 +307,10 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
       onPointerLeave={onPointerLeave}
       onContextMenu={onContextMenu}
       onKeyDown={onKeyDown}
+      data-quiet-focus={quietFocus ? "" : undefined}
       onFocus={(e) => {
         setFocused(true);
+        if (!quiet.current) setQuietFocus(false);
         // Tabbed in: show where the keyboard stands at once.
         if (!quiet.current && e.currentTarget.matches(":focus-visible")) {
           setKeyed(true);
@@ -295,6 +319,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
       }}
       onBlur={() => {
         setFocused(false);
+        setQuietFocus(false);
         if (!pointerOn.current) engine.point(null);
       }}
     >

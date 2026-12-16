@@ -1,6 +1,7 @@
 // The keyboard. The room's own reaction keys come first (`/` and its ring, `!`, `?`), aimed at the
-// square the endgame would land on. With the board focused, the board takes the arrows, Enter and
-// Space itself (Board.tsx: a focus square, and Enter opens what its preview shows). The clue list
+// square the endgame would land on. With the board focused by the person, the board takes the
+// arrows, Enter and Space itself (Board.tsx: a focus square, and Enter opens what its preview
+// shows); the focus it takes quietly as the endgame opens takes none of them. The clue list
 // keeps its own keys while focus is in it. Anywhere else, the map in endgameKeyMap.ts.
 import { useEffect, useRef } from "react";
 import type { UseReactions } from "../reactions/useReactions";
@@ -15,9 +16,14 @@ const typing = (e: KeyboardEvent) => {
 };
 const onButton = (e: KeyboardEvent) =>
   (e.target as HTMLElement | null)?.tagName === "BUTTON";
-/** The board handles its own keys while it has focus. */
-const onBoard = (e: KeyboardEvent) =>
-  !!(e.target as HTMLElement | null)?.closest?.(".er-board");
+/** The board handles its own keys while it has focus the person gave it. The focus it takes
+ * quietly as the endgame opens (`data-quiet-focus`) leaves them to the room, so the arrows step
+ * the moments until the person clicks the board or tabs into it. */
+export const boardTakesKeys = (target: EventTarget | null): boolean =>
+  !!(target as HTMLElement | null)?.closest?.(
+    ".er-board:not([data-quiet-focus])",
+  );
+const onBoard = (e: KeyboardEvent) => boardTakesKeys(e.target);
 /** A dialog over the room, or the clue list's page (`data-own-keys`), owns every key while focus
  * is in it: Escape closes it, not Story under it, and its arrows never step the play. */
 const inDialog = (e: KeyboardEvent) =>

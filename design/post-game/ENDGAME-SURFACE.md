@@ -23,9 +23,8 @@ bold in `ENDGAME.md` section 4 mean the same here.
 3. **The finish takes in the words it reports** (2.1). iOS and the web drop the word rows the
    finish names; `ENDGAME.md` section 4 says every word has exactly one row. Android keeps
    every row.
-4. **The web's ending.** The web plays two captions at a time and OPEN_STEP, but not the
-   ritardando or END_MIN, so its play still stops on the frame the last letter lands (7.1).
-   Port it, or keep the web's ending?
+4. **The web's ending.** The web holds the finished board END_HOLD for the finish alone
+   (2.8) and plays no ritardando (7.1). Port the ritardando, or keep the web's ending?
 5. **Android.** Its dark build plays the Metronome clock with the 2026-12-13 rulings, while
    its touch, word view, layout and screen reader order are still the 2026-12-10 surface
    (Appendix A). The 2026-12-12 pin was lifted for the web and not, on record, for Android.
@@ -100,6 +99,10 @@ finished, each tinted by its square's owner. No finisher's mark.
 
 ### 2.2 What a play must do
 
+Section 2.8 holds the rules for moments in play (rewind, the end zone, how long a moment
+stands, one at a time, the phone's strip, told while it happens). Where a rule below says
+otherwise, 2.8 holds.
+
 1. **One unit moves.** The board advances a keystroke at a time, at one rate for the play.
    It bends in three named places only (section 7.1; open question 1): the keystrokes slow
    before a third caption that cannot wait, the last keystrokes ease into the finish, and
@@ -134,8 +137,9 @@ Every platform plays it (`EndgameClock.swift`, `apps/web/src/endgame/clock.ts`,
 was the alternative on the phone and is rejected. The 2026-12-10 schedule it replaced is A.2.
 
 Play runs on its own clock, in play seconds. The board's position is the count of
-keystrokes landed. Nothing below reads `playFromSeconds`: the lead-in is not played. The
-wire still carries it (`ENDGAME.md` section 5.4).
+keystrokes landed. Nothing below reads `playFromSeconds`: the lead-in is not played in an
+ordinary play. A replay of one moment starts at it (2.8, rule 1). The wire carries it
+(`ENDGAME.md` section 5.4).
 
 1. **The rate.** A play of K keystrokes spends K / KEY_RATE seconds on keystrokes, held
    between PLAY_FLOOR and PLAY_CEIL. Every keystroke takes the same STEP, that time over
@@ -155,11 +159,11 @@ wire still carries it (`ENDGAME.md` section 5.4).
    two: the keystrokes since the newer caption slow first, none slower than OPEN_STEP; what
    that cannot cover holds the board, at most HOLD_CAP; past that, the older read is cut
    short. This is the only automatic stop. Section 7.1 has the whole rule.
-5. **The end.** The last RIT_KEYS keystrokes slow to RIT_STEP, the finish caption arrives
+5. **The end** (and 2.8, rule 2). The last RIT_KEYS keystrokes slow to RIT_STEP, the finish caption arrives
    with the last letter, and the finished board holds until the captions up have been read
    (at least END_MIN). Then play ends; the finish caption stays up at rest until the log
-   moves. **The web** has no ritardando and no END_MIN: play ends on the frame the last
-   keystroke lands, and the finish caption stays (open question 4).
+   moves. **The web** has no ritardando: the finished board holds END_HOLD for the finish
+   alone (2.8), then play ends and the finish caption stays (open question 4).
 6. **Rows arrive.** Each row arrives under the line in one glide of ROW_GLIDE, ease-out,
    ending on the play second the board reaches its position; a pick row ends on its
    caption's appearance. A glide that starts before the last has ended takes over from
@@ -244,7 +248,7 @@ there is no speed control and no reaction fan, and there is no hover.
   rest is the deck, two steps under it (section 8), so a second sentence never starts at
   the end of a line. A caption is set as its row is set, so the one settles into the
   other.
-- **Place.** The caption room at the top of the page, under the running line, where the
+- **Place.** (On a phone, 2.8 rule 7 holds.) The caption room at the top of the page, under the running line, where the
   clue stood while solving. The room is fixed for the play: two halves, SLOT_GAP apart. A
   caption takes the top half unless the one before it is still up as it appears, then the
   other, and keeps its half for its whole life. It overlays the record and never pushes it,
@@ -258,11 +262,12 @@ there is no speed control and no reaction fan, and there is no hover.
   half stays empty until the next caption. The last caption never fades.
 - **Its row.** While a caption is up its pick's own row is not drawn, and it comes back in
   step with the caption's fade, so the same words are never set twice at full ink. **The
-  web** sets the row at 0.6 of its ink instead, and only while play runs.
+  web** steps the row back by as much as the caption is up, during play and at rest on the
+  finish (2.8 rule 7).
 - **Fit.** A caption steps down the scale only when the page runs out of room, never by a
-  fraction. **The web** chooses one size for the whole room from its height, so two
-  captions up at once always match, by fractions of its token size (`captionStep`); a
-  caption that does not fit its half sets its headline alone.
+  fraction. **The web** on a desktop chooses one size for the whole room from its height,
+  by fractions of its token size (`captionStep`); a caption that does not fit sets its
+  headline alone. On a phone, the strip (2.8 rule 7, `stripFit`).
 - **The stamp.** "+M:SS" marks a beat: a slug of ink with the numerals in the ground's
   colour, never a capsule (corners 0.34 of its type size on iOS, 4 px on the web). On iOS it
   sits at the running line's far end, under the board's corner; on the web at the column's
@@ -327,6 +332,85 @@ compared the two; the build ships finished first (open question 2). The rule rea
 `rows` and the words, so it is the device's (`EndgameWordPick`, `wordPick.ts`).
 
 **Android** opens across first, and the same square again for the down word (A.3).
+
+### 2.8 Moments in play
+
+Owner-approved plan of 2026-12-16 (steps 1 to 3 of the endgame's next round). These rules
+hold on every platform; each builds them in its own idiom. They read no field a device did
+not already get: a moment's row, squares, times, lead-in and kind, and the keystrokes. The
+numbers are in 7.1.
+
+**Honest rewind.**
+
+1. **A moment plays only when play crosses its start moving forward.** Play that starts
+   anywhere after a moment's start shows nothing for it: no sentence, no outline. That holds
+   for a scrub, a step back, and a rewind that lands after the moment. A rewind to before a
+   moment, then play, crosses it, so it plays. A change of speed keeps what the play started
+   from.
+2. **"Show me that again."** The person's own press of play while at rest on a moment's row
+   replays it: play goes back to its lead-in (`playFromSeconds`), at least one keystroke
+   before it opens, and runs through it. Play that a device is driven to (a follower, a
+   word's view closing, a seek during play) is ordinary play and does not replay.
+
+**The end belongs to the finish.**
+
+3. **The end zone** is the last END_KEYS keystrokes or the last END_PLAY play seconds,
+   whichever is longer. No moment but the finish opens or stands in it. A moment that cannot
+   be gone before the zone starts is not shown in play; it keeps its row in the log, and at
+   rest it is there as ever.
+4. **The finished board holds END_HOLD** after the last keystroke lands, for the finish
+   alone. It never waits for an earlier moment's sentence.
+
+**How long a moment stands.**
+
+5. **The screen sets it, not the word count.** An instant stands the screen's STAND. A
+   moment told while it happens stands until RESOLVE after its event, or STAND if that is
+   longer. Either way at least STAND_MIN and at most STAND_MAX, in wall seconds.
+6. **One at a time.** A moment due while another stands takes its place at once. The board
+   never slows or holds for a moment.
+
+**What shows.**
+
+7. **On a phone a moment is one line** in a strip under the board, never half the screen:
+   its first sentence, at about 15 to 17 pt, in a strip under about 56 pt. The page does not
+   clear or dim. The line never clips: it fits the width, or a long name gives way with an
+   ellipsis, or it takes two lines at the smallest size. The same words never show twice at
+   once: while a moment says its sentence, its row in the log steps back.
+8. **No veil while playing.** The outlined squares are the highlight. The veil, the dim over
+   the rest of the board, is only for a moment the person has stopped on (and a word
+   replaying alone).
+9. **The whole grid fits on a phone during replay**, so a moment's squares are never off
+   screen.
+
+**Told while it happens ("Called live").**
+
+10. **A moment opens at its own start**, not after its event is over: a run or a writing
+    over as its first keystroke lands, a stretch with no square placed after the placement
+    before it, a wrong letter when it was typed, and an instant as it lands. A stretch too
+    long to stand opens partway, so it stands STAND_MAX and goes RESOLVE after its event.
+    Its row in the log arrives when the event is over.
+11. **Its count ticks up** as the squares land, and a span it states counts with the solve
+    clock, never past what was sent. Until the event is over it says its first sentence
+    alone; then it says what was sent.
+12. **A silence is told while the board is quiet.** Its beat is QUIET_BEAT, the moment opens
+    as the quiet begins, its span counts the quiet as it passes, and no stamp says it twice.
+13. **A repair is shown being repaired.** A writing over or a check stands, while that fits,
+    until every square it broke stands right again; each square traces back in as it is put
+    right, and a sentence about the repair waits for it.
+
+**The web.** `clock.ts` (the timeline), `live.ts` (where a moment opens, its count, its
+mend), `captionFit.ts` (the strip and the desktop room), `player.ts` (`play(true)` for the
+person's press, `toldText`, `spotlight`'s veil, `traces`). On a desktop one caption has the
+whole caption room, headline over deck, the page under it giving way as before; arrow keys
+step the moments when the room opens, since the board's quiet focus (`data-quiet-focus`)
+leaves them to the room until the person clicks the board or tabs into it. On a phone the
+strip spans the column's top over the margin rule, at 17, 16 or 15 px, and the board drops
+its 30 px floor once the replay is entered (`data-replayed`: played, stepped or scrubbed; a
+word's view alone is not the replay), and keeps the solve's frame before that. A repaired square traces back in as a flash in the colour of the hand that put
+it back. A press of play on a moment's row in a room watching together carries the row the
+replay starts on. The party TV keeps its veil and takes the same moments.
+
+**iOS** and **Android**: their own parts, beside these rules.
 
 ## 3. The list, reduced motion and screen readers
 
@@ -580,7 +664,8 @@ board keeps its place. Paper, Story and the clue page are one column in one fram
 - The margin rule, with the times hung right-aligned before it and the content past it.
 - The tick: a short ink stroke out of the column's edge at the line, at about half the
   page's height. It never moves.
-- The caption room over the top of the page (2.5).
+- The caption room over the top of the page (2.5) on a desktop; on a phone the one-line
+  strip over the column's top (2.8).
 - One row rhythm for moments and goes: 52 px rows on a desktop, 48 on a phone. Sentences at
   17 px on a phone and 19 px on a desktop, medium weight; a word row's squares at 18 px.
 - The foot: the react circle at its leading edge and the clue-list circle at its trailing
@@ -632,28 +717,39 @@ beat; a caption reads in wall seconds; two captions can be up at once; a third c
 wait is the one automatic stop. Values are `EndgameClockNumbers.ios`, the web's `NUMBERS`
 and `ClockNumbers.ANDROID`, the same on all three except where marked.
 
-| Name       | Value  | Meaning                                                                                                 |
-| ---------- | ------ | ------------------------------------------------------------------------------------------------------- |
-| KEY_RATE   | 8 /s   | keystrokes a play second, the rate a play aims for                                                      |
-| PLAY_FLOOR | 12 s   | the least the keystrokes play                                                                           |
-| PLAY_CEIL  | 75 s   | the most the keystrokes play                                                                            |
-| START      | 0.3 s  | from pressing play to the first keystroke                                                               |
-| GAP        | 45 s   | a solve-clock gap that becomes a beat with a "+M:SS" stamp                                              |
-| BEAT       | 0.4 s  | a beat's play                                                                                           |
-| BEAT_SHARE | 10%    | all beats together, as a share of the keystrokes' play                                                  |
-| ROW_GLIDE  | 0.18 s | a row's arrival under the line, ease-out                                                                |
-| READ_RATE  | 2.8    | words a wall second a caption is read at                                                                |
-| LIGHT_MIN  | 2 s    | the shortest read                                                                                       |
-| ARRIVE     | 0.22 s | a caption's arrival, and the page giving way under it                                                   |
-| FADE       | 0.3 s  | a caption's dissolve after its read time                                                                |
-| STAMP      | 1.2 s  | how long a "+M:SS" stamp stays                                                                          |
-| PRESS      | 0.12 s | the stamp landing                                                                                       |
-| OPEN_STEP  | 0.75 s | the slowest a keystroke plays while a third caption waits (named for the opening, where the rule began) |
-| HOLD_CAP   | 0.5 s  | the most a third caption holds the board once the keystrokes have slowed (wall)                         |
-| SLOT_GAP   | 10 pt  | between the two halves of the caption room                                                              |
-| RIT_KEYS   | 6      | the keystrokes the ending's ritardando slows (not on the web)                                           |
-| RIT_STEP   | 0.5 s  | the last keystroke's step, where the ritardando ends (not on the web)                                   |
-| END_MIN    | 1 s    | the least the finished board holds once the last keystroke lands (wall; not on the web)                 |
+| Name       | Value                            | Meaning                                                                                                                       |
+| ---------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| KEY_RATE   | 8 /s                             | keystrokes a play second, the rate a play aims for                                                                            |
+| PLAY_FLOOR | 12 s                             | the least the keystrokes play                                                                                                 |
+| PLAY_CEIL  | 75 s                             | the most the keystrokes play                                                                                                  |
+| START      | 0.3 s                            | from pressing play to the first keystroke                                                                                     |
+| GAP        | 45 s                             | a solve-clock gap that becomes a beat with a "+M:SS" stamp                                                                    |
+| BEAT       | 0.4 s                            | a beat's play                                                                                                                 |
+| BEAT_SHARE | 10%                              | all beats together, as a share of the keystrokes' play                                                                        |
+| ROW_GLIDE  | 0.18 s                           | a row's arrival under the line, ease-out                                                                                      |
+| READ_RATE  | 2.8                              | words a wall second a caption is read at (not on the web, 2.8)                                                                |
+| LIGHT_MIN  | 2 s                              | the shortest read (not on the web, 2.8)                                                                                       |
+| ARRIVE     | 0.22 s                           | a caption's arrival, and the page giving way under it                                                                         |
+| FADE       | 0.3 s                            | a caption's dissolve after its read time                                                                                      |
+| STAMP      | 1.2 s                            | how long a "+M:SS" stamp stays                                                                                                |
+| PRESS      | 0.12 s                           | the stamp landing                                                                                                             |
+| OPEN_STEP  | 0.75 s                           | the slowest a keystroke plays while a third caption waits (named for the opening, where the rule began) (not on the web, 2.8) |
+| HOLD_CAP   | 0.5 s                            | the most a third caption holds the board once the keystrokes have slowed (wall) (not on the web, 2.8)                         |
+| SLOT_GAP   | 10 pt                            | between the two halves of the caption room (not on the web, 2.8)                                                              |
+| RIT_KEYS   | 6                                | the keystrokes the ending's ritardando slows (not on the web)                                                                 |
+| RIT_STEP   | 0.5 s                            | the last keystroke's step, where the ritardando ends (not on the web)                                                         |
+| END_MIN    | 1 s                              | the least the finished board holds once the last keystroke lands (wall; not on the web)                                       |
+| STAND      | 2 s phone, 3 s desktop (the web) | how long an instant stands on this screen (wall; 2.8)                                                                         |
+| STAND_MIN  | 1.6 s                            | the least any moment stands (wall; 2.8)                                                                                       |
+| STAND_MAX  | 3.5 s                            | the most any moment stands (wall; 2.8)                                                                                        |
+| RESOLVE    | 1.2 s                            | a moment told while it happens stands this long past its event (wall; 2.8)                                                    |
+| QUIET_BEAT | 1.4 s                            | a told silence's beat (2.8)                                                                                                   |
+| END_KEYS   | 12                               | the end zone in keystrokes, or END_PLAY, whichever is longer (2.8)                                                            |
+| END_PLAY   | 4 s                              | the end zone in play seconds (2.8)                                                                                            |
+| END_HOLD   | 2.5 s                            | the finished board's hold for the finish alone (wall; 2.8)                                                                    |
+
+**The web** shows one moment at a time since 2026-12-16 (2.8, rule 6); the two rules below
+are iOS's and the record of how the web played before.
 
 **Two captions at a time** (owner ruling 2026-12-13: "b and a is good"). A caption due
 while one other is read appears beside it, on time: both rows lit, outlined together, and

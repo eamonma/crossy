@@ -46,8 +46,13 @@ export interface StageBoardApi {
   /** The actor's colour over one square, fading. */
   flash(cell: number, userId: string): void;
   /** Outline these squares in ink, taken together, and veil every other white square: a
-   * little by default, a lot when `strong` (a word replaying alone). Null lifts it. */
-  spotlight(cells: readonly number[] | null, strong?: boolean): void;
+   * little by default, a lot when `strong` (a word replaying alone). `veil` false outlines
+   * alone, as in play, where the outline is the highlight. Null lifts it. */
+  spotlight(
+    cells: readonly number[] | null,
+    strong?: boolean,
+    veil?: boolean,
+  ): void;
   /** While true, squares change with no fade: the finger is driving. */
   setInstant(on: boolean): void;
   /** At rest the pick dots show; anywhere else they do not. */
@@ -185,7 +190,7 @@ export const StageBoard = memo(
           }
           n.index = index;
         },
-        spotlight(cells, strong) {
+        spotlight(cells, strong, veiled = true) {
           const svg = svgRef.current;
           if (!svg) return;
           const p = rules.current.puzzle;
@@ -220,7 +225,7 @@ export const StageBoard = memo(
           }
           veil.setAttribute("d", hole);
           veil.toggleAttribute("data-strong", strong === true);
-          veil.style.opacity = "1";
+          veil.style.opacity = veiled ? "1" : "0";
           outline.setAttribute("d", edge);
           outline.style.opacity = "1";
         },

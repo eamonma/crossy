@@ -127,6 +127,11 @@
   .er-trayslot[data-gone] {
     display: none;
   }
+  /* Once the replay is entered the whole grid fits the width, the 30 px floor dropped, so a
+     moment's squares are never scrolled off screen (ENDGAME-SURFACE.md 2.8). */
+  .er-room[data-replayed] .er-fit {
+    min-width: 0;
+  }
 }
 
 /* From `ultra` (2200 px, styles.css) the solve docks its clues under the board. The dock's row
@@ -509,6 +514,68 @@
   .ec-caption .pw-deck {
     font-size: calc(var(--text-body) * var(--cap-step, 1));
   }
+}
+/* A phone's moment: one line in a strip under the board, never half the screen (ENDGAME-SURFACE.md
+   2.8). The page under it does not clear: the strip's own ground covers only its band, with a
+   short fade under it. It spans the column, over the margin rule. Its size is a step of the body size, the largest that fits one line
+   (captionFit.ts `stripFit`), two lines at the smallest when none does; never clipped. */
+.ec-strip {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0 var(--c-inset) 0 var(--c-time-l);
+  background: var(--eg-ground);
+  pointer-events: none;
+}
+.ec-strip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(to bottom, var(--eg-ground), transparent);
+}
+.ec-strip-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 6px 0;
+  animation: ec-in 220ms ease-out both;
+}
+.ec-strip-line .pw-headline {
+  display: block;
+  font-size: calc(var(--text-body) * var(--strip-step, 1));
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ec-strip-line[data-lines="1"] > .pw-said .pw-headline {
+  white-space: nowrap;
+}
+/* A long name gives way before the sentence does: it ends in an ellipsis, so the facts after it
+   stay whole on the line. */
+.ec-strip-line .eg-name-lead {
+  display: inline-block;
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+/* The line at 17 px on one line, unseen: what the fit is measured on. */
+.ec-strip-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+}
+.ec-strip-measure .pw-headline {
+  font-size: calc(var(--text-body) * 1.0625);
+  white-space: nowrap;
 }
 .ec-times {
   margin: 6px 0 0;
