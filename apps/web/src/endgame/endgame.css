@@ -252,6 +252,16 @@
   top: calc((var(--c-header) - 28px) / 2);
   right: calc(var(--c-inset) - 7px);
 }
+/* The word view's slot (wordAction.ts): another surface's control for the open word, set just
+   inside the close, on the header's centre line. */
+.ec-action {
+  position: absolute;
+  top: 0;
+  right: calc(var(--c-inset) - 7px + 28px + 6px);
+  display: flex;
+  align-items: center;
+  height: var(--c-header);
+}
 /* "+0:58" when a quiet stretch is skipped: a slug of ink, where Story keeps its close. Paper has
    no header, so it stands on its own over the page. */
 .ec-stamp {

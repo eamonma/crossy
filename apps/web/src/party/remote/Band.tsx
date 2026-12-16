@@ -1,19 +1,21 @@
 // Band: the remote for the room's replay on web (docs/design/brand-log, 2026-12-15). The room's
 // state said in words at the head of the finished room, like a sign over a door. Two fixed lines,
 // so nothing below moves as the state changes: what this screen is doing with the room, then who
-// moved it last, or, once the person has looked around on their own, the way back. The Together
-// switch sits on the first line.
+// moved it last, or, once the person has looked around on their own, the way back. While a member
+// has a word up on the TV, the second line says so instead, and a tap opens that word here. The
+// Together switch sits on the first line.
 //
 // It draws a FollowerView and decides nothing: the follower (src/party/follower) owns the state.
 // The transport itself is the endgame's own bar; Band only says what that bar now drives.
 import { useId } from "react";
 import type { CSSProperties } from "react";
 import { Copy } from "@crossy/copy/web";
+import type { PlaybackWord } from "@crossy/protocol";
 import { TvMinimal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { richParts } from "../../ui/richText";
-import type { FollowerView, MoverLine } from "../follower/follower";
+import type { FollowerView, MoverLine, ShownWord } from "../follower/follower";
 import "./remote.css";
 
 export interface BandProps {
@@ -23,6 +25,10 @@ export interface BandProps {
   onWatching(on: boolean): void;
   onBack(): void;
   onPlayFromHere(): void;
+  /** The member reading the band; null before the welcome names them. */
+  readonly selfId: string | null;
+  /** The shown-word line's tap: open that word on this screen. */
+  onOpenWord(word: PlaybackWord): void;
 }
 
 function headline(view: FollowerView): string {
@@ -86,6 +92,66 @@ function Mover({
   );
 }
 
+/** The word up on the room's TV, and who put it there: a tap opens it on this screen. */
+function Shown({
+  shown,
+  selfId,
+  nameOf,
+  colorOf,
+  onOpen,
+}: {
+  shown: ShownWord;
+  selfId: string | null;
+  nameOf: BandProps["nameOf"];
+  colorOf: BandProps["colorOf"];
+  onOpen: BandProps["onOpenWord"];
+}) {
+  const self = shown.by === selfId;
+  const label = Copy.solve.clueName({
+    number: shown.word.num,
+    direction: shown.word.dir,
+  });
+  const name = self ? null : (nameOf(shown.by) ?? Copy.remote.someone);
+  const parts =
+    name === null
+      ? [{ text: Copy.remote.shown.you({ label }) }]
+      : richParts(
+          (a: Record<"name", string>) =>
+            Copy.remote.shown.them({ name: a.name, label }),
+          ["name"],
+        );
+  return (
+    <button
+      // Each show replays the highlight, as a new mover does.
+      key={shown.take}
+      type="button"
+      data-part="shown-word"
+      className="remote-line remote-shown flex min-w-0 cursor-pointer items-center gap-1.5 border-0 bg-transparent text-left text-caption text-text-muted"
+      data-fresh={self ? undefined : ""}
+      onClick={() => onOpen(shown.word)}
+    >
+      <TvMinimal
+        aria-hidden
+        className="size-3.5 shrink-0"
+        style={{ color: colorOf(shown.by) } as CSSProperties}
+      />
+      <span className="flex min-w-0 underline decoration-dashed underline-offset-4">
+        {parts.map((p, i) =>
+          "arg" in p ? (
+            <span key={i} className="min-w-0 truncate">
+              {name}
+            </span>
+          ) : (
+            <span key={i} className="shrink-0 whitespace-pre">
+              {p.text}
+            </span>
+          ),
+        )}
+      </span>
+    </button>
+  );
+}
+
 export function Band({
   view,
   nameOf,
@@ -93,6 +159,8 @@ export function Band({
   onWatching,
   onBack,
   onPlayFromHere,
+  selfId,
+  onOpenWord,
 }: BandProps) {
   const switchId = useId();
   const together = view.mode !== "alone";
@@ -113,6 +181,16 @@ export function Band({
     );
   else if (view.mode === "alone")
     second = <span className="truncate">{Copy.remote.alone}</span>;
+  else if (view.shown !== null)
+    second = (
+      <Shown
+        shown={view.shown}
+        selfId={selfId}
+        nameOf={nameOf}
+        colorOf={colorOf}
+        onOpen={onOpenWord}
+      />
+    );
   else if (view.line === null)
     second = <span className="truncate">{Copy.remote.first}</span>;
   else

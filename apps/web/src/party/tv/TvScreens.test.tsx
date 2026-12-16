@@ -284,3 +284,99 @@ describe("the screening", () => {
     expect(host.querySelector(".tv-notice")?.textContent).toBe(Copy.party.idle);
   });
 });
+
+// ---- A word shown on a TV with no screening ------------------------------------------------
+
+describe("a shown word on a TV that cannot screen the replay", () => {
+  const clue = puzzle.acrossClues[0]!;
+  const word = { dir: "across", num: clue.number } as const;
+  const shownRoom = (over: Partial<RoomPlayback> = {}): RoomPlayback => ({
+    rev: 4,
+    touchRev: 4,
+    fp: fp(),
+    row: 3,
+    state: "paused",
+    by: MOVER.userId,
+    word,
+    ...over,
+  });
+
+  /** The paused press that takes the word down: the same room, no word. */
+  const closed = (): RoomPlayback => {
+    const { rev, touchRev, fp, row, state, by } = shownRoom({
+      rev: 5,
+      touchRev: 5,
+    });
+    return { rev, touchRev, fp, row, state, by };
+  };
+
+  /** A paired TV the server refused the play log: the store alone, no screening. */
+  function bareRoom(playback: RoomPlayback | null): GameStore {
+    const store = new GameStore({ transport: { send() {} } });
+    store.receive({ type: "sync", board: completedBoard(playback) });
+    return store;
+  }
+
+  const lifted = () => [...host.querySelectorAll(".tv-lifted-sq")];
+  const answer = () => clue.cells.map((c) => fixture.letters.get(c) ?? "");
+
+  function expectStillWord(): void {
+    expect(tvOf().hasAttribute("data-word")).toBe(true);
+    expect(host.querySelector(".tv-word-label")?.textContent).toBe(
+      Copy.solve.clueName({ number: clue.number, direction: "across" }),
+    );
+    expect(host.querySelector(".tv-word-by")?.textContent).toBe(
+      Copy.party.screening.shownBy({ name: MOVER.name }),
+    );
+    expect(host.querySelector(".tv-subtitle")?.textContent).toBe(
+      clue.text ?? "",
+    );
+    // The finished answer, whole, with no tries: every square right, none ringed or struck.
+    expect(lifted()).toHaveLength(clue.cells.length);
+    expect(
+      lifted().map((sq) => sq.querySelector("text:last-of-type")?.textContent),
+    ).toEqual(answer());
+    expect(host.querySelector(".tv-lifted line")).toBeNull();
+    expect(host.querySelector(".tv-lifted rect[fill=none]")).toBeNull();
+  }
+
+  it("§12b: without the play log, the word rises out of the finished board: its clue, its name, who showed it, the answer", () => {
+    const store = bareRoom(shownRoom());
+    render(<PartyTv store={store} puzzle={puzzle} code={null} name="Friday" />);
+    expect(tvOf().getAttribute("data-phase")).toBe("rest");
+    expectStillWord();
+  });
+
+  it("§9a: out of date, the TV keeps the finished board and still shows the word", () => {
+    const { store, screening } = screeningRoom(
+      shownRoom({ fp: "13-7e5f9a01" }),
+    );
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    expect(tvOf().getAttribute("data-screening")).toBeNull();
+    expectStillWord();
+  });
+
+  it("§9a: Close takes the word down again", () => {
+    const store = bareRoom(shownRoom());
+    render(<PartyTv store={store} puzzle={puzzle} code={null} name="Friday" />);
+    expect(tvOf().hasAttribute("data-word")).toBe(true);
+    act(() =>
+      store.receive({
+        type: "playback",
+        ...closed(),
+        via: "press",
+        nonce: "n5",
+      }),
+    );
+    expect(tvOf().hasAttribute("data-word")).toBe(false);
+    expect(host.querySelector(".tv-word-label")).toBeNull();
+  });
+});

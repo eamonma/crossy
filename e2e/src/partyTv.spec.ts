@@ -8,10 +8,14 @@
 //     naming who moved it, and paces the room with cues;
 //   - the other member scrubs the log and the TV follows to where the scrub let go;
 //   - a member disconnects the TV and it returns to the pairing screen;
-//   - a TV takes the room off itself with a remote's arrows and OK, and the room stops listing it.
+//   - a TV takes the room off itself with a remote's arrows and OK, and the room stops listing it;
+//   - a member on a phone shows a word on the TV from the word view: it rises out of the board on
+//     a TV that screens the replay and on one refused the play log alike, the line on each phone
+//     says who is showing it, Show again replays it and Close takes it down.
 //
 // With TV_STILLS set to a folder, the TV is captured at 1920 by 1080 in each state, and a second TV
-// under Reduce Motion mid-screening. Chromium runs with no audio output: the TV's sound would
+// under Reduce Motion mid-screening; the phone at 390 px in each of its word states, and the
+// shown word's TV recorded as a clip. Chromium runs with no audio output: the TV's sound would
 // otherwise hold the page to the audio clock in headless runs.
 
 import { chromium, expect, test } from "@playwright/test";
@@ -336,4 +340,119 @@ test("a TV takes the room off itself from its corner with a remote's arrows and 
   }).then((r) => r.json() as Promise<{ screens: { seatId: string }[] }>);
   expect(seatId).toBeDefined();
   expect(listed.screens.map((x) => x.seatId)).not.toContain(seatId);
+});
+
+/** Open a word from the clue list, as a person would. */
+async function openWord(page: Page, name: string): Promise<void> {
+  await page.locator(".er-clues").click();
+  const list = page.getByRole("region", { name: "Clues" });
+  await expect(list).toBeVisible();
+  await list.getByRole("button", { name: new RegExp(`^${name}\\. `) }).click();
+  await expect(list).toHaveCount(0);
+  await expect(page.locator(".ec-close")).toHaveAttribute(
+    "aria-label",
+    `Close ${name}`,
+  );
+}
+
+test("a member shows a word on the TV from a phone, shows it again, and closes it", async () => {
+  test.setTimeout(240_000);
+  const tv = await context({
+    viewport: TV_VIEW,
+    ...(STILLS === undefined
+      ? {}
+      : { recordVideo: { dir: `${STILLS}/clip`, size: TV_VIEW } }),
+  });
+  // A second TV the server refuses the play log: it has no screening, and still shows the word.
+  const bare = await context({ viewport: TV_VIEW });
+  await bare.route(`**/games/${game.gameId}/keystrokes*`, (route) =>
+    route.fulfill({ status: 403, body: "{}" }),
+  );
+  const phone = await context({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const other = await context({ viewport: { width: 1440, height: 900 } });
+  await openRoom(phone, game.hostToken);
+  await openRoom(other, game.bToken);
+  await showOnTv(other, await openTv(tv));
+  await showOnTv(other, await openTv(bare));
+  for (const t of [tv, bare])
+    await expect(tvRoot(t)).toHaveAttribute("data-phase", "rest", {
+      timeout: 30_000,
+    });
+
+  // The word view offers Show on TV, named for the word.
+  await openWord(phone, "1 Across");
+  const show = phone.getByRole("button", { name: "Show 1 Across on the TV" });
+  await expect(show).toHaveText("Show on TV");
+  await still(phone, "20-phone-word-detail-show-on-tv");
+
+  // Show: both TVs lift the word, name it and who showed it; the phones say who is showing it.
+  await show.click();
+  for (const t of [tv, bare]) {
+    await expect(tvRoot(t)).toHaveAttribute("data-word", "true", {
+      timeout: 20_000,
+    });
+    await expect(t.locator(".tv-word-label")).toHaveText("1 Across");
+    await expect(t.locator(".tv-word-by")).toHaveText("Shown by Ada");
+    await expect(t.locator(".tv-lifted")).toBeVisible();
+  }
+  await expect(phone.locator("[data-part=shown-word]")).toHaveText(
+    "You're showing 1 Across",
+  );
+  await expect(other.locator("[data-part=shown-word]")).toHaveText(
+    "Ada is showing 1 Across",
+  );
+  // The TV that cannot screen holds the finished answer, with no tries.
+  await expect(bare.locator(".tv-lifted")).toHaveAttribute(
+    "data-phase",
+    "held",
+    { timeout: 10_000 },
+  );
+  await expect(bare.locator(".tv-lifted-sq text").last()).toHaveText("E");
+  await expect(tv.locator(".tv-lifted")).toHaveAttribute("data-phase", "held", {
+    timeout: 30_000,
+  });
+  await still(phone, "21-phone-sender-line");
+  await still(other, "22-member-other-line");
+  await still(tv, "23-tv-word-held");
+  await still(bare, "24-tv-no-screening-word");
+
+  // The other member's line opens the word on their screen.
+  await other.locator("[data-part=shown-word]").click();
+  await expect(other.locator(".ec-close")).toHaveAttribute(
+    "aria-label",
+    "Close 1 Across",
+  );
+
+  // Show again: the screening TV plays the word's tries again, without rising again.
+  const again = phone.getByRole("button", {
+    name: "Show 1 Across on the TV again",
+  });
+  await expect(again).toHaveText("Show again");
+  await still(phone, "25-phone-word-up-show-again-close");
+  await again.click();
+  await expect(tv.locator(".tv-lifted")).toHaveAttribute(
+    "data-phase",
+    /lead|tries/,
+    { timeout: 10_000 },
+  );
+  await expect(tv.locator(".tv-lifted")).toHaveAttribute("data-phase", "held", {
+    timeout: 30_000,
+  });
+
+  // Close: the word goes back into the board on both TVs, and the sender's line says so.
+  await phone.getByRole("button", { name: "Close 1 Across on the TV" }).click();
+  for (const t of [tv, bare]) {
+    await expect(tvRoot(t)).not.toHaveAttribute("data-word", "true", {
+      timeout: 20_000,
+    });
+    await expect(t.locator(".tv-lifted")).toHaveCount(0, { timeout: 10_000 });
+  }
+  await expect(phone.locator(".remote-line")).toHaveText("You closed the word");
+  await expect(show).toBeVisible();
+  await still(phone, "26-phone-after-close");
+  await still(tv, "27-tv-after-close");
 });

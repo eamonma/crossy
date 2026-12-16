@@ -2,16 +2,27 @@
 // (Endgame's `head`), which renders it inside the player's context: it finds the player there,
 // follows the room through the store's room feed, and draws Band while a TV is in the room. With
 // no TV it draws nothing, and the follower sends nothing, so the endgame is exactly the person's
-// own.
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+// own. It also offers Show on TV in the word view (endgame/wordAction.ts, WordOnTv.tsx), to a
+// member whose touch would send.
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { PlaybackWord } from "@crossy/protocol";
 import { useMaybeEngine } from "../../endgame/playerContext";
 import { useRoomBits } from "../../endgame/roomBits";
+import { useOfferWordAction } from "../../endgame/wordAction";
+import type { WordAction } from "../../endgame/wordAction";
 import type { GameStore } from "../../store/gameStore";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { createFollower, roomFeedOf } from "../follower/follower";
 import type { Follower, FollowerView } from "../follower/follower";
 import { followerLogOf } from "../follower/followerLog";
 import { Band } from "./Band";
+import { WordOnTv } from "./WordOnTv";
 
 export interface PartyRemoteProps {
   readonly store: GameStore;
@@ -20,6 +31,39 @@ export interface PartyRemoteProps {
 }
 
 const NONE = (): (() => void) => () => {};
+
+function useFollowerView(follower: Follower | null): FollowerView | null {
+  const subscribe = useCallback(
+    (cb: () => void) => (follower === null ? NONE() : follower.subscribe(cb)),
+    [follower],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => follower?.view() ?? null,
+    () => null,
+  );
+}
+
+/** Show on TV for the word open in the word view, kept current with the room. */
+function WordOnTvMount({
+  follower,
+  word,
+}: {
+  follower: Follower;
+  word: PlaybackWord;
+}) {
+  const view = useFollowerView(follower);
+  if (view === null) return null;
+  return (
+    <WordOnTv
+      word={word}
+      mayShow={view.mayShow}
+      shown={view.shown}
+      onShow={follower.showWord}
+      onClose={follower.closeWord}
+    />
+  );
+}
 
 export function PartyRemote({ store, selfId }: PartyRemoteProps) {
   const engine = useMaybeEngine();
@@ -44,14 +88,25 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
     };
   }, [engine, store, selfId, reduced]);
 
-  const subscribe = useCallback(
-    (cb: () => void) => (follower === null ? NONE() : follower.subscribe(cb)),
+  const view = useFollowerView(follower);
+
+  const action = useMemo<WordAction | null>(
+    () =>
+      follower === null
+        ? null
+        : (w) => (
+            <WordOnTvMount
+              follower={follower}
+              word={{ dir: w.direction, num: w.number }}
+            />
+          ),
     [follower],
   );
-  const view: FollowerView | null = useSyncExternalStore(
-    subscribe,
-    () => follower?.view() ?? null,
-    () => null,
+  useOfferWordAction(action);
+
+  const openWord = useCallback(
+    (w: PlaybackWord) => engine?.openClue({ number: w.num, direction: w.dir }),
+    [engine],
   );
 
   if (follower === null || view === null || view.screens === 0) return null;
@@ -63,6 +118,8 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
       onWatching={follower.setWatching}
       onBack={follower.back}
       onPlayFromHere={follower.playFromHere}
+      selfId={selfId}
+      onOpenWord={openWord}
     />
   );
 }

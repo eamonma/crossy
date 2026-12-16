@@ -512,6 +512,123 @@ describe("a shown word", () => {
     expect(r.follower.view().shown).toEqual({ word: A4, by: SENA, take: 1 });
   });
 
+  it("§9a: Show on TV sends a paused press carrying the word at the room's row, and the phone is told at once", () => {
+    const r = rig();
+    r.feed.push(snapshot(r.room({ row: 32, state: "paused" }), 1));
+    run(1);
+    r.follower.showWord(A4);
+    expect(r.feed.sent.at(-1)).toEqual({
+      type: "movePlayback",
+      fp: r.log.fp,
+      row: 32,
+      state: "paused",
+      via: "press",
+      word: A4,
+      nonce: "t1",
+    });
+    expect(r.follower.view().shown).toEqual({ word: A4, by: ME, take: 1 });
+  });
+
+  it("§9a: the same word shown again is a new press with a fresh nonce, a new take", () => {
+    const r = rig();
+    r.feed.push(snapshot(r.room({ row: 32, state: "paused" }), 1));
+    r.follower.showWord(A4);
+    r.follower.showWord(A4);
+    expect(r.feed.sent.map((m) => m.nonce)).toEqual(["t1", "t2"]);
+    expect(r.feed.sent.at(-1)).toMatchObject({ word: A4 });
+    expect(r.follower.view().shown).toEqual({ word: A4, by: ME, take: 2 });
+  });
+
+  it("§9a: Close sends the same paused press with no word, and the phone is told the word is down", () => {
+    const r = rig();
+    r.feed.push(snapshot(r.room({ row: 32, state: "paused" }), 1));
+    r.follower.showWord(A4);
+    r.follower.closeWord();
+    const close = r.feed.sent.at(-1)!;
+    expect(close).toMatchObject({
+      row: 32,
+      state: "paused",
+      via: "press",
+      nonce: "t2",
+    });
+    expect("word" in close).toBe(false);
+    expect(r.follower.view().shown).toBeNull();
+  });
+
+  it("§9a: a screen's Show on TV and Close send nothing", () => {
+    const r = rig({ role: "tv" });
+    r.feed.push(snapshot(r.room({ row: 32, state: "paused" }), 1));
+    r.follower.showWord(A4);
+    r.follower.closeWord();
+    expect(r.feed.sent).toEqual([]);
+  });
+
+  it("§9a: only a member who may send is offered Show on TV: a TV in the room, rows in date", () => {
+    const member = rig();
+    member.feed.push(snapshot(null, 0));
+    expect(member.follower.view().mayShow).toBe(false);
+    member.feed.push({ type: "screens", count: 1 });
+    expect(member.follower.view().mayShow).toBe(true);
+    // Any mode: Together off still shows on the TV.
+    member.follower.setWatching(false);
+    expect(member.follower.view().mayShow).toBe(true);
+
+    const stale = rig({ fp: "13-7e5f9a01" });
+    stale.feed.push(snapshot(stale.room({ row: 5, state: "paused" }), 1));
+    expect(stale.follower.view().mayShow).toBe(false);
+
+    const screen = rig({ role: "tv" });
+    screen.feed.push(snapshot(null, 1));
+    expect(screen.follower.view().mayShow).toBe(false);
+  });
+
+  it("the sender's line says it showed the word and closed it, never that it paused", () => {
+    const r = rig();
+    r.feed.push(snapshot(r.room({ row: 32, state: "paused" }), 1));
+    r.follower.showWord(A4);
+    expect(r.follower.view().line).toEqual({
+      userId: ME,
+      self: true,
+      verb: "show",
+    });
+    r.follower.closeWord();
+    expect(r.follower.view().line).toEqual({
+      userId: ME,
+      self: true,
+      verb: "close",
+    });
+  });
+
+  it("another member's show and close are named as a show and a close, not a pause", () => {
+    const r = rig();
+    r.feed.push(snapshot(r.room({ row: 32, state: "paused", by: SENA }), 1));
+    run(1);
+    r.feed.push(r.notice({ row: 32, state: "paused", by: SENA, word: A4 }));
+    expect(r.follower.view().line).toEqual({
+      userId: SENA,
+      self: false,
+      verb: "show",
+    });
+    r.feed.push(r.notice({ row: 32, state: "paused", by: SENA }));
+    expect(r.follower.view().line).toEqual({
+      userId: SENA,
+      self: false,
+      verb: "close",
+    });
+  });
+
+  it("a phone that arrives while a word is up names the show from the snapshot", () => {
+    const r = rig();
+    r.feed.push(
+      snapshot(r.room({ row: 32, state: "paused", by: SENA, word: A4 }), 1),
+    );
+    expect(r.follower.view().line).toEqual({
+      userId: SENA,
+      self: false,
+      verb: "show",
+    });
+  });
+
   it("§9a: a phone is told the word is up and down, never opened to it", () => {
     const r = rig();
     r.feed.push(snapshot(r.room({ row: 32, state: "playing" }), 1));

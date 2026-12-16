@@ -29,6 +29,7 @@ import { buildPlayLog } from "./playLog";
 import { RoomContext } from "./roomBits";
 import type { RoomBits, SolveHandover } from "./roomBits";
 import type { EndgameData } from "./wire";
+import { WordActionContext, createWordActionSlot } from "./wordAction";
 
 export type { SolveHandover };
 
@@ -127,33 +128,38 @@ export function Endgame(props: EndgameProps) {
     [reactions, reactionSet, people],
   );
 
+  // The word view's slot, filled by whatever the head mounts (the room's remote: Show on TV).
+  const [wordSlot] = useState(createWordActionSlot);
+
   const form: EndgameForm =
     data.kind === "play" ? "play" : data.kind === "list" ? "list" : data.kind;
 
   return (
     <RoomContext.Provider value={bits}>
       <EngineContext.Provider value={player}>
-        {props.head}
-        <EndgameRoom
-          form={form}
-          puzzle={puzzle}
-          letters={props.letters}
-          picks={data.kind === "list" ? data.picks : null}
-          solve={handover}
-          cursor={props.cursor}
-          initialClue={initialClue}
-        />
-        {/* The finish wake in the replay: every time play runs the game through to the finish,
+        <WordActionContext.Provider value={wordSlot}>
+          {props.head}
+          <EndgameRoom
+            form={form}
+            puzzle={puzzle}
+            letters={props.letters}
+            picks={data.kind === "list" ? data.picks : null}
+            solve={handover}
+            cursor={props.cursor}
+            initialClue={initialClue}
+          />
+          {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish
             (crosstopher/replayWake.ts). A layer over the board, never in it. */}
-        {player && (
-          <ReplayWakeMount
-            replay={player}
-            count={player.log.count}
-            finalCell={player.log.events[player.log.count - 1]?.cell ?? null}
-            board={puzzle}
-          />
-        )}
+          {player && (
+            <ReplayWakeMount
+              replay={player}
+              count={player.log.count}
+              finalCell={player.log.events[player.log.count - 1]?.cell ?? null}
+              board={puzzle}
+            />
+          )}
+        </WordActionContext.Provider>
       </EngineContext.Provider>
     </RoomContext.Provider>
   );

@@ -37,6 +37,76 @@
   }
 }
 
+/* The shown-word line: a quiet link, its TV glyph in the colour of who put the word up. */
+.remote-shown {
+  font: inherit;
+  padding-block: 0.125rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .remote-shown:hover {
+    color: var(--color-text);
+  }
+}
+.remote-shown:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+/* Show on TV in the word view's header (WordOnTv.tsx): small keys of text in the header's own
+   muted ink, the TV glyph leading. While this word is up the glyph is lit and Close joins it. */
+.remote-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.remote-word-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    scale 150ms ease-out;
+}
+/* A 44 px target round a 28 px key. */
+.remote-word-key::before {
+  content: "";
+  position: absolute;
+  inset: -8px -2px;
+}
+.remote-word-key:active {
+  scale: 0.96;
+}
+@media (hover: hover) and (pointer: fine) {
+  .remote-word-key:hover {
+    background: var(--color-sand-3);
+    color: var(--color-text);
+  }
+}
+.remote-word-key:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+.remote-word-tv {
+  width: 14px;
+  height: 14px;
+}
+.remote-word[data-up] .remote-word-tv {
+  color: var(--color-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .remote-band,
   .remote-line[data-fresh] {

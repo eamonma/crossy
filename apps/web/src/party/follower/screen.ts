@@ -31,6 +31,17 @@ export const TV_TIMING: FollowerTiming = {
   glideMs: TV_GLIDE * 1000,
 };
 
+/** A player that goes nowhere, for a TV with no screening: its follower hears the room's shown
+ * word, and every move it makes here does nothing. */
+export const STILL_HANDLE: PlayerHandle = {
+  seek() {},
+  play() {},
+  pause() {},
+  row: 0,
+  state: "paused",
+  subscribe: () => () => {},
+};
+
 /** The play as the TV reads it: the keystrokes and the picks. */
 export interface ScreenPlay {
   readonly keystrokes: KeystrokesResponse;
