@@ -31,6 +31,7 @@ import { Copy } from "@crossy/copy/web";
 import type { GameStore } from "../../store/gameStore";
 import type { Puzzle } from "../../domain/types";
 import { buildShareUrl } from "../../domain/invite";
+import { createRoomShareLink } from "../../share/solvedShare";
 import {
   JOIN_BEAT_MS,
   JoinWatch,
@@ -61,12 +62,13 @@ import {
 import { FinishBoard } from "./FinishBoard";
 import { FrontRow } from "./FrontRow";
 import { boardBox, joinShown, spacedCode } from "./layout";
+import { LiftedWord } from "./LiftedWord";
 import { LiveBoard } from "./LiveBoard";
 import { partyProgress } from "./partyProgress";
 import { PeopleStrip } from "./PeopleStrip";
 import { ScreeningBoard } from "./ScreeningBoard";
 import { TvLeave } from "./TvLeave";
-import { moverWords, screeningShot } from "./screening";
+import { moverWords, screeningShot, shownWordLines } from "./screening";
 import { useFollowerView, useScreenSnapshot } from "./useScreening";
 import type { TvScreening } from "./useScreening";
 import { FINISH_MS, tvBloom, tvPhase } from "./phase";
@@ -89,6 +91,7 @@ export function PartyTv({
   onLeaveTv,
   screening = null,
   note = null,
+  solvedShareLink,
 }: {
   store: GameStore;
   puzzle: Puzzle;
@@ -104,6 +107,10 @@ export function PartyTv({
   /** A paired TV takes the room off itself (TvLeave.tsx), in Leave's corner; false if it could
    * not. Set only on a paired TV, which has no room of its own to go back to. */
   onLeaveTv?: () => Promise<boolean>;
+  /** Mints the solve's share link (`POST /games/{id}/share`): a member's projector has one, a
+   * paired TV never does (a seat reaches no share link, §12b). A solved room offers that link in
+   * the lobby's corner, as the share popover does. */
+  solvedShareLink?: (() => Promise<string>) | undefined;
 }) {
   // The screen is meant to stay lit for hours.
   useWakeLock(true);
@@ -253,10 +260,21 @@ export function PartyTv({
     solved && follow !== null && replay !== null
       ? screeningShot(follow, replay)
       : null;
-  const mover = moverWords(
-    follow?.line ?? null,
-    (id) => people.find((p) => p.userId === id)?.displayName ?? null,
-  );
+  const nameOf = (id: string): string | null =>
+    people.find((p) => p.userId === id)?.displayName ?? null;
+  const mover = moverWords(follow?.line ?? null, nameOf);
+  // A word a member shows the room (Lifted): it rises out of the screening's board, its clue the
+  // one subtitle, its name and who showed it on the left.
+  const shownWord =
+    shot !== null
+      ? shownWordLines(puzzle, follow?.shown ?? null, nameOf)
+      : null;
+  const subtitle =
+    shownWord !== null
+      ? shownWord.subtitle
+      : shot === "playing" || shot === "paused"
+        ? (replay?.subtitle ?? "")
+        : null;
 
   // The screening's end is the finish again: Front row, in gold, sees the room out.
   const him =
@@ -285,6 +303,7 @@ export function PartyTv({
       data-theme="dark"
       data-phase={phase}
       data-screening={shot ?? undefined}
+      data-word={shownWord !== null || undefined}
       style={{ "--tv-dim": dim } as CSSProperties}
     >
       <div className="tv-stage">
@@ -320,6 +339,12 @@ export function PartyTv({
               {proposalLine({ self: false, name: proposerName })}
             </p>
           )}
+          {shownWord !== null && (
+            <div className="tv-word-tag" aria-live="polite">
+              <div className="tv-word-label">{shownWord.label}</div>
+              <div className="tv-word-by">{shownWord.by}</div>
+            </div>
+          )}
           <span />
         </div>
 
@@ -331,11 +356,21 @@ export function PartyTv({
           }}
         >
           {shot !== null && screening !== null ? (
-            <ScreeningBoard
-              player={screening.player}
-              puzzle={puzzle}
-              colorOf={colorOf}
-            />
+            <>
+              <ScreeningBoard
+                player={screening.player}
+                puzzle={puzzle}
+                colorOf={colorOf}
+              />
+              <LiftedWord
+                shown={follow?.shown ?? null}
+                puzzle={puzzle}
+                player={screening.player}
+                box={box}
+                colorOf={colorOf}
+                reduced={reduced}
+              />
+            </>
           ) : solved ? (
             <FinishBoard
               puzzle={puzzle}
@@ -411,12 +446,22 @@ export function PartyTv({
               )}
             </div>
           )}
-          {joinShown(phase) ? <Join code={code} /> : <span />}
+          {joinShown(phase) ? (
+            <Join code={code} />
+          ) : solved && phase === "rest" && solvedShareLink !== undefined ? (
+            <SolvedShare code={code} mint={solvedShareLink} />
+          ) : (
+            <span />
+          )}
         </div>
 
-        {shot === "playing" || shot === "paused" ? (
-          <p className="tv-subtitle" aria-live="polite">
-            {replay?.subtitle ?? ""}
+        {subtitle !== null ? (
+          <p
+            className="tv-subtitle"
+            data-word={shownWord !== null || undefined}
+            aria-live="polite"
+          >
+            {subtitle}
           </p>
         ) : (
           <PeopleStrip
@@ -451,19 +496,7 @@ export function PartyTv({
  * byte), what to do with it, and the code to type instead. */
 function Join({ code }: { code: string | null }) {
   const url = useMemo(() => buildShareUrl({ code }), [code]);
-  const markup = useMemo(
-    () =>
-      url === null
-        ? null
-        : // Dark modules on a white plate (tv.css), whatever the ground, the way a code must be.
-          renderSVG(url, {
-            ecc: "M",
-            border: 2,
-            whiteColor: "transparent",
-            blackColor: "currentColor",
-          }),
-    [url],
-  );
+  const markup = useMemo(() => (url === null ? null : qrMarkup(url)), [url]);
   if (markup === null)
     return <p className="tv-join-hint">{Copy.party.qr.noLink}</p>;
   return (
@@ -479,6 +512,57 @@ function Join({ code }: { code: string | null }) {
       {code !== null && <div className="tv-code">{spacedCode(code)}</div>}
     </div>
   );
+}
+
+/** A solved room's corner: the QR of the solve's share link and what it is for, in place of the
+ * lobby's Scan to join (solvedShare.ts: the link the share popover holds; until the mint lands
+ * the white tile stands blank). */
+function SolvedShare({
+  code,
+  mint,
+}: {
+  code: string | null;
+  mint: () => Promise<string>;
+}) {
+  const link = useMemo(() => {
+    const room = buildShareUrl({ code });
+    return room === null ? null : createRoomShareLink(room, mint);
+  }, [code, mint]);
+  useEffect(() => link?.warm(), [link]);
+  const current = useSyncExternalStore(
+    link?.subscribe ?? NO_SUBSCRIBE,
+    () => link?.current() ?? null,
+    () => link?.current() ?? null,
+  );
+  const markup = useMemo(
+    () => (current === null ? "" : qrMarkup(current)),
+    [current],
+  );
+  if (link === null) return <span />;
+  return (
+    <div className="tv-join" data-solved>
+      <div
+        role="img"
+        aria-label={Copy.room.share.solved.qr}
+        className="tv-qr"
+        dangerouslySetInnerHTML={{ __html: markup }}
+      />
+      <div className="tv-join-title">{Copy.party.qr.solved.title}</div>
+      <div className="tv-join-hint">{Copy.party.qr.solved.hint}</div>
+    </div>
+  );
+}
+
+const NO_SUBSCRIBE = (): (() => void) => () => {};
+
+/** A QR of `url`: dark modules on the white plate tv.css gives it, whatever the ground. */
+function qrMarkup(url: string): string {
+  return renderSVG(url, {
+    ecc: "M",
+    border: 2,
+    whiteColor: "transparent",
+    blackColor: "currentColor",
+  });
 }
 
 /**

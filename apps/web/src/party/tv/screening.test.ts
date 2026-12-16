@@ -3,7 +3,8 @@
 import { Copy } from "@crossy/copy/web";
 import type { RoomPlayback } from "@crossy/protocol";
 import { describe, expect, it } from "vitest";
-import { moverWords, screeningShot } from "./screening";
+import { boardById } from "../../domain/boards";
+import { moverWords, screeningShot, shownWordLines } from "./screening";
 
 const room = (p: Partial<RoomPlayback> = {}): RoomPlayback => ({
   rev: 1,
@@ -65,5 +66,39 @@ describe("moverWords", () => {
 
   it("says nothing before anyone has moved it", () => {
     expect(moverWords(null, nameOf)).toBeNull();
+  });
+});
+
+describe("shownWordLines", () => {
+  const puzzle = boardById("mini").puzzle;
+  const clue = puzzle.acrossClues[0]!;
+  const nameOf = (id: string) => (id === "ada" ? "Ada Lovelace" : null);
+  const shown = (by: string, num = clue.number, dir = "across" as const) => ({
+    word: { dir, num },
+    by,
+    take: 1,
+  });
+
+  it("§9a: names the word and who showed it, never who solved it, with the clue as the subtitle", () => {
+    const lines = shownWordLines(puzzle, shown("ada"), nameOf);
+    expect(lines?.clue).toBe(clue);
+    expect(lines?.label).toBe(
+      Copy.solve.clueName({ number: clue.number, direction: "across" }),
+    );
+    expect(lines?.by).toBe(
+      Copy.party.screening.shownBy({ name: "Ada Lovelace" }),
+    );
+    expect(lines?.subtitle).toBe(clue.text ?? "");
+  });
+
+  it("says Someone for a sender the room no longer lists", () => {
+    expect(shownWordLines(puzzle, shown("gone"), nameOf)?.by).toBe(
+      Copy.party.screening.shownBy({ name: Copy.remote.someone }),
+    );
+  });
+
+  it("shows nothing for no word, or a word the puzzle does not have", () => {
+    expect(shownWordLines(puzzle, null, nameOf)).toBeNull();
+    expect(shownWordLines(puzzle, shown("ada", 999), nameOf)).toBeNull();
   });
 });

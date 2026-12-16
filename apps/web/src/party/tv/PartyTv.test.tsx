@@ -129,6 +129,34 @@ describe("PartyTv", () => {
     expect(html).toContain("9:00");
   });
 
+  it("a solved room offers its finished puzzle's share link, as the share popover does, never the invite", () => {
+    const done = {
+      status: "completed" as const,
+      cells: filled("ada"),
+      firstFillAt: "2026-12-15T20:00:00Z",
+      completedAt: "2026-12-15T20:09:00Z",
+      stats: {
+        solveTimeSeconds: 540,
+        totalEvents: 20,
+        participantCount: 6,
+        checkCount: 0,
+      },
+    };
+    const html = tv(done, {
+      solvedShareLink: () => Promise.resolve("https://crossy.test/s/abc"),
+    });
+    expect(html).toContain('data-phase="rest"');
+    expect(html).toContain(Copy.party.qr.solved.title);
+    expect(html).toContain(Copy.party.qr.solved.hint);
+    expect(html).toContain(Copy.room.share.solved.qr);
+    expect(html).not.toContain(Copy.party.qr.title);
+    expect(html).not.toContain("K7MP X4QD");
+    // A paired TV cannot mint one (§12b: a seat never reaches a share link): it offers none.
+    const seat = tv(done);
+    expect(seat).not.toContain(Copy.party.qr.solved.title);
+    expect(seat).not.toContain(Copy.party.qr.title);
+  });
+
   it("§12b: a paired TV says Disconnect… in Leave's corner, never Leave party mode", () => {
     const paired = tv({}, { onLeaveTv: () => Promise.resolve(true) });
     expect(paired).toContain(Copy.party.disconnect.button);
