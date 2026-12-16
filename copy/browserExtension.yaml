@@ -142,7 +142,7 @@ messages:
     note: Label of a checkbox that shows the Play in Crossy button on one publisher's crossword pages. The Guardian and The New York Times are publishers' names; keep them as is. Play in Crossy is the button's label (pill.play).
   browserExtension.options.advanced.heading:
     text: Advanced · local development
-    note: Heading over the settings for developers who run Crossy's servers on their own computer.
+    note: Heading over the settings for developers who run Crossy's servers on their own computer. Only a development build of the extension shows this section; the published extension never does.
   browserExtension.options.advanced.lede:
     text: Overrides for running against a local stack. Leave every field empty for production.
     note: Line under the heading above. A local stack is Crossy's servers run on a developer's computer; production is the live servers.

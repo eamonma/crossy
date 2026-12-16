@@ -22,7 +22,7 @@ messages:
 
   settings.title:
     text: Settings
-    note: Title of the Settings screen. Also the label of the tab or menu item that opens it.
+    note: Title of the Settings screen. Also the label of the tab or menu item that opens it, and on iOS the spoken label of the person's picture at the top of Rooms, which opens Settings.
   settings.signedOut:
     text: You're signed out.
     platforms: [web]
@@ -33,8 +33,8 @@ messages:
     note: Spoken label of the list of section links at the side of the Settings page.
   settings.done:
     text: Done
-    platforms: [android]
-    note: Button that leaves Settings and returns to the home tab.
+    platforms: [ios, android]
+    note: Button that leaves Settings. On iOS it closes the Settings sheet the person's picture at the top of Rooms opened; on Android it returns to the home tab.
   settings.back:
     text: Back
     platforms: [android]

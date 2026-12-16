@@ -3,8 +3,9 @@
 //  Crossy
 //
 //  The end-to-end journey's spine (EXPERIENCE.md §2): signed out shows Welcome;
-//  signed in shows the shell — the system tab bar carrying the three stable places
-//  (Rooms, Puzzles, Settings), mirroring the web's destinations. The bar is the
+//  signed in shows the shell — the system tab bar carrying two places (Rooms, Puzzles),
+//  and the person's avatar at the top of Rooms opening Settings as a sheet, the account
+//  button of the App Store and Music (owner ruling 2026-12-16). The bar is the
 //  system's: Liquid Glass on iOS 26+ by adoption, the plain material bar on the 18
 //  floor, never a hand-built imitation (DESIGN.md §4). Join with a code opens a
 //  glass sheet that flows out of the button (arrival notes, DESIGN.md §4); a joined
@@ -34,19 +35,11 @@ enum ArrivalRoute: Hashable {
     case fixtureRoom
 }
 
-/// The signed-in shell's three places. `-i3Tab puzzles|settings` selects the
-/// starting tab (fixture demos and screenshots of a specific place; absent or
-/// unrecognized lands on Rooms, the home).
-enum ShellTab: Hashable {
-    case rooms, puzzles, settings
-
-    static var launchSelection: ShellTab {
-        switch LaunchFacts.value("i3Tab") {
-        case "puzzles": return .puzzles
-        case "settings": return .settings
-        default: return .rooms
-        }
-    }
+extension ShellLaunch {
+    /// Where this launch opens the shell: `-i3Tab puzzles|settings` (fixture demos and
+    /// screenshots of a specific place; `settings` raises the Settings sheet over Rooms),
+    /// absent or unrecognized lands on Rooms, the home (ShellTab and ShellLaunch, CrossyUI).
+    static var current: ShellLaunch { ShellLaunch(i3Tab: LaunchFacts.value("i3Tab")) }
 }
 
 /// A tapped invite link whose join failed: the code and why, for the join sheet to open with.
@@ -76,7 +69,10 @@ struct ArrivalRootView: View {
     /// camera, so no camera prompt for a tapped link). Nil for a hand-tapped Join,
     /// which gets the camera sheet.
     @State private var deepLinkRefusal: DeepLinkRefusal?
-    @State private var tab: ShellTab = .launchSelection
+    @State private var tab: ShellTab = ShellLaunch.current.tab
+    /// Settings, raised as a sheet by the person's avatar at the top of Rooms (Settings is no
+    /// tab). `-i3Tab settings` raises it once the shell has appeared (signedInShell's task).
+    @State private var showSettings = false
     /// The legal page a footer button staged (Welcome and Settings each present
     /// from their own context): one Safari sheet per context, the URL resolved
     /// from the model's web-origin facts.
@@ -119,22 +115,16 @@ struct ArrivalRootView: View {
     /// join sheet's namespace ownership).
     @Namespace private var roomZoom
     /// The per-device typing settings (personal-settings slice 1), owned here so both
-    /// the Settings tab that edits them and every room that reads them share one store;
+    /// the Settings sheet that edits them and every room that reads them share one store;
     /// a change in Settings reaches an open room live (SelectionModel re-reads the prefs
     /// closure on each keystroke). Persisted in UserDefaults, off the wire entirely.
     @State private var typingPrefs = NavigationSettingsStore()
     /// Whether iOS allows Crossy's Live Activities, for the Settings switch's third state
-    /// (design/settings/UX.md, "Live Activity"). Watched while the Settings tab lives and
+    /// (design/settings/UX.md, "Live Activity"). Watched while the Settings sheet is up and
     /// re-read on each foreground return, since the person changes it in iOS Settings.
     @State private var liveActivityAvailability = LiveActivityAvailability()
     /// This device's app icon (Settings > App icon), through UIApplication's alternate icons.
     @State private var appIcons = AppIconStore(port: SystemAppIcon())
-    /// This device's Live Activity switch, read here for its sweep: turning it off ends
-    /// every island at once, including an orphan no open room owns (each open room's own
-    /// island host also unregisters its push token).
-    @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
-        LiveActivityPreference.defaultValue
-    @Environment(\.scenePhase) private var scenePhase
     /// Display-name onboarding (docs/design/name-onboarding.md §9): on entering the
     /// signed-in shell the composition root reads `/me`; a nameless permanent account
     /// (`needsName`) gates the shell behind a light scrim and presents the onboarding sheet
@@ -293,12 +283,13 @@ struct ArrivalRootView: View {
                 model.selfProfile = nil
                 // The selected tab is shell state too, and it survives the sign-out
                 // because this view (and its `tab` @State) outlives the shell, only its
-                // body swaps to Welcome. Sign-out happens FROM the Settings tab, so
-                // without this reset the next sign-in restores Settings instead of the
-                // home. Return it to the launch default (Rooms, absent an -i3Tab rig
-                // fact), the same value this view initializes `tab` to, so a re-entry
-                // always lands home.
-                tab = .launchSelection
+                // body swaps to Welcome. Sign-out happens FROM the Settings sheet, so
+                // without this reset the next sign-in reopens Settings over a stale
+                // tab instead of the home. Return both to the launch default (Rooms,
+                // absent an -i3Tab rig fact), the values this view initializes them to,
+                // so a re-entry always lands home.
+                tab = ShellLaunch.current.tab
+                showSettings = false
             }
         }
         // The standing code is a one-shot for a failed deep link; a later hand-tapped
@@ -381,9 +372,10 @@ struct ArrivalRootView: View {
                 // The room pushes into the Rooms tab's own NavigationStack (`path`),
                 // which the TabView renders only while Rooms is the selected tab. A scan
                 // foregrounds the app wherever it stood: the system Camera's QR banner
-                // opens the link from any tab, commonly Settings or Puzzles. So select
-                // Rooms before the push. Without this the room lands in a hidden stack
-                // and the scan reads as doing nothing (the reported bug).
+                // opens the link from Puzzles, or with Settings up over Rooms. So close
+                // Settings and select Rooms before the push. Without this the room lands
+                // in a hidden stack and the scan reads as doing nothing (the reported bug).
+                showSettings = false
                 tab = .rooms
                 path = [roomRoute(for: gameId)]
             case .failure(let failure):
@@ -407,6 +399,7 @@ struct ArrivalRootView: View {
             (tab == .rooms && path.last == route) || (tab == .puzzles && puzzlesPath.last == route)
         guard !onScreen else { return }
         showJoin = false
+        showSettings = false
         roomZoomSourceID = nil
         tab = .rooms
         path = [route]
@@ -423,6 +416,7 @@ struct ArrivalRootView: View {
         guard model.isSignedIn, let puzzleId = pendingPlay.puzzleId else { return }
         pendingPlay.puzzleId = nil
         showJoin = false
+        showSettings = false
         puzzlesPath.removeAll()
         puzzlesPlayIntent = puzzleId
         tab = .puzzles
@@ -446,10 +440,11 @@ struct ArrivalRootView: View {
         }
     }
 
-    /// The signed-in shell: three tabs, named by their places. Rooms and Puzzles both
+    /// The signed-in shell: two tabs, named by their places. Rooms and Puzzles both
     /// navigate (a room pushes inside whichever list opened it, each with its own
-    /// path); Settings hosts its own NavigationStack inside SettingsScreen (the
-    /// Ledger tree, design/settings/UX.md), so its pages push within the tab.
+    /// path). Settings is a sheet over the shell, raised by the avatar at the top of
+    /// Rooms; SettingsScreen hosts its own NavigationStack (the Ledger tree,
+    /// design/settings/UX.md), so its pages push within the sheet.
     private var signedInShell: some View {
         TabView(selection: $tab) {
             Tab(Copy.shell.nav.rooms, systemImage: "house", value: ShellTab.rooms) {
@@ -481,7 +476,11 @@ struct ArrivalRootView: View {
                         // opens through the production tap seam, so a headless
                         // capture can watch the seeded birth and the goo against
                         // a live stack. Evidence only, false on every real path.
-                        autoOpenFirstRoom: LaunchFacts.flag("i3AutoOpen")
+                        autoOpenFirstRoom: LaunchFacts.flag("i3AutoOpen"),
+                        // The person's avatar beside the title opens Settings (no tab).
+                        // The harness identity carries no person, so it draws no avatar.
+                        account: model.selfIdentity,
+                        onOpenSettings: { showSettings = true }
                     )
                     // The Rooms nav bar is VISIBLE but title-less now (the
                     // toolbar-adoption ruling, DESIGN.md §4): the screen keeps
@@ -554,13 +553,20 @@ struct ArrivalRootView: View {
                 // reason: never attached to the destination).
                 .toolbar(puzzlesPath.isEmpty ? .visible : .hidden, for: .tabBar)
             }
-            Tab(Copy.settings.title, systemImage: "gearshape", value: ShellTab.settings) {
-                settingsTab
-            }
         }
         // The selected tab wears ink, not the system blue: chrome stays achromatic
         // (people and the destructive tone are the only color, DESIGN.md §1).
         .tint(Color(rgb: ground.tokens.ink))
+        // Settings rises over the shell as a sheet, the native home of an account button's
+        // destination (the App Store, Music); Done or a swipe down closes it.
+        .sheet(isPresented: $showSettings) {
+            settingsSheet
+        }
+        // `-i3Tab settings` raises the sheet once the shell stands, not in the first frame:
+        // presented before the shell appeared, the sheet never took the person /me loads.
+        .task {
+            if ShellLaunch.current.settingsOpen { showSettings = true }
+        }
     }
 
     /// The join surface: the camera sheet (CodeSheet through JoinCodeScreen), grown
@@ -618,64 +624,20 @@ struct ArrivalRootView: View {
         }
     }
 
-    /// The Settings tab (design/settings/UX.md: the Ledger tree; SettingsScreen hosts
-    /// the tab's own NavigationStack). Sign out and a confirmed delete both flip the
-    /// session phase to signed out, so the shell itself swaps to Welcome; a delete
-    /// failure renders inline on the Account page and stays retryable. The harness
-    /// identity (an injected token) carries no display facts, so its tab is a quiet
-    /// canvas rather than an invented person.
-    @ViewBuilder
-    private var settingsTab: some View {
-        if let identity = model.selfIdentity {
-            SettingsScreen(
-                identity: identity,
-                typingPrefs: typingPrefs,
-                appVersion: model.appVersion,
-                appBuild: model.appBuild,
-                onSignOut: {
-                    Task { await model.session.signOut() }
-                },
-                onDeleteAccount: {
-                    await model.session.deleteAccount()
-                },
-                // The Profile page's name editor: PATCH /me digested to the typed outcome
-                // the row keys on. On success the model adopts the canonical name into
-                // selfProfile too, so the identity stays consistent across the tab.
-                onSaveDisplayName: { name in await model.setDisplayName(name) },
-                // The Reactions page (D25): the model's ONE shared store, the same
-                // instance every room's fan reads, so an edit here reaches an open room
-                // live. The save is PATCH /me digested to the typed outcome; the model
-                // mirrors a saved canonical set into the store itself.
-                reactionSets: model.reactionSets,
-                onSaveReactionSet: { set in await model.setReactionSet(set) },
-                onOpenLegal: { settingsLegal = legalItem(for: $0) },
-                // The Live Activity switch's third state: off in iOS Settings, with a row
-                // that opens Crossy's own page there.
-                liveActivitySystemEnabled: liveActivityAvailability.systemEnabled,
-                onOpenSystemSettings: {
-                    guard let url = URL(string: UIApplication.openSettingsURLString) else {
-                        return
-                    }
-                    UIApplication.shared.open(url)
-                },
-                appIcons: appIcons,
-                // Evidence only (`-settingsPage profile|reactions|solving|appIcon|account`, the
-                // -i3Tab pattern): open on a page so a headless capture can walk the tree.
-                initialPath: Self.settingsLaunchPath)
-                .sheet(item: $settingsLegal) { item in
-                    SafariSheet(url: item.url)
-                        .ignoresSafeArea()
-                }
-                .task { await liveActivityAvailability.watch() }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { liveActivityAvailability.refresh() }
-                }
-                .onChange(of: liveActivityOn) { _, on in
-                    if !on { SolveActivityController.endEveryActivity() }
-                }
-        } else {
-            Color(rgb: ground.tokens.canvas).ignoresSafeArea()
-        }
+    /// The Settings sheet (design/settings/UX.md: the Ledger tree), its own view
+    /// (SettingsSheet, below) that holds the model and reads the person in its own body.
+    private var settingsSheet: some View {
+        SettingsSheet(
+            model: model,
+            typingPrefs: typingPrefs,
+            liveActivityAvailability: liveActivityAvailability,
+            appIcons: appIcons,
+            legal: $settingsLegal,
+            legalItem: legalItem(for:),
+            // Evidence only (`-settingsPage profile|reactions|solving|appIcon|account`, the
+            // -i3Tab pattern): open on a page so a headless capture can walk the tree.
+            initialPath: Self.settingsLaunchPath,
+            onDone: { showSettings = false })
     }
 
     /// The `-settingsPage` evidence rig's opening path; empty on every real launch.
@@ -792,5 +754,84 @@ struct RoomNavBarChrome: ViewModifier {
             // room), and it is a conflict, not a preference, so there is no toggle.
             // Swipe-to-close and the leading-edge pop are untouched.
             .background(ZoomPinchDismissDisabler())
+    }
+}
+
+/// Settings as the shell's sheet (design/settings/UX.md: the Ledger tree; SettingsScreen hosts
+/// the sheet's own NavigationStack and its Done). A view of its own that holds the model, so its
+/// body reads the person afresh whenever /me lands or changes. Sign out and a confirmed delete both
+/// flip the session phase to signed out, so the shell swaps to Welcome and the sheet goes with
+/// it; a delete failure renders inline on the Account page and stays retryable. The harness
+/// identity (an injected token) carries no display facts, so its sheet (reachable only through
+/// `-i3Tab settings`) is a quiet canvas rather than an invented person.
+private struct SettingsSheet: View {
+    let model: ArrivalModel
+    let typingPrefs: NavigationSettingsStore
+    let liveActivityAvailability: LiveActivityAvailability
+    let appIcons: AppIconStore
+    @Binding var legal: LegalSheetItem?
+    let legalItem: (LegalPage) -> LegalSheetItem
+    let initialPath: [SettingsRoute]
+    let onDone: () -> Void
+
+    /// This device's Live Activity switch, read here for its sweep: turning it off ends every
+    /// island at once, including an orphan no open room owns (each open room's own island host
+    /// also unregisters its push token).
+    @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
+        LiveActivityPreference.defaultValue
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if let identity = model.selfIdentity {
+            SettingsScreen(
+                identity: identity,
+                typingPrefs: typingPrefs,
+                appVersion: model.appVersion,
+                appBuild: model.appBuild,
+                onSignOut: {
+                    Task { await model.session.signOut() }
+                },
+                onDeleteAccount: {
+                    await model.session.deleteAccount()
+                },
+                // The Profile page's name editor: PATCH /me digested to the typed outcome
+                // the row keys on. On success the model adopts the canonical name into
+                // selfProfile too, so the identity stays consistent across the shell.
+                onSaveDisplayName: { name in await model.setDisplayName(name) },
+                // The Reactions page (D25): the model's ONE shared store, the same
+                // instance every room's fan reads, so an edit here reaches an open room
+                // live. The save is PATCH /me digested to the typed outcome; the model
+                // mirrors a saved canonical set into the store itself.
+                reactionSets: model.reactionSets,
+                onSaveReactionSet: { set in await model.setReactionSet(set) },
+                onOpenLegal: { legal = legalItem($0) },
+                // The Live Activity switch's third state: off in iOS Settings, with a row
+                // that opens Crossy's own page there.
+                liveActivitySystemEnabled: liveActivityAvailability.systemEnabled,
+                onOpenSystemSettings: {
+                    guard let url = URL(string: UIApplication.openSettingsURLString) else {
+                        return
+                    }
+                    UIApplication.shared.open(url)
+                },
+                appIcons: appIcons,
+                initialPath: initialPath,
+                onDone: onDone)
+                .sheet(item: $legal) { item in
+                    SafariSheet(url: item.url)
+                        .ignoresSafeArea()
+                }
+                .task { await liveActivityAvailability.watch() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { liveActivityAvailability.refresh() }
+                }
+                .onChange(of: liveActivityOn) { _, on in
+                    if !on { SolveActivityController.endEveryActivity() }
+                }
+        } else {
+            Color(rgb: (colorScheme == .dark ? GridGround.observatory : .studio).tokens.canvas)
+                .ignoresSafeArea()
+        }
     }
 }

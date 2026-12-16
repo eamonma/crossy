@@ -2,8 +2,8 @@
 // "overrides"). The defaults matter: rest.crossy.party is the Crossy REST API and
 // api.crossy.party is Supabase auth; pasting the auth host as the API base yields
 // Kong's "requested path is invalid", which is why the API base is no longer user
-// input in the normal path. Overrides exist only for local stacks (options page,
-// advanced section).
+// input in the normal path. Overrides exist only for local stacks, and only in a
+// development build (the options page's local-development section, loadBases).
 
 /** The Crossy REST API (POST /puzzles lives here). */
 export const DEFAULT_API_BASE = "https://rest.crossy.party";
@@ -105,8 +105,13 @@ export async function clearOverrides(): Promise<void> {
   await chrome.storage.local.remove(OVERRIDES_KEY);
 }
 
-export async function loadBases(): Promise<Bases> {
-  const overrides = await loadOverrides();
+/**
+ * The bases every caller uses. `dev` is the build's flag (`__CROSSY_DEV__`): only a development
+ * build applies stored overrides. A production build cannot show or reset them (the options page
+ * leaves them out), so it reads the baked defaults whatever an earlier dev build stored.
+ */
+export async function loadBases(dev: boolean): Promise<Bases> {
+  const overrides = dev ? await loadOverrides() : {};
   return {
     apiBaseUrl: overrides.apiBaseUrl ?? DEFAULT_API_BASE,
     authBaseUrl: overrides.authBaseUrl ?? DEFAULT_AUTH_BASE,

@@ -899,7 +899,7 @@ final class ArrivalModel {
     /// composition with no /me (an unconfigured build), which skips onboarding entirely.
     let profile: (any ProfileProviding)?
     /// The /me result once loaded, the single source of the displayed name (R5): the
-    /// composition root loads it on entering the signed-in shell and the Settings tab
+    /// composition root loads it on entering the signed-in shell and the Settings sheet
     /// reads its name here. @ObservationIgnored is not used, so a load re-renders the view.
     var selfProfile: SelfProfile?
     /// The personal reaction set (Wave 8.5; D25): ONE store for the whole composition,
@@ -1048,10 +1048,10 @@ final class ArrivalModel {
         }
     }
 
-    /// The signed-in person for the Settings tab, mapped from what the session holds plus
-    /// the /me profile once loaded (R5: the app-DB name is the single display source). nil
-    /// when there is no user id to show (the harness path, or before sign-in), which leaves
-    /// the tab a quiet canvas. The display name and avatar come from `selfProfile` (loaded
+    /// The signed-in person for the Rooms avatar and the Settings sheet, mapped from what the
+    /// session holds plus the /me profile once loaded (R5: the app-DB name is the single
+    /// display source). nil when there is no user id to show (the harness path, or before
+    /// sign-in), which draws no avatar and leaves the sheet a quiet canvas. The display name and avatar come from `selfProfile` (loaded
     /// on entering the shell); pre-/me a permanent user shows "Add your name" and the
     /// colored initial, never a synthesized name. A guest is an anonymous /me profile.
     var selfIdentity: AccountIdentity? {
@@ -1082,7 +1082,7 @@ final class ArrivalModel {
     }
 
     /// Adopt a name the user just set (onboarding or the Settings editor confirmed it), so
-    /// the Settings tab and any later read see the new name without a round trip. Mirrors
+    /// the Settings sheet and any later read see the new name without a round trip. Mirrors
     /// the server's canonical value.
     func adoptDisplayName(_ canonical: String) {
         guard let existing = selfProfile else { return }

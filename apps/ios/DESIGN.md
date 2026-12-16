@@ -680,16 +680,23 @@ rule. Semantics are unchanged from the push: success dismisses the sheet and set
 the path to the room alone, so back from the room and the kicked exit both land on
 Rooms, never a stale code field.
 
-**Arrival notes: the tab bar** (owner ruling 2026-07-10 late). The signed-in
-shell is the system tab bar carrying the three stable places, mirroring the web's
-destinations: Rooms, Puzzles, Settings. The bar is adopted, never imitated: on 26
+**Arrival notes: the tab bar** (owner ruling 2026-07-10 late; amended 2026-12-16).
+The signed-in shell is the system tab bar carrying two places, Rooms and Puzzles.
+Settings is no longer a tab (owner ruling 2026-12-16): the person's puck, their
+color and avatar, stands at the top of Rooms, trailing the 32 pt title as the
+account button does in the App Store and Music, and opens Settings as a sheet with
+Done. The puck is a person, so it wears their color; the chrome around it stays
+achromatic. Its spoken label is Settings. `-i3Tab settings` raises the sheet at
+launch, and a deep link closes it before it pushes a room. The bar is adopted,
+never imitated: on 26
 it is the system's Liquid Glass; on 18 through 25 it is the plain material tab
 bar, the same one-fallback rule as all chrome. The selected tab wears ink, not
 the system blue (chrome stays achromatic; people and the destructive tone are the
 only color). Only Rooms navigates: a room pushes inside that tab and hides the
 bar, because the board and deck own the whole screen (the full-bleed ruling), and
-the bar returns on pop. Settings is a tab now, so the account puck that stood
-top-trailing on Rooms is retired. New game is not a tab: an action is not a
+the bar returns on pop. (From 2026-07-10 to 2026-12-16 Settings was a tab and the
+account puck was retired; the puck is back, beside the title rather than in the
+bar's corner, which Join holds.) New game is not a tab: an action is not a
 place, and it rides the create-flow slice, inheriting the standing bottom slot
 Join vacated (the cluster-merge moment is amended: Join stands top-trailing
 now, ruled the same night). Puzzles is browse-only until then: paper cards, no
