@@ -1557,11 +1557,11 @@ public enum Copy {
             }
 
             /// Watch replay
-            /// Note: Opens the finished room's endgame.
+            /// Note: Button on a recently solved room's card. Opens the finished room to watch its replay from the start.
             public static var replay: String { CopyTable.string("rooms.card.replay", "Rooms") }
 
             /// Copy invite
-            /// Note: Copies the room link for a new solo room.
+            /// Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short.
             public static var copyInvite: String { CopyTable.string("rooms.card.copyInvite", "Rooms") }
 
             /// Solved {time}

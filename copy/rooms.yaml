@@ -173,11 +173,11 @@ messages:
   rooms.card.replay:
     text: Watch replay
     platforms: [web, ios]
-    note: Opens the finished room's endgame.
+    note: Button on a recently solved room's card. Opens the finished room to watch its replay from the start.
   rooms.card.copyInvite:
     text: Copy invite
     platforms: [web, ios]
-    note: Copies the room link for a new solo room.
+    note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short.
   rooms.card.finished:
     text: Solved {time}
     args: { time: string }

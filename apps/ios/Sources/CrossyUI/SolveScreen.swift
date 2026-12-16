@@ -868,7 +868,9 @@ public struct SolveScreen: View {
             // endgame shows no cursor; the cursor is its last resort.
             reactions: EndgameReactionKey(
                 fan: $fan, isEnabled: !voteCardStanding, cursor: model.selection.cell,
-                send: { emoji, cell in fireReaction(emoji, cell: cell) }))
+                send: { emoji, cell in fireReaction(emoji, cell: cell) }),
+            // Watch replay's arrival: the replay plays from the top, once.
+            takeOpening: { chrome.takeOpening() })
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
         .onPreferenceChange(EndgameOpenWordKey.self) { word in
