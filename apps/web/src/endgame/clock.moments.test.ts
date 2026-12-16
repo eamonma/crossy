@@ -12,6 +12,8 @@ import type { Keystroke } from "./wire";
 
 interface PickSpec {
   kind: string;
+  /** Version 3's tier: a beat, or full when absent. */
+  tier?: "beat";
   /** The keystroke the moment lands on. */
   at: number;
   /** Its squares; by default the landing keystroke's. */
@@ -62,6 +64,7 @@ function room(
         playFromSeconds: events[s.from ?? s.at]!.atSeconds,
         cells: s.cells ?? [events[s.at]!.cell],
         sentences: [],
+        ...(s.tier === undefined ? {} : { tier: s.tier }),
       },
       parts: [],
       text,
@@ -154,6 +157,42 @@ describe("rewind: a moment plays only when play crosses its start (2.8)", () => 
     expect(shows(fast, passed, fast.resumedAt)).toBe(false);
     expect(fast.caption(fast.resumedAt)?.row).toBe(vote);
     expect(fast.caption(fast.resumedAt)?.age).toBeCloseTo(0.5, 6);
+  });
+});
+
+describe("a beat (ENDGAME.md section 5.8; ENDGAME-SURFACE.md 2.8)", () => {
+  it("stands BEAT_STAND as an instant at its own moment, even when its kind is a stretch told live", () => {
+    const b = room(372, [
+      {
+        kind: "run",
+        tier: "beat",
+        at: 160,
+        cells: [150, 153, 156, 160],
+        from: 149,
+      },
+    ]);
+    const row = rowOf(b.rows, "run");
+    const tl = new Timeline(b.rows, b.log);
+    const c = tl.captions.find((k) => k.row === row)!;
+    expect(NUMBERS.beatStand).toBeLessThan(NUMBERS.stand);
+    expect(c.read).toBe(NUMBERS.beatStand);
+    // It opens where it lands, not where the run began.
+    expect(c.open).toBe(c.pos);
+    expect(c.at).toBeCloseTo(tl.uFirst(c.pos), 9);
+  });
+
+  it("never slows the board: a silence told as a beat takes the ordinary beat, not QUIET_BEAT", () => {
+    const told = room(200, [{ kind: "silence", at: 100 }], {
+      gaps: { 100: 160 },
+    });
+    const beat = room(200, [{ kind: "silence", tier: "beat", at: 100 }], {
+      gaps: { 100: 160 },
+    });
+    const plain = room(200, [], { gaps: { 100: 160 } });
+    const total = (r: typeof plain): number =>
+      new Timeline(r.rows, r.log).total;
+    expect(total(told)).toBeGreaterThan(total(plain));
+    expect(total(beat)).toBeCloseTo(total(plain), 9);
   });
 });
 

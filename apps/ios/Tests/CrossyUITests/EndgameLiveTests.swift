@@ -154,6 +154,49 @@ final class EndgameLiveTests: XCTestCase {
         XCTAssertEqual(EndgameLive.told(pick, log: log, at: 10), pick)
     }
 
+    // MARK: - A beat (ENDGAME.md section 5.8)
+
+    static func beat(_ pick: EndgamePick) -> EndgamePick {
+        EndgamePick(
+            slot: pick.slot, kind: pick.kind, atSeconds: pick.atSeconds,
+            playFromSeconds: pick.playFromSeconds, cells: pick.cells, sentences: pick.sentences,
+            tier: .beat)
+    }
+
+    func test_beat_isAnInstantWhateverItsKind_andIsToldAsSent() {
+        let log = Self.log()
+        let pick = Self.beat(Self.run(log, Array(20...29)))
+        XCTAssertNil(EndgameLive.span(pick, log: log))
+        XCTAssertEqual(EndgameLive.cells(pick, log: log, at: 23), Array(20...29))
+        XCTAssertEqual(EndgameLive.told(pick, log: log, at: 23), pick)
+    }
+
+    func test_beat_onTheClock_standsBeatStand_atItsOwnMoment() {
+        let log = Self.log()
+        let tl = EndgameClock.Timeline(
+            rows: Self.rows(log, [Self.beat(Self.run(log, Array(20...29)))]), log: log,
+            numbers: Self.n)
+        let c = tl.captions[0]
+        XCTAssertFalse(c.live)
+        XCTAssertEqual(c.open, 30)
+        XCTAssertEqual(c.at, tl.uFirst(30), accuracy: 1e-9)
+        XCTAssertLessThan(Self.n.beatStand, Self.n.stand)
+        XCTAssertEqual(c.read, Self.n.beatStand, accuracy: 1e-9)
+    }
+
+    func test_beat_aSilenceToldAsABeat_neverSlowsTheBoard() {
+        let log = Self.log { $0[40].gap = 600 }
+        let at = log.events[40].atSeconds
+        let quiet = EndgamePick(
+            slot: "stall", kind: "silence", atSeconds: at, playFromSeconds: at, cells: [40],
+            sentences: [])
+        func total(_ picks: [EndgamePick]) -> Double {
+            EndgameClock.Timeline(rows: Self.rows(log, picks), log: log, numbers: Self.n).total
+        }
+        XCTAssertGreaterThan(total([quiet]), total([]), "a full silence is told in its own beat")
+        XCTAssertEqual(total([Self.beat(quiet)]), total([]), accuracy: 1e-9)
+    }
+
     // MARK: - On the clock
 
     /// A room with a silence told in its beat and a run told live, for the clock's own tests.

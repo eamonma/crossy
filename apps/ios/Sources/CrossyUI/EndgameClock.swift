@@ -72,6 +72,8 @@ public struct EndgameClockNumbers: Sendable, Equatable {
     /// STAND: how long a moment told at an instant stands, in wall seconds: the screen's time,
     /// not its words.
     public var stand: Double
+    /// BEAT_STAND: how long a beat stands, in wall seconds (ENDGAME.md section 5.8): a glance.
+    public var beatStand: Double
     /// STAND_MIN and STAND_MAX: the least and the most any moment stands, in wall seconds.
     public var standMin: Double
     public var standMax: Double
@@ -90,7 +92,7 @@ public struct EndgameClockNumbers: Sendable, Equatable {
         keyRate: Double, floor: Double, ceil: Double, start: Double, gap: Double, beat: Double,
         beatShare: Double, rowGlide: Double, arrive: Double, fade: Double, stamp: Double,
         press: Double, ritKeys: Int = 6, ritStep: Double = 0.5, stand: Double = 2.4,
-        standMin: Double = 1.6, standMax: Double = 3.5, resolve: Double = 1.2,
+        beatStand: Double = 1.6, standMin: Double = 1.6, standMax: Double = 3.5, resolve: Double = 1.2,
         quietBeat: Double = 1.4, zoneKeys: Int = 12, zone: Double = 4, endHold: Double = 2.5
     ) {
         self.keyRate = keyRate
@@ -108,6 +110,7 @@ public struct EndgameClockNumbers: Sendable, Equatable {
         self.ritKeys = ritKeys
         self.ritStep = ritStep
         self.stand = stand
+        self.beatStand = beatStand
         self.standMin = standMin
         self.standMax = standMax
         self.resolve = resolve
@@ -122,8 +125,8 @@ public struct EndgameClockNumbers: Sendable, Equatable {
     public static let ios = EndgameClockNumbers(
         keyRate: 8, floor: 12, ceil: 75, start: 0.3, gap: 45, beat: 0.4, beatShare: 0.1,
         rowGlide: 0.18, arrive: 0.22, fade: 0.3, stamp: 1.2, press: 0.12, ritKeys: 6, ritStep: 0.5,
-        stand: 2.4, standMin: 1.6, standMax: 3.5, resolve: 1.2, quietBeat: 1.4, zoneKeys: 12,
-        zone: 4, endHold: 2.5)
+        stand: 2.4, beatStand: 1.6, standMin: 1.6, standMax: 3.5, resolve: 1.2, quietBeat: 1.4,
+        zoneKeys: 12, zone: 4, endHold: 2.5)
 }
 
 public enum EndgameClock {
@@ -316,7 +319,9 @@ public enum EndgameClock {
             // outside the end zone. A play built again keeps its start, so its beats are the same.
             var quiet = Set<Int>()
             for (i, row) in rows.enumerated() {
-                guard let pick = row.rendered, pick.says, pick.pick.kind == "silence" else { continue }
+                // A beat never slows the board, so a silence told as one keeps the plain beat.
+                guard let pick = row.rendered, pick.says, pick.pick.kind == "silence", !pick.pick.isBeat
+                else { continue }
                 let p = Int(min(at[i], Double(count)).rounded())
                 guard p >= 2, p <= count - n.zoneKeys, Double(p - 1) > start + 1e-9 else { continue }
                 quiet.insert(p)
@@ -379,7 +384,10 @@ public enum EndgameClock {
                 }
                 var open = p
                 var live = false
-                var read = finish ? n.endHold : EndgameClock.standTime(liveSpan: nil, n).stand
+                var read =
+                    finish
+                    ? n.endHold
+                    : pick.pick.isBeat ? n.beatStand : EndgameClock.standTime(liveSpan: nil, n).stand
                 if !finish, let span = EndgameLive.span(pick.pick, log: log) {
                     // Told live from where the stretch opens; a stretch that runs on past its own
                     // moment (a repair) and cannot be told whole is told live from that moment.

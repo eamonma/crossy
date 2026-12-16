@@ -7,6 +7,8 @@
 //   a beat        a keystroke GAP or more solve seconds after the one before takes the longer of
 //                 STEP and BEAT and wears a "+M:SS" stamp; all beats keep to BEAT_SHARE. A silence
 //                 a moment tells takes QUIET_BEAT instead, and the moment says it, not the stamp.
+//   a beat        a one-line moment of picker version 3: told as it lands, whatever its kind,
+//                 for BEAT_STAND. It never slows the board, a silence it tells included.
 //   a moment      opens at its own start (live.ts): a stretch as its first keystroke lands, a
 //                 silence as the quiet begins, an instant as it lands. It stands the screen's
 //                 STAND, or a stretch its own play and RESOLVE, held between STAND_MIN and
@@ -26,6 +28,7 @@ import type { Live } from "./live";
 import { isSaid, spanDigits } from "./sentences";
 import type { LogRow } from "./logRows";
 import type { PlayLog } from "./playLog";
+import { isBeat } from "./wire";
 
 export interface ClockNumbers {
   keyRate: number;
@@ -42,6 +45,8 @@ export interface ClockNumbers {
   press: number;
   /** STAND: how long an instant stands on this screen, in wall seconds (`standFor`). */
   stand: number;
+  /** BEAT_STAND: how long a beat stands, on every screen, in wall seconds (ENDGAME.md 5.8). */
+  beatStand: number;
   /** STAND_MIN and STAND_MAX: the least and the most any moment stands, in wall seconds. */
   standMin: number;
   standMax: number;
@@ -71,6 +76,7 @@ export const NUMBERS: ClockNumbers = {
   stamp: 1.2,
   press: 0.12,
   stand: 3,
+  beatStand: 1.6,
   standMin: 1.6,
   standMax: 3.5,
   resolve: 1.2,
@@ -385,7 +391,8 @@ export class Timeline {
       let uOpen = uFirstOf(us, ps, open);
       const uClose = uFirstOf(us, ps, close);
       const mend = !last && l.mend !== null ? Math.min(l.mend, count) : null;
-      let read = instant;
+      // A beat is one line at its own moment (live.ts makes it an instant) and stands shorter.
+      let read = isBeat(row.pick.pick) ? n.beatStand : instant;
       if (uOpen < uClose - 1e-9 || mend !== null) {
         let through = (uClose - uOpen) / s + n.resolve;
         if (through > n.standMax) {

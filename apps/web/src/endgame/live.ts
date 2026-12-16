@@ -8,8 +8,9 @@
 // is told, and what it says in the end, stay the server's.
 //
 // It reads a pick's `kind` to know what kind of stretch to look for, and nothing else: a kind
-// it does not know is an instant, told as it lands.
+// it does not know is an instant, told as it lands. A beat is an instant whatever its kind.
 import type { PlayLog } from "./playLog";
+import { isBeat } from "./wire";
 import type { WirePick, WireSentence } from "./wire";
 
 /** Where a moment opens and what it follows, in positions (keystrokes landed). */
@@ -100,6 +101,8 @@ function firstHits(
 export function liveOf(pick: WirePick, log: PlayLog): Live {
   const at = pick.atSeconds;
   const close = log.landedBy(at);
+  // A beat is told at its own moment, whatever its kind (ENDGAME.md section 5.8).
+  if (isBeat(pick)) return instant(close, at);
   const start = log.landedBefore(pick.playFromSeconds);
   const ev = log.events;
   switch (pick.kind) {

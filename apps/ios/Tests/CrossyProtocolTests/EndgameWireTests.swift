@@ -127,6 +127,33 @@ final class EndgameWireTests: XCTestCase {
         XCTAssertEqual(picks.first?.kind, "eclipse")
     }
 
+    // Picker version 3 (ENDGAME.md section 5.8): `tier` and `short` are additive (PROTOCOL.md
+    // section 14). A build reads a beat's tier and every pick's short form; a pick without them,
+    // or with a tier it does not know, is a full moment; any other unknown field is ignored.
+    func test_readsABeatsTierAndAShortForm_andAPickWithoutThemIsFull() throws {
+        let short: [String: Any] = ["key": "toGo.squares", "args": ["count": ["count": 10]]]
+        let picks = try XCTUnwrap(
+            EndgameWire.readPicks(
+                data([
+                    "pickerVersion": 3,
+                    "picks": [
+                        pick(["tier": "beat", "short": short, "flourish": ["any": "thing"]]),
+                        pick(["tier": "aside", "short": "a line"]),
+                        pick(),
+                    ],
+                ])))
+        XCTAssertEqual(picks.count, 3)
+        XCTAssertEqual(picks[0].tier, .beat)
+        XCTAssertTrue(picks[0].isBeat)
+        XCTAssertEqual(picks[0].short?.key, "toGo.squares")
+        XCTAssertEqual(picks[0].short?.args["count"], .object(["count": .number(10)]))
+        XCTAssertEqual(picks[1].tier, .full, "a tier this build does not know is full")
+        XCTAssertNil(picks[1].short, "a short form that is not a sentence is none")
+        XCTAssertEqual(picks[2].tier, .full)
+        XCTAssertNil(picks[2].short)
+        XCTAssertEqual(picks[0].sentences, picks[2].sentences)
+    }
+
     func test_aBooleanIsNeverReadAsANumber() throws {
         let picks = try XCTUnwrap(
             EndgameWire.readPicks(

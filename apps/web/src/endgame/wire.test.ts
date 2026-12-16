@@ -9,6 +9,7 @@ import {
   fetchKeystrokes,
   fetchPicks,
   readKeystrokes,
+  isBeat,
   readPicks,
 } from "./wire";
 import type { KeystrokesResponse, RouteResult, WirePick } from "./wire";
@@ -123,6 +124,25 @@ describe("reading the picks route", () => {
       PICK,
       later,
     ]);
+  });
+
+  it("reads a beat's tier and every pick's short form; a pick without a tier, or with one it does not know, is full (version 3, additive)", () => {
+    const short = { key: "toGo.squares", args: { count: { count: 10 } } };
+    const [beat, odd, old] = readPicks({
+      pickerVersion: 3,
+      picks: [
+        { ...PICK, tier: "beat", short },
+        { ...PICK, tier: "aside", short: "a line" },
+        PICK,
+      ],
+    })!;
+    expect(beat).toEqual({ ...PICK, tier: "beat", short });
+    expect(isBeat(beat!)).toBe(true);
+    // An unknown tier is a full moment, and a short form that is not a sentence is none.
+    expect(odd).toEqual(PICK);
+    expect(isBeat(odd!)).toBe(false);
+    expect(old).toEqual(PICK);
+    expect(isBeat(old!)).toBe(false);
   });
 
   it("refuses a body with no list of picks", () => {

@@ -44,6 +44,8 @@ public enum EndgameLive {
 
     /// The stretch a moment is told over, or nil for a moment at an instant.
     public static func span(_ pick: EndgamePick, log: EndgamePlayLog) -> Span? {
+        // A beat is told at its own moment, whatever its kind (ENDGAME.md section 5.8).
+        if pick.isBeat { return nil }
         let p = moment(pick, log)
         guard p >= 1, p <= log.count else { return nil }
         let at = p - 1
@@ -150,6 +152,7 @@ public enum EndgameLive {
         let sentences = [EndgameSentence(key: first.key, args: args)] + pick.sentences.dropFirst()
         return EndgamePick(
             slot: pick.slot, kind: pick.kind, atSeconds: pick.atSeconds,
-            playFromSeconds: pick.playFromSeconds, cells: pick.cells, sentences: sentences)
+            playFromSeconds: pick.playFromSeconds, cells: pick.cells, sentences: sentences,
+            tier: pick.tier, short: pick.short)
     }
 }
