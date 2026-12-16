@@ -434,6 +434,19 @@ numbers are in 7.1.
     until every square it broke stands right again; each square traces back in as it is put
     right, and a sentence about the repair waits for it.
 
+**A beat** (picker version 3, `ENDGAME.md` section 5.8). A pick whose `tier` is `"beat"`
+is one short line: its sentences are its one-line short form.
+
+14. **A beat is told at its own moment**, whatever its kind: never live, never opening
+    partway into a stretch, never tracing a repair. It stands BEAT_STAND, on every screen,
+    in the place a full moment would take: the phone's strip, the desktop's caption room.
+15. **A beat never stops or slows anything.** A silence told as a beat keeps the plain
+    "+M:SS" beat and stamp, not QUIET_BEAT. Rules 1 to 6 hold for a beat as for any
+    moment: it plays only when play crosses it, it opens in no end zone, and one moment
+    stands at a time.
+16. **A full moment keeps today's treatment.** A pick without a `tier`, or with one a
+    device does not know, is full.
+
 **The web.** `clock.ts` (the timeline), `live.ts` (where a moment opens, its count, its
 mend), `captionFit.ts` (the strip and the desktop room), `player.ts` (`play(true)` for the
 person's press, `toldText`, `spotlight`'s veil, `traces`). On a desktop one caption has the
@@ -781,6 +794,7 @@ and `ClockNumbers.ANDROID`, the same on all three except where marked.
 | RIT_STEP   | 0.5 s                            | the last keystroke's step, where the ritardando ends (not on the web)                                                         |
 | END_MIN    | 1 s                              | the least the finished board holds once the last keystroke lands (wall; not on the web)                                       |
 | STAND      | 2 s phone, 3 s desktop (the web) | how long an instant stands on this screen (wall; 2.8)                                                                         |
+| BEAT_STAND | 1.6 s                            | how long a beat stands, on every screen (wall; 2.8, rule 14)                                                                  |
 | STAND_MIN  | 1.6 s                            | the least any moment stands (wall; 2.8)                                                                                       |
 | STAND_MAX  | 3.5 s                            | the most any moment stands (wall; 2.8)                                                                                        |
 | RESOLVE    | 1.2 s                            | a moment told while it happens stands this long past its event (wall; 2.8)                                                    |
@@ -903,6 +917,7 @@ PRESS, RIT_KEYS, RIT_STEP) stand.
 | Name       | Value         | Meaning                                                                     |
 | ---------- | ------------- | --------------------------------------------------------------------------- |
 | STAND      | 2.4 s         | how long a moment told at an instant stands (wall)                          |
+| BEAT_STAND | 1.6 s         | how long a beat stands (wall)                                               |
 | STAND_MIN  | 1.6 s         | the least a moment stands before the next takes its place (wall)            |
 | STAND_MAX  | 3.5 s         | the most a moment stands; a longer stretch is told at its end (wall)        |
 | RESOLVE    | 1.2 s         | how long a moment told live stands once its stretch is over (wall)          |

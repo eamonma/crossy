@@ -13,6 +13,12 @@ on real checks when the rule was written; measured on one export since, 5.6). Th
 in section 2 stand until the owner strikes them. Both routes of section 7 are in
 `PROTOCOL.md` section 12.
 
+Version 3 of the picker (2026-12-16, section 5.8) adds a second tier: a few full moments,
+each with a caption, and one-line beats that never stop or slow the play, as many as the
+play's length allows. It adds nine kinds, spacing, an end zone and caps, and every pick on
+the wire gains its tier and a one-line short form. Sections 5.1 to 5.7 still define the
+candidates it chooses from; versions 1 and 2 are kept as their record.
+
 This document and `ENDGAME-SURFACE.md` split along the design's own seam. **The server
 decides what is told; a device decides how it looks and moves.** This file holds what is
 told: the rulings, the terms, the picking rule, the sentences, the wire, where each
@@ -101,6 +107,31 @@ right and four seams wrong. Each ruling's reasoning is where it lands.
     15 of 37 games, and the first placement then came up to 14 keystrokes in. Dropping the
     opening lost the game's first moment and its person. An erasure writes no letter, so
     the opening is the first keystroke that writes one. Picker version 2 (5.2, 8).
+
+**Owner rulings, 2026-12-15 and 2026-12-16 (picker version 3).** Recorded, not reopened.
+Section 5.8 is their mechanics.
+
+26. Two tiers. Full moments: quiet then; surge, with run as its one-person form; many
+    hands; wiped and back; the check; the last square, with full but not done and two
+    hands at the end as its variants; and the break when there is one. Beats: the first
+    letter, everyone in, halfway, the long one, two at once and ten to go. A full kind
+    that does not win a full place may be told as its beat.
+27. The budget is the play's seconds over 5.5, held between 3 and 12. Full places: at
+    most 4 in the middle plus the finish on a daily, 1 plus the finish on a mini. The
+    finish, the first letter and ten to go always fire. Full order: many hands, surge or
+    run, quiet then, wiped and back, the check, the break.
+28. At most 2 full moments of the trouble group, a second only after any qualifying high
+    has its place. The wrong letter is a beat. The person who wrote over is still named.
+29. A full place needs a clear winner (CLEAR, ruling 20 kept for full moments). A kind
+    whose top is not clear is told as a beat.
+30. Spacing: any two moments at least 16 keystrokes or 4 percent of the log apart, two
+    full moments twice that. Nothing but the finish opens in the last 12 keystrokes or
+    4 seconds of play.
+31. Caps: one full per kind; two beats per kind, one each for halfway, everyone in and
+    ten to go; never the same kind twice in a row. Over budget, beats go first, lowest
+    measure first, never the fixed three; a full moment is never dropped for a beat.
+32. A line may use the verb the room would use ("wiped", "back") when the fact under it
+    is still a count. A moment may credit a pair.
 
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
@@ -507,7 +538,8 @@ cancelled.
 
 Version 1's numbers, unchanged in version 2: the prototype's defaults after the first
 tuning pass on the 37 games, kept by the owner's answers of 2026-12-12 (rulings 20 to
-24). They ship as one
+24). Version 3 raised RUN_FLOOR from 6 to 8 and RUN_SHARE from 4 to 5 percent, retired
+MAX_PICKS, and added the rows after RUN_IN (section 5.8). They ship as one
 constants table beside `PICKER_VERSION` (section 8), `packages/endgame/src/numbers.ts`,
 held to this table row by row by a unit test. Changing one raises the version. Each
 slot's numbers sit together there; the holdout and the decision each carry an `on`
@@ -530,16 +562,161 @@ switch beside them, both on in version 1. The play's numbers are in
 | TRADE_MIN           | 3     | switches between two people in one square                         |
 | REWRITE_RATIO       | 2.5   | times `writesPerSquare`, for `traded`                             |
 | RUN_WINDOW          | 30 s  | `BURST_WINDOW_MS`, already an engine constant                     |
-| RUN_FLOOR           | 6     | placements by one person in the window                            |
+| RUN_FLOOR           | 8     | placements by one person in the window                            |
 | RUN_RATIO           | 2     | times `usualWindow`                                               |
-| RUN_SHARE           | 4%    | of the grid squares                                               |
+| RUN_SHARE           | 5%    | of the grid squares                                               |
 | CLEAR               | 1.25  | the top's measure over its runner-up's, for a middle slot to fill |
 | APART               | 20 s  | two candidates closer than this are one moment                    |
 | WINDOW              | 60 s  | the consequence window                                            |
 | CONSEQUENCE_MIN     | 3     | placements for a stall's or a break's consequence to be stated    |
-| MAX_PICKS           | 7     | the cap                                                           |
+| MAX_PICKS           | 7     | version 2's cap; version 3 has the budget                         |
 | LEAD                | 2.5 s | the lead-in before an instant pick                                |
 | RUN_IN              | 1 s   | the lead-in before a stretch of typing begins                     |
+| BUDGET_RATE         | 5.5 s | play seconds a pick (5.8)                                         |
+| BUDGET_LEAST        | 3     | the budget's floor                                                |
+| BUDGET_MOST         | 12    | the budget's ceiling                                              |
+| BUDGET_KEY_RATE     | 8     | keystrokes a play second, the play's KEY_RATE                     |
+| BUDGET_PLAY_FLOOR   | 12 s  | the least a play's keystrokes take, the play's PLAY_FLOOR         |
+| BUDGET_PLAY_CEIL    | 75 s  | the most they take, the play's PLAY_CEIL                          |
+| FULL_MINI           | 1     | full places in the middle on a mini                               |
+| FULL_MIDI           | 2     | on a midi                                                         |
+| FULL_DAILY          | 4     | on a daily                                                        |
+| MINI_SQUARES        | 50    | a grid of this many squares or fewer is a mini                    |
+| MIDI_SQUARES        | 140   | up to this many, a midi; more, a daily                            |
+| SPACING             | 16    | keystrokes between two moments                                    |
+| SPACING_SHARE       | 4%    | of the log's keystrokes, when more than SPACING                   |
+| SPACING_FULL        | 2     | times the spacing, between two full moments                       |
+| END_KEYS            | 12    | the end zone's keystrokes                                         |
+| END_PLAY            | 4 s   | the end zone's play seconds, when more keystrokes than END_KEYS   |
+| TROUBLE_MAX         | 2     | full moments of the trouble group                                 |
+| BEATS_PER_KIND      | 2     | beats of one kind                                                 |
+| SURGE_WINDOW        | 30 s  | `BURST_WINDOW_MS`                                                 |
+| SURGE_FLOOR         | 12    | placements by anyone in the window                                |
+| SURGE_SHARE         | 6%    | of the grid squares                                               |
+| SURGE_RATIO         | 2     | times the room's middle window                                    |
+| SURGE_PEOPLE        | 2     | people in a surge                                                 |
+| SURGE_EACH          | 3     | placements each of them made in it                                |
+| HANDS_MIN           | 5     | squares in a many hands word                                      |
+| HANDS_WINDOW        | 90 s  | its first placement to its last                                   |
+| HANDS_PEOPLE        | 3     | people who had placed a square, for the everyone rule             |
+| HANDS_PAIR_SWITCHES | 2     | changes of owner along the word, in a room of two                 |
+| WIPED_MIN           | 3     | distinct squares in a wiped and back                              |
+| TWO_MIN             | 5     | squares in each word of two at once                               |
+| TWO_SOLO_MIN        | 7     | the same in a game one person placed                              |
+| LONG_MIN            | 10    | squares in the long one                                           |
+| EVERYONE_MIN        | 2     | people who placed a square, for everyone in                       |
+| EVERYONE_SHARE      | 25%   | of the solve: after it, the last arrival is late                  |
+| HALFWAY_MIN         | 30    | grid squares for a halfway                                        |
+| TO_GO               | 10    | squares left at ten to go                                         |
+| TO_GO_SHARE         | 5%    | of the grid squares, when more than TO_GO                         |
+| TWO_HANDS           | 1 s   | the last two placements, two people's, this close                 |
+| FOUND_AFTER         | 15 s  | a full grid with a wrong square, solved this long after or more   |
+
+### 5.8 Version 3: two tiers
+
+Version 3 tells two tiers of moment (rulings 26 to 32). A **full moment** keeps the
+caption the play has always had. A **beat** is one short line at its own moment that
+never stops or slows the play (`ENDGAME-SURFACE.md` section 2.8). More moments are told
+without more stopping: as many as the play's length allows. The candidates of 5.2 are
+read unchanged; this section adds kinds and replaces the choosing of 5.3 for version 3.
+`vectors/endgame/picks/v3/` pins it; `packages/endgame/src/pick-v3.ts` is the code.
+
+**The kinds.** Each pick is one kind; a kind and its forms are one **family** for the
+caps and the order (run is surge's family, a vote the check's). A candidate's
+**strength** is its measure over the bar it had to reach, 1 at the bar, so beats of
+different kinds compare.
+
+| Kind            | Tier        | Slot       | A candidate, and when it qualifies                                                                                                                                                                                                                                                 | Measure (clear test) | Strength                     |
+| --------------- | ----------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------- |
+| `first-letter`  | beat, fixed | `opening`  | 5.2's opening                                                                                                                                                                                                                                                                      | none                 | fixed                        |
+| `many-hands`    | full        | `hands`    | at a word's finish: HANDS_MIN squares or more, owned by everyone who had placed a square by then when they number HANDS_PEOPLE or more; where two had, both, with HANDS_PAIR_SWITCHES changes of owner along the word. Its placements fall within HANDS_WINDOW. Told at its finish | changes of owner     | length over HANDS_MIN        |
+| `surge`         | full        | `run`      | the room's densest SURGE_WINDOW, then the next without its placements, while SURGE_FLOOR or more. Qualifies at the largest of SURGE_FLOOR, SURGE_SHARE of the grid and SURGE_RATIO times the room's middle window, with SURGE_PEOPLE people placing SURGE_EACH or more in it       | placements           | placements over its bar      |
+| `run`           | full        | `run`      | 5.2's run; its full place only when no surge stands clear                                                                                                                                                                                                                          | 5.2's                | placements over its bar      |
+| `silence`       | full        | `stall`    | 5.2's stall, both kinds, competing as in 5.3: quiet, then                                                                                                                                                                                                                          | 5.2's                | the gap over its bar         |
+| `no-placement`  | full        | `stall`    | the same                                                                                                                                                                                                                                                                           | 5.2's                | the gap over its bar         |
+| `written-over`  | full        | `clash`    | 5.2's go, wiped and back: qualifies at WIPED_MIN distinct squares, all right again under RESTORE_FLOOR. A go that stayed wrong is no moment                                                                                                                                        | distinct squares     | squares over WIPED_MIN       |
+| `check`         | full        | `decision` | 5.2's check, taking its first as in 5.3                                                                                                                                                                                                                                            | none                 | 1                            |
+| `break`         | full        | `break`    | 5.2's break, taking its first; a later seam is a beat                                                                                                                                                                                                                              | none                 | 1                            |
+| `wrong-letter`  | beat        | `holdout`  | 5.2's holdout, qualifying as there                                                                                                                                                                                                                                                 | none                 | passes over PASSES_MIN       |
+| `vote`          | beat        | `decision` | 5.2's failed or cancelled vote                                                                                                                                                                                                                                                     | none                 | 1                            |
+| `everyone-in`   | beat        | `everyone` | when EVERYONE_MIN people placed a square, the placement that gave the last of them their first; `late` when after EVERYONE_SHARE of the solve                                                                                                                                      | none                 | 1                            |
+| `halfway`       | beat        | `halfway`  | on a grid of HALFWAY_MIN squares or more, the placement numbered half the grid, rounded up                                                                                                                                                                                         | none                 | 1                            |
+| `long-one`      | beat        | `long`     | the grid's longest word, LONG_MIN squares or more, at its first completion; the first finished on a tie                                                                                                                                                                            | none                 | length over LONG_MIN         |
+| `two-at-once`   | beat        | `double`   | a keystroke that finishes an across and a down word, each TWO_MIN squares or more, whose other squares share no owner. In a game one person placed, TWO_SOLO_MIN and no owner rule                                                                                                 | none                 | the shorter over its minimum |
+| `ten-to-go`     | beat, fixed | `togo`     | the placement after which TO_GO squares are left, or TO_GO_SHARE of the grid if more. In the end zone it moves to the last placement before it and states what was left there. None on a grid too small to leave that many                                                         | none                 | fixed                        |
+| `last-square`   | full, fixed | `finish`   | 5.2's finish, when neither variant below holds                                                                                                                                                                                                                                     | none                 | fixed                        |
+| `two-hands`     | full, fixed | `finish`   | the finish when the last two placements are two people's, TWO_HANDS apart or closer, the last of them the last keystroke                                                                                                                                                           | none                 | fixed                        |
+| `full-not-done` | full, fixed | `finish`   | the finish, when two hands does not hold, if every square first held a letter with one or more wrong and the solve ended FOUND_AFTER or more later                                                                                                                                 | none                 | fixed                        |
+
+`traded` is not a candidate in version 3. The room's middle window is `q(0.5)`, over
+every placement, of anyone's placements in the SURGE_WINDOW starting at it.
+
+**The budget.** The play's length is the keystrokes' play on the Metronome clock
+(`ENDGAME-SURFACE.md` 7.1, beats left out): the keystrokes over BUDGET_KEY_RATE, held
+between BUDGET_PLAY_FLOOR and BUDGET_PLAY_CEIL. The budget is that over BUDGET_RATE,
+rounded down, held between BUDGET_LEAST and BUDGET_MOST. It counts every pick. Full
+places in the middle are FULL_MINI, FULL_MIDI or FULL_DAILY by the grid's squares; the
+finish and the break are outside them.
+
+**The end zone.** The last END_KEYS keystrokes, or as many as END_PLAY play seconds
+holds if more. No pick but the finish lands there.
+
+**Spacing.** A pick holds keystrokes. A full moment of a kind told while it happens
+(the stall, the run, the surge, wiped and back) holds its stretch, its first keystroke
+to the one it lands on; every other pick, and every beat, the keystroke it lands on; a
+check or a vote, the last keystroke before it. Two picks are apart by the keystrokes
+between what they hold, none when they overlap. Two moments need SPACING, or
+SPACING_SHARE of the log if more; two full moments need SPACING_FULL times that. Two
+picks never share a slot and a time, so their log rows' keys stay apart.
+
+**Choosing.**
+
+1. **The fixed three:** the first letter and ten to go as beats, the finish (in its
+   form) as a full moment. Nothing checks them.
+2. **Full moments**, one family at a time, in the order many hands, surge or run, quiet
+   then, wiped and back, the check, the break. The family's top must qualify and stand
+   clear of its runner-up (5.3: APART, no shared square, CLEAR); the surge's top is
+   tried before the run's. The check and the break take their first, with no clear
+   test. The top takes a full place when one is left (the break always may), when it is
+   not trouble or the trouble group (wiped and back, the check) holds fewer than
+   TROUBLE_MAX, and when it fits: out of the end zone, spaced from every pick, and
+   neither of its neighbours in time order of its own family. Highs come first in the
+   order, so a second trouble moment is admitted only after every qualifying high has
+   had its chance.
+3. **Beats.** Every qualifying candidate that took no full place, of every family, and
+   the beat-only kinds, by strength, then family order (opening, everyone in, many
+   hands, surge, quiet, wiped, check, break, wrong letter, two at once, the long one,
+   halfway, ten to go), then the earlier, then the lower first square. Family order
+   before time means a full kind told as a beat wins a tie with a beat-only kind: on a
+   synthetic two-sitting room, time first lost the break to a halfway beside it. Each is taken while
+   the picks number under the budget, up to BEATS_PER_KIND of its family (one halfway,
+   one everyone in, one ten to go), when it fits as a beat. So over budget the weakest
+   beats are the ones not told, and a full moment is never dropped for one.
+4. **The order and the lead-ins.** Time order, ties in slot order (opening, everyone,
+   stall, holdout, clash, run, hands, double, long, halfway, togo, decision, break,
+   finish). Lead-ins as in 5.4, a surge's as a run's.
+
+The fixed three and the full moments stand past the budget when they alone exceed it: on
+a mini of 12 seconds' play the budget is 3, the fixed three, and a full moment there is a
+fourth.
+
+**Where the rulings left a choice**, this document chose, each a number or a line to
+change:
+
+- **The trouble group** is wiped and back and the check, the full kinds about something
+  wrong. With one full place a kind it holds two, so TROUBLE_MAX of 2 does not bind at
+  the shipped numbers; it binds if quiet is counted as trouble or the cap is lowered.
+- **The break** sits outside the middle's full places ("plus the break").
+- **A midi** gets FULL_MIDI, 2, between the mini's 1 and the daily's 4.
+- **Play seconds** are the replay's keystroke play, so a daily of median length (about
+  390 keystrokes) plays 49 seconds and its budget is 8; from 528 keystrokes the budget
+  is at its ceiling of 12.
+- **A surge or a run beat** is told at its last placement, the line the board has just
+  shown.
+
+**Version 3 on the wire** (section 7.2, PROTOCOL.md section 14, additive): each pick
+carries its `tier` and its `short`, one sentence. A version 3 pick stores its `tier`;
+a pick stored by an earlier version has none and is full.
 
 ## 6. Sentences
 
@@ -554,7 +731,10 @@ precedent: the wire sends a key and the label is shared ground.
 
 From RETHINK section 5, held by the catalog's lint where a rule is mechanical.
 
-- A sentence is a subject, a count, a noun. "Bo wrote over 3 finished squares."
+- A sentence is a subject, a count, a noun. "Bo wrote over 3 finished squares." From
+  version 3 a line may use the verb the room would use ("wiped", "back") when the fact
+  under it is still a count, and keep one number while the lit squares carry the rest
+  (ruling 32).
 - Counts are digits. Times are clock digits. No causes and no judgement words: never
   stuck, helped, carried, saved, because, thanks to, great, nice. No percentages. No
   exclamation marks.
@@ -664,7 +844,8 @@ was marked, and it was replaced within {span}." in its `one` branch. The surface
 `banned` list carries the voice: stuck, helped, carried, saved, because, fastest,
 slowest, rank, cell, slot.
 
-There are 39 keys, and `vectors/endgame/sentence-keys.json` is their authority. The
+There are 71 keys, 39 above and 32 of version 3 below, and
+`vectors/endgame/sentence-keys.json` is their authority. The
 break's keys are `sittingBreak.*` and not `break.*`: a key is an accessor path on every
 platform, `break` is a reserved word in Swift and Kotlin, and the catalog's lint refuses
 it as a key segment. The pick's `kind` and `slot` are still `break`.
@@ -680,8 +861,48 @@ sentence, and an installed build renders a version 2 opening with no change.
 and a stored version 1 opening loses it on read. It stays in the key list with
 `retired: true`, in the catalog, and in every device's table until no shipped build reads
 it, so a build that still looks it up keeps working. Removing it then is one contract step,
-taken in the vector, the catalog and every device's table together. Of the 39 keys, 38
+taken in the vector, the catalog and every device's table together. Of the 71 keys, 70
 are emitted.
+
+**Version 3's keys** (5.8). A full moment says these; a beat says its short form alone,
+and every pick carries its short form on the wire (7.2). Types as above; `{first}` and
+`{second}` are each a `user` in `surge.*` and `finish.twoHands`, each a `clue` in
+`twoAtOnce.words`.
+
+| Kind                   | Key                       | Text                                                                         |
+| ---------------------- | ------------------------- | ---------------------------------------------------------------------------- |
+| `silence`              | `quiet.gap`               | Quiet for {span}.                                                            |
+| `no-placement`         | `quiet.typed`             | {count} letters typed, and no new square for {span}.                         |
+| both                   | `quiet.next`              | Then {user}, in {clue}.                                                      |
+|                        | `quiet.nextFollowed`      | Then {user}, and {count} squares went in within {window}.                    |
+| `no-placement`, beat   | `quiet.beatTyped`         | No new square for {span}.                                                    |
+| `surge`                | `surge.squares`           | {count} squares in {span}.                                                   |
+|                        | `surge.everyone`          | All {count} of you.                                                          |
+|                        | `surge.pair`              | {first} and {second}.                                                        |
+|                        | `surge.more`              | {first}, {second} and {count} more.                                          |
+| `many-hands`           | `manyHands.all`           | {clue} took all {count} of you, in {span}.                                   |
+|                        | `manyHands.both`          | {clue} took both of you, in {span}.                                          |
+| `written-over`         | `wiped.squares`           | {user} wiped {count} finished squares.                                       |
+|                        | `wiped.squaresOf`         | {user} wiped {count} squares {owner} placed.                                 |
+|                        | `wiped.back`              | Back in {span}.                                                              |
+|                        | `wiped.beat`              | {user} wiped {count} squares, back in {span}.                                |
+| `check`                | `check.markedSquares`     | The check marked {count} squares.                                            |
+|                        | `check.rightLater`        | All {count} were right {span} later.                                         |
+|                        | `check.calledIt`          | {user} called it.                                                            |
+| `vote`                 | `vote.down`               | Check voted down.                                                            |
+|                        | `vote.off`                | Check called off.                                                            |
+| `break`                | `sittingBreak.back`       | Back after {span}.                                                           |
+|                        | `sittingBreak.typedFirst` | {user} typed first.                                                          |
+| the finish, short form | `finish.beat`             | {user} placed the last square.                                               |
+| `full-not-done`        | `finish.fullWrong`        | Full at {time} with {count} squares wrong.                                   |
+|                        | `finish.lastAfter`        | {user} placed the last square {span} later.                                  |
+| `two-hands`            | `finish.twoHands`         | {first} and {second} placed the last two squares within a second, at {time}. |
+| `everyone-in`          | `everyoneIn.all`          | All {count} in.                                                              |
+|                        | `everyoneIn.late`         | {user}, in at {time}.                                                        |
+| `halfway`              | `halfway.time`            | Halfway, at {time}.                                                          |
+| `long-one`             | `longOne.squares`         | {clue}, all {count} squares, is in.                                          |
+| `two-at-once`          | `twoAtOnce.words`         | One letter finished {first} and {second}.                                    |
+| `ten-to-go`            | `toGo.squares`            | {count} to go.                                                               |
 
 The four `Plain` keys of a wrong letter are the nameless forms, for a letter its own
 typist fixed (6.1). They take no `{user}`.
@@ -720,6 +941,27 @@ applies no threshold: every choice below reads a stored fact, and
 - `break`: `sittingBreak.stopped`, then one of the two `first` forms.
 - `last-square`: `two`, `one` or `plain` by how many words the last keystroke finished.
   `one` names the word that was finished; `plain` names the square's word.
+
+**Version 3** (5.8). A pick that stores no `tier` was chosen before version 3 and reads
+exactly as above. A version 3 pick reads by its tier:
+
+- A **beat** says its short form and nothing else.
+- A **full** moment, by kind: `silence`, `quiet.gap`; `no-placement`, `quiet.typed`; then
+  either `quiet.next` or, with a consequence stated, `quiet.nextFollowed`. `run`,
+  `run.placed` alone. `surge`, `surge.squares`, then `surge.everyone` when its people are
+  everyone and three or more, `surge.pair` for two, `surge.more` for three or more who
+  are not everyone. `many-hands`, `manyHands.both` for two, else `manyHands.all`.
+  `written-over`, `wiped.squaresOf` with one owner, else `wiped.squares`, then
+  `wiped.back`. `check`, `check.markedSquares`, then `check.rightLater` when it marked a
+  square, then `check.calledIt` when a vote of two or more led to it. `break`,
+  `sittingBreak.back` then `sittingBreak.typedFirst`. `full-not-done`,
+  `finish.fullWrong` then `finish.lastAfter`. `two-hands`, `finish.twoHands`. Every other
+  kind says its short form, or its version 2 sentences (`last-square`, `wrong-letter`).
+- **The short form** (`shortLine`): `opening.square`; `quiet.gap`; `quiet.beatTyped`;
+  `wrongLetter.stood`, which names nobody; `wiped.beat`; `run.placed`; `surge.squares`;
+  the many hands line; `check.markedSquares`; `vote.down` or `vote.off`;
+  `sittingBreak.back`; `finish.beat` for every finish; and the beat-only kinds' own lines.
+  A pick stored before version 3 has none of its own: its first sentence stands in.
 
 A sentence that states the window takes it from beside the picks, not from the pick
 (section 8): `sentences(pick, windowSeconds)`. The opening and the finish state none.
@@ -799,33 +1041,45 @@ GET /games/{id}/keystrokes       member at completion, completed game only
 GET /games/{id}/picks            member, completed game only
 ->
 {
-  "pickerVersion": 2,
+  "pickerVersion": 3,
   "picks": [
     {
-      "slot": "stall", "kind": "no-placement",
+      "slot": "stall", "kind": "no-placement", "tier": "full",
       "atSeconds": 812.4, "playFromSeconds": 809.9, "cells": [112],
       "sentences": [
-        { "key": "noPlacement.gap",
-          "args": { "span": { "duration": 94.4 }, "count": { "count": 23 } } },
-        { "key": "noPlacement.nextFollowed",
-          "args": { "user": { "user": "…" },
-                    "clue": { "clue": { "number": 30, "direction": "across" } },
-                    "count": { "count": 4 }, "window": { "duration": 60 } } }
-      ]
+        { "key": "quiet.typed",
+          "args": { "count": { "count": 23 }, "span": { "duration": 94.4 } } },
+        { "key": "quiet.nextFollowed",
+          "args": { "user": { "user": "…" }, "count": { "count": 4 },
+                    "window": { "duration": 60 } } }
+      ],
+      "short": { "key": "quiet.beatTyped", "args": { "span": { "duration": 94.4 } } }
+    },
+    {
+      "slot": "halfway", "kind": "halfway", "tier": "beat",
+      "atSeconds": 830, "playFromSeconds": 827.5, "cells": [94],
+      "sentences": [ { "key": "halfway.time", "args": { "time": { "time": 830 } } } ],
+      "short": { "key": "halfway.time", "args": { "time": { "time": 830 } } }
     }
   ]
 }
 ```
 
-- **`picks`**: at most seven, in time order. `atSeconds` is where the pick's row sits.
+- **`picks`**: in time order; at most seven up to version 2, the budget of 5.8 from
+  version 3. `atSeconds` is where the pick's row sits.
   `playFromSeconds` is where its lead-in starts (5.4). `cells` are the squares to light,
   the first being the one to look at; empty for a vote. `sentences` are section 6.
 - **`pickerVersion`**: the `PICKER_VERSION` of the rule that chose these picks, as stored
   with them. 0 meant the opening and the finish only, which no rule chose, computed on
   read (Wave 18.2); it is no longer served. 1 is section 5's rule with the opening on
   the first placement, still served for the rooms it chose. 2 is section 5's rule as
-  written, the opening on the first letter (ruling 25). A device reads the picks the same
+  written, the opening on the first letter (ruling 25). 3 is 5.8's two tiers. A device reads the picks the same
   way whatever the version, and never branches on it.
+- **`tier` and `short`** (version 3, additive, PROTOCOL.md section 14). `tier` is `"full"`
+  or `"beat"`; a pick stored before version 3 is `"full"`. `short` is one sentence, the
+  pick's one-line short form (6.4). A beat's `sentences` are its short form alone, so a
+  device that predates both fields reads every pick as a full one, by its sentences, and
+  a beat as a one-sentence caption. A device reads a tier it does not know as full.
 - **The opening across the change** (expand and contract). The wire's shape is unchanged:
   the first word was never a field, only a second sentence, and a sentence list of any
   length is valid. From version 2 the opening carries one sentence and the kind
@@ -897,8 +1151,11 @@ of this may run on a device.
 playLog(events, solution, words)                 -> { durationSeconds, events, rows }
 openingAndFinish(log, words, numbers)            -> picks      // structured; 18.2
 pickMoments(events, solution, words, checks, votes, numbers)
-                                                 -> picks      // structured; 18.4
+                                                 -> picks      // structured; version 3
+pickMomentsV2(events, solution, words, checks, votes, numbers)
+                                                 -> picks      // version 2, for its vectors
 sentences(pick, windowSeconds)                   -> [{ key, args }]
+shortLine(pick, windowSeconds)                   -> { key, args }   // version 3
 picksBody(stored)                                -> the picks route's body; 18.4
 ```
 
@@ -948,9 +1205,12 @@ tune, for a function with one implementation, would only make tuning expensive. 
   word finished, broken and restored (one row, at the first completion); a word
   finished by a keystroke that is not a placement; two words finished on one keystroke;
   a last keystroke that finishes no word.
-- `picks/`: the picker's mechanics, one small file a slot (`stall`, `holdout`,
+- `picks/v3/`: version 3's mechanics (5.8), `kinds.json` for each kind's trigger and
+  `choosing.json` for the tiers, the budget, spacing, the end zone, the caps, the trouble
+  cap and the order beats are taken in.
+- `picks/v2/`: version 2's, frozen, one small file a slot (`stall`, `holdout`,
   `clash`, `run`, `decision`, `break`) and one for choosing between slots
-  (`choosing`). **Each file carries its own numbers, and each case overrides only the
+  (`choosing`). They still pin the candidates version 3 reads. **Each file carries its own numbers, and each case overrides only the
   numbers it is about**, so a retune of the shipped defaults touches no vector. What a
   pass is, with the PASS_AFTER edge, an erasure and the typist's own run; what a go is;
   how each consequence is counted, the break's by `seq`; a top at CLEAR and just under
@@ -1014,22 +1274,31 @@ in an API-owned table, so a retune cannot change an old room behind its back (ru
 - Nothing letter-shaped is stored (INV-6).
 
 The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,
-`playFromSeconds` and `cells`, then:
+`playFromSeconds` and `cells`, from version 3 its `tier` (`full` or `beat`), then:
 
-| `kind`         | Facts                                                                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `first-letter` | `userId` (typed the first letter, right or wrong), `clue`                                                                                     |
-| `first-square` | version 1 only: `userId`, `clue`, `firstWord: { clue, atSeconds } \| null`; no sentence reads `firstWord`                                     |
-| `silence`      | `gapSeconds`, `userId` (typed next), `erased`, `clue`, `followed \| null`                                                                     |
-| `no-placement` | `gapSeconds`, `typed`, `userId` (placed next), `clue`, `followed \| null`                                                                     |
-| `wrong-letter` | `stoodSeconds`, `userId \| null` (who replaced it, never who typed it; null when the typist did), `erased`, `clue`, `passes`, `wordsFinished` |
-| `written-over` | `userId`, `count` (distinct squares, not keystrokes), `ownerId \| null`, `restoredSeconds`, `stayedWrong`                                     |
-| `traded`       | `userIds` (two), `count`, `clue`                                                                                                              |
-| `run`          | `userId`, `count`, `wordsFinished`                                                                                                            |
-| `check`        | `userId`, `vote: { approvals, electorate } \| null`, `marked`, `clearedSeconds`                                                               |
-| `vote`         | `userId`, `calledSeconds`, `approvals`, `electorate`, `outcome` (`failed` or `cancelled`)                                                     |
-| `break`        | `gapSeconds` (wall clock), `userId` (typed first), `sitting`, `followed \| null`                                                              |
-| `last-square`  | `userId`, `clue`, `finished` (zero, one or two clues, across first)                                                                           |
+| `kind`          | Facts                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `first-letter`  | `userId` (typed the first letter, right or wrong), `clue`                                                                                     |
+| `first-square`  | version 1 only: `userId`, `clue`, `firstWord: { clue, atSeconds } \| null`; no sentence reads `firstWord`                                     |
+| `silence`       | `gapSeconds`, `userId` (typed next), `erased`, `clue`, `followed \| null`                                                                     |
+| `no-placement`  | `gapSeconds`, `typed`, `userId` (placed next), `clue`, `followed \| null`                                                                     |
+| `wrong-letter`  | `stoodSeconds`, `userId \| null` (who replaced it, never who typed it; null when the typist did), `erased`, `clue`, `passes`, `wordsFinished` |
+| `written-over`  | `userId`, `count` (distinct squares, not keystrokes), `ownerId \| null`, `restoredSeconds`, `stayedWrong`                                     |
+| `traded`        | `userIds` (two), `count`, `clue`                                                                                                              |
+| `run`           | `userId`, `count`, `wordsFinished`                                                                                                            |
+| `check`         | `userId`, `vote: { approvals, electorate } \| null`, `marked`, `clearedSeconds`                                                               |
+| `vote`          | `userId`, `calledSeconds`, `approvals`, `electorate`, `outcome` (`failed` or `cancelled`)                                                     |
+| `break`         | `gapSeconds` (wall clock), `userId` (typed first), `sitting`, `followed \| null`                                                              |
+| `last-square`   | `userId`, `clue`, `finished` (zero, one or two clues, across first)                                                                           |
+| `surge`         | `count`, `userIds` (those who placed SURGE_EACH in it, most first), `everyone`                                                                |
+| `many-hands`    | `clue`, `userIds` (its owners in word order), `count`                                                                                         |
+| `everyone-in`   | `userId` (the last to place a first square), `count` (people who placed one), `late`                                                          |
+| `halfway`       | none beyond the common fields                                                                                                                 |
+| `long-one`      | `clue`, `count` (its squares)                                                                                                                 |
+| `two-at-once`   | `clues` (the across word, then the down word)                                                                                                 |
+| `ten-to-go`     | `count` (squares left)                                                                                                                        |
+| `full-not-done` | `userId`, `clue`, `finished`, as `last-square`; `fullSeconds` (when the grid was first full), `wrong` (squares wrong then)                    |
+| `two-hands`     | `userId`, `clue`, `finished`, as `last-square`; `otherId` (who placed the square before the last)                                             |
 
 A consequence under its floor is stored as null, and `stayedWrong` is stored, so a later
 change to a floor does not reword a stored room. `followed` is the count of placements in

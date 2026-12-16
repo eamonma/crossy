@@ -13,8 +13,8 @@
 //    the end zone, SPACING from every moment and twice that from another full one, and never
 //    beside a moment of its own kind.
 // 3. Beats fill what is left of the budget: every qualifying candidate that took no full place,
-//    and the beat-only kinds. Strongest over its own bar first, so over budget the weakest are
-//    the ones not told. BEATS_PER_KIND each; one halfway, one everyone in, one ten to go.
+//    and the beat-only kinds. Strongest over its own bar first (a tie goes to family order, then
+//    the earlier), so over budget the weakest are the ones not told. BEATS_PER_KIND each; one halfway, one everyone in, one ten to go.
 // 4. Time order, ties in slot order, and the lead-ins clamped over the final list (5.4).
 //
 // The fixed three and the full moments stand even past the budget: a full moment is never
@@ -605,12 +605,14 @@ export function pickMoments(
   }
 
   // ---- Beats, strongest first, while the budget lasts.
+  // On a tie in strength, family order before time: a full kind told as a beat outranks a
+  // beat-only kind, so a break that lost its full place is not lost to a halfway beside it.
   beats.sort(
     (a, b) =>
       b.strength - a.strength ||
-      a.at - b.at ||
       FAMILY_ORDER.indexOf(FAMILY[a.pick.kind]) -
         FAMILY_ORDER.indexOf(FAMILY[b.pick.kind]) ||
+      a.at - b.at ||
       (a.pick.cells[0] ?? -1) - (b.pick.cells[0] ?? -1),
   );
   for (const c of beats) {

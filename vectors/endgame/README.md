@@ -15,9 +15,11 @@ Status: six files and the `picks/` folder, each written before the code it pins
   readers are `packages/endgame/src/opening-finish.test.ts` and
   `packages/endgame/src/sentences.test.ts`. `sentence-keys.json` is also read by
   `packages/copy/src/sentenceKeys.test.ts`, which holds the copy catalog to it.
-- `picks/` pins `pickMoments`, the picker (version 1 from Wave 18.4; version 2 moved the
-  opening to the first letter), and `picksBody`, the stored read. Its reader is
-  `packages/endgame/src/pick-moments.test.ts`.
+- `picks/` pins the picker and `picksBody`, the stored read. `picks/v3/` pins
+  `pickMoments`, version 3, the running picker: two tiers, its kinds, the budget, spacing
+  and the caps. `picks/v2/` is frozen: it pins `pickMomentsV2` (version 1 from Wave 18.4;
+  version 2 moved the opening to the first letter), whose candidates version 3 reads. Its
+  reader is `packages/endgame/src/pick-moments.test.ts`.
 - `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
   their fingerprint, built from the two route bodies alone. It is written ahead of its
   readers, the web's `logRows`, iOS's `EndgameRows` and Android's `LogRows`.
@@ -189,6 +191,11 @@ least once, and wherever a pick's facts choose between sentences both forms have
   ignores it.
 - `then`: the sentences. `key` is a key of `sentence-keys.json`; `args` maps each of the
   key's argument names to one typed value.
+- `short`: from version 3, the pick's one-line short form, `shortLine(pick,
+windowSeconds)`. A case without it is older than version 3, and its short form is the
+  first of `then`. A beat's `then` is its short form alone. Every listed key is emitted at
+  least once as a sentence or a short form: `finish.beat` only ever travels as a short
+  form.
 
 **A value** is an object with exactly one member, whose name is its type (ENDGAME.md
 section 6.2):
@@ -311,7 +318,8 @@ the sort, at `durationSeconds`: it is last even when a pick or a word row shares
 | end  | `e:<ms>`        | `durationSeconds` in whole milliseconds                                |
 
 A word row naming two words is one row with one key. A pick's `kind` is not in its key;
-two picks of one response never share a slot.
+two picks of one response never share a slot and a time. Up to version 2 they never
+shared a slot at all; version 3 may send two beats of one slot, never at one time.
 
 **Milliseconds.** `ms = round(seconds * 1000)`, on the IEEE 754 64-bit double the
 reader parsed, rounding to nearest. Every time on the wire is whole milliseconds divided
@@ -373,14 +381,16 @@ vectors/
     sentence-keys.json    the keys with their argument names and value types
     log-rows.json         a device's log rows in order, and their fingerprint
     picks/
-      stall.json          silence and no-placement
-      holdout.json        a wrong letter, its passes, its fixer, its switch
-      clash.json          written-over and traded, and the runner-up of one kind
-      run.json            one person's densest window
-      decision.json       checks and votes on the solve clock, and the switch
-      break.json          the sitting seam, and a check across it
-      choosing.json       standing clear, APART, ordering, time order, the cap
-      stored.json         a stored row to the wire: its version and its window
+      v3/kinds.json       version 3: each kind's trigger, the fixed three, the finish's forms
+      v3/choosing.json    version 3: tiers, the budget, spacing, the end zone, the caps
+      v2/stall.json       silence and no-placement
+      v2/holdout.json     a wrong letter, its passes, its fixer, its switch
+      v2/clash.json       written-over and traded, and the runner-up of one kind
+      v2/run.json         one person's densest window
+      v2/decision.json    checks and votes on the solve clock, and the switch
+      v2/break.json       the sitting seam, and a check across it
+      v2/choosing.json    standing clear, APART, ordering, time order, the cap
+      stored.json         a stored row to the wire: its version, its window, tier and short
 ```
 
 The three projection files and `log-rows.json` are bare arrays of cases, UTF-8, prettier-formatted, in the
@@ -399,9 +409,18 @@ pickMoments(events, solution, words, checks, votes, numbers) -> picks   // struc
 picksBody(stored)                                            -> { pickerVersion, picks }
 ```
 
-Version 1 of ENDGAME.md section 5: eight slots, each taking one candidate or none, seven
-picks at most. The law is that section and its rulings 20 to 24; these files are its
-mechanics.
+`picks/v2/`: version 1 of ENDGAME.md section 5, eight slots, each taking one candidate
+or none, seven picks at most. The law is that section and its rulings 20 to 24; these
+files are its mechanics. They are frozen: version 3 reads the same candidates and
+chooses differently.
+
+`picks/v3/`: version 3, ENDGAME.md section 5.8 and its rulings 26 to 32. The files have the
+same shape, `{ numbers, cases }`, with version 3's numbers added. Their numbers switch every
+rule off and make every moment cheap (a budget of one pick a keystroke, a spacing of 1, an
+end zone of the last keystroke), so each case turns on only what it is about. Every case
+has the fixed three, and every pick its `tier`. A 3 by 4 grid serves every case. One
+case's `then` was wrong when first run (the finish's lead-in clamp, again) and the vector
+was corrected, not the code.
 
 - `numbers`: the file's numbers, the shape of `PickerNumbers` (`packages/endgame/src/
 numbers.ts`): `leadSeconds`, `runInSeconds`, `windowSeconds`, `consequenceMin`, `clear`,
@@ -434,7 +453,9 @@ What the files settle beyond section 5's prose:
   when they alone are over it.
 
 `stored.json` is a bare array of cases: `given.stored` is a `game_picks` row as data
-(`{ pickerVersion, windowSeconds, picks }`) and `then` is the picks route's body. The
+(`{ pickerVersion, windowSeconds, picks }`) and `then` is the picks route's body. Every
+pick on the wire carries `tier` and `short`: a row stored before version 3 is full, with
+its first sentence as its short form. The
 version on the wire is the row's, never the running picker's, and a sentence that states
 the window states the row's.
 
