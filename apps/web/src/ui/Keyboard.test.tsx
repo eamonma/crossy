@@ -138,6 +138,22 @@ describe("a key types on first contact", () => {
     expect(onKey).toHaveBeenCalledTimes(1);
   });
 
+  it("a key held past a second still types once: the click after a slow lift types nothing more", () => {
+    const onKey = vi.fn();
+    mount(onKey);
+    const now = vi.spyOn(performance, "now");
+    try {
+      now.mockReturnValue(1_000);
+      pointer(key("Q"), "pointerdown");
+      now.mockReturnValue(4_000);
+      pointer(key("Q"), "pointerup");
+      act(() => key("Q").click());
+      expect(onKey).toHaveBeenCalledTimes(1);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("two thumbs overlapping type both keys, in the order they land", () => {
     const onKey = vi.fn();
     mount(onKey);

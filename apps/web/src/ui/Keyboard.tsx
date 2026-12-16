@@ -64,6 +64,10 @@ export function Keyboard({
   };
   const release = (e: PointerEvent<HTMLButtonElement>) => {
     delete e.currentTarget.dataset["pressed"];
+    // The click follows the lift, not the press: time the window from here, so a key held
+    // longer than it still types once.
+    const t = touched.current;
+    if (t !== null && t.key === e.currentTarget) t.at = performance.now();
   };
   const handlers = (slot: KeySlot) => ({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
