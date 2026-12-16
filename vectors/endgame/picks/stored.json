@@ -1,7 +1,7 @@
 [
   {
     "name": "the wire carries the stored row's version and its window, not the running picker's",
-    "intent": "A room's picks are stored once, with the version of the rule that chose them and the window they were chosen with (ENDGAME.md section 8). This row was chosen by version 1 with a 45 second window. The body names version 1 whatever the running PICKER_VERSION is, and the silence's second sentence states the stored 45, not the shipped WINDOW. Each pick keeps its slot, kind, two times and squares; every other fact stays on the server and reaches the wire only through `sentences`. Its opening is version 1's, the first placement, kind first-square: it keeps its stored first word as a fact, and the first word is no longer said, because `opening.word` is retired (ENDGAME.md section 6.3). So the opening has one sentence.",
+    "intent": "A room's picks are stored once, with the version of the rule that chose them and the window they were chosen with (ENDGAME.md section 8). This row was chosen by version 1 with a 45 second window. The body names version 1 whatever the running PICKER_VERSION is, and the silence's second sentence states the stored 45, not the shipped WINDOW. Each pick keeps its slot, kind, two times and squares; every other fact stays on the server and reaches the wire only through `sentences`. Its opening is version 1's, the first placement, kind first-square: it keeps its stored first word as a fact, and the first word is no longer said, because `opening.word` is retired (ENDGAME.md section 6.3). So the opening has one sentence. Since version 3 every pick on the wire also carries its tier and its short form. A row stored before version 3 has no tier: each pick is full, and its short form is its first sentence.",
     "given": {
       "stored": {
         "pickerVersion": 1,
@@ -54,6 +54,7 @@
         {
           "slot": "opening",
           "kind": "first-square",
+          "tier": "full",
           "atSeconds": 0,
           "playFromSeconds": 0,
           "cells": [0],
@@ -65,11 +66,19 @@
                 "clue": { "clue": { "number": 1, "direction": "across" } }
               }
             }
-          ]
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "u1" },
+              "clue": { "clue": { "number": 1, "direction": "across" } }
+            }
+          }
         },
         {
           "slot": "stall",
           "kind": "silence",
+          "tier": "full",
           "atSeconds": 42,
           "playFromSeconds": 42,
           "cells": [3],
@@ -84,11 +93,16 @@
                 "window": { "duration": 45 }
               }
             }
-          ]
+          ],
+          "short": {
+            "key": "silence.gap",
+            "args": { "span": { "duration": 40 } }
+          }
         },
         {
           "slot": "finish",
           "kind": "last-square",
+          "tier": "full",
           "atSeconds": 44,
           "playFromSeconds": 42,
           "cells": [5],
@@ -101,7 +115,15 @@
                 "clue": { "clue": { "number": 1, "direction": "across" } }
               }
             }
-          ]
+          ],
+          "short": {
+            "key": "finish.one",
+            "args": {
+              "user": { "user": "u1" },
+              "time": { "time": 44 },
+              "clue": { "clue": { "number": 1, "direction": "across" } }
+            }
+          }
         }
       ]
     }
@@ -134,6 +156,7 @@
         {
           "slot": "run",
           "kind": "run",
+          "tier": "full",
           "atSeconds": 43,
           "playFromSeconds": 39,
           "cells": [1, 2, 3, 5],
@@ -146,7 +169,15 @@
                 "span": { "duration": 3 }
               }
             }
-          ]
+          ],
+          "short": {
+            "key": "run.placed",
+            "args": {
+              "user": { "user": "u1" },
+              "count": { "count": 4 },
+              "span": { "duration": 3 }
+            }
+          }
         }
       ]
     }
@@ -178,6 +209,7 @@
         {
           "slot": "opening",
           "kind": "first-letter",
+          "tier": "full",
           "atSeconds": 0,
           "playFromSeconds": 0,
           "cells": [4],
@@ -189,7 +221,14 @@
                 "clue": { "clue": { "number": 3, "direction": "down" } }
               }
             }
-          ]
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "u2" },
+              "clue": { "clue": { "number": 3, "direction": "down" } }
+            }
+          }
         }
       ]
     }
@@ -201,5 +240,154 @@
       "stored": { "pickerVersion": 1, "windowSeconds": 60, "picks": [] }
     },
     "then": { "pickerVersion": 1, "picks": [] }
+  },
+  {
+    "name": "a version 3 row: each pick carries its stored tier, a beat says its short form alone",
+    "intent": "Version 3 stores each pick's tier (ENDGAME.md section 5.8). The wire carries it as `tier`, and every pick's one-line short form as `short`. A beat's sentences are its short form and nothing else. A full moment's sentences are its full words, and its short form is the one line a screen can say at a glance. A device that predates version 3 ignores both fields and reads every pick as a full one, by its sentences.",
+    "given": {
+      "stored": {
+        "pickerVersion": 3,
+        "windowSeconds": 60,
+        "picks": [
+          {
+            "slot": "opening",
+            "kind": "first-letter",
+            "tier": "beat",
+            "atSeconds": 0,
+            "fromSeconds": 0,
+            "playFromSeconds": 0,
+            "cells": [0],
+            "userId": "u1",
+            "clue": { "number": 1, "direction": "across" }
+          },
+          {
+            "slot": "run",
+            "kind": "surge",
+            "tier": "full",
+            "atSeconds": 43,
+            "fromSeconds": 40,
+            "playFromSeconds": 39,
+            "cells": [4, 5, 6, 7],
+            "count": 4,
+            "userIds": ["u1", "u2"],
+            "everyone": true
+          },
+          {
+            "slot": "togo",
+            "kind": "ten-to-go",
+            "tier": "beat",
+            "atSeconds": 63,
+            "fromSeconds": 63,
+            "playFromSeconds": 61,
+            "cells": [9],
+            "count": 2
+          },
+          {
+            "slot": "finish",
+            "kind": "last-square",
+            "tier": "full",
+            "atSeconds": 83,
+            "fromSeconds": 83,
+            "playFromSeconds": 81,
+            "cells": [11],
+            "userId": "u1",
+            "clue": { "number": 6, "direction": "across" },
+            "finished": [
+              { "number": 6, "direction": "across" },
+              { "number": 4, "direction": "down" }
+            ]
+          }
+        ]
+      }
+    },
+    "then": {
+      "pickerVersion": 3,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "u1" },
+                "clue": { "clue": { "number": 1, "direction": "across" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "u1" },
+              "clue": { "clue": { "number": 1, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "surge",
+          "tier": "full",
+          "atSeconds": 43,
+          "playFromSeconds": 39,
+          "cells": [4, 5, 6, 7],
+          "sentences": [
+            {
+              "key": "surge.squares",
+              "args": { "count": { "count": 4 }, "span": { "duration": 3 } }
+            },
+            {
+              "key": "surge.pair",
+              "args": { "first": { "user": "u1" }, "second": { "user": "u2" } }
+            }
+          ],
+          "short": {
+            "key": "surge.squares",
+            "args": { "count": { "count": 4 }, "span": { "duration": 3 } }
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 63,
+          "playFromSeconds": 61,
+          "cells": [9],
+          "sentences": [
+            { "key": "toGo.squares", "args": { "count": { "count": 2 } } }
+          ],
+          "short": {
+            "key": "toGo.squares",
+            "args": { "count": { "count": 2 } }
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 83,
+          "playFromSeconds": 81,
+          "cells": [11],
+          "sentences": [
+            {
+              "key": "finish.two",
+              "args": {
+                "user": { "user": "u1" },
+                "time": { "time": 83 },
+                "first": { "clue": { "number": 6, "direction": "across" } },
+                "second": { "clue": { "number": 4, "direction": "down" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "finish.beat",
+            "args": { "user": { "user": "u1" } }
+          }
+        }
+      ]
+    }
   }
 ]

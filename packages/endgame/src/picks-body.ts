@@ -8,8 +8,8 @@
 // INV-6: the body is user ids, squares, clues, seconds and whole numbers. A pick's facts stay on
 // the server; the wire carries what to say, already chosen.
 
-import type { EndgamePick, PickKind, PickSlot } from "./pick";
-import { sentences } from "./sentences";
+import type { EndgamePick, PickKind, PickSlot, PickTier } from "./pick";
+import { sentences, shortLine } from "./sentences";
 import type { Sentence } from "./sentences";
 
 /** What `game_picks` holds for a room: `picker_version`, and `picks` as `{ windowSeconds, picks }`. */
@@ -22,14 +22,21 @@ export interface StoredPicks {
 /**
  * One pick on the wire (section 7.2). `slot` and `kind` are information for drawing and
  * accessibility; a device must not choose words from them.
+ *
+ * `tier` and `short` arrived with version 3, additively (PROTOCOL.md section 14): a full moment
+ * or a one-line beat, and the pick's one-line short form. A pick stored before version 3 is
+ * full, and its short form is its first sentence. A device that predates them reads every pick
+ * as a full one, by its sentences.
  */
 export interface PickView {
   readonly slot: PickSlot;
   readonly kind: PickKind;
+  readonly tier: PickTier;
   readonly atSeconds: number;
   readonly playFromSeconds: number;
   readonly cells: readonly number[];
   readonly sentences: Sentence[];
+  readonly short: Sentence;
 }
 
 /** The picks response, exactly. `pickerVersion` is the rule that chose `picks`. */
@@ -45,10 +52,12 @@ export function picksBody(stored: StoredPicks): PicksBody {
     picks: stored.picks.map((pick): PickView => ({
       slot: pick.slot,
       kind: pick.kind,
+      tier: pick.tier ?? "full",
       atSeconds: pick.atSeconds,
       playFromSeconds: pick.playFromSeconds,
       cells: pick.cells,
       sentences: sentences(pick, stored.windowSeconds),
+      short: shortLine(pick, stored.windowSeconds),
     })),
   };
 }

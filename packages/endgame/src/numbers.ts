@@ -21,11 +21,14 @@ import { BURST_WINDOW_MS } from "@crossy/engine";
  *   below (Wave 18.4). Its opening is the first placement, kind `first-square`.
  * - 2: version 1 with the opening on the game's first letter, right or wrong, kind
  *   `first-letter` (ruling 25). The numbers are unchanged.
+ * - 3: two tiers. Full moments and one-line beats, the new kinds, spacing and a budget by the
+ *   play's length (section 5.8). Every pick carries its `tier`. The stall, holdout, clash, run
+ *   and decision candidates are version 2's, with the numbers below.
  *
  * A retune raises it. A stored room is never re-picked by a raise; that is a command the owner
  * runs on purpose.
  */
-export const PICKER_VERSION = 2;
+export const PICKER_VERSION = 3;
 
 /** The numbers the picker reads: section 5.7's table. Seconds are seconds, shares are fractions. */
 export interface PickerNumbers {
@@ -41,7 +44,7 @@ export interface PickerNumbers {
   readonly clear: number;
   /** APART: two candidates landing this close or closer are one moment. */
   readonly apartSeconds: number;
-  /** MAX_PICKS: the cap. The opening and the finish are never dropped. */
+  /** MAX_PICKS: version 2's cap. Version 3 has the budget instead and does not read it. */
   readonly maxPicks: number;
 
   readonly stall: {
@@ -100,6 +103,105 @@ export interface PickerNumbers {
   readonly decision: {
     readonly on: boolean;
   };
+
+  // ---- Version 3 (section 5.8). Version 2's chooser reads none of these.
+
+  /** BUDGET: how many picks a play holds, from its length in play seconds. */
+  readonly budget: {
+    /** BUDGET_RATE: play seconds a pick. */
+    readonly secondsPer: number;
+    /** BUDGET_LEAST and BUDGET_MOST: the budget is held between these. */
+    readonly least: number;
+    readonly most: number;
+    /** The play's own numbers (ENDGAME-SURFACE.md 7.1): KEY_RATE, PLAY_FLOOR, PLAY_CEIL. */
+    readonly keyRate: number;
+    readonly playFloor: number;
+    readonly playCeil: number;
+  };
+  /** FULL_PLACES: full moments in the middle, by the grid's squares. The finish and the break are extra. */
+  readonly full: {
+    readonly mini: number;
+    readonly midi: number;
+    readonly daily: number;
+    /** A grid of this many squares or fewer is a mini; up to `midiSquares`, a midi. */
+    readonly miniSquares: number;
+    readonly midiSquares: number;
+  };
+  /** SPACING: keystrokes between two moments, or a share of the log if more. Two full moments, times `fullTimes`. */
+  readonly spacing: {
+    readonly keys: number;
+    readonly share: number;
+    readonly fullTimes: number;
+  };
+  /** END_ZONE: the last keystrokes, or play seconds if more, where nothing but the finish opens. */
+  readonly endZone: {
+    readonly keys: number;
+    readonly playSeconds: number;
+  };
+  /** TROUBLE_MAX: full moments from the trouble group (wiped and back, the check). */
+  readonly troubleMax: number;
+  /** BEATS_PER_KIND: beats of one kind. Halfway, everyone in and ten to go have one each. */
+  readonly beatsPerKind: number;
+
+  /** The surge: the room's densest window. */
+  readonly surge: {
+    /** SURGE_WINDOW. */
+    readonly windowSeconds: number;
+    /** SURGE_FLOOR: placements by anyone in the window. */
+    readonly floor: number;
+    /** SURGE_SHARE: of the grid squares. */
+    readonly share: number;
+    /** SURGE_RATIO: times the room's middle window. */
+    readonly ratio: number;
+    /** SURGE_PEOPLE people, each placing SURGE_EACH in it. */
+    readonly people: number;
+    readonly each: number;
+  };
+  /** Many hands: a word whose owners are everyone who had placed a square. */
+  readonly hands: {
+    /** HANDS_MIN: squares in the word. */
+    readonly min: number;
+    /** HANDS_WINDOW: its first placement to its last. */
+    readonly windowSeconds: number;
+    /** HANDS_PEOPLE: people who had placed a square, for the everyone rule. */
+    readonly people: number;
+    /** HANDS_PAIR_SWITCHES: changes of owner along the word, in a room of two. */
+    readonly pairSwitches: number;
+  };
+  /** Wiped and back: WIPED_MIN distinct squares in one go, right again under RESTORE_FLOOR. */
+  readonly wiped: {
+    readonly min: number;
+  };
+  /** Two at once: TWO_MIN squares in each word, TWO_SOLO_MIN in a game one person placed. */
+  readonly twoAtOnce: {
+    readonly min: number;
+    readonly soloMin: number;
+  };
+  /** The long one: LONG_MIN squares. */
+  readonly longOne: {
+    readonly min: number;
+  };
+  /** Everyone in: EVERYONE_MIN people placed a square; on time inside EVERYONE_SHARE of the solve. */
+  readonly everyoneIn: {
+    readonly people: number;
+    readonly share: number;
+  };
+  /** Halfway: a grid of HALFWAY_MIN squares or more. */
+  readonly halfway: {
+    readonly min: number;
+  };
+  /** Ten to go: TO_GO squares left, or TO_GO_SHARE of the grid if more. */
+  readonly toGo: {
+    readonly squares: number;
+    readonly share: number;
+  };
+  /** The finish's two variants. */
+  readonly finish: {
+    /** TWO_HANDS: the last two placements, by two people, this close or closer. */
+    readonly twoHandsSeconds: number;
+    /** FOUND_AFTER: a full grid with a wrong square, solved this long after or more. */
+    readonly foundAfterSeconds: number;
+  };
 }
 
 /** The shipped numbers: section 5.7's table. */
@@ -133,11 +235,76 @@ export const PICKER_NUMBERS: PickerNumbers = {
   },
   run: {
     windowSeconds: BURST_WINDOW_MS / 1000,
-    floor: 6,
+    floor: 8,
     ratio: 2,
-    share: 0.04,
+    share: 0.05,
   },
   decision: {
     on: true,
+  },
+  budget: {
+    secondsPer: 5.5,
+    least: 3,
+    most: 12,
+    keyRate: 8,
+    playFloor: 12,
+    playCeil: 75,
+  },
+  full: {
+    mini: 1,
+    midi: 2,
+    daily: 4,
+    miniSquares: 50,
+    midiSquares: 140,
+  },
+  spacing: {
+    keys: 16,
+    share: 0.04,
+    fullTimes: 2,
+  },
+  endZone: {
+    keys: 12,
+    playSeconds: 4,
+  },
+  troubleMax: 2,
+  beatsPerKind: 2,
+  surge: {
+    windowSeconds: BURST_WINDOW_MS / 1000,
+    floor: 12,
+    share: 0.06,
+    ratio: 2,
+    people: 2,
+    each: 3,
+  },
+  hands: {
+    min: 5,
+    windowSeconds: 90,
+    people: 3,
+    pairSwitches: 2,
+  },
+  wiped: {
+    min: 3,
+  },
+  twoAtOnce: {
+    min: 5,
+    soloMin: 7,
+  },
+  longOne: {
+    min: 10,
+  },
+  everyoneIn: {
+    people: 2,
+    share: 0.25,
+  },
+  halfway: {
+    min: 30,
+  },
+  toGo: {
+    squares: 10,
+    share: 0.05,
+  },
+  finish: {
+    twoHandsSeconds: 1,
+    foundAfterSeconds: 15,
   },
 };

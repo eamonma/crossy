@@ -1,0 +1,4671 @@
+{
+  "numbers": {
+    "leadSeconds": 2,
+    "runInSeconds": 1,
+    "windowSeconds": 60,
+    "consequenceMin": 2,
+    "clear": 1.25,
+    "apartSeconds": 20,
+    "maxPicks": 99,
+    "stall": {
+      "gapFloorSeconds": 999,
+      "gapRatio": 2,
+      "gapShare": 0.1,
+      "droughtMinLetters": 99
+    },
+    "holdout": {
+      "on": false,
+      "wrongFloorSeconds": 5,
+      "wrongShare": 0,
+      "passesMin": 1,
+      "passAfterSeconds": 1
+    },
+    "clash": {
+      "overwriteMin": 1,
+      "overwriteJoinSeconds": 10,
+      "restoreFloorSeconds": 20,
+      "tradeMin": 99,
+      "rewriteRatio": 2
+    },
+    "run": {
+      "windowSeconds": 3,
+      "floor": 99,
+      "ratio": 2,
+      "share": 0
+    },
+    "decision": {
+      "on": false
+    },
+    "budget": {
+      "secondsPer": 1,
+      "least": 3,
+      "most": 12,
+      "keyRate": 1,
+      "playFloor": 0,
+      "playCeil": 1000
+    },
+    "full": {
+      "mini": 1,
+      "midi": 2,
+      "daily": 4,
+      "miniSquares": 50,
+      "midiSquares": 140
+    },
+    "spacing": {
+      "keys": 1,
+      "share": 0,
+      "fullTimes": 2
+    },
+    "endZone": {
+      "keys": 1,
+      "playSeconds": 0
+    },
+    "troubleMax": 2,
+    "beatsPerKind": 2,
+    "surge": {
+      "windowSeconds": 3,
+      "floor": 99,
+      "share": 0,
+      "ratio": 2,
+      "people": 2,
+      "each": 2
+    },
+    "hands": {
+      "min": 99,
+      "windowSeconds": 90,
+      "people": 3,
+      "pairSwitches": 2
+    },
+    "wiped": {
+      "min": 99
+    },
+    "twoAtOnce": {
+      "min": 99,
+      "soloMin": 99
+    },
+    "longOne": {
+      "min": 99
+    },
+    "everyoneIn": {
+      "people": 99,
+      "share": 0.25
+    },
+    "halfway": {
+      "min": 999
+    },
+    "toGo": {
+      "squares": 2,
+      "share": 0
+    },
+    "finish": {
+      "twoHandsSeconds": 1,
+      "foundAfterSeconds": 999
+    }
+  },
+  "cases": [
+    {
+      "name": "the fixed three: the first letter and ten to go as beats, the finish as a full moment",
+      "intent": "A 3 by 4 grid, 12 squares: 1, 5 and 6 Across are its rows, 1 to 4 Down its columns. u1 alone places squares 0 to 11 in order, one a second. Nothing qualifies in the middle (the file's numbers switch every rule off). Three picks always fire. The first letter, square 0 at 0, is a beat. Ten to go is the placement after which TO_GO squares are left: here 2, so the 10th placement, square 9 at 9; its count is 2. The finish, square 11 at 11, finishes 6 Across and 4 Down and is the one full moment. Lead-ins: at less LEAD (2), no earlier than the pick before's at: 0, 7 and 9.",
+      "given": {
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ten to go steps out of the end zone to the last placement before it, and states what was left there",
+      "intent": "The same log with an end zone of 4 keystrokes: keystrokes 8 to 11 belong to the finish. Ten to go would land on keystroke 9, inside it, so it moves to the last placement before the zone, keystroke 7 (square 7 at 7, the 8th placement), and its count is the squares left there: 12 less 8 is 4. Its lead-in starts at 5.",
+      "given": {
+        "numbers": {
+          "endZone": {
+            "keys": 4
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 7,
+          "fromSeconds": 7,
+          "playFromSeconds": 5,
+          "cells": [7],
+          "count": 4
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "halfway: the placement numbered half the grid, rounded up",
+      "intent": "With HALFWAY_MIN at 12 the grid of 12 squares has a halfway. The 6th placement is square 5 at 5: a beat, lighting its square, lead-in from 3. It is 1 keystroke clear of nothing else and the budget (12) has room.",
+      "given": {
+        "numbers": {
+          "halfway": {
+            "min": 12
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "halfway",
+          "kind": "halfway",
+          "tier": "beat",
+          "atSeconds": 5,
+          "fromSeconds": 5,
+          "playFromSeconds": 3,
+          "cells": [5]
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the long one: the grid's longest word, at its first completion, the first finished on a tie",
+      "intent": "With LONG_MIN at 4 the three Across words, 4 squares each, are the longest. 1 Across is finished first, at keystroke 3 (3 s), so it is the long one: a beat lighting the word's squares, with its length as the count. 5 Across and 6 Across tie on length and finish later.",
+      "given": {
+        "numbers": {
+          "longOne": {
+            "min": 4
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "long",
+          "kind": "long-one",
+          "tier": "beat",
+          "atSeconds": 3,
+          "fromSeconds": 3,
+          "playFromSeconds": 1,
+          "cells": [0, 1, 2, 3],
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          },
+          "count": 4
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two at once: one keystroke finishes an across and a down word whose other squares share no owner",
+      "intent": "With TWO_MIN at 3. u1 places 0, 1 and 2; u2 places 7 and 11; then u1's square 3 at 5 finishes 1 Across (other squares owned by u1) and 4 Down (other squares owned by u2). Both are 3 squares or longer and the owners do not meet: a beat, lighting the square, then the across word's other squares, then the down word's. The last keystroke, square 10, finishes 6 Across and 3 Down too, but their other squares are owned by u1 and u2 on both sides, and it is the finish anyway. The 10th placement is square 8 at 9.",
+      "given": {
+        "numbers": {
+          "twoAtOnce": {
+            "min": 3
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 7,
+            "userId": "u2",
+            "value": "H",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 11,
+            "userId": "u2",
+            "value": "L",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 4,
+            "userId": "u2",
+            "value": "E",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 5,
+            "userId": "u2",
+            "value": "F",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 6,
+            "userId": "u2",
+            "value": "G",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "double",
+          "kind": "two-at-once",
+          "tier": "beat",
+          "atSeconds": 5,
+          "fromSeconds": 5,
+          "playFromSeconds": 3,
+          "cells": [3, 0, 1, 2, 7, 11],
+          "clues": [
+            {
+              "number": 1,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [8],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [10],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 3,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "everyone in: the placement that gives the last person their first square, inside the first quarter",
+      "intent": "With EVERYONE_MIN at 2 people. u1, u2 and u3 place squares 0, 1 and 2 at 0, 1 and 2, then u1 places the rest. The last person in is u3, at 2, inside the first quarter of the 11 second solve (2.75): the room is all in. A beat, lighting u3's square, with the count of people who placed a square, 3.",
+      "given": {
+        "numbers": {
+          "everyoneIn": {
+            "people": 2
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u3",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "everyone",
+          "kind": "everyone-in",
+          "tier": "beat",
+          "atSeconds": 2,
+          "fromSeconds": 2,
+          "playFromSeconds": 0,
+          "cells": [2],
+          "userId": "u3",
+          "count": 3,
+          "late": false
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "everyone in, late: a last person who arrives after the first quarter is told as their own arrival",
+      "intent": "As before, but u3's first square is square 6 at 6, after the first quarter (2.75). The same beat, marked late, so it reads as u3 coming in at 6 rather than the room being all in.",
+      "given": {
+        "numbers": {
+          "everyoneIn": {
+            "people": 2
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u3",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "everyone",
+          "kind": "everyone-in",
+          "tier": "beat",
+          "atSeconds": 6,
+          "fromSeconds": 6,
+          "playFromSeconds": 4,
+          "cells": [6],
+          "userId": "u3",
+          "count": 3,
+          "late": true
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wiped and back: a go that writes over WIPED_MIN finished squares, all right again under RESTORE_FLOOR",
+      "intent": "With WIPED_MIN at 2. u1 places 1 Across (squares 0 to 3). u2 writes wrong letters over squares 1 and 2 at 4 and 5: one go of writing over, 2 squares, both u1's. u1 puts both right at 6 and 7, so they stood right again 2 s after the go ended, under RESTORE_FLOOR (20). It is the only candidate, so it stands clear, and it takes the one full place of a mini (12 squares). Its lead-in starts RUN_IN before the go, at 3. The 10th placement is square 9 at 13.",
+      "given": {
+        "numbers": {
+          "wiped": {
+            "min": 2
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 1,
+            "userId": "u2",
+            "value": "X",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 2,
+            "userId": "u2",
+            "value": "X",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 11000
+          },
+          {
+            "seq": 13,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 12000
+          },
+          {
+            "seq": 14,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 13000
+          },
+          {
+            "seq": 15,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 14000
+          },
+          {
+            "seq": 16,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 15000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "tier": "full",
+          "atSeconds": 5,
+          "fromSeconds": 4,
+          "playFromSeconds": 3,
+          "cells": [1, 2],
+          "userId": "u2",
+          "count": 2,
+          "ownerId": "u1",
+          "restoredSeconds": 2,
+          "stayedWrong": false
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 13,
+          "fromSeconds": 13,
+          "playFromSeconds": 11,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 15,
+          "fromSeconds": 15,
+          "playFromSeconds": 13,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a write-over that stayed wrong is no wiped and back, not even as a beat",
+      "intent": "The same go, put right only at 26 and 27: 22 s after it ended, past RESTORE_FLOOR. It does not qualify, so it is told in neither tier.",
+      "given": {
+        "numbers": {
+          "wiped": {
+            "min": 2
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 1,
+            "userId": "u2",
+            "value": "X",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 2,
+            "userId": "u2",
+            "value": "X",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 26000
+          },
+          {
+            "seq": 8,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 27000
+          },
+          {
+            "seq": 9,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 28000
+          },
+          {
+            "seq": 10,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 29000
+          },
+          {
+            "seq": 11,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 30000
+          },
+          {
+            "seq": 12,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 31000
+          },
+          {
+            "seq": 13,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 32000
+          },
+          {
+            "seq": 14,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 33000
+          },
+          {
+            "seq": 15,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 34000
+          },
+          {
+            "seq": 16,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 35000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 33,
+          "fromSeconds": 33,
+          "playFromSeconds": 31,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 35,
+          "fromSeconds": 35,
+          "playFromSeconds": 33,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a surge: the room's densest window, with two people each placing SURGE_EACH",
+      "intent": "SURGE_WINDOW 3 s, SURGE_FLOOR 4, SURGE_EACH 2. Squares go in every 10 s except 4 to 7 at 40, 41, 42 and 43: u1 places 4 and 6, u2 places 5 and 7. The room's window from each placement (anyone's placements in the next 3 s, itself included) is 1 nine times, then 2, 3 and 4; its middle mark is 1, so the bar is the larger of SURGE_FLOOR (4) and SURGE_RATIO times 1 (2). The densest window holds 4, with u1 and u2 at 2 each: it qualifies, nothing else reaches the floor, so it stands clear and takes the full place. Its people are listed by their count, then by who placed first in it; they are everyone who placed a square in the game. Lead-in from RUN_IN before it, 39.",
+      "given": {
+        "numbers": {
+          "surge": {
+            "floor": 4
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 10000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 20000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 30000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 40000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u2",
+            "value": "F",
+            "at": 41000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 42000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u2",
+            "value": "H",
+            "at": 43000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 53000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 63000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 73000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 83000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "surge",
+          "tier": "full",
+          "atSeconds": 43,
+          "fromSeconds": 40,
+          "playFromSeconds": 39,
+          "cells": [4, 5, 6, 7],
+          "count": 4,
+          "userIds": ["u1", "u2"],
+          "everyone": true
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 63,
+          "fromSeconds": 63,
+          "playFromSeconds": 61,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 83,
+          "fromSeconds": 83,
+          "playFromSeconds": 81,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a run: the surge's one-person form, when no surge qualifies",
+      "intent": "The same times with u1 alone. The window of 4 is a surge candidate but holds one person, so it does not qualify. The run rule (RUN_FLOOR 3) finds u1's densest window, 4 placements, twice the usual window (1) and more: it qualifies and stands clear, so the surge's full place goes to the run. Its words finished: square 7 finishes 5 Across.",
+      "given": {
+        "numbers": {
+          "surge": {
+            "floor": 4
+          },
+          "run": {
+            "floor": 3
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 10000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 20000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 30000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 40000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 41000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 42000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 43000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 53000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 63000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 73000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 83000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "run",
+          "tier": "full",
+          "atSeconds": 43,
+          "fromSeconds": 40,
+          "playFromSeconds": 39,
+          "cells": [4, 5, 6, 7],
+          "userId": "u1",
+          "count": 4,
+          "wordsFinished": 1
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 63,
+          "fromSeconds": 63,
+          "playFromSeconds": 61,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 83,
+          "fromSeconds": 83,
+          "playFromSeconds": 81,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "many hands: a word whose owners are everyone who has placed a square so far, built inside HANDS_WINDOW",
+      "intent": "HANDS_MIN 4 squares, HANDS_PEOPLE 3. u1, u2, u3 and u1 place 1 Across's four squares at 0 to 3. When it is finished, at 3, the people who have placed a square are u1, u2 and u3, and all three own a square of it, placed within 3 s. Its measure is the changes of owner along the word, 3. 5 Across and 6 Across are u1's alone. One candidate: full. It is told at its finish, so its lead-in is LEAD before that, 1, and its people are listed in word order.",
+      "given": {
+        "numbers": {
+          "hands": {
+            "min": 4
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u3",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "hands",
+          "kind": "many-hands",
+          "tier": "full",
+          "atSeconds": 3,
+          "fromSeconds": 0,
+          "playFromSeconds": 1,
+          "cells": [0, 1, 2, 3],
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          },
+          "userIds": ["u1", "u2", "u3"],
+          "count": 3
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "many hands in a room of two: both, with HANDS_PAIR_SWITCHES changes of owner along the word",
+      "intent": "Two people. 1 Across goes in u1, u2, u1, u2: 3 changes of owner, at least HANDS_PAIR_SWITCHES (2), so it is many hands. 5 Across goes in u1, u1, u2, u2: both own a square, but 1 change is not enough.",
+      "given": {
+        "numbers": {
+          "hands": {
+            "min": 4
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u2",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u2",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 11000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "hands",
+          "kind": "many-hands",
+          "tier": "full",
+          "atSeconds": 3,
+          "fromSeconds": 0,
+          "playFromSeconds": 1,
+          "cells": [0, 1, 2, 3],
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          },
+          "userIds": ["u1", "u2"],
+          "count": 2
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 11,
+          "fromSeconds": 11,
+          "playFromSeconds": 9,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "quiet, then: a silence, by the stall rule",
+      "intent": "GAP_FLOOR 10 s. u1 places 0 to 5 a second apart, nobody types for 30 s, u2 places square 6 at 35, then u1 the rest. The gap of 30 is GAP_RATIO times its usual gap (1) and GAP_SHARE of the 40 s solve: it qualifies, alone, and takes the full place. 5 placements follow within the window. A silence's lead-in is its own at.",
+      "given": {
+        "numbers": {
+          "stall": {
+            "gapFloorSeconds": 10
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u2",
+            "value": "G",
+            "at": 35000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 36000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 37000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 38000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 39000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 40000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "tier": "full",
+          "atSeconds": 35,
+          "fromSeconds": 5,
+          "playFromSeconds": 35,
+          "cells": [6],
+          "gapSeconds": 30,
+          "userId": "u2",
+          "erased": false,
+          "clue": {
+            "number": 5,
+            "direction": "across"
+          },
+          "followed": 5
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 38,
+          "fromSeconds": 38,
+          "playFromSeconds": 36,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 40,
+          "fromSeconds": 40,
+          "playFromSeconds": 38,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "quiet, then: letters typed and no new square, the stall's other kind",
+      "intent": "GAP_FLOOR 20, DROUGHT_MIN_LETTERS 3. After 1 Across, u2 types three wrong letters at 10, 15 and 20, and places square 4 at 30. No gap between keystrokes reaches 20, but 27 s pass between placements with 3 letters typed: a no-placement, qualifying and alone. 7 placements follow within the window.",
+      "given": {
+        "numbers": {
+          "stall": {
+            "gapFloorSeconds": 20,
+            "droughtMinLetters": 3
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u2",
+            "value": "X",
+            "at": 10000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u2",
+            "value": "X",
+            "at": 15000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u2",
+            "value": "X",
+            "at": 20000
+          },
+          {
+            "seq": 8,
+            "cell": 4,
+            "userId": "u2",
+            "value": "E",
+            "at": 30000
+          },
+          {
+            "seq": 9,
+            "cell": 5,
+            "userId": "u2",
+            "value": "F",
+            "at": 31000
+          },
+          {
+            "seq": 10,
+            "cell": 6,
+            "userId": "u2",
+            "value": "G",
+            "at": 32000
+          },
+          {
+            "seq": 11,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 33000
+          },
+          {
+            "seq": 12,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 34000
+          },
+          {
+            "seq": 13,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 35000
+          },
+          {
+            "seq": 14,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 36000
+          },
+          {
+            "seq": 15,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 37000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "no-placement",
+          "tier": "full",
+          "atSeconds": 30,
+          "fromSeconds": 3,
+          "playFromSeconds": 28,
+          "cells": [4],
+          "gapSeconds": 27,
+          "typed": 3,
+          "userId": "u2",
+          "clue": {
+            "number": 5,
+            "direction": "across"
+          },
+          "followed": 7
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 35,
+          "fromSeconds": 35,
+          "playFromSeconds": 33,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 37,
+          "fromSeconds": 37,
+          "playFromSeconds": 35,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the check: an accepted check takes the full place, with its marked squares",
+      "intent": "The decision on. u1 fills the grid with two wrong letters, squares 10 and 11 at 10 and 11. A check runs at 20 (seq 13). It marked both; they stand right at 26, 6 s later. A check takes its first, with no clear test. It is 2 keystrokes before the finish, twice the spacing of 1, so both full moments stand.",
+      "given": {
+        "numbers": {
+          "decision": {
+            "on": true
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "X",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "X",
+            "at": 11000
+          },
+          {
+            "seq": 14,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 25000
+          },
+          {
+            "seq": 15,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 26000
+          }
+        ],
+        "checks": [
+          {
+            "seq": 13,
+            "userId": "u1",
+            "at": 20000
+          }
+        ],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "decision",
+          "kind": "check",
+          "tier": "full",
+          "atSeconds": 20,
+          "fromSeconds": 20,
+          "playFromSeconds": 18,
+          "cells": [10, 11],
+          "userId": "u1",
+          "vote": null,
+          "marked": 2,
+          "clearedSeconds": 6
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 26,
+          "fromSeconds": 26,
+          "playFromSeconds": 24,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a failed check vote is only ever a beat",
+      "intent": "The decision on. The grid is full with two wrong letters; u1 opens a check vote at 15 (seq 13) and it closes failed at 16 (seq 14). No check runs. A vote is a beat, told when it closed, lighting nothing.",
+      "given": {
+        "numbers": {
+          "decision": {
+            "on": true
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "X",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "X",
+            "at": 11000
+          },
+          {
+            "seq": 15,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 30000
+          },
+          {
+            "seq": 16,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 31000
+          }
+        ],
+        "checks": [],
+        "votes": [
+          {
+            "seq": 13,
+            "kind": "opened",
+            "userId": "u1",
+            "approve": null,
+            "voteSeq": 13,
+            "electorate": ["u1"],
+            "outcome": null,
+            "at": 15000
+          },
+          {
+            "seq": 14,
+            "kind": "closed",
+            "userId": null,
+            "approve": null,
+            "voteSeq": 13,
+            "electorate": null,
+            "outcome": "failed",
+            "at": 16000
+          }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "decision",
+          "kind": "vote",
+          "tier": "beat",
+          "atSeconds": 16,
+          "fromSeconds": 15,
+          "playFromSeconds": 14,
+          "cells": [],
+          "userId": "u1",
+          "calledSeconds": 15,
+          "approvals": 1,
+          "electorate": 1,
+          "outcome": "failed"
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 31,
+          "fromSeconds": 31,
+          "playFromSeconds": 29,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the break between sittings is a full moment, beside the middle's full places",
+      "intent": "u1 places 0 to 5, the room stops for two hours of wall clock, and u2 opens the second sitting with square 6. On the solve clock the seam is zero: square 6 lands at 5. The break takes its first, full; 5 placements follow it within the window.",
+      "given": {
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u2",
+            "value": "G",
+            "at": 7205000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u2",
+            "value": "H",
+            "at": 7206000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u2",
+            "value": "I",
+            "at": 7207000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u2",
+            "value": "J",
+            "at": 7208000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u2",
+            "value": "K",
+            "at": 7209000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u2",
+            "value": "L",
+            "at": 7210000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "break",
+          "kind": "break",
+          "tier": "full",
+          "atSeconds": 5,
+          "fromSeconds": 5,
+          "playFromSeconds": 3,
+          "cells": [6],
+          "gapSeconds": 7200,
+          "userId": "u2",
+          "sitting": 2,
+          "followed": 5
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 8,
+          "fromSeconds": 8,
+          "playFromSeconds": 6,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 10,
+          "fromSeconds": 10,
+          "playFromSeconds": 8,
+          "cells": [11],
+          "userId": "u2",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a wrong letter is a beat, naming only who replaced it",
+      "intent": "The holdout on (WRONG_FLOOR 5, PASSES_MIN 1, PASS_AFTER 1). u1 types a wrong letter in square 1 at 1; u2 types squares 2 and 3 at 5 and 6, two passes; u2 replaces it at 10. It stood 9 s and qualifies. Words through it finished within the window: 1 Across at once and 2 Down at 16. Never a full moment in version 3: a beat.",
+      "given": {
+        "numbers": {
+          "holdout": {
+            "on": true
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "X",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u2",
+            "value": "C",
+            "at": 5000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "at": 6000
+          },
+          {
+            "seq": 5,
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "at": 10000
+          },
+          {
+            "seq": 6,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 11000
+          },
+          {
+            "seq": 7,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 12000
+          },
+          {
+            "seq": 8,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 13000
+          },
+          {
+            "seq": 9,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 14000
+          },
+          {
+            "seq": 10,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 15000
+          },
+          {
+            "seq": 11,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 16000
+          },
+          {
+            "seq": 12,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 17000
+          },
+          {
+            "seq": 13,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 18000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "holdout",
+          "kind": "wrong-letter",
+          "tier": "beat",
+          "atSeconds": 10,
+          "fromSeconds": 1,
+          "playFromSeconds": 8,
+          "cells": [1],
+          "stoodSeconds": 9,
+          "userId": "u2",
+          "erased": false,
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          },
+          "passes": 2,
+          "wordsFinished": 2
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 16,
+          "fromSeconds": 16,
+          "playFromSeconds": 14,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 18,
+          "fromSeconds": 18,
+          "playFromSeconds": 16,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two hands at the end: the last two placements by two people within TWO_HANDS",
+      "intent": "u1 places 0 to 9; u2 places square 10 at 20 and u1 square 11 at 20.5, the last keystroke. Two people, 0.5 s apart, within TWO_HANDS (1 s): the finish takes this form. It lights the last square, then the one before, and carries the other hand.",
+      "given": {
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u2",
+            "value": "K",
+            "at": 20000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 20500
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "two-hands",
+          "tier": "full",
+          "atSeconds": 20.5,
+          "fromSeconds": 20.5,
+          "playFromSeconds": 18.5,
+          "cells": [11, 10],
+          "userId": "u1",
+          "otherId": "u2",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "full but not done: every square held a letter with one wrong, and the solve ended FOUND_AFTER later",
+      "intent": "FOUND_AFTER 5 s. u1 places 0 to 10; u2 types a wrong letter in square 11 at 11, and the grid is full with 1 square wrong. u1 puts it right at 30, 19 s later: the finish takes this form, with the time it was full and how many squares were wrong then.",
+      "given": {
+        "numbers": {
+          "finish": {
+            "foundAfterSeconds": 5
+          }
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u1",
+            "value": "D",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 5000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 6000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 7000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 8000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 9000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 10000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u2",
+            "value": "X",
+            "at": 11000
+          },
+          {
+            "seq": 13,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 30000
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11]
+          }
+        ]
+      },
+      "then": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "fromSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [0],
+          "userId": "u1",
+          "clue": {
+            "number": 1,
+            "direction": "across"
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
+        },
+        {
+          "slot": "finish",
+          "kind": "full-not-done",
+          "tier": "full",
+          "atSeconds": 30,
+          "fromSeconds": 30,
+          "playFromSeconds": 28,
+          "cells": [11],
+          "userId": "u1",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          },
+          "finished": [
+            {
+              "number": 6,
+              "direction": "across"
+            },
+            {
+              "number": 4,
+              "direction": "down"
+            }
+          ],
+          "fullSeconds": 11,
+          "wrong": 1
+        }
+      ]
+    }
+  ]
+}

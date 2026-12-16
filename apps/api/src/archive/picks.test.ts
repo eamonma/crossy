@@ -176,27 +176,31 @@ async function completedGame(): Promise<{
  * 5.2, 5.4, 6.2, 6.4 and 7.2. The serialization golden: the key order, every typed value, and
  * nothing else.
  *
- * - The opening is mate's wrong X in square 1 at 0, in 1 Across: one sentence, opening.square,
- *   naming mate. It is the clock's zero, so its lead-in starts at 0. The first word finished
- *   is not said (opening.word is retired).
- * - The finish is mate's N in square 3 at 12.5, finishing 3 Across and 2 Down together. Its
- *   lead-in starts at 10.
+ * - The opening is mate's wrong X in square 1 at 0, in 1 Across: a beat (version 3), one
+ *   sentence, opening.square, naming mate, which is also its short form. It is the clock's zero,
+ *   so its lead-in starts at 0. The first word finished is not said (opening.word is retired).
+ * - The finish is mate's N in square 3 at 12.5, finishing 3 Across and 2 Down together: a full
+ *   moment, whose short form names who placed the last square. Its lead-in starts at 10.
+ * - Nothing else: the grid of 4 squares has no ten to go, and a log of 5 keystrokes is all end
+ *   zone (12 keystrokes), where only the finish opens. Version 3 is ENDGAME.md section 5.8.
  */
 function referenceBody(hostId: string, mateId: string): string {
   const across1 = `{"clue":{"number":1,"direction":"across"}}`;
   const across3 = `{"clue":{"number":3,"direction":"across"}}`;
   const down2 = `{"clue":{"number":2,"direction":"down"}}`;
   return (
-    `{"pickerVersion":2,"picks":[` +
-    `{"slot":"opening","kind":"first-letter","atSeconds":0,"playFromSeconds":0,"cells":[1],` +
-    `"sentences":[` +
+    `{"pickerVersion":3,"picks":[` +
+    `{"slot":"opening","kind":"first-letter","tier":"beat","atSeconds":0,"playFromSeconds":0,` +
+    `"cells":[1],"sentences":[` +
     `{"key":"opening.square","args":{"user":{"user":"${mateId}"},"clue":${across1}}}` +
-    `]},` +
-    `{"slot":"finish","kind":"last-square","atSeconds":12.5,"playFromSeconds":10,"cells":[3],` +
-    `"sentences":[` +
+    `],"short":` +
+    `{"key":"opening.square","args":{"user":{"user":"${mateId}"},"clue":${across1}}}` +
+    `},` +
+    `{"slot":"finish","kind":"last-square","tier":"full","atSeconds":12.5,"playFromSeconds":10,` +
+    `"cells":[3],"sentences":[` +
     `{"key":"finish.two","args":{"user":{"user":"${mateId}"},"time":{"time":12.5},` +
     `"first":${across3},"second":${down2}}}` +
-    `]}` +
+    `],"short":{"key":"finish.beat","args":{"user":{"user":"${mateId}"}}}}` +
     `]}`
   );
 }
@@ -245,10 +249,16 @@ const listed = new Map(keyList.keys.map((k) => [k.key, k.args]));
 
 const SLOTS = [
   "opening",
+  "everyone",
   "stall",
   "holdout",
   "clash",
   "run",
+  "hands",
+  "double",
+  "long",
+  "halfway",
+  "togo",
   "decision",
   "break",
   "finish",
@@ -270,16 +280,19 @@ function expectTypedBody(body: unknown, people: readonly string[]): void {
       "kind",
       "playFromSeconds",
       "sentences",
+      "short",
       "slot",
+      "tier",
     ]);
     expect(SLOTS).toContain(pick.slot);
+    expect(["full", "beat"]).toContain(pick.tier);
     expect(typeof pick.kind).toBe("string");
     expect(Number.isFinite(pick.atSeconds)).toBe(true);
     expect(pick.playFromSeconds).toBeGreaterThanOrEqual(0);
     expect(pick.playFromSeconds).toBeLessThanOrEqual(pick.atSeconds);
     expect(pick.cells.every((cell) => Number.isInteger(cell))).toBe(true);
     expect(pick.sentences.length).toBeGreaterThan(0);
-    for (const sentence of pick.sentences) {
+    for (const sentence of [...pick.sentences, pick.short]) {
       expect(Object.keys(sentence).sort()).toEqual(["args", "key"]);
       const args = listed.get(sentence.key);
       expect(args, sentence.key).toBeDefined();
@@ -346,8 +359,8 @@ afterAll(async () => {
   await stopContainer(container);
 }, 60_000);
 
-describe("GET /games/{id}/picks serves picker version 2 (ENDGAME.md sections 5, 6, 7.2; PROTOCOL.md section 12)", () => {
-  it("a member gets picker version 2 and the picks, each with its sentences as keys and typed values", async () => {
+describe("GET /games/{id}/picks serves picker version 3 (ENDGAME.md sections 5, 6, 7.2; PROTOCOL.md section 12)", () => {
+  it("a member gets picker version 3 and the picks, each with its tier, its sentences and its short form as keys and typed values", async () => {
     const { gameId, host, mate } = await completedGame();
 
     const res = await picks(gameId, host.token);
@@ -454,25 +467,16 @@ describe("GET /games/{id}/picks serves picker version 2 (ENDGAME.md sections 5, 
       picks: structured,
     });
     // The fixture is doing its job: the opening is host's H at 2, the first letter, after
-    // mate's erasure at the clock's zero; mate's two keystrokes over host's squares 1 and 0 (9
-    // and 18 on the solve clock) are one go, the seam is a break, and the last keystroke
-    // finished no word.
+    // mate's erasure at the clock's zero, and the last keystroke finished no word. Mate's two
+    // keystrokes over host's squares and the seam are candidates, but a log of 9 keystrokes is
+    // all end zone under version 3 (12 keystrokes), so only the fixed picks open.
     expect(structured.map((p) => p.kind)).toEqual([
       "first-letter",
-      "break",
-      "written-over",
       "last-square",
     ]);
     expect(
       expected.picks.flatMap((p) => p.sentences.map((s) => s.key)),
-    ).toEqual([
-      "opening.square",
-      "sittingBreak.stopped",
-      "sittingBreak.first",
-      "writtenOver.squaresOf",
-      "writtenOver.rightAgain",
-      "finish.plain",
-    ]);
+    ).toEqual(["opening.square", "finish.plain"]);
     expect(expected.picks[0]!.atSeconds).toBe(2);
 
     const res = await picks(gameId, mate.token);
@@ -719,6 +723,8 @@ describe("GET /games/{id}/picks carries no letter (ENDGAME.md section 7.4; INV-6
       ...SLOTS,
       "first-letter",
       "last-square",
+      "full",
+      "beat",
       ...listed.keys(),
     ]);
     for (const leaf of stringLeaves(body)) expect(allowed).toContain(leaf);
@@ -845,18 +851,20 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     const body = (await (await picks(gameId, host.token)).json()) as PicksView;
     expect(body.pickerVersion).toBe(1);
     // Not re-picked: the stored opening, where version 1 put it.
+    // Stored before version 3: full, and its short form is its first sentence.
+    const said = {
+      key: "opening.square",
+      args: { user: { user: host.id }, clue: { clue: across1 } },
+    };
     expect(body.picks[0]).toEqual({
       slot: "opening",
       kind: "first-square",
+      tier: "full",
       atSeconds: 3.2,
       playFromSeconds: 0.7,
       cells: [0],
-      sentences: [
-        {
-          key: "opening.square",
-          args: { user: { user: host.id }, clue: { clue: across1 } },
-        },
-      ],
+      sentences: [said],
+      short: said,
     });
   });
 
@@ -890,12 +898,26 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     const { gameId, inviteCode } = await createGame(host.token);
     await join(gameId, mate.token, inviteCode);
     // Mate types two wrong letters; host calls a vote, mate approves, it passes, and the check
-    // that follows marks both squares. Keystrokes, vote rows and the check share one seq.
-    await seedKeystroke(gameId, host.id, 1, 0, "H", T(0));
-    await seedKeystroke(gameId, mate.id, 2, 1, "X", T(1));
-    await seedKeystroke(gameId, mate.id, 3, 2, "Y", T(2));
+    // that follows marks both squares. Keystrokes, vote rows and the check share one seq. Mate's
+    // typing and erasing before it, and host's after it, give the log the length version 3
+    // needs for a full moment in the middle: the check lands on keystroke 22 of 62, clear of the
+    // opening (SPACING, 16), of the finish (twice that) and of the end zone (the last 21).
+    let seq = 0;
+    await seedKeystroke(gameId, host.id, ++seq, 0, "H", T(0));
+    for (let k = 0; k < 20; k++) {
+      await seedKeystroke(
+        gameId,
+        mate.id,
+        ++seq,
+        1,
+        k % 2 === 0 ? "X" : null,
+        T(1 + k * 0.5),
+      );
+    }
+    await seedKeystroke(gameId, mate.id, ++seq, 1, "X", T(11));
+    await seedKeystroke(gameId, mate.id, ++seq, 2, "Y", T(11.5));
+    const opened = seq + 1;
     const vote = async (
-      seq: number,
       kind: string,
       userId: string | null,
       approve: boolean | null,
@@ -905,29 +927,40 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     ): Promise<void> => {
       await adminPool.query(
         `insert into check_vote_events (game_id, seq, kind, user_id, approve, vote_seq, electorate, outcome, at)
-           values ($1, $2, $3, $4, $5, 4, $6, $7, $8::timestamptz)`,
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz)`,
         [
           gameId,
-          seq,
+          ++seq,
           kind,
           userId,
           approve,
+          opened,
           electorate === null ? null : JSON.stringify(electorate),
           outcome,
           T(at),
         ],
       );
     };
-    await vote(4, "opened", host.id, null, [host.id, mate.id].sort(), null, 10);
-    await vote(5, "cast", mate.id, true, null, null, 12);
-    await vote(6, "closed", null, null, null, "passed", 12.5);
+    await vote("opened", host.id, null, [host.id, mate.id].sort(), null, 12);
+    await vote("cast", mate.id, true, null, null, 12.2);
+    await vote("closed", null, null, null, "passed", 12.5);
     await adminPool.query(
-      `insert into check_events (game_id, seq, user_id, at) values ($1, 7, $2, $3::timestamptz)`,
-      [gameId, host.id, T(12.5)],
+      `insert into check_events (game_id, seq, user_id, at) values ($1, $2, $3, $4::timestamptz)`,
+      [gameId, ++seq, host.id, T(12.5)],
     );
-    await seedKeystroke(gameId, mate.id, 8, 1, "I", T(20));
-    await seedKeystroke(gameId, host.id, 9, 2, "O", T(25));
-    await seedKeystroke(gameId, host.id, 10, 3, "N", T(26));
+    await seedKeystroke(gameId, mate.id, ++seq, 1, "I", T(20));
+    await seedKeystroke(gameId, host.id, ++seq, 2, "O", T(25));
+    for (let k = 0; k < 36; k++) {
+      await seedKeystroke(
+        gameId,
+        host.id,
+        ++seq,
+        3,
+        k % 2 === 0 ? "Z" : null,
+        T(26 + k * 0.5),
+      );
+    }
+    await seedKeystroke(gameId, host.id, ++seq, 3, "N", T(45));
     await seedCompleted(gameId);
 
     const res = await picks(gameId, mate.token);
@@ -936,21 +969,18 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     const decision = body.picks.find((p) => p.slot === "decision");
     expect(decision).toBeDefined();
     expect(decision!.kind).toBe("check");
+    expect(decision!.tier).toBe("full");
     expect(decision!.atSeconds).toBe(12.5);
     expect(decision!.cells).toEqual([1, 2]);
-    expect(decision!.sentences.map((s) => s.key)).toEqual([
-      "check.called",
-      "check.tally",
-      "check.marked",
+    expect(decision!.sentences).toEqual([
+      { key: "check.markedSquares", args: { count: { count: 2 } } },
+      {
+        key: "check.rightLater",
+        args: { count: { count: 2 }, span: { duration: 12.5 } },
+      },
+      // The passing vote had two electors, so the check names who called it.
+      { key: "check.calledIt", args: { user: { user: host.id } } },
     ]);
-    expect(decision!.sentences[0]!.args).toEqual({
-      user: { user: host.id },
-      time: { time: 10 },
-    });
-    expect(decision!.sentences[1]!.args).toEqual({
-      approvals: { number: 2 },
-      electorate: { number: 2 },
-    });
     expectTypedBody(body, [host.id, mate.id]);
   });
 

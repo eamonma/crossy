@@ -17,6 +17,7 @@ import {
   PICKER_NUMBERS,
   SENTENCE_KEYS,
   sentences,
+  shortLine,
 } from "./index";
 import type {
   EndgamePick,
@@ -41,6 +42,8 @@ interface SentenceCase {
     readonly pick: EndgamePick;
   };
   readonly then: Sentence[];
+  /** The pick's one-line short form. Absent on the cases older than version 3: it is `then[0]`. */
+  readonly short?: Sentence;
 }
 
 interface KeyList {
@@ -155,13 +158,33 @@ describe("vectors/endgame/sentences.json", () => {
       expect(sentences(c.given.pick, c.given.windowSeconds)).toStrictEqual(
         c.then,
       );
+      expect(shortLine(c.given.pick, c.given.windowSeconds)).toStrictEqual(
+        c.short ?? c.then[0],
+      );
     });
   }
 
-  it("emits every listed key at least once, and only listed keys with their listed arguments", () => {
+  it("a beat says its short form and nothing else (ENDGAME.md section 5.8)", () => {
+    const beats = cases.filter((c) => c.given.pick.tier === "beat");
+    expect(beats.length).toBeGreaterThan(0);
+    for (const c of beats) {
+      expect(c.then, c.name).toStrictEqual([c.short]);
+    }
+  });
+
+  it("every short form is a listed key with its arguments", () => {
+    for (const c of cases) {
+      expectListed(shortLine(c.given.pick, c.given.windowSeconds), c.name);
+    }
+  });
+
+  it("emits every listed key at least once, as a sentence or a short form, and only listed keys with their listed arguments", () => {
     const emitted = new Set<string>();
     for (const c of cases) {
-      for (const sentence of sentences(c.given.pick, c.given.windowSeconds)) {
+      for (const sentence of [
+        ...sentences(c.given.pick, c.given.windowSeconds),
+        shortLine(c.given.pick, c.given.windowSeconds),
+      ]) {
         expectListed(sentence, c.name);
         emitted.add(sentence.key);
       }
@@ -184,6 +207,15 @@ describe("vectors/endgame/sentences.json", () => {
         "vote",
         "written-over",
         "wrong-letter",
+        "surge",
+        "many-hands",
+        "everyone-in",
+        "halfway",
+        "long-one",
+        "two-at-once",
+        "ten-to-go",
+        "full-not-done",
+        "two-hands",
       ].sort(),
     );
   });
@@ -206,7 +238,10 @@ describe("vectors/endgame/sentences.json", () => {
         Object.values(s.args).flatMap((v) => ("user" in v ? [v.user] : [])),
       );
       const { userId } = c.given.pick as { userId: string | null };
-      expect(users, c.name).toEqual(userId === null ? [] : [userId]);
+      // A version 3 beat is one line that names nobody; a full pick names the fixer.
+      expect(users, c.name).toEqual(
+        userId === null || c.given.pick.tier === "beat" ? [] : [userId],
+      );
     }
     // Both are exercised: a letter someone else fixed, and one its typist fixed.
     expect(
@@ -222,7 +257,8 @@ describe("vectors/endgame/sentences.json", () => {
     const counts = new Set<number>();
     for (const c of cases) {
       const { pick } = c.given;
-      if (pick.kind !== "written-over") continue;
+      // Version 3's wiped and back says the count once and then how soon it was back.
+      if (pick.kind !== "written-over" || pick.tier !== undefined) continue;
       const said = sentences(pick, c.given.windowSeconds);
       expect(said).toHaveLength(2);
       for (const sentence of said) {
@@ -275,7 +311,9 @@ describe("sentences and the window", () => {
       if (
         pick.kind !== "first-letter" &&
         pick.kind !== "first-square" &&
-        pick.kind !== "last-square"
+        pick.kind !== "last-square" &&
+        pick.kind !== "full-not-done" &&
+        pick.kind !== "two-hands"
       )
         continue;
       expect(sentences(pick)).toStrictEqual(c.then);

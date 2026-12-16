@@ -19,13 +19,14 @@ export type {
   Word,
 } from "./play-log";
 export { openingAndFinish } from "./opening-finish";
-export { pickMoments } from "./pick-moments";
+export { pickMoments } from "./pick-v3";
+export { pickMomentsV2 } from "./pick-moments";
 export type { CheckRow, VoteRow } from "./pick-moments";
 export { picksBody } from "./picks-body";
 export type { PicksBody, PickView, StoredPicks } from "./picks-body";
 export { PICKER_NUMBERS, PICKER_VERSION } from "./numbers";
 export type { PickerNumbers } from "./numbers";
-export { SENTENCE_KEYS, sentences } from "./sentences";
+export { SENTENCE_KEYS, sentences, shortLine } from "./sentences";
 export type {
   Sentence,
   SentenceKey,

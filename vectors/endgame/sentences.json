@@ -1155,5 +1155,981 @@
         }
       }
     ]
+  },
+  {
+    "name": "version 3: the first letter is a beat, in the opening's one sentence",
+    "intent": "From version 3 every pick carries its tier. The first letter is always a beat, and its line is the owner-approved opening sentence, unchanged. A beat's sentences are its one short line, so the short form is the same sentence.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "opening",
+        "kind": "first-letter",
+        "tier": "beat",
+        "atSeconds": 0,
+        "fromSeconds": 0,
+        "playFromSeconds": 0,
+        "cells": [3],
+        "userId": "u1",
+        "clue": { "number": 14, "direction": "across" }
+      }
+    },
+    "then": [
+      {
+        "key": "opening.square",
+        "args": {
+          "user": { "user": "u1" },
+          "clue": { "clue": { "number": 14, "direction": "across" } }
+        }
+      }
+    ],
+    "short": {
+      "key": "opening.square",
+      "args": {
+        "user": { "user": "u1" },
+        "clue": { "clue": { "number": 14, "direction": "across" } }
+      }
+    }
+  },
+  {
+    "name": "version 3: quiet, then, a silence with nothing followed",
+    "intent": "A full silence in the room's voice: how long it was quiet, then who broke it and where. The short form is the first sentence.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "silence",
+        "tier": "full",
+        "atSeconds": 412,
+        "fromSeconds": 252,
+        "playFromSeconds": 252,
+        "cells": [40],
+        "gapSeconds": 160,
+        "userId": "u2",
+        "erased": false,
+        "clue": { "number": 17, "direction": "across" },
+        "followed": null
+      }
+    },
+    "then": [
+      { "key": "quiet.gap", "args": { "span": { "duration": 160 } } },
+      {
+        "key": "quiet.next",
+        "args": {
+          "user": { "user": "u2" },
+          "clue": { "clue": { "number": 17, "direction": "across" } }
+        }
+      }
+    ],
+    "short": { "key": "quiet.gap", "args": { "span": { "duration": 160 } } }
+  },
+  {
+    "name": "version 3: quiet, then, a silence and what followed it",
+    "intent": "With a stated consequence, the second sentence names who broke the quiet and the squares that went in within the window; it drops the word, which the lit square shows.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "silence",
+        "tier": "full",
+        "atSeconds": 412,
+        "fromSeconds": 252,
+        "playFromSeconds": 252,
+        "cells": [40],
+        "gapSeconds": 160,
+        "userId": "u2",
+        "erased": false,
+        "clue": { "number": 17, "direction": "across" },
+        "followed": 6
+      }
+    },
+    "then": [
+      { "key": "quiet.gap", "args": { "span": { "duration": 160 } } },
+      {
+        "key": "quiet.nextFollowed",
+        "args": {
+          "user": { "user": "u2" },
+          "count": { "count": 6 },
+          "window": { "duration": 60 }
+        }
+      }
+    ],
+    "short": { "key": "quiet.gap", "args": { "span": { "duration": 160 } } }
+  },
+  {
+    "name": "version 3: a silence told as a beat is its first sentence alone",
+    "intent": "A beat is one line: the length of the quiet.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "silence",
+        "tier": "beat",
+        "atSeconds": 412,
+        "fromSeconds": 252,
+        "playFromSeconds": 252,
+        "cells": [40],
+        "gapSeconds": 160,
+        "userId": "u2",
+        "erased": false,
+        "clue": { "number": 17, "direction": "across" },
+        "followed": 6
+      }
+    },
+    "then": [{ "key": "quiet.gap", "args": { "span": { "duration": 160 } } }],
+    "short": { "key": "quiet.gap", "args": { "span": { "duration": 160 } } }
+  },
+  {
+    "name": "version 3: quiet, then, letters typed and no new square",
+    "intent": "The stall's other kind, full: the letters typed and how long no square went in, then who placed the next and what followed.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "no-placement",
+        "tier": "full",
+        "atSeconds": 812.4,
+        "fromSeconds": 718,
+        "playFromSeconds": 718,
+        "cells": [112],
+        "gapSeconds": 94.4,
+        "typed": 23,
+        "userId": "u3",
+        "clue": { "number": 30, "direction": "across" },
+        "followed": 6
+      }
+    },
+    "then": [
+      {
+        "key": "quiet.typed",
+        "args": { "count": { "count": 23 }, "span": { "duration": 94.4 } }
+      },
+      {
+        "key": "quiet.nextFollowed",
+        "args": {
+          "user": { "user": "u3" },
+          "count": { "count": 6 },
+          "window": { "duration": 60 }
+        }
+      }
+    ],
+    "short": {
+      "key": "quiet.beatTyped",
+      "args": { "span": { "duration": 94.4 } }
+    }
+  },
+  {
+    "name": "version 3: letters typed and no new square, as a beat",
+    "intent": "Its beat is the span alone.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "stall",
+        "kind": "no-placement",
+        "tier": "beat",
+        "atSeconds": 812.4,
+        "fromSeconds": 718,
+        "playFromSeconds": 718,
+        "cells": [112],
+        "gapSeconds": 94.4,
+        "typed": 23,
+        "userId": "u3",
+        "clue": { "number": 30, "direction": "across" },
+        "followed": 6
+      }
+    },
+    "then": [
+      { "key": "quiet.beatTyped", "args": { "span": { "duration": 94.4 } } }
+    ],
+    "short": {
+      "key": "quiet.beatTyped",
+      "args": { "span": { "duration": 94.4 } }
+    }
+  },
+  {
+    "name": "version 3: a run is one line, without the words it finished",
+    "intent": "Version 3 drops the run's second sentence. Its one line is the count and the span, its first placement to its last.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "run",
+        "kind": "run",
+        "tier": "full",
+        "atSeconds": 524,
+        "fromSeconds": 500,
+        "playFromSeconds": 500,
+        "cells": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        "userId": "u1",
+        "count": 11,
+        "wordsFinished": 2
+      }
+    },
+    "then": [
+      {
+        "key": "run.placed",
+        "args": {
+          "user": { "user": "u1" },
+          "count": { "count": 11 },
+          "span": { "duration": 24 }
+        }
+      }
+    ],
+    "short": {
+      "key": "run.placed",
+      "args": {
+        "user": { "user": "u1" },
+        "count": { "count": 11 },
+        "span": { "duration": 24 }
+      }
+    }
+  },
+  {
+    "name": "version 3: a surge by two people names both",
+    "intent": "The squares and the span, then the two people who placed in it.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "run",
+        "kind": "surge",
+        "tier": "full",
+        "atSeconds": 340,
+        "fromSeconds": 312,
+        "playFromSeconds": 312,
+        "cells": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        "count": 14,
+        "userIds": ["u1", "u2"],
+        "everyone": true
+      }
+    },
+    "then": [
+      {
+        "key": "surge.squares",
+        "args": { "count": { "count": 14 }, "span": { "duration": 28 } }
+      },
+      {
+        "key": "surge.pair",
+        "args": { "first": { "user": "u1" }, "second": { "user": "u2" } }
+      }
+    ],
+    "short": {
+      "key": "surge.squares",
+      "args": { "count": { "count": 14 }, "span": { "duration": 28 } }
+    }
+  },
+  {
+    "name": "version 3: a surge by everyone in a room of three or more says so",
+    "intent": "When the people in it are everyone who placed a square, and there are three or more, the second sentence counts them.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "run",
+        "kind": "surge",
+        "tier": "full",
+        "atSeconds": 340,
+        "fromSeconds": 312,
+        "playFromSeconds": 312,
+        "cells": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        "count": 14,
+        "userIds": ["u1", "u2", "u3"],
+        "everyone": true
+      }
+    },
+    "then": [
+      {
+        "key": "surge.squares",
+        "args": { "count": { "count": 14 }, "span": { "duration": 28 } }
+      },
+      { "key": "surge.everyone", "args": { "count": { "count": 3 } } }
+    ],
+    "short": {
+      "key": "surge.squares",
+      "args": { "count": { "count": 14 }, "span": { "duration": 28 } }
+    }
+  },
+  {
+    "name": "version 3: a surge by some of a room names the first two and counts the rest",
+    "intent": "Four people placed in it, not everyone in the room: the two who placed most, then how many more.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "run",
+        "kind": "surge",
+        "tier": "full",
+        "atSeconds": 340,
+        "fromSeconds": 312,
+        "playFromSeconds": 312,
+        "cells": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        "count": 14,
+        "userIds": ["u1", "u2", "u3", "u4"],
+        "everyone": false
+      }
+    },
+    "then": [
+      {
+        "key": "surge.squares",
+        "args": { "count": { "count": 14 }, "span": { "duration": 28 } }
+      },
+      {
+        "key": "surge.more",
+        "args": {
+          "first": { "user": "u1" },
+          "second": { "user": "u2" },
+          "count": { "count": 2 }
+        }
+      }
+    ],
+    "short": {
+      "key": "surge.squares",
+      "args": { "count": { "count": 14 }, "span": { "duration": 28 } }
+    }
+  },
+  {
+    "name": "version 3: many hands, everyone who had placed a square",
+    "intent": "One line: the word, how many people built it, and the span from its first placement to the keystroke that finished it.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "hands",
+        "kind": "many-hands",
+        "tier": "full",
+        "atSeconds": 600,
+        "fromSeconds": 560,
+        "playFromSeconds": 560,
+        "cells": [50, 51, 52, 53, 54, 55, 56],
+        "clue": { "number": 24, "direction": "across" },
+        "userIds": ["u1", "u2", "u3"],
+        "count": 3
+      }
+    },
+    "then": [
+      {
+        "key": "manyHands.all",
+        "args": {
+          "clue": { "clue": { "number": 24, "direction": "across" } },
+          "count": { "count": 3 },
+          "span": { "duration": 40 }
+        }
+      }
+    ],
+    "short": {
+      "key": "manyHands.all",
+      "args": {
+        "clue": { "clue": { "number": 24, "direction": "across" } },
+        "count": { "count": 3 },
+        "span": { "duration": 40 }
+      }
+    }
+  },
+  {
+    "name": "version 3: many hands in a room of two, as a beat",
+    "intent": "Two people: both of you. A beat says the same one line.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "hands",
+        "kind": "many-hands",
+        "tier": "beat",
+        "atSeconds": 600,
+        "fromSeconds": 560,
+        "playFromSeconds": 560,
+        "cells": [50, 51, 52, 53, 54, 55, 56],
+        "clue": { "number": 24, "direction": "across" },
+        "userIds": ["u1", "u2"],
+        "count": 2
+      }
+    },
+    "then": [
+      {
+        "key": "manyHands.both",
+        "args": {
+          "clue": { "clue": { "number": 24, "direction": "across" } },
+          "span": { "duration": 40 }
+        }
+      }
+    ],
+    "short": {
+      "key": "manyHands.both",
+      "args": {
+        "clue": { "clue": { "number": 24, "direction": "across" } },
+        "span": { "duration": 40 }
+      }
+    }
+  },
+  {
+    "name": "version 3: wiped and back, over one owner's squares",
+    "intent": "The person who wrote over is named, with the owner of the squares; then how soon they were back.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "written-over",
+        "tier": "full",
+        "atSeconds": 900,
+        "fromSeconds": 897,
+        "playFromSeconds": 897,
+        "cells": [60, 61, 62],
+        "userId": "u1",
+        "count": 3,
+        "ownerId": "u2",
+        "restoredSeconds": 4,
+        "stayedWrong": false
+      }
+    },
+    "then": [
+      {
+        "key": "wiped.squaresOf",
+        "args": {
+          "user": { "user": "u1" },
+          "count": { "count": 3 },
+          "owner": { "user": "u2" }
+        }
+      },
+      { "key": "wiped.back", "args": { "span": { "duration": 4 } } }
+    ],
+    "short": {
+      "key": "wiped.beat",
+      "args": {
+        "user": { "user": "u1" },
+        "count": { "count": 3 },
+        "span": { "duration": 4 }
+      }
+    }
+  },
+  {
+    "name": "version 3: wiped and back over squares of more than one owner",
+    "intent": "No owner is carried, so the first sentence names only who wrote over.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "written-over",
+        "tier": "full",
+        "atSeconds": 900,
+        "fromSeconds": 897,
+        "playFromSeconds": 897,
+        "cells": [60, 61, 62],
+        "userId": "u1",
+        "count": 3,
+        "ownerId": null,
+        "restoredSeconds": 4,
+        "stayedWrong": false
+      }
+    },
+    "then": [
+      {
+        "key": "wiped.squares",
+        "args": { "user": { "user": "u1" }, "count": { "count": 3 } }
+      },
+      { "key": "wiped.back", "args": { "span": { "duration": 4 } } }
+    ],
+    "short": {
+      "key": "wiped.beat",
+      "args": {
+        "user": { "user": "u1" },
+        "count": { "count": 3 },
+        "span": { "duration": 4 }
+      }
+    }
+  },
+  {
+    "name": "version 3: wiped and back as a beat, one line, still naming who wrote over",
+    "intent": "The beat keeps the person, the count and the span.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "clash",
+        "kind": "written-over",
+        "tier": "beat",
+        "atSeconds": 900,
+        "fromSeconds": 897,
+        "playFromSeconds": 897,
+        "cells": [60, 61, 62],
+        "userId": "u1",
+        "count": 3,
+        "ownerId": "u2",
+        "restoredSeconds": 4,
+        "stayedWrong": false
+      }
+    },
+    "then": [
+      {
+        "key": "wiped.beat",
+        "args": {
+          "user": { "user": "u1" },
+          "count": { "count": 3 },
+          "span": { "duration": 4 }
+        }
+      }
+    ],
+    "short": {
+      "key": "wiped.beat",
+      "args": {
+        "user": { "user": "u1" },
+        "count": { "count": 3 },
+        "span": { "duration": 4 }
+      }
+    }
+  },
+  {
+    "name": "version 3: the check, outcome first, then who called it",
+    "intent": "What the check marked, when they were right, then who called it, since a vote of two or more had a caller.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "check",
+        "tier": "full",
+        "atSeconds": 1100,
+        "fromSeconds": 1090,
+        "playFromSeconds": 1090,
+        "cells": [70, 71, 72],
+        "userId": "u2",
+        "vote": { "approvals": 2, "electorate": 3 },
+        "marked": 3,
+        "clearedSeconds": 41
+      }
+    },
+    "then": [
+      { "key": "check.markedSquares", "args": { "count": { "count": 3 } } },
+      {
+        "key": "check.rightLater",
+        "args": { "count": { "count": 3 }, "span": { "duration": 41 } }
+      },
+      { "key": "check.calledIt", "args": { "user": { "user": "u2" } } }
+    ],
+    "short": {
+      "key": "check.markedSquares",
+      "args": { "count": { "count": 3 } }
+    }
+  },
+  {
+    "name": "version 3: a check of one square with no vote, as a beat",
+    "intent": "A beat says what it marked. A check without a vote of two or more names nobody.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "check",
+        "tier": "beat",
+        "atSeconds": 1100,
+        "fromSeconds": 1090,
+        "playFromSeconds": 1090,
+        "cells": [70],
+        "userId": "u2",
+        "vote": null,
+        "marked": 1,
+        "clearedSeconds": 41
+      }
+    },
+    "then": [
+      { "key": "check.markedSquares", "args": { "count": { "count": 1 } } }
+    ],
+    "short": {
+      "key": "check.markedSquares",
+      "args": { "count": { "count": 1 } }
+    }
+  },
+  {
+    "name": "version 3: a check with no vote, full",
+    "intent": "Full, without a caller to name: what it marked and when it was right.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "check",
+        "tier": "full",
+        "atSeconds": 1100,
+        "fromSeconds": 1090,
+        "playFromSeconds": 1090,
+        "cells": [70],
+        "userId": "u2",
+        "vote": null,
+        "marked": 1,
+        "clearedSeconds": 41
+      }
+    },
+    "then": [
+      { "key": "check.markedSquares", "args": { "count": { "count": 1 } } },
+      {
+        "key": "check.rightLater",
+        "args": { "count": { "count": 1 }, "span": { "duration": 41 } }
+      }
+    ],
+    "short": {
+      "key": "check.markedSquares",
+      "args": { "count": { "count": 1 } }
+    }
+  },
+  {
+    "name": "version 3: a failed vote is a beat",
+    "intent": "Check voted down.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "vote",
+        "tier": "beat",
+        "atSeconds": 1000,
+        "fromSeconds": 990,
+        "playFromSeconds": 990,
+        "cells": [],
+        "userId": "u3",
+        "calledSeconds": 990,
+        "approvals": 1,
+        "electorate": 3,
+        "outcome": "failed"
+      }
+    },
+    "then": [{ "key": "vote.down", "args": {} }],
+    "short": { "key": "vote.down", "args": {} }
+  },
+  {
+    "name": "version 3: a cancelled vote is a beat",
+    "intent": "Check called off.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "decision",
+        "kind": "vote",
+        "tier": "beat",
+        "atSeconds": 1000,
+        "fromSeconds": 990,
+        "playFromSeconds": 990,
+        "cells": [],
+        "userId": "u3",
+        "calledSeconds": 990,
+        "approvals": 1,
+        "electorate": 3,
+        "outcome": "cancelled"
+      }
+    },
+    "then": [{ "key": "vote.off", "args": {} }],
+    "short": { "key": "vote.off", "args": {} }
+  },
+  {
+    "name": "version 3: the break",
+    "intent": "How long the room was away, in wall time, then who typed first.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "break",
+        "kind": "break",
+        "tier": "full",
+        "atSeconds": 700,
+        "fromSeconds": 700,
+        "playFromSeconds": 700,
+        "cells": [80],
+        "gapSeconds": 72000,
+        "userId": "u2",
+        "sitting": 2,
+        "followed": 9
+      }
+    },
+    "then": [
+      { "key": "sittingBreak.back", "args": { "span": { "duration": 72000 } } },
+      { "key": "sittingBreak.typedFirst", "args": { "user": { "user": "u2" } } }
+    ],
+    "short": {
+      "key": "sittingBreak.back",
+      "args": { "span": { "duration": 72000 } }
+    }
+  },
+  {
+    "name": "version 3: the last square keeps its sentence; its short form names who placed it",
+    "intent": "The finish's full sentence is version 2's. Its short line is who placed the last square.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "finish",
+        "kind": "last-square",
+        "tier": "full",
+        "atSeconds": 1214,
+        "fromSeconds": 1214,
+        "playFromSeconds": 1214,
+        "cells": [90],
+        "userId": "u1",
+        "clue": { "number": 64, "direction": "across" },
+        "finished": [
+          { "number": 64, "direction": "across" },
+          { "number": 51, "direction": "down" }
+        ]
+      }
+    },
+    "then": [
+      {
+        "key": "finish.two",
+        "args": {
+          "user": { "user": "u1" },
+          "time": { "time": 1214 },
+          "first": { "clue": { "number": 64, "direction": "across" } },
+          "second": { "clue": { "number": 51, "direction": "down" } }
+        }
+      }
+    ],
+    "short": { "key": "finish.beat", "args": { "user": { "user": "u1" } } }
+  },
+  {
+    "name": "version 3: full but not done",
+    "intent": "When it was full and how many squares were wrong then; then who placed the last square, and how long after.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "finish",
+        "kind": "full-not-done",
+        "tier": "full",
+        "atSeconds": 1165,
+        "fromSeconds": 1165,
+        "playFromSeconds": 1165,
+        "cells": [90],
+        "userId": "u1",
+        "clue": { "number": 64, "direction": "across" },
+        "finished": [
+          { "number": 64, "direction": "across" },
+          { "number": 51, "direction": "down" }
+        ],
+        "fullSeconds": 1100,
+        "wrong": 2
+      }
+    },
+    "then": [
+      {
+        "key": "finish.fullWrong",
+        "args": { "time": { "time": 1100 }, "count": { "count": 2 } }
+      },
+      {
+        "key": "finish.lastAfter",
+        "args": { "user": { "user": "u1" }, "span": { "duration": 65 } }
+      }
+    ],
+    "short": { "key": "finish.beat", "args": { "user": { "user": "u1" } } }
+  },
+  {
+    "name": "version 3: two hands at the end",
+    "intent": "The other hand first, then who placed the last square, and when.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "finish",
+        "kind": "two-hands",
+        "tier": "full",
+        "atSeconds": 1214.4,
+        "fromSeconds": 1214.4,
+        "playFromSeconds": 1214.4,
+        "cells": [90, 91],
+        "userId": "u1",
+        "clue": { "number": 64, "direction": "across" },
+        "finished": [
+          { "number": 64, "direction": "across" },
+          { "number": 51, "direction": "down" }
+        ],
+        "otherId": "u2"
+      }
+    },
+    "then": [
+      {
+        "key": "finish.twoHands",
+        "args": {
+          "first": { "user": "u2" },
+          "second": { "user": "u1" },
+          "time": { "time": 1214.4 }
+        }
+      }
+    ],
+    "short": { "key": "finish.beat", "args": { "user": { "user": "u1" } } }
+  },
+  {
+    "name": "version 3: everyone in, on time",
+    "intent": "The room is all in: the count of people.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "everyone",
+        "kind": "everyone-in",
+        "tier": "beat",
+        "atSeconds": 41,
+        "fromSeconds": 41,
+        "playFromSeconds": 41,
+        "cells": [12],
+        "userId": "u3",
+        "count": 3,
+        "late": false
+      }
+    },
+    "then": [{ "key": "everyoneIn.all", "args": { "count": { "count": 3 } } }],
+    "short": { "key": "everyoneIn.all", "args": { "count": { "count": 3 } } }
+  },
+  {
+    "name": "version 3: everyone in, late",
+    "intent": "A late arrival is named, with when.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "everyone",
+        "kind": "everyone-in",
+        "tier": "beat",
+        "atSeconds": 370,
+        "fromSeconds": 370,
+        "playFromSeconds": 370,
+        "cells": [12],
+        "userId": "u3",
+        "count": 3,
+        "late": true
+      }
+    },
+    "then": [
+      {
+        "key": "everyoneIn.late",
+        "args": { "user": { "user": "u3" }, "time": { "time": 370 } }
+      }
+    ],
+    "short": {
+      "key": "everyoneIn.late",
+      "args": { "user": { "user": "u3" }, "time": { "time": 370 } }
+    }
+  },
+  {
+    "name": "version 3: halfway",
+    "intent": "Its time.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "halfway",
+        "kind": "halfway",
+        "tier": "beat",
+        "atSeconds": 830,
+        "fromSeconds": 830,
+        "playFromSeconds": 830,
+        "cells": [94]
+      }
+    },
+    "then": [{ "key": "halfway.time", "args": { "time": { "time": 830 } } }],
+    "short": { "key": "halfway.time", "args": { "time": { "time": 830 } } }
+  },
+  {
+    "name": "version 3: the long one",
+    "intent": "The word and its length.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "long",
+        "kind": "long-one",
+        "tier": "beat",
+        "atSeconds": 542,
+        "fromSeconds": 542,
+        "playFromSeconds": 542,
+        "cells": [15, 16, 17],
+        "clue": { "number": 17, "direction": "across" },
+        "count": 15
+      }
+    },
+    "then": [
+      {
+        "key": "longOne.squares",
+        "args": {
+          "clue": { "clue": { "number": 17, "direction": "across" } },
+          "count": { "count": 15 }
+        }
+      }
+    ],
+    "short": {
+      "key": "longOne.squares",
+      "args": {
+        "clue": { "clue": { "number": 17, "direction": "across" } },
+        "count": { "count": 15 }
+      }
+    }
+  },
+  {
+    "name": "version 3: two at once",
+    "intent": "The two words one letter finished, across first. Nobody is named: no sentence credits a person with finishing a word.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "double",
+        "kind": "two-at-once",
+        "tier": "beat",
+        "atSeconds": 700,
+        "fromSeconds": 700,
+        "playFromSeconds": 700,
+        "cells": [33],
+        "clues": [
+          { "number": 23, "direction": "across" },
+          { "number": 9, "direction": "down" }
+        ]
+      }
+    },
+    "then": [
+      {
+        "key": "twoAtOnce.words",
+        "args": {
+          "first": { "clue": { "number": 23, "direction": "across" } },
+          "second": { "clue": { "number": 9, "direction": "down" } }
+        }
+      }
+    ],
+    "short": {
+      "key": "twoAtOnce.words",
+      "args": {
+        "first": { "clue": { "number": 23, "direction": "across" } },
+        "second": { "clue": { "number": 9, "direction": "down" } }
+      }
+    }
+  },
+  {
+    "name": "version 3: ten to go",
+    "intent": "The squares left.",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "togo",
+        "kind": "ten-to-go",
+        "tier": "beat",
+        "atSeconds": 960,
+        "fromSeconds": 960,
+        "playFromSeconds": 960,
+        "cells": [77],
+        "count": 10
+      }
+    },
+    "then": [{ "key": "toGo.squares", "args": { "count": { "count": 10 } } }],
+    "short": { "key": "toGo.squares", "args": { "count": { "count": 10 } } }
+  },
+  {
+    "name": "version 3: a wrong letter is a beat that names nobody",
+    "intent": "Its one line is the stood sentence: the word and the span. It names nobody, not even who replaced it, so the typist is never named either.",
+    "typist": "u4",
+    "given": {
+      "windowSeconds": 60,
+      "pick": {
+        "slot": "holdout",
+        "kind": "wrong-letter",
+        "tier": "beat",
+        "atSeconds": 300,
+        "fromSeconds": 50,
+        "playFromSeconds": 50,
+        "cells": [21],
+        "stoodSeconds": 250,
+        "userId": "u2",
+        "erased": false,
+        "clue": { "number": 22, "direction": "across" },
+        "passes": 9,
+        "wordsFinished": 2
+      }
+    },
+    "then": [
+      {
+        "key": "wrongLetter.stood",
+        "args": {
+          "clue": { "clue": { "number": 22, "direction": "across" } },
+          "span": { "duration": 250 }
+        }
+      }
+    ],
+    "short": {
+      "key": "wrongLetter.stood",
+      "args": {
+        "clue": { "clue": { "number": 22, "direction": "across" } },
+        "span": { "duration": 250 }
+      }
+    }
   }
 ]
