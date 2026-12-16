@@ -224,13 +224,76 @@ final class EndgamePaperTests: XCTestCase {
 
     // MARK: - The line
 
-    func test_line_sitsAtItsShareOfThePage_whenEverySentenceClearsTheGlass() {
-        let p = Self.page(height: 400)
+    /// The page runs on under the room's bar, so the page's own middle reads low. The line asks
+    /// for the middle of what shows: from the page's top, under the board, to the bar's glass.
+    func test_line_theMiddleOfWhatShows_isHalfwayFromThePagesTopToTheBar() {
+        XCTAssertEqual(EndgamePaperPage.middle(height: 355, barInset: 88), 133.5)
+        XCTAssertEqual(EndgamePaperPage.middle(height: 394, barInset: 88), 153)
+        // No home indicator: the bar sits lower, and the middle with it.
+        XCTAssertEqual(EndgamePaperPage.middle(height: 355, barInset: 54), 150.5)
+        XCTAssertEqual(EndgamePaperPage.middle(height: 40, barInset: 88), 0, "never above the page")
+    }
+
+    /// The bar's inset is read from the layout: the home indicator's band the page is handed, the
+    /// lift and the glass, the frame the bar itself is drawn in.
+    func test_line_theBarsInset_isTheFrameTheBarIsDrawnIn() {
+        for safeBottom: CGFloat in [0, 21, 34] {
+            let place = EndgamePageFrame(
+                frame: CGRect(x: 0, y: 497, width: 393, height: 355), safeBottom: safeBottom)
+            let p = EndgamePaperPage(
+                numbers: Self.n, width: 393, height: 355, safeBottom: safeBottom, margin: 60,
+                textScale: 1, wideTags: false)
+            let bar = EndgameDock(page: place, numbers: Self.n).bar
+            XCTAssertEqual(p.barInset, place.frame.maxY - bar.minY, accuracy: 1e-9)
+            XCTAssertEqual(p.glassTop, p.height - p.barInset, accuracy: 1e-9)
+        }
+    }
+
+    func test_line_sitsInTheMiddleOfWhatShows_notOfThePageUnderTheBar() {
+        let p = Self.page(height: 600)
         let line = p.line(longest: 60, sentence: 22)
-        // LINE is 0.52; a caption needs `over + full` above it.
-        let over = p.captionTop + p.pitch * 0.62
-        let full = over + EndgamePaperPage.captionCap(base: 22, scale: 1, deck: true)
-        XCTAssertEqual(line, max(400 * 0.52, full), accuracy: 1e-9)
+        XCTAssertEqual(line, (600 - 34 - 2 - 52) / 2, accuracy: 1e-9)
+        XCTAssertEqual(line, p.glassTop / 2, accuracy: 1e-9)
+    }
+
+    /// On a phone, in the room's own layout: the middle of what shows, or as near it as three
+    /// caption lines above the line allow. The 16 Pro Max has the room; the 16 stops at three lines.
+    func test_line_onAPhone_isTheMiddleOfWhatShows_orAsNearAsThreeCaptionLinesAllow() {
+        let phones: [(CGSize, SolveSafeArea)] = [
+            (CGSize(width: 393, height: 852), SolveSafeArea(top: 59, bottom: 34)),
+            (CGSize(width: 440, height: 956), SolveSafeArea(top: 62, bottom: 34)),
+        ]
+        for (screen, safe) in phones {
+            let place = EndgameSurface.page(in: SolveLayout.make(screen: screen, safeArea: safe))
+            let p = EndgamePaperPage(
+                numbers: Self.n, width: place.frame.width, height: place.frame.height,
+                safeBottom: place.safeBottom, margin: 60, textScale: 1, wideTags: false)
+            let three = p.captionTop + p.pitch * 0.62
+                + EndgamePaperPage.captionCap(base: 22, scale: 1, deck: false)
+            let at = "\(screen.width) wide"
+            XCTAssertEqual(p.line(longest: 60, sentence: 22), max(p.glassTop / 2, three), accuracy: 1e-9, at)
+        }
+    }
+
+    /// The row that is now sits exactly on the line: the log is drawn from the line, so the
+    /// anchor moves with the mark, and the mark is centred on the line.
+    func test_line_theRowThatIsNowSitsOnTheLine_whereverTheLineIs() {
+        for line: CGFloat in [133.5, 153, 184.6] {
+            for (centre, hang) in [(22.0, CGFloat(22)), (512.0, CGFloat(26.84))] {
+                let top = EndgamePaperPage.rowTop(line: line, centre: centre, y: centre, hang: hang)
+                XCTAssertEqual(top + hang, line, accuracy: 1e-9)
+                // The next row down the log sits as far below.
+                XCTAssertEqual(
+                    EndgamePaperPage.rowTop(line: line, centre: centre + 44, y: centre, hang: hang),
+                    top + 44, accuracy: 1e-9)
+            }
+            let mark = EndgamePaperPage.mark(line: line, tick: 9, stroke: 2)
+            XCTAssertEqual(mark.midY, line, accuracy: 1e-9)
+            XCTAssertEqual(mark.minX, 0)
+            XCTAssertEqual(mark.size, CGSize(width: 9, height: 2))
+            // A tap reads the log from the same line.
+            XCTAssertEqual(EndgameTouch.logPoint(CGPoint(x: 30, y: line), lineY: line, logY: 700).y, 700)
+        }
     }
 
     func test_line_risesForTheRoomsLongestSentence_butNeverAboveThreeCaptionLines() {
@@ -243,11 +306,10 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertEqual(p.line(longest: 2000, sentence: 22), three, accuracy: 1e-9)
     }
 
-    func test_line_rule_isTheAskedPlaceBoundedByTheCaption() {
-        XCTAssertEqual(EndgamePaperPage.line(asked: 150, three: 120, full: 160, glass: 200), 160)
-        XCTAssertEqual(EndgamePaperPage.line(asked: 150, three: 120, full: 160, glass: 140), 150)
-        XCTAssertEqual(EndgamePaperPage.line(asked: 100, three: 120, full: 160, glass: 110), 120)
-        XCTAssertEqual(EndgamePaperPage.line(asked: 180, three: 120, full: 160, glass: 300), 180)
+    func test_line_rule_isTheAskedPlace_neverAboveThreeCaptionLines() {
+        XCTAssertEqual(EndgamePaperPage.line(asked: 150, three: 120), 150)
+        XCTAssertEqual(EndgamePaperPage.line(asked: 100, three: 120), 120)
+        XCTAssertEqual(EndgamePaperPage.line(asked: 180, three: 120), 180)
     }
 
     // MARK: - Ink
