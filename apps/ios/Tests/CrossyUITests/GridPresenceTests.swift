@@ -18,9 +18,11 @@ final class GridPresenceTests: XCTestCase {
 
     private func participant(
         _ userId: String, name: String = "Bee", color: String = "#2B9C8F",
-        isSpectator: Bool = false
+        isSpectator: Bool = false, avatarUrl: String? = nil
     ) -> GridPresence.ParticipantInput {
-        .init(userId: userId, displayName: name, color: color, isSpectator: isSpectator)
+        .init(
+            userId: userId, displayName: name, color: color, isSpectator: isSpectator,
+            avatarUrl: avatarUrl)
     }
 
     func test_wireColorStringDecidesTheRosterSlot_serverAuthoritative() {
@@ -112,5 +114,44 @@ final class GridPresenceTests: XCTestCase {
         XCTAssertEqual(GridPresence.initial(of: "Bee"), "B")
         XCTAssertEqual(GridPresence.initial(of: "émile"), "é")
         XCTAssertEqual(GridPresence.initial(of: ""), "")
+    }
+
+    // PROTOCOL.md §4: the avatarUrl is opaque and nullable. The mark carries it so the board can
+    // paint the photo in the square the teammate is on.
+    func test_markCarriesTheParticipantsAvatarUrl_protocolSection4() {
+        let url = "https://cdn.discordapp.com/avatars/bee/hash.png"
+        let marks = GridPresence.marks(
+            cursors: [cursor("bee")],
+            participants: [participant("bee", avatarUrl: url)],
+            selfUserId: "ana", ground: .studio)
+        XCTAssertEqual(marks[7]?.first?.avatarUrl, url)
+    }
+
+    func test_noAvatarUrlOrNoRosterEntryIsNil_protocolSection4() {
+        let marks = GridPresence.marks(
+            cursors: [cursor("bee"), cursor("ghost", cell: 8)],
+            participants: [participant("bee")],
+            selfUserId: "ana", ground: .studio)
+        XCTAssertNil(marks[7]?.first?.avatarUrl)
+        XCTAssertNil(marks[8]?.first?.avatarUrl)
+    }
+
+    // The draw pass paints a photo only for one teammate whose url has resolved. A nil url, a url
+    // still loading, and one that failed (a miss never enters the resolved set) all draw the
+    // colored initial, the PROTOCOL.md §4 floor. Several teammates stay a count.
+    func test_photoOnlyForOneTeammateWithAResolvedUrl_initialOtherwise_protocolSection4() {
+        let url = "https://www.gravatar.com/avatar/abc?d=404"
+        func mark(_ userId: String, _ avatarUrl: String?) -> PresenceMark {
+            PresenceMark(
+                userId: userId, initial: "B", color: RGBColor(0x2B9C8F), isAcross: true,
+                avatarUrl: avatarUrl)
+        }
+        let resolved = [url: "photo"]
+        XCTAssertEqual(GridPresence.photo(for: [mark("bee", url)], in: resolved), "photo")
+        XCTAssertNil(GridPresence.photo(for: [mark("bee", nil)], in: resolved))
+        XCTAssertNil(GridPresence.photo(for: [mark("bee", url)], in: [String: String]()))
+        XCTAssertNil(
+            GridPresence.photo(for: [mark("bee", url), mark("kit", url)], in: resolved))
+        XCTAssertNil(GridPresence.photo(for: [], in: resolved))
     }
 }
