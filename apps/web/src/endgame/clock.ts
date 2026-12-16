@@ -12,7 +12,8 @@
 //                 STAND, or a stretch its own play and RESOLVE, held between STAND_MIN and
 //                 STAND_MAX wall seconds; a stretch too long for that opens partway. Then it fades
 //                 over FADE. One is up at a time: a moment due while another stands takes its
-//                 place at once, and the board never waits.
+//                 place once that one has stood STAND_MIN, waiting until then while the board
+//                 keeps moving; a wait that would reach the end zone drops it.
 //   rewind        a moment plays only when play crosses its start: one whose start the play has
 //                 already passed when it starts is not shown in that play.
 //   the end       the last END_KEYS keystrokes or END_PLAY play seconds, whichever is longer,
@@ -259,6 +260,12 @@ const clamp = (x: number, lo: number, hi: number) =>
 
 // ---- The timeline ---------------------------------------------------------------------------
 
+/** The caption up when a play is built again: where it opened, and where it opens now. */
+interface Up {
+  natural: number;
+  at: number;
+}
+
 /** One play's time at one speed: knots of (play second, position), every moment and beat, and
  * each row's arrival. Built whole from the top, or from a `Resume`. */
 export class Timeline {
@@ -374,6 +381,10 @@ export class Timeline {
     this.from = from;
 
     const instant = clamp(n.stand, n.standMin, n.standMax);
+    /** The caption up when the play was rebuilt: where it opened in this play, and where it
+     * opens now that it keeps its age. */
+    let up: Up | null = null;
+    const waiting: { index: number; natural: number }[] = [];
     const captions: Caption[] = [];
     const moments: Moment[] = [];
     rows.forEach((row, i) => {
@@ -407,13 +418,17 @@ export class Timeline {
         const age = mark.gone
           ? Math.max(mark.age, read + n.fade + 1e-6)
           : mark.age;
-        uOpen = resumedAt - age * s;
+        up = { natural: uOpen, at: resumedAt - age * s };
+        uOpen = up.at;
         live = true;
-      } else
-        live =
-          uOpen >= resumedAt - 1e-9 &&
+      } else {
+        const fits =
           posOf(us, ps, uOpen) >= from - 1e-9 &&
           (last || uOpen + (read + n.fade) * s <= this.zone + 1e-9);
+        live = fits && uOpen >= resumedAt - 1e-9;
+        // Opened before the rebuild, after the caption up: it may still be waiting for it.
+        if (said && fits && !live) waiting.push({ index, natural: uOpen });
+      }
       if (said)
         captions.push({
           row: i,
@@ -428,17 +443,47 @@ export class Timeline {
       else moments.push({ row: i, open, at: uOpen, light: read * s, live });
     });
 
-    // One at a time: a moment due while another stands takes its place.
-    const order = captions
+    // A play built again keeps what waited behind the caption up waiting.
+    // (Set inside the loop above, which narrowing does not see.)
+    const held = up as Up | null;
+    if (held !== null)
+      for (const w of waiting)
+        if (w.natural > held.natural + 1e-9) {
+          const c = captions[w.index] as Caption;
+          c.live = true;
+          c.at = Math.max(c.at, held.at);
+        }
+
+    // One at a time: a moment due while another stands takes its place, once that one has stood
+    // STAND_MIN. Until then it waits, the board keeping pace; a wait that would carry it into the
+    // end zone drops it.
+    const due = captions
       .map((_, k) => k)
       .filter((k) => (captions[k] as Caption).live)
       .sort(
-        (a, b) => (captions[a] as Caption).at - (captions[b] as Caption).at,
+        (a, b) =>
+          (captions[a] as Caption).at - (captions[b] as Caption).at ||
+          (captions[a] as Caption).row - (captions[b] as Caption).row,
       );
-    for (let k = 1; k < order.length; k++) {
-      const a = captions[order[k - 1] as number] as Caption;
-      const b = captions[order[k] as number] as Caption;
-      if (b.at < a.at + a.light - 1e-9) a.light = Math.max(0, b.at - a.at);
+    const order: number[] = [];
+    for (const k of due) {
+      const c = captions[k] as Caption;
+      const prev = order.length > 0 ? captions[order.at(-1) as number] : null;
+      if (prev && c.at < prev.at + prev.light - 1e-9) {
+        const free = prev.at + Math.min(prev.light, n.standMin * s);
+        if (c.at < free - 1e-9) {
+          if (
+            c.row !== finish &&
+            free + (c.read + n.fade) * s > this.zone + 1e-9
+          ) {
+            c.live = false;
+            continue;
+          }
+          c.at = free;
+        }
+        prev.light = Math.max(0, c.at - prev.at);
+      }
+      order.push(k);
     }
     this.order = order;
 
