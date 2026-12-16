@@ -31,11 +31,7 @@ import {
 import type { Pool } from "pg";
 import type { GameActor } from "./actor";
 import { errorFrame } from "./frames";
-import {
-  seatEffectiveExpiryMs,
-  seatEntitled,
-  type SeatFacts,
-} from "./party/seat";
+import { seatEntitled, type SeatFacts } from "./party/seat";
 import type { ActorRegistry } from "./registry";
 import { findRole, isDenied } from "./repo";
 
@@ -190,7 +186,7 @@ export async function performSeatHandshake(
   if (seat.revoked) {
     return refuse("DENIED", "this screen was disconnected");
   }
-  if (nowMs >= seatEffectiveExpiryMs(seat)) {
+  if (nowMs >= seat.expiresAtMs) {
     return refuse("UNAUTHORIZED", "this screen's pairing has expired");
   }
   return {
