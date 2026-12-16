@@ -28,8 +28,6 @@ struct EndgamePaperNumbers: Equatable, Sendable {
     var runningLine: CGFloat = 38
     /// The caption slot's gap under the running line.
     var slotGap: CGFloat = 6
-    /// LINE: the line's place, as a share of the page's height.
-    var line: Double = 0.52
     /// The line's stroke, out of the page's leading edge, and the least it shortens to where a
     /// long time needs the room.
     var lineStroke = CGSize(width: 9, height: 2)
@@ -139,8 +137,11 @@ struct EndgamePaperPage: Equatable {
     }
     /// The sentence size the look asks for at this text size, before any fit.
     var sentenceAsked: CGFloat { numbers.sentence * type }
+    /// How far the room's bar reaches up from the page's foot: the home indicator's band the
+    /// layout hands the page, the lift and the glass. The frame EndgameDock draws the bar in.
+    var barInset: CGFloat { safeBottom + numbers.transportLift + numbers.transport }
     /// Where the transport's glass begins, down the page.
-    var glassTop: CGFloat { height - safeBottom - numbers.transportLift - numbers.transport }
+    var glassTop: CGFloat { height - barInset }
     /// The caption slot's top: under the running line.
     var captionTop: CGFloat { numbers.runningLine + numbers.slotGap }
     /// The room a row's sentence has before it would run under the glass: what decides a fit.
@@ -245,26 +246,39 @@ struct EndgamePaperPage: Equatable {
 
     // MARK: - The line
 
-    /// The line, set once for the room. At LINE of the page, higher if the room's longest sentence
-    /// (`longest`, its row's height) would otherwise run under the glass, and low enough for a
-    /// full caption above it. It never moves during a play.
+    /// The middle of what the page shows: halfway from its top, under the board, to the top of
+    /// the room's bar. The page runs on under the bar, so its own middle reads low.
+    static func middle(height: CGFloat, barInset: CGFloat) -> CGFloat {
+        max(0, height - barInset) / 2
+    }
+
+    /// Where a row is drawn, from the page's top: its hang point on the line when the log stands
+    /// at its centre (`y`), and as far off it as the log is.
+    static func rowTop(line: CGFloat, centre: Double, y: Double, hang: CGFloat) -> CGFloat {
+        line + CGFloat(centre - y) - hang
+    }
+
+    /// The line's mark: a stroke `tick` long out of the page's leading edge, centred on the line.
+    static func mark(line: CGFloat, tick: CGFloat, stroke: CGFloat) -> CGRect {
+        CGRect(x: 0, y: line - stroke / 2, width: tick, height: stroke)
+    }
+
+    /// The line, set once for the room. In the middle of what the page shows, higher if the
+    /// room's longest sentence (`longest`, its row's height) would otherwise run under the glass,
+    /// and low enough for three caption lines above it. It never moves during a play.
     func line(longest: CGFloat, sentence: CGFloat) -> CGFloat {
         let hang = sentence * 1.22
         let glass = glassTop - (longest - hang) + sentence * 0.6
-        let asked = max(numbers.runningLine + 40, min(height * CGFloat(numbers.line), glass))
+        let middle = Self.middle(height: height, barInset: barInset)
+        let asked = max(numbers.runningLine + 40, min(middle, glass))
         let over = captionTop + pitch * 0.62
         return Self.line(
-            asked: asked,
-            three: over + Self.captionCap(base: numbers.sentence, scale: type, deck: false),
-            full: over + Self.captionCap(base: numbers.sentence, scale: type, deck: true),
-            glass: glass)
+            asked: asked, three: over + Self.captionCap(base: numbers.sentence, scale: type, deck: false))
     }
 
-    /// Where the page asks, never higher than three caption lines need, and as low as a full
-    /// caption needs (two headline lines over a two-line deck) wherever the room's longest row
-    /// still clears the glass (`glass`, the lowest line that lets it).
-    static func line(asked: CGFloat, three: CGFloat, full: CGFloat, glass: CGFloat) -> CGFloat {
-        max(asked, three, min(full, glass))
+    /// Where the page asks, never higher than three caption lines need.
+    static func line(asked: CGFloat, three: CGFloat) -> CGFloat {
+        max(asked, three)
     }
 
     /// The caption room's height: from under the running line to the top of the row on the line.

@@ -491,7 +491,7 @@ struct EndgamePaperForm: View {
                     // A moment shows once: while its caption is up its row is not drawn, and it
                     // comes back in step with the caption's fade, at its own ink once it has gone.
                     .opacity(under[i].map { EndgamePaperPage.underCaption(ink, shown: EndgamePaperPage.veil($0)) } ?? ink)
-                    .offset(y: line + CGFloat(centres[i] - y) - hang)
+                    .offset(y: EndgamePaperPage.rowTop(line: line, centre: centres[i], y: y, hang: hang))
                 }
             }
         }
@@ -517,9 +517,10 @@ struct EndgamePaperForm: View {
         .overlay(alignment: .topLeading) {
             // The line: a short ink stroke out of the page's edge, clear of the times. It never
             // moves.
+            let mark = EndgamePaperPage.mark(line: line, tick: times.tick, stroke: numbers.lineStroke.height)
             Rectangle().fill(ink)
-                .frame(width: times.tick, height: numbers.lineStroke.height)
-                .offset(y: line - numbers.lineStroke.height / 2)
+                .frame(width: mark.width, height: mark.height)
+                .offset(x: mark.minX, y: mark.minY)
                 .accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
