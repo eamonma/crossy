@@ -179,6 +179,10 @@ public enum FollowThen: String, Sendable, Hashable, CaseIterable {
 /// - `nameMover`: say who moved the room.
 /// - `send`: send this `movePlayback`.
 /// - `outOfDate`: this device's rows differ from the room's (`true`), or agree again (`false`).
+/// - `showWord`: a screen opens the word, saying who showed it; for the word already open, plays it
+///   again. `hideWord`: a screen closes the word.
+/// - `wordShown`: a member's phone says the word is up on the room's screens, and who showed it;
+///   it never opens the word. `wordCleared`: a member's phone says the word is down.
 public enum FollowEffect: Sendable, Hashable {
     case glideTo(Int, then: FollowThen)
     case stepTo(Int, then: FollowThen)
@@ -190,6 +194,10 @@ public enum FollowEffect: Sendable, Hashable {
     case nameMover(String)
     case send(MovePlaybackMessage)
     case outOfDate(Bool)
+    case showWord(PlaybackWord, by: String)
+    case hideWord
+    case wordShown(PlaybackWord, by: String)
+    case wordCleared
 }
 
 /// The result of one `follow` call.

@@ -22,7 +22,7 @@ final class FollowVectorTests: XCTestCase {
 
     /// The cases in follow.json when this reader was written. A load that finds none, or loses
     /// some, fails here before the fold is ever asked.
-    private static let expectedCaseCount = 69
+    private static let expectedCaseCount = 80
 
     struct Case {
         let name: String
@@ -39,8 +39,7 @@ final class FollowVectorTests: XCTestCase {
         guard let raw = try JSONSerialization.jsonObject(with: data) as? [Any] else {
             throw FollowRead.error("follow.json is not an array of cases")
         }
-        // Not ported yet: the shown word's cases, skipped by their name (vectors/party/README.md).
-        return try raw.filter { (($0 as? [String: Any])?["name"] as? String)?.hasPrefix("follow: show a word: ") != true }.map { entry in
+        return try raw.map { entry in
             let c = try FollowRead.object(entry, ["name", "intent", "given", "when", "then"], "a case")
             guard let name = c["name"] as? String else { throw FollowRead.error("a case has no name") }
             let given = try FollowRead.object(c["given"] as Any, ["config", "state"], name)

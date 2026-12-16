@@ -145,6 +145,35 @@ private struct Fold {
     mutating func notice(_ notice: PlaybackNotice) {
         // Ordering 1: stale notices are discarded whole.
         guard notice.rev > state.lastRev else { return }
+        let before = state.room
+        follow(notice)
+        word(before: before, after: state.room, fromNotice: true)
+    }
+
+    mutating func snapshot(_ playback: RoomPlayback?) {
+        let before = state.room
+        follow(playback)
+        word(before: before, after: playback, fromNotice: false)
+    }
+
+    /// A shown word, after an applied notice or snapshot moved the room from `before` to `after`:
+    /// for every device, whatever its mode, rows, touches, finger or peek, and last in the step. A
+    /// screen opens or closes the word; a member is told it is up or down and is never opened to
+    /// it. A notice always shows a word it carries (a new rev with the same word plays it again); a
+    /// snapshot does not when the room it replaces carried the same word at the same rev.
+    private mutating func word(before: RoomPlayback?, after: RoomPlayback?, fromNotice: Bool) {
+        if let after, let word = after.word {
+            let unchanged =
+                !fromNotice && before != nil && before?.rev == after.rev && before?.word == word
+            guard !unchanged else { return }
+            effects.append(isScreen ? .showWord(word, by: after.by) : .wordShown(word, by: after.by))
+        } else if before?.word != nil {
+            effects.append(isScreen ? .hideWord : .wordCleared)
+        }
+    }
+
+    /// A notice past `lastRev`: ordering, then following.
+    private mutating func follow(_ notice: PlaybackNotice) {
         // Ordering 2: the room is the notice less type, via and nonce; a cue on these rows says the
         // pace is alive.
         state.lastRev = notice.rev
@@ -172,7 +201,8 @@ private struct Fold {
         }
     }
 
-    mutating func snapshot(_ playback: RoomPlayback?) {
+    /// A snapshot: ordering resets from it, then following.
+    private mutating func follow(_ playback: RoomPlayback?) {
         state.lastRev = playback?.rev ?? 0
         state.pending = []
         state.myTouchRev = nil

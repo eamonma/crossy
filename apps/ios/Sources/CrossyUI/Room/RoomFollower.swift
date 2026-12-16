@@ -367,6 +367,8 @@ public final class RoomFollower {
             }
         case .outOfDate(let value):
             outOfDate = value
+        case .showWord, .hideWord, .wordShown, .wordCleared:
+            break
         }
     }
 
