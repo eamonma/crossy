@@ -400,7 +400,7 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
     await expect(t.locator(".tv-lifted")).toBeVisible();
   }
   await expect(phone.locator("[data-part=shown-word]")).toHaveText(
-    "You're showing 1 Across",
+    "You’re showing 1 Across",
   );
   await expect(other.locator("[data-part=shown-word]")).toHaveText(
     "Ada is showing 1 Across",
