@@ -5,7 +5,7 @@
 // per scanned code; typing sends on the button. The field starts empty every time and is filled
 // only by the member's own typing or this sheet's own scanner.
 //
-// The camera is the app target's (AD-2), handed in through RoomScreens.scanner. While the field is
+// The camera is the app target's (AD-2), handed in through ScreensModel.scanner. While the field is
 // focused the window shrinks to a strip above the keyboard and keeps scanning, as Join's does. A
 // refused or absent camera (the simulator has none) gives way to Join's one plain sentence, in a
 // short window, the field still beneath. Without a scanner at all (the macOS host, previews) the
@@ -33,7 +33,7 @@ enum ShowOnTVLayout {
 
 @available(iOS 17.0, macOS 14.0, *)
 struct ShowOnTVSheet: View {
-    let screens: RoomScreens
+    let screens: ScreensModel
     let ground: GridGround
 
     @State private var scanState: JoinScanState
@@ -45,7 +45,7 @@ struct ShowOnTVSheet: View {
     @State private var clearing = false
     @FocusState private var fieldFocused: Bool
 
-    init(screens: RoomScreens, ground: GridGround) {
+    init(screens: ScreensModel, ground: GridGround) {
         self.screens = screens
         self.ground = ground
         _scanState = State(initialValue: screens.scanner == nil ? .none : .probing)
@@ -276,7 +276,7 @@ struct ShowOnTVSheet: View {
                         .frame(height: 1)
                         .padding(.leading, 52)
                 }
-                RoomScreenListRow(row: row, ground: ground) {
+                ScreenListRow(row: row, ground: ground) {
                     Task { await screens.disconnect(row.seatId) }
                 }
             }
@@ -300,14 +300,14 @@ struct ShowOnTVSheet: View {
 
 /// One TV in the sheet: the glyph, "TV" over who put the room on it, and Disconnect.
 @available(iOS 17.0, macOS 14.0, *)
-struct RoomScreenListRow: View {
-    let row: RoomScreenRow
+struct ScreenListRow: View {
+    let row: ScreenRow
     let ground: GridGround
     let onDisconnect: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: RoomScreensMenu.connectedSymbol)
+            Image(systemName: ScreensMenu.connectedSymbol)
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .frame(width: 28)

@@ -9,13 +9,13 @@ import SwiftUI
 
 @available(iOS 17.0, macOS 14.0, *)
 @MainActor
-struct RoomScreensMenu: View {
+struct ScreensMenu: View {
     /// Show on a TV's glyph, and a TV the room is on (filled: it is showing the room).
     static let showSymbol = "tv"
     static let connectedSymbol = "tv.fill"
     static let disconnectSymbol = "xmark"
 
-    let screens: RoomScreens
+    let screens: ScreensModel
     let onShow: () -> Void
 
     var body: some View {
@@ -45,8 +45,8 @@ struct RoomScreensMenu: View {
 
 /// Presents Show on a TV from the control that owns the menu.
 @available(iOS 17.0, macOS 14.0, *)
-struct RoomScreensSheetHost: ViewModifier {
-    let screens: RoomScreens?
+struct ScreensSheetHost: ViewModifier {
+    let screens: ScreensModel?
     let ground: GridGround
     @Binding var presented: Bool
 

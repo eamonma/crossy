@@ -34,7 +34,7 @@ final class RealRoom {
     /// transport is routed through it, so its frames reach the party and never the store.
     let party = PartyLine()
     /// The room's TVs for the share menu's Show on a TV (PROTOCOL.md §12b), over the REST client.
-    let screens: RoomScreens
+    let screens: ScreensModel
     let chrome = RoomChromeModel()
     /// The room's notice (RoomNotice): what a host action that failed after its sheet or menu
     /// closed says, under the bar, and the Copy link confirmation. RealRoomView stands it.
@@ -152,7 +152,7 @@ final class RealRoom {
         clues = .empty
         roomName = ""
         api = CrossyAPIClient(baseURL: apiBaseURL, tokenProvider: tokenProvider)
-        screens = .live(store: store, port: LiveRoomScreensPort(api: api, gameId: gameId))
+        screens = .live(store: store, port: LiveScreensPort(api: api, gameId: gameId))
         selection = SelectionModel(
             store: store, puzzle: placeholder, navigationPrefs: navigationPrefs)
 

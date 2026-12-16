@@ -122,7 +122,7 @@ struct ContentView: View {
 struct DemoRoomView: View {
     @State private var room: DemoRoom
     /// The share menu's TVs, offline (-demoScreens); nil keeps the menu without Show on a TV.
-    @State private var screens: RoomScreens?
+    @State private var screens: ScreensModel?
     /// The endgame's escape hatch (EndgameOptOut): `-endgame.optOut YES` on the launch line
     /// shows the opted-out finished board, as a link carrying endgame=0 would.
     @AppStorage(EndgameOptOut.key) private var endgameOptedOut = false
@@ -229,8 +229,8 @@ struct DemoRoomView: View {
         )
         // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
         .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
-        // -demoScreens (RoomScreensStandIn, debug only): the share menu's TVs, offline.
-        .environment(\.roomScreens, screens)
+        // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
+        .environment(\.screens, screens)
         .roomNotice(notice, ground: colorScheme == .dark ? .observatory : .studio)
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
@@ -253,15 +253,15 @@ extension DemoRoomView {
     /// The share menu's TVs over the offline stand-in (-demoScreens, debug only), named from the
     /// demo room's roster: the stand-in's other member is the room's first other person.
     @MainActor
-    static func screens(_ arguments: [String], store: GameStore) -> RoomScreens? {
+    static func screens(_ arguments: [String], store: GameStore) -> ScreensModel? {
         #if DEBUG
-            guard let start = RoomScreensStandIn.requested(arguments) else { return nil }
-            return RoomScreens(
-                port: RoomScreensStandIn(start: start),
-                me: { RoomScreensStandIn.meId },
+            guard let start = ScreensStandIn.requested(arguments) else { return nil }
+            return ScreensModel(
+                port: ScreensStandIn(start: start),
+                me: { ScreensStandIn.meId },
                 nameOf: { id in
                     let other = store.participants.first { $0.userId != store.selfUserId }
-                    return id == RoomScreensStandIn.otherId
+                    return id == ScreensStandIn.otherId
                         ? other?.displayName
                         : store.participants.first { $0.userId == id }?.displayName
                 },
@@ -503,7 +503,7 @@ struct RealRoomView: View {
                 // member is once the welcome says. Only the endgame reads it.
                 .environment(\.roomParty, RoomParty(link: room.party, me: room.store.selfUserId))
                 // Show on a TV in the share menu (PROTOCOL.md §12b): the room's TVs.
-                .environment(\.roomScreens, room.screens)
+                .environment(\.screens, room.screens)
                 // The island (I5a), same wiring as DemoRoom, plus the push-token
                 // registration (§12a): the live room threads its game id and REST sink so
                 // the server can drive the island. `total` is the puzzle's playable-cell

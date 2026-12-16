@@ -1,5 +1,5 @@
 //
-//  RoomScreensLive.swift
+//  ScreensLive.swift
 //  Crossy
 //
 //  The room's TV calls and camera for Show on a TV (PROTOCOL.md §12b), as the composition root
@@ -16,11 +16,11 @@ import SwiftUI
 
 /// `/games/{id}/screens` over the REST client. A refusal passes on the API's stable code; any
 /// other failure (offline, a non-envelope answer) passes on none, which the sheet reads as failed.
-struct LiveRoomScreensPort: RoomScreensPort {
+struct LiveScreensPort: ScreensPort {
     let api: CrossyAPIClient
     let gameId: String
 
-    func redeem(code: String) async -> RoomScreensCall {
+    func redeem(code: String) async -> ScreensCall {
         do {
             _ = try await api.pairScreen(gameId: gameId, code: code)
             return .done
@@ -40,23 +40,23 @@ struct LiveRoomScreensPort: RoomScreensPort {
     }
 }
 
-extension RoomScreensScanner {
+extension ScreensScanner {
     /// The rear camera reading QR codes, asking for it the first time (the simulator has none and
     /// resolves denied, so the sheet shows the field under Join's one plain sentence).
     @MainActor
-    static var camera: RoomScreensScanner {
-        RoomScreensScanner(
+    static var camera: ScreensScanner {
+        ScreensScanner(
             authority: { await CameraScanAuthority.resolve() },
             view: { intake in AnyView(CameraScanView(onScan: intake)) })
     }
 }
 
-extension RoomScreens {
+extension ScreensModel {
     /// A room's TVs as the composition root wires them: this member and the roster's names from
     /// the room's store.
     @MainActor
-    static func live(store: GameStore, port: any RoomScreensPort) -> RoomScreens {
-        RoomScreens(
+    static func live(store: GameStore, port: any ScreensPort) -> ScreensModel {
+        ScreensModel(
             port: port,
             me: { store.selfUserId },
             nameOf: { id in store.participants.first { $0.userId == id }?.displayName },

@@ -3,7 +3,7 @@
 //  CrossyAppUITests
 //
 //  Show on a TV's stills, walked through the offline demo room with the TV stand-in
-//  (-demoScreens one, RoomScreensStandIn): the share menu's TV and its row, the sheet with the
+//  (-demoScreens one, ScreensStandIn): the share menu's TV and its row, the sheet with the
 //  code field (the simulator has no camera, so the window holds Join's denied sentence), a code
 //  refused, a code accepted with the TV listed and Disconnect, and the menu's TV opened to
 //  Disconnect. Every code is typed here, as a member would. Evidence only: it asserts only that

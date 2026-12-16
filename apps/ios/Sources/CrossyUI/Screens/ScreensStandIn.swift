@@ -14,7 +14,7 @@
     import CrossyProtocol
     import Foundation
 
-    public actor RoomScreensStandIn: RoomScreensPort {
+    public actor ScreensStandIn: ScreensPort {
         public enum Start: String, Sendable {
             case none, one, two
         }
@@ -45,7 +45,7 @@
             return Start(rawValue: arguments[index + 1])
         }
 
-        public func redeem(code: String) async -> RoomScreensCall {
+        public func redeem(code: String) async -> ScreensCall {
             try? await Task.sleep(for: .milliseconds(600))
             switch code {
             case "ABC347":

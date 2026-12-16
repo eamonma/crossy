@@ -8,8 +8,8 @@
 // Disconnect. A TV joins the list once it has collected its credential, a poll or two after its
 // code is accepted, so the list is read again shortly after.
 //
-// AD-2: the calls are a port (RoomScreensPort) the composition root answers over the REST client;
-// the camera is the app target's, handed in as RoomScreensScanner. This file holds the decisions:
+// AD-2: the calls are a port (ScreensPort) the composition root answers over the REST client;
+// the camera is the app target's, handed in as ScreensScanner. This file holds the decisions:
 // what is sent, which words each refusal gets, how each TV is named.
 
 import CrossyCopy
@@ -21,15 +21,15 @@ import SwiftUI
 
 /// How one call went: done, or refused with the API's stable code (nil when nothing answered, or
 /// the answer was not the contract's envelope).
-public enum RoomScreensCall: Equatable, Sendable {
+public enum ScreensCall: Equatable, Sendable {
     case done
     case refused(code: String?)
 }
 
 /// The room's three calls for TVs, with the member's bearer (`/games/{id}/screens`).
-public protocol RoomScreensPort: Sendable {
+public protocol ScreensPort: Sendable {
     /// `POST /games/{id}/screens {code}`, the code already read (ScreenCode).
-    func redeem(code: String) async -> RoomScreensCall
+    func redeem(code: String) async -> ScreensCall
     /// `GET /games/{id}/screens`: the room's live seats, oldest first, or nil when unreadable.
     func list() async -> [ScreenSeatView]?
     /// `DELETE /games/{id}/screens/{seatId}`: true once the room is off that TV.
@@ -39,7 +39,7 @@ public protocol RoomScreensPort: Sendable {
 /// The camera, from the app target (AD-2: AVFoundation stays there). `authority` asks for the
 /// camera and says whether scanning can happen; `view` builds the live scanner around the sheet's
 /// intake, which takes a payload the way the field takes typing.
-public struct RoomScreensScanner {
+public struct ScreensScanner {
     public let authority: @MainActor () async -> Bool
     public let view: @MainActor (@escaping (String) -> Void) -> AnyView
 
@@ -87,7 +87,7 @@ public enum ScreenPairProblem: Equatable, Sendable {
 
 /// One TV as the menu and the sheet list it: "TV", who put the room on it, and Disconnect's
 /// spoken label.
-public struct RoomScreenRow: Equatable, Identifiable, Sendable {
+public struct ScreenRow: Equatable, Identifiable, Sendable {
     public let seatId: String
     public let title: String
     public let byline: String
@@ -100,7 +100,7 @@ public struct RoomScreenRow: Equatable, Identifiable, Sendable {
 
 @MainActor
 @Observable
-public final class RoomScreens {
+public final class ScreensModel {
     /// The room's live TVs, oldest first, as last read.
     public private(set) var seats: [ScreenSeatView] = []
     /// Why the last code did not go in; nil once the field is edited.
@@ -111,9 +111,9 @@ public final class RoomScreens {
     public private(set) var sent = false
 
     /// The camera, or nil where there is none (the macOS host, previews): the field alone.
-    public let scanner: RoomScreensScanner?
+    public let scanner: ScreensScanner?
 
-    @ObservationIgnored private let port: any RoomScreensPort
+    @ObservationIgnored private let port: any ScreensPort
     @ObservationIgnored private let me: @MainActor () -> String?
     @ObservationIgnored private let nameOf: @MainActor (String) -> String?
     @ObservationIgnored private let relistAfter: [Duration]
@@ -125,11 +125,11 @@ public final class RoomScreens {
     ///   - relistAfter: when to read the list again after a code is accepted; the TV polls
     ///     every 2 s (§12b), so two reads catch it.
     public init(
-        port: any RoomScreensPort,
+        port: any ScreensPort,
         me: @escaping @MainActor () -> String?,
         nameOf: @escaping @MainActor (String) -> String?,
         relistAfter: [Duration] = [.milliseconds(2500), .seconds(6)],
-        scanner: RoomScreensScanner? = nil
+        scanner: ScreensScanner? = nil
     ) {
         self.port = port
         self.me = me
@@ -139,12 +139,12 @@ public final class RoomScreens {
     }
 
     /// The TVs as rows, each named by who put the room on it.
-    public var rows: [RoomScreenRow] {
+    public var rows: [ScreenRow] {
         let self_ = me()
         return seats.map { seat in
             let mine = seat.pairedBy == self_
             let name = nameOf(seat.pairedBy) ?? Copy.remote.someone
-            return RoomScreenRow(
+            return ScreenRow(
                 seatId: seat.seatId,
                 title: Copy.remote.tv.listName,
                 byline: mine ? Copy.remote.tv.pairedByYou : Copy.remote.tv.pairedBy(name: name),
@@ -211,15 +211,15 @@ public final class RoomScreens {
 
 // MARK: - The environment
 
-private struct RoomScreensKey: EnvironmentKey {
-    static let defaultValue: RoomScreens? = nil
+private struct ScreensKey: EnvironmentKey {
+    static let defaultValue: ScreensModel? = nil
 }
 
 extension EnvironmentValues {
     /// The room's TVs, set by the composition root on the room's screen and read by the share
     /// menu. Nil where no room is wired: the menu offers no Show on a TV.
-    public var roomScreens: RoomScreens? {
-        get { self[RoomScreensKey.self] }
-        set { self[RoomScreensKey.self] = newValue }
+    public var screens: ScreensModel? {
+        get { self[ScreensKey.self] }
+        set { self[ScreensKey.self] = newValue }
     }
 }

@@ -9,18 +9,18 @@ import XCTest
 // before it is sent and only its canonical six characters go out, each refusal says its own words,
 // the list names who put the room on each TV, and any member's Disconnect takes it off.
 
-private actor StubScreensPort: RoomScreensPort {
+private actor StubScreensPort: ScreensPort {
     var redeemed: [String] = []
     var disconnected: [String] = []
-    var answer: RoomScreensCall = .done
+    var answer: ScreensCall = .done
     var seats: [ScreenSeatView]? = []
     var disconnectWorks = true
 
-    func set(answer: RoomScreensCall) { self.answer = answer }
+    func set(answer: ScreensCall) { self.answer = answer }
     func set(seats: [ScreenSeatView]?) { self.seats = seats }
     func set(disconnectWorks: Bool) { self.disconnectWorks = disconnectWorks }
 
-    func redeem(code: String) async -> RoomScreensCall {
+    func redeem(code: String) async -> ScreensCall {
         redeemed.append(code)
         return answer
     }
@@ -40,9 +40,9 @@ private func seat(_ id: String, by: String) -> ScreenSeatView {
 }
 
 @MainActor
-final class RoomScreensTests: XCTestCase {
-    private func model(_ port: StubScreensPort) -> RoomScreens {
-        RoomScreens(
+final class ScreensModelTests: XCTestCase {
+    private func model(_ port: StubScreensPort) -> ScreensModel {
+        ScreensModel(
             port: port, me: { "u-me" },
             nameOf: { ["u-ana": "Ana"][$0] },
             relistAfter: [.zero])
@@ -146,14 +146,14 @@ final class RoomScreensTests: XCTestCase {
         XCTAssertEqual(
             screens.rows,
             [
-                RoomScreenRow(
+                ScreenRow(
                     seatId: "s-1", title: Copy.remote.tv.listName, byline: Copy.remote.tv.pairedByYou,
                     disconnectLabel: Copy.remote.tv.disconnectYoursLabel),
-                RoomScreenRow(
+                ScreenRow(
                     seatId: "s-2", title: Copy.remote.tv.listName,
                     byline: Copy.remote.tv.pairedBy(name: "Ana"),
                     disconnectLabel: Copy.remote.tv.disconnectLabel(name: "Ana")),
-                RoomScreenRow(
+                ScreenRow(
                     seatId: "s-3", title: Copy.remote.tv.listName,
                     byline: Copy.remote.tv.pairedBy(name: Copy.remote.someone),
                     disconnectLabel: Copy.remote.tv.disconnectLabel(name: Copy.remote.someone)),

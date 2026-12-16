@@ -224,7 +224,7 @@
             }
 
             /// The launch line the room opens with. The share menu's TVs ride along
-            /// (RoomScreensStandIn): the TV the room is on, or none, with Show on a TV.
+            /// (ScreensStandIn): the TV the room is on, or none, with Show on a TV.
             public var arguments: [String] {
                 [
                     "-demoRoom", "-demoEndgame", "seven", "-demoParty", start.rawValue,

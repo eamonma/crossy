@@ -48,8 +48,8 @@
         func test_everyState_carriesTheRoomsTVsForShowOnATV() {
             for state in RoomStandInLab.State.allCases {
                 XCTAssertEqual(
-                    RoomScreensStandIn.requested(state.arguments),
-                    state == .noTV ? RoomScreensStandIn.Start.none : .one,
+                    ScreensStandIn.requested(state.arguments),
+                    state == .noTV ? ScreensStandIn.Start.none : .one,
                     "\(state)")
             }
         }
