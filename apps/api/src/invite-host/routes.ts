@@ -12,10 +12,10 @@
 //   GET /{code}  the smart expander. It resolves the code to a game and serves two audiences from
 //     one URL: a real browser navigation (Sec-Fetch-Mode: navigate) gets a `302` to the canonical
 //     game view `{web-origin}/game/{gameId}?code={code}`, where the existing gate + join flow take
-//     over; a link unfurler (no navigate signal) gets a `200` OpenGraph shell that ALSO
-//     meta-refreshes a misclassified browser onward, so a human always lands in the game and a bot
-//     always reads the OG card (a plain `302` would hand the unfurler the destination's card, not
-//     ours).
+//     over; a link unfurler (no navigate signal, or a previewer's User-Agent) gets a `200`
+//     OpenGraph shell that ALSO meta-refreshes a misclassified browser onward, so a human always
+//     lands in the game and a bot always reads the OG card (a plain `302` would hand the unfurler
+//     the destination's card, not ours).
 //
 // INV-6 / DESIGN.md §7: the code is shape-gated against the CHECK alphabet BEFORE any DB lookup,
 // so garbage never probes the index; a malformed or unknown code is bounced to the web home, never
@@ -73,6 +73,23 @@ function serveAasa(
   return c.body(JSON.stringify(aasa), 200, {
     "content-type": "application/json",
   });
+}
+
+/**
+ * The link previewers that fetch a link to draw its card, by a token in their User-Agent. Apple's
+ * LinkPresentation (the iOS share sheet header and every Messages bubble) sends
+ * `Sec-Fetch-Mode: navigate` under a User-Agent ending `facebookexternalhit/1.1 Facebot
+ * Twitterbot/1.0`, so the navigate signal alone would hand it the web game page's generic card. The
+ * rest are the unfurlers people paste invites into: Facebook and Messenger, X, Slack, Discord,
+ * WhatsApp, Telegram, LinkedIn. Matched case-blind, ASCII only (INV-1): `i` without the `u` flag
+ * never folds a non-ASCII letter onto an ASCII one.
+ */
+const LINK_PREVIEWER =
+  /facebookexternalhit|facebot|twitterbot|slackbot|discordbot|whatsapp|telegrambot|linkedinbot/i;
+
+/** Whether a request's User-Agent names a link previewer rather than a person's browser. */
+function isLinkPreviewer(userAgent: string | undefined): boolean {
+  return userAgent !== undefined && LINK_PREVIEWER.test(userAgent);
 }
 
 /**
@@ -310,8 +327,12 @@ export function inviteHostMiddleware(deps: AppDeps): MiddlewareHandler<ApiEnv> {
     const gameUrl = `${webOrigin}/game/${encodeURIComponent(found.gameId)}?code=${found.inviteCode}`;
 
     // A real browser navigation gets a clean 302 straight into the game. Everything else (a link
-    // unfurler, curl, an old browser) gets the OG shell, which also forwards a browser onward.
-    if (c.req.header("sec-fetch-mode") === "navigate") {
+    // unfurler, curl, an old browser) gets the OG shell, which also forwards a browser onward. A
+    // previewer that sends the navigate signal anyway, as Apple's does, is an unfurler, not a person.
+    if (
+      c.req.header("sec-fetch-mode") === "navigate" &&
+      !isLinkPreviewer(c.req.header("user-agent"))
+    ) {
       return c.redirect(gameUrl, 302);
     }
     return c.html(inviteShell(shortUrl, gameUrl, webOrigin), 200, {
