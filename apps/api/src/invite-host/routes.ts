@@ -204,7 +204,7 @@ h1{margin:0;font-size:1.875rem;line-height:1.12;font-weight:650;letter-spacing:-
 .label{margin:0 0 .875rem;font-size:.875rem;color:#747686}
 .squares{display:flex;gap:1.125rem}
 .group{display:flex;box-shadow:0 0 2.75rem .25rem rgb(237 234 226/.08)}
-.sq{display:grid;place-items:center;box-sizing:border-box;width:3.5rem;height:3.5rem;margin-left:-2px;border:2px solid #4b4c58;background:#3b3c47;color:#edeae2;font-family:Georgia,"Times New Roman",serif;font-size:2.125rem;font-weight:500;line-height:1}
+.sq{--s:min(3.5rem,calc((100vw - 4.75rem) / 6));display:grid;place-items:center;box-sizing:border-box;width:var(--s);height:var(--s);margin-left:-2px;border:2px solid #4b4c58;background:#3b3c47;color:#edeae2;font-family:ui-serif,"Times New Roman",serif;font-size:calc(var(--s) * .6);font-weight:500;font-variant-numeric:lining-nums tabular-nums;line-height:1}
 .sq:first-child{margin-left:0}
 .why{margin:2.75rem 0 0;font-size:.9375rem;line-height:1.45;color:#747686;text-wrap:pretty}
 .open{display:inline-block;margin:2rem 0 0;padding:.75rem 1.375rem;border:1.5px solid #4b4c58;border-radius:999px;color:#edeae2;font-size:1rem;font-weight:550;text-decoration:none}
