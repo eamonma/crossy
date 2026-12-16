@@ -85,16 +85,6 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertEqual(EndgamePaperPage.fit(15.0 / 22, base: 22, tallest: 200, space: 120) * 22, 15, accuracy: 1e-9)
     }
 
-    func test_captionCap_threeHeadlineLines_orTwoOverATwoLineDeck() {
-        let three = EndgamePaperPage.captionCap(base: 22, scale: 1, deck: false)
-        XCTAssertEqual(three, 3 * EndgameType.line(22, .headline) + 1, accuracy: 1e-9)
-        let full = EndgamePaperPage.captionCap(base: 22, scale: 1, deck: true)
-        XCTAssertEqual(
-            full, 2 * EndgameType.line(22, .headline) + 22 * 0.16 + 2 * EndgameType.line(17, .prose) + 1,
-            accuracy: 1e-9)
-        XCTAssertGreaterThan(full, three)
-    }
-
     // MARK: - The page's measures (section 6)
 
     func test_page_theMarginIsTheBoardsColumnLineNearestSixty() {
@@ -256,25 +246,6 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertEqual(line, p.glassTop / 2, accuracy: 1e-9)
     }
 
-    /// On a phone, in the room's own layout: the middle of what shows, or as near it as three
-    /// caption lines above the line allow. The 16 Pro Max has the room; the 16 stops at three lines.
-    func test_line_onAPhone_isTheMiddleOfWhatShows_orAsNearAsThreeCaptionLinesAllow() {
-        let phones: [(CGSize, SolveSafeArea)] = [
-            (CGSize(width: 393, height: 852), SolveSafeArea(top: 59, bottom: 34)),
-            (CGSize(width: 440, height: 956), SolveSafeArea(top: 62, bottom: 34)),
-        ]
-        for (screen, safe) in phones {
-            let place = EndgameSurface.page(in: SolveLayout.make(screen: screen, safeArea: safe))
-            let p = EndgamePaperPage(
-                numbers: Self.n, width: place.frame.width, height: place.frame.height,
-                safeBottom: place.safeBottom, margin: 60, textScale: 1, wideTags: false)
-            let three = p.captionTop + p.pitch * 0.62
-                + EndgamePaperPage.captionCap(base: 22, scale: 1, deck: false)
-            let at = "\(screen.width) wide"
-            XCTAssertEqual(p.line(longest: 60, sentence: 22), max(p.glassTop / 2, three), accuracy: 1e-9, at)
-        }
-    }
-
     /// The row that is now sits exactly on the line: the log is drawn from the line, so the
     /// anchor moves with the mark, and the mark is centred on the line.
     func test_line_theRowThatIsNowSitsOnTheLine_whereverTheLineIs() {
@@ -296,20 +267,12 @@ final class EndgamePaperTests: XCTestCase {
         }
     }
 
-    func test_line_risesForTheRoomsLongestSentence_butNeverAboveThreeCaptionLines() {
+    func test_line_risesForTheRoomsLongestSentence_butNeverIntoTheRunningLine() {
         let p = Self.page(height: 400)
         let low = p.line(longest: 60, sentence: 22)
         let high = p.line(longest: 230, sentence: 22)
         XCTAssertLessThan(high, low)
-        let three = p.captionTop + p.pitch * 0.62 + EndgamePaperPage.captionCap(base: 22, scale: 1, deck: false)
-        XCTAssertGreaterThanOrEqual(high, three - 1e-9)
-        XCTAssertEqual(p.line(longest: 2000, sentence: 22), three, accuracy: 1e-9)
-    }
-
-    func test_line_rule_isTheAskedPlace_neverAboveThreeCaptionLines() {
-        XCTAssertEqual(EndgamePaperPage.line(asked: 150, three: 120), 150)
-        XCTAssertEqual(EndgamePaperPage.line(asked: 100, three: 120), 120)
-        XCTAssertEqual(EndgamePaperPage.line(asked: 180, three: 120), 180)
+        XCTAssertEqual(p.line(longest: 2000, sentence: 22), Self.n.runningLine + 40, accuracy: 1e-9)
     }
 
     // MARK: - Ink
@@ -323,10 +286,10 @@ final class EndgamePaperTests: XCTestCase {
         XCTAssertLessThan(mid, 1)
     }
 
-    // A moment shows once: while its caption is up its row is not drawn at all, not even as a
-    // trace with other line breaks. As the caption fades the row comes back in step with it, so
-    // it is there at its own ink the moment the caption has gone, with no jump.
-    func test_caption_itsRowIsNotDrawnWhileItIsUp_andComesBackAsItGoes() {
+    // A moment shows once: while the strip tells it its row is not drawn at all, not even as a
+    // trace with other line breaks. As the strip fades the row comes back in step with it, so it
+    // is there at its own ink the moment the strip has gone, with no jump.
+    func test_strip_aMomentsRowIsNotDrawnWhileTheStripTellsIt_andComesBackAsItGoes() {
         XCTAssertEqual(EndgamePaperPage.underCaption(1, shown: 1), 0)
         XCTAssertEqual(EndgamePaperPage.underCaption(0.42, shown: 1), 0)
         XCTAssertEqual(EndgamePaperPage.underCaption(1, shown: 0), 1)
@@ -341,11 +304,11 @@ final class EndgamePaperTests: XCTestCase {
         }
     }
 
-    func test_caption_arrivesOverArrive_andThePageGivesWayAheadOfIt() {
+    func test_strip_arrivesOverArrive_andItsRowGivesWayAheadOfIt() {
         XCTAssertEqual(EndgamePaperPage.shown(age: 0, out: 1, arrive: 0.22), 0)
         XCTAssertEqual(EndgamePaperPage.shown(age: 0.22, out: 1, arrive: 0.22), 1)
         XCTAssertEqual(EndgamePaperPage.shown(age: 5, out: 0, arrive: 0.22), 0)
-        // The veil leads the caption in, so a caption and a row are never both half there.
+        // The row gives way ahead of the strip, so the two are never both half there.
         let half = EndgamePaperPage.shown(age: 0.05, out: 1, arrive: 0.22)
         XCTAssertGreaterThan(EndgamePaperPage.veil(half), half)
         XCTAssertEqual(EndgamePaperPage.veil(0), 0)

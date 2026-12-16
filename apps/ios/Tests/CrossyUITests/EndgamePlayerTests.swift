@@ -84,12 +84,13 @@ final class EndgamePlayerTests: XCTestCase {
 
     func test_play_fromARowStartsAtItsArrival_andTheLogDoesNotJump() {
         let p = player()
-        p.land(on: 10)
+        let row = p.rows.indices.first { $0 >= 10 && p.rows[$0].isWord }!
+        p.land(on: row)
         let before = p.frame(at: 0)
         p.play(at: 0)
         let after = p.frame(at: 0)
         XCTAssertEqual(after.y, before.y, accuracy: 0.05)
-        XCTAssertEqual(after.playSecond, p.timeline.arrivals[10], accuracy: 1e-9)
+        XCTAssertEqual(after.playSecond, p.timeline.arrivals[row], accuracy: 1e-9)
     }
 
     func test_pause_glidesForwardOntoTheRowInFlight_neverBack_thenLightsIt() {
@@ -249,7 +250,7 @@ final class EndgamePlayerTests: XCTestCase {
         XCTAssertEqual(idle.rate, 1)
     }
 
-    func test_hold_aCaptionStillReadsForItsTimeInWallSeconds_heldOrNot() {
+    func test_hold_aMomentStillStandsForItsTimeInWallSeconds_heldOrNot() {
         let p = synthetic(picksAt: [150])
         let tl = p.timeline
         let run = tl.captions.first { p.rows[$0.row].rendered?.pick.slot == "run" }!
@@ -260,7 +261,7 @@ final class EndgamePlayerTests: XCTestCase {
         XCTAssertEqual(p.frame(at: t0).caption?.age ?? 0, 0.5, accuracy: 1e-6)
         p.boost(false, at: t0 + 0.8)
         XCTAssertEqual(p.frame(at: t0 + 0.8).caption?.age ?? 0, 1.3, accuracy: 1e-6)
-        // The caption's squares stay lit for exactly its read time in wall seconds.
+        // The moment's squares stay lit for exactly its standing time in wall seconds.
         let off = run.at + run.read
         XCTAssertEqual(p.frame(at: off - 0.01).lit, run.row)
         XCTAssertEqual(p.frame(at: off + 0.01).lit, -1)
@@ -320,15 +321,15 @@ final class EndgamePlayerTests: XCTestCase {
         }
     }
 
-    /// A name sets a sentence's read time, so the new play is not the old one. It goes on from
-    /// the same position with the caption up keeping its age, and a hold stays held.
+    /// Other numbers make another play. It goes on from the same position with the moment up
+    /// keeping its age, and a hold stays held.
     func test_resume_inPlayOnAnotherClock_carriesOnFromTheSamePosition() {
         let b = EndgameClockTests.room("seven")
         let old = player()
         old.land(on: 10)
         old.play(at: 0)
         var slower = EndgameClockNumbers.ios
-        slower.readRate /= 2
+        slower.stand += 1
         let new = EndgamePlayer(log: b.log, rows: b.rows, numbers: slower)
         new.resume(from: old, at: 3)
         XCTAssertTrue(new.isPlaying)
@@ -356,7 +357,7 @@ final class EndgamePlayerTests: XCTestCase {
         let old = player()
         old.play(at: 0)
         var slower = EndgameClockNumbers.ios
-        slower.readRate /= 2
+        slower.stand += 1
         let new = EndgamePlayer(log: b.log, rows: b.rows, numbers: slower)
         new.resume(from: old, at: old.length + 0.05)
         XCTAssertFalse(new.isPlaying)

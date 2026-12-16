@@ -36,6 +36,11 @@ enum StageModule {
     static func veil(strong: Bool, dark: Bool) -> Double {
         strong ? (dark ? 0.72 : 0.70) : (dark ? 0.42 : 0.36)
     }
+    /// The veil over the rest of the board while play runs: none. The outlined squares are the
+    /// highlight; the veil is for a moment the person has stopped on, and for a word open.
+    static func veil(strong: Bool, dark: Bool, playing: Bool) -> Double {
+        playing && !strong ? 0 : veil(strong: strong, dark: dark)
+    }
     static let dotRadius: CGFloat = 2
     static let dotInset: CGFloat = 6.5
     static let dotAlpha = 0.85
@@ -66,6 +71,8 @@ struct StageFrame {
     var presence: Double? = nil
     /// What the log lights under Story.
     var beneath: [Int] = []
+    /// Play runs: the lit squares are outlined with no veil.
+    var playing = false
 }
 
 /// The board's memory between frames: what each square showed and when it changed, so a change
@@ -119,7 +126,7 @@ final class StageMemory {
         return StageSnapshot(
             shown: shown, previous: previous, changedAt: changedAt, flashes: flashes, lit: lit,
             litBefore: litBefore, litChangedAt: litChangedAt, strong: litStrong, dots: frame.dots,
-            now: now, presence: frame.presence, beneath: frame.beneath)
+            now: now, presence: frame.presence, beneath: frame.beneath, playing: frame.playing)
     }
 
     /// Whether anything is still fading, so the timeline must keep running.
@@ -142,6 +149,7 @@ struct StageSnapshot {
     let now: TimeInterval
     var presence: Double? = nil
     var beneath: [Int] = []
+    var playing = false
 }
 
 /// Paints a square from the keystroke standing in it: a correct letter wears its square's owner,
@@ -304,7 +312,7 @@ struct EndgameStageCanvas: View {
         let lf = fade(snapshot, since: snapshot.litChangedAt)
         let canvas = Color(rgb: ground.tokens.canvas)
         func spotlight(_ cells: [Int], weight: Double, strong: Bool = snapshot.strong) {
-            let veil = StageModule.veil(strong: strong, dark: ground.isDark)
+            let veil = StageModule.veil(strong: strong, dark: ground.isDark, playing: snapshot.playing)
             guard !cells.isEmpty, weight > 0 else { return }
             let set = Set(cells)
             var veiled = Path()

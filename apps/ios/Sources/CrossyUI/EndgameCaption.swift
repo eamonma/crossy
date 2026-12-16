@@ -1,6 +1,6 @@
 // What the play says, as Paper sets it (design/post-game/ENDGAME-SURFACE.md sections 2.5 and 8):
-// a pick's sentence as a headline over its deck, the caption that arrives with it, the "+M:SS"
-// stamp and the head's count.
+// a pick's sentence as a headline over its deck, the strip that tells a moment in play, and the
+// "+M:SS" stamp.
 //
 // One grammar. What the play says is print: type on the room's own ground. What it says about
 // time is ink: a slug with numerals in the ground's colour, square-cornered like a square of the
@@ -152,56 +152,67 @@ struct EndgameBalance: Layout {
     }
 }
 
-/// The caption: the pick's sentence as a headline over its deck at the page's step (`base`) times
-/// the reader's text size (`scale`), set as its row is, stepping down the scale only when the slot
-/// (`room`) runs out. It arrives from 6 pt below on a row's curve and leaves on a dissolve that
-/// does not move.
-struct EndgameCaptionView: View {
-    let pick: RenderedPick
+/// The strip (section 2.5, iOS): the moment up as one line in the band under the board, its
+/// first sentence alone, never half the screen. It is set at 17 pt and steps down to 15 before it
+/// would run past the edge; two lines at 15 are the last resort, so a line is never clipped. A
+/// stamp stands at the band's far end, beside the line when there is room for both at the line's
+/// own size, else it gives way. The line comes in on a fade over ARRIVE and dissolves in place.
+struct EndgameStripView: View {
+    /// The moment up as told now (`EndgameLive.told`), first sentence only; nil for none.
+    let line: RenderedPick?
     let people: EndgamePeople
-    let base: CGFloat
+    /// The reader's text size, capped at `EndgameStrip.most`.
     let scale: CGFloat
     let ink: Color
-    /// Wall seconds since it appeared.
+    let ground: Color
+    /// The line's age and what is left of it as it fades, as the clock has them.
     let age: Double
-    /// What is left of it as it fades: the clock's linear fade, eased here.
     let out: Double
-    /// The slot's height.
-    let room: CGFloat
     let arrive: Double
+    /// The stamp up, if any, and its life and press.
+    let stamp: EndgameClock.StampUp?
+    let life: Double
+    let press: Double
+
+    private func text(_ pick: RenderedPick, _ size: CGFloat, lines: Int = 1) -> some View {
+        EndgameSentenceView(
+            pick: pick, people: people, size: size * scale, ink: ink, stacked: false
+        )
+        .lineLimit(lines)
+        .opacity(EndgamePaperPage.shown(age: age, out: out, arrive: arrive))
+    }
+
+    @ViewBuilder
+    private var stampView: some View {
+        if let s = stamp {
+            EndgameStampView(
+                seconds: s.seconds, age: s.age, life: life, press: press, ink: ink, ground: ground)
+        }
+    }
 
     var body: some View {
-        EndgameCaptionType(pick: pick, people: people, base: base, scale: scale, ink: ink, room: room)
-            .equatable()
-            .opacity(EndgamePaperPage.shown(age: age, out: out, arrive: arrive))
-            .offset(y: EndgamePaperPage.arrival(age: age, arrive: arrive))
+        if let pick = line {
+            ViewThatFits(in: .horizontal) {
+                ForEach(EndgameStrip.sizes, id: \.self) { size in
+                    if stamp != nil {
+                        HStack(spacing: 12) {
+                            text(pick, size).fixedSize()
+                            Spacer(minLength: 0)
+                            stampView
+                        }
+                    }
+                    text(pick, size).fixedSize()
+                }
+                text(pick, EndgameStrip.sizes.last ?? 15, lines: 2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             .id(pick.pick.slot + "\(pick.pick.atSeconds)")
-    }
-}
-
-/// The caption's type. Equatable, so a frame that only moves or fades it sets nothing again.
-private struct EndgameCaptionType: View, Equatable {
-    let pick: RenderedPick
-    let people: EndgamePeople
-    let base: CGFloat
-    let scale: CGFloat
-    let ink: Color
-    let room: CGFloat
-
-    nonisolated static func == (a: EndgameCaptionType, b: EndgameCaptionType) -> Bool {
-        a.pick == b.pick && a.base == b.base && a.scale == b.scale && a.ink == b.ink && a.room == b.room
-            && a.people == b.people
-    }
-
-    var body: some View {
-        ViewThatFits(in: .vertical) {
-            ForEach(EndgameType.descent(from: base), id: \.self) { step in
-                EndgameSentenceView(
-                    pick: pick, people: people, size: step * scale, ink: ink,
-                    deckSize: EndgameType.deck(of: step) * scale)
+        } else {
+            HStack {
+                Spacer(minLength: 0)
+                stampView
             }
         }
-        .frame(maxHeight: room, alignment: .topLeading)
     }
 }
 
