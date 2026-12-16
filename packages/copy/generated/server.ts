@@ -110,6 +110,38 @@ export const join = {
      */
     continueLink: "Continue to Crossy",
   },
+  tvLink: {
+    /**
+     * Show a room on a TV
+     * Note: The browser tab's title on the page a phone opens by scanning the QR code a TV shows while it waits to show a room. A tab shows about 30 characters.
+     */
+    tabTitle: "Show a room on a TV",
+    /**
+     * Show a room on the TV
+     * Note: Heading of the page a phone opens by scanning the QR code on a TV that is waiting to show a room. Scanning does not connect the TV; the page says how.
+     */
+    title: "Show a room on the TV",
+    /**
+     * Open the room on this phone, in the app or a browser. In the room menu, choose Show on a TV and type the code the TV shows.
+     * Note: Under Show a room on the TV. Show on a TV is the name of the room menu's row (remote.tv.show) and must match it. The TV shows a code of six letters and numbers.
+     */
+    how: "Open the room on this phone, in the app or a browser. In the room menu, choose Show on a TV and type the code the TV shows.",
+    /**
+     * The TV's code
+     * Note: Small label over the TV's code, shown large under join.tvLink.how as six squares in two groups of three. The code is the one the phone scanned.
+     */
+    codeLabel: "The TV's code",
+    /**
+     * Scanning doesn't connect the TV. The code goes in from inside the room, so only people in it can put it on a screen.
+     * Note: Under the code. Says why scanning the TV's QR code with the phone's camera did not put a room on the TV.
+     */
+    why: "Scanning doesn't connect the TV. The code goes in from inside the room, so only people in it can put it on a screen.",
+    /**
+     * Open Crossy
+     * Note: Link at the end of the page, to Crossy on the web, where the person's rooms are. Crossy is the app's name.
+     */
+    openCrossy: "Open Crossy",
+  },
 } as const;
 
 export const share = {

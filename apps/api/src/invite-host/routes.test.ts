@@ -4,10 +4,16 @@
 // the database. The DB-backed paths (a real code resolving to a game, the two-audience response)
 // live in the integration suite (api.test.ts), which has a Postgres and can mint invite codes; here
 // the db is a stub that throws on any touch, so the shape-gate's "no DB probe" claim is enforced.
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createFakeAuthProvider } from "@crossy/auth";
+import { Copy } from "@crossy/copy/server";
 import type { Hono } from "hono";
 import { buildApp } from "../app";
+import { htmlText } from "../http/html";
+import { TV_CODE_READER } from "./routes";
 import type { ApiEnv } from "../context";
 import type { Db } from "../db/client";
 
@@ -126,5 +132,97 @@ describe("invite host: host-scoping (the core API host is untouched)", () => {
     const app = await makeApp({ webOrigin: WEB_ORIGIN }); // no inviteHost
     const res = await app.request(`https://${INVITE_HOST}/ABCD2345`);
     expect(res.status).toBe(404); // core API has no such route; no redirect
+  });
+});
+
+describe("invite host: GET /tv/{code}, where the TV's QR lands a phone (PROTOCOL.md §12b)", () => {
+  const navigate = { headers: { "sec-fetch-mode": "navigate" } };
+
+  it("answers a phone's camera with a page that says what to do, never a redirect or a db read", async () => {
+    const app = await makeApp(enabled);
+    const res = await app.request(`https://${INVITE_HOST}/tv/K7X4PM`, navigate);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    const html = await res.text();
+    for (const words of [
+      Copy.join.tvLink.title,
+      Copy.join.tvLink.how,
+      Copy.join.tvLink.codeLabel,
+      Copy.join.tvLink.why,
+      Copy.join.tvLink.openCrossy,
+    ])
+      expect(html).toContain(htmlText(words));
+    expect(html).toContain(`href="${WEB_ORIGIN}/"`);
+  });
+
+  it("§12b: is the same page for every code, a malformed one and none included", async () => {
+    const app = await makeApp(enabled);
+    const pages = await Promise.all(
+      ["/tv/K7X4PM", "/tv/abc-347", "/tv/not-a-code", "/tv/", "/tv"].map(
+        async (path) =>
+          (await app.request(`https://${INVITE_HOST}${path}`, navigate)).text(),
+      ),
+    );
+    for (const page of pages) expect(page).toBe(pages[0]);
+  });
+
+  it("§12b: never pairs: no form, no call to the API, the code never in its markup or a link", async () => {
+    const app = await makeApp(enabled);
+    const html = await (
+      await app.request(`https://${INVITE_HOST}/tv/K7X4PM`, navigate)
+    ).text();
+    expect(html).not.toContain("K7X4PM");
+    expect(html).not.toMatch(/<form|fetch\(|XMLHttpRequest|\/screens/);
+    // The code rides the page's own URL; following its link never sends it on as a Referer.
+    expect(html).toContain('<meta name="referrer" content="no-referrer">');
+  });
+
+  it("bounces a deeper /tv path to the web home, as any other path with no code", async () => {
+    const app = await makeApp(enabled);
+    const res = await app.request(`https://${INVITE_HOST}/tv/K7X4PM/x`);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(`${WEB_ORIGIN}/`);
+  });
+});
+
+interface CodeCase {
+  readonly name: string;
+  readonly when: { readonly code?: string };
+  readonly then: { readonly code: string } | { readonly invalid: true };
+}
+
+describe("invite host: the /tv page reads its code by §12b's one rule (vectors/party/seat.json, INV-1)", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const cases = (
+    JSON.parse(
+      readFileSync(
+        resolve(here, "../../../../vectors/party/seat.json"),
+        "utf8",
+      ),
+    ) as CodeCase[]
+  ).filter((c) => c.when.code !== undefined);
+  // The reader the page carries, as the browser runs it.
+  const readCode = new Function(`${TV_CODE_READER}; return readCode;`)() as (
+    s: string,
+  ) => string | null;
+
+  it("has code cases", () => {
+    expect(cases.length).toBeGreaterThan(0);
+  });
+
+  for (const c of cases) {
+    it(c.name, () => {
+      const read = readCode(c.when.code!);
+      expect(read === null ? { invalid: true } : { code: read }).toEqual(
+        c.then,
+      );
+    });
+  }
+
+  it("reads the page's own address, the QR's link", () => {
+    expect(readCode(`https://${INVITE_HOST}/tv/K7X4PM`)).toBe("K7X4PM");
+    expect(readCode(`https://${INVITE_HOST}/tv/K7X4PM?utm=x`)).toBe("K7X4PM");
+    expect(readCode(`https://${INVITE_HOST}/tv/`)).toBeNull();
+    expect(readCode(`https://${INVITE_HOST}/tv/%3Cb%3E`)).toBeNull();
   });
 });

@@ -11,6 +11,9 @@
 # An invite link also has a link preview and a plain page the server renders (join.link), on the
 # app's own address (/g/CODE) and on the short invite address. Their site name is common.appName
 # and the page after too many requests is common.page.tooManyRequests.
+# The short invite address also answers the QR code a TV shows while it waits to show a room
+# (join.tvLink): a plain page that says how to put a room on the TV. Show on a TV is the room
+# menu's row (remote.tv.show).
 surface: join
 platforms: [web, ios, android, server]
 banned:
@@ -164,3 +167,27 @@ messages:
     text: Continue to Crossy
     platforms: [server]
     note: Link after Opening the room… that opens the room on the web. Crossy is the app's name.
+  join.tvLink.tabTitle:
+    text: Show a room on a TV
+    platforms: [server]
+    note: The browser tab's title on the page a phone opens by scanning the QR code a TV shows while it waits to show a room. A tab shows about 30 characters.
+  join.tvLink.title:
+    text: Show a room on the TV
+    platforms: [server]
+    note: Heading of the page a phone opens by scanning the QR code on a TV that is waiting to show a room. Scanning does not connect the TV; the page says how.
+  join.tvLink.how:
+    text: Open the room on this phone, in the app or a browser. In the room menu, choose Show on a TV and type the code the TV shows.
+    platforms: [server]
+    note: Under Show a room on the TV. Show on a TV is the name of the room menu's row (remote.tv.show) and must match it. The TV shows a code of six letters and numbers.
+  join.tvLink.codeLabel:
+    text: The TV's code
+    platforms: [server]
+    note: Small label over the TV's code, shown large under join.tvLink.how as six squares in two groups of three. The code is the one the phone scanned.
+  join.tvLink.why:
+    text: Scanning doesn't connect the TV. The code goes in from inside the room, so only people in it can put it on a screen.
+    platforms: [server]
+    note: Under the code. Says why scanning the TV's QR code with the phone's camera did not put a room on the TV.
+  join.tvLink.openCrossy:
+    text: Open Crossy
+    platforms: [server]
+    note: Link at the end of the page, to Crossy on the web, where the person's rooms are. Crossy is the app's name.
