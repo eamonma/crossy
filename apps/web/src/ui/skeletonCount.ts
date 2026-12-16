@@ -7,7 +7,12 @@
 
 /** The lists that remember their count. The rooms shelf remembers one count per section. */
 export type SkeletonList =
-  "rooms-live" | "rooms-solved" | "rooms-ended" | "puzzles" | "recents";
+  | "rooms-recent"
+  | "rooms-live"
+  | "rooms-solved"
+  | "rooms-ended"
+  | "puzzles"
+  | "recents";
 
 /** How a list's placeholder count is bounded: at most `cap`, `fallback` when nothing is known. */
 export interface SkeletonCountPolicy {

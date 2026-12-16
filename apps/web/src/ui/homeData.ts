@@ -171,11 +171,24 @@ export function partitionRooms(games: readonly GameSummary[]): {
   return { live, solved, ended };
 }
 
-/** How many rows the sidebar's recents show at rest: every live row, plus one collapsed header
- * per non-empty terminal shelf. The recents skeleton remembers this, not the raw game count. */
-export function recentsRestingRows(games: readonly GameSummary[]): number {
-  const { live, solved, ended } = partitionRooms(games);
-  return live.length + (solved.length > 0 ? 1 : 0) + (ended.length > 0 ? 1 : 0);
+export function sidebarShelves(games: readonly GameSummary[], now: Date) {
+  const shelves = homeShelves(games, now, 3);
+  const latest = shelves.recent[0]?.completedAt;
+  const reveal =
+    latest && now.getTime() - Date.parse(latest) < 86400000 ? latest : null;
+  return { ...shelves, reveal };
+}
+
+/** Reserve the default disclosures and any rows revealed by a fresh solve. */
+export function recentsRestingRows(
+  games: readonly GameSummary[],
+  now = new Date(),
+): number {
+  const { live, recent, archive, ended, reveal } = sidebarShelves(games, now);
+  const headers = [recent, archive, ended].filter(
+    (group) => group.length,
+  ).length;
+  return live.length + headers + (reveal ? recent.length : 0);
 }
 
 /** Detected puzzle features, the flags GET /puzzles returns (no solution content). */
@@ -357,4 +370,28 @@ export function compactTime(iso: string, now: Date = new Date()): string {
   const months = Math.floor(days / 30);
   if (months < 12) return age.months({ months });
   return age.years({ years: Math.floor(days / 365) });
+}
+
+/** Keep every finish reachable, including recent solves beyond the visible card limit. */
+export function homeShelves(
+  games: readonly GameSummary[],
+  now: Date,
+  limit: number,
+) {
+  const { live, solved, ended } = partitionRooms(sortByActivity(games));
+  const completed = (game: GameSummary) =>
+    Date.parse(game.completedAt ?? "") || 0;
+  solved.sort((a, b) => completed(b) - completed(a));
+  const cutoff = now.getTime() - 7 * 86400000;
+  const recent = solved.slice(0, limit).filter((g) => completed(g) >= cutoff);
+  return { live, recent, archive: solved.slice(recent.length), ended };
+}
+
+export function canCopyInvite(game: GameSummary) {
+  return (
+    roomState(game) === "live" &&
+    game.memberCount === 1 &&
+    game.lastActivityAt === null &&
+    !!game.inviteCode
+  );
 }

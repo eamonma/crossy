@@ -1451,6 +1451,20 @@ public enum Copy {
             /// Ended
             /// Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
             public static var ended: String { CopyTable.string("rooms.section.ended", "Rooms") }
+
+            /// Recently solved
+            /// Note: Rooms finished in the last seven days.
+            public static var recent: String { CopyTable.string("rooms.section.recent", "Rooms") }
+
+            /// Earlier solves
+            /// Note: Heading for the compact list after the recent rooms.
+            public static var archive: String { CopyTable.string("rooms.section.archive", "Rooms") }
+
+            /// {count, plural, one {# ended room} other {# ended rooms}}
+            /// Note: Disclosure for rooms ended by a host.
+            public static func endedCount(count: Int) -> String {
+                CopyTable.format("rooms.section.endedCount", "Rooms", count)
+            }
         }
 
         public enum card {
@@ -1458,6 +1472,70 @@ public enum Copy {
             /// Note: Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more.
             public static func moreMembers(count: Int) -> String {
                 CopyTable.format("rooms.card.moreMembers", "Rooms", count)
+            }
+
+            /// Watch replay
+            /// Note: Opens the finished room's endgame.
+            public static var replay: String { CopyTable.string("rooms.card.replay", "Rooms") }
+
+            /// Copy invite
+            /// Note: Copies the room link for a new solo room.
+            public static var copyInvite: String { CopyTable.string("rooms.card.copyInvite", "Rooms") }
+
+            /// Solved {time}
+            /// Note: Time since the solve, such as 14m ago.
+            public static func finished(time: String) -> String {
+                CopyTable.format("rooms.card.finished", "Rooms", time)
+            }
+
+            /// {time} ago
+            /// Note: Short relative time with a unit, such as 14m.
+            public static func ago(time: String) -> String {
+                CopyTable.format("rooms.card.ago", "Rooms", time)
+            }
+        }
+
+        public enum sidebar {
+            public enum age {
+                /// now
+                /// Note: How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it.
+                public static var now: String { CopyTable.string("rooms.sidebar.age.now", "Rooms") }
+
+                /// {minutes}m
+                /// Note: How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows.
+                public static func minutes(minutes: Int) -> String {
+                    CopyTable.format("rooms.sidebar.age.minutes", "Rooms", minutes)
+                }
+
+                /// {hours}h
+                /// Note: How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows.
+                public static func hours(hours: Int) -> String {
+                    CopyTable.format("rooms.sidebar.age.hours", "Rooms", hours)
+                }
+
+                /// {days}d
+                /// Note: How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows.
+                public static func days(days: Int) -> String {
+                    CopyTable.format("rooms.sidebar.age.days", "Rooms", days)
+                }
+
+                /// {weeks}w
+                /// Note: How long ago a room was made, in weeks, in the narrow column beside its name in the sidebar. w abbreviates weeks; keep it as short as your language allows.
+                public static func weeks(weeks: Int) -> String {
+                    CopyTable.format("rooms.sidebar.age.weeks", "Rooms", weeks)
+                }
+
+                /// {months}mo
+                /// Note: How long ago a room was made, in months, in the narrow column beside its name in the sidebar. mo abbreviates months; keep it as short as your language allows.
+                public static func months(months: Int) -> String {
+                    CopyTable.format("rooms.sidebar.age.months", "Rooms", months)
+                }
+
+                /// {years}y
+                /// Note: How long ago a room was made, in years, in the narrow column beside its name in the sidebar. y abbreviates years; keep it as short as your language allows.
+                public static func years(years: Int) -> String {
+                    CopyTable.format("rooms.sidebar.age.years", "Rooms", years)
+                }
             }
         }
     }

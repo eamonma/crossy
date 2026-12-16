@@ -120,35 +120,75 @@ messages:
     note: Spoken label of the check mark beside a solved room in the sidebar.
   rooms.sidebar.age.now:
     text: now
-    platforms: [web]
+    platforms: [web, ios]
     note: How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it.
   rooms.sidebar.age.minutes:
     text: "{minutes}m"
     args: { minutes: number }
-    platforms: [web]
+    platforms: [web, ios]
     note: How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows.
   rooms.sidebar.age.hours:
     text: "{hours}h"
     args: { hours: number }
-    platforms: [web]
+    platforms: [web, ios]
     note: How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows.
   rooms.sidebar.age.days:
     text: "{days}d"
     args: { days: number }
-    platforms: [web]
+    platforms: [web, ios]
     note: How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows.
   rooms.sidebar.age.weeks:
     text: "{weeks}w"
     args: { weeks: number }
-    platforms: [web]
+    platforms: [web, ios]
     note: How long ago a room was made, in weeks, in the narrow column beside its name in the sidebar. w abbreviates weeks; keep it as short as your language allows.
   rooms.sidebar.age.months:
     text: "{months}mo"
     args: { months: number }
-    platforms: [web]
+    platforms: [web, ios]
     note: How long ago a room was made, in months, in the narrow column beside its name in the sidebar. mo abbreviates months; keep it as short as your language allows.
   rooms.sidebar.age.years:
     text: "{years}y"
     args: { years: number }
-    platforms: [web]
+    platforms: [web, ios]
     note: How long ago a room was made, in years, in the narrow column beside its name in the sidebar. y abbreviates years; keep it as short as your language allows.
+
+  rooms.section.live:
+    text: In progress
+    platforms: [web]
+    note: Heading for live rooms.
+  rooms.section.recent:
+    text: Recently solved
+    platforms: [web, ios]
+    note: Rooms finished in the last seven days.
+  rooms.section.archive:
+    text: Earlier solves
+    platforms: [web, ios]
+    note: Heading for the compact list after the recent rooms.
+  rooms.section.endedCount:
+    text: "{count, plural, one {# ended room} other {# ended rooms}}"
+    args: { count: number }
+    platforms: [web, ios]
+    note: Disclosure for rooms ended by a host.
+  rooms.card.replay:
+    text: Watch replay
+    platforms: [web, ios]
+    note: Opens the finished room's endgame.
+  rooms.card.copyInvite:
+    text: Copy invite
+    platforms: [web, ios]
+    note: Copies the room link for a new solo room.
+  rooms.card.finished:
+    text: Solved {time}
+    args: { time: string }
+    platforms: [web, ios]
+    note: Time since the solve, such as 14m ago.
+  rooms.card.ago:
+    text: "{time} ago"
+    args: { time: string }
+    platforms: [web, ios]
+    note: Short relative time with a unit, such as 14m.
+  rooms.joinCode:
+    text: Join with code
+    platforms: [web]
+    note: Opens a form to enter an invite code.

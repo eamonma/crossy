@@ -1966,12 +1966,22 @@ export const endgame = {
 } as const;
 
 export const join = {
+  /**
+   * Join
+   * Note: Button that joins the room whose code is in the field.
+   */
+  submit: "Join",
   error: {
     /**
      * That link doesn't match any room.
      * Note: Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon.
      */
     notFound: "That link doesn’t match any room.",
+    /**
+     * That isn't a code Crossy recognizes.
+     * Note: Shown when the server could not read what was sent as a code.
+     */
+    invalidCode: "That isn’t a code Crossy recognizes.",
     /**
      * That invite link isn't valid anymore.
      * Note: Shown when the code in an invite link no longer matches its room.
@@ -3232,6 +3242,33 @@ export const rooms = {
      * Note: Label over the rooms a host ended before the puzzle was solved. Styling shows it in capitals; write it in sentence case. On web it also labels a collapsible group in the sidebar.
      */
     ended: "Ended",
+    /**
+     * In progress
+     * Note: Heading for live rooms.
+     */
+    live: "In progress",
+    /**
+     * Recently solved
+     * Note: Rooms finished in the last seven days.
+     */
+    recent: "Recently solved",
+    /**
+     * Earlier solves
+     * Note: Heading for the compact list after the recent rooms.
+     */
+    archive: "Earlier solves",
+    /**
+     * {count, plural, one {# ended room} other {# ended rooms}}
+     * Note: Disclosure for rooms ended by a host.
+     */
+    endedCount: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " ended room";
+        default:
+          return integer.format(args.count) + " ended rooms";
+      }
+    },
   },
   card: {
     /**
@@ -3312,6 +3349,26 @@ export const rooms = {
           return integer.format(args.players) + " players · started " + args.time;
       }
     },
+    /**
+     * Watch replay
+     * Note: Opens the finished room's endgame.
+     */
+    replay: "Watch replay",
+    /**
+     * Copy invite
+     * Note: Copies the room link for a new solo room.
+     */
+    copyInvite: "Copy invite",
+    /**
+     * Solved {time}
+     * Note: Time since the solve, such as 14m ago.
+     */
+    finished: (args: { time: string }): string => "Solved " + args.time,
+    /**
+     * {time} ago
+     * Note: Short relative time with a unit, such as 14m.
+     */
+    ago: (args: { time: string }): string => args.time + " ago",
   },
   sidebar: {
     /**
@@ -3376,6 +3433,11 @@ export const rooms = {
       years: (args: { years: number }): string => integer.format(args.years) + "y",
     },
   },
+  /**
+   * Join with code
+   * Note: Opens a form to enter an invite code.
+   */
+  joinCode: "Join with code",
 } as const;
 
 export const settings = {

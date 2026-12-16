@@ -51,13 +51,12 @@ public struct RoomsShelfShape: Equatable, Sendable {
 /// 2x2 grid, the rest as compact rows. The loaded shelf and the loading shelf split here, so
 /// they cannot disagree about where the wall ends.
 public enum FeaturedWall {
-    /// Four fills a clean 2x2 on a phone (each face about half the width, still legible for a
-    /// 15x15); a live count at or below this features them all, so the compact list appears
-    /// only at five or more live rooms.
+    /// Reserve the second row for recent solves when the rail is present.
     public static let count = 4
 
-    public static func split<T>(_ live: [T]) -> (featured: [T], rest: [T]) {
-        (Array(live.prefix(count)), Array(live.dropFirst(count)))
+    public static func split<T>(_ live: [T], hasRecent: Bool = false) -> (featured: [T], rest: [T]) {
+        let limit = hasRecent ? 2 : count
+        return (Array(live.prefix(limit)), Array(live.dropFirst(limit)))
     }
 }
 

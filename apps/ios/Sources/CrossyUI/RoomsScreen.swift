@@ -213,21 +213,15 @@ public struct RoomsScreen: View {
                     stateLine(Copy.rooms.empty)
                 }
 
-                // The web's shelf grammar (Home.tsx GamesList): live rooms lead, then, only
-                // when any exist, a quiet "Solved" section and then an "Ended" section gather
-                // the terminal rooms (completed and host-ended) so the shelf reads current up
-                // top. iOS leads the live rooms with a featured wall: the few most-recently-active
-                // render as large silhouette cards (a 2x2 grid), the way the web home leads with
-                // real grids, and the rest fall to the compact list below. Partition at render
-                // time off the ONE appended `rooms` array (the pure helper), never a second
-                // paging list: pages are createdAt-bounded and appended, so a terminal room from a
-                // deeper page lands after the earlier terminal rooms within its trailing section
-                // (§12 pagination stability).
-                let shelved = RoomCardModel.shelved(rooms)
+                let shelves = HomeShelves(rooms, now: .now)
                 shelf(
-                    live: shelved.live.map(ShelfSlot.room),
-                    solved: shelved.solved.map(ShelfSlot.room),
-                    ended: shelved.ended.map(ShelfSlot.room))
+                    live: shelves.live.map(ShelfSlot.room),
+                    solved: shelves.archive.map(ShelfSlot.room),
+                    ended: shelves.ended.map(ShelfSlot.room),
+                    recent: shelves.recent)
+                if !exhausted, let cursor = nextBefore {
+                    Color.clear.frame(height: 1).task(id: cursor) { await loadMore() }
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -260,9 +254,9 @@ public struct RoomsScreen: View {
     /// disagree on a gap: the featured wall (FeaturedWall), the compact rows past it, then
     /// the Solved and Ended sections under their real headers, each only when it has cards.
     @ViewBuilder
-    private func shelf(live: [ShelfSlot], solved: [ShelfSlot], ended: [ShelfSlot]) -> some View
+    private func shelf(live: [ShelfSlot], solved: [ShelfSlot], ended: [ShelfSlot], recent: [RoomCardModel] = []) -> some View
     {
-        let wall = FeaturedWall.split(live)
+        let wall = FeaturedWall.split(live, hasRecent: !recent.isEmpty)
 
         if !wall.featured.isEmpty {
             // The featured wall keeps its grid cell size no matter the count: a single
@@ -273,17 +267,36 @@ public struct RoomsScreen: View {
             }
         }
 
-        // The live rooms past the featured slice, then the solved shelf, both compact.
         ForEach(wall.rest) { slot in card(slot, featured: false) }
-
+        if !recent.isEmpty {
+            Text(verbatim: Copy.rooms.section.recent)
+                .font(.headline).padding(.top, 8).accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) {
+                    ForEach(recent) { room in
+                        roomTap(room) { RecentRoomCard(model: room, ground: ground) }
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .padding(.horizontal, -16)
+        }
         if !solved.isEmpty {
-            sectionHeader(Copy.rooms.section.solved)
+            sectionHeader(Copy.rooms.section.archive)
             ForEach(solved) { slot in card(slot, featured: false) }
         }
-
         if !ended.isEmpty {
-            sectionHeader(Copy.rooms.section.ended)
-            ForEach(ended) { slot in card(slot, featured: false) }
+            DisclosureGroup {
+                ForEach(ended) { slot in card(slot, featured: false) }
+            } label: {
+                Text(verbatim: Copy.rooms.section.endedCount(count: ended.count))
+                    .font(.subheadline).frame(minHeight: 44)
+            }
+            .tint(Color(rgb: ground.tokens.number))
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -299,6 +312,15 @@ public struct RoomsScreen: View {
                     RoomCard(model: room, ground: ground)
                 }
             }
+            #if os(iOS)
+            .overlay(alignment: .bottomTrailing) {
+                if room.canCopyInvite, let url = ShareInvite.url(gameId: room.id, code: room.inviteCode) {
+                    CopyRoomInvite(url: url)
+                        .padding(.trailing, 8)
+                        .padding(.bottom, featured ? 1 : 0)
+                }
+            }
+            #endif
         case .blank:
             if featured {
                 FeaturedRoomCard.loading(ground: ground)
@@ -314,10 +336,6 @@ public struct RoomsScreen: View {
         GridItem(.flexible(), spacing: 12),
     ]
 
-    /// One tappable room card (compact or featured). The load-more trigger fires on the LAST
-    /// card of the raw appended `rooms` array (not the visually last, which the featured slice
-    /// and the solved section reorder), so paging stays keyed to the source of truth and never
-    /// fires twice for one page.
     private func roomTap<Label: View>(
         _ room: RoomCardModel, @ViewBuilder label: () -> Label
     ) -> some View {
@@ -332,11 +350,6 @@ public struct RoomsScreen: View {
         // it and the room pours back into this card on the pop (native continuity,
         // DESIGN.md §4). Absent on macOS and below iOS 18, the §4 one-fallback rule.
         .modifier(RoomZoomSourceMark(source: roomZoomSource, gameId: room.gameId))
-        .onAppear {
-            if room.id == rooms.last?.id {
-                Task { await loadMore() }
-            }
-        }
     }
 
     /// The trailing shelf's quiet caps label: the app's chrome-achromatic label vocabulary
@@ -527,3 +540,31 @@ private struct RoomZoom: ViewModifier {
         #endif
     }
 }
+
+#if os(iOS)
+private struct CopyRoomInvite: View {
+    let url: URL
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            UIPasteboard.general.string = url.absoluteString
+            copied = true
+        } label: {
+            Label(copied ? Copy.room.share.copied : Copy.rooms.card.copyInvite,
+                  systemImage: copied ? "checkmark" : "link")
+                .labelStyle(.titleAndIcon)
+                .font(.system(size: 11, weight: .semibold))
+                .padding(.horizontal, 7).padding(.vertical, 5)
+                .background(Color(rgb: RGBColor(0xB49252)).opacity(0.18), in: Capsule())
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            copied = false
+        }
+    }
+}
+#endif

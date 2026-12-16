@@ -18,6 +18,8 @@ import {
   lastTouched,
   membersOf,
   partitionRooms,
+  homeShelves,
+  canCopyInvite,
   recentsRestingRows,
   roomState,
   puzzleTitle,
@@ -332,15 +334,28 @@ describe("partitionRooms (the shelf's live/solved/ended split, PROTOCOL section 
 });
 
 describe("recentsRestingRows (the sidebar's row count at rest, its skeleton count)", () => {
+  it("includes recent rows for the first 24 hours and a separate archive header", () => {
+    const rooms = [
+      game({ completedAt: new Date(+NOW - 60000).toISOString() }),
+      game({ completedAt: iso(8) }),
+    ];
+    expect(recentsRestingRows(rooms, NOW)).toBe(3);
+    expect(recentsRestingRows(rooms, new Date(+NOW + 86400000 - 60000))).toBe(
+      2,
+    );
+  });
   it("counts every live row and one collapsed header per non-empty terminal shelf", () => {
     expect(
-      recentsRestingRows([
-        game({ gameId: "l1" }),
-        game({ gameId: "l2" }),
-        game({ gameId: "s1", completedAt: "2026-07-08T00:00:00Z" }),
-        game({ gameId: "s2", completedAt: "2026-07-09T00:00:00Z" }),
-        game({ gameId: "e1", abandonedAt: "2026-07-08T06:00:00Z" }),
-      ]),
+      recentsRestingRows(
+        [
+          game({ gameId: "l1" }),
+          game({ gameId: "l2" }),
+          game({ gameId: "s1", completedAt: "2026-07-08T00:00:00Z" }),
+          game({ gameId: "s2", completedAt: "2026-07-09T00:00:00Z" }),
+          game({ gameId: "e1", abandonedAt: "2026-07-08T06:00:00Z" }),
+        ],
+        new Date("2026-08-01"),
+      ),
     ).toBe(4);
   });
   it("an all-live list is just its rows (no empty headers)", () => {
@@ -547,4 +562,41 @@ describe("deleteAccount", () => {
       reason: "unknown",
     });
   });
+});
+
+it("INV-4 keeps a week of solves newest first, archiving overflow and separating ended rooms", () => {
+  const fresh = game({ completedAt: new Date(+NOW - 60000).toISOString() });
+  const boundary = game({
+    completedAt: new Date(+NOW - 7 * 86400000).toISOString(),
+  });
+  const old = game({
+    completedAt: new Date(+NOW - 7 * 86400000 - 1).toISOString(),
+  });
+  const live = game({ members: [], memberCount: 0 });
+  const ended = game({ abandonedAt: iso(1) });
+  const rooms = [boundary, old, live, ended, fresh];
+  expect(homeShelves(rooms, NOW, 3)).toEqual({
+    live: [live],
+    recent: [fresh, boundary],
+    archive: [old],
+    ended: [ended],
+  });
+  expect(homeShelves(rooms, NOW, 1).archive).toEqual([boundary, old]);
+});
+it("INV-4 only offers a copyable invite in an untouched solo room", () => {
+  const solo = game({
+    memberCount: 1,
+    inviteCode: "ABCDEFGH",
+    lastActivityAt: null,
+  });
+  expect(canCopyInvite(solo)).toBe(true);
+  for (const patch of [
+    { memberCount: 0 },
+    { memberCount: 2 },
+    { inviteCode: "" },
+    { lastActivityAt: iso(1) },
+    { completedAt: iso(1) },
+    { abandonedAt: iso(1) },
+  ])
+    expect(canCopyInvite({ ...solo, ...patch })).toBe(false);
 });
