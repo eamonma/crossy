@@ -40,7 +40,6 @@ describe("pairScreen", () => {
   it.each([
     ["SCREEN_CODE_INVALID", 422, "invalid"],
     ["SCREEN_LIMIT", 422, "limit"],
-    ["SCREEN_WINDOW_CLOSED", 422, "windowClosed"],
     ["RATE_LIMITED", 429, "rateLimited"],
     ["NOT_PARTICIPANT", 403, "failed"],
     ["INTERNAL", 500, "failed"],

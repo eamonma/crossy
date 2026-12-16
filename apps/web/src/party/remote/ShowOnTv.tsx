@@ -36,8 +36,6 @@ function problemText(p: Problem): string {
       return Copy.remote.tv.invalid;
     case "limit":
       return Copy.remote.tv.limit({ max: SEATS_PER_GAME_MAX });
-    case "windowClosed":
-      return Copy.remote.tv.windowClosed;
     case "rateLimited":
       return Copy.remote.tv.rateLimited;
     case "failed":

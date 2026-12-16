@@ -94,9 +94,6 @@ messages:
     text: "{max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}"
     args: { max: number }
     note: Error under the code field when the room has as many TVs as it may. max is that limit (4 today).
-  remote.tv.windowClosed:
-    text: This game ended too long ago to show on a TV.
-    note: Error under the code field when the game finished or was ended two hours ago or more.
   remote.tv.rateLimited:
     text: Too many tries. Wait a few minutes, then try again.
     note: Error under the code field after too many codes in a short time.

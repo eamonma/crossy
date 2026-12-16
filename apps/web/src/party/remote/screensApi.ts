@@ -13,13 +13,11 @@ export interface ScreensApi {
 }
 
 /** Why a code did not put the room on a TV, as the field says it. */
-export type PairRefusal =
-  "invalid" | "limit" | "windowClosed" | "rateLimited" | "failed";
+export type PairRefusal = "invalid" | "limit" | "rateLimited" | "failed";
 
 const REFUSALS: Readonly<Record<string, PairRefusal>> = {
   SCREEN_CODE_INVALID: "invalid",
   SCREEN_LIMIT: "limit",
-  SCREEN_WINDOW_CLOSED: "windowClosed",
   RATE_LIMITED: "rateLimited",
 };
 
