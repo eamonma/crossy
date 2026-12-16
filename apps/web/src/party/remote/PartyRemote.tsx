@@ -97,7 +97,11 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
 
   const view = useFollowerView(follower);
   // While the room plays on a TV, the TV tells the moments big and this page goes quiet.
-  useOfferQuiet(quietWhile(view));
+  const end = useMemo(
+    () => (engine === null ? 0 : followerLogOf(engine.room).rows.length - 1),
+    [engine],
+  );
+  useOfferQuiet(quietWhile(end, view));
 
   const action = useMemo<WordAction | null>(
     () =>

@@ -336,6 +336,24 @@ describe("the remote at the head of the finished room", () => {
     expect(quiet.get()).toBe(false);
   });
 
+  it("a quiet phone while a TV plays: the play run out to the end gives the page back", () => {
+    receive(welcome(1));
+    receive(playing("playing", 1));
+    expect(quiet.get()).toBe(true);
+    receive({
+      type: "playback",
+      rev: 2,
+      touchRev: 1,
+      fp,
+      row: shared.at(-1)!,
+      state: "playing",
+      by: "fixture-user-2",
+      via: "cue",
+      nonce: "c2",
+    });
+    expect(quiet.get()).toBe(false);
+  });
+
   it("a quiet phone while a TV plays: the TV leaving gives the page back", () => {
     receive(welcome(1));
     receive(playing("playing", 1));
