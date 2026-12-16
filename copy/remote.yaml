@@ -124,7 +124,16 @@ messages:
 
   remote.tv.show:
     text: Show on a TV
-    note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the code's squares.
+    note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
+  remote.tv.openOnTv:
+    text: "On the TV, open {address}, then type the code it shows."
+    args: { address: string }
+    platforms: [web]
+    note: The line under the title of the web's Show on a TV dialog, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three.
+  remote.tv.useThisScreen:
+    text: Use this screen instead
+    platforms: [web]
+    note: Row at the foot of the web's Show on a TV dialog. Opens Party mode on this screen, the other way to show the room big, for a laptop plugged into a TV or a projector.
   remote.tv.codeLabel:
     text: Code on the TV
     note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.

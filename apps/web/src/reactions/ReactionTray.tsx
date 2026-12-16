@@ -57,7 +57,8 @@ export function ReactionTray({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onReact(option.emoji)}
           className={cn(
-            "reaction-stamp relative flex items-center justify-center rounded-2",
+            // A 32 px stamp with a 44 px tap box, up and down only (hit-target-y, styles.css).
+            "reaction-stamp hit-target-y flex items-center justify-center rounded-2",
             "leading-none transition-[transform,background-color] duration-100 ease-[var(--ease-out)]",
             "hover:bg-sand-3 active:scale-90 disabled:pointer-events-none",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",

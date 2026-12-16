@@ -75,7 +75,8 @@ public struct RoomZoomSource {
 
 public struct RoomsScreen: View {
     private let loadPage: (String?) async -> Result<RoomsPage, ArrivalFailure>
-    private let onOpenRoom: (RoomCardModel) -> Void
+    /// Open a room: as it stands from a card's tap, or with its replay playing from Watch replay.
+    private let onOpenRoom: (RoomCardModel, RoomOpening) -> Void
     private let onJoinWithCode: () -> Void
     /// The zoom source for the join sheet: the button IS the surface the sheet
     /// grows from (arrival notes, DESIGN.md §4). nil in previews and on macOS,
@@ -106,7 +107,7 @@ public struct RoomsScreen: View {
 
     public init(
         loadPage: @escaping (String?) async -> Result<RoomsPage, ArrivalFailure>,
-        onOpenRoom: @escaping (RoomCardModel) -> Void,
+        onOpenRoom: @escaping (RoomCardModel, RoomOpening) -> Void,
         onJoinWithCode: @escaping () -> Void,
         joinSheetSource: JoinSheetSource? = nil,
         roomZoomSource: RoomZoomSource? = nil,
@@ -149,7 +150,7 @@ public struct RoomsScreen: View {
                 // passes true only for the rig arg.
                 if autoOpenFirstRoom, let first = rooms.first {
                     try? await Task.sleep(nanoseconds: 600_000_000)
-                    onOpenRoom(first)
+                    onOpenRoom(first, .room)
                 }
             }
     }
@@ -274,7 +275,12 @@ public struct RoomsScreen: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 10) {
                     ForEach(recent) { room in
-                        roomTap(room) { RecentRoomCard(model: room, ground: ground) }
+                        RecentRoomCard(
+                            model: room, ground: ground,
+                            onOpen: { onOpenRoom(room, .room) },
+                            onReplay: { onOpenRoom(room, .replay) }
+                        )
+                        .modifier(RoomZoomSourceMark(source: roomZoomSource, gameId: room.gameId))
                     }
                 }
                 .scrollTargetLayout()
@@ -314,8 +320,8 @@ public struct RoomsScreen: View {
             }
             #if os(iOS)
             .overlay(alignment: .bottomTrailing) {
-                if room.canCopyInvite, let url = ShareInvite.url(gameId: room.id, code: room.inviteCode) {
-                    CopyRoomInvite(url: url)
+                if let link = room.inviteLink {
+                    CopyRoomInvite(url: link, ground: ground)
                         .padding(.trailing, 8)
                         .padding(.bottom, featured ? 1 : 0)
                 }
@@ -340,7 +346,7 @@ public struct RoomsScreen: View {
         _ room: RoomCardModel, @ViewBuilder label: () -> Label
     ) -> some View {
         Button {
-            onOpenRoom(room)
+            onOpenRoom(room, .room)
         } label: {
             label()
         }
@@ -542,28 +548,46 @@ private struct RoomZoom: ViewModifier {
 }
 
 #if os(iOS)
+/// Copy invite, on a live room you are alone in (RoomCardModel.inviteLink). A tap puts the room's
+/// link on the clipboard and the control answers in place: the link glyph becomes a check and the
+/// word becomes Copied, with a success tap and a spoken Copied, then it goes back after two
+/// seconds. Both words are laid out at once, so the capsule never changes width. Under Reduce
+/// Motion the swap is a cut.
 private struct CopyRoomInvite: View {
     let url: URL
+    let ground: GridGround
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .caption) private var glyph: CGFloat = 13
     @State private var copied = false
+    /// Counts each copy, so a second tap while Copied stands taps again and holds it longer.
+    @State private var copies = 0
 
     var body: some View {
         Button {
             UIPasteboard.general.string = url.absoluteString
-            copied = true
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) { copied = true }
+            copies += 1
+            AccessibilityNotification.Announcement(Copy.room.share.copied).post()
         } label: {
-            Label(copied ? Copy.room.share.copied : Copy.rooms.card.copyInvite,
-                  systemImage: copied ? "checkmark" : "link")
-                .labelStyle(.titleAndIcon)
-                .font(.system(size: 11, weight: .semibold))
-                .padding(.horizontal, 7).padding(.vertical, 5)
-                .background(Color(rgb: RGBColor(0xB49252)).opacity(0.18), in: Capsule())
-                .frame(minHeight: 44).contentShape(Rectangle())
+            Label {
+                ZStack(alignment: .leading) {
+                    Text(verbatim: Copy.rooms.card.copyInvite).opacity(copied ? 0 : 1)
+                    Text(verbatim: Copy.room.share.copied).opacity(copied ? 1 : 0)
+                }
+            } icon: {
+                Image(systemName: copied ? "checkmark" : "link")
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: glyph)
+            }
         }
-        .buttonStyle(.plain)
-        .task(id: copied) {
-            guard copied else { return }
+        .buttonStyle(CardActionStyle(ground: ground))
+        .accessibilityLabel(Text(verbatim: copied ? Copy.room.share.copied : Copy.rooms.card.copyInvite))
+        .sensoryFeedback(.success, trigger: copies)
+        .task(id: copies) {
+            guard copies > 0 else { return }
             try? await Task.sleep(for: .seconds(2))
-            copied = false
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) { copied = false }
         }
     }
 }

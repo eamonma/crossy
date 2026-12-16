@@ -164,9 +164,10 @@ struct EndgameBuild: Equatable {
     let ground: GridGround
 }
 
-/// A moment a rig can stop the drawing on: a caption landed, a stamp pressed down, a hold on.
+/// A moment a rig can stop the drawing on: a caption landed, a stamp pressed down, a hold on, a
+/// repair told live with some of its squares traced back in.
 public enum EndgameMoment: String, Equatable, Sendable {
-    case caption, stamp, hold
+    case caption, stamp, hold, repair
 }
 
 /// A scripted intent, for rigs only (simctl cannot tap; the DemoRoom precedent). Each new `id`
@@ -287,6 +288,9 @@ public struct EndgameSurface: View {
     let command: EndgameCommand?
     /// The room's reaction key (EndgameReactions.swift); nil where no room is wired.
     let reactions: EndgameReactionKey?
+    /// How the room was opened (RoomOpening), read once as the play or the list first stands:
+    /// Watch replay plays the replay from the top. Nil where no room is wired.
+    let takeOpening: (() -> RoomOpening)?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// The room's party, where the room is wired (Room/RoomRemote.swift).
@@ -306,7 +310,7 @@ public struct EndgameSurface: View {
         letters: [Int: String], ground: GridGround, viewport: CGRect, occlusion: GridOcclusion,
         bay: CGRect, page: EndgamePageFrame? = nil, takesBoard: Bool = true,
         reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil,
-        reactions: EndgameReactionKey? = nil
+        reactions: EndgameReactionKey? = nil, takeOpening: (() -> RoomOpening)? = nil
     ) {
         self.page =
             page
@@ -317,6 +321,7 @@ public struct EndgameSurface: View {
                 safeBottom: 0)
         self.command = command
         self.reactions = reactions
+        self.takeOpening = takeOpening
         self.data = data
         self.puzzle = puzzle
         self.words = words
@@ -356,6 +361,7 @@ public struct EndgameSurface: View {
         .animation(.easeOut(duration: 0.32), value: takesBoard && model != nil)
         .onAppear { rebuild() }
         .onChange(of: build) { _, _ in rebuild() }
+        .onChange(of: standing, initial: true) { _, standing in arrive(standing) }
         .onChange(of: party?.me) { _, _ in refollow() }
         .onChange(of: command) { _, next in
             if case .watching(let on)? = next?.action { follower?.setWatching(on) }
@@ -390,6 +396,24 @@ public struct EndgameSurface: View {
     }
 
     private var build: EndgameBuild { EndgameBuild(data: data, members: members, ground: ground) }
+
+    /// What the board shows once the answer is in and the surface has taken it: true for the
+    /// play, false for the list a person without the keystrokes reads; nil before.
+    private var standing: Bool? {
+        guard takesBoard, let model else { return nil }
+        if model.player != nil { return true }
+        if case .list? = builtFor?.data { return false }
+        return nil
+    }
+
+    /// The room's opening, taken once as the answer first stands. Watch replay presses play on
+    /// the play; the list, and the play under Reduce Motion (drawn as the list), have none.
+    private func arrive(_ standing: Bool?) {
+        guard let standing, let takeOpening else { return }
+        let opening = takeOpening()
+        guard standing, !reduceMotion, let player = model?.player else { return }
+        player.arrive(opening, at: Date().timeIntervalSinceReferenceDate)
+    }
 
     /// The record's space in a room laid out by SolveLayout: the clue slot and the deck, the
     /// space the keyboard left, from the slot's top to the verb row's floor.

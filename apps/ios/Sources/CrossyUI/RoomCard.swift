@@ -374,44 +374,88 @@ private struct LiveFooter: View {
         HStack(spacing: 4) {
             Crew(model: model, ground: ground)
             Spacer(minLength: 0)
-            if !model.canCopyInvite { RoomAge(model: model) }
+            // Copy invite stands over this corner (RoomsScreen) where the card offers it.
+            if model.inviteLink == nil { RoomAge(model: model) }
         }
         .frame(minHeight: 22)
     }
 }
 
+/// A room solved in the last seven days, on warm paper: tap it to open the room at rest on its
+/// finished board, or Watch replay to open it with the replay playing from the top. Two sibling
+/// buttons, so neither sits inside the other.
 struct RecentRoomCard: View {
     let model: RoomCardModel
     let ground: GridGround
+    let onOpen: () -> Void
+    let onReplay: () -> Void
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 11) {
-                VStack(spacing: 2) {
-                    PuzzleSilhouetteView(rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
-                        .frame(width: 58, height: 58)
-                    HStack(spacing: 0) {
-                        ForEach(model.members, id: \.userId) { person in
-                            Color(rgb: ground.rosterColor(IdentityRoster.color(for: person.userId)))
-                        }
-                    }
-                    .frame(width: 58, height: 3)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: model.headline).font(.subheadline.bold()).lineLimit(1)
-                    RoomAge(model: model, recent: true)
-                    Crew(model: model, ground: ground)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: onOpen) {
+                face
+                    .padding([.horizontal, .top], 12)
+                    .padding(.bottom, 9)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            Divider()
-            Label(Copy.rooms.card.replay, systemImage: "play.fill").font(.footnote.weight(.semibold))
+            .buttonStyle(.plain)
+            Divider().padding(.horizontal, 12)
+            Button(action: onReplay) {
+                Label(Copy.rooms.card.replay, systemImage: "play.fill")
+            }
+            .buttonStyle(CardActionStyle(ground: ground))
+            .padding(.horizontal, 12)
+            .padding(.bottom, 2)
         }
         .foregroundStyle(Color(rgb: ground.tokens.ink))
-        .padding(12)
         .frame(width: 274, alignment: .leading)
         .background(shape.fill(Color(rgb: RGBColor(ground.base == .studio ? 0xFAF8F0 : 0x1A1915))))
         .overlay(shape.strokeBorder(Color(rgb: RGBColor(0xB49252)).opacity(0.42)))
+        .contentShape(shape)
+    }
+
+    private var face: some View {
+        HStack(spacing: 11) {
+            VStack(spacing: 2) {
+                PuzzleSilhouetteView(rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
+                    .frame(width: 58, height: 58)
+                HStack(spacing: 0) {
+                    ForEach(model.members, id: \.userId) { person in
+                        Color(rgb: ground.rosterColor(IdentityRoster.color(for: person.userId)))
+                    }
+                }
+                .frame(width: 58, height: 3)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: model.headline).font(.subheadline.bold()).lineLimit(1)
+                RoomAge(model: model, recent: true)
+                Crew(model: model, ground: ground)
+            }
+        }
+    }
+}
+
+/// A card's own action (Copy invite, Watch replay): a small capsule washed in the ground's ink on
+/// the card's paper, achromatic as every interactive state is (apps/ios/DESIGN.md section 3). It
+/// dims while pressed, as a system bordered button does, and its touch stands 44 pt tall whatever
+/// the capsule's size.
+struct CardActionStyle: ButtonStyle {
+    let ground: GridGround
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.titleAndIcon)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Color(rgb: ground.tokens.ink))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color(rgb: ground.tokens.ink).opacity(0.08), in: Capsule())
+            .opacity(configuration.isPressed ? 0.45 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
     }
 }
 

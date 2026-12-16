@@ -3,15 +3,16 @@
 //
 // The record is content, so it is printed on the room's own ground, with no card. The board's
 // column line nearest 60 pt from the leading edge runs on down the page as the margin; times hang
-// in it, sentences and words are set past it. A 38 pt running line at the top holds the head. The
-// line is a short ink stroke out of the margin, set once for the room. Captions overlay the top of
-// the page and never push it. Glass is only what the hand takes hold of: the room's one bar near
+// in it, sentences and words are set past it. A 44 pt running line at the top is the strip: the
+// moment up in play as one line, and a stamp at its far end. The line is a short ink stroke out of
+// the margin, set once for the room. The page never clears for a moment. Glass is only what the hand takes hold of: the room's one bar near
 // the thumb (EndgameDock), which the log passes under. The bar belongs to the room, not to the
 // page or to Story: its transport holds Paper's faces, and Story's while a word is open.
 //
 // Every frame asks the player once and draws the board and the page from that one answer: the
-// clock (EndgameClock, 18.5.1) puts the caption, the stamp, the count and the time left on the
-// frame, and this draws them. The arithmetic is EndgamePaperPage, under test.
+// clock (EndgameClock, 18.5.1) puts the moment, the stamp, the count and the time left on the
+// frame, and this draws them; a moment told live lights the squares it has reached and ticks its
+// count (EndgameLive). In play the board is outlined, never veiled. The arithmetic is EndgamePaperPage, under test.
 
 import CrossyCopy
 import CrossyDesign
@@ -148,6 +149,13 @@ struct EndgamePaperForm: View {
         case .caption?: return (f.caption?.age ?? 0) >= player.numbers.arrive && f.playing
         case .stamp?: return (f.stamp?.age ?? 0) >= player.numbers.press * 2
         case .hold?: return player.boosted && f.playing
+        case .repair?:
+            guard f.playing, let c = f.caption, c.live, c.row == f.lit,
+                let pick = rows[c.row].rendered?.pick, pick.kind == "written-over",
+                f.pos >= Double(EndgameLive.moment(pick, player.log))
+            else { return false }
+            let back = EndgameLive.cells(pick, log: player.log, at: f.pos).count
+            return back > 0 && back < pick.cells.count
         case nil: return false
         }
     }
@@ -335,33 +343,40 @@ struct EndgamePaperForm: View {
         let restDots = !f.playing && f.lit == player.endRow && index >= log.count
         return StageFrame(
             paints: model.board(atIndex: index), lit: litCells(f), strong: false,
-            dots: restDots ? model.dots : [], instant: f.instant, flashes: flashes, now: t)
+            dots: restDots ? model.dots : [], instant: f.instant, flashes: flashes, now: t,
+            playing: f.playing)
     }
 
-    /// The squares lit on a frame: the lit row's, and while a caption beside it is read, its
-    /// row's too, outlined together.
+    /// The squares lit on a frame: the lit row's. A moment told live in play lights the squares
+    /// it has reached (`EndgameLive`).
     private func litCells(_ f: EndgamePlayer.Frame) -> [Int] {
-        var cells = EndgamePace.litCells(f.lit >= 0 ? rows[f.lit] : nil)
-        if f.litAlso >= 0 {
-            for cell in EndgamePace.litCells(rows[f.litAlso]) where !cells.contains(cell) {
-                cells.append(cell)
-            }
+        guard f.lit >= 0 else { return [] }
+        if f.playing, let c = f.caption, c.live, c.row == f.lit, let pick = rows[f.lit].rendered {
+            return EndgameLive.cells(pick.pick, log: player.log, at: f.pos)
         }
-        return cells
+        return EndgamePace.litCells(rows[f.lit])
     }
 
-    /// The caption up: the clock's, during play and at rest after a play until the log moves.
+    /// The moment up: the clock's, during play and at rest after a play until the log moves.
     /// A word's view takes the page, so none while one is open.
     private func caption(_ f: EndgamePlayer.Frame) -> EndgameClock.CaptionUp? {
         detail == nil ? f.caption : nil
     }
 
-    /// The caption up beside it, during play.
-    private func partner(_ f: EndgamePlayer.Frame) -> EndgameClock.CaptionUp? {
-        detail == nil ? f.partner : nil
+    /// The moment up as the strip tells it now: its first sentence, with the count a live moment
+    /// has reached.
+    private func stripLine(_ c: EndgameClock.CaptionUp?, _ f: EndgamePlayer.Frame) -> RenderedPick? {
+        guard let c, let pick = rows[c.row].rendered else { return nil }
+        let told = c.live ? EndgameLive.told(pick.pick, log: player.log, at: f.pos) : pick.pick
+        let first = EndgamePick(
+            slot: told.slot, kind: told.kind, atSeconds: told.atSeconds,
+            playFromSeconds: told.playFromSeconds, cells: told.cells,
+            sentences: Array(told.sentences.prefix(1)))
+        return EndgameSentences.render(first, nameOf: model.people.name)
     }
 
-    /// How much of a caption shows, for the veil over its row and the page under the room.
+    /// How much of the moment up shows in the strip: its row gives way, and the running line
+    /// clears, by the same measure.
     private func shown(_ c: EndgameClock.CaptionUp?) -> Double {
         c.map { EndgamePaperPage.shown(age: $0.age, out: $0.opacity, arrive: player.numbers.arrive) }
             ?? 0
@@ -378,13 +393,9 @@ struct EndgamePaperForm: View {
         heights: [CGFloat], sentence: CGFloat, presence: Double
     ) -> some View {
         let c = caption(f)
-        let beside = partner(f)
-        // Each caption's row is veiled by its own caption; the page under the room gives way to
-        // whichever shows more, so a second arriving never opens it under the first.
+        // The moment's own row gives way while the strip tells it, so its words show once.
         var under: [Int: Double] = [:]
-        if let beside { under[beside.row] = shown(beside) }
         if let c { under[c.row] = shown(c) }
-        let veil = EndgamePaperPage.veil(max(shown(c), shown(beside)))
         return ZStack(alignment: .topLeading) {
             // The board's column line, carried on down the page. It belongs to the log, so it
             // goes with the log while Story has the page.
@@ -395,25 +406,16 @@ struct EndgamePaperForm: View {
                 .accessibilityHidden(true)
 
             // A pull down on Story brings it back as Story goes.
-            logView(f, p: p, line: line, heights: heights, sentence: sentence, under: under, veil: veil)
+            logView(f, p: p, line: line, heights: heights, sentence: sentence, under: under)
                 .opacity(1 - presence)
                 .allowsHitTesting(false)
                 .accessibilityHidden(detail != nil)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
 
-            // The page's own room, so a caption is set as its row is: two fixed halves, each
-            // caption in the half it appeared in for its whole life, so none changes size
-            // mid-read and a second never moves the first.
-            let room = p.captionHeight(line: line)
-            if let beside, let pick = rows[beside.row].rendered {
-                captionView(pick, beside, slot: EndgamePaperPage.captionSlot(beside.slot, room: room), p: p)
-            }
-            if let c, let pick = rows[c.row].rendered {
-                captionView(pick, c, slot: EndgamePaperPage.captionSlot(c.slot, room: room), p: p)
-            }
-
+            // The strip: the moment up as one line in the running line, under the board, and a
+            // stamp at its far end. The page under it never clears.
             if detail == nil {
-                stampLine(f, p: p)
+                stripView(f, p: p)
             }
         }
         .frame(width: p.width, height: p.height, alignment: .topLeading)
@@ -423,61 +425,50 @@ struct EndgamePaperForm: View {
         .gesture(pageGesture(p: p, line: line, heights: heights, sentence: sentence))
     }
 
-    private func captionView(
-        _ pick: RenderedPick, _ c: EndgameClock.CaptionUp, slot: EndgamePaperPage.CaptionSlot,
-        p: EndgamePaperPage
-    ) -> some View {
-        EndgameCaptionView(
-            pick: pick, people: model.people, base: numbers.sentence, scale: p.type, ink: ink,
-            age: c.age, out: c.opacity, room: slot.height, arrive: player.numbers.arrive
+    /// The running line: the strip tells the moment up, set from the margin's text column to the
+    /// trailing edge, and a stamp lands at its far end when play skips a quiet stretch. The room's
+    /// time pill is the clock, the board's label says the squares in place, and the play button's
+    /// hint says how long the replay runs.
+    private func stripView(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> some View {
+        let c = caption(f)
+        return EndgameStripView(
+            line: stripLine(c, f), people: model.people,
+            scale: min(p.type, EndgameStrip.most), ink: ink, ground: canvas, age: c?.age ?? 0,
+            out: c?.opacity ?? 0, arrive: player.numbers.arrive, stamp: stamp(f),
+            life: player.numbers.stamp, press: player.numbers.press
         )
-        .frame(width: p.column, height: slot.height, alignment: .topLeading)
-        .offset(x: p.textX, y: p.captionTop + slot.y)
+        .padding(.top, 6)
+        .frame(
+            width: p.width - p.textX - numbers.trailing, height: numbers.runningLine,
+            alignment: .topLeading
+        )
+        .offset(x: p.textX)
         .allowsHitTesting(false)
         // Never said (section 3: nothing is announced while play runs); its words are its row's,
         // which the log reads in place, so a screen reader meets them once.
         .accessibilityHidden(true)
     }
 
-    /// The running line holds no words: the room's time pill is the clock, the board's label says
-    /// the squares in place, and the play button's hint says how long the replay runs. A stamp
-    /// lands at its far end, under the board's corner, when play skips a quiet stretch.
-    @ViewBuilder
-    private func stampLine(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> some View {
-        if let s = stamp(f) {
-            EndgameStampView(
-                seconds: s.seconds, age: s.age, life: player.numbers.stamp,
-                press: player.numbers.press, ink: ink, ground: canvas
-            )
-            .padding(.trailing, numbers.trailing)
-            .frame(width: p.width, height: numbers.runningLine, alignment: .trailing)
-            .offset(y: 4)
-        }
-    }
-
-    /// The log's top edge this frame: the page runs up to it, and only a standing stamp holds the
-    /// running line clear. A tap reads it too, so what shows is what takes a tap.
+    /// The log's top edge this frame: the page runs up to it, and only the strip or a standing
+    /// stamp holds the running line clear. A tap reads it too, so what shows is what takes a tap.
     private func logTop(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> EndgamePaperPage.LogTop {
-        p.logTop(
-            open: EndgamePaperPage.band(
-                stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
-                still: reduceMotion))
+        let band = EndgamePaperPage.band(
+            stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
+            still: reduceMotion)
+        return p.logTop(open: max(band, shown(caption(f))))
     }
 
     private func logView(
         _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, heights: [CGFloat],
-        sentence: CGFloat, under: [Int: Double], veil: Double
+        sentence: CGFloat, under: [Int: Double]
     ) -> some View {
         let y = f.y
         let centres = player.centres
         let times = p.timeColumn(longest: longestTime)
         let seen = EndgamePaperPage.visible(
             centres, around: y, above: Double(line) + 260, below: Double(p.height - line) + 60)
-        // The page under the caption gives way to half a row over the line, so the row before the
-        // one on the line is gone whole and never leaves an edge under a caption.
-        let floor = line - p.pitch * 0.5 + 2
-        let shut = 1 - veil
-        // The page runs up to its top edge; only a standing stamp holds the running line clear.
+        // The page runs up to its top edge; only the strip or a standing stamp holds the running
+        // line clear.
         let top = logTop(f, p: p)
         return ZStack(alignment: .topLeading) {
             ForEach(seen, id: \.self) { i in
@@ -491,8 +482,8 @@ struct EndgamePaperForm: View {
                         sentence: AnyView(sentenceText(i, size: sentence, p: p)), times: times
                     )
                     .equatable()
-                    // A moment shows once: while its caption is up its row is not drawn, and it
-                    // comes back in step with the caption's fade, at its own ink once it has gone.
+                    // A moment shows once: while the strip tells it its row is not drawn, and it
+                    // comes back in step with the strip's fade, at its own ink once it has gone.
                     .opacity(under[i].map { EndgamePaperPage.underCaption(ink, shown: EndgamePaperPage.veil($0)) } ?? ink)
                     .offset(y: EndgamePaperPage.rowTop(line: line, centre: centres[i], y: y, hang: hang))
                 }
@@ -505,15 +496,8 @@ struct EndgamePaperForm: View {
             // on under the glass.
             VStack(spacing: 0) {
                 Color.clear.frame(height: top.clear)
-                LinearGradient(
-                    colors: [.clear, .black.opacity(shut)], startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: top.fade)
-                Color.black.opacity(shut).frame(height: max(0, floor - top.clear - top.fade))
-                LinearGradient(
-                    colors: [.black.opacity(shut), .black], startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: 9)
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: top.fade)
                 Color.black
             }
         }

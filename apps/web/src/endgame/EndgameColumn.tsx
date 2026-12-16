@@ -6,7 +6,8 @@
 //   header   Story's ‹ 6 Down › pager, hung so the name keeps the rows' x, and its ×; Paper sets
 //            none (its name is spoken only), so its rows run to the column's top
 //   clues    the clue list, a third page over the other two while it is up (CluePage.tsx)
-//   slot     over the top of the page: Paper's caption while one is up; Story's clue and times
+//   slot     over the top of the page: Paper's caption while one is up (on a phone, a one-line
+//            strip under the board); Story's clue and times
 //   page     rows under the line, the row on the line in full ink: moments, or one word's goes
 //   tick     a short ink stroke out of the column's edge at the line; it never moves
 //   foot     the react circle, the capsule and the clue list (EndgameBar.tsx)
@@ -28,7 +29,7 @@ import {
   Cross2Icon,
 } from "@radix-ui/react-icons";
 import { stampSpoken, stampText } from "./clock";
-import { captionLines, captionStep, slot } from "./collision";
+import { captionLines, captionStep, stripFit, stripHeight } from "./captionFit";
 import { columnGeometry } from "./columnGeometry";
 import type { ColumnGeometry } from "./columnGeometry";
 import { CluePage } from "./CluePage";
@@ -64,7 +65,12 @@ const QUIET = 0.42;
 const FADE_PX = 40;
 /** A still press held this long during play plays at twice the speed until it lifts. */
 const HOLD_MS = 250;
-const NO_TRACE: readonly number[] = [];
+/** A row a caption is saying, and how far it is up: the row steps back by as much, so the same
+ * words are never set twice at once. */
+interface SaidRow {
+  readonly row: number;
+  readonly up: number;
+}
 
 export function EndgameColumn({
   form,
@@ -177,6 +183,8 @@ function Frame({
   const engine = useEngine();
   const story = snap.storyKey !== null ? engine.story?.parts : null;
   const cluesKey = useRef<HTMLButtonElement>(null);
+  // A phone's moments stand shorter: a glance under the board (ENDGAME-SURFACE.md 2.8).
+  useEffect(() => engine.setPhone(!desktop), [engine, desktop]);
   return (
     <>
       <span
@@ -195,6 +203,8 @@ function Frame({
         <PaperPage g={g} desktop={desktop} under={cluesOpen} />
       )}
       <span className="ec-tick" aria-hidden />
+      {/* A phone's moment: a strip over the column's top, the margin rule under it. */}
+      {!story && !desktop && <PaperSlot g={g} desktop={false} />}
       {story ? <StoryHead parts={story} under={cluesOpen} /> : <PaperStamp />}
       <CluePage open={cluesOpen} onClose={onCloseClues} opener={cluesKey} />
       <div className="ec-foot">
@@ -335,7 +345,7 @@ function useTrack(
   place: (
     f: PlayFrame,
     e: EndgamePlayer,
-  ) => { y: number; trace: readonly number[] },
+  ) => { y: number; said: SaidRow | null },
   deps: readonly unknown[],
 ): React.RefObject<number[]> {
   const centres = useRef<number[]>([]);
@@ -365,7 +375,7 @@ function useTrack(
   useFrame((f, e) => {
     const el = content.current;
     if (!el) return;
-    const { y, trace } = place(f, e);
+    const { y, said } = place(f, e);
     const at = centreAt(centres.current, y);
     el.style.transform = `translate3d(0, ${(lineInPage - at).toFixed(2)}px, 0)`;
     const list = kids.current;
@@ -373,8 +383,8 @@ function useTrack(
       const d = Math.abs((centres.current[i] as number) - at);
       const t = Math.min(1, d / FADE_PX);
       let ink = 1 - (1 - QUIET) * (t * t * (3 - 2 * t));
-      // A caption's own row is a trace of itself while the caption is up.
-      if (trace.includes(i)) ink = ink * 0.6 + QUIET * 0.16;
+      // A caption's own row steps back while the caption says it, and comes back as it fades.
+      if (said !== null && said.row === i) ink *= 1 - said.up;
       if (Math.abs((inks.current[i] as number) - ink) > 0.01) {
         (list[i] as HTMLElement).style.opacity = ink.toFixed(3);
         inks.current[i] = ink;
@@ -540,11 +550,9 @@ function PaperPage({
     0,
     (f) => ({
       y: f.y,
-      trace: f.playing
-        ? [f.caption, f.partner].flatMap((c) =>
-            c && c.opacity > 0 ? [c.row] : [],
-          )
-        : NO_TRACE,
+      said: f.caption
+        ? { row: f.caption.row, up: smooth(f.caption.opacity) }
+        : null,
     }),
     [rows, g],
   );
@@ -673,7 +681,7 @@ function PaperPage({
       >
         {rows}
       </div>
-      <PaperSlot g={g} desktop={desktop} />
+      {desktop && <PaperSlot g={g} desktop />}
       <Announcer />
     </div>
   );
@@ -706,146 +714,152 @@ function Announcer() {
 /** A sentence fades by smoothstep, and does not move as it goes. */
 const smooth = (o: number) => o * o * (3 - 2 * o);
 
-/** The slot over the top of the page: the caption room, a fixed height (columnGeometry.ts). It
- * holds the moment's sentences while a caption is up; the page under it gives way, so only the
- * row on the line reads beside it. Two at a time (collision.ts) the room is two fixed halves and
- * each caption keeps the half it arrived in for its whole life: the newer never pushes the
- * older, the room never grows, and nothing under it moves. */
-function PaperSlot({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
+/** The moment up: its words as play stands (a count ticking while it happens, player.ts
+ * `toldText`), set again only when they change. One at a time. */
+function useTold(
+  fade: React.RefObject<HTMLElement | null>,
+): RenderedPick | null {
   const engine = useEngine();
-  const snap = useSnap();
-  const ground = useRef<HTMLDivElement>(null);
-  const shown = useRef(new Map<number, HTMLDivElement>());
+  const [told, setTold] = useState<RenderedPick | null>(null);
+  const last = useRef<RenderedPick | null>(null);
   useFrame((f) => {
-    const ups = [f.caption, f.partner];
-    let most = 0;
-    for (const c of ups) if (c) most = Math.max(most, smooth(c.opacity));
-    if (ground.current) ground.current.style.opacity = most.toFixed(3);
-    // Each caption its own fade; the ground under them follows the stronger.
-    for (const [index, el] of shown.current) {
-      const c = ups.find((u) => u?.index === index);
-      const o = c && most > 0 ? smooth(c.opacity) / most : 0;
-      el.style.opacity = o.toFixed(3);
+    const c = f.caption;
+    if (fade.current)
+      fade.current.style.opacity = c ? smooth(c.opacity).toFixed(3) : "0";
+    const next = c ? engine.toldText(c.row, f.pos) : null;
+    if (next !== last.current) {
+      last.current = next;
+      setTold(next);
     }
   });
-  const items: CaptionItem[] = [];
-  for (const [index, k] of [
-    [snap.partnerIndex, snap.partnerSlot],
-    [snap.captionIndex, snap.captionSlot],
-  ] as const) {
-    if (index < 0) continue;
-    const at = engine.timelineCaption(index);
-    const row = at === null ? undefined : engine.rows[at];
-    if (row?.kind === "pick") items.push({ index, slot: k, pick: row.pick });
-  }
+  return told;
+}
+
+/** The slot over the top of the page: one moment at a time (ENDGAME-SURFACE.md 2.8). On a desktop
+ * the caption room, a fixed height (columnGeometry.ts), the page under it giving way. On a phone a
+ * one-line strip under the board; the page under it does not clear. */
+function PaperSlot({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
+  const snap = useSnap();
+  const ground = useRef<HTMLDivElement>(null);
+  const told = useTold(ground);
+  // A new moment arrives; a count ticking in it does not.
+  const key = snap.captionIndex;
   return (
     <div
       ref={ground}
-      className="ec-slot ec-captions"
+      className={desktop ? "ec-slot ec-captions" : "ec-strip"}
       aria-live="off"
       style={{ opacity: 0 }}
     >
-      <CaptionRoom
-        items={items}
-        room={g.caption.height}
-        together={engine.together}
-        desktop={desktop}
-        register={(index, el) => {
-          if (el) shown.current.set(index, el);
-          else shown.current.delete(index);
-        }}
-      />
+      {told !== null &&
+        (desktop ? (
+          <CaptionRoom
+            key={key}
+            pick={told}
+            room={g.caption.height}
+            register={() => {}}
+          />
+        ) : (
+          <Strip key={key} pick={told} register={() => {}} />
+        ))}
     </div>
   );
 }
 
-export interface CaptionItem {
-  /** The caption's place in the timeline's captions. */
-  readonly index: number;
-  /** Its half of the room, for its whole life. */
-  readonly slot: number;
-  readonly pick: RenderedPick;
-}
-
-/** The captions up, each in its half, all at the room's one type size (collision.ts
- * `captionStep`): chosen from the room's height, never from a caption, so two up at once are one
- * size. A caption that does not fit its half whole at that size sets its headline alone (the
- * log's row keeps the rest); one that still does not fit is clipped with a fade. */
+/** A desktop's caption, with the whole caption room at the room's one type size (captionFit.ts
+ * `captionStep`): chosen from the room's height, never from the caption. A caption that does not
+ * fit whole sets its headline alone (the log's row keeps the rest); one that still does not fit
+ * is clipped with a fade. Fitted as it arrives and as its sentences change, never per tick. */
 export function CaptionRoom({
-  items,
+  pick,
   room,
-  together,
-  desktop,
   register,
 }: {
-  items: readonly CaptionItem[];
-  room: number;
-  together: number;
-  desktop: boolean;
-  register: (index: number, el: HTMLDivElement | null) => void;
-}) {
-  return items.map(({ index, slot: k, pick }) => {
-    const half = slot(k, room, together);
-    return (
-      <CaptionInHalf
-        key={index}
-        pick={pick}
-        y={half.y}
-        height={half.height}
-        step={captionStep(half.height, desktop)}
-        lines={captionLines(half.height, desktop)}
-        el={(el) => register(index, el)}
-      />
-    );
-  });
-}
-
-/** One caption in its half at the room's step. Fitted once as it arrives (and again only if the
- * room itself changes): whole, else its headline alone, else clipped. Never re-set mid-read. */
-function CaptionInHalf({
-  pick,
-  y,
-  height,
-  step,
-  lines,
-  el,
-}: {
   pick: RenderedPick;
-  y: number;
-  height: number;
-  step: number;
-  lines: number;
-  el: (el: HTMLDivElement | null) => void;
+  room: number;
+  register: (el: HTMLDivElement | null) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const step = captionStep(room, true);
+  const lines = captionLines(room, true);
+  const sentences = pick.pick.sentences.length;
   useLayoutEffect(() => {
     const box = ref.current;
     if (!box) return;
     box.removeAttribute("data-clipped");
     box.removeAttribute("data-headline");
-    if (box.scrollHeight <= height + 0.5) return;
+    if (box.scrollHeight <= room + 0.5) return;
     box.setAttribute("data-headline", "");
-    if (box.scrollHeight <= height + 0.5) return;
-    // The last resort: a one-line half fades the line's end, a taller one its foot.
+    if (box.scrollHeight <= room + 0.5) return;
+    // The last resort: a one-line room keeps the headline on its line and fades its end, a taller
+    // one its foot.
     box.setAttribute("data-clipped", lines <= 1 ? "line" : "block");
-  }, [height, step, lines]);
+  }, [room, step, lines, sentences]);
   return (
     <div
       ref={(node) => {
         ref.current = node;
-        el(node);
+        register(node);
       }}
       className="ec-caption"
       style={
         {
-          top: `${y}px`,
-          height: `${height}px`,
-          opacity: 0,
+          top: "0px",
+          height: `${room}px`,
           "--cap-step": step,
         } as React.CSSProperties
       }
     >
       <Said pick={pick} />
+    </div>
+  );
+}
+
+/** The strip's sizes are steps of the body size (endgame.css `.ec-strip-line`). */
+const STRIP_BASE = 16;
+
+/** A phone's moment: one line under the board, its first sentence alone (captionFit.ts
+ * `stripFit`). It takes the largest size at which the line fits the width, from 17 px to 15 px;
+ * when none does, two lines at 15 px. Never clipped, and never more than STRIP_MOST tall. */
+export function Strip({
+  pick,
+  register,
+}: {
+  pick: RenderedPick;
+  register: (el: HTMLDivElement | null) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const measure = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState({ size: 17, lines: 1 });
+  useLayoutEffect(() => {
+    const el = box.current;
+    const probe = measure.current;
+    if (!el || !probe) return;
+    const at17 = probe.getBoundingClientRect().width;
+    const width = el.clientWidth;
+    const next = stripFit((size) => (at17 * size) / 17, width);
+    setFit((f) => (f.size === next.size && f.lines === next.lines ? f : next));
+  }, [pick]);
+  return (
+    <div
+      ref={(node) => {
+        box.current = node;
+        register(node);
+      }}
+      className="ec-strip-line"
+      data-part="strip"
+      data-lines={fit.lines}
+      style={
+        {
+          "--strip-step": fit.size / STRIP_BASE,
+          minHeight: `${stripHeight(fit.size, fit.lines)}px`,
+        } as React.CSSProperties
+      }
+    >
+      <Said pick={pick} deck={false} />
+      <span ref={measure} className="ec-strip-measure" aria-hidden>
+        <Said pick={pick} deck={false} />
+      </span>
     </div>
   );
 }
@@ -963,7 +977,7 @@ function StoryPage({
       last.current = t;
       // The page glides to the go on the line; Reduce Motion lands it.
       const y = scroll.current.frame(target.current, dt, engine.reduced);
-      return { y, trace: NO_TRACE };
+      return { y, said: null };
     },
     [parts, g],
   );

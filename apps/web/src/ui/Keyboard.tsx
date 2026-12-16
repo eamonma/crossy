@@ -1,14 +1,20 @@
 // The on-screen keyboard, mobile's input surface (the grid is a div, not a native input, so no
 // system keyboard appears). Each key drives the same store action a hardware key would, through
 // the shared keyEffect path, so the two input routes cannot drift. Hidden on desktop, where the
-// hardware keyboard and the clue rail take over. Keys meet the 44px touch-target floor.
+// hardware keyboard and the clue rail take over.
+//
+// Its geometry is keyboardLayout.ts, its sizes styles.css (.keys): caps one key wide on every row, hit areas that fill their
+// cells with no dead gap between them, each at least 44 px tall. A key types on the touch's first
+// contact, so a fast pair of thumbs never waits on a lift or loses a key to an overlap, and its cap
+// shows the press at once. A click with no touch before it (a keyboard, assistive tech) types too.
 import { Copy } from "@crossy/copy/web";
 import { Pencil1Icon } from "@radix-ui/react-icons";
 import { useRef } from "react";
+import type { CSSProperties, PointerEvent, MouseEvent } from "react";
 import { cx } from "./primitives";
 import { useKeysInset } from "./keysInset";
-
-const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] as const;
+import { keyRows } from "./keyboardLayout";
+import type { KeySlot } from "./keyboardLayout";
 
 /** Backspace glyph, drawn inline (Radix ships no backspace icon), tinted to the current text. */
 function BackspaceGlyph() {
@@ -30,6 +36,9 @@ function BackspaceGlyph() {
   );
 }
 
+/** A click this soon after the same key's touch is that touch's own click, already typed. */
+const CLICK_AFTER_TOUCH_MS = 1000;
+
 export function Keyboard({
   onKey,
   disabled = false,
@@ -45,65 +54,123 @@ export function Keyboard({
   // The Toaster rides above the keys, never over them (keysInset.ts).
   const ref = useRef<HTMLDivElement>(null);
   useKeysInset(ref);
-  const keyClass = cx(
-    "flex-1 min-w-0 h-11 rounded-3 bg-panel border border-border shadow-sm",
-    "font-sans text-lead text-text select-none",
-    "active:bg-sand-4 transition-colors disabled:opacity-40",
-  );
+  // The key a touch last typed, and when: the click that touch ends in types nothing more.
+  const touched = useRef<{ key: EventTarget; at: number } | null>(null);
+
+  const act = (slot: KeySlot) => {
+    if (slot.kind === "letter") onKey(slot.key);
+    else if (slot.kind === "delete") onKey("Backspace");
+    else if (slot.kind === "pencil") pencil?.onToggle();
+  };
+  const release = (e: PointerEvent<HTMLButtonElement>) => {
+    delete e.currentTarget.dataset["pressed"];
+    // The click follows the lift, not the press: time the window from here, so a key held
+    // longer than it still types once.
+    const t = touched.current;
+    if (t !== null && t.key === e.currentTarget) t.at = performance.now();
+  };
+  const handlers = (slot: KeySlot) => ({
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+      if (disabled || e.button !== 0) return;
+      e.currentTarget.dataset["pressed"] = "";
+      touched.current = { key: e.currentTarget, at: performance.now() };
+      act(slot);
+    },
+    onPointerUp: release,
+    onPointerCancel: release,
+    onPointerLeave: release,
+    onClick: (e: MouseEvent<HTMLButtonElement>) => {
+      const t = touched.current;
+      touched.current = null;
+      if (
+        t !== null &&
+        t.key === e.currentTarget &&
+        performance.now() - t.at < CLICK_AFTER_TOUCH_MS
+      )
+        return;
+      if (!disabled) act(slot);
+    },
+  });
+
+  const cell = (slot: KeySlot): CSSProperties => ({
+    gridColumn: `span ${slot.span}`,
+  });
+  const capClass =
+    "key-cap rounded-3 bg-panel border border-border shadow-sm flex items-center justify-center";
 
   return (
     <div
       ref={ref}
-      className="md:hidden flex flex-col gap-1.5 px-1.5 pt-2 pb-[max(env(safe-area-inset-bottom),8px)] bg-background border-t border-border"
+      className="keys md:hidden bg-background border-t border-border font-sans text-lead text-text"
       aria-label={Copy.solve.keys.keyboard}
     >
-      {ROWS.map((row, i) => (
-        <div key={row} className="flex gap-1.5 justify-center">
-          {i === 2 &&
-            (pencil === undefined ? (
-              <span className="w-4 shrink-0" aria-hidden />
-            ) : (
+      {keyRows(pencil !== undefined).map((row, i) => (
+        <div key={i} className="keys-row">
+          {row.map((slot) => {
+            if (slot.kind === "spacer")
+              return (
+                <span
+                  key="spacer"
+                  data-spacer=""
+                  style={cell(slot)}
+                  aria-hidden
+                />
+              );
+            if (slot.kind === "pencil" && pencil !== undefined)
+              return (
+                <button
+                  key="pencil"
+                  type="button"
+                  className="key"
+                  style={cell(slot)}
+                  disabled={disabled}
+                  aria-label={Copy.solve.pencil.name}
+                  aria-pressed={pencil.on}
+                  {...handlers(slot)}
+                >
+                  <span
+                    data-cap=""
+                    className={cx(
+                      capClass,
+                      pencil.on && "pencil-on border-transparent",
+                    )}
+                  >
+                    <Pencil1Icon width={20} height={20} aria-hidden />
+                  </span>
+                </button>
+              );
+            if (slot.kind === "delete")
+              return (
+                <button
+                  key="delete"
+                  type="button"
+                  className="key"
+                  style={cell(slot)}
+                  disabled={disabled}
+                  aria-label={Copy.solve.keys.delete}
+                  {...handlers(slot)}
+                >
+                  <span data-cap="" className={capClass}>
+                    <BackspaceGlyph />
+                  </span>
+                </button>
+              );
+            return (
               <button
+                key={slot.key}
                 type="button"
+                className="key"
+                style={cell(slot)}
+                data-flank={slot.flank}
                 disabled={disabled}
-                onClick={pencil.onToggle}
-                aria-label={Copy.solve.pencil.name}
-                aria-pressed={pencil.on}
-                className={cx(
-                  keyClass,
-                  "key-wide flex items-center justify-center",
-                  pencil.on && "pencil-on border-transparent",
-                )}
+                {...handlers(slot)}
               >
-                <Pencil1Icon width={20} height={20} aria-hidden />
+                <span data-cap="" className={capClass}>
+                  {slot.key}
+                </span>
               </button>
-            ))}
-          {row.split("").map((letter) => (
-            <button
-              key={letter}
-              type="button"
-              disabled={disabled}
-              onClick={() => onKey(letter)}
-              className={keyClass}
-            >
-              {letter}
-            </button>
-          ))}
-          {i === 2 && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onKey("Backspace")}
-              aria-label={Copy.solve.keys.delete}
-
-              className={cx(
-                keyClass,
-                "key-wide flex items-center justify-center",
-              )}
-            >
-              <BackspaceGlyph />
-            </button>
-          )}
+            );
+          })}
         </div>
       ))}
     </div>

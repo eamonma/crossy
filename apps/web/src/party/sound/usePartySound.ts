@@ -1,9 +1,8 @@
 // The party TV's sound, mounted: reads the room (moments.ts), plays Gilt (player.ts) and keeps the
 // browser's rules. Sound starts only from a gesture: the first key or click anywhere on the screen
-// opens the audio, and before it nothing plays and nothing says so. A hidden tab is silent. An
-// arrow key with nothing focused lands on the sound control, so a TV remote can reach it.
+// opens the audio, and before it nothing plays and nothing says so. A hidden tab is silent. It
+// consumes no key: the screen's row of controls (tv/Footlights.tsx) reads them.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
 import type { Puzzle } from "../../domain/types";
 import type { GameStore } from "../../store/gameStore";
 import type { TvPhase } from "../tv/phase";
@@ -11,9 +10,7 @@ import { loadSounds } from "./build";
 import { watchRoom } from "./moments";
 import type { RoomWatch } from "./moments";
 import { Player } from "./player";
-import { readSoundPref, writeSoundPref } from "./SoundControl";
-
-const ARROWS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+import { readSoundPref, writeSoundPref } from "./soundPref";
 
 interface Audio {
   ctx: AudioContext;
@@ -34,10 +31,8 @@ export function usePartySound(
 ): {
   on: boolean;
   toggle: () => void;
-  control: RefObject<HTMLButtonElement | null>;
 } {
   const [on, setOn] = useState(readSoundPref);
-  const control = useRef<HTMLButtonElement | null>(null);
   const audio = useRef<Audio | null>(null);
   const live = useRef({ on, phase, reduced });
   live.current = { on, phase, reduced };
@@ -64,17 +59,6 @@ export function usePartySound(
     const onGesture = (): void => {
       if (live.current.on) start();
     };
-    const onKey = (e: KeyboardEvent): void => {
-      onGesture();
-      const focused = document.activeElement;
-      if (
-        ARROWS.has(e.key) &&
-        (focused === null || focused === document.body)
-      ) {
-        e.preventDefault();
-        control.current?.focus();
-      }
-    };
     const onVisible = (): void => {
       const a = audio.current;
       if (a === null) return;
@@ -84,11 +68,11 @@ export function usePartySound(
       } else if (live.current.on) void a.ctx.resume().catch(() => {});
     };
     window.addEventListener("pointerdown", onGesture, true);
-    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("keydown", onGesture, true);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.removeEventListener("pointerdown", onGesture, true);
-      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keydown", onGesture, true);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [start]);
@@ -155,5 +139,5 @@ export function usePartySound(
     } else player?.setMuted(true);
   }, [start]);
 
-  return { on, toggle, control };
+  return { on, toggle };
 }

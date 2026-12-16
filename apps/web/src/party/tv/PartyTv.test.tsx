@@ -157,12 +157,18 @@ describe("PartyTv", () => {
     expect(seat).not.toContain(Copy.party.qr.title);
   });
 
-  it("§12b: a paired TV says Disconnect… in Leave's corner, never Leave party mode", () => {
+  it("§12b: a paired TV's controls take the room off it, never Leave party mode, in one row and no corner words", () => {
     const paired = tv({}, { onLeaveTv: () => Promise.resolve(true) });
     expect(paired).toContain(Copy.party.disconnect.button);
     expect(paired).not.toContain(Copy.party.leave);
     const member = tv({}, { onExit: () => {} });
     expect(member).toContain(Copy.party.leave);
     expect(member).not.toContain(Copy.party.disconnect.button);
+    for (const html of [paired, member]) {
+      expect(html).toContain(`aria-label="${Copy.party.controls.name}"`);
+      expect(html).toContain(Copy.party.controls.hint);
+      expect(html).not.toContain("tv-leave");
+      expect(html).not.toContain("tv-sound");
+    }
   });
 });

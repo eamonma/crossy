@@ -119,11 +119,6 @@
       "count": 7
     }
   },
-  "apps/web/src/ui/Keyboard.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    }
-  },
   "apps/web/src/ui/PanelTabs.tsx": {
     "shadcn/no-arbitrary-values": {
       "count": 2

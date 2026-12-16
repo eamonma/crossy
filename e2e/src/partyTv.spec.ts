@@ -2,20 +2,26 @@
 // and real Chromium on the BUILT web client. Two members and a TV at `/tv`, a screen seat with its
 // own credential and no person's sign-in:
 //
-//   - the TV shows a code; a member types it into Show on a TV in the room menu; the TV opens the
-//     room as a seat and shows its lobby;
+//   - the TV shows a code; a member types it into Show on a TV, one small dialog from the room's
+//     door, where the sixth square sends; the dialog closes itself and the room's toast says the
+//     rest; the TV opens the room as a seat and shows its lobby;
+//   - a refused code stands in the dialog and the next key starts over; Use this screen instead
+//     opens Party mode, whose row of controls leaves it;
 //   - the room is solved; a member presses play and the TV screens the replay with the room,
 //     naming who moved it, and paces the room with cues;
 //   - the other member scrubs the log and the TV follows to where the scrub let go;
 //   - a member disconnects the TV and it returns to the pairing screen;
-//   - a TV takes the room off itself with a remote's arrows and OK, and the room stops listing it;
+//   - a TV's row of controls (Footlights) comes up for any key or a move of the mouse, says its
+//     sound's state, asks before it takes the room off, goes away on Escape or six quiet seconds
+//     with the cursor, and takes the room off itself, and the room stops listing it;
 //   - a member on a phone shows a word on the TV from the word view: it rises out of the board on
 //     a TV that screens the replay and on one refused the play log alike, the line on each phone
 //     says who is showing it, Show again replays it and Close takes it down.
 //
 // With TV_STILLS set to a folder, the TV is captured at 1920 by 1080 in each state, and a second TV
 // under Reduce Motion mid-screening; the phone at 390 px in each of its word states, and the
-// shown word's TV recorded as a clip. Chromium runs with no audio output: the TV's sound would
+// shown word's TV recorded as a clip; Show on a TV's dialog in light and dark, in each state; and
+// the TV's row of controls in each of its states. Chromium runs with no audio output: the TV's sound would
 // otherwise hold the page to the audio clock in headless runs.
 
 import { chromium, expect, test } from "@playwright/test";
@@ -113,15 +119,31 @@ async function openRoom(page: Page, token: string): Promise<void> {
 
 const roomMenu = (page: Page) => page.locator("[data-part=room-name]").first();
 
-/** Show on a TV, from inside the room: the only way a room reaches a screen (§12b). */
-async function showOnTv(page: Page, code: string): Promise<void> {
+const entry = (page: Page) =>
+  page.getByRole("dialog", { name: "Show on a TV" });
+const toastCard = (page: Page) =>
+  page.locator(".toast-card", {
+    hasText: "The TV will show the room in a moment.",
+  });
+
+/** Open Show on a TV's dialog from the room's door. */
+async function openEntry(page: Page): Promise<void> {
   await roomMenu(page).click();
-  const door = page.locator("[data-part=show-on-tv]");
-  await door.getByRole("button", { name: "Show on a TV" }).click();
-  await door.getByLabel("Code on the TV").fill(code);
-  await door.getByRole("button", { name: "Show the room" }).click();
-  await expect(door.getByRole("status")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page
+    .locator("[data-part=show-on-tv]")
+    .getByRole("button", { name: "Show on a TV" })
+    .click();
+  await expect(entry(page)).toBeVisible();
+  await expect(entry(page).getByLabel("Code on the TV")).toBeFocused();
+}
+
+/** Show on a TV, from inside the room: the only way a room reaches a screen (§12b). The sixth
+ * square sends; the dialog closes itself and the room's toast says the rest. */
+async function showOnTv(page: Page, code: string): Promise<void> {
+  await openEntry(page);
+  await entry(page).getByLabel("Code on the TV").fill(code);
+  await expect(entry(page)).toBeHidden({ timeout: 15_000 });
+  await expect(toastCard(page)).toBeVisible();
 }
 
 const board = (page: Page): Promise<(string | null)[]> =>
@@ -303,7 +325,110 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   ).toBeNull();
 });
 
-test("a TV takes the room off itself from its corner with a remote's arrows and OK", async () => {
+/** The TV's seat, as it keeps it. */
+const seatOf = async (tv: Page): Promise<string | undefined> =>
+  (
+    JSON.parse(
+      (await tv.evaluate(() => localStorage.getItem("crossy.tv.seat"))) ?? "{}",
+    ) as { seatId?: string }
+  ).seatId;
+
+for (const scheme of STILLS === undefined
+  ? (["light"] as const)
+  : (["light", "dark"] as const)) {
+  test(`Show on a TV is one small dialog: a refused code stands, the next key starts over, the sixth square sends and it closes itself (${scheme})`, async () => {
+    test.setTimeout(120_000);
+    const tv = await context({ viewport: TV_VIEW });
+    const a = await context({
+      viewport: { width: 1440, height: 900 },
+      colorScheme: scheme,
+    });
+    await openRoom(a, game.hostToken);
+    const code = await openTv(tv);
+
+    // The door carries one row for TVs; Party mode is inside the dialog.
+    await roomMenu(a).click();
+    const door = a.locator("[data-part=show-on-tv]");
+    await expect(
+      door.getByRole("button", { name: "Show on a TV" }),
+    ).toBeVisible();
+    await expect(a.getByRole("button", { name: "Party mode" })).toHaveCount(0);
+    await still(a, `30-entry-door-${scheme}`);
+    await a.keyboard.press("Escape");
+
+    await openEntry(a);
+    const field = entry(a).getByLabel("Code on the TV");
+    await expect(
+      entry(a).getByRole("button", { name: "Use this screen instead" }),
+    ).toBeVisible();
+    // Five squares send nothing.
+    await a.keyboard.type(code.slice(0, 4), { delay: 40 });
+    await expect(field).toHaveValue(code.slice(0, 4));
+    await still(a, `31-entry-typing-${scheme}`);
+
+    // A code no TV shows: refused, it stands, quiet, with its one sentence.
+    const wrong = code.startsWith("XYZ") ? "QRS479" : "XYZ479";
+    await field.fill(wrong);
+    const line = entry(a).locator("[data-part=tv-line]");
+    await expect(line).toHaveText(
+      "That code didn’t work. Check the TV and try again.",
+    );
+    await expect(field).toHaveValue(wrong);
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await still(a, `32-entry-refused-${scheme}`);
+
+    // The next key starts over, and the sixth sends.
+    await a.keyboard.type(code, { delay: 40 });
+    await expect(line).toHaveText("The TV will show the room in a moment.");
+    if (STILLS !== undefined)
+      await a.screenshot({
+        path: `${STILLS}/33-entry-accepted-${scheme}.png`,
+      });
+    // It holds a beat, then closes itself, and the room's toast says the rest.
+    await expect(entry(a)).toBeHidden({ timeout: 5_000 });
+    await expect(toastCard(a)).toBeVisible();
+    if (STILLS !== undefined)
+      await a.screenshot({ path: `${STILLS}/34-entry-closed-${scheme}.png` });
+    await expect(tvRoot(tv)).toHaveAttribute("data-phase", "rest", {
+      timeout: 30_000,
+    });
+
+    // The room's TVs stay in the door, with Disconnect.
+    await roomMenu(a).click();
+    await expect(door.getByText("Shown by you").first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await a.keyboard.press("Escape");
+
+    // Use this screen instead: Party mode here, and its row of controls leaves it.
+    await openEntry(a);
+    await entry(a)
+      .getByRole("button", { name: "Use this screen instead" })
+      .click();
+    await expect(a).toHaveURL(/party=1/);
+    await expect(tvRoot(a)).toBeVisible({ timeout: 30_000 });
+    await a.keyboard.press("ArrowDown");
+    const controls = a.getByRole("toolbar", { name: "Controls" });
+    await expect(controls).toHaveAttribute("data-up", "true");
+    const leave = controls.getByRole("button", { name: "Leave party mode" });
+    await leave.click();
+    await expect(a).not.toHaveURL(/party=1/);
+    await expect(roomMenu(a)).toBeVisible({ timeout: 30_000 });
+
+    // Leave the room's TVs as they were, for the specs after this one (a room holds four).
+    const seatId = await seatOf(tv);
+    const res = await fetch(
+      `${harness.apiUrl}/games/${game.gameId}/screens/${seatId}`,
+      {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${game.hostToken}` },
+      },
+    );
+    expect(res.ok).toBe(true);
+  });
+}
+
+test("a TV's row of controls comes up for any key or the mouse, and takes the room off the TV", async () => {
   test.setTimeout(120_000);
   const tv = await context({ viewport: TV_VIEW });
   const a = await context({ viewport: { width: 1440, height: 900 } });
@@ -312,20 +437,84 @@ test("a TV takes the room off itself from its corner with a remote's arrows and 
   await expect(tvRoot(tv)).toHaveAttribute("data-phase", "rest", {
     timeout: 30_000,
   });
-  const { seatId } = JSON.parse(
-    (await tv.evaluate(() => localStorage.getItem("crossy.tv.seat"))) ?? "{}",
-  ) as { seatId?: string };
-  await still(tv, "08-disconnect");
-  // An arrow lands on Sound; the right arrow goes on to Disconnect….
+  const seatId = await seatOf(tv);
+
+  // Arriving, one line says how to reach the controls, and the row is down.
+  const hint = tv.locator("[data-part=tv-hint]");
+  const controls = tv.getByRole("toolbar", { name: "Controls" });
+  await expect(hint).toHaveText("Move the mouse or press a key for controls");
+  await expect(hint).toHaveAttribute("data-shown", "true");
+  await expect(controls).not.toHaveAttribute("data-up", "true");
+  await still(tv, "40-controls-arrival-hint");
+
+  // Six quiet seconds: the hint goes, and the cursor hides.
+  await expect(hint).not.toHaveAttribute("data-shown", "true", {
+    timeout: 10_000,
+  });
+  await expect(controls).toHaveAttribute("data-quiet", "true");
+  await still(tv, "41-controls-at-rest");
+
+  // Any key raises the row, lit on Sound; the cursor comes back.
   await tv.keyboard.press("ArrowDown");
-  await tv.keyboard.press("ArrowRight");
-  await expect(tv.locator(".tv-leave")).toBeFocused();
-  await still(tv, "09-disconnect-focused");
-  // One OK only asks, on Keep showing; the left arrow and OK disconnect.
+  await expect(controls).toHaveAttribute("data-up", "true");
+  await expect(controls).not.toHaveAttribute("data-quiet", "true");
+  const sound = controls.getByRole("button", { name: /^Sound (on|off)$/ });
+  await expect(sound).toBeFocused();
+  await expect(sound).toHaveText("Sound on");
+  await still(tv, "42-controls-up");
+
+  // Sound says its state in its own key.
   await tv.keyboard.press("Enter");
-  await expect(tv.locator(".tv-leave-ask")).toBeVisible();
-  await still(tv, "10-disconnect-ask");
-  await tv.keyboard.press("ArrowLeft");
+  await expect(sound).toHaveText("Sound off");
+  await still(tv, "43-controls-sound-off");
+  await tv.keyboard.press("Enter");
+  await expect(sound).toHaveText("Sound on");
+
+  // Right, to Take the room off this TV (past Full screen, where the browser offers it). It asks
+  // first, in the row, Keep showing lit.
+  const off = controls.getByRole("button", {
+    name: "Take the room off this TV",
+  });
+  for (
+    let i = 0;
+    i < 3 && !(await off.evaluate((b) => b === document.activeElement));
+    i++
+  )
+    await tv.keyboard.press("ArrowRight");
+  await expect(off).toBeFocused();
+  await tv.keyboard.press("Enter");
+  await expect(controls).toContainText("Take the room off this screen?");
+  const keep = controls.getByRole("button", { name: "Keep showing" });
+  await expect(keep).toBeFocused();
+  await expect(keep).toHaveAttribute("data-at", "true");
+  await still(tv, "44-controls-question");
+
+  // Escape puts the question away, then the row.
+  await tv.keyboard.press("Escape");
+  await expect(off).toBeFocused();
+  await tv.keyboard.press("Escape");
+  await expect(controls).not.toHaveAttribute("data-up", "true");
+  await still(tv, "45-controls-after-escape");
+
+  // A move of the mouse raises it too, and six quiet seconds put it away with the cursor.
+  await tv.mouse.move(600, 500);
+  await tv.mouse.move(640, 520, { steps: 4 });
+  await expect(controls).toHaveAttribute("data-up", "true");
+  await expect(controls).not.toHaveAttribute("data-up", "true", {
+    timeout: 10_000,
+  });
+  await expect(controls).toHaveAttribute("data-quiet", "true");
+
+  // Take the room off: the question, Right to Disconnect, Enter.
+  await tv.keyboard.press("ArrowDown");
+  for (
+    let i = 0;
+    i < 3 && !(await off.evaluate((b) => b === document.activeElement));
+    i++
+  )
+    await tv.keyboard.press("ArrowRight");
+  await tv.keyboard.press("Enter");
+  await tv.keyboard.press("ArrowRight");
   await tv.keyboard.press("Enter");
   await expect(tvRoot(tv)).toHaveAttribute("data-tv-state", "showing", {
     timeout: 15_000,

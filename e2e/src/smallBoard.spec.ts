@@ -1,5 +1,5 @@
 // A finished room on a small phone: the board yields space, never the controls. The board keeps
-// the solve's rect (30 px squares at least) and once stood at its full height, so on a 320 px
+// the solve's rect (15 px squares at least) and once stood at its full height, so on a 320 px
 // phone a 21 by 21 pushed the bar (replay, the clue page's circle) and the column under it out of
 // the viewport, and squares past the right edge were clipped with no way to reach them. Every
 // control of the finished room is in the viewport and tappable, and every square is in reach by

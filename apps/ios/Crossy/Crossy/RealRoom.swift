@@ -129,6 +129,8 @@ final class RealRoom {
     /// nil and keep the one-beat arrival (the whole trailing cluster on the welcome's
     /// beat). REST remains the authority and overwrites both when it lands (seedRoster
     /// gates to `connecting`; `inviteCode` is reassigned in run() below).
+    /// `opening` is how the push opened the room (RoomOpening): Watch replay sets the chrome to
+    /// play the endgame's replay from the top as it first stands; every other push opens it as is.
     /// `navigationPrefs` is the person's live typing settings (slice 1); the default
     /// keeps the pre-slice behavior for callers that pass none.
     init(
@@ -137,6 +139,7 @@ final class RealRoom {
         gameId: String,
         tokenProvider: any BearerTokenProviding,
         seed: RoomArrivalSeed? = nil,
+        opening: RoomOpening = .room,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default },
         swipeTuning: @escaping () -> SwipeTuning = { .standard },
         outlinedMarks: @escaping () -> Bool = { false }
@@ -182,6 +185,9 @@ final class RealRoom {
             inviteCode = seed.inviteCode
             chrome.seeded = true
         }
+
+        // Watch replay's push: the endgame plays the replay from the top as it first stands.
+        chrome.opening = opening
 
         // The kicked terminal is the composition root's flag (I2d): the store hands the
         // notice off here (it carries no seq, PROTOCOL.md §6), and the root raises the

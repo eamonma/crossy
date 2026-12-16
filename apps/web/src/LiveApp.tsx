@@ -80,6 +80,7 @@ import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
 import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
 import { Keyboard } from "./ui/Keyboard";
+import { useBoardFollow } from "./ui/boardFollow";
 import { SpectateBanner } from "./ui/SpectateBanner";
 import { PartyTv } from "./party/tv/PartyTv";
 import { CompletedMosaic, useCompletionBloomEdge } from "./ui/CompletedMosaic";
@@ -850,6 +851,9 @@ function LiveGame({
   // mounted at once (the Clues tab keeps the grid alive while the mosaic hides), so the mosaic
   // cannot share gridRef and needs its own to take keyboard focus on a cell click.
   const mosaicRef = useRef<HTMLDivElement>(null);
+  // The board's stage: on a phone it scrolls, and follows the square you are on (boardFollow.ts).
+  const stageRef = useRef<HTMLDivElement>(null);
+  useBoardFollow(stageRef, grid, selection.cell, selection.direction);
   // Cursor relay throttle (PROTOCOL.md §9): a leading send plus one coalesced trailing send,
   // capped at 10/s. `selectionRef` carries the latest selection to a pending trailing send.
   const cursorLastSentRef = useRef(0);
@@ -1530,6 +1534,9 @@ function LiveGame({
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
+      // A spectator has no keys, so a phone's board may take their room too (styles.css,
+      // .board-fit). Set on the room's frame, so the endgame's board reads it as well.
+      style={isSpectator ? { ["--keys-block" as string]: "0px" } : undefined}
     >
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
@@ -1705,6 +1712,7 @@ function LiveGame({
             out and the board-stage sibling is shared. */}
             <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto]">
               <div
+                ref={stageRef}
                 className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center"
                 style={{
                   ["--board-cols" as string]: puzzle.cols,

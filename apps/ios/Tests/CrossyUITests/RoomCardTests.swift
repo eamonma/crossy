@@ -241,14 +241,30 @@ extension RoomCardTests {
         XCTAssertEqual(HomeShelves(Array(repeating: fresh, count: 5), now: now).archive.count, 1)
     }
 
-    func testInvite_INV4() {
+    /// Copy invite stands on a live room you are alone in, while the room has an invite link.
+    /// It is the next step for a room still waiting for its people, whether or not you have
+    /// started typing; once someone joins, the room's share menu carries the invite.
+    func test_copyInviteStandsOnALiveRoomYouAreAloneIn() {
         let code = "ABCDEFGH"
-        XCTAssertTrue(model(members: 1, inviteCode: code).canCopyInvite)
-        XCTAssertFalse(model(members: 1).canCopyInvite)
-        XCTAssertFalse(model(members: 0, inviteCode: code).canCopyInvite)
-        XCTAssertFalse(model(members: 2, inviteCode: code).canCopyInvite)
-        XCTAssertFalse(model(members: 1, abandonedAt: "ended", inviteCode: code).canCopyInvite)
-        XCTAssertFalse(model(members: 1, completedAt: "done", inviteCode: code).canCopyInvite)
-        XCTAssertFalse(model(members: 1, lastActivityAt: "played", inviteCode: code).canCopyInvite)
+        XCTAssertEqual(
+            model(members: 1, inviteCode: code).inviteLink?.absoluteString,
+            "https://crossy.ing/ABCDEFGH", "the room's own short link")
+        XCTAssertNotNil(
+            model(members: 1, lastActivityAt: "2026-07-01T00:05:00.000Z", inviteCode: code)
+                .inviteLink,
+            "letters on the board do not change that you are alone")
+        XCTAssertNil(model(members: 2, inviteCode: code).inviteLink, "the room has its people")
+        XCTAssertNil(model(members: 0, inviteCode: code).inviteLink, "no member, no invite")
+    }
+
+    func test_copyInviteNeedsALink() {
+        XCTAssertNil(model(members: 1).inviteLink, "an older server sends no code")
+        XCTAssertNil(model(members: 1, inviteCode: "").inviteLink)
+    }
+
+    func test_copyInviteNeverStandsOnAFinishedRoom_INV4() {
+        let code = "ABCDEFGH"
+        XCTAssertNil(model(members: 1, abandonedAt: "ended", inviteCode: code).inviteLink)
+        XCTAssertNil(model(members: 1, completedAt: "done", inviteCode: code).inviteLink)
     }
 }

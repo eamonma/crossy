@@ -281,14 +281,14 @@ describe("Watching together", () => {
 describe("following", () => {
   it("§9a: play sends a press at the shared row with the player's state", () => {
     const r = rig();
-    r.feed.push(snapshot(r.room({ row: 32, state: "paused" }), 1));
+    r.feed.push(snapshot(r.room({ row: 28, state: "paused" }), 1));
     run(1);
     r.engine.toggle();
     expect(r.feed.sent).toEqual([
       {
         type: "movePlayback",
         fp: r.log.fp,
-        row: 32,
+        row: 28,
         state: "playing",
         via: "press",
         nonce: "t1",
@@ -299,6 +299,17 @@ describe("following", () => {
       self: true,
       verb: "play",
     });
+  });
+
+  it("§9a: play on a moment's row replays it, and the press carries the row its replay starts on", () => {
+    const r = rig();
+    r.feed.push(snapshot(r.room({ row: 32, state: "paused" }), 1));
+    run(1);
+    r.engine.toggle();
+    const [sent] = r.feed.sent as { row: number; state: string }[];
+    expect(sent?.state).toBe("playing");
+    expect(sent?.row).toBe(r.shared());
+    expect(sent!.row).toBeLessThan(32);
   });
 
   it("§9a: another member's press moves the player to the room and names them", () => {

@@ -12,7 +12,12 @@
 //
 // **Speed.** `chosenSpeed` is the control's step; `boost` doubles it while a finger holds, never
 // past 4x; `rate` is what plays. A change of rate builds the play again at that rate and goes on
-// from the same position, the captions and the stamp keeping their age in wall seconds.
+// from the same position, the moment up and the stamp keeping their age in wall seconds.
+//
+// **The rewind.** Play tells only the moments whose start lies ahead of where it begins: landing
+// on or after a moment's start shows nothing for it. The person's play at rest on a moment's row
+// plays it again from its lead-in (`leadIn(_:)`); the handle's play never leads in, so a follower
+// keeps the room's place.
 //
 // Pure over the time it is handed: a view passes the display's frame time, the tests pass
 // numbers. A motion that runs out (play reaching the finished board, a glide landing) reports
@@ -20,7 +25,7 @@
 //
 // For a view (the API Paper builds on):
 //   frame(at:)            the log's place `y`, the board's `pos`, the lit row, the row in full
-//                         ink, the captions (two at most) and stamp up, the squares in place,
+//                         ink, the moment and stamp up, the squares in place,
 //                         the solve clock at the board, and the wall seconds left.
 //   length                the whole play in wall seconds at the current rate ("plays in").
 //   play, pause, toggle, step, land, glide              the transport and the steps.
@@ -115,14 +120,12 @@ public final class EndgamePlayer {
 
     private var run: Run?
 
-    /// The finish caption, up at rest after a play ends until the log moves, in the half it was
-    /// read in.
+    /// The finish, up at rest after a play ends until the log moves.
     private struct FinishUp {
         let row: Int
         let index: Int
         let age: Double
         let at: Double
-        let slot: Int
     }
 
     private var finish: FinishUp?
@@ -137,8 +140,8 @@ public final class EndgamePlayer {
         public let y: Double
         /// The position the board shows.
         public let pos: Double
-        /// The row whose squares are lit: during play a caption's for its read time, at rest the
-        /// row on the line; -1 for none.
+        /// The row whose squares are lit: during play a moment's while it stands, at rest the row
+        /// on the line; -1 for none.
         public let lit: Int
         /// The row in full ink.
         public let ink: Int
@@ -151,7 +154,7 @@ public final class EndgamePlayer {
         public let playSecond: Double
         /// The motion has run out and waits to be settled.
         public let finished: Bool
-        /// The caption up: during play, and the finish at rest after a play until the log moves.
+        /// The moment up: during play, and the finish at rest after a play until the log moves.
         public let caption: EndgameClock.CaptionUp?
         /// The "+M:SS" stamp up, during play.
         public let stamp: EndgameClock.StampUp?
@@ -161,10 +164,6 @@ public final class EndgamePlayer {
         public let placed: Int
         /// The solve clock at the board's position, in seconds.
         public let clock: Double
-        /// The caption up beside `caption`, older, during play.
-        public var partner: EndgameClock.CaptionUp? = nil
-        /// The partner's row while it is read, lit with `lit`; -1 for none.
-        public var litAlso: Int = -1
     }
 
     /// `clock` is the handle's, in the seconds a view's frames are on, so the handle's callers
@@ -287,7 +286,6 @@ public final class EndgamePlayer {
             let tl = run.timeline
             let u = playSecond(clock, tl, t)
             let at = run.feed.y(u) + offset(clock, t)
-            let partner = tl.partner(at: u)
             return Frame(
                 y: at, pos: tl.pos(u), lit: tl.lit(at: u),
                 ink: max(0, EndgamePace.rowCrossed(centres, at)), instant: false, forward: true,
@@ -295,8 +293,7 @@ public final class EndgamePlayer {
                 finished: u >= tl.total || (clock.thenTo != nil && u >= (clock.cap ?? .infinity) - 1e-9),
                 caption: tl.caption(at: u), stamp: tl.stamp(at: u),
                 left: tl.wall(max(0, tl.total - u)), placed: placed(tl.pos(u)),
-                clock: log.toSeconds(tl.pos(u)), partner: partner,
-                litAlso: partner.map { $0.reading ? $0.row : -1 } ?? -1)
+                clock: log.toSeconds(tl.pos(u)))
         }
     }
 
@@ -308,7 +305,7 @@ public final class EndgamePlayer {
         let up = finish.map {
             EndgameClock.CaptionUp(
                 row: $0.row, index: $0.index, age: $0.age + max(0, t - $0.at), opacity: 1,
-                reading: false, slot: $0.slot)
+                reading: false)
         }
         return make(
             y: y, pos: scrub(y, snap: Self.atRest), lit: lit, ink: near, instant: false,
@@ -346,22 +343,43 @@ public final class EndgamePlayer {
 
     public var isPlaying: Bool { if case .playing = motion { true } else { false } }
 
-    /// Play from where the log sits; from the top on the end row. The end row arrives as the last
-    /// keystroke lands, before the finished board's hold, so that is where the top begins.
+    /// The person's play: from where the log sits, and from the top on the end row. At rest on a
+    /// moment's row it plays that moment again from just before its start, its lead-in
+    /// (`leadIn(_:)`). Play tells only the moments whose start lies ahead of where it begins.
     public func play(at t: Double) {
-        start(at: t)
+        start(at: t, leadIn: true)
         report(at: t)
     }
 
-    private func start(at t: Double) {
-        var shown = frame(at: t).y
-        var u = playSecondAt(shown)
-        if u >= timeline.landed - 0.01 {
-            u = 0
+    /// Where play begins to show a moment's row again: its lead-in, `playFromSeconds` on the
+    /// wire, and always before the keystroke its stretch opens on, so play crosses its start.
+    public func leadIn(_ row: Int) -> Double {
+        guard let pick = rows[row].rendered?.pick else { return positions[row] }
+        let open = min(EndgameLive.span(pick, log: log)?.open ?? positions[row], positions[row])
+        return max(0, min(log.toPosition(pick.playFromSeconds), open - 0.5))
+    }
+
+    /// Start play from the board's position, or from a moment's lead-in. The end row arrives as
+    /// the last keystroke lands, before the finished board's hold, so that is where the top
+    /// begins.
+    private func start(at t: Double, leadIn: Bool) {
+        let f = frame(at: t)
+        var shown = f.y
+        var from = f.pos
+        if leadIn, motion == .still, f.lit >= 0, rows[f.lit].isPick {
+            from = self.leadIn(f.lit)
+            shown = unscrub(from)
+        } else if from >= Double(log.count) - 0.01 {
+            from = 0
             shown = top
         }
-        let feed = EndgameClock.Feed(timeline, centres: centres, glide: numbers.rowGlide)
-        run = Run(timeline: timeline, feed: feed)
+        let tl =
+            from > 0
+            ? EndgameClock.Timeline(rows: rows, log: log, numbers: numbers, speed: rate, from: from)
+            : timeline
+        let u = from > 0 ? tl.uFirst(from) : 0
+        let feed = EndgameClock.Feed(tl, centres: centres, glide: numbers.rowGlide)
+        run = Run(timeline: tl, feed: feed)
         finish = nil
         motion = .playing(Clock(u0: u, t0: t, offset0: shown - feed.y(u)))
     }
@@ -420,8 +438,8 @@ public final class EndgamePlayer {
     }
 
     /// Change the rate, building the play again at it. A running play goes on from the same
-    /// position, its captions and stamp keeping their age in wall seconds; collisions move, since
-    /// reading does not speed up.
+    /// position, the moment up and the stamp keeping their age in wall seconds; moments that
+    /// queue move, since standing does not speed up.
     private func retime(at t: Double, _ change: () -> Void) {
         var before: (frame: Frame, state: EndgameClock.Resume)?
         if case .playing(let clock) = motion, let run {
@@ -588,19 +606,19 @@ public final class EndgamePlayer {
             }
             rest(on: endRow)
             if let up = f.caption {
-                finish = FinishUp(row: up.row, index: up.index, age: up.age, at: t, slot: up.slot)
+                finish = FinishUp(row: up.row, index: up.index, age: up.age, at: t)
             }
         case .gliding(let g):
             rest(on: g.row)
-            if g.thenPlay { start(at: t) }
+            if g.thenPlay { start(at: t, leadIn: false) }
         default: break
         }
     }
 
     // MARK: - A follower's hold and catch-up (EndgameHandle)
 
-    /// Where a pick's floor ends on the running play: its caption's read time, or its arrival
-    /// where it has no caption (a pick this build cannot say).
+    /// Where a pick's floor ends on the running play: the end of its standing time, or its
+    /// arrival where it is not told (a pick this build cannot say, or one kept out of play).
     private func floorEnd(_ row: Int, _ tl: EndgameClock.Timeline) -> Double {
         if let c = tl.captions.first(where: { $0.row == row }) { return c.at + c.light }
         return tl.arrivals.indices.contains(row) ? tl.arrivals[row] : tl.total
@@ -637,7 +655,7 @@ public final class EndgamePlayer {
     fileprivate func catchUp(to row: Int, at t: Double) {
         guard rows.indices.contains(row) else { return }
         guard case .playing(var clock) = motion, let run else {
-            if playState != .playing { start(at: t) }
+            if playState != .playing { start(at: t, leadIn: false) }
             seek(row, glide: true, at: t)
             return
         }
@@ -684,7 +702,7 @@ public final class EndgamePlayer {
             let row =
                 rows.firstIndex { Self.same($0, was) } ?? rows.firstIndex { $0.t >= was.t } ?? endRow
             rest(on: row)
-            if old.isPlaying { start(at: t) }
+            if old.isPlaying { start(at: t, leadIn: false) }
             return
         }
         layout(centres: old.centres)
@@ -759,7 +777,7 @@ extension EndgamePlayer {
         defer { report(at: t) }
         guard glide else {
             rest(on: row)
-            if playOn { start(at: t) }
+            if playOn { start(at: t, leadIn: false) }
             return
         }
         travel(to: row, at: t, duration: EndgameTiming.glide)
@@ -768,8 +786,15 @@ extension EndgamePlayer {
             g.thenPlay = true
             motion = .gliding(g)
         } else {
-            start(at: t)
+            start(at: t, leadIn: false)
         }
+    }
+
+    /// The handle's play: from the board's position, with no lead-in, so a follower keeps the
+    /// room's place.
+    fileprivate func playOn(at t: Double) {
+        start(at: t, leadIn: false)
+        report(at: t)
     }
 }
 
@@ -851,7 +876,7 @@ public final class EndgameHandle {
 
     public func play() {
         guard let player, player.playState == .paused else { return }
-        player.play(at: now)
+        player.playOn(at: now)
     }
 
     public func pause() {

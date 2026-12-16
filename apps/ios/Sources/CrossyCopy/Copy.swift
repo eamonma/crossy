@@ -1242,7 +1242,7 @@ public enum Copy {
 
         public enum tv {
             /// Show on a TV
-            /// Note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the code's squares.
+            /// Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
             public static var show: String { CopyTable.string("remote.tv.show", "Remote") }
 
             /// Code on the TV
@@ -1611,11 +1611,11 @@ public enum Copy {
             }
 
             /// Watch replay
-            /// Note: Opens the finished room's endgame.
+            /// Note: Button on a recently solved room's card. Opens the finished room to watch its replay from the start.
             public static var replay: String { CopyTable.string("rooms.card.replay", "Rooms") }
 
             /// Copy invite
-            /// Note: Copies the room link for a new solo room.
+            /// Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short.
             public static var copyInvite: String { CopyTable.string("rooms.card.copyInvite", "Rooms") }
 
             /// Solved {time}

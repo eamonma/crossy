@@ -62,6 +62,11 @@ public final class RoomChromeModel {
     /// both paths.
     public var seeded = false
 
+    /// How the push opened the room (RoomOpening): Watch replay asks the endgame to play its
+    /// replay from the top as it first stands. The composition root's fact, like `seeded`; the
+    /// endgame reads it once through `takeOpening()`.
+    public var opening: RoomOpening = .room
+
     /// The connection state the room presents, grace-gated (Track A-ios). The
     /// non-live pair (resyncing, reconnecting; PROTOCOL.md §7) reads as `live`
     /// until it has been continuously non-live for

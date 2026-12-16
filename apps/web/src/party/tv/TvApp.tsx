@@ -5,8 +5,8 @@
 //
 // Unpaired, it shows a code until a member types it into Show on a TV inside the room; paired, it
 // is the room's TV, the live TV of party/tv driven by the seat's stream, and once the room is
-// solved and someone presses play, it screens the replay with the room. Its corner's Disconnect…
-// takes the room off it (TvLeave.tsx) and shows a new code.
+// solved and someone presses play, it screens the replay with the room. Take the room off this TV,
+// in its row of controls (Footlights.tsx), takes the room off it and shows a new code.
 //
 // `?api=` and `?ws=` override the API base and the session's socket, for development and the
 // end-to-end suite, as on a member's page.

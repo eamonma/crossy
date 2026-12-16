@@ -1,7 +1,5 @@
-import { Copy } from "@crossy/copy/web";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { readSoundPref, SoundControl, writeSoundPref } from "./SoundControl";
+import { readSoundPref, writeSoundPref } from "./soundPref";
 
 function storage(): Pick<Storage, "getItem" | "setItem"> {
   const m = new Map<string, string>();
@@ -11,19 +9,7 @@ function storage(): Pick<Storage, "getItem" | "setItem"> {
   };
 }
 
-describe("SoundControl", () => {
-  it("says the state it is in, and is a real button a remote's OK presses", () => {
-    const on = renderToStaticMarkup(<SoundControl on onToggle={() => {}} />);
-    const off = renderToStaticMarkup(
-      <SoundControl on={false} onToggle={() => {}} />,
-    );
-    expect(on).toContain(`>${Copy.party.sound.on}</button>`);
-    expect(on).toContain('data-on="true"');
-    expect(off).toContain(`>${Copy.party.sound.off}</button>`);
-    expect(off).not.toContain("data-on");
-    expect(on).toContain('type="button"');
-  });
-
+describe("the party screen's sound choice", () => {
   it("remembers the choice; a TV that never chose starts with sound on", () => {
     const s = storage();
     expect(readSoundPref(s)).toBe(true);

@@ -1,35 +1,83 @@
-// The phone keys' pencil key (D33), as static markup: it takes the empty slot before Z, opposite
-// backspace and at its width, and says whether pencil is on.
-import { Copy } from "@crossy/copy/web";
-import { describe, expect, it } from "vitest";
+// The phone keys. Their geometry: every letter's cap the same width, row to row, as a phone's
+// own keyboard draws them; A and L reach to the row's ends, so the half key of space beside them
+// is theirs to the touch; pencil and delete take a key and a half each. Each key's hit area is the
+// whole of its cell, at least 44 px tall, so a touch between two caps lands on one. And their
+// press: a key types on the touch's first contact, with no wait for the lift, and its cap shows
+// the press at once; a click with no touch before it (a keyboard, assistive tech) types too.
+// @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Copy } from "@crossy/copy/web";
 import { Keyboard } from "./Keyboard";
+import { KEY_COLUMNS, KEY_GAP_PX, KEY_HIT_PX, keyRows } from "./keyboardLayout";
 
-/** The bottom row's markup, from Z's row start to its end. */
-function bottomRow(html: string): string {
-  const rows = html.split('<div class="flex gap-1.5 justify-center">');
-  return rows[3] ?? "";
-}
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("the keys' geometry", () => {
+  for (const pencil of [true, false]) {
+    it(`every row spans the same ${KEY_COLUMNS} half keys (pencil ${pencil ? "shown" : "absent"})`, () => {
+      for (const row of keyRows(pencil))
+        expect(row.reduce((sum, k) => sum + k.span, 0)).toBe(KEY_COLUMNS);
+    });
+  }
+
+  it("every letter's cap is one key wide; A and L reach the row's ends", () => {
+    const letters = keyRows(true)
+      .flat()
+      .filter((k) => k.kind === "letter");
+    expect(letters.map((k) => k.key).join("")).toBe(
+      "QWERTYUIOPASDFGHJKLZXCVBNM",
+    );
+    for (const k of letters) {
+      expect(k.cap, k.key).toBe(2);
+      const flanking = k.key === "A" || k.key === "L";
+      expect(k.span, k.key).toBe(flanking ? 3 : 2);
+      expect(k.flank, k.key).toBe(
+        k.key === "A" ? "start" : k.key === "L" ? "end" : undefined,
+      );
+    }
+  });
+
+  it("pencil leads the bottom row and delete ends it, each a key and a half", () => {
+    const bottom = keyRows(true)[2]!;
+    expect(bottom[0]).toMatchObject({ kind: "pencil", span: 3, cap: 3 });
+    expect(bottom.at(-1)).toMatchObject({ kind: "delete", span: 3, cap: 3 });
+    // Without pencil, its slot stays, empty, so Z to M stand where they always do.
+    const bare = keyRows(false)[2]!;
+    expect(bare[0]).toMatchObject({ kind: "spacer", span: 3 });
+  });
+
+  it("a key's hit area is at least 44 px tall, and the sheet draws it, the board's room too", () => {
+    expect(KEY_HIT_PX).toBeGreaterThanOrEqual(44);
+    // The sheet holds the numbers the keys and the phone's board are laid out by (styles.css).
+    const css = readFileSync(join(process.cwd(), "src/styles.css"), "utf8");
+    expect(css).toContain(`--key-hit: ${KEY_HIT_PX}px;`);
+    expect(css).toContain(`--key-gap: ${KEY_GAP_PX}px;`);
+    expect(css).toContain(`--key-columns: ${KEY_COLUMNS};`);
+    expect(css).toMatch(/--keys-block:[^;]*3 \* var\(--key-hit\)/);
+    const html = renderToStaticMarkup(<Keyboard onKey={() => {}} />);
+    // Every key is a cell of the row's grid, its cap drawn inside it.
+    expect(html.match(/data-cap/g)?.length).toBe(27);
+    expect(html).toContain("grid-column:span 3");
+  });
+});
 
 describe("the pencil key leads the bottom row (D33)", () => {
   it("sits before Z, as wide as backspace, a toggle labelled from copy", () => {
-    const row = bottomRow(
-      renderToStaticMarkup(
-        <Keyboard
-          onKey={() => {}}
-          pencil={{ on: false, onToggle: () => {} }}
-        />,
-      ),
+    const html = renderToStaticMarkup(
+      <Keyboard onKey={() => {}} pencil={{ on: false, onToggle: () => {} }} />,
     );
-    const pencilAt = row.indexOf(`aria-label="${Copy.solve.pencil.name}"`);
+    const pencilAt = html.indexOf(`aria-label="${Copy.solve.pencil.name}"`);
     expect(pencilAt).toBeGreaterThanOrEqual(0);
-    expect(pencilAt).toBeLessThan(row.indexOf(">Z<"));
-    expect(row).toContain('aria-pressed="false"');
-    const start = row.lastIndexOf("<button", pencilAt);
-    const pencilKey = row.slice(start, row.indexOf(">", pencilAt));
-    expect(pencilKey).toContain("key-wide");
-    // Backspace, its opposite, takes the same width.
-    expect(row.match(/key-wide/g)?.length).toBe(2);
+    expect(pencilAt).toBeLessThan(html.indexOf(">Z<"));
+    expect(html).toContain('aria-pressed="false"');
   });
 
   it("wears graphite when on", () => {
@@ -40,9 +88,106 @@ describe("the pencil key leads the bottom row (D33)", () => {
     expect(html).toContain("pencil-on");
   });
 
-  it("without pencil the slot stays the quiet spacer it was", () => {
-    const row = bottomRow(renderToStaticMarkup(<Keyboard onKey={() => {}} />));
-    expect(row).not.toContain(Copy.solve.pencil.name);
-    expect(row).toContain('class="w-4 shrink-0"');
+  it("without pencil the slot stays a quiet spacer", () => {
+    const html = renderToStaticMarkup(<Keyboard onKey={() => {}} />);
+    expect(html).not.toContain(Copy.solve.pencil.name);
+    expect(html).toContain("data-spacer");
+  });
+});
+
+describe("a key types on first contact", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  function mount(onKey: (k: string) => void, disabled = false) {
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => root.render(<Keyboard onKey={onKey} disabled={disabled} />));
+  }
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  const key = (name: string) =>
+    Array.from(host.querySelectorAll("button")).find(
+      (b) => (b.getAttribute("aria-label") ?? b.textContent) === name,
+    )!;
+
+  const pointer = (el: Element, type: string) =>
+    act(() => {
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerType: "touch",
+          isPrimary: true,
+          button: 0,
+        }),
+      );
+    });
+
+  it("types on pointerdown, before the lift, and the click after it types nothing more", () => {
+    const onKey = vi.fn();
+    mount(onKey);
+    pointer(key("Q"), "pointerdown");
+    expect(onKey).toHaveBeenCalledWith("Q");
+    pointer(key("Q"), "pointerup");
+    act(() => key("Q").click());
+    expect(onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("a key held past a second still types once: the click after a slow lift types nothing more", () => {
+    const onKey = vi.fn();
+    mount(onKey);
+    const now = vi.spyOn(performance, "now");
+    try {
+      now.mockReturnValue(1_000);
+      pointer(key("Q"), "pointerdown");
+      now.mockReturnValue(4_000);
+      pointer(key("Q"), "pointerup");
+      act(() => key("Q").click());
+      expect(onKey).toHaveBeenCalledTimes(1);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("two thumbs overlapping type both keys, in the order they land", () => {
+    const onKey = vi.fn();
+    mount(onKey);
+    pointer(key("C"), "pointerdown");
+    pointer(key("A"), "pointerdown");
+    pointer(key("C"), "pointerup");
+    pointer(key("A"), "pointerup");
+    expect(onKey.mock.calls.map((c) => c[0])).toEqual(["C", "A"]);
+  });
+
+  it("a click with no touch before it types once", () => {
+    const onKey = vi.fn();
+    mount(onKey);
+    act(() => key(Copy.solve.keys.delete).click());
+    expect(onKey).toHaveBeenCalledWith("Backspace");
+    expect(onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("the cap shows the press at once and lets go on the lift", () => {
+    mount(() => {});
+    pointer(key("M"), "pointerdown");
+    expect(key("M").hasAttribute("data-pressed")).toBe(true);
+    pointer(key("M"), "pointerup");
+    expect(key("M").hasAttribute("data-pressed")).toBe(false);
+    pointer(key("M"), "pointerdown");
+    pointer(key("M"), "pointercancel");
+    expect(key("M").hasAttribute("data-pressed")).toBe(false);
+  });
+
+  it("types nothing while disabled", () => {
+    const onKey = vi.fn();
+    mount(onKey, true);
+    pointer(key("Q"), "pointerdown");
+    act(() => key("Q").click());
+    expect(onKey).not.toHaveBeenCalled();
   });
 });

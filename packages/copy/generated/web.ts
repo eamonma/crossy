@@ -2276,7 +2276,7 @@ export const party = {
   name: "Party mode",
   /**
    * Leave party mode
-   * Note: Button that goes back from Party mode to the room.
+   * Note: Key in the row of controls along the bottom of Party mode. Goes back from Party mode to the room.
    */
   leave: "Leave party mode",
   /**
@@ -2328,12 +2328,12 @@ export const party = {
   sound: {
     /**
      * Sound on
-     * Note: The shared screen's sound control while it plays quiet sounds for what happens in the room (people arriving, letters landing, a vote, the finish). Pressing it turns the sound off. Shows the current state, so it says on while sound is on.
+     * Note: The shared screen's sound key, in its row of controls, while it plays quiet sounds for what happens in the room (people arriving, letters landing, a vote, the finish). Pressing it turns the sound off. Shows the current state, so it says on while sound is on.
      */
     on: "Sound on",
     /**
      * Sound off
-     * Note: The shared screen's sound control while its sound is off. Pressing it turns the sound back on. Shows the current state, so it says off while sound is off.
+     * Note: The shared screen's sound key, in its row of controls, while its sound is off. Pressing it turns the sound back on. Shows the current state, so it says off while sound is off.
      */
     off: "Sound off",
   },
@@ -2394,15 +2394,32 @@ export const party = {
    * Note: Button under party.elsewhere. Puts the room back on this screen.
    */
   showHere: "Show it here",
+  controls: {
+    /**
+     * Controls
+     * Note: Spoken name of the row of keys along the bottom of a shared screen (Sound, Full screen, and taking the room off it or leaving Party mode). Any key or a move of the mouse raises the row; Escape or a few quiet seconds puts it away.
+     */
+    name: "Controls",
+    /**
+     * Move the mouse or press a key for controls
+     * Note: One line at the bottom of a shared screen for six seconds when it starts showing a room. The controls are the row of keys described in party.controls.name. Read from across a room, so keep it short.
+     */
+    hint: "Move the mouse or press a key for controls",
+    /**
+     * Full screen
+     * Note: Key in the shared screen's row of controls. Makes the browser fill the whole screen. Shown only where the browser can, and not while it already does.
+     */
+    fullScreen: "Full screen",
+  },
   disconnect: {
     /**
-     * Disconnect…
-     * Note: A TV's own control, quiet words in the corner opposite the sound control while it shows a room. A TV remote reaches it with its arrows. Opens party.disconnect.ask; nothing is disconnected until that is answered.
+     * Take the room off this TV
+     * Note: A TV's own key in its row of controls while it shows a room. Opens party.disconnect.ask in the same row; nothing is disconnected until that is answered.
      */
-    button: "Disconnect…",
+    button: "Take the room off this TV",
     /**
      * Take the room off this screen?
-     * Note: Asked in the TV's corner after party.disconnect.button. Answering yes ends this TV's connection to the room for good, and the TV shows a new code. The people in the room see the TV leave their room menu.
+     * Note: Asked in the TV's row of controls after party.disconnect.button. Answering yes ends this TV's connection to the room for good, and the TV shows a new code. The people in the room see the TV leave their room menu.
      */
     ask: "Take the room off this screen?",
     /**
@@ -2412,7 +2429,7 @@ export const party = {
     confirm: "Disconnect",
     /**
      * Keep showing
-     * Note: Button after party.disconnect.ask, and the one a remote's OK presses first. Puts the question away and keeps the room on this TV.
+     * Note: Key after party.disconnect.ask, lit first so Enter presses it unless the person moves to Disconnect. Puts the question away and keeps the room on this TV.
      */
     keep: "Keep showing",
     /**
@@ -2727,9 +2744,19 @@ export const remote = {
   tv: {
     /**
      * Show on a TV
-     * Note: Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the code's squares.
+     * Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
      */
     show: "Show on a TV",
+    /**
+     * On the TV, open {address}, then type the code it shows.
+     * Note: The line under the title of the web's Show on a TV dialog, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three.
+     */
+    openOnTv: (args: { address: string }): string => "On the TV, open " + args.address + ", then type the code it shows.",
+    /**
+     * Use this screen instead
+     * Note: Row at the foot of the web's Show on a TV dialog. Opens Party mode on this screen, the other way to show the room big, for a laptop plugged into a TV or a projector.
+     */
+    useThisScreen: "Use this screen instead",
     /**
      * Code on the TV
      * Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
@@ -3420,12 +3447,12 @@ export const rooms = {
     },
     /**
      * Watch replay
-     * Note: Opens the finished room's endgame.
+     * Note: Button on a recently solved room's card. Opens the finished room to watch its replay from the start.
      */
     replay: "Watch replay",
     /**
      * Copy invite
-     * Note: Copies the room link for a new solo room.
+     * Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short.
      */
     copyInvite: "Copy invite",
     /**

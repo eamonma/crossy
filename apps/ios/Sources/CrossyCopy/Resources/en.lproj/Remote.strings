@@ -3,7 +3,7 @@
 /* Stands in for a member's name in the band's second line when the room no longer lists them. */
 "remote.someone" = "Someone";
 
-/* Row in the room menu (on iOS, the room's share menu). Opens a field for the code a TV shows, to put this room on that TV; on iOS also the title of the sheet it opens, with a camera over the code's squares. */
+/* Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares. */
 "remote.tv.show" = "Show on a TV";
 
 /* Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label. */

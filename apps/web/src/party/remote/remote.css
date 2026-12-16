@@ -113,3 +113,136 @@
     animation: none;
   }
 }
+
+/* ---- Show on a TV (ShowOnTv.tsx, CodeSquares.tsx) -------------------------------------------
+   The TV's code as six of the board's squares in two threes, the way the TV shows it, in the
+   board's own paint. A real field lies over them, unseen. */
+
+.tv-squares {
+  /* Six squares and a gap fit the dialog on a 320 px phone and at its widest. */
+  --sq: clamp(2.5rem, calc((100vw - 6rem) / 6.3), 3.5rem);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--sq) * 0.26);
+  padding-top: 0.75rem;
+}
+.tv-squares-group {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-4);
+  background: var(--cell-default);
+}
+.tv-square {
+  display: grid;
+  place-items: center;
+  width: var(--sq);
+  height: var(--sq);
+  color: var(--letter);
+  font-family: var(--font-sans);
+  font-size: calc(var(--sq) * 0.6);
+  font-weight: 600;
+  line-height: 1;
+  transition: color 160ms ease-out;
+}
+.tv-square + .tv-square {
+  border-left: 1px solid var(--stroke);
+}
+/* Your cursor: your colour's coat and rim, as on the board. */
+.tv-square[data-cursor] {
+  background: color-mix(
+    in oklch,
+    var(--you, var(--color-focus-ring)) 22%,
+    var(--cell-default)
+  );
+  box-shadow: inset 0 0 0 2.5px var(--you, var(--color-focus-ring));
+}
+/* A refused code stands, quiet, until the next key starts over. */
+.tv-squares[data-quiet] .tv-square {
+  color: var(--color-text-subtle);
+}
+.tv-squares[data-busy] .tv-square {
+  animation: tv-squares-sweep 1.1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.11s);
+}
+.tv-squares[data-quiet] {
+  animation: tv-squares-shake 320ms ease-out;
+}
+.tv-squares-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  /* The body size, 16 px, keeps iOS Safari from zooming the page at focus. */
+  font-size: var(--text-body);
+  cursor: text;
+}
+.tv-squares-field::selection {
+  background: transparent;
+}
+@keyframes tv-squares-sweep {
+  0%,
+  60%,
+  100% {
+    background: transparent;
+  }
+  20% {
+    background: color-mix(in oklch, var(--letter) 9%, transparent);
+  }
+}
+@keyframes tv-squares-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+
+/* The one line under the squares. It keeps its height when it has nothing to say, so nothing
+   below moves; a refusal that wraps takes a second line. */
+.tv-entry-line {
+  display: flex;
+  min-height: 1.25rem;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.25rem;
+  text-align: center;
+  text-wrap: pretty;
+}
+.tv-entry-line svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.1875rem;
+}
+.tv-entry-line[data-tone="loud"] {
+  color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-squares[data-busy] .tv-square,
+  .tv-squares[data-quiet] {
+    animation: none;
+  }
+  .tv-square {
+    transition: none;
+  }
+}
