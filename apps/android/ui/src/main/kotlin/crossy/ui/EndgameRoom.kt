@@ -463,6 +463,7 @@ private fun ListForm(
 
     fun closeDetail() {
         detail = null
+        lastCell = null
         stage.clearOverride()
         moments.firstOrNull { it.row == current }?.let { draw(it) }
     }
@@ -475,13 +476,11 @@ private fun ListForm(
                 val (up, _) = awaitRelease(down)
                 up ?: return@awaitEachGesture
                 val cell = stageCellAt(geometry, size.width.toFloat(), up.position.x, up.position.y) ?: return@awaitEachGesture
-                // A square's word: the across word first, the same square again for the down word.
-                val here = openable.filter { cell in it.cells }
-                val across = here.firstOrNull { it.clue.direction == Direction.ACROSS } ?: here.firstOrNull() ?: return@awaitEachGesture
-                val other = here.firstOrNull { it != across }
-                val again = lastCell == cell && detail?.let { wordKey(it.clue) == wordKey(across.clue) } == true
+                // In the list the chosen moment is the line (ENDGAME-SURFACE.md section 2.7).
+                val open = detail
+                val line = if (open == null) rows.getOrNull(current) else null
+                detail = boardWord(cell, openable, line, open?.clue, lastCell) ?: return@awaitEachGesture
                 lastCell = cell
-                detail = if (again && other != null) other else across
             }
         },
         letters = if (log == null) letters else emptyMap(),

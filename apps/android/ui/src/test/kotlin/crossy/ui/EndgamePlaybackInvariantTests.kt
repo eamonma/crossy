@@ -105,6 +105,59 @@ class EndgamePlaybackInvariantTests {
     }
 
     @Test
+    fun `ENDGAME-SURFACE 2_7 a board tap opens the word under the line through the square`() {
+        val controller = controller()
+        // Rows: the opening (0), the vote (1), 1 Across (2), 1 Down (3), the end (4).
+        controller.land(3)
+        controller.openAt(0)
+        assertEquals(down, controller.detail?.clue)
+        controller.closeDetail()
+        controller.land(2)
+        controller.openAt(0)
+        assertEquals(across, controller.detail?.clue)
+    }
+
+    @Test
+    fun `ENDGAME-SURFACE 2_7 a board tap under a moment opens the first word its sentences name there`() {
+        val controller = controller()
+        // The opening names 1 Down first, then 1 Across; its lit square is 0.
+        controller.land(0)
+        controller.openAt(0)
+        assertEquals(down, controller.detail?.clue)
+    }
+
+    @Test
+    fun `ENDGAME-SURFACE 2_7 the same square again crosses and the tapped square goes when the word closes`() {
+        val controller = controller()
+        controller.land(controller.endRow)
+        controller.openAt(0)
+        assertEquals(across, controller.detail?.clue)
+        controller.openAt(0)
+        assertEquals(down, controller.detail?.clue)
+        controller.openAt(0)
+        assertEquals(across, controller.detail?.clue)
+        controller.closeDetail()
+        controller.openAt(0)
+        assertEquals(across, controller.detail?.clue)
+    }
+
+    @Test
+    fun `ENDGAME-SURFACE 3 the board's label reads the moment and the squares in place`() {
+        val controller = controller()
+        controller.playable = 3
+        controller.land(2)
+        // 1 Across finishes with B at 0:03: A and B stand, C is still to come.
+        assertEquals("The board at 0:03, with 2 of 3 squares in place.", controller.boardLabel)
+    }
+
+    @Test
+    fun `ENDGAME-SURFACE 3 a word in a word row is a button named for its clue and nobody`() {
+        val controller = controller()
+        val row = controller.rows[3] as LogRow.Word
+        assertEquals("1 Down. Open word detail", wordButtonLabel(row.words.single()))
+    }
+
+    @Test
     fun `ENDGAME-SURFACE 2_1 a legacy opening stays one row at its first keystroke`() {
         val controller = controller()
         assertEquals(listOf(opening, followUp), controller.rows.filterIsInstance<LogRow.Pick>().map { it.pick.pick })

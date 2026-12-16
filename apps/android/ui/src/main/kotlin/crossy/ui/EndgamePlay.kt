@@ -415,14 +415,16 @@ internal class PlayController(
 
     // ---- The word detail -------------------------------------------------------------------------
 
-    /** Open a word. Play pauses, and closing the word resumes it ([Player.openPeek]). */
-    fun openDetail(word: RowWord) {
+    /** Open a word. Play pauses, and closing the word resumes it ([Player.openPeek]). `tapped` is the
+     *  board square that chose it, if a board tap did; it rides on the word until the word closes. */
+    fun openDetail(word: RowWord, tapped: Int? = null) {
         if (detail == null) {
             peeker.openPeek(now())
             refresh()
             stage.atRest = false
         }
         detail = word
+        lastCell = tapped
     }
 
     /** The clue browser knows every grid word, even one without a finished row in the log. */
@@ -436,6 +438,7 @@ internal class PlayController(
     fun closeDetail() {
         if (detail == null) return
         detail = null
+        lastCell = null
         // The board goes back to the log's moment, and play goes on if it was on.
         stage.clearOverride()
         refresh(motion = StageMotion.INSTANT)
@@ -445,14 +448,13 @@ internal class PlayController(
 
     private var lastCell: Int? = null
 
-    /** A square's word: the across word first, the same square again for the down word. */
+    /** A clear tap on a square, play running or not: the word [boardWord] chooses (ENDGAME-SURFACE.md
+     *  section 2.7), read against the row under the line while no word is open. */
     fun openAt(cell: Int) {
-        val here = openable.filter { cell in it.cells }
-        val across = here.firstOrNull { it.clue.direction == crossy.protocol.Direction.ACROSS } ?: here.firstOrNull() ?: return
-        val other = here.firstOrNull { it != across }
-        val again = lastCell == cell && detail?.let { wordKey(it.clue) == wordKey(across.clue) } == true
-        lastCell = cell
-        openDetail(if (again && other != null) other else across)
+        val open = detail
+        val line = if (open == null) rows.getOrNull(player.currentRow(now())) else null
+        val word = boardWord(cell, openable, line, open?.clue, lastCell) ?: return
+        openDetail(word, tapped = cell)
     }
 
     private companion object {
@@ -1008,12 +1010,11 @@ private fun LogRowView(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 row.words.forEachIndexed { w, word ->
-                    val name = Copy.solve.clueName(number = word.clue.number, direction = directionWire(word.clue.direction))
                     val open = word.cells.isNotEmpty()
                     Row(
                         modifier = Modifier
                             .clearAndSetSemantics {
-                                contentDescription = Copy.endgame.log.openWord(label = name)
+                                contentDescription = wordButtonLabel(word)
                                 role = Role.Button
                                 if (open) onClick { onWord(word); true }
                             }
@@ -1041,6 +1042,11 @@ private fun LogRowView(
         }
     }
 }
+
+/** A word in a word row, for a screen reader: its clue's name and "Open word detail". It names
+ *  nobody (ENDGAME-SURFACE.md section 3). */
+internal fun wordButtonLabel(word: RowWord): String =
+    Copy.endgame.log.openWord(label = Copy.solve.clueName(number = word.clue.number, direction = directionWire(word.clue.direction)))
 
 /** The picks and the finished board as a list for a screen reader. It lies in the head's top margin,
  *  where nothing else is, so no other element covers it (an element under another is hidden from a
