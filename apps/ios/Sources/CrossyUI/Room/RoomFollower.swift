@@ -217,9 +217,11 @@ public final class RoomFollower {
         return EndgameSentences.clockDigits(rows.times[row])
     }
 
-    /// The TV menu's line and the TV button's spoken value.
+    /// The TV menu's line and the TV button's spoken value. While a word is up, the TV shows the
+    /// word, not the replay, so the line names the word as the bar's shown-word line does.
     public var stateLine: String {
         guard watching else { return Copy.endgame.remote.alone }
+        if let shown { return shown.line }
         guard let time = roomTime else { return Copy.endgame.remote.outOfDate }
         return Copy.endgame.remote.tvState(state: (state.room?.state ?? .paused).rawValue, time: time)
     }
