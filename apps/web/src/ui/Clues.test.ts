@@ -62,6 +62,18 @@ describe("ActiveClueHeader", () => {
   it("says solve.noWord in both bars when no word runs through the square", () => {
     expect(header(undefined, false).split(Copy.solve.noWord)).toHaveLength(3);
   });
+
+  it("gives the phone bar's three controls a 44 px tap box without growing them", () => {
+    const html = header(clue, false);
+    const open = (label: string) =>
+      new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`).exec(html)?.[0] ??
+      "";
+    // The arrows are 36 px squares: their box grows both ways. The clue between them is the
+    // bar's full height, 42 px: its box grows only up and down, never over the arrows.
+    expect(open(Copy.solve.previousClue)).toMatch(/\bhit-target\b/);
+    expect(open(Copy.solve.nextClue)).toMatch(/\bhit-target\b/);
+    expect(open(Copy.solve.clueList.show)).toContain("hit-target-y");
+  });
 });
 
 describe("the one-line strip", () => {
