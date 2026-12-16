@@ -44,6 +44,7 @@ import type { RenderedPick } from "./sentences";
 import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
 import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
+import { useWordAction } from "./wordAction";
 import { StoryScroll } from "./storyScroll";
 import {
   Chips,
@@ -247,6 +248,7 @@ function StoryHead({ parts, under }: { parts: StoryParts; under: boolean }) {
   const w = parts.word;
   const prev = pageFrom(engine.pager, w, -1);
   const next = pageFrom(engine.pager, w, 1);
+  const action = useWordAction();
   return (
     <header className="ec-header" data-story="" inert={under}>
       <button
@@ -273,6 +275,7 @@ function StoryHead({ parts, under }: { parts: StoryParts; under: boolean }) {
           <ChevronRightIcon aria-hidden />
         </button>
       </span>
+      {action !== null && <span className="ec-action">{action(w)}</span>}
       <button
         type="button"
         className="ec-key ec-close"

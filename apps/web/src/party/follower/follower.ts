@@ -96,8 +96,9 @@ export function roomFeedOf(store: GameStore): RoomFeed {
   };
 }
 
-/** What a mover did, in words the remote turns into copy. */
-export type MoverVerb = "play" | "pause" | "move" | "moving";
+/** What a mover did, in words the remote turns into copy. A show and a close are paused presses
+ * on the wire; the line says what they were for. */
+export type MoverVerb = "play" | "pause" | "move" | "moving" | "show" | "close";
 
 /** Who moved the room last and how, as the line says it. */
 export interface MoverLine {
@@ -128,6 +129,9 @@ export interface FollowerView {
   readonly named: number;
   /** The word up on the room's screens: a TV opens it, a phone only says so. */
   readonly shown: ShownWord | null;
+  /** Show on TV and Close would send: a member with this play's rows, in date, with a TV in the
+   * room. The fold ignores them from anyone else, so the remote offers them to no one else. */
+  readonly mayShow: boolean;
 }
 
 export interface Follower {
@@ -139,6 +143,10 @@ export interface Follower {
   back(): void;
   /** Out: Play from here for everyone, from the player's row. */
   playFromHere(): void;
+  /** Show on TV: put a word up on the room's screens; the same word again plays it again. */
+  showWord(word: PlaybackWord): void;
+  /** Close: take the word down from the room's screens. */
+  closeWord(): void;
   dispose(): void;
 }
 
@@ -373,7 +381,7 @@ export function createFollower(opts: FollowerOptions): Follower {
       showLine({
         userId: opts.userId ?? "",
         self: true,
-        verb: verbOf(m.via, m.state),
+        verb: wordTouch ?? verbOf(m.via, m.state),
       });
       later(
         () => input({ type: "echoLate", nonce: m.nonce }),
@@ -419,14 +427,38 @@ export function createFollower(opts: FollowerOptions): Follower {
     showLine({
       userId: room.by,
       self: room.by === opts.userId,
-      verb: room.state === "playing" ? "play" : "pause",
+      verb:
+        room.word !== undefined
+          ? "show"
+          : room.state === "playing"
+            ? "play"
+            : "pause",
     });
   };
 
   // ---- The fold --------------------------------------------------------------------------
 
-  /** The touch being folded, for the mover's verb. */
-  let folding: { via: PlaybackVia; state: "playing" | "paused" } | null = null;
+  /** The verb of the notice being folded, for the mover's line. */
+  let folding: MoverVerb | null = null;
+  /** This member's own Show on TV or Close while it is folded, for its own line. */
+  let wordTouch: MoverVerb | null = null;
+
+  /** A notice's verb. A press carrying a word shows it; a paused press without one that takes
+   * down the word the room carried closes it. Both are paused presses on the wire. */
+  const noticeVerb = (n: {
+    via: PlaybackVia;
+    state: "playing" | "paused";
+    word?: PlaybackWord;
+  }): MoverVerb => {
+    if (n.via === "press" && n.word !== undefined) return "show";
+    if (
+      n.via === "press" &&
+      n.state === "paused" &&
+      state.room?.word !== undefined
+    )
+      return "close";
+    return verbOf(n.via, n.state);
+  };
 
   const run = (e: FollowEffect) => {
     if ("glideTo" in e) {
@@ -440,11 +472,7 @@ export function createFollower(opts: FollowerOptions): Follower {
     else if ("catchUpAfterFloor" in e) catchUp(e.catchUpAfterFloor);
     else if ("showPill" in e) pill = true;
     else if ("hidePill" in e) pill = false;
-    else if ("nameMover" in e)
-      nameMover(
-        e.nameMover,
-        folding === null ? "move" : verbOf(folding.via, folding.state),
-      );
+    else if ("nameMover" in e) nameMover(e.nameMover, folding ?? "move");
     else if ("send" in e) send(e.send);
     else if ("outOfDate" in e) outOfDate = e.outOfDate;
     // A shown word moves nothing here: the room's pause arrives as its own effects. The view
@@ -476,6 +504,11 @@ export function createFollower(opts: FollowerOptions): Follower {
       line,
       named,
       shown,
+      mayShow:
+        self.kind === "member" &&
+        log !== null &&
+        !outOfDate &&
+        state.screens > 0,
     };
   }
 
@@ -506,7 +539,7 @@ export function createFollower(opts: FollowerOptions): Follower {
       if (f.screens !== state.screens)
         input({ type: "screens", count: f.screens });
     } else if (f.type === "playback") {
-      folding = { via: f.via, state: f.state };
+      folding = noticeVerb(f);
       input({ type: "notice", notice: f });
       folding = null;
     } else input({ type: "screens", count: f.count });
@@ -583,6 +616,26 @@ export function createFollower(opts: FollowerOptions): Follower {
         row: shared(player.row),
         nonce: nonce(),
       });
+    },
+    showWord(word) {
+      wordTouch = "show";
+      try {
+        input({
+          type: "touch",
+          touch: { kind: "showWord", word },
+          nonce: nonce(),
+        });
+      } finally {
+        wordTouch = null;
+      }
+    },
+    closeWord() {
+      wordTouch = "close";
+      try {
+        input({ type: "touch", touch: { kind: "closeWord" }, nonce: nonce() });
+      } finally {
+        wordTouch = null;
+      }
     },
     dispose() {
       offPlayer();

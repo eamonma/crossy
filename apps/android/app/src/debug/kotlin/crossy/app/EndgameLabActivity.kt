@@ -10,11 +10,13 @@
 //   form   play | list | rest | loading                  (default play)
 //
 // `list` is a person who joined after the game completed: the picks with no keystrokes. Reduced
-// motion is the system's own switch (animator duration scale 0), read when the room opens.
+// motion follows the device setting. Reactions echo locally and the share-card action reports
+// its invocation, so neither requires a live room or a signed-in account.
 
 package crossy.app
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,7 +30,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import crossy.design.crosstopher.FinishWake
+import crossy.design.crosstopher.FinishWakeBeats
+import crossy.design.crosstopher.FinishWakeChooser
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.EndgameWire
 import crossy.protocol.GameStatus
@@ -37,13 +47,22 @@ import crossy.protocol.ProtocolJson
 import crossy.protocol.Role
 import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
+import crossy.ui.AnalysisModel
+import crossy.ui.AnalysisPanel
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgamePerson
 import crossy.ui.EndgameRoom
+import crossy.ui.FinishWakeLayer
+import crossy.ui.GridGeometry
 import crossy.ui.GridGround
+import crossy.ui.ReactionBook
+import crossy.ui.ReactionSticker
+import crossy.ui.ReactionStickerLayer
 import crossy.ui.RoomBar
 import crossy.ui.copy.CopyRuntime
+import crossy.ui.reactionNow
 import crossy.ui.rememberReduceMotion
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -79,8 +98,25 @@ class EndgameLabActivity : ComponentActivity() {
         }
         val firstFill = Instant.parse("2026-12-10T20:00:00Z")
         val finish = firstFill.plusMillis((keystrokes.durationSeconds * 1000).toLong())
+        val geometry = GridGeometry.from(puzzle)
+        val reactionCell = keystrokes.events.last().cell
         setContent {
             val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val reduceMotion = rememberReduceMotion()
+            var stickers by remember { mutableStateOf(emptyList<ReactionSticker>()) }
+            var replayWake by remember { mutableStateOf<Pair<FinishWake, Double>?>(null) }
+            LaunchedEffect(stickers) {
+                ReactionBook.nextExpiry(stickers)?.let { expiry ->
+                    val waitMs = ((expiry - reactionNow()) * 1000).toLong()
+                    if (waitMs > 0) delay(waitMs + 20)
+                    stickers = ReactionBook.sweep(stickers, reactionNow())
+                }
+            }
+            LaunchedEffect(replayWake, reduceMotion) {
+                if (replayWake == null) return@LaunchedEffect
+                if (!reduceMotion) delay((FinishWakeBeats.DURATION * 1000).toLong())
+                replayWake = null
+            }
             CrossyTheme(ground) {
                 Box(
                     Modifier
@@ -107,8 +143,31 @@ class EndgameLabActivity : ComponentActivity() {
                             roster = members.map { (id, who, color) -> EndgamePerson(id, who, color) },
                             letters = letters,
                             ground = ground,
-                            reduceMotion = rememberReduceMotion(),
+                            reduceMotion = reduceMotion,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
+                            onShareCard = {
+                                Toast.makeText(this@EndgameLabActivity, "Share card requested", Toast.LENGTH_SHORT).show()
+                            },
+                            analysisContent = {
+                                AnalysisPanel(
+                                    AnalysisModel.Phase.Absent, emptyList(), members.first().first, ground,
+                                    company = if (members.size == 1) "solo" else "together",
+                                )
+                            },
+                            onReact = { emoji, cell ->
+                                stickers = ReactionBook.place(stickers, members.first().first, emoji, cell ?: reactionCell, reactionNow())
+                            },
+                            boardOverlay = {
+                                ReactionStickerLayer(stickers, geometry, Modifier.matchParentSize(), reduceMotion = reduceMotion)
+                                if (!reduceMotion) replayWake?.let { (wake, startedAt) ->
+                                    FinishWakeLayer(wake, startedAt, geometry, ground, Modifier.matchParentSize(), fitBoard = true)
+                                }
+                            },
+                            onReplayFinish = { cell ->
+                                FinishWakeChooser.wake(true, cell, reduceMotion, geometry.cols, geometry.blocks)?.let {
+                                    replayWake = it to reactionNow()
+                                }
+                            },
                         )
                     }
                 }

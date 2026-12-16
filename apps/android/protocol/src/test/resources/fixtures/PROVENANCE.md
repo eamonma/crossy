@@ -18,6 +18,10 @@ PROTOCOL.md and the vectors) and is then re-copied across.
 
 ## Exceptions
 
+`wire/movePlayback-word.json`, `wire/playback-word.json`, and `wire/sync-playback-word.json`
+extend the corresponding playback fixtures with the paused shown-word shape in PROTOCOL.md §9a.
+The `rest/screen-*.json` fixtures follow the member-side payloads and errors in §12b.
+
 `rest/me-response.json` landed here fresh in #228 and has no iOS twin yet, so the
 verbatim rule does not cover it. It still follows §12's field list. The fix belongs on
 the iOS side: add the matching fixture to `CrossyProtocolTests/Fixtures/rest/`, then

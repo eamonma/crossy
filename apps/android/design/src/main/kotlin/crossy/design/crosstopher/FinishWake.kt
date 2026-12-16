@@ -64,7 +64,7 @@ object FinishWakeChooser {
     }
 }
 
-/** Which board wake: the finish wake, or the milestone glance (not yet drawn on Android). */
+/** The two board wakes. */
 enum class WakeKind { FINISH, MILESTONE }
 
 /** The board wakes' beats, as the web plays them (wakeBeats.ts), held to vectors/crosstopher/

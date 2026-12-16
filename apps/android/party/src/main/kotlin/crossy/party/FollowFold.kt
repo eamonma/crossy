@@ -18,8 +18,18 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
 
     fun step(input: FollowInput) {
         when (input) {
-            is FollowInput.Notice -> notice(input.notice)
-            is FollowInput.Snapshot -> snapshot(input.playback)
+            is FollowInput.Notice -> {
+                // Ordering 1: a stale rev is discarded whole, the word included.
+                if (input.notice.rev <= s.lastRev) return
+                val before = s.room
+                notice(input.notice)
+                word(before, s.room, fromNotice = true)
+            }
+            is FollowInput.Snapshot -> {
+                val before = s.room
+                snapshot(input.playback)
+                word(before, input.playback, fromNotice = false)
+            }
             is FollowInput.Touch -> touch(input.touch, input.nonce)
             is FollowInput.Reached -> reached(input.row, input.nonce)
             is FollowInput.Watching -> watching(input.on)
@@ -51,6 +61,10 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
         val room = s.room
         val row = room?.row ?: endRow(rows)
         val then = room?.let { thenOf(it.state) } ?: FollowThen.Pause
+        moveTo(rows, row, then)
+    }
+
+    private fun moveTo(rows: List<LogRowKind>, row: Int, then: FollowThen) {
         val target = if (config.reduceMotion) landingAtOrBefore(rows, row) else row
         effects += if (config.reduceMotion) FollowEffect.StepTo(target, then) else FollowEffect.GlideTo(target, then)
         s = s.copy(at = target, holding = null)
@@ -99,9 +113,26 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
 
     // ---- notices and snapshots ----
 
+    /**
+     * The shown word, after an applied notice or snapshot moved the room from [before] to [after]:
+     * for every device whatever its mode, rows, touches, finger or peek, and last in the step. A
+     * screen opens or closes the word; a member is told it is up or down and is never opened to it.
+     * A notice always shows a word it carries (a new rev with the same word plays it again); a
+     * snapshot does not when the room it replaces carried the same word at the same rev.
+     */
+    private fun word(before: RoomPlayback?, after: RoomPlayback?, fromNotice: Boolean) {
+        val shown = after?.word
+        if (after != null && shown != null) {
+            val unchanged = !fromNotice && before != null && before.rev == after.rev && before.word == shown
+            if (unchanged) return
+            effects += if (isScreen) FollowEffect.ShowWord(shown, after.by) else FollowEffect.WordShown(shown, after.by)
+        } else if (before?.word != null) {
+            effects += if (isScreen) FollowEffect.HideWord else FollowEffect.WordCleared
+        }
+    }
+
+    /** A notice past `lastRev`: ordering, then following. */
     private fun notice(n: PlaybackNotice) {
-        // Ordering 1: a stale rev is discarded whole.
-        if (n.rev <= s.lastRev) return
         val wasOut = outOfDate()
         // Ordering 2: the room becomes the notice; a cue on this device's rows shows the pace alive.
         val paceBack = n.via == PlaybackVia.Cue && log != null && n.fp == log?.fp
@@ -156,12 +187,17 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
     private fun touch(t: FollowTouch, nonce: String) {
         val log = log ?: return
         if (isScreen) return
+        when (t) {
+            is FollowTouch.ShowWord -> return wordTouch(log, t.word, nonce)
+            FollowTouch.CloseWord -> return wordTouch(log, null, nonce)
+            else -> Unit
+        }
         val row = when (t) {
             is FollowTouch.Press -> t.row
             is FollowTouch.Scrub -> t.row
             is FollowTouch.Release -> t.row
             is FollowTouch.Browse -> t.row
-            FollowTouch.PeekOpen, FollowTouch.PeekClose -> null
+            FollowTouch.PeekOpen, FollowTouch.PeekClose, is FollowTouch.ShowWord, FollowTouch.CloseWord -> null
         }
         if (row != null) s = s.copy(at = row)
         if (s.mode != FollowMode.Following) return
@@ -182,7 +218,26 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
             is FollowTouch.Browse -> stepOut()
             FollowTouch.PeekOpen -> s = s.copy(peek = FollowPeek(moved = false))
             FollowTouch.PeekClose -> peekClose()
+            is FollowTouch.ShowWord, FollowTouch.CloseWord -> Unit
         }
+    }
+
+    /** Show on TV or Close: a paused press where the room is (its end row when nobody pressed), told
+     *  at once. A member out of date sends nothing, and Close with nothing up or pending is a no-op. */
+    private fun wordTouch(log: FollowLog, word: PlaybackWord?, nonce: String) {
+        val self = config.self as? FollowSelf.Member ?: return
+        val room = s.room
+        if (outOfDate(room)) return
+        if (word == null && room?.word == null && s.pending.isEmpty()) return
+        val row = room?.row ?: endRow(log.rows)
+        effects += FollowEffect.Send(MovePlaybackTouch(log.fp, row, PlaybackState.Paused, PlaybackVia.Press, nonce, word))
+        s = s.copy(pending = s.pending + nonce, holding = null)
+        if (word == null) {
+            effects += FollowEffect.WordCleared
+            return
+        }
+        if (s.mode == FollowMode.Following) moveTo(log.rows, row, FollowThen.Pause)
+        effects += FollowEffect.WordShown(word, self.userId)
     }
 
     private fun peekClose() {

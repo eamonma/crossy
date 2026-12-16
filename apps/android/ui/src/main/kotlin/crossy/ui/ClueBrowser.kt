@@ -27,6 +27,11 @@ data class ClueBrowserRow(
 )
 
 object ClueBrowser {
+    /** A finished room keeps all clues at full strength and marks the word open in the replay. */
+    internal fun completedRows(clues: List<Clue>, isAcross: Boolean, openNumber: Int?): List<ClueBrowserRow> =
+        rows(clues, isAcross, selection = null, filled = emptySet(), referenced = emptySet())
+            .map { it.copy(isCurrent = it.number == openNumber) }
+
     /** A word is filled when every cell of it renders non-null (the INV-10 composite). */
     fun isFilled(clue: Clue, filled: Set<Int>): Boolean =
         clue.cellIndices.isNotEmpty() && clue.cellIndices.all { it in filled }

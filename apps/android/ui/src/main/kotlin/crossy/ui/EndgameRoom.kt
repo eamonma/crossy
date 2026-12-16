@@ -21,21 +21,26 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,6 +73,7 @@ import crossy.store.endgame.picksOfWord
 import crossy.store.endgame.renderPicks
 import crossy.store.endgame.stepRow
 import crossy.store.endgame.wordKey
+import crossy.store.endgame.wordUnderLine
 import crossy.store.endgame.wordsInOrder
 import crossy.ui.copy.Copy
 import kotlin.math.min
@@ -96,6 +102,7 @@ enum class PostGameSurface {
  *  gaps and padding (162 dp) and a one-line clue bar (60 dp). The board's box is what is left above
  *  it, so the board stands where it stood. */
 internal const val SOLVE_BAND_DP = 222f
+internal val EndgameActionsHeight = 56.dp
 
 /** Where the board and the bay go in the space below the room's bar: the board by the solve
  *  screen's own rule (full width less 10 dp a side, fitted into its box less 8 dp top and bottom,
@@ -111,7 +118,7 @@ internal data class EndgameFrame(val boardX: Dp, val boardY: Dp, val boardW: Dp,
             val boardX = 10.dp + (availW - boardW) / 2
             val boardY = 8.dp + (availH - boardH) / 2
             val bayY = boardY + boardH + 8.dp
-            return EndgameFrame(boardX, boardY, boardW, boardH, bayY, (height - bayY).coerceAtLeast(0.dp))
+            return EndgameFrame(boardX, boardY, boardW, boardH, bayY, (height - EndgameActionsHeight - bayY).coerceAtLeast(0.dp))
         }
     }
 }
@@ -134,6 +141,12 @@ fun EndgameRoom(
     settled: Boolean = true,
     onStepTick: () -> Unit = {},
     bloomBoard: @Composable (Modifier) -> Unit = {},
+    onShareCard: (() -> Unit)? = null,
+    reactionEmojis: List<String> = ReactionPolicy.defaultSet,
+    onReact: ((String, Int?) -> Unit)? = null,
+    boardOverlay: @Composable BoxScope.() -> Unit = {},
+    analysisContent: (@Composable () -> Unit)? = null,
+    onReplayFinish: (Int) -> Unit = {},
 ) {
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
     val words = remember(puzzle) {
@@ -161,6 +174,10 @@ fun EndgameRoom(
     val positions = remember(rows, log) { log?.let { Clock.positions(rows, it) } }
     val dots = remember(picks) { picks.flatMap { it.pick.cells }.toSet() }
     val form = EndgameForm.of(data, reduceMotion)
+    var sheet by remember(puzzle) { mutableStateOf<EndgameSheet?>(null) }
+    var clueRequest by remember(puzzle) { mutableStateOf<GridWord?>(null) }
+    var openClue by remember(puzzle) { mutableStateOf<ClueRef?>(null) }
+    var reactionCell by remember(puzzle) { mutableStateOf<Int?>(null) }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val frame = EndgameFrame.of(maxWidth, maxHeight, geometry.cols, geometry.rows)
@@ -176,26 +193,55 @@ fun EndgameRoom(
 
         if (!settled) {
             bloomBoard(boardModifier)
-            return@BoxWithConstraints
-        }
-        when {
-            form == EndgameForm.PLAY && log != null -> PlayForm(
+        } else if (form == EndgameForm.PLAY && log != null) {
+            PlayForm(
                 geometry, ground, log, rows, picks, words, people, dots, boardModifier, bayModifier, onStepTick,
+                clueRequest = clueRequest,
+                onClueHandled = { clueRequest = null },
+                onOpenClueChanged = { openClue = it },
+                onReactionCellChanged = { reactionCell = it },
+                onReplayFinish = onReplayFinish,
             )
-            form == EndgameForm.STEPPED_LIST || form == EndgameForm.LIST -> ListForm(
-                geometry, ground, if (form == EndgameForm.STEPPED_LIST) log else null, rows, positions, picks, words,
+        } else {
+            ListForm(
+                geometry, ground, log, rows, positions, picks, words,
                 people, dots, letters, boardModifier, bayModifier, onStepTick,
+                showMoments = form == EndgameForm.STEPPED_LIST || form == EndgameForm.LIST,
+                clueRequest = clueRequest,
+                onClueHandled = { clueRequest = null },
+                onOpenClueChanged = { openClue = it },
+                onReactionCellChanged = { reactionCell = it },
             )
-            else -> {
-                // Neither route answered, or neither has yet: the finished board at rest. No play
-                // control and no notice.
-                val stage = remember { StageState(null) }
-                EndgameBoard(
-                    geometry, ground, null, stage, people, boardModifier, letters = letters,
-                    description = Copy.solve.grid.name(cols = geometry.cols, rows = geometry.rows),
-                )
-            }
         }
+        Box(boardModifier, content = boardOverlay)
+        EndgameActions(
+            ground = ground,
+            onOpenClues = { sheet = EndgameSheet.CLUES },
+            onOpenAnalysis = analysisContent?.let { { sheet = EndgameSheet.ANALYSIS } },
+            onShareCard = onShareCard,
+            hasReactions = onReact != null,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+        if (onReact != null) {
+            ReactionFan(
+                onPick = { emoji -> onReact(emoji, reactionCell) },
+                ground = ground,
+                emojis = reactionEmojis,
+                reduceMotion = reduceMotion,
+                solidCapsule = true,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 4.dp),
+            )
+        }
+    }
+    when (sheet) {
+        EndgameSheet.CLUES -> EndgameClueSheet(puzzle, openClue, ground, onDismiss = { sheet = null }) {
+            clueRequest = words[wordKey(it)]
+            sheet = null
+        }
+        EndgameSheet.ANALYSIS -> if (analysisContent != null) {
+            EndgameAnalysisSheet(ground, onDismiss = { sheet = null }, content = analysisContent)
+        }
+        null -> Unit
     }
 }
 
@@ -212,6 +258,11 @@ private fun PlayForm(
     boardModifier: Modifier,
     bayModifier: Modifier,
     onStepTick: () -> Unit,
+    clueRequest: GridWord?,
+    onClueHandled: () -> Unit,
+    onOpenClueChanged: (ClueRef?) -> Unit,
+    onReactionCellChanged: (Int?) -> Unit,
+    onReplayFinish: (Int) -> Unit,
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -219,7 +270,10 @@ private fun PlayForm(
     // A roster landing or changing builds the rows again; the new controller takes up where the old
     // one stood, so a play under way goes on with its captions (ruling 2026-12-13).
     val last = remember { arrayOfNulls<PlayController>(1) }
-    val controller = remember(log, rows) { PlayController(log, rows, stage, ClockNumbers.ANDROID, runUp) }
+    val replayFinish = rememberUpdatedState(onReplayFinish)
+    val controller = remember(log, rows) {
+        PlayController(log, rows, stage, ClockNumbers.ANDROID, runUp) { replayFinish.value(it) }
+    }
     SideEffect {
         val old = last[0]
         if (old !== controller) {
@@ -227,6 +281,25 @@ private fun PlayForm(
             last[0] = controller
         }
     }
+    LaunchedEffect(controller, clueRequest) {
+        clueRequest?.let {
+            controller.openClue(it)
+            onClueHandled()
+        }
+    }
+    val detail = controller.detail
+    LaunchedEffect(detail) { onOpenClueChanged(detail?.clue) }
+    val target by remember(controller) {
+        derivedStateOf {
+            val cells = controller.detail?.cells ?: stage.lit.sorted().ifEmpty {
+                (controller.frame.ink downTo 0).firstNotNullOfOrNull { row ->
+                    litCells(rows.getOrNull(row)).takeIf { it.isNotEmpty() }
+                }.orEmpty()
+            }
+            cells.getOrNull(cells.size / 2)
+        }
+    }
+    SideEffect { onReactionCellChanged(target) }
     EndgameBoard(
         geometry, ground, log, stage, people,
         boardModifier.pointerInput(controller) {
@@ -311,6 +384,11 @@ private fun ListForm(
     boardModifier: Modifier,
     bayModifier: Modifier,
     onStepTick: () -> Unit,
+    showMoments: Boolean,
+    clueRequest: GridWord?,
+    onClueHandled: () -> Unit,
+    onOpenClueChanged: (ClueRef?) -> Unit,
+    onReactionCellChanged: (Int?) -> Unit,
 ) {
     val stage = remember(log) { StageState(log) }
     val announce = rememberAnnouncer()
@@ -365,7 +443,30 @@ private fun ListForm(
         if (aloud) announce(spokenMoment(moment.seconds, moment.pick))
     }
 
-    LaunchedEffect(moments) { moments.firstOrNull { it.row == current }?.let { draw(it) } }
+    LaunchedEffect(moments) {
+        if (detail == null) moments.firstOrNull { it.row == current }?.let { draw(it) }
+    }
+    LaunchedEffect(clueRequest) {
+        clueRequest?.let {
+            detail = openable.firstOrNull { word -> word.clue == it.clue } ?: RowWord(it.clue, it.cells, emptyList())
+            lastCell = null
+            onClueHandled()
+        }
+    }
+    val openClue = detail?.clue
+    LaunchedEffect(openClue) { onOpenClueChanged(openClue) }
+    val target = detail?.cells ?: stage.lit.sorted()
+    SideEffect { onReactionCellChanged(target.getOrNull(target.size / 2)) }
+    LaunchedEffect(detail) {
+        if (log == null) detail?.let { stage.light(it.cells, heavy = true) }
+    }
+
+    fun closeDetail() {
+        detail = null
+        lastCell = null
+        stage.clearOverride()
+        moments.firstOrNull { it.row == current }?.let { draw(it) }
+    }
 
     EndgameBoard(
         geometry, ground, log, stage, people,
@@ -375,13 +476,11 @@ private fun ListForm(
                 val (up, _) = awaitRelease(down)
                 up ?: return@awaitEachGesture
                 val cell = stageCellAt(geometry, size.width.toFloat(), up.position.x, up.position.y) ?: return@awaitEachGesture
-                // A square's word: the across word first, the same square again for the down word.
-                val here = openable.filter { cell in it.cells }
-                val across = here.firstOrNull { it.clue.direction == Direction.ACROSS } ?: here.firstOrNull() ?: return@awaitEachGesture
-                val other = here.firstOrNull { it != across }
-                val again = lastCell == cell && detail?.let { wordKey(it.clue) == wordKey(across.clue) } == true
+                // In the list the chosen moment is the line (ENDGAME-SURFACE.md section 2.7).
+                val open = detail
+                val line = if (open == null) rows.getOrNull(current) else null
+                detail = boardWord(cell, openable, line, open?.clue, lastCell) ?: return@awaitEachGesture
                 lastCell = cell
-                detail = if (again && other != null) other else across
             }
         },
         letters = if (log == null) letters else emptyMap(),
@@ -390,14 +489,19 @@ private fun ListForm(
     )
     Box(bayModifier) {
         val open = detail
-        if (open == null || log == null) {
-            MomentsBay(
+        if (open == null) {
+            if (showMoments) MomentsBay(
                 moments = moments,
                 current = current,
                 people = people,
                 ground = ground,
                 steps = log != null,
                 onChoose = { choose(it, aloud = false) },
+                wordForMoment = { moment -> if (log != null) wordUnderLine(rows, moment.row, openable) else null },
+                onOpenWord = { word ->
+                    lastCell = null
+                    detail = word
+                },
                 onStep = { direction ->
                     val next = if (log != null) {
                         moments.firstOrNull { it.row == stepRow(rows, current, direction) }
@@ -412,7 +516,7 @@ private fun ListForm(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
-        } else {
+        } else if (log != null) {
             WordDetail(
                 word = open,
                 clueText = words[wordKey(open.clue)]?.text.orEmpty(),
@@ -423,13 +527,11 @@ private fun ListForm(
                 ground = ground,
                 sweep = false,
                 backLabel = Copy.endgame.moments.name,
-                onClose = {
-                    detail = null
-                    stage.clearOverride()
-                    moments.firstOrNull { it.row == current }?.let { draw(it) }
-                },
+                onClose = ::closeDetail,
                 modifier = Modifier.fillMaxSize(),
             )
+        } else {
+            words[wordKey(open.clue)]?.let { FinishedClueDetail(it, ground, ::closeDetail) }
         }
     }
 }

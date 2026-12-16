@@ -47,6 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,6 +76,7 @@ internal fun PickCaption(
     color: Color,
     modifier: Modifier = Modifier,
     style: TextStyle = EndgameType.caption,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     if (!pick.said) return
     val dots = HashMap<String, InlineTextContent>()
@@ -96,7 +98,7 @@ internal fun PickCaption(
             }
         }
     }
-    Text(text, style = style, color = color, inlineContent = dots, modifier = modifier)
+    Text(text, style = style, color = color, inlineContent = dots, modifier = modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
 /** The room a person's colour dot takes in a pick's paragraph. */

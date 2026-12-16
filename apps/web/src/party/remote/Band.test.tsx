@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
-import type { RoomPlayback } from "@crossy/protocol";
+import type { PlaybackWord, RoomPlayback } from "@crossy/protocol";
 import type { FollowerView } from "../follower/follower";
 import { Band } from "./Band";
 
@@ -19,11 +19,13 @@ let root: Root;
 const onWatching = vi.fn<(on: boolean) => void>();
 const onBack = vi.fn<() => void>();
 const onPlayFromHere = vi.fn<() => void>();
+const onOpenWord = vi.fn<(word: PlaybackWord) => void>();
 
 beforeEach(() => {
   onWatching.mockReset();
   onBack.mockReset();
   onPlayFromHere.mockReset();
+  onOpenWord.mockReset();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -53,6 +55,7 @@ const base: FollowerView = {
   line: { userId: "u2", self: false, verb: "play" },
   named: 1,
   shown: null,
+  mayShow: true,
 };
 
 function render(view: Partial<FollowerView>): void {
@@ -65,6 +68,8 @@ function render(view: Partial<FollowerView>): void {
         onWatching={onWatching}
         onBack={onBack}
         onPlayFromHere={onPlayFromHere}
+        selfId="u1"
+        onOpenWord={onOpenWord}
       />,
     ),
   );
@@ -153,6 +158,58 @@ describe("Band", () => {
     expect(toggle().getAttribute("aria-checked")).toBe("false");
     act(() => toggle().click());
     expect(onWatching).toHaveBeenCalledWith(true);
+  });
+
+  const A17: PlaybackWord = { dir: "across", num: 17 };
+
+  it("a word up on the TV: the line says who is showing it, in place of the mover, and a tap opens it here", () => {
+    render({
+      room: { ...room, state: "paused", word: A17 },
+      line: { userId: "u2", self: false, verb: "show" },
+      shown: { word: A17, by: "u2", take: 1 },
+    });
+    expect(text()).toContain(
+      Copy.remote.shown.them({ name: "Sena", label: "17 Across" }),
+    );
+    expect(text()).not.toContain(
+      Copy.remote.mover.them({ verb: "show", name: "Sena" }),
+    );
+    const open = buttons();
+    expect(open).toHaveLength(1);
+    act(() => open[0]!.click());
+    expect(onOpenWord).toHaveBeenCalledWith(A17);
+  });
+
+  it("a word the reader showed: You're showing it", () => {
+    render({
+      room: { ...room, state: "paused", by: "u1", word: A17 },
+      line: { userId: "u1", self: true, verb: "show" },
+      shown: { word: A17, by: "u1", take: 2 },
+    });
+    expect(text()).toContain(Copy.remote.shown.you({ label: "17 Across" }));
+    expect(text()).not.toContain("paused");
+  });
+
+  it("once the word is down, the reader's own line says they closed it, never that they paused", () => {
+    render({
+      room: { ...room, state: "paused", by: "u1" },
+      line: { userId: "u1", self: true, verb: "close" },
+      shown: null,
+    });
+    expect(text()).toContain(Copy.remote.mover.you({ verb: "close" }));
+    expect(text()).not.toContain(Copy.remote.mover.you({ verb: "pause" }));
+  });
+
+  it("out with a word up: the way back stays, the word is not said over it", () => {
+    render({
+      mode: "out",
+      pill: true,
+      shown: { word: A17, by: "u2", take: 1 },
+    });
+    expect(buttons().map((b) => b.textContent)).toEqual([
+      Copy.remote.back,
+      Copy.remote.playFromHere,
+    ]);
   });
 
   it("the switch is named Watching together and reads on while following or out", () => {

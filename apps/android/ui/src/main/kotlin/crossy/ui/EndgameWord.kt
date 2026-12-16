@@ -158,10 +158,10 @@ internal fun WordDetail(
         running = false
     }
 
-    // It arrives with a short fade and a small rise.
+    // The stepped list's word opens with a fade in place.
     val arrive = remember { Animatable(0f) }
     LaunchedEffect(Unit) { arrive.animateTo(1f, tween(WordFeel.ARRIVE_MS, easing = FastOutSlowInEasing)) }
-    val rise = with(LocalDensity.current) { WordFeel.RISE_DP.dp.toPx() }
+    val rise = if (sweep) with(LocalDensity.current) { WordFeel.RISE_DP.dp.toPx() } else 0f
 
     val shown = if (step > 0) evs.getOrNull(step - 1) else null
     val facts = listOf(
@@ -218,14 +218,16 @@ internal fun WordDetail(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PillControl(Glyph.BACK, backLabel, ground, filled = false, onClick = onClose)
-            Spacer(Modifier.weight(1f))
-            PillControl(
-                if (running) Glyph.REPLAY else Glyph.PLAY,
-                if (running) Copy.endgame.word.again else Copy.endgame.word.replay(label = label),
-                ground,
-                filled = true,
-                onClick = { run += 1 },
-            )
+            if (sweep) {
+                Spacer(Modifier.weight(1f))
+                PillControl(
+                    if (running) Glyph.REPLAY else Glyph.PLAY,
+                    if (running) Copy.endgame.word.again else Copy.endgame.word.replay(label = label),
+                    ground,
+                    filled = true,
+                    onClick = { run += 1 },
+                )
+            }
         }
     }
 }

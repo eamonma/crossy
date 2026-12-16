@@ -50,10 +50,16 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
 engine vector family executes against `:engine`.
 
-`:party` carries `follow`, the follower's fold over the room's playback, green on
-`vectors/party/follow.json`. Like `:engine` it declares no main dependency (a guard test
-reads its build file), so it twins the three playback wire shapes it needs instead of
-importing `:protocol`, which has none yet. Nothing wires it into an app yet.
+`:party` carries `follow`, the follower's fold over the room's playback, green on every
+case of `vectors/party/follow.json`, the shown word's included. Like `:engine` it declares
+no main dependency (a guard test reads its build file), so it keeps plain twins of the
+playback shapes it reads instead of importing `:protocol`'s serializable ones. Nothing
+wires it into an app yet.
+
+`:protocol` decodes `movePlayback`, `playback`, `screens`, `board.playback` and
+`board.screens`, and the member's screen-seat REST shapes with the pairing-code reader
+(`vectors/party/seat.json`'s code cases). `:store` keeps the room's playback in `rev`
+order and the screen count, and sends `movePlayback` as a touch that is never re-sent.
 
 JVM-pure modules build and test with no Android SDK: the whole domain core runs
 headless on any CI box, and the integration round trip against the local stack is a

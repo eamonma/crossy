@@ -37,9 +37,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -47,6 +49,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import crossy.store.endgame.RenderedPick
+import crossy.store.endgame.RowWord
 import crossy.store.endgame.clockDigits
 import crossy.ui.copy.Copy
 
@@ -73,6 +76,15 @@ internal fun momentLabel(seconds: Double, pick: RenderedPick?): String {
     return if (pick != null && !pick.said) time else "$time, ${spokenMoment(seconds, pick)}"
 }
 
+/** The moment's primary action selects the board position. This action opens its word. */
+internal fun momentWordAction(word: RowWord, onOpen: (RowWord) -> Unit): CustomAccessibilityAction {
+    val clue = Copy.solve.clueName(number = word.clue.number, direction = directionWire(word.clue.direction))
+    return CustomAccessibilityAction(Copy.endgame.log.openNamed(label = clue)) {
+        onOpen(word)
+        true
+    }
+}
+
 /** The list in the bay. [steps] adds next and previous in place of play (reduced motion). */
 @Composable
 internal fun MomentsBay(
@@ -83,6 +95,8 @@ internal fun MomentsBay(
     steps: Boolean,
     onChoose: (Moment) -> Unit,
     onStep: (Int) -> Unit,
+    wordForMoment: (Moment) -> RowWord? = { null },
+    onOpenWord: (RowWord) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
@@ -102,6 +116,7 @@ internal fun MomentsBay(
                 val chosen = moment.row == current
                 val time = clockDigits(moment.seconds)
                 val label = momentLabel(moment.seconds, moment.pick)
+                val word = wordForMoment(moment)
                 Row(
                     modifier = Modifier
                         .clearAndSetSemantics {
@@ -109,6 +124,7 @@ internal fun MomentsBay(
                             role = Role.Button
                             selected = chosen
                             onClick { onChoose(moment); true }
+                            if (word != null) customActions = listOf(momentWordAction(word, onOpenWord))
                         }
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)

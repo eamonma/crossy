@@ -45,6 +45,7 @@ class RestSnapshotTests {
             "GAME_NOT_FOUND" to 404,
             "PUZZLE_NOT_FOUND" to 404,
             "VALIDATION" to 400,
+            "UNKNOWN_FORMAT" to 400,
             "INTERNAL" to 500,
             "UNSOLVABLE_CELL" to 422,
             "REBUS_TOO_LONG" to 422,
@@ -52,6 +53,10 @@ class RestSnapshotTests {
             "AMBIGUOUS_SOLUTION" to 422,
             "DEGENERATE_GRID" to 422,
             "DIAGRAMLESS" to 422,
+            "SOLUTION_MISSING" to 422,
+            "SCREEN_CODE_INVALID" to 422,
+            "SCREEN_LIMIT" to 422,
+            "SCREEN_PAIRING_NOT_FOUND" to 404,
             // Display-name rejections (docs/design/name-onboarding §7.2): the three NAME_* codes are
             // 422 (a well-formed body whose value violates a rule), and a spent write window is 429.
             "NAME_REQUIRED" to 422,
@@ -68,6 +73,41 @@ class RestSnapshotTests {
         for (code in APIErrorCode.entries) {
             assertEquals(table[code.name], code.httpStatus, "${code.name} status must match PROTOCOL.md §12")
         }
+    }
+
+    @Test
+    fun screenRedemptionErrorsKeepTheirTypedCodeAndStatus_PROTOCOL12b() {
+        for ((fixture, code) in listOf("screen-code-invalid" to "SCREEN_CODE_INVALID", "screen-limit" to "SCREEN_LIMIT")) {
+            val error = assertLosslessRoundTrip(APIErrorEnvelope.serializer(), FixtureGroup.REST, fixture)
+            assertEquals(code, error.code?.name)
+            assertEquals(422, error.code?.httpStatus)
+        }
+    }
+
+    // --- Screen seats, the member side (§12b) ---
+
+    @Test
+    fun aRedemptionSendsTheCodeAndReadsTheSeat_PROTOCOL12b() {
+        val request = assertLosslessRoundTrip(RedeemScreenRequest.serializer(), FixtureGroup.REST, "screen-redeem-request")
+        assertEquals(RedeemScreenRequest("3VAW7Z"), request)
+        val seat = assertLosslessRoundTrip(RedeemScreenResponse.serializer(), FixtureGroup.REST, "screen-redeem-response")
+        assertEquals("3a66641f-e42e-4e6d-b791-85912f62a31f", seat.seatId)
+        assertEquals("2026-07-08T07:00:00Z", seat.expiresAt)
+    }
+
+    @Test
+    fun theRoomsSeatsListByWhoPairedThem_PROTOCOL12b() {
+        val list = assertLosslessRoundTrip(ScreenSeatList.serializer(), FixtureGroup.REST, "screen-list")
+        assertEquals(
+            listOf(ScreenSeatView("3a66641f-e42e-4e6d-b791-85912f62a31f", "u1", "2026-07-07T19:00:00Z", "2026-07-08T07:00:00Z")),
+            list.screens,
+        )
+        // Additive fields are ignored (§14): a later server may describe a seat further.
+        val extended = ProtocolJson.decodeFromString(
+            ScreenSeatList.serializer(),
+            """{"screens":[{"seatId":"s","pairedBy":"u1","createdAt":"a","expiresAt":"b","label":"Den"}],"cap":4}""",
+        )
+        assertEquals(listOf(ScreenSeatView("s", "u1", "a", "b")), extended.screens)
     }
 
     // --- Puzzles (§12) ---
@@ -347,6 +387,9 @@ class RestSnapshotTests {
     @Test
     fun gameViewRoundTripsWithMembersSessionAndInviteCode() {
         val view = assertLosslessRoundTrip(GameView.serializer(), FixtureGroup.REST, "game-view")
+        // The puzzle's display metadata beside `puzzle` (§12, §14), never inside it (INV-6).
+        assertEquals("Sunday Themeless No. 42", view.puzzleTitle)
+        assertEquals("Robyn Weintraub", view.puzzleAuthor)
         assertEquals("Sunday themeless with the crew", view.name)
         assertEquals("BQ7XKM2A", view.inviteCode)
         assertEquals(2, view.members.size)
