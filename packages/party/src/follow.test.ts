@@ -41,9 +41,9 @@ interface FollowCase {
 const cases = JSON.parse(readFileSync(vectorPath, "utf8")) as FollowCase[];
 
 describe("vectors/party/follow.json", () => {
-  it("holds 80 cases, each named once, with one step per input", () => {
+  it("holds 93 cases, each named once, with one step per input", () => {
     // A silently empty or truncated load must not pass: the count is the file's as merged.
-    expect(cases).toHaveLength(80);
+    expect(cases).toHaveLength(93);
     expect(new Set(cases.map((c) => c.name)).size).toBe(cases.length);
     for (const c of cases) {
       expect(c.then.steps, c.name).toHaveLength(c.when.length);

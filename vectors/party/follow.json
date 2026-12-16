@@ -8837,5 +8837,1585 @@
         "peek": null
       }
     }
+  },
+  {
+    "name": "follow: show a word: a member following shows a word: a paused press where the room is, resting there and told at once; the echo moves nothing",
+    "intent": "u1 follows a room playing at row 7 with a TV, its phone held at the pick at 10. u1 shows 4 Across. The fold sends a paused press at the room's own fp and row carrying the word, joins its nonce to pending, ends the hold and glides the phone back to 7 to rest, as the room will; then tells u1 at once that its word is up. The echo moves nothing and names no one, as any echo; it says again that the word is up, as every notice carrying a word does.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 4,
+        "at": 10,
+        "holding": 10,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "glideTo": 7,
+              "then": "pause"
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: under Reduce Motion the sender steps to the pick at or before the room's row",
+    "intent": "As above under Reduce Motion: the press is the same, and the phone steps to 6, the pick at or before the room's row 7, as moving to the room does.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": true
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 8,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "stepTo": 6,
+              "then": "pause"
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 6,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: in a room nobody has pressed, the word rests the room on the sender's end row",
+    "intent": "No playback yet, so the room rests on the finished board. u1 shows 4 Across: a paused press on u1's own rows at the end row, 11, which starts the room there. The phone rests on 11 and is told at once.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 0,
+        "room": null,
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 11,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "glideTo": 11,
+              "then": "pause"
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 0,
+        "room": null,
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: a member out shows a word where the room is and its own player moves nowhere",
+    "intent": "u1 stepped out and browses its own replay at row 9; the room rests at 3. Showing a word is the room's screen, not the player, so it works from any mode: the press goes at the room's row 3, never u1's 9, and u1's player stays where u1 left it. u1 is told at once.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 3,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 3,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: a member out of date sends nothing for a word, since only Play from here re-anchors the room",
+    "intent": "The room is anchored to another build's rows, 13-7e5f9a01, resting at 5; u1 is out of date and out. Every send speaks the sender's own rows, and a press on them would re-anchor the room, which only Play from here for everyone does. So Show and Close do nothing: no effect, no change. The platform knows it is out of date and does not offer them.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "out",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "13-7e5f9a01",
+          "row": 5,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "closeWord"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "out",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "13-7e5f9a01",
+          "row": 5,
+          "state": "paused",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 9,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: a member alone shows a word too, and its own player moves nowhere",
+    "intent": "u1 turned Watching together off and plays its own replay at row 2; the room plays at 7. u1 shows 4 Across: a paused press at the room's row 7 with the word. u1's player is its own and does not move. u1 is told at once.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "alone",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 2,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "alone",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": ["t1"],
+        "myTouchRev": null,
+        "at": 2,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: a screen sends nothing for a word",
+    "intent": "A screen never touches: Show and Close are ignored like every touch, with no effect and no change.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "screen"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u2",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 5
+          }
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "closeWord"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u2",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: a member with no rows sends nothing for a word",
+    "intent": "u1 joined after completion and has no rows, so it may not drive: Show and Close are ignored, with no effect and no change.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": null,
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "alone",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u2",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 5
+          }
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "closeWord"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "alone",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u2",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 11,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: another member's word that lands before the sender's echo is told, and the echo tells the sender's again",
+    "intent": "u1 shows 4 Across. Before its echo, u2's 5 Across arrives: ordered before u1's touch, so nothing moves, but the word is told, as a word is for every device whatever its pending touches. Then u1's echo: last touch wins, so u1 is told its own 4 Across is up again.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 4,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u2",
+          "word": {
+            "dir": "across",
+            "num": 5
+          },
+          "via": "press",
+          "nonce": "n5"
+        }
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "glideTo": 7,
+              "then": "pause"
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 5
+              },
+              "by": "u2"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": 6,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: Close sends a paused press where the room is, without the word, and is told at once",
+    "intent": "u2's 4 Across is up, the room resting at 7. u1 closes it: a paused press at the room's fp and row with no word, which clears it. The phone already rests there, so nothing moves; u1 is told at once that the word is down. The echo moves nothing and tells it again.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u2",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "closeWord"
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1",
+          "via": "press",
+          "nonce": "t1"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "nonce": "t1"
+              }
+            },
+            {
+              "wordCleared": true
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "wordCleared": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 6,
+        "room": {
+          "rev": 6,
+          "touchRev": 6,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 6,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: Close with no word up and none in flight does nothing",
+    "intent": "No word is up and u1 has no touch in flight, so a late Close (someone pressed play meanwhile) must not pause the room for everyone: no effect, no change.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "closeWord"
+        },
+        "nonce": "t1"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: Close right after the sender's own show, before its echo, still sends",
+    "intent": "u1 shows 4 Across and closes it before the echo. The room carries no word yet, but u1 has a touch in flight that may have put one up, so Close sends its paused press at the room's row and tells u1 the word is down. Both nonces wait in order.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": [],
+        "myTouchRev": 4,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "closeWord"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "glideTo": 7,
+              "then": "pause"
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "nonce": "t2"
+              }
+            },
+            {
+              "wordCleared": true
+            }
+          ]
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u1"
+        },
+        "pending": ["t1", "t2"],
+        "myTouchRev": 4,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
+  },
+  {
+    "name": "follow: show a word: showing from the word's own view rests the phone under it, and closing the view moves nothing more",
+    "intent": "Show on TV lives in the phone's word view, so the peek is open. u1 shows 4 Across: the press, the rest at 7 under the peek and the word told, with the peek left as it was, since the phone's own touch is no other member's move. The echo moves nothing. Closing the view finds the room paused where the phone rests: the cue rule, which does nothing.",
+    "given": {
+      "config": {
+        "self": {
+          "kind": "member",
+          "userId": "u1"
+        },
+        "log": {
+          "fp": "12-0a1b2c3d",
+          "rows": [
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "pick",
+            "word",
+            "word",
+            "word",
+            "pick",
+            "end"
+          ]
+        },
+        "reduceMotion": false
+      },
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 4,
+        "room": {
+          "rev": 4,
+          "touchRev": 4,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "playing",
+          "by": "u2"
+        },
+        "pending": [],
+        "myTouchRev": null,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": {
+          "moved": false
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "showWord",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "nonce": "t1"
+      },
+      {
+        "type": "notice",
+        "notice": {
+          "type": "playback",
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1",
+          "word": {
+            "dir": "across",
+            "num": 4
+          },
+          "via": "press",
+          "nonce": "t1"
+        }
+      },
+      {
+        "type": "touch",
+        "touch": {
+          "kind": "peekClose"
+        },
+        "nonce": "t2"
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "effects": [
+            {
+              "send": {
+                "type": "movePlayback",
+                "fp": "12-0a1b2c3d",
+                "row": 7,
+                "state": "paused",
+                "via": "press",
+                "word": {
+                  "dir": "across",
+                  "num": 4
+                },
+                "nonce": "t1"
+              }
+            },
+            {
+              "glideTo": 7,
+              "then": "pause"
+            },
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        },
+        {
+          "effects": [
+            {
+              "wordShown": {
+                "dir": "across",
+                "num": 4
+              },
+              "by": "u1"
+            }
+          ]
+        },
+        {
+          "effects": []
+        }
+      ],
+      "state": {
+        "mode": "following",
+        "screens": 1,
+        "lastRev": 5,
+        "room": {
+          "rev": 5,
+          "touchRev": 5,
+          "fp": "12-0a1b2c3d",
+          "row": 7,
+          "state": "paused",
+          "by": "u1",
+          "word": {
+            "dir": "across",
+            "num": 4
+          }
+        },
+        "pending": [],
+        "myTouchRev": 5,
+        "at": 7,
+        "holding": null,
+        "paceLost": false,
+        "dragging": false,
+        "peek": null
+      }
+    }
   }
 ]
