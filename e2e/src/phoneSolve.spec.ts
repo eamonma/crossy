@@ -572,3 +572,26 @@ for (const width of [320, 390, 430]) {
     }
   }
 }
+
+// And the clue list over the keys at the narrowest phone, and a short one panned to its foot.
+test("still: 320 px, the clue list open", async () => {
+  const page = await openRoom(
+    "15 by 15",
+    phone("320", { width: 320, height: 568 })[1],
+  );
+  await page.getByRole("button", { name: "Show all clues" }).tap();
+  await settle(page);
+  await page.screenshot({ path: `${SHOTS}/320-15-sheet.png` });
+  await page.context().close();
+});
+
+test("still: 320 by 454, panned to the last row", async () => {
+  const page = await openRoom(
+    "15 by 15",
+    phone("320", { width: 320, height: 454 })[1],
+  );
+  await page.getByRole("button", { name: "Previous clue" }).tap();
+  await settle(page);
+  await page.screenshot({ path: `${SHOTS}/320x454-15-panned.png` });
+  await page.context().close();
+});
