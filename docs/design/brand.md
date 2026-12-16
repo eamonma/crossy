@@ -118,12 +118,6 @@ no header mark.
 
 Visual calls made in a build that the owner has not ruled on. Not rulings.
 
-- The camera sheet on iOS (2026-12-15). Join a room and Show on a TV are one sheet: a camera
-  window with a mark of four corners that closes into one of the board's black squares and
-  draws a check, the code as a row of the board's squares with the person's cursor in their
-  own colour, one line of words, no field and no button. It closes itself once a code is
-  accepted, and the room says the TV is on its way. Rules in `apps/ios/DESIGN.md` (§4,
-  Arrival notes: the camera sheet).
 - Pencil on iOS (2026-12-15). On, the pencil key fills with graphite and its pencil turns to
   the square's paper. The cursor's underline is a 2 pt bar across the middle half of the
   square's foot. On a phone narrower than about 390 pt the direction key keeps its arrow and
