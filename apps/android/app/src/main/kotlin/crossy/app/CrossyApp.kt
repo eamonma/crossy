@@ -1440,12 +1440,12 @@ private fun RoomHost(
                 }
             },
             // Join in (spectator -> solver, POST /games/{id}/role, the only server-supported
-            // transition): the promoted seat reaches everyone through the room's next snapshot; the
-            // wire stays the authority, so nothing is reflected locally here.
+            // transition): the session reseats this socket but announces nothing, so the store seats
+            // self in the confirmed role at once; others see it at their next snapshot.
             onJoinIn = {
                 gameId?.let { id ->
                     scope.launch {
-                        runCatching { session.api.changeRole(id, Role.SOLVER) }
+                        runCatching { store.joinIn { session.api.changeRole(id, Role.SOLVER).role } }
                             .onFailure { android.util.Log.w("CrossyRoom", "role change failed: ${it::class.simpleName}") }
                     }
                 }
