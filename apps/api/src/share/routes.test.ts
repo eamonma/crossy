@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Hono } from "hono";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { stopContainer } from "@crossy/db/testing";
 import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
@@ -174,7 +175,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await apiPool?.end();
   await adminPool?.end();
-  await container?.stop();
+  await stopContainer(container);
 }, 60_000);
 
 describe("POST /games/{id}/share gates and idempotent mint (SHARE.md S2; INV-7)", () => {
