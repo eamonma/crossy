@@ -18,8 +18,18 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
 
     fun step(input: FollowInput) {
         when (input) {
-            is FollowInput.Notice -> notice(input.notice)
-            is FollowInput.Snapshot -> snapshot(input.playback)
+            is FollowInput.Notice -> {
+                // Ordering 1: a stale rev is discarded whole, the word included.
+                if (input.notice.rev <= s.lastRev) return
+                val before = s.room
+                notice(input.notice)
+                word(before, s.room, fromNotice = true)
+            }
+            is FollowInput.Snapshot -> {
+                val before = s.room
+                snapshot(input.playback)
+                word(before, input.playback, fromNotice = false)
+            }
             is FollowInput.Touch -> touch(input.touch, input.nonce)
             is FollowInput.Reached -> reached(input.row, input.nonce)
             is FollowInput.Watching -> watching(input.on)
@@ -99,9 +109,26 @@ private class Fold(private val config: FollowConfig, private var s: FollowState)
 
     // ---- notices and snapshots ----
 
+    /**
+     * The shown word, after an applied notice or snapshot moved the room from [before] to [after]:
+     * for every device whatever its mode, rows, touches, finger or peek, and last in the step. A
+     * screen opens or closes the word; a member is told it is up or down and is never opened to it.
+     * A notice always shows a word it carries (a new rev with the same word plays it again); a
+     * snapshot does not when the room it replaces carried the same word at the same rev.
+     */
+    private fun word(before: RoomPlayback?, after: RoomPlayback?, fromNotice: Boolean) {
+        val shown = after?.word
+        if (after != null && shown != null) {
+            val unchanged = !fromNotice && before != null && before.rev == after.rev && before.word == shown
+            if (unchanged) return
+            effects += if (isScreen) FollowEffect.ShowWord(shown, after.by) else FollowEffect.WordShown(shown, after.by)
+        } else if (before?.word != null) {
+            effects += if (isScreen) FollowEffect.HideWord else FollowEffect.WordCleared
+        }
+    }
+
+    /** A notice past `lastRev`: ordering, then following. */
     private fun notice(n: PlaybackNotice) {
-        // Ordering 1: a stale rev is discarded whole.
-        if (n.rev <= s.lastRev) return
         val wasOut = outOfDate()
         // Ordering 2: the room becomes the notice; a cue on this device's rows shows the pace alive.
         val paceBack = n.via == PlaybackVia.Cue && log != null && n.fp == log?.fp

@@ -31,7 +31,7 @@ class FollowVectorTests {
     @Test
     fun everyFollowCaseIsBoundToThisSuite() {
         // A case addition updates this count deliberately, so an empty or partial load cannot pass.
-        assertEquals(69, loadCases().size, "vectors/party/follow.json case count")
+        assertEquals(80, loadCases().size, "vectors/party/follow.json case count")
     }
 
     @TestFactory
@@ -101,7 +101,7 @@ class FollowVectorTests {
     }
 
     private fun decodeRoom(o: JsonObject, at: String): RoomPlayback {
-        o.requireKeys(ROOM_KEYS, at)
+        o.requireKeys(ROOM_KEYS, at, optional = setOf("word"))
         return RoomPlayback(
             rev = o.int("rev", at),
             touchRev = o.int("touchRev", at),
@@ -109,11 +109,22 @@ class FollowVectorTests {
             row = o.int("row", at),
             state = playbackState(o.str("state", at), at),
             by = o.str("by", at),
+            word = decodeWord(o, at),
         )
     }
 
+    /** `word` when present (never `null`: absence is "no word"), exactly `{dir, num}`. */
+    private fun decodeWord(o: JsonObject, at: String): PlaybackWord? {
+        val word = o["word"] ?: return null
+        val w = word.jsonObject
+        w.requireKeys(setOf("dir", "num"), at)
+        val dir = WordDirection.entries.firstOrNull { it.wire == w.str("dir", at) }
+            ?: error("$at: unknown word direction ${w["dir"]}")
+        return PlaybackWord(dir, w.int("num", at))
+    }
+
     private fun decodeNotice(o: JsonObject, at: String): PlaybackNotice {
-        o.requireKeys(ROOM_KEYS + setOf("type", "via", "nonce"), at)
+        o.requireKeys(ROOM_KEYS + setOf("type", "via", "nonce"), at, optional = setOf("word"))
         check(o.str("type", at) == "playback") { "$at: a notice's type must be playback" }
         return PlaybackNotice(
             rev = o.int("rev", at),
@@ -125,6 +136,7 @@ class FollowVectorTests {
             via = PlaybackVia.entries.firstOrNull { it.wire == o.str("via", at) }
                 ?: error("$at: unknown via ${o["via"]}"),
             nonce = o.str("nonce", at),
+            word = decodeWord(o, at),
         )
     }
 
@@ -186,6 +198,12 @@ class FollowVectorTests {
         put("row", r.row)
         put("state", r.state.wire)
         put("by", r.by)
+        r.word?.let { put("word", encodeWord(it)) }
+    }
+
+    private fun encodeWord(w: PlaybackWord): JsonObject = buildJsonObject {
+        put("dir", w.dir.wire)
+        put("num", w.num)
     }
 
     private fun encodeCommand(c: MovePlaybackMessage): JsonObject = buildJsonObject {
@@ -195,6 +213,7 @@ class FollowVectorTests {
         put("state", c.state.wire)
         put("via", c.via.wire)
         if (c is MovePlaybackCue) put("since", c.since)
+        if (c is MovePlaybackTouch) c.word?.let { put("word", encodeWord(it)) }
         put("nonce", c.nonce)
     }
 
@@ -216,6 +235,16 @@ class FollowVectorTests {
             is FollowEffect.NameMover -> put("nameMover", e.userId)
             is FollowEffect.Send -> put("send", encodeCommand(e.command))
             is FollowEffect.OutOfDate -> put("outOfDate", e.value)
+            is FollowEffect.ShowWord -> {
+                put("showWord", encodeWord(e.word))
+                put("by", e.by)
+            }
+            FollowEffect.HideWord -> put("hideWord", true)
+            is FollowEffect.WordShown -> {
+                put("wordShown", encodeWord(e.word))
+                put("by", e.by)
+            }
+            FollowEffect.WordCleared -> put("wordCleared", true)
         }
     }
 
@@ -243,8 +272,8 @@ class FollowVectorTests {
     private fun JsonObject.bool(key: String, at: String): Boolean =
         field(key, at).jsonPrimitive.booleanOrNull ?: error("$at: `$key` must be a boolean")
 
-    private fun JsonObject.requireKeys(expected: Set<String>, at: String) {
-        check(keys == expected) { "$at: expected exactly the fields $expected, got $keys" }
+    private fun JsonObject.requireKeys(expected: Set<String>, at: String, optional: Set<String> = emptySet()) {
+        check(keys - optional == expected) { "$at: expected exactly the fields $expected (and optionally $optional), got $keys" }
     }
 
     private fun JsonElement.compact(): String = toString()
@@ -259,8 +288,7 @@ class FollowVectorTests {
         fun loadCases(): List<Case> {
             val array = Json.parseToJsonElement(vectorFile().readText()) as? JsonArray
                 ?: error("vectors/party/follow.json must be a JSON array")
-            // Not ported yet: the shown word's cases, skipped by their name (vectors/party/README.md).
-            return array.filter { it.jsonObject["name"]?.jsonPrimitive?.content?.startsWith("follow: show a word: ") != true }.map { element ->
+            return array.map { element ->
                 val obj = element.jsonObject
                 val name = (obj["name"] ?: error("a follow case is missing `name`")).jsonPrimitive.content
                 Case(name, obj)
