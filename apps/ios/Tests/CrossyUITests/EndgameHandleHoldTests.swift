@@ -107,7 +107,8 @@ final class EndgameHandleHoldTests: XCTestCase {
         p.land(on: row)
         p.handle.hold(at: row)
         XCTAssertEqual(p.motion, .still)
-        p.play(at: 0)
+        clock.t = 0
+        p.handle.play()
         XCTAssertEqual(
             p.frame(at: 30).playSecond, min(p.timeline.arrivals[row] + 30 * p.timeline.speed, p.timeline.total),
             accuracy: 1e-6, "a hold asked while paused is not kept")

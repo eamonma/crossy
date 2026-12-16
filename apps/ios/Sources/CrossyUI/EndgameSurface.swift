@@ -164,9 +164,10 @@ struct EndgameBuild: Equatable {
     let ground: GridGround
 }
 
-/// A moment a rig can stop the drawing on: a caption landed, a stamp pressed down, a hold on.
+/// A moment a rig can stop the drawing on: a caption landed, a stamp pressed down, a hold on, a
+/// repair told live with some of its squares traced back in.
 public enum EndgameMoment: String, Equatable, Sendable {
-    case caption, stamp, hold
+    case caption, stamp, hold, repair
 }
 
 /// A scripted intent, for rigs only (simctl cannot tap; the DemoRoom precedent). Each new `id`

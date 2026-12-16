@@ -17,7 +17,7 @@
 //                                 launch: play, pause, next, previous, end, word:<cell>,
 //                                 back, row:<n>, hold:<n> (the open word's replay
 //                                 held at a step), hold and release (a finger holding the
-//                                 board during play), freeze:caption|stamp|hold (stop drawing
+//                                 board during play), freeze:caption|stamp|hold|repair (stop drawing
 //                                 on the first frame that shows it, for a capture under load),
 //                                 react, react:<slot>, press:<cell>, press:<cell>:<slot> (the
 //                                 reaction fan held in the glass or over a square at rest)

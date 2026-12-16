@@ -6,9 +6,10 @@ import XCTest
 
 // The play's clock, Metronome (ENDGAME-SURFACE.md sections 2.3, 2.5 and 2.6, numbers in section
 // 7): one keystroke rate a play held between a floor and a ceiling, a long gap as one stamped
-// beat, captions read in wall seconds, a collision as the one automatic stop, rows that arrive in
-// a glide, and a change of speed that goes on from the same position without cutting a read short.
-// Synthetic rooms and the endgame fixtures only.
+// beat, moments that stand in wall seconds one at a time and never stop the board, rows that
+// arrive in a glide, and a change of speed that goes on from the same position without cutting a
+// moment short. The honest rewind, the end zone and the standing times are
+// EndgameReplayRulesTests. Synthetic rooms and the endgame fixtures only.
 
 final class EndgameClockTests: XCTestCase {
     static let n = EndgameClockNumbers.ios
@@ -130,17 +131,20 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(n.beat, 0.4)
         XCTAssertEqual(n.beatShare, 0.1)
         XCTAssertEqual(n.rowGlide, 0.18)
-        XCTAssertEqual(n.readRate, 2.8)
-        XCTAssertEqual(n.lightMin, 2)
         XCTAssertEqual(n.arrive, 0.22)
         XCTAssertEqual(n.fade, 0.3)
         XCTAssertEqual(n.stamp, 1.2)
         XCTAssertEqual(n.press, 0.12)
-        XCTAssertEqual(n.openStep, 0.75)
         XCTAssertEqual(n.ritKeys, 6)
         XCTAssertEqual(n.ritStep, 0.5)
-        XCTAssertEqual(n.endMin, 1)
-        XCTAssertEqual(n.holdCap, 0.5)
+        XCTAssertEqual(n.stand, 2.4)
+        XCTAssertEqual(n.standMin, 1.6)
+        XCTAssertEqual(n.standMax, 3.5)
+        XCTAssertEqual(n.resolve, 1.2)
+        XCTAssertEqual(n.quietBeat, 1.4)
+        XCTAssertEqual(n.zoneKeys, 12)
+        XCTAssertEqual(n.zone, 4)
+        XCTAssertEqual(n.endHold, 2.5)
     }
 
     // MARK: - The opening (owner ruling 2026-12-13: one row, the first keystroke)
@@ -159,9 +163,10 @@ final class EndgameClockTests: XCTestCase {
         }
     }
 
-    /// The opening reads under a moving board: a caption due during its read appears beside it,
-    /// on time, as any pair does (device review 2026-12-13: "the start was extremely slow").
-    func test_opening_aCaptionDueDuringItsReadPairsWithIt_theBoardKeepsPace() {
+    /// The opening reads under a moving board: a moment due while it stands takes the strip once
+    /// it has stood STAND_MIN, and the board keeps pace (device review 2026-12-13: "the start was
+    /// extremely slow").
+    func test_opening_aMomentDueWhileItStandsTakesTheStripAfterStandMin_theBoardKeepsPace() {
         let b = Self.synthetic(
             372, spacing: 3, picksAt: [3],
             text: "Ana and Bo placed twelve squares in a run of a minute and then stopped.")
@@ -169,9 +174,10 @@ final class EndgameClockTests: XCTestCase {
         let first = tl.captions[0]
         let run = Self.runs(b, tl)[0]
         XCTAssertEqual(run.pos, 4)
-        XCTAssertEqual(run.at, tl.uFirst(4), accuracy: 1e-9)
-        XCTAssertLessThan(run.at, first.at + first.light)
-        XCTAssertTrue(tl.holds.isEmpty)
+        // It waits for the opening to stand STAND_MIN, then the opening gives way.
+        XCTAssertEqual(run.at, first.at + Self.n.standMin, accuracy: 1e-9)
+        XCTAssertEqual(first.at + first.light, run.at, accuracy: 1e-9, "the opening gives way")
+        XCTAssertEqual(tl.caption(at: run.at + 0.01)?.row, run.row)
         let lands = Self.lands(tl, 5)
         for k in 1..<5 { XCTAssertEqual(lands[k] - lands[k - 1], tl.step, accuracy: 1e-9) }
     }
@@ -198,64 +204,35 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(l[1863] - l[1862], long.step, accuracy: 1e-9)
     }
 
-    /// The finished board holds, its last words lit under the finish, until the finish has been
-    /// read (and a caption read beside it has been read and gone); then play ends. It used to
-    /// end on the frame the last keystroke landed, the finish's squares lit for that one frame.
-    func test_end_theFinishedBoardHolds_litUnderTheFinish_untilItHasBeenRead() {
-        for key in Self.shapes + Self.rooms {
-            let b = Self.told(key)
-            let tl = Self.timeline(b)
-            let finish = tl.captions.last!
-            let landed = tl.uFirst(Double(b.log.count))
-            XCTAssertEqual(tl.landed, landed, accuracy: 1e-9, key)
-            XCTAssertEqual(finish.at, landed, accuracy: 1e-9, "\(key): the finish lands with the last letter")
-            let beside = tl.captions.dropLast().last.map { $0.at + $0.light + Self.n.fade } ?? 0
-            XCTAssertEqual(
-                tl.total, max(landed + max(finish.read, Self.n.endMin), beside), accuracy: 1e-9, key)
-            for u in stride(from: landed, to: tl.total, by: 0.05) {
-                XCTAssertEqual(tl.pos(u), Double(b.log.count), accuracy: 1e-9, key)
-                XCTAssertEqual(tl.lit(at: u), finish.row, "\(key) at \(u)")
-            }
-            XCTAssertEqual(tl.caption(at: tl.total)?.row, finish.row, key)
-        }
-    }
-
-    /// With no caption being read as the last keystroke lands, the finished board still holds a
-    /// beat, END_MIN wall seconds.
-    func test_end_withNothingBeingRead_theFinishedBoardStillHoldsEndMin() {
+    /// With no finish to tell as the last keystroke lands, the finished board still holds END_HOLD
+    /// wall seconds.
+    func test_end_withNoFinishToTell_theFinishedBoardStillHoldsEndHold() {
         let b = Self.synthetic(372, spacing: 3)
         let rows = b.rows.filter { $0.rendered?.pick.slot != "finish" }
         let tl = EndgameClock.Timeline(rows: rows, log: b.log, numbers: Self.n, speed: 1)
-        XCTAssertEqual(tl.total, tl.landed + Self.n.endMin, accuracy: 1e-9)
+        XCTAssertEqual(tl.total, tl.landed + Self.n.endHold, accuracy: 1e-9)
         let fast = EndgameClock.Timeline(rows: rows, log: b.log, numbers: Self.n, speed: 2)
-        XCTAssertEqual(fast.wall(fast.total - fast.landed), Self.n.endMin, accuracy: 1e-9, "in wall seconds")
+        XCTAssertEqual(fast.wall(fast.total - fast.landed), Self.n.endHold, accuracy: 1e-9, "in wall seconds")
     }
 
-    /// The four shapes: the first letter, how long the board ever stands still for a caption,
-    /// and how long the finished board holds (the report's table).
+    /// The four shapes: the first letter, the end zone the finish has alone, the last letter's
+    /// landing and the finished board's hold.
     func test_shapes_theBoardKeepsPace_andTheEndLands() {
         for key in Self.shapes {
             let b = Self.told(key)
             let tl = Self.timeline(b)
             XCTAssertEqual(tl.uFirst(1), Self.n.start, accuracy: 1e-9, key)
-            // No hold is longer than HOLD_CAP, and none comes but for a third caption.
-            for hold in tl.holds {
-                XCTAssertLessThanOrEqual(tl.wall(hold.u1 - hold.u0), Self.n.holdCap + 1e-9, key)
-                XCTAssertEqual(
-                    tl.collisions.first { $0.row == hold.row }?.paired, false, "\(key) row \(hold.row)")
+            // Past the end zone the finish is alone.
+            for u in stride(from: tl.endZone, to: tl.total, by: 0.05) {
+                if let c = tl.caption(at: u) {
+                    XCTAssertEqual(b.rows[c.row].rendered?.pick.slot, "finish", "\(key) at \(u)")
+                }
             }
-            // Never more than two read at once.
-            for u in stride(from: 0, to: tl.total, by: 0.05) {
-                XCTAssertLessThanOrEqual(tl.litRows(at: u).count, 2, "\(key) at \(u)")
-            }
-            // The last letter lands at RIT_STEP, or the play's own slower step, once any hold
-            // for the finish is through.
+            // The last letter lands at RIT_STEP, or the play's own slower step.
             let n = Double(b.log.count)
-            let held = tl.holds.filter { $0.u0 >= tl.uFirst(n - 1) - 1e-9 }.reduce(0) { $0 + $1.u1 - $1.u0 }
             XCTAssertEqual(
-                tl.uFirst(n) - tl.uFirst(n - 1) - held, max(Self.n.ritStep, tl.step), accuracy: 1e-9,
-                key)
-            XCTAssertGreaterThanOrEqual(tl.total - tl.landed, Self.n.endMin - 1e-9, key)
+                tl.uFirst(n) - tl.uFirst(n - 1), max(Self.n.ritStep, tl.step), accuracy: 1e-9, key)
+            XCTAssertEqual(tl.wall(tl.total - tl.landed), Self.n.endHold, accuracy: 1e-9, key)
         }
     }
 
@@ -270,7 +247,6 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(tl.keyPlay, 372.0 / 8, accuracy: 1e-9)
         XCTAssertEqual(tl.step, 1.0 / 8, accuracy: 1e-9)
         XCTAssertTrue(tl.beats.isEmpty)
-        XCTAssertTrue(tl.holds.isEmpty)
         // All but the ritardando's last few (test_end_aRitardando_theLastKeystrokesSlowToRitStep).
         for k in 1..<(lands.count - Self.n.ritKeys) {
             XCTAssertEqual(lands[k] - lands[k - 1], 1.0 / 8, accuracy: 1e-9, "keystroke \(k + 1)")
@@ -365,7 +341,7 @@ final class EndgameClockTests: XCTestCase {
 
     // MARK: - Captions
 
-    func test_captions_appearOnTheFrameTheirPositionIsReached_andLightTheirSquaresForTheirReadTime() {
+    func test_captions_appearOnTheFrameTheirPositionIsReached_andLightTheirSquaresWhileTheyStand() {
         let b = Self.synthetic(372, spacing: 3, picksAt: [150])
         let tl = Self.timeline(b)
         let run = Self.runs(b, tl)[0]
@@ -374,8 +350,7 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(tl.caption(at: run.at - 0.01)?.row, nil, "the opening has faded by then")
         XCTAssertEqual(tl.caption(at: run.at)?.row, run.row)
         XCTAssertEqual(tl.caption(at: run.at)?.age ?? -1, 0, accuracy: 1e-9)
-        let words = Double(EndgamePace.wordsIn(b.rows[run.row].rendered!.text))
-        XCTAssertEqual(run.read, max(2.0, words / 2.8), accuracy: 1e-9)
+        XCTAssertEqual(run.read, Self.n.stand, accuracy: 1e-9)
         XCTAssertEqual(tl.lit(at: run.at + 0.01), run.row)
         XCTAssertEqual(tl.lit(at: run.at + run.read - 0.01), run.row)
         XCTAssertEqual(tl.lit(at: run.at + run.read + 0.01), -1)
@@ -383,18 +358,7 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertGreaterThan(tl.pos(run.at + 1), tl.pos(run.at) + 5)
     }
 
-    func test_captions_theReadTimeIsTheLongerOfTwoSecondsAndItsWordsOverTheRate() {
-        XCTAssertEqual(EndgameClock.readTime("Ana put it in.", Self.n), 2, accuracy: 1e-9)
-        let twelve = "one two three four five six seven eight nine ten eleven twelve"
-        XCTAssertEqual(EndgameClock.readTime(twelve, Self.n), 12 / 2.8, accuracy: 1e-9)
-        // Words are runs of non-space characters, however they are spaced.
-        XCTAssertEqual(
-            EndgameClock.readTime("  one\ttwo  three four five six seven \n eight   ", Self.n), 8 / 2.8,
-            accuracy: 1e-9)
-        XCTAssertEqual(EndgameClock.readTime("one two three four five", Self.n), 2, accuracy: 1e-9)
-    }
-
-    func test_captions_fadeAfterReading_overFade_andTheSlotStaysEmptyUntilTheNext() {
+    func test_captions_fadeAfterStanding_overFade_andTheStripStaysEmptyUntilTheNext() {
         let b = Self.synthetic(372, spacing: 3, picksAt: [150])
         let tl = Self.timeline(b)
         let run = Self.runs(b, tl)[0]
@@ -407,7 +371,7 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertNil(tl.caption(at: run.at + run.read + 5))
     }
 
-    func test_captions_theLastNeverFades_andIsUpOnTheFramePlayEnds() {
+    func test_captions_theFinishNeverFades_andIsUpOnTheFramePlayEnds() {
         for key in Self.rooms {
             let b = Self.room(key)
             let tl = Self.timeline(b)
@@ -419,9 +383,9 @@ final class EndgameClockTests: XCTestCase {
         }
     }
 
-    /// Up alone or beside another, a caption is up for its read time and the fade and no longer.
-    /// It is up for less only when a third takes its place (A's rule, the read cut short).
-    func test_captions_noneIsUpLongerThanItsReadTimeAndTheFade_inAnyRoom() {
+    /// A moment is up for its standing time and the fade and no longer. It is up for less only
+    /// when the next takes its place.
+    func test_captions_noneIsUpLongerThanItsStandingTimeAndTheFade_inAnyRoom() {
         for key in Self.rooms {
             let b = Self.room(key)
             let tl = Self.timeline(b)
@@ -429,85 +393,49 @@ final class EndgameClockTests: XCTestCase {
             let step = 1.0 / 240
             var u = 0.0
             while u <= tl.total {
-                for c in [tl.caption(at: u), tl.partner(at: u)].compactMap({ $0 }) {
-                    up[c.row, default: 0] += step
-                }
+                if let c = tl.caption(at: u) { up[c.row, default: 0] += step }
                 u += step
             }
             for (i, c) in tl.captions.enumerated().dropLast() {
                 XCTAssertLessThanOrEqual(
                     up[c.row] ?? 0, c.read + Self.n.fade + 2 * step, "\(key) row \(c.row)")
-                let third = i + 2 < tl.captions.count ? tl.captions[i + 2].at - c.at : .infinity
+                let next = tl.captions[i + 1].at - c.at
                 XCTAssertGreaterThanOrEqual(
-                    up[c.row] ?? 0, min(c.read, third) - 2 * step, "\(key) row \(c.row)")
+                    up[c.row] ?? 0, min(c.read, next) - 2 * step, "\(key) row \(c.row)")
             }
         }
     }
 
-    // MARK: - Collision: a third caption, the one automatic stop
-
-    /// A third caption due while two are read holds play on the keystroke before its own, once
-    /// the keystrokes between have slowed, for at most HOLD_CAP (EndgamePairTests has the rule).
-    func test_collision_aThirdHoldsPlayOnTheKeystrokeBefore_thenItsOwnLandsWithIt() {
-        let b = Self.synthetic(372, spacing: 3, picksAt: [150, 152, 154])
-        let tl = Self.timeline(b)
-        let runs = Self.runs(b, tl)
-        XCTAssertEqual(runs.count, 3)
-        XCTAssertEqual(tl.holds.count, 1)
-        let hold = tl.holds[0]
-        XCTAssertEqual(hold.row, runs[2].row)
-        XCTAssertEqual(tl.pos(hold.u0), 154, accuracy: 1e-9)
-        XCTAssertEqual(tl.pos(hold.u1), 154, accuracy: 1e-9)
-        XCTAssertEqual(tl.pos((hold.u0 + hold.u1) / 2), 154, accuracy: 1e-9)
-        // Then the caption's own keystroke lands with it.
-        XCTAssertEqual(tl.uFirst(155), runs[2].at, accuracy: 1e-9)
-        XCTAssertEqual(tl.lit(at: runs[2].at - 0.01), runs[1].row)
-        XCTAssertEqual(tl.lit(at: runs[2].at + 0.01), runs[2].row)
-    }
-
-    func test_collision_isTheOnlyStillStretch_inEveryRoom() {
-        for key in Self.rooms {
-            let b = Self.room(key)
+    /// Nothing a moment does stops the board: between two keystrokes landing there is at most one
+    /// keystroke's step, a beat, a told silence's beat, START or the ritardando's RIT_STEP.
+    func test_pace_noMomentStopsOrSlowsTheBoard_inEveryRoom() {
+        for key in Self.rooms + Self.shapes {
+            let b = Self.told(key)
             let tl = Self.timeline(b)
-            // Walk the play at 240 Hz to the last keystroke. Between two keystrokes landing,
-            // whatever time no collision holds is at most one keystroke's step, one beat, START,
-            // the opening's OPEN_STEP or the ritardando's RIT_STEP. After the last, the finished
-            // board holds (test_end_theFinishedBoardHolds_litUnderTheFinish_untilItHasBeenRead).
-            let step = 1.0 / 240
-            let most =
-                max(tl.step, Self.n.beat, Self.n.start, Self.n.openStep, Self.n.ritStep) + 3 * step
-            var start = 0.0
-            var index = b.log.indexAt(tl.pos(0))
-            var u = step
-            var collisions = 0.0
-            while u <= tl.landed + step {
-                let now = b.log.indexAt(tl.pos(u))
-                if now != index || u > tl.landed {
-                    let held = tl.holds.reduce(0.0) { $0 + max(0, min(u, $1.u1) - max(start, $1.u0)) }
-                    collisions += held
-                    XCTAssertLessThanOrEqual(u - start - held, most, "\(key): still from \(start) to \(u)")
-                    start = u
-                    index = now
-                }
-                u += step
+            let most = max(tl.step, Self.n.beat, Self.n.quietBeat, Self.n.start, Self.n.ritStep) + 1e-9
+            let lands = Self.lands(tl, b.log.count)
+            XCTAssertLessThanOrEqual(lands[0], most, key)
+            for k in lands.indices.dropFirst() {
+                XCTAssertLessThanOrEqual(lands[k] - lands[k - 1], most, "\(key) keystroke \(k + 1)")
             }
-            let total = tl.holds.reduce(0.0) { $0 + $1.u1 - $1.u0 }
-            XCTAssertEqual(collisions, total, accuracy: 1e-6, key)
         }
     }
 
     // MARK: - The end
 
-    func test_end_playEndsOnceTheFinishHasBeenRead_withTheFinishUp() {
+    // MARK: - The end
+
+    func test_end_playEndsOnceTheFinishHasHeldEndHold_withTheFinishUp() {
         let b = Self.synthetic(372, spacing: 3)
         let tl = Self.timeline(b)
         let finish = tl.captions.last!
         XCTAssertEqual(tl.landed, tl.uFirst(372), accuracy: 1e-9)
+        XCTAssertEqual(finish.read, Self.n.endHold, accuracy: 1e-9)
         XCTAssertEqual(tl.total, tl.landed + finish.read, accuracy: 1e-9)
         XCTAssertEqual(tl.pos(tl.total), 372, accuracy: 1e-9)
         XCTAssertEqual(b.rows[tl.caption(at: tl.total)!.row].rendered?.pick.slot, "finish")
         // The spec's arithmetic: a median game's 372 keystrokes land in about 47 s, the
-        // ritardando adding about a second, and the finish is read on the finished board.
+        // ritardando adding about a second, and the finish holds on the finished board.
         let k = Double(Self.n.ritKeys)
         let slowing = (1...Self.n.ritKeys).reduce(0.0) { sum, j in
             sum + (Self.n.ritStep - 1.0 / 8) * pow(Double(j) / k, 2)
@@ -547,14 +475,10 @@ final class EndgameClockTests: XCTestCase {
             let b = Self.room(key)
             let tl = Self.timeline(b)
             let feed = EndgameClock.Feed(tl, centres: b.centres, glide: Self.n.rowGlide)
-            var c = 0
             for (i, a) in tl.arrivals.enumerated() {
                 XCTAssertGreaterThanOrEqual(tl.pos(a), tl.positions[i] - 1e-9, "\(key) row \(i)")
-                // A pick row ends its glide on its caption's appearance.
-                if b.rows[i].isPick {
-                    XCTAssertEqual(a, tl.captions[c].at, accuracy: 1e-9, "\(key) row \(i)")
-                    c += 1
-                }
+                // Every row, a pick's too, ends its glide as the board reaches its position.
+                XCTAssertEqual(a, max(tl.uFirst(tl.positions[i]), i > 0 ? tl.arrivals[i - 1] : 0), accuracy: 1e-9, "\(key) row \(i)")
                 if i + 1 < tl.arrivals.count, tl.arrivals[i + 1] - a >= Self.n.rowGlide {
                     XCTAssertEqual(feed.y(a), b.centres[i], accuracy: 1e-6, "\(key) row \(i)")
                 }
@@ -586,7 +510,7 @@ final class EndgameClockTests: XCTestCase {
 
     // MARK: - Speed
 
-    func test_speed_scalesKeystrokesBeatsAndGlides_notTheReadTime() {
+    func test_speed_scalesKeystrokesBeatsAndGlides_notTheStandingTime() {
         let b = Self.synthetic(372, spacing: 3, gapEvery: 100, gapSeconds: 50, picksAt: [150])
         let one = Self.timeline(b)
         for s in EndgameSpeed.steps + [3, 4] {
@@ -598,7 +522,7 @@ final class EndgameClockTests: XCTestCase {
             XCTAssertEqual(tl.wall(tl.uFirst(100) - tl.uFirst(50)), span / s, accuracy: 1e-9)
             XCTAssertEqual(
                 tl.beats[0].u1 - tl.beats[0].u0, one.beats[0].u1 - one.beats[0].u0, accuracy: 1e-9)
-            // A caption reads for its read time in wall seconds at any speed, then fades in FADE.
+            // A moment stands for its time in wall seconds at any speed, then fades in FADE.
             let run = Self.runs(b, tl)[0]
             XCTAssertEqual(run.read, Self.runs(b, one)[0].read, accuracy: 1e-9)
             var up = 0.0
@@ -616,29 +540,28 @@ final class EndgameClockTests: XCTestCase {
         }
     }
 
-    func test_speed_moreSpeedMovesCollisions_sinceReadingDoesNotSpeedUp() {
-        // Two picks 24 keystrokes apart: 3 s of play. At 1x the first has been read (2 s or so);
-        // at 2x only 1.5 wall seconds pass, so the second appears beside it.
+    func test_speed_moreSpeedLetsTheNextMomentTakeTheStripSooner_sinceStandingDoesNotSpeedUp() {
+        // Two picks 24 keystrokes apart: 3 s of play. At 1x the first has stood its 2.4 s; at 2x
+        // only 1.5 wall seconds pass, so the second takes the strip from it.
         let b = Self.synthetic(372, spacing: 3, picksAt: [150, 174], text: "Ana placed it.")
-        XCTAssertEqual(Self.timeline(b).collisions.count, 0)
-        XCTAssertEqual(Self.timeline(b, speed: 2).collisions.map(\.paired), [true])
-        XCTAssertEqual(Self.timeline(b, speed: 0.5).collisions.count, 0)
-        // A third close behind waits at 2x, and not at 1x.
-        let c = Self.synthetic(372, spacing: 3, picksAt: [150, 174, 180], text: "Ana placed it.")
-        XCTAssertTrue(Self.timeline(c).collisions.allSatisfy(\.paired))
-        XCTAssertTrue(Self.timeline(c, speed: 2).collisions.contains { !$0.paired })
+        func cut(_ tl: EndgameClock.Timeline) -> Bool { Self.runs(b, tl)[0].read < Self.n.stand - 1e-9 }
+        XCTAssertFalse(cut(Self.timeline(b)))
+        XCTAssertTrue(cut(Self.timeline(b, speed: 2)))
+        XCTAssertFalse(cut(Self.timeline(b, speed: 0.5)))
     }
 
     // MARK: - Resume: the same position on a new clock
 
     func test_resume_atTheSameSpeed_goesOnExactlyAsThePlayWould() {
-        for key in Self.rooms + ["collide", "three", "busy"] {
+        for key in Self.rooms + ["collide", "three", "busy", "silence"] {
             let b =
                 key == "collide"
                 ? Self.synthetic(372, spacing: 3, gapEvery: 100, gapSeconds: 50, picksAt: [150, 154, 154])
                 : key == "three"
                     ? Self.synthetic(372, spacing: 3, picksAt: [150, 152, 154])
-                    : key == "busy" ? Self.synthetic(372, spacing: 3, picksAt: [369]) : Self.room(key)
+                    : key == "busy"
+                        ? Self.synthetic(372, spacing: 3, picksAt: [369])
+                        : key == "silence" ? EndgameLiveTests.silent() : Self.room(key)
             let tl = Self.timeline(b)
             var u = 0.137
             while u < tl.total {
@@ -655,13 +578,6 @@ final class EndgameClockTests: XCTestCase {
                         next.caption(at: v)?.age ?? -1, tl.caption(at: u + d)?.age ?? -1, accuracy: 1e-6,
                         "\(key) at \(u) + \(d)")
                     XCTAssertEqual(next.lit(at: v), tl.lit(at: u + d), "\(key) at \(u) + \(d)")
-                    XCTAssertEqual(next.caption(at: v)?.slot, tl.caption(at: u + d)?.slot, "\(key) at \(u) + \(d)")
-                    XCTAssertEqual(next.partner(at: v)?.row, tl.partner(at: u + d)?.row, "\(key) at \(u) + \(d)")
-                    XCTAssertEqual(
-                        next.partner(at: v)?.age ?? -1, tl.partner(at: u + d)?.age ?? -1, accuracy: 1e-6,
-                        "\(key) at \(u) + \(d)")
-                    XCTAssertEqual(next.partner(at: v)?.slot, tl.partner(at: u + d)?.slot, "\(key) at \(u) + \(d)")
-                    XCTAssertEqual(next.litRows(at: v), tl.litRows(at: u + d), "\(key) at \(u) + \(d)")
                     XCTAssertEqual(next.stamp(at: v)?.seconds, tl.stamp(at: u + d)?.seconds, "\(key) at \(u) + \(d)")
                 }
                 u += key == "big" ? 4.1 : 0.9
@@ -669,12 +585,12 @@ final class EndgameClockTests: XCTestCase {
         }
     }
 
-    func test_resume_aChangeOfSpeedKeepsTheCaptionsReadClockInWallSeconds() {
+    func test_resume_aChangeOfSpeedKeepsTheMomentsClockInWallSeconds() {
         let b = Self.synthetic(372, spacing: 3, picksAt: [150])
         let one = Self.timeline(b)
         let run = Self.runs(b, one)[0]
-        // One wall second into the caption at 1x, a finger holds for 2x: the caption still has
-        // the rest of its read time to go, in wall seconds, not half of it.
+        // One wall second into the moment at 1x, a finger holds for 2x: it still has the rest of
+        // its standing time to go, in wall seconds, not half of it.
         let state = one.state(at: run.at + 1)
         XCTAssertEqual(state.caption?.age ?? 0, 1, accuracy: 1e-9)
         let two = EndgameClock.Timeline(
@@ -685,7 +601,7 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(two.lit(at: two.resumedAt + (left - 0.01) * 2), run.row)
         XCTAssertEqual(two.lit(at: two.resumedAt + (left + 0.01) * 2), -1)
 
-        // And back: held at 2x for 1.5 wall seconds, lifted. Reading is not cut short.
+        // And back: held at 2x for 1.5 wall seconds, lifted. Standing is not cut short.
         let fast = Self.timeline(b, speed: 2)
         let at2 = Self.runs(b, fast)[0].at
         let held = fast.state(at: at2 + 1.5 * 2)
@@ -697,47 +613,23 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(back.lit(at: back.resumedAt + run.read - 1.5 - 0.01), run.row)
     }
 
-    func test_resume_midCollision_holdsNoLongerThanWhatIsLeftOfTheCap() {
-        let b = Self.synthetic(372, spacing: 3, picksAt: [150, 152, 154])
-        let one = Self.timeline(b)
-        let hold = one.holds[0]
-        let mid = (hold.u0 + hold.u1) / 2
-        let state = one.state(at: mid)
-        XCTAssertEqual(state.held, one.wall(mid - hold.u0), accuracy: 1e-9)
-        for s in [0.5, 1.0, 2.0, 4.0] {
-            let next = EndgameClock.Timeline(
-                rows: b.rows, log: b.log, numbers: Self.n, speed: s, resume: state)
-            XCTAssertEqual(next.pos(next.resumedAt), 154, accuracy: 1e-9)
-            // Still on the keystroke before until the third's own lands with it.
-            let third = Self.runs(b, next)[2]
-            let held = next.holds.filter { $0.u1 > next.resumedAt + 1e-9 }
-            XCTAssertEqual(held.count, 1, "at \(s)x")
-            XCTAssertEqual(next.pos(held[0].u1), 154, accuracy: 1e-6, "at \(s)x")
-            XCTAssertLessThanOrEqual(
-                next.wall(held[0].u1 - held[0].u0) + state.held, Self.n.holdCap + 1e-9, "at \(s)x")
-            XCTAssertEqual(next.pos(third.at), 155, accuracy: 1e-6, "at \(s)x")
-            XCTAssertEqual(next.uFirst(155), third.at, accuracy: 1e-9, "at \(s)x")
-        }
-    }
-
-    /// A caption that has been read and has gone stays gone on a play built again, even where its
-    /// read time there is longer (a roster that lands mid-play lengthens a name), so it neither
-    /// comes back nor holds the board.
-    func test_resume_aCaptionThatHasGone_staysGone_whateverItsNewReadTime() {
+    /// A moment that has stood and gone stays gone on a play built again, whatever its standing
+    /// time there, so it neither comes back nor stops the board.
+    func test_resume_aMomentThatHasGone_staysGone() {
         let b = Self.synthetic(372, spacing: 3, picksAt: [150])
         let tl = Self.timeline(b)
         let run = Self.runs(b, tl)[0]
         let u = run.at + run.read + Self.n.fade + 0.5
         let state = tl.state(at: u)
-        XCTAssertEqual(state.caption?.gone, true)
-        var slower = Self.n
-        slower.readRate /= 4
+        XCTAssertNil(state.caption)
+        var longer = Self.n
+        longer.stand = 3.4
         let next = EndgameClock.Timeline(
-            rows: b.rows, log: b.log, numbers: slower, speed: 1, resume: state)
+            rows: b.rows, log: b.log, numbers: longer, speed: 1, resume: state)
         XCTAssertNil(next.caption(at: next.resumedAt))
         XCTAssertEqual(next.lit(at: next.resumedAt), -1)
         XCTAssertGreaterThan(next.pos(next.resumedAt + 1), next.pos(next.resumedAt) + 5, "nothing holds")
-        // A caption still up is not gone.
-        XCTAssertEqual(tl.state(at: run.at + 1).caption?.gone, false)
+        // A moment still up is carried.
+        XCTAssertEqual(tl.state(at: run.at + 1).caption?.index, run.row)
     }
 }

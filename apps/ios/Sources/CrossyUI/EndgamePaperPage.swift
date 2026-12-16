@@ -24,10 +24,9 @@ struct EndgamePaperNumbers: Equatable, Sendable {
     var gutter: CGFloat = 13
     /// Room at the trailing edge.
     var trailing: CGFloat = 20
-    /// The running line: the band at the top of the page where a stamp lands.
-    var runningLine: CGFloat = 38
-    /// The caption slot's gap under the running line.
-    var slotGap: CGFloat = 6
+    /// The running line: the band at the top of the page, under the board, where the strip
+    /// tells a moment and a stamp lands.
+    var runningLine: CGFloat = 44
     /// The line's stroke, out of the page's leading edge, and the least it shortens to where a
     /// long time needs the room.
     var lineStroke = CGSize(width: 9, height: 2)
@@ -60,6 +59,13 @@ struct EndgamePaperNumbers: Equatable, Sendable {
     var smallMost: CGFloat = 1.2
 
     static let ios = EndgamePaperNumbers()
+}
+
+/// The strip: a moment as one line in the band under the board, the running line (section 2.5,
+/// iOS). Its sizes, largest first, and the most it grows with the reader's text size.
+enum EndgameStrip {
+    static let sizes: [CGFloat] = [17, 16, 15]
+    static let most: CGFloat = 1.15
 }
 
 /// The page under the board, measured for one room on one screen at one text size.
@@ -142,8 +148,6 @@ struct EndgamePaperPage: Equatable {
     var barInset: CGFloat { safeBottom + numbers.transportLift + numbers.transport }
     /// Where the transport's glass begins, down the page.
     var glassTop: CGFloat { height - barInset }
-    /// The caption slot's top: under the running line.
-    var captionTop: CGFloat { numbers.runningLine + numbers.slotGap }
     /// The room a row's sentence has before it would run under the glass: what decides a fit.
     var sentenceSpace: CGFloat {
         height - safeBottom - numbers.transport - numbers.runningLine - 24
@@ -265,54 +269,16 @@ struct EndgamePaperPage: Equatable {
 
     /// The line, set once for the room. In the middle of what the page shows, higher if the
     /// room's longest sentence (`longest`, its row's height) would otherwise run under the glass,
-    /// and low enough for three caption lines above it. It never moves during a play.
+    /// and never into the running line. It never moves during a play. The page keeps no caption
+    /// room: a moment in play is the strip's, in the running line.
     func line(longest: CGFloat, sentence: CGFloat) -> CGFloat {
         let hang = sentence * 1.22
         let glass = glassTop - (longest - hang) + sentence * 0.6
         let middle = Self.middle(height: height, barInset: barInset)
-        let asked = max(numbers.runningLine + 40, min(middle, glass))
-        let over = captionTop + pitch * 0.62
-        return Self.line(
-            asked: asked, three: over + Self.captionCap(base: numbers.sentence, scale: type, deck: false))
+        return max(numbers.runningLine + 40, min(middle, glass))
     }
 
-    /// Where the page asks, never higher than three caption lines need.
-    static func line(asked: CGFloat, three: CGFloat) -> CGFloat {
-        max(asked, three)
-    }
-
-    /// The caption room's height: from under the running line to the top of the row on the line.
-    func captionHeight(line: CGFloat) -> CGFloat {
-        max(40, line - captionTop - pitch * 0.62)
-    }
-
-    /// SLOT_GAP: between the caption room's two halves, in points.
-    static let slotGap: CGFloat = 10
-
-    /// One half of the caption room: its top, from the room's, and its height.
-    struct CaptionSlot: Equatable {
-        let y: CGFloat
-        let height: CGFloat
-    }
-
-    /// Half `k` of a caption room `room` tall, 0 on top: two fixed halves, each less half of
-    /// SLOT_GAP. Two captions can be up at once, so every caption is set in its half for its whole
-    /// life, alone or not, and none changes size mid-read (`EndgameClock.Timeline.slots`).
-    static func captionSlot(_ k: Int, room: CGFloat) -> CaptionSlot {
-        let half = room / 2
-        return CaptionSlot(y: k == 0 ? 0 : half + slotGap / 2, height: half - slotGap / 2)
-    }
-
-    // MARK: - A caption
-
-    /// The most a caption stands tall: three headline lines, or two over a two-line deck.
-    static func captionCap(base: CGFloat, scale: CGFloat, deck: Bool) -> CGFloat {
-        let size = base * scale
-        guard deck else { return 3 * EndgameType.line(size, .headline) + 1 }
-        let small = EndgameType.deck(of: base) * scale
-        return 2 * EndgameType.line(size, .headline) + size * 0.16
-            + 2 * EndgameType.line(small, .prose) + 1
-    }
+    // MARK: - A sentence
 
     /// For type at `base` whose tallest sentence does not fit `space`: the share of `base` that
     /// puts it on the next step down the scale. The same share if it fits, or if no step is left.
@@ -324,22 +290,19 @@ struct EndgamePaperPage: Equatable {
         return next / base
     }
 
-    /// How much caption shows `age` wall seconds after it appeared, with `out` of its fade left.
-    /// Its own opacity, and the veil over the page is made from it, so the two never part.
+    /// How much of a moment shows in the strip `age` wall seconds after it appeared, with `out` of
+    /// its fade left. Its own row on the page gives way by the same measure, so the two never
+    /// part.
     static func shown(age: Double, out: Double, arrive: Double) -> Double {
         easeOut(age / max(1e-6, arrive)) * dissolve(out)
     }
 
-    /// How much of the page under the slot gives way when `shown` of a caption is up: ahead of
-    /// the caption in and behind it out, a cross-fade through the bare ground.
+    /// How much a moment's own row gives way when `shown` of it is up in the strip: ahead of the
+    /// strip in and behind it out, a cross-fade through the bare ground, so the same words are
+    /// never set twice at full ink.
     static func veil(_ shown: Double) -> Double {
         let left = 1 - min(1, max(0, shown))
         return 1 - left * left
-    }
-
-    /// Where a caption comes in from: `travel` points below, landing on a row's curve.
-    static func arrival(age: Double, arrive: Double, travel: CGFloat = 6) -> CGFloat {
-        travel * CGFloat(1 - easeOut(age / max(1e-6, arrive)))
     }
 
     // MARK: - Ink
@@ -350,8 +313,8 @@ struct EndgamePaperPage: Equatable {
         return quiet + (1 - quiet) * x * x * (3 - 2 * x)
     }
 
-    /// A caption's own row while the caption is up (`shown` of it): not drawn while it is whole,
-    /// so a moment shows once, and back at its own ink in step with the caption's fade.
+    /// A moment's own row while the strip tells it (`shown` of it): not drawn while it is whole,
+    /// so a moment shows once, and back at its own ink in step with the strip's fade.
     static func underCaption(_ ink: Double, shown: Double) -> Double {
         ink * (1 - min(1, max(0, shown)))
     }

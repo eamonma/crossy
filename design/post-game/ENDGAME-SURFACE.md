@@ -178,6 +178,20 @@ ordinary play. A replay of one moment starts at it (2.8, rule 1). The wire carri
    time does not scale, so a change of speed rebuilds the play, which moves collisions,
    and goes on from the same position, keeping both captions' ages and halves.
 
+**iOS** plays items 3 to 5 by the shared replay rules 1 to 3 and 8 since 2026-12-16, with
+the numbers of 7.3: a moment opens as play crosses its start going forward (its own
+position, or where its stretch starts when it is told live), stands STAND or its own play
+and RESOLVE, held between STAND_MIN and STAND_MAX, and never by its words. One stands at a
+time: the next takes its place once it has stood STAND_MIN, waiting until then while the
+board keeps pace. Nothing a moment does stops or slows the board; a picked silence is told
+in its own beat of QUIET_BEAT, unstamped. No moment but the finish stands in the end zone,
+the last END_KEYS keystrokes or the last END_ZONE wall seconds; the finished board then
+holds END_HOLD for the finish alone and waits for no earlier moment. Play tells only what
+lies ahead of where it began, and the person's play at rest on a moment's row starts at
+its lead-in (`playFromSeconds`), the one place iOS reads it. The follower's play never
+leads in. READ_RATE, LIGHT_MIN, OPEN_STEP, HOLD_CAP, SLOT_GAP and END_MIN are not iOS's
+any more (`EndgameClock.swift`, `EndgameLive.swift`).
+
 The arithmetic of the keystrokes alone: 41 keystrokes play in 12 s; the real games' median
 of 372 in about 50 s with beats and START; 1,871 reach the ceiling at 75 s, and at most
 82.5 s with beats. The waits and the ending add to that; section 7.1 has whole plays measured
@@ -280,6 +294,28 @@ What the play says is print; what it says about time is ink. Nothing here is a b
 
 **Android** sets a caption as one paragraph at 17, 15 or 13 sp in its caption room above
 the log's line (A.5).
+
+**iOS: the strip** (shared rules 4, 5 and 8; since 2026-12-16). iOS has no caption room. A
+moment in play is one line in the running line, the 44 pt band under the board, set from
+the margin's text column to the trailing edge (`EndgameStripView`):
+
+- **Form.** The pick's first sentence alone, semibold, in ink, with each name's dot. The
+  deck stays in the row. 17 pt, stepping to 16 and 15 before it would run past the edge;
+  two lines at 15 inside the band are the last resort, and a sentence longer still (a long
+  name) runs on over the page's fade rather than be cut, so a line is never clipped. It
+  hangs from the band's top and grows with the text size to 1.15 times.
+- **The page.** It never clears or dims for a moment. The band clears under the strip as
+  it does under a stamp, and the moment's own row is not drawn while the strip tells it,
+  so the same words never show twice.
+- **Live.** A run, a write-over, a silence and a drought are told while they happen
+  (`EndgameLive`): the line opens where the stretch starts and its count and span tick up
+  to the ones the server sent; the outline grows square by square for a run, follows the
+  wipe of a write-over and then traces each square back in as it is put right. Every other
+  kind is told at its own moment. A stretch too long to tell within STAND_MAX is told at
+  its end.
+- **Motion.** In on a fade over ARRIVE, out on a dissolve over FADE, never moving.
+- **The stamp** stands at the band's far end, beside the line when both fit at the line's
+  own size, and gives way when they do not. A told silence wears none: its line says it.
 
 ### 2.6 Speed
 
@@ -482,6 +518,10 @@ in units of a 36-unit square.
 | Lit (the word view)      | the same, the veil at 0.70 (0.72 dark)                                                                                               |
 | A pick's square, at rest | an ink dot, radius 2, centred 6.5 in from the top and right edges, at 0.85                                                           |
 
+- **iOS** veils nothing while play runs (shared rule 5): the outline is the highlight, and
+  the veil is for a moment the person has stopped on and for a word open in Story. The
+  board is the solve board's own camera fit, so the whole grid is always on screen during
+  replay (shared rule 6).
 - Right and wrong differ by fill against ring. Identity colours are the only chroma;
   nothing borrows red (R12). Black squares keep their full weight under the veil.
 - A square that changes fades over 140 ms, ease-out. Under a finger it does not fade.
@@ -625,13 +665,14 @@ other looks and are rejected.
   page as the margin, a hairline in the grid line's colour. Times hang in it, set 9 pt
   short of it; sentences and words are set 13 pt past it, with 20 pt at the trailing
   edge.
-- **The running line.** A 38 pt band at the top of the page that holds only the stamp
-  (2.5). The page fades out a clear band under it while a stamp stands, and runs up to the
-  board when none does.
+- **The running line.** A 44 pt band at the top of the page that holds the strip and the
+  stamp (2.5). The page fades out a clear band under it while either stands, and runs up to
+  the board when neither does.
 - **The line.** A short ink stroke out of the margin, 9 by 2 pt, in the middle of what the
   page shows: halfway from the board's floor to the top of the room's bar. Where the times would meet it, the stroke shortens first, to 5 pt, then the
   times step down, so the two never touch. It rises if the room's longest row would run under
-  the bar, sits low enough for three caption lines above it, and never moves during a play.
+  the bar, never into the running line, and never moves during a play. The page keeps no
+  caption room.
 - **Rows.** A word row is ROW tall for each line of words. Its words are the board's own
   squares, SQUARE on a side, paper, lattice, wash and glyph, joined edge to edge, each
   after its clue tag. Words that do not fit on one line stack one to a line, and a long
@@ -782,6 +823,10 @@ finished board then holds, the finish's squares lit, until the captions up have 
 and one beside the finish has faded (at least END_MIN), and only then does play end. Play
 from the finished board starts at the top.
 
+**iOS** no longer plays two at a time, the third's wait or END_MIN (2.3, 7.3): one moment
+stands at a time and the finish holds END_HOLD alone. The record below is how the
+2026-12-13 rule was chosen.
+
 #### Decision record: the collision and the opening (2026-12-13)
 
 Decided by feel on the phone, from a Debug build that put each option in Settings (the
@@ -848,6 +893,25 @@ Story opens and closes as a native sheet (`EndgameStoryMotion.swift`, device rev
 
 A release carries the finger's speed into the spring. The log's fade and the board's
 dimming are read off the sheet's place each frame, so they share its timing.
+
+### 7.3 iOS: the replay rules' numbers
+
+Since 2026-12-16 (`EndgameClockNumbers.ios`, `EndgameStrip`). Provisional, not yet seen on
+a device. The pace numbers of 7.1 (KEY_RATE to BEAT_SHARE, ROW_GLIDE, ARRIVE, FADE, STAMP,
+PRESS, RIT_KEYS, RIT_STEP) stand.
+
+| Name       | Value         | Meaning                                                                     |
+| ---------- | ------------- | --------------------------------------------------------------------------- |
+| STAND      | 2.4 s         | how long a moment told at an instant stands (wall)                          |
+| STAND_MIN  | 1.6 s         | the least a moment stands before the next takes its place (wall)            |
+| STAND_MAX  | 3.5 s         | the most a moment stands; a longer stretch is told at its end (wall)        |
+| RESOLVE    | 1.2 s         | how long a moment told live stands once its stretch is over (wall)          |
+| QUIET_BEAT | 1.4 s         | a picked silence's beat, told while the board is quiet (play)               |
+| END_KEYS   | 12            | the end zone's keystrokes                                                   |
+| END_ZONE   | 4 s           | the end zone's wall seconds before the last letter; the longer of the two   |
+| END_HOLD   | 2.5 s         | the finished board's hold for the finish alone (wall)                       |
+| STRIP      | 44 pt         | the running line, where the strip and the stamp stand                       |
+| STRIP_TYPE | 17, 16, 15 pt | the strip's steps; two lines at 15 the last resort; at most 1.15× text size |
 
 ## 8. Type
 
