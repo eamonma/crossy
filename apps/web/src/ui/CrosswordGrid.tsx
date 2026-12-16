@@ -5,6 +5,8 @@
 // clear of the top-left clue number (DESIGN section 10, owner-approved Wave 2.1d).
 // The active word derives from the engine's wordBounds, and the conflict flash
 // (Decision 2.1d-1) renders as a 300 ms ease-out fade of the writer's color.
+import { useId } from "react";
+import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import { wordBounds } from "@crossy/engine";
 import type { Direction, Grid } from "@crossy/engine";
@@ -15,6 +17,16 @@ import { useAvatarSource } from "@/components/ui/use-avatar-source";
 
 const CELL = 36;
 
+// The presence puck, bottom-right of the module (DESIGN.md section 10). The initial puck is the
+// approved r5 at +30,+30, and the letter steps 3 units left to clear it. A puck carrying a photo
+// grows into the count badge's footprint (+29,+29, r7), because at r5 a face is a smudge on a
+// phone. A 1-unit ring keeps the teammate's color, since color is identity and a photo is not, and
+// the letter steps 5 left so a wide capital's right stem clears the bigger circle.
+const PUCK = { center: 30, radius: 5 } as const;
+const PHOTO_PUCK = { center: 29, radius: 7, ring: 1 } as const;
+const LETTER_SHIFT = -3;
+const PHOTO_LETTER_SHIFT = -5;
+
 // A stable default for the optional xref prop, so read-only surfaces (party view, demo) omit it.
 const EMPTY: ReadonlySet<number> = new Set();
 
@@ -23,9 +35,9 @@ export interface PresenceEntry {
   userId: string;
   initial: string;
   /**
-   * The opaque avatar URL, or null (PROTOCOL.md §4). When present the puck paints the image inside
-   * its circle; when null, still loading, or on a load error the colored initial underneath shows
-   * through, so the existing initial puck is the render for every non-image case.
+   * The opaque avatar URL, or null (PROTOCOL.md §4). Once it loads the puck grows to the badge's
+   * footprint and paints the photo inside a ring of `color`; when null, still loading, or on a load
+   * error the r5 colored initial is the render.
    */
   avatarUrl: string | null;
   color: string;
@@ -98,34 +110,68 @@ function cursorPath(direction: Direction): string {
   return direction === "across" ? "M0 0 L12 6 L0 12 Z" : "M0 0 L6 12 L12 0 Z";
 }
 
-function PresencePhoto({
-  url,
+/** One teammate on a square: the letter stepped clear, the direction arrow, and the puck. The puck is
+ * the colored initial, with their photo painted over it once it loads; a null url, one still
+ * loading, and one that failed all leave the initial (PROTOCOL.md §4). */
+function PresenceStack({
+  entry,
   clipId,
   x,
   y,
+  letter,
 }: {
-  url: string;
+  entry: PresenceEntry;
   clipId: string;
   x: number;
   y: number;
+  letter: (shift: number) => ReactNode;
 }) {
-  const source = useAvatarSource(url);
-  if (source === null) return null;
+  const source = useAvatarSource(entry.avatarUrl);
+  const puck = source === null ? PUCK : PHOTO_PUCK;
+  const cx = x + puck.center;
+  const cy = y + puck.center;
+  const photoRadius = PHOTO_PUCK.radius - PHOTO_PUCK.ring;
   return (
     <>
-      <clipPath id={clipId}>
-        <circle cx={x} cy={y} r={5} />
-      </clipPath>
-      <image
-        href={source}
-        x={x - 5}
-        y={y - 5}
-        width={10}
-        height={10}
-        preserveAspectRatio="xMidYMid slice"
-        clipPath={`url(#${clipId})`}
-        onError={() => recordAvatarLoadFailure(url)}
-      />
+      {letter(source === null ? LETTER_SHIFT : PHOTO_LETTER_SHIFT)}
+      <g
+        transform={`translate(${x + 27},${y + 3}) scale(${7 / 12})`}
+        fill={entry.color}
+      >
+        <path d={cursorPath(entry.direction)} />
+      </g>
+      <circle cx={cx} cy={cy} r={puck.radius} fill={entry.color} />
+      <text
+        x={cx}
+        y={cy}
+        fontSize={8}
+        fontWeight={700}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="var(--presence-avatar-fg)"
+      >
+        {entry.initial}
+      </text>
+      {source !== null && entry.avatarUrl !== null && (
+        <>
+          <clipPath id={clipId}>
+            <circle cx={cx} cy={cy} r={photoRadius} />
+          </clipPath>
+          <image
+            href={source}
+            x={cx - photoRadius}
+            y={cy - photoRadius}
+            width={photoRadius * 2}
+            height={photoRadius * 2}
+            preserveAspectRatio="xMidYMid slice"
+            clipPath={`url(#${clipId})`}
+            onError={() => {
+              if (entry.avatarUrl !== null)
+                recordAvatarLoadFailure(entry.avatarUrl);
+            }}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -156,6 +202,8 @@ export function CrosswordGrid({
   const grid: Grid = { cols, rows, blocks: puzzle.blocks };
   const activeWord = activeWordCells(grid, selection);
   const teammateCells = new Set(presence.keys());
+  // Clip ids are document-global: two boards on one page must not resolve each other's.
+  const clipPrefix = `presence-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   const cells = [];
   for (let cell = 0; cell < cols * rows; cell++) {
@@ -173,7 +221,22 @@ export function CrosswordGrid({
     const number = puzzle.numbers.get(cell);
     const value = fills.get(cell);
     const here = presence.get(cell) ?? [];
-    const letterX = here.length > 0 ? x + CELL / 2 - 3 : x + CELL / 2;
+    const letter = (shift: number) =>
+      value !== undefined &&
+      !isBlock && (
+        <text
+          x={x + CELL / 2 + shift}
+          y={y + 32}
+          fontSize={24}
+          textAnchor="middle"
+          // Graphite is the only change a pencil letter makes (D33). Ink already sits at the
+          // family's lightest cut (Schibsted Grotesk starts at 400), so there is no lighter
+          // weight to drop to; the colour carries the difference.
+          fill={pencil.has(cell) ? "var(--letter-pencil)" : "var(--letter)"}
+        >
+          {value}
+        </text>
+      );
 
     cells.push(
       <g key={cell}>
@@ -218,20 +281,8 @@ export function CrosswordGrid({
             {number}
           </text>
         )}
-        {value !== undefined && !isBlock && (
-          <text
-            x={letterX}
-            y={y + 32}
-            fontSize={24}
-            textAnchor="middle"
-            // Graphite is the only change a pencil letter makes (D33). Ink already sits at the
-            // family's lightest cut (Schibsted Grotesk starts at 400), so there is no lighter
-            // weight to drop to; the colour carries the difference.
-            fill={pencil.has(cell) ? "var(--letter-pencil)" : "var(--letter)"}
-          >
-            {value}
-          </text>
-        )}
+        {/* A single teammate's stack places the letter itself: its step depends on the photo. */}
+        {here.length !== 1 && letter(here.length > 1 ? LETTER_SHIFT : 0)}
         {pencilMode && cell === selection?.cell && !isBlock && (
           <rect
             data-pencil-underline={cell}
@@ -245,36 +296,13 @@ export function CrosswordGrid({
           />
         )}
         {here.length === 1 && here[0] && (
-          <>
-            <g
-              transform={`translate(${x + 27},${y + 3}) scale(${7 / 12})`}
-              fill={here[0].color}
-            >
-              <path d={cursorPath(here[0].direction)} />
-            </g>
-            <circle cx={x + 30} cy={y + 30} r={5} fill={here[0].color} />
-            <text
-              x={x + 30}
-              y={y + 30}
-              fontSize={8}
-              fontWeight={700}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fill="var(--presence-avatar-fg)"
-            >
-              {here[0].initial}
-            </text>
-            {/* The avatar paints over the colored initial when it loads; a null URL or a load
-                failure leaves the initial puck below untouched (PROTOCOL.md §4 fallback). */}
-            {here[0].avatarUrl !== null && (
-              <PresencePhoto
-                url={here[0].avatarUrl}
-                clipId={`presence-clip-${cell}`}
-                x={x + 30}
-                y={y + 30}
-              />
-            )}
-          </>
+          <PresenceStack
+            entry={here[0]}
+            clipId={`${clipPrefix}-${cell}`}
+            x={x}
+            y={y}
+            letter={letter}
+          />
         )}
         {here.length > 1 && (
           <>
