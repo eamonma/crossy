@@ -120,7 +120,7 @@ describe("token contrast: success-text clears 4.5:1 on every surface it sits on 
 describe("border-strong is reserved for control boundaries", () => {
   const CONTROL_USES: Record<string, number> = {
     "styles.css": 1, // .field: the input's inset outline
-    "ui/Home.tsx": 2, // the room card's hover and focus-visible border
+    "ui/Home.tsx": 1, // the room card's hover and focus-visible border
     "reactions/Keycap.tsx": 1, // the keycap outline
   };
   const root = fileURLToPath(new URL(".", import.meta.url));
