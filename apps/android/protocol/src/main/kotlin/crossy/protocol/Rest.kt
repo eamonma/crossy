@@ -50,6 +50,11 @@ public enum class APIErrorCode(public val httpStatus: Int) {
     VALIDATION(400),
     INTERNAL(500),
 
+    // `POST /puzzles`: a body that is no format the API reads (400), and a document that carries no
+    // solution to check a finished grid against (422) (§12).
+    UNKNOWN_FORMAT(400),
+    SOLUTION_MISSING(422),
+
     // Named puzzle-ingestion rejections (§12; DESIGN.md §7, SP5). All 422.
     UNSOLVABLE_CELL(422),
     REBUS_TOO_LONG(422),
@@ -76,6 +81,14 @@ public enum class APIErrorCode(public val httpStatus: Int) {
 
     // The write window is spent (PATCH /me is rate-limited per user); carries a Retry-After header.
     RATE_LIMITED(429),
+
+    // Screen seats (§12b). Redemption (`POST /games/{id}/screens`) answers the first two: one 422 for
+    // a code that names no pairing waiting for a room (unknown, expired or already redeemed alike),
+    // and one for a room already holding four seats. The third is the TV's poll, kept so the
+    // vocabulary is whole.
+    SCREEN_CODE_INVALID(422),
+    SCREEN_LIMIT(422),
+    SCREEN_PAIRING_NOT_FOUND(404),
     ;
 
     public companion object {
@@ -407,6 +420,12 @@ public data class GameView(
     val puzzle: ClientPuzzle,
     val members: List<Member>,
     val session: SessionEndpoint,
+    /** The puzzle's display title and author (§12, §14), read from the `puzzles` row as the list
+     * endpoints read it: display metadata beside `puzzle`, never a solution (INV-6). Additive: an
+     * older server omits them and that reads as null, exactly as the current server's explicit null
+     * does, which a null re-encodes as. Twin of the iOS `GameView.puzzleTitle`/`puzzleAuthor`. */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleTitle: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleAuthor: String? = null,
 ) {
     /** One membership row on the view. `avatarUrl` is the same opaque nullable field the
      * participant carries (§4, §12), absent-optional: absent or null decodes to null and a null

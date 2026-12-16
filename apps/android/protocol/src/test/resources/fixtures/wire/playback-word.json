@@ -1,0 +1,15 @@
+{
+  "type": "playback",
+  "rev": 8,
+  "touchRev": 8,
+  "fp": "212-4be1a09c",
+  "row": 14,
+  "state": "paused",
+  "by": "u1",
+  "via": "press",
+  "nonce": "9b2f6a8e-3c1d-4e5f-8a7b-0c9d8e7f6a5b",
+  "word": {
+    "dir": "across",
+    "num": 14
+  }
+}

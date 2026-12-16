@@ -224,6 +224,37 @@ class VoteStoreTests {
         }
     }
 
+    @Test
+    fun genericRejectionsReleaseOnlyTheMatchingVoteIntent_PROTOCOL11() {
+        for (code in listOf(ErrorCode.GRID_NOT_FULL, ErrorCode.GAME_NOT_ONGOING, ErrorCode.ROLE_FORBIDDEN, ErrorCode.RATE_LIMITED, ErrorCode.INTERNAL)) {
+            val store = liveAt(30)
+            store.checkPuzzle(commandId = "proposal")
+            store.receive(ServerMessage.Error(ErrorMessage(code, "no", fatal = false, commandId = "other")))
+            assertEquals("proposal", store.render.value.pendingVoteCommandId)
+            store.receive(ServerMessage.Error(ErrorMessage(code, "no", fatal = false, commandId = "proposal")))
+            assertNull(store.render.value.pendingVoteCommandId, "$code must release the vote controls")
+        }
+    }
+
+    @Test
+    fun reconnectReleasesALostBallotAndTrustsTheSnapshot_PROTOCOL4_PROTOCOL7() {
+        for (accepted in listOf(false, true)) {
+            val store = liveAt(30)
+            store.receive(opened(31, listOf("me", "u2", "u3"), needed = 2, by = "u2"))
+            store.castCheckVote(approve = false, commandId = "ballot")
+            store.connectionLost()
+            val vote = CheckVoteSnapshot(31, "u2", listOf("me", "u2", "u3"), listOf("u2"),
+                if (accepted) listOf("me") else emptyList(), 2, expires)
+            store.receive(ServerMessage.Welcome(WelcomeMessage(
+                1, WelcomeMessage.SelfIdentity("me", Role.SOLVER),
+                board(if (accepted) 32 else 31, checkVote = vote),
+            )))
+            assertNull(store.render.value.pendingVoteCommandId)
+            assertEquals(accepted, store.render.value.checkVote?.hasVoted("me"))
+            assertFalse(store.outbox.any { it is ClientMessage.CastCheckVote }, "a snapshot never replays a ballot")
+        }
+    }
+
     // --- castCheckVote intent (PROTOCOL.md §5, §10; D32) ---
 
     @Test

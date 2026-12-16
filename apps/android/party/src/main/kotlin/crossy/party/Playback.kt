@@ -18,10 +18,23 @@ enum class PlaybackVia(val wire: String) {
     Cue("cue"),
 }
 
+/** A word's direction, as `word.dir` spells it. */
+enum class WordDirection(val wire: String) {
+    Across("across"),
+    Down("down"),
+}
+
+/**
+ * A word shown on the room's screens (PROTOCOL.md §9a): a clue's direction and number. Only ever on
+ * a paused state; it names a clue and carries no letters (INV-6).
+ */
+data class PlaybackWord(val dir: WordDirection, val num: Int)
+
 /**
  * The room's playback, `board.playback` (PROTOCOL.md §4, §9a). `rev` is per game actor; `touchRev`
  * is the `rev` of the last accepted press, scrub or release; `fp` the log rows' fingerprint and
- * `row` an index into them; `by` the member whose touch made this state.
+ * `row` an index into them; `by` the member whose touch made this state; `word` the word `by` is
+ * showing, null when none is.
  */
 data class RoomPlayback(
     val rev: Int,
@@ -30,6 +43,7 @@ data class RoomPlayback(
     val row: Int,
     val state: PlaybackState,
     val by: String,
+    val word: PlaybackWord? = null,
 )
 
 /** The room's replay moved (PROTOCOL.md §6, §9a). Sent to every connection, the sender's included. */
@@ -42,9 +56,10 @@ data class PlaybackNotice(
     val by: String,
     val via: PlaybackVia,
     val nonce: String,
+    val word: PlaybackWord? = null,
 ) {
     /** The playback this notice sets: the notice less `type`, `via` and `nonce`. */
-    val playback: RoomPlayback get() = RoomPlayback(rev, touchRev, fp, row, state, by)
+    val playback: RoomPlayback get() = RoomPlayback(rev, touchRev, fp, row, state, by, word)
 }
 
 /** Move the room's replay (PROTOCOL.md §5, §9a): a touch or a cue. */
@@ -56,13 +71,14 @@ sealed interface MovePlaybackMessage {
     val nonce: String
 }
 
-/** A press, scrub or release. It carries no `since`. */
+/** A press, scrub or release. It carries no `since`; `word`, on a paused press only, shows a word. */
 data class MovePlaybackTouch(
     override val fp: String,
     override val row: Int,
     override val state: PlaybackState,
     override val via: PlaybackVia,
     override val nonce: String,
+    val word: PlaybackWord? = null,
 ) : MovePlaybackMessage {
     init {
         require(via != PlaybackVia.Cue) { "a touch is a press, scrub or release, never a cue" }

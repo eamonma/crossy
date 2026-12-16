@@ -8,8 +8,10 @@
 
 package crossy.session
 
+import crossy.protocol.CellSetMessage
 import crossy.protocol.ClientMessage
 import crossy.protocol.HeartbeatMessage
+import crossy.protocol.ServerMessage
 import crossy.store.BackoffSchedule
 import crossy.store.GameStore
 import crossy.store.SyncState
@@ -25,6 +27,49 @@ import org.junit.jupiter.api.Test
 class SessionDriverTests {
     private fun failing(): ScriptedTransport =
         ScriptedTransport(ScriptedTransport.ConnectOutcome.Fail(RuntimeException("dial refused")))
+
+    @Test
+    fun redialWaitsForWelcomeAndReplaysSameCellWritesInIntentOrder_PROTOCOL7_INV10() = runTest {
+        val first = ScriptedTransport()
+        val second = ScriptedTransport()
+        val script = TransportScript(listOf(first, second))
+        val store = GameStore()
+        val clock = FakeClock()
+        backgroundScope.launch { SessionDriver(store, clock, makeTransport = script::next).run() }
+
+        first.deliver(welcome())
+        testScheduler.runCurrent()
+        store.placeLetter(0, "A", "older")
+        testScheduler.runCurrent()
+        assertEquals("older", (first.sent.single() as ClientMessage.PlaceLetter).message.commandId)
+
+        first.finish()
+        testScheduler.runCurrent()
+        store.placeLetter(0, "B", "newer")
+        clock.resumeNext()
+        testScheduler.runCurrent()
+        assertEquals(1, second.connectCalls)
+        val beforeWelcome = second.sent.toList()
+
+        second.deliver(welcome())
+        testScheduler.runCurrent()
+        val writes = second.sent.filterIsInstance<ClientMessage.PlaceLetter>().map { it.message }
+        val observer = GameStore().apply { receive(welcome(userId = "observer")) }
+        // The server gives distinct commands contiguous seqs and silently drops repeats (§8).
+        writes.distinctBy { it.commandId }.forEachIndexed { index, write ->
+            val echo = ServerMessage.CellSet(CellSetMessage(
+                seq = index + 1, cell = write.cell, value = write.value, by = "me",
+                commandId = write.commandId, at = "2026-07-07T00:00:00Z",
+            ))
+            second.deliver(echo)
+            observer.receive(echo)
+        }
+        testScheduler.runCurrent()
+        assertEquals("B", observer.render.value.renderValue(0), "the newest letter must win on the server")
+        assertEquals("B", store.render.value.renderValue(0))
+        assertTrue(beforeWelcome.isEmpty(), "the redial must get its snapshot before sending buffered commands")
+        assertEquals(listOf("older", "newer"), writes.map { it.commandId })
+    }
 
     // MARK: - Backoff execution (AD-6: the store decides, the driver sleeps and dials)
 

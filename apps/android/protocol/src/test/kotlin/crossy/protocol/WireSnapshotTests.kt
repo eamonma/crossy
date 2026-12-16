@@ -1,6 +1,8 @@
 package crossy.protocol
 
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -14,6 +16,42 @@ import org.junit.jupiter.api.Test
 // CI on whichever side moved (D04).
 
 class WireSnapshotTests {
+    @Test
+    fun playbackCommandsRoundTripAndIgnoreAdditiveFields_PROTOCOL3_PROTOCOL9a() {
+        for (name in listOf("movePlayback-press", "movePlayback-cue", "movePlayback-word")) {
+            val raw = Fixtures.text(FixtureGroup.WIRE, name)
+            val frame = ProtocolJson.parseToJsonElement(raw).jsonObject
+            val extended = JsonObject(frame + ("futureField" to JsonPrimitive(true)))
+            val decoded = ProtocolJson.decodeFromString(ClientMessageSerializer, extended.toString())
+            assertJsonEquivalent(raw, ProtocolJson.encodeToString(ClientMessageSerializer, decoded), name)
+        }
+    }
+
+    @Test
+    fun playbackAndScreensRoundTripWithoutUsingTheBoardSequence_PROTOCOL7_PROTOCOL9a() {
+        for (name in listOf("playback", "playback-word", "screens", "sync-playback", "sync-playback-word")) {
+            val raw = Fixtures.text(FixtureGroup.WIRE, name)
+            val decoded = ProtocolJson.decodeFromString(ServerMessageSerializer, raw)
+            assertNull(decoded.seq)
+            assertJsonEquivalent(raw, ProtocolJson.encodeToString(ServerMessageSerializer, decoded), name)
+        }
+    }
+
+    @Test
+    fun snapshotsKeepNewPlaybackFieldsAndIgnoreUnknownNestedFields_PROTOCOL3_PROTOCOL14() {
+        val raw = Fixtures.text(FixtureGroup.WIRE, "sync-playback-word")
+        val frame = ProtocolJson.parseToJsonElement(raw).jsonObject
+        val board = frame.getValue("board").jsonObject
+        val playback = board.getValue("playback").jsonObject
+        val word = playback.getValue("word").jsonObject
+        val future = "futureField" to JsonPrimitive(true)
+        val extendedPlayback = JsonObject(playback + future + ("word" to JsonObject(word + future)))
+        val extendedBoard = JsonObject(board + future + ("playback" to extendedPlayback))
+        val extended = JsonObject(frame + future + ("board" to extendedBoard))
+        val decoded = ProtocolJson.decodeFromString(ServerMessageSerializer, extended.toString())
+        assertJsonEquivalent(raw, ProtocolJson.encodeToString(ServerMessageSerializer, decoded), "snapshot extensions")
+    }
+
     // --- Handshake (PROTOCOL.md §2) ---
 
     @Test

@@ -88,6 +88,12 @@ sealed interface FollowTouch {
     data object PeekOpen : FollowTouch
 
     data object PeekClose : FollowTouch
+
+    /** Show on TV: a paused press where the room is, carrying the word. */
+    data class ShowWord(val word: PlaybackWord) : FollowTouch
+
+    /** Close: the same press without a word. */
+    data object CloseWord : FollowTouch
 }
 
 /** One input to the fold. A `nonce` rides every input that may send, used only if it does. */
@@ -160,6 +166,20 @@ sealed interface FollowEffect {
 
     /** This device's rows differ from the room's (`true`), or agree again (`false`). */
     data class OutOfDate(val value: Boolean) : FollowEffect
+
+    /** A screen opens the word a member showed, naming them; for the word already open, plays it
+     *  again. */
+    data class ShowWord(val word: PlaybackWord, val by: String) : FollowEffect
+
+    /** A screen closes the word. */
+    data object HideWord : FollowEffect
+
+    /** A member's phone says a word is up on the room's screens, and who showed it. The phone is
+     *  never opened to the word. */
+    data class WordShown(val word: PlaybackWord, val by: String) : FollowEffect
+
+    /** A member's phone says the word is down. */
+    data object WordCleared : FollowEffect
 }
 
 /** The result of one `follow` call. */

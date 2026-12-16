@@ -32,12 +32,14 @@ import crossy.protocol.GameStatus
 import crossy.protocol.HeartbeatMessage
 import crossy.protocol.KickedMessage
 import crossy.protocol.MoveCursorMessage
+import crossy.protocol.MovePlaybackMessage
 import crossy.protocol.Participant
 import crossy.protocol.PlaceLetterMessage
 import crossy.protocol.PuzzleCheckedMessage
 import crossy.protocol.ReactMessage
 import crossy.protocol.RequestSyncMessage
 import crossy.protocol.Role
+import crossy.protocol.RoomPlayback
 import crossy.protocol.ServerMessage
 import crossy.protocol.Stats
 import crossy.protocol.normalizeValue
@@ -211,13 +213,21 @@ data class RenderModel(
      * non-null and NOT solo; a solo electorate auto-passes and shows no chrome. */
     val checkVote: VoteView?,
     /** The commandId of a proposal or ballot this client sent that is still in flight (D32). Cleared
-     * when its own event echoes back or the server rejects it (the four vote errors, quietly). The
-     * hold/ballot affordance reads it; not sequenced state. */
+     * when its own event echoes back, when any non-fatal error names it (the four vote errors
+     * quietly), and by every snapshot. The hold/ballot affordance reads it; not sequenced state. */
     val pendingVoteCommandId: String?,
     /** The square whose `cellSet` finished the board, set by the `gameCompleted` that follows it;
      * null when the finish came by snapshot (a welcome or sync names no finishing square). The finish
      * wake's input, the web store's `finalCell` and the iOS `GameStore.finalCell`. */
     val finalCell: Int? = null,
+    /** The room's place in the replay of a completed game (PROTOCOL.md §4, §9a), null until a member
+     * first presses. Set by every snapshot and by each `playback` notice past its `rev` (the notice
+     * order, never `seq`); its `rev` is this client's `lastRev`, 0 when null. Not sequenced state:
+     * nothing reconciles it, and a touch made offline is lost (§9a). */
+    val playback: RoomPlayback? = null,
+    /** Connected screen seats with the play-log entitlement, as last announced (PROTOCOL.md §4,
+     * §12b): pacing goes by it (§9a). Set by every snapshot and every `screens` notice. */
+    val screens: Int = 0,
 ) {
     /**
      * The connected voting members: host and solver, connected now (PROTOCOL.md §10). The proposer
@@ -308,6 +318,8 @@ class GameStore(
     private var checkVote: VoteView? = null
     private var pendingVoteCommandId: String? = null
     private var finalCell: Int? = null
+    private var playback: RoomPlayback? = null
+    private var screens: Int = 0
 
     /** The last sequenced `cellSet`'s square since the last snapshot: the finishing square once a
      * `gameCompleted` follows it. */
@@ -410,6 +422,8 @@ class GameStore(
             checkVote = checkVote,
             pendingVoteCommandId = pendingVoteCommandId,
             finalCell = finalCell,
+            playback = playback,
+            screens = screens,
         )
 
     /** Republish the render model. StateFlow only emits when the snapshot differs, so a no-op
@@ -450,6 +464,16 @@ class GameStore(
         emit(ClientMessage.React(ReactMessage(emoji, cell)))
     }
 
+    /** Move the room's replay (PROTOCOL.md §5, §9a): a touch or a cue, built by the caller (the
+     * follower decides what to send). Presence family like [moveCursor]: no overlay, no seq, no
+     * error reply, and never re-sent, so one made while reconnecting is lost and the screen returns
+     * to the snapshot's state (§9a). Refused before the first snapshot. The prediction it implies
+     * is the follower's, not the store's: `playback` moves only when the notice comes back. */
+    fun movePlayback(command: MovePlaybackMessage) {
+        if (sync == SyncState.CONNECTING) return
+        emit(ClientMessage.MovePlayback(command))
+    }
+
     /** Liveness ping (PROTOCOL.md §5, §9). The adapter owns the 15 s timer
      * (ReconnectPolicy.heartbeatIntervalSeconds); emitting through the store keeps one ordered
      * outbound path. Meaningless before the first welcome, so gated like the other intents. */
@@ -467,7 +491,8 @@ class GameStore(
      * rejection is non-fatal and silent (§11) — `lastRejection` records it, and the error path's
      * overlay clear is a no-op because no entry carries this id. Mirrors iOS `GameStore.checkPuzzle`. */
     fun checkPuzzle(commandId: String? = null) {
-        if (sync == SyncState.CONNECTING) return
+        // No socket while reconnecting: a proposal would go nowhere and hold the controls.
+        if (sync == SyncState.CONNECTING || sync == SyncState.RECONNECTING) return
         if (status != GameStatus.ONGOING) return
         val id = commandId ?: newCommandId()
         // The proposal is now a vote proposal (D32): track it as the pending vote intent so its
@@ -487,7 +512,7 @@ class GameStore(
      * clears the in-flight ballot affordance quietly (no toast, §11 D32).
      */
     fun castCheckVote(approve: Boolean, commandId: String? = null) {
-        if (sync == SyncState.CONNECTING) return
+        if (sync == SyncState.CONNECTING || sync == SyncState.RECONNECTING) return
         if (status != GameStatus.ONGOING) return
         val vote = checkVote ?: return
         val id = commandId ?: newCommandId()
@@ -569,9 +594,31 @@ class GameStore(
     // MARK: connection state machine (PROTOCOL.md §7; AD-6)
 
     /** The transport lost the socket: back off and reconnect (PROTOCOL.md §7). The overlay is
-     * preserved so the reconnect welcome can re-send it (§8). */
+     * preserved so the reconnect welcome can re-send it (§8). Frames still queued belonged to the
+     * dead socket and are discarded: the next socket's first frames are the welcome's re-sends,
+     * oldest first, so a write made during backoff can never reach the server ahead of an older
+     * pending write to the same cell (INV-10). */
     fun connectionLost() {
         sync = SyncState.RECONNECTING
+        outboxQueue.clear()
+        publish()
+    }
+
+    /**
+     * A spectator's Join in (`POST /games/{id}/role`, PROTOCOL.md §12). [change] performs the REST
+     * write and returns the role the server confirmed; self is seated in that role here at once. The
+     * session refreshes the role on this socket, so commands are accepted, but announces nothing,
+     * and without this the room would keep its spectator gates until the next snapshot. A failure
+     * propagates and leaves the seat as it was. Only a seated spectator asks. Twin of iOS
+     * `GameStore.joinIn`.
+     */
+    suspend fun joinIn(change: suspend () -> Role) {
+        val self = selfUserId ?: return
+        if (participants.firstOrNull { it.userId == self }?.role != Role.SPECTATOR) return
+        val confirmed = change()
+        val index = participants.indexOfFirst { it.userId == self }
+        if (index == -1) return
+        participants = participants.toMutableList().also { it[index] = it[index].copy(role = confirmed) }
         publish()
     }
 
@@ -613,8 +660,9 @@ class GameStore(
                 if (error.fatal) {
                     // The connection is about to close (1008). Clear nothing by commandId: the
                     // overlay must survive for the post-reconnect re-send (PROTOCOL.md §7, §8; the
-                    // fatal-error vector pins exactly this).
+                    // fatal-error vector pins exactly this). Queued frames die with the socket.
                     sync = SyncState.RECONNECTING
+                    outboxQueue.clear()
                 } else if (error.code in VOTE_ERROR_CODES) {
                     // A rejected proposal or ballot (VOTE_PENDING, NO_VOTE_OPEN, NOT_ELECTOR,
                     // ALREADY_VOTED; §11 D32): handled quietly. Clear the pending vote intent so the
@@ -627,6 +675,10 @@ class GameStore(
                     // the rejection is surfaced for the UI (§8).
                     lastRejection = error
                     error.commandId?.let { removeOverlayEntry(it) }
+                    // Any non-fatal error naming the pending proposal or ballot means it was not
+                    // applied (§8, §11): GRID_NOT_FULL, GAME_NOT_ONGOING, ROLE_FORBIDDEN,
+                    // RATE_LIMITED and INTERNAL release the vote controls too.
+                    clearPendingVote(error.commandId)
                 }
             }
             is ServerMessage.PlayerConnected -> {
@@ -734,6 +786,14 @@ class GameStore(
                     onVoteClosed?.invoke(VoteClosed(event.voteSeq, event.outcome, event.reason))
                 }
             }
+            is ServerMessage.Playback -> {
+                // Ordered by `rev` alone (PROTOCOL.md §7, §9a): apply iff past `lastRev`, whatever
+                // the sequenced state is doing. A jump is not a gap and never asks for a sync.
+                val notice = message.message
+                if (notice.rev <= (playback?.rev ?: 0)) return
+                playback = notice.playback
+            }
+            is ServerMessage.Screens -> screens = message.message.count
             is ServerMessage.Kicked -> {
                 // Followed by close 1008; the transport surfaces the closure. Nothing to reconcile
                 // (the notice carries no seq), so hand it to the composition root and return.
@@ -840,6 +900,14 @@ class GameStore(
         // The open vote rides every snapshot too (PROTOCOL.md §4, §10; D32): a reconnect mid-vote
         // reconstructs the whole vote wholesale, and a snapshot with no vote clears a stale one.
         checkVote = board.checkVote?.let(::voteViewFromSnapshot)
+        // The playback and the screen count ride every snapshot too (PROTOCOL.md §4, §9a): the
+        // snapshot resets the playback order (`lastRev` becomes its `rev`, or 0), which is what
+        // recovers a restarted actor whose `rev` starts over.
+        playback = board.playback
+        screens = board.screens
+        // A snapshot never replays a proposal or ballot, and it already shows whether one landed, so
+        // an intent still in flight is moot (the web store's rule): release the controls.
+        pendingVoteCommandId = null
         participants = board.participants.toList()
         cursors = board.cursors.associateBy { it.userId }
         cells = buildMap {
@@ -848,6 +916,8 @@ class GameStore(
             }
         }
 
+        // Live before the re-sends, so they are the first frames the new socket carries.
+        sync = SyncState.LIVE
         val recent = board.recentCommandIds.toSet()
         val pending = overlay
         val rebuilt = mutableListOf<PendingCommand>()
@@ -867,7 +937,6 @@ class GameStore(
             )
         }
         overlay = rebuilt
-        sync = SyncState.LIVE
     }
 
     // MARK: the mailbox (AD-1) and the outbound pump
@@ -907,6 +976,9 @@ class GameStore(
     }
 
     private fun emit(frame: ClientMessage) {
+        // No socket while reconnecting: a mutation waits in the overlay for the welcome to re-send
+        // it in order (§8), and a presence frame has nowhere to go.
+        if (sync == SyncState.RECONNECTING) return
         outboxQueue.addLast(frame)
         outboxWake?.trySend(Unit)
     }
