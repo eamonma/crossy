@@ -69,7 +69,7 @@ shipped build's:
 | Library    | `AppIcon-Library`   | cherry spectacles, a walnut desk, shelves behind       | `alternates/setting.py`  |
 | Drift      | `AppIcon-Drift`     | a red scarf, a bank of snow                            | `alternates/drift.py`    |
 | Windfall   | `AppIcon-Windfall`  | a maple leaf caught on his corner                      | `alternates/windfall.py` |
-| Onsen      | `AppIcon-Onsen`     | a hot-spring bath, a folded towel, the gold a yuzu     | `alternates/onsen.py`    |
+| Onsen      | `AppIcon-Onsen`     | a steaming bath, a folded towel, the gold a yuzu       | `alternates/onsen.py`    |
 
 Every alternate has light, dark and tinted, treated as the default is: dark is lights off by
 moonlight with the gold cell as the room's lamp, tinted a greyscale render with his eyes the
