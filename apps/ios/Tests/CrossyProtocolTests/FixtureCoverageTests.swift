@@ -6,7 +6,7 @@ import XCTest
 // fails here by set equality. Stray non-.json files throw in namesOnDisk.
 
 final class FixtureCoverageTests: XCTestCase {
-    /// Every wire fixture WireSnapshotTests pins (each name appears in exactly one
+    /// Every wire fixture WireSnapshotTests and PlaybackWireTests pin (each name appears in a
     /// pinClientFrame/pinServerFrame call there).
     private static let pinnedWire: Set<String> = [
         "hello", "hello-minimal",
@@ -17,6 +17,7 @@ final class FixtureCoverageTests: XCTestCase {
         "gameCompleted", "puzzleChecked", "gameAbandoned",
         "playerConnected", "playerDisconnected", "cursor", "reaction", "kicked",
         "error-nonfatal", "error-fatal",
+        "movePlayback-press", "movePlayback-cue", "playback", "screens", "sync-playback",
     ]
 
     /// Every REST fixture RESTSnapshotTests pins.

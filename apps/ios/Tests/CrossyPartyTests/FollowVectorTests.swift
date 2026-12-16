@@ -1,4 +1,5 @@
 import CrossyParty
+import CrossyProtocol
 import Foundation
 import XCTest
 

@@ -44,7 +44,9 @@ let package = Package(
         // adapter: REST client, auth session, Keychain, issuer-pinned token handling
         .target(name: "CrossyAPI", dependencies: ["CrossyProtocol"]),
         // adapter: URLSessionWebSocketTask transport implementing the store's port
-        .target(name: "CrossySession", dependencies: ["CrossyStore", "CrossyProtocol"]),
+        // It also routes the room's playback frames to the party's link (CrossyParty's port).
+        .target(
+            name: "CrossySession", dependencies: ["CrossyStore", "CrossyProtocol", "CrossyParty"]),
         // adapter: tokens (grounds, roster, type scale, motion); shared with the widget
         .target(name: "CrossyDesign"),
         // adapter: every user-facing string, generated from copy/*.yaml by packages/copy
@@ -58,17 +60,21 @@ let package = Package(
         // Resources/AppIconPreviews.xcassets is the app icon selector's pictures, made from the
         // app's appiconsets by docs/design/logo/app-icon/alternates/previews.py.
         .target(
-            name: "CrossyUI", dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy"],
+            // CrossyParty for the endgame's remote (Sources/CrossyUI/Room), which folds the room's
+            // playback; no solve view names a Room type (RoomFenceTests).
+            name: "CrossyUI",
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"),
             ]),
         // domain: the follower's fold over the room's playback (PROTOCOL.md §9a), pure, pinned by
-        // vectors/party/follow.json. Foundation only; the room's own step is the session's.
-        .target(name: "CrossyParty"),
+        // vectors/party/follow.json, and the party's port (PartyLink) the session implements. It
+        // speaks CrossyProtocol's wire shapes; the room's own step is the session's.
+        .target(name: "CrossyParty", dependencies: ["CrossyProtocol"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // The follow.json reader, located from the checkout via #filePath like VectorRunnerTests.
-        .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty"]),
+        .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty", "CrossyProtocol"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.
         .testTarget(
@@ -76,7 +82,7 @@ let package = Package(
             exclude: ["Fixtures"]),
         .testTarget(name: "CrossyStoreTests", dependencies: ["CrossyStore"]),
         .testTarget(name: "CrossyAPITests", dependencies: ["CrossyAPI"]),
-        .testTarget(name: "CrossySessionTests", dependencies: ["CrossySession"]),
+        .testTarget(name: "CrossySessionTests", dependencies: ["CrossySession", "CrossyParty"]),
         .testTarget(name: "CrossyDesignTests", dependencies: ["CrossyDesign"]),
         .testTarget(name: "CrossyCopyTests", dependencies: ["CrossyCopy"]),
         // The widget extension's words: the generated WidgetCopy.swift, its tables and
@@ -91,6 +97,6 @@ let package = Package(
         // CrossyEngine appears here for parity pinning only (GridPuzzle's restated
         // word-run rule held against the engine's wordBounds, the vector-runner
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
-        .testTarget(name: "CrossyUITests", dependencies: ["CrossyUI", "CrossyEngine"]),
+        .testTarget(name: "CrossyUITests", dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty"]),
     ]
 )

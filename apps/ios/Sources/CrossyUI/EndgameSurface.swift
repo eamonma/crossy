@@ -32,6 +32,9 @@ final class EndgameModel {
     let log: EndgamePlayLog?
     let picks: [RenderedPick]
     let rows: [EndgameRow]
+    /// The rows a room's position indexes (PROTOCOL.md §9a), the shown rows unfolded, mapped to
+    /// these for the remote. Nil without the keystrokes.
+    let roomRows: RoomRows?
     let player: EndgamePlayer?
     /// The squares that carry a pick dot at rest: every square of every pick this build can say.
     let dots: Set<Int>
@@ -76,10 +79,16 @@ final class EndgameModel {
                 log: log, finished: keystrokes.rows, picks: wire, words: words, nameOf: people.name)
             // The speed is remembered on the device, 1x until changed (section 2.6).
             player = EndgamePlayer(log: log, rows: rows, speed: EndgameSpeed.stored())
+            roomRows = RoomRows(
+                shared: EndgameRows.logRows(
+                    log: log, finished: keystrokes.rows, picks: wire, words: words,
+                    nameOf: people.name),
+                shown: rows)
         } else {
             log = nil
             rows = []
             player = nil
+            roomRows = nil
         }
         wordOrder = EndgameRows.wordsInOrder(rows)
         spoken = EndgameSpokenRow.rows(rows)
@@ -194,6 +203,8 @@ public struct EndgameCommand: Equatable, Sendable {
         /// The reaction fan held open as a finger would hold it: over the square `cell` names at
         /// rest (D), else on the react key in the glass (B, B'), the finger over `slot`.
         case react(cell: Int?, slot: Int?)
+        /// The TV menu's Watching together switch, as the person would flip it (the remote).
+        case watching(Bool)
     }
 
     public let id: Int
@@ -204,7 +215,8 @@ public struct EndgameCommand: Equatable, Sendable {
     /// play button), freeze:<moment>, swipe:<points> and pull:<points> (Story's page held part
     /// way), and for
     /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
-    /// press:<cell> (held over a square at rest) and press:<cell>:<slot>.
+    /// press:<cell> (held over a square at rest) and press:<cell>:<slot>; and for the remote
+    /// watching:on and watching:off.
     public static func scripted(_ name: String) -> Action? {
         func number(_ prefix: String) -> Int? {
             name.hasPrefix(prefix) ? Int(name.dropFirst(prefix.count)) : nil
@@ -218,6 +230,8 @@ public struct EndgameCommand: Equatable, Sendable {
         case "release": return .hold(false)
         case "react": return .react(cell: nil, slot: nil)
         case "replay": return .toggleWord
+        case "watching:on": return .watching(true)
+        case "watching:off": return .watching(false)
         default: break
         }
         if let cell = number("word:") { return .openWord(cell: cell) }
@@ -270,8 +284,13 @@ public struct EndgameSurface: View {
     let reactions: EndgameReactionKey?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    /// The room's party, where the room is wired (Room/RoomRemote.swift).
+    @Environment(\.roomParty) private var party
     @State private var model: EndgameModel?
     @State private var builtFor: EndgameBuild?
+    /// The remote, while the room is wired and this person has the keystrokes. It lives as long
+    /// as the player's handle: a model built again on the same answer keeps it.
+    @State private var follower: RoomFollower?
 
     /// `viewport` is the board's viewport and `bay` the record's space (the page's floor where no
     /// page is given), both in this view's own coordinates (the room's screen space); `occlusion`
@@ -317,13 +336,13 @@ public struct EndgameSurface: View {
                     EndgamePaperForm(
                         model: model, player: player, ground: ground, viewport: viewport,
                         occlusion: occlusion, place: page, command: command,
-                        reactions: reactions)
+                        reactions: reactions, remote: follower)
                         .transition(.opacity)
                 } else if model.log != nil || !model.picks.isEmpty, isListData {
                     EndgameListForm(
                         model: model, ground: ground, viewport: viewport, occlusion: occlusion,
                         place: page, still: reduceMotion, command: command,
-                        reactions: reactions)
+                        reactions: reactions, remote: follower)
                         .transition(.opacity)
                 }
             }
@@ -332,6 +351,37 @@ public struct EndgameSurface: View {
         .animation(.easeOut(duration: 0.32), value: takesBoard && model != nil)
         .onAppear { rebuild() }
         .onChange(of: build) { _, _ in rebuild() }
+        .onChange(of: party?.me) { _, _ in refollow() }
+        .onChange(of: command) { _, next in
+            if case .watching(let on)? = next?.action { follower?.setWatching(on) }
+        }
+        .onChange(of: reduceMotion) { _, still in follower?.setReduceMotion(still) }
+        .onDisappear {
+            follower?.stop()
+            follower = nil
+        }
+    }
+
+    /// The remote for the model on screen: kept while it drives the same handle for the same
+    /// member, made again otherwise, and gone where the room is not wired or the person has no
+    /// keystrokes (a later joiner can neither follow nor drive).
+    private func refollow() {
+        guard let model, let player = model.player, let rows = model.roomRows, let party,
+            let me = party.me
+        else {
+            follower?.stop()
+            follower = nil
+            return
+        }
+        if let follower, follower.drives(player.handle), follower.rows == rows,
+            follower.config.me == .member(userId: me)
+        {
+            return
+        }
+        follower?.stop()
+        follower = RoomFollower(
+            link: party.link, me: me, rows: rows, handle: player.handle, reduceMotion: reduceMotion,
+            nameOf: model.people.name)
     }
 
     private var build: EndgameBuild { EndgameBuild(data: data, members: members, ground: ground) }
@@ -379,6 +429,7 @@ public struct EndgameSurface: View {
             }
             model = built
         }
+        refollow()
     }
 }
 

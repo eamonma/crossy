@@ -30,6 +30,7 @@
 //   timeline              the whole play at the current rate, for anything a view lays out ahead.
 //   browse, step(to:), peek                             the person's other touches (below).
 //   report(at:)           the row play has reached, committed as a frame reaches it.
+//   hold, releaseHold, catchUp                          a follower's, through the handle (below).
 //
 // **The handle.** `handle` (EndgameHandle, at the end of this file) is the one door for code that
 // drives the play rather than drawing it. The intents a person's hand makes (toggle, step, browse,
@@ -74,6 +75,12 @@ public final class EndgamePlayer {
         var t0: Double
         /// The log's correction when play began (it sat off the feed's path); it melts away.
         var offset0: Double
+        /// A follower's hold: play goes no further than this play second, still playing, until
+        /// released. Solo play never sets it.
+        var cap: Double? = nil
+        /// A follower's catch-up: once play reaches `cap`, the end of a pick's floor, it travels
+        /// to this row and plays on (`settle`).
+        var thenTo: Int? = nil
     }
 
     public struct Glide: Equatable, Sendable {
@@ -284,7 +291,8 @@ public final class EndgamePlayer {
             return Frame(
                 y: at, pos: tl.pos(u), lit: tl.lit(at: u),
                 ink: max(0, EndgamePace.rowCrossed(centres, at)), instant: false, forward: true,
-                playing: true, playSecond: min(u, tl.total), finished: u >= tl.total,
+                playing: true, playSecond: min(u, tl.total),
+                finished: u >= tl.total || (clock.thenTo != nil && u >= (clock.cap ?? .infinity) - 1e-9),
                 caption: tl.caption(at: u), stamp: tl.stamp(at: u),
                 left: tl.wall(max(0, tl.total - u)), placed: placed(tl.pos(u)),
                 clock: log.toSeconds(tl.pos(u)), partner: partner,
@@ -322,7 +330,8 @@ public final class EndgamePlayer {
     private func placed(_ pos: Double) -> Int { log.placed[log.indexAt(pos)] }
 
     private func playSecond(_ clock: Clock, _ tl: EndgameClock.Timeline, _ t: Double) -> Double {
-        clock.u0 + max(0, t - clock.t0) * tl.speed
+        let u = clock.u0 + max(0, t - clock.t0) * tl.speed
+        return clock.cap.map { min(u, $0) } ?? u
     }
 
     /// The correction melts away over the first frames.
@@ -571,7 +580,12 @@ public final class EndgamePlayer {
         guard f.finished else { return }
         defer { report(at: t) }
         switch motion {
-        case .playing:
+        case .playing(let clock):
+            // A follower's catch-up: the pick's floor is over, so travel on and play.
+            if let row = clock.thenTo {
+                seek(row, glide: true, at: t)
+                return
+            }
             rest(on: endRow)
             if let up = f.caption {
                 finish = FinishUp(row: up.row, index: up.index, age: up.age, at: t, slot: up.slot)
@@ -581,6 +595,65 @@ public final class EndgamePlayer {
             if g.thenPlay { start(at: t) }
         default: break
         }
+    }
+
+    // MARK: - A follower's hold and catch-up (EndgameHandle)
+
+    /// Where a pick's floor ends on the running play: its caption's read time, or its arrival
+    /// where it has no caption (a pick this build cannot say).
+    private func floorEnd(_ row: Int, _ tl: EndgameClock.Timeline) -> Double {
+        if let c = tl.captions.first(where: { $0.row == row }) { return c.at + c.light }
+        return tl.arrivals.indices.contains(row) ? tl.arrivals[row] : tl.total
+    }
+
+    /// Stand at the end of `row`'s floor once play gets there, still playing; never back.
+    fileprivate func hold(at row: Int, at t: Double) {
+        guard case .playing(var clock) = motion, let run, rows.indices.contains(row) else { return }
+        let u = playSecond(clock, run.timeline, t)
+        clock.cap = max(floorEnd(row, run.timeline), u)
+        clock.thenTo = nil
+        motion = .playing(clock)
+    }
+
+    /// Wall seconds until a hold stands still: what is left of the pick's floor. Zero when
+    /// standing, or with no hold.
+    fileprivate func holdLeft(at t: Double) -> Double {
+        guard case .playing(let clock) = motion, let cap = clock.cap, clock.thenTo == nil, let run
+        else { return 0 }
+        return max(0, run.timeline.wall(cap - playSecond(clock, run.timeline, t)))
+    }
+
+    /// Play on from where a hold stood, with no jump.
+    fileprivate func releaseHold(at t: Double) {
+        guard case .playing(let clock) = motion, clock.cap != nil, let run else { return }
+        let u = playSecond(clock, run.timeline, t)
+        let y = frame(at: t).y
+        motion = .playing(Clock(u0: u, t0: t, offset0: y - run.feed.y(u)))
+    }
+
+    /// Finish the floor of the pick being read, then travel to `row` and play on; onto the end
+    /// row, come to rest there. With no floor under way (or a hold whose floor is over), travel
+    /// at once.
+    fileprivate func catchUp(to row: Int, at t: Double) {
+        guard rows.indices.contains(row) else { return }
+        guard case .playing(var clock) = motion, let run else {
+            if playState != .playing { start(at: t) }
+            seek(row, glide: true, at: t)
+            return
+        }
+        let u = playSecond(clock, run.timeline, t)
+        var end = u
+        if clock.cap == nil, let up = run.timeline.caption(at: u), up.reading {
+            let c = run.timeline.captions[up.index]
+            end = c.at + c.light
+        }
+        guard end > u + 1e-6 else {
+            seek(row, glide: true, at: t)
+            return
+        }
+        clock.cap = end
+        clock.thenTo = row
+        motion = .playing(clock)
     }
 
     // MARK: - A model built again
@@ -707,6 +780,10 @@ extension EndgamePlayer {
 ///                    there as a step does; otherwise it lands at once. Play keeps running, except
 ///                    onto the end row, where it stops at rest as a play's end does.
 ///   play(), pause()  from the current position; each does nothing when already so.
+///   hold(at:), releaseHold(), catchUp(to:)
+///                    a follower's (vectors/party/README.md): stand at the end of a pick's floor
+///                    while the room's pace catches up, play on, or finish the floor and travel
+///                    to the room. Solo play never calls them.
 ///   row, state       the current row (`EndgamePlayer.currentRow`), and playing or paused.
 ///   subscribe(_:)    hears `.moved` when the row or the state changes, by any hand (in play, once
 ///                    a row is passed, not every frame), and `.touch` when the person did
@@ -780,6 +857,27 @@ public final class EndgameHandle {
     public func pause() {
         guard let player, player.playState == .playing else { return }
         player.pause(at: now)
+    }
+
+    /// A follower's hold: play goes on to the end of `row`'s pick floor (its caption's read
+    /// time), then stands there, still playing, until released or moved. Nothing while paused.
+    public func hold(at row: Int) {
+        player?.hold(at: row, at: now)
+    }
+
+    /// Wall seconds until a hold stands still, the rest of the pick's floor; zero when standing
+    /// or with no hold.
+    public var holdLeft: Double { player?.holdLeft(at: now) ?? 0 }
+
+    /// Play on from where a hold stood.
+    public func releaseHold() {
+        player?.releaseHold(at: now)
+    }
+
+    /// A follower's catch-up: finish the pick floor under way, then travel to `row` and play on;
+    /// onto the end row, rest there.
+    public func catchUp(to row: Int) {
+        player?.catchUp(to: row, at: now)
     }
 
     public func subscribe(_ listener: @escaping @MainActor (Event) -> Void) -> @MainActor () -> Void {

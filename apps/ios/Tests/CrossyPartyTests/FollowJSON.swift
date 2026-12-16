@@ -1,4 +1,5 @@
 import CrossyParty
+import CrossyProtocol
 import Foundation
 
 // follow.json's shapes to CrossyParty's types and back, for the vector reader. Reading is strict:
