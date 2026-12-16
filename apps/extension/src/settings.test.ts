@@ -4,7 +4,11 @@
 // from a user input handler" (observed on a real load, 2026-07-12).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  DEFAULT_API_BASE,
+  DEFAULT_AUTH_BASE,
+  DEFAULT_PUBLISHABLE_KEY,
   hasPuzzleSitePermissions,
+  loadBases,
   playIntentUrl,
   PUZZLE_SITE_ORIGINS,
   requestOriginPermissions,
@@ -107,5 +111,35 @@ describe("playIntentUrl", () => {
     expect(playIntentUrl("a/b&c")).toBe(
       "https://crossy.party/puzzles?play=a%2Fb%26c",
     );
+  });
+});
+
+// Stored overrides point the extension at a local stack. A production build has no way to see or
+// reset them (the options page hides them), so it never applies them either.
+describe("loadBases", () => {
+  const stored = {
+    overrides: {
+      apiBaseUrl: "http://localhost:3000",
+      authBaseUrl: "http://localhost:54321",
+      publishableKey: "local-key",
+    },
+  };
+  const stubStorage = () =>
+    vi.stubGlobal("chrome", {
+      storage: { local: { get: () => Promise.resolve(stored) } },
+    });
+
+  it("a production build ignores stored overrides", async () => {
+    stubStorage();
+    expect(await loadBases(false)).toEqual({
+      apiBaseUrl: DEFAULT_API_BASE,
+      authBaseUrl: DEFAULT_AUTH_BASE,
+      publishableKey: DEFAULT_PUBLISHABLE_KEY,
+    });
+  });
+
+  it("a development build applies them", async () => {
+    stubStorage();
+    expect(await loadBases(true)).toEqual(stored.overrides);
   });
 });

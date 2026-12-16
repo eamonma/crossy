@@ -455,8 +455,8 @@
       overrides.publishableKey = publishableKey;
     return overrides;
   }
-  async function loadBases() {
-    const overrides = await loadOverrides();
+  async function loadBases(dev) {
+    const overrides = dev ? await loadOverrides() : {};
     return {
       apiBaseUrl: overrides.apiBaseUrl ?? DEFAULT_API_BASE,
       authBaseUrl: overrides.authBaseUrl ?? DEFAULT_AUTH_BASE,
@@ -766,7 +766,7 @@
     siteAccessEl.replaceChildren(text, turnOn);
   }
   async function init() {
-    bases = await loadBases();
+    bases = await loadBases(false);
     await renderPillNote();
     await renderSiteAccess();
     const area = chromeLocalArea();

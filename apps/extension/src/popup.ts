@@ -429,7 +429,7 @@ async function renderSiteAccess(): Promise<void> {
 }
 
 async function init(): Promise<void> {
-  bases = await loadBases();
+  bases = await loadBases(__CROSSY_DEV__);
   // The pill note and the site-access offer are page-capability UI, not auth, so they
   // render on every init in either state, outside the silent flow's control path below.
   await renderPillNote();

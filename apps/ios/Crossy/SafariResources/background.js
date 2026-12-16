@@ -497,8 +497,8 @@
       overrides.publishableKey = publishableKey;
     return overrides;
   }
-  async function loadBases() {
-    const overrides = await loadOverrides();
+  async function loadBases(dev) {
+    const overrides = dev ? await loadOverrides() : {};
     return {
       apiBaseUrl: overrides.apiBaseUrl ?? DEFAULT_API_BASE,
       authBaseUrl: overrides.authBaseUrl ?? DEFAULT_AUTH_BASE,
@@ -568,7 +568,7 @@
     return Math.floor(Date.now() / 1e3);
   }
   async function authTarget() {
-    const bases = await loadBases();
+    const bases = await loadBases(false);
     return {
       authBaseUrl: bases.authBaseUrl,
       publishableKey: bases.publishableKey
@@ -674,7 +674,7 @@
   }
   var playUrl = selectPlayUrl(navigator.userAgent);
   async function playFromPill(request) {
-    const bases = await loadBases();
+    const bases = await loadBases(false);
     return handlePlayRequest(buildEnvelope(request.format, request.document), {
       apiBaseUrl: bases.apiBaseUrl,
       containsOrigins: (origins) => ext.permissions.contains({ origins: [...origins] }),

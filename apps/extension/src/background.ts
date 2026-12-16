@@ -108,7 +108,7 @@ function nowSec(): number {
 }
 
 async function authTarget(): Promise<AuthTarget> {
-  const bases = await loadBases();
+  const bases = await loadBases(__CROSSY_DEV__);
   return {
     authBaseUrl: bases.authBaseUrl,
     publishableKey: bases.publishableKey,
@@ -264,7 +264,7 @@ const playUrl = selectPlayUrl(navigator.userAgent);
 // tree). No permission request here: the worker has no user gesture, so a missing
 // API-origin grant defers the solver to the popup instead.
 async function playFromPill(request: PlayRequest): Promise<PlayReply> {
-  const bases = await loadBases();
+  const bases = await loadBases(__CROSSY_DEV__);
   return handlePlayRequest(buildEnvelope(request.format, request.document), {
     apiBaseUrl: bases.apiBaseUrl,
     containsOrigins: (origins) =>

@@ -11,13 +11,15 @@ import { describe, expect, it } from "vitest";
 const entry = (path: string) =>
   fileURLToPath(new URL(`./${path}`, import.meta.url));
 
-async function bundle(path: string): Promise<string> {
+/** Bundle one entry as `pnpm build` does (production), or as `pnpm build:dev` does. */
+async function bundle(path: string, dev = false): Promise<string> {
   const result = await build({
     entryPoints: [entry(path)],
     bundle: true,
     format: "iife",
     write: false,
     logLevel: "silent",
+    define: { __CROSSY_DEV__: String(dev) },
   });
   return result.outputFiles[0]!.text;
 }
@@ -43,5 +45,24 @@ describe("the content scripts' words", () => {
     const js = await bundle("amuselabs/content.ts");
     expect(js).not.toContain(JSON.stringify(Copy.pill.play));
     expect(js).not.toContain("Intl.");
+  });
+});
+
+// The options page's local-development section (point the extension at a local stack) exists only
+// in a development build. A production build leaves the section's code out entirely, so nothing
+// can reveal it, and options.html ships it hidden.
+describe("the options page's local-development options", () => {
+  const LOCAL_DEV = ["apiBaseUrl", "authBaseUrl", "publishableKey"];
+
+  it("are absent from a production build", async () => {
+    const js = await bundle("options.ts");
+    for (const id of LOCAL_DEV) expect(js, id).not.toContain(`"${id}"`);
+    // The page itself still works: its pill switches are wired.
+    expect(js).toContain(`"pillGuardian"`);
+  });
+
+  it("are wired in a development build", async () => {
+    const js = await bundle("options.ts", true);
+    for (const id of LOCAL_DEV) expect(js, id).toContain(`"${id}"`);
   });
 });

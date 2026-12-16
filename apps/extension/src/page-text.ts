@@ -21,6 +21,14 @@ export function optionsText(): Readonly<Record<string, string>> {
     pillLede: options.pill.lede,
     pillGuardianLabel: options.pill.show({ site: "guardian" }),
     pillNytLabel: options.pill.show({ site: "nyt" }),
+  };
+}
+
+/** Element id to its text, for public/options.html's local-development section. Only a
+ *  development build reveals that section and sets these (options-local-dev.ts). */
+export function localDevText(): Readonly<Record<string, string>> {
+  const options = Copy.browserExtension.options;
+  return {
     advancedHeading: options.advanced.heading,
     advancedLede: options.advanced.lede,
     apiBaseLabel: options.advanced.apiBase,
