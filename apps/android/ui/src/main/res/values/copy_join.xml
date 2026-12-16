@@ -3,17 +3,19 @@
 <resources>
     <!-- Title of the screen or sheet for joining a room with a code. Also the spoken label of the Join button on the Rooms screen. -->
     <string name="join_title">Join a room</string>
-    <!-- Line with the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; on iOS the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view. -->
+    <!-- Line with the camera view, which scans a room's QR code (also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view. -->
     <string name="join_type_instead">or type the code</string>
     <!-- Line under the title when the device has no camera to scan with, so the field is the only way in. -->
     <string name="join_hint">Enter the invite code a host shared with you.</string>
-    <!-- Label of the field for the room's invite code. A pasted invite link works too. On Android it floats over the field; on iOS the field is a row of eight squares and this is its spoken label. -->
+    <!-- Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label. -->
     <string name="join_field">Invite code or link</string>
-    <!-- Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's. On iOS, Open Settings (join.openSettings) follows it. -->
+    <!-- Shown in place of the camera view when Crossy may not use the camera, in Join a room and in Show on a TV. Settings is the phone's own settings app, not Crossy's. Open Settings (join.openSettings) follows it. -->
     <string name="join_scan_denied">The camera\'s off for Crossy. Type the code, or turn it on in Settings.</string>
+    <!-- Button under join.scanDenied, in Join a room and Show on a TV. It opens the phone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple and Android give that app. -->
+    <string name="join_open_settings">Open Settings</string>
     <!-- Button that joins the room whose code is in the field. -->
     <string name="join_submit">Join</string>
-    <!-- Shown while the join is under way. On Android it is the Join button's label; on iOS it is the line under the code's squares, which send themselves once the last is filled. -->
+    <!-- Shown while the join is under way, as the line under the code's squares, which send themselves once the last is filled. -->
     <string name="join_joining">Joining…</string>
     <!-- Button under Join that leaves without joining. -->
     <string name="join_back">Back</string>

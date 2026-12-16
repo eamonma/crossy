@@ -90,8 +90,14 @@ import crossy.ui.DisplayNameOnboardingScreen
 import crossy.ui.DisplayNameOutcome
 import crossy.ui.EmailOtpStep
 import crossy.ui.GridGround
-import crossy.ui.JoinCodeScreen
-import crossy.ui.JoinScanState
+import crossy.design.IdentityRoster
+import crossy.ui.CodeAnswer
+import crossy.ui.CodeBottomSheet
+import crossy.ui.CodeSheetKind
+import crossy.ui.ScreensCall
+import crossy.ui.ScreensModel
+import crossy.ui.ScreensPort
+import crossy.protocol.ScreenSeatView
 import crossy.ui.KickedExit
 import crossy.ui.LegalPage
 import crossy.ui.ReactionSetEditorModel
@@ -147,9 +153,6 @@ internal sealed interface Screen {
     data object Shell : Screen
     // Settings, opened from your puck at the top of Rooms. Back returns to the shell.
     data object Settings : Screen
-    // prefill carries an invite deep link's code (empty for a hand-tapped Join): the field opens
-    // with it so the join is one tap away (iOS honorPendingInvite's deepLinkPrefill).
-    data class Join(val prefill: String = "") : Screen
     data object Create : Screen
     // wsUrl null = no live socket (the demo room): the room runs on the scripted transport.
     // inviteCode null = nothing to share (the demo room carries no code). The room presents
@@ -187,7 +190,7 @@ internal sealed interface Screen {
  *  shell, so back returns to it, the way iOS pops a room off its tab's stack. A handler composed
  *  inside a screen (a sheet, the vote card, a Settings page) registers later and wins first. */
 internal fun Screen.backDestination(): Screen? = when (this) {
-    is Screen.Room, is Screen.Join, Screen.Create, Screen.Settings -> Screen.Shell
+    is Screen.Room, Screen.Create, Screen.Settings -> Screen.Shell
     Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
 }
 
@@ -274,6 +277,9 @@ fun CrossyApp(
     var reactionSet by remember { mutableStateOf<List<String>?>(null) }
     // Who is signed in, from GET /me at arrival: the puck at the top of Rooms.
     var me by remember { mutableStateOf<MeResponse?>(null) }
+    // Join a room, a sheet over the shell while non-null: the code it opens with (an invite link's,
+    // which then sends itself; empty for a hand-tapped Join).
+    var joinPrefill by remember { mutableStateOf<String?>(null) }
     // The upload a play link named, waiting for the Puzzles tab to bring its card into view; cleared
     // once the tab has looked for it, so a later visit to the tab never rings it again.
     var puzzlesPlayIntent by remember { mutableStateOf<String?>(null) }
@@ -306,7 +312,7 @@ fun CrossyApp(
         snapshotFlow { pendingLinks.invite to (screen == Screen.Shell) }.collect { (invite, atHome) ->
             if (invite != null && atHome) {
                 pendingLinks.consumeInvite(invite)
-                screen = Screen.Join(prefill = invite.code)
+                joinPrefill = invite.code
             }
         }
     }
@@ -393,13 +399,14 @@ fun CrossyApp(
                         onDone = { screen = Screen.Shell },
                     )
 
-                    Screen.Shell -> SignedInShell(
+                    Screen.Shell -> {
+                    SignedInShell(
                         session = session,
                         ground = ground,
                         tab = tab,
                         onTabChange = { tab = it },
                         onOpenGame = ::openRoom,
-                        onJoin = { screen = Screen.Join() },
+                        onJoin = { joinPrefill = "" },
                         onCreate = { screen = Screen.Create },
                         onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
                         me = me,
@@ -407,6 +414,17 @@ fun CrossyApp(
                         playIntent = puzzlesPlayIntent,
                         onPlayIntentSettled = { puzzlesPlayIntent = null },
                     )
+                    joinPrefill?.let { prefill ->
+                        JoinHost(
+                            session = session,
+                            ground = ground,
+                            prefill = prefill,
+                            onClose = { joinPrefill = null },
+                            // A code-join has no card, so no terminal seed (iOS passes nil).
+                            onJoined = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                        )
+                    }
+                    }
 
                     // Settings, pushed over the shell from your puck; back and Done return to Rooms.
                     Screen.Settings -> SettingsHost(
@@ -431,13 +449,6 @@ fun CrossyApp(
                         onMeChanged = { me = it },
                     )
 
-                    is Screen.Join -> JoinHost(
-                        session = session,
-                        prefill = s.prefill,
-                        onBack = { screen = Screen.Shell },
-                        // A code-join has no card, so no terminal seed (iOS passes nil).
-                        onJoined = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
-                    )
 
                     Screen.Create -> CreateHost(
                         session = session,
@@ -807,8 +818,11 @@ private fun RoomsHost(
                 shapes.rememberRooms(RoomShelfCounts.of(page.rows))
             }
             // The §12 code through ArrivalFailure, rendered as one coded sentence; the raw exception
-            // stays out of the UI (INV: no server prose on screen).
-            .onFailure { error = it.arrivalFailure().sentence }
+            // stays out of the UI (INV: no server prose on screen), and its kind goes to the log.
+            .onFailure {
+                android.util.Log.w("CrossyRooms", "rooms failed: ${it::class.simpleName}: ${it.message?.take(160)}")
+                error = it.arrivalFailure().sentence
+            }
     }
 
     LaunchedEffect(Unit) {
@@ -1217,38 +1231,54 @@ private suspend fun submitDisplayName(
         else DisplayNameOutcome.Retryable(code)
     }
 
+/** The live camera for a camera sheet: CameraX, or in a debug build the local stack's stand-in. */
 @Composable
-private fun JoinHost(session: AppSession, prefill: String = "", onBack: () -> Unit, onJoined: (GameView) -> Unit) {
-    var busy by remember { mutableStateOf(false) }
-    // The last join failure as a coded verdict (null = nothing to show): the §12 code through
-    // ArrivalFailure, so the screen renders one sentence and treats DENIED as final. The raw
-    // exception never crosses into :ui.
-    var failure by remember { mutableStateOf<ArrivalFailure?>(null) }
-    val scope = rememberCoroutineScope()
-    // Camera-first (iOS JoinCodeScreen): the app target resolves the scan verdict and fills the
-    // scanner slot with the CameraX preview (JoinCameraScan, AAD-2 — camera plumbing is not :ui's).
-    // The screen renders the viewport and keeps the typed field standing beneath it; a scanned QR
-    // takes the very same onJoin path as a typed code.
-    val scanState = rememberJoinScanState()
-    JoinCodeScreen(
-        isBusy = busy,
-        failure = failure,
-        // An invite deep link's code, prefilled so the join is one tap away (iOS deepLinkPrefill).
-        initialCode = prefill,
-        onJoin = { code ->
-            scope.launch {
-                busy = true
-                failure = null
-                runCatching {
-                    val membership = session.api.joinGame(code)
-                    session.api.game(membership.gameId)
-                }.onSuccess { onJoined(it) }.onFailure { failure = it.arrivalFailure() }
-                busy = false
-            }
+internal fun CodeScanner(onScan: (String) -> Unit, modifier: Modifier) {
+    val standIn = CodeCameraStandIn.payload
+    if (BuildConfig.DEBUG && standIn != null) {
+        CodeCameraStandIn.View(standIn, onScan, modifier)
+    } else {
+        CameraScanView(onScan = onScan, modifier = modifier)
+    }
+}
+
+/** Join a room, the camera sheet over the shell (iOS JoinCodeScreen): a code read or typed joins
+ *  through POST /games/join and loads the room's view; the sheet shows the accepted beat and closes,
+ *  and the room opens. A refusal stands in the sheet in its coded sentence; DENIED is final. */
+@Composable
+private fun JoinHost(
+    session: AppSession,
+    ground: GridGround,
+    prefill: String,
+    onClose: () -> Unit,
+    onJoined: (GameView) -> Unit,
+) {
+    val camera = rememberCodeCamera()
+    var joined by remember { mutableStateOf<GameView?>(null) }
+    CodeBottomSheet(
+        kind = CodeSheetKind.JOIN,
+        ground = ground,
+        cursor = session.selfUserId?.let { IdentityRoster.color(it) },
+        camera = camera,
+        scanner = { onScan, modifier -> CodeScanner(onScan, modifier) },
+        prefill = prefill,
+        send = { code ->
+            runCatching {
+                val membership = session.api.joinGame(code)
+                session.api.game(membership.gameId)
+            }.fold(
+                onSuccess = { joined = it; CodeAnswer.Accepted },
+                onFailure = {
+                    val failure = it.arrivalFailure()
+                    CodeAnswer.Refused(failure.sentence, failure.isFinal)
+                },
+            )
         },
-        onBack = onBack,
-        scanState = scanState,
-        scanner = { ingest -> CameraScanView(onScan = ingest, modifier = Modifier.fillMaxSize()) },
+        onAccepted = {
+            onClose()
+            joined?.let(onJoined)
+        },
+        onDismiss = onClose,
     )
 }
 
@@ -1354,6 +1384,26 @@ private fun RoomHost(
     // The room's notice (RoomNotice): what End game, remove and the share card say when they fail after
     // their sheet or button is gone, and the Copy link confirmation below Android 13. RoomScreen shows it.
     val notices = remember(puzzle) { RoomNoticeModel(scope) }
+    // The room's TVs and Show on a TV (PROTOCOL.md §12b): the share sheet lists them with
+    // Disconnect and opens the camera sheet. Null for the demo room, which has no game to show.
+    val screens = remember(gameId) {
+        gameId?.let { id ->
+            ScreensModel(
+                port = ScreensRoutes(session.api, id),
+                scope = scope,
+                me = { store.render.value.selfUserId },
+                nameOf = { userId -> store.render.value.participants.firstOrNull { it.userId == userId }?.displayName },
+                myColor = {
+                    val self = store.render.value.selfUserId
+                    store.render.value.participants.firstOrNull { it.userId == self }
+                        ?.let { IdentityRoster.colorForWireColor(it.color) }
+                        ?: self?.let(IdentityRoster::color)
+                },
+                onConnected = { notices.post(RoomNotice.TV_CONNECTED) },
+            )
+        }
+    }
+    var tvSheetOpen by remember(puzzle) { mutableStateOf(false) }
     // The share surface: the pure ShareInvite builds the canonical short link from the configured
     // host (AppConfig.INVITE_HOST); tapping the chip opens the share sheet (iOS ShareMenu shape:
     // copy-link, system-share, show-QR over that link). The sheet and its QR are pure :ui
@@ -1575,6 +1625,36 @@ private fun RoomHost(
                 }
             },
             onDismiss = { shareOpen = false },
+            screens = screens,
+            onShowOnTv = { tvSheetOpen = true },
         )
     }
+    // Show on a TV: the camera sheet, its six squares in two threes. It closes itself once the code
+    // is accepted; however it leaves, the room then says the TV is on its way (ScreensModel).
+    if (tvSheetOpen && screens != null) {
+        val camera = rememberCodeCamera()
+        CodeBottomSheet(
+            kind = CodeSheetKind.SCREEN,
+            ground = ground,
+            cursor = screens.cursor,
+            camera = camera,
+            scanner = { onScan, modifier -> CodeScanner(onScan, modifier) },
+            send = { screens.pair(it) },
+            onAccepted = { tvSheetOpen = false; screens.sheetClosed() },
+            onDismiss = { tvSheetOpen = false; screens.sheetClosed() },
+        )
+    }
+}
+
+/** The room's three screen-seat calls over the REST client (ScreensPort). */
+private class ScreensRoutes(private val api: crossy.api.CrossyApiClient, private val gameId: String) : ScreensPort {
+    override suspend fun redeem(code: String): ScreensCall =
+        runCatching { api.redeemScreen(gameId, code) }.fold(
+            onSuccess = { ScreensCall.Done },
+            onFailure = { ScreensCall.Refused(it.arrivalFailure().code) },
+        )
+
+    override suspend fun list(): List<ScreenSeatView>? = runCatching { api.screens(gameId).screens }.getOrNull()
+
+    override suspend fun disconnect(seatId: String): Boolean = runCatching { api.revokeScreen(gameId, seatId) }.isSuccess
 }

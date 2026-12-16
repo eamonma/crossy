@@ -1387,7 +1387,7 @@ object Copy {
 
         /**
          * or type the code
-         * Note: Line with the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; on iOS the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
+         * Note: Line with the camera view, which scans a room's QR code (also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
          */
         val typeInstead: String get() = CopyRuntime.string(R.string.join_type_instead)
 
@@ -1399,15 +1399,21 @@ object Copy {
 
         /**
          * Invite code or link
-         * Note: Label of the field for the room's invite code. A pasted invite link works too. On Android it floats over the field; on iOS the field is a row of eight squares and this is its spoken label.
+         * Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
          */
         val field: String get() = CopyRuntime.string(R.string.join_field)
 
         /**
          * The camera's off for Crossy. Type the code, or turn it on in Settings.
-         * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's. On iOS, Open Settings (join.openSettings) follows it.
+         * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and in Show on a TV. Settings is the phone's own settings app, not Crossy's. Open Settings (join.openSettings) follows it.
          */
         val scanDenied: String get() = CopyRuntime.string(R.string.join_scan_denied)
+
+        /**
+         * Open Settings
+         * Note: Button under join.scanDenied, in Join a room and Show on a TV. It opens the phone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple and Android give that app.
+         */
+        val openSettings: String get() = CopyRuntime.string(R.string.join_open_settings)
 
         /**
          * Join
@@ -1417,7 +1423,7 @@ object Copy {
 
         /**
          * Joining…
-         * Note: Shown while the join is under way. On Android it is the Join button's label; on iOS it is the line under the code's squares, which send themselves once the last is filled.
+         * Note: Shown while the join is under way, as the line under the code's squares, which send themselves once the last is filled.
          */
         val joining: String get() = CopyRuntime.string(R.string.join_joining)
 
@@ -1478,6 +1484,118 @@ object Copy {
          * Note: Spoken label of a puzzle's New game button, naming the puzzle it starts. title is the puzzle's name.
          */
         fun startLabel(title: String): String = CopyRuntime.string(R.string.puzzles_start_label, title)
+    }
+
+    object remote {
+        /**
+         * Someone
+         * Note: Stands in for a member's name in the band's second line when the room no longer lists them.
+         */
+        val someone: String get() = CopyRuntime.string(R.string.remote_someone)
+
+        object tv {
+            /**
+             * Show on a TV
+             * Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
+             */
+            val show: String get() = CopyRuntime.string(R.string.remote_tv_show)
+
+            /**
+             * Code on the TV
+             * Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
+             */
+            val codeLabel: String get() = CopyRuntime.string(R.string.remote_tv_code_label)
+
+            /**
+             * Open Crossy on the TV, then scan the code it shows or type it.
+             * Note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+             */
+            val codeHint: String get() = CopyRuntime.string(R.string.remote_tv_code_hint)
+
+            /**
+             * Show the room
+             * Note: Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends.
+             */
+            val connect: String get() = CopyRuntime.string(R.string.remote_tv_connect)
+
+            /**
+             * Connecting…
+             * Note: Shown while the code is on its way. On web it is the code's button; on iOS it is the line under the squares.
+             */
+            val connecting: String get() = CopyRuntime.string(R.string.remote_tv_connecting)
+
+            /**
+             * The TV will show the room in a moment.
+             * Note: Shown after a code was accepted, until the TV appears in the list. On iOS it is the line under the squares for a moment, then, once the sheet has closed itself, a short notice at the top of the room.
+             */
+            val connected: String get() = CopyRuntime.string(R.string.remote_tv_connected)
+
+            /**
+             * Type the six characters the TV shows.
+             * Note: Error under the code field when what was typed cannot be a TV's code (the wrong length, or a character codes never use).
+             */
+            val malformed: String get() = CopyRuntime.string(R.string.remote_tv_malformed)
+
+            /**
+             * That code didn't work. Check the TV and try again.
+             * Note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
+             */
+            val invalid: String get() = CopyRuntime.string(R.string.remote_tv_invalid)
+
+            /**
+             * {max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}
+             * Note: Error under the code field when the room has as many TVs as it may. max is that limit (4 today).
+             */
+            fun limit(max: Int): String = CopyRuntime.plural(R.plurals.remote_tv_limit, max, max)
+
+            /**
+             * Too many tries. Wait a few minutes, then try again.
+             * Note: Error under the code field after too many codes in a short time.
+             */
+            val rateLimited: String get() = CopyRuntime.string(R.string.remote_tv_rate_limited)
+
+            /**
+             * Couldn't reach the TV. Try again.
+             * Note: Error under the code field when the request failed for any other reason (no connection, a server error).
+             */
+            val failed: String get() = CopyRuntime.string(R.string.remote_tv_failed)
+
+            /**
+             * TV
+             * Note: A connected TV in the room menu. TVs have no names of their own.
+             */
+            val listName: String get() = CopyRuntime.string(R.string.remote_tv_list_name)
+
+            /**
+             * Shown by {name}
+             * Note: Under a connected TV in the room menu, naming the member who put the room on it. name is their display name.
+             */
+            fun pairedBy(name: String): String = CopyRuntime.string(R.string.remote_tv_paired_by, name)
+
+            /**
+             * Shown by you
+             * Note: Under a connected TV in the room menu, when the person reading it put the room on that TV.
+             */
+            val pairedByYou: String get() = CopyRuntime.string(R.string.remote_tv_paired_by_you)
+
+            /**
+             * Disconnect
+             * Note: Button beside a connected TV in the room menu. Takes the room off that TV. Any member may.
+             */
+            val disconnect: String get() = CopyRuntime.string(R.string.remote_tv_disconnect)
+
+            /**
+             * Disconnect the TV {name} shows the room on
+             * Note: Spoken name of a TV's Disconnect button. name is the member who put the room on it, or You for the person reading it.
+             */
+            fun disconnectLabel(name: String): String = CopyRuntime.string(R.string.remote_tv_disconnect_label, name)
+
+            /**
+             * Disconnect the TV you showed the room on
+             * Note: Spoken name of the Disconnect button beside a TV the person reading it put the room on. remote.tv.disconnectLabel is the same for a TV someone else put it on.
+             */
+            val disconnectYoursLabel: String get() = CopyRuntime.string(R.string.remote_tv_disconnect_yours_label)
+        }
     }
 
     object room {

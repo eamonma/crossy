@@ -68,18 +68,25 @@ class LobbyCopyLogicTests {
     fun theInFlightLabelsSwapThroughTheirProgressKeys_copyCatalog() {
         assertEquals(Copy.puzzles.start, puzzleStartButtonLabel(starting = false))
         assertEquals(Copy.puzzles.starting, puzzleStartButtonLabel(starting = true))
-        assertEquals(Copy.join.submit, joinButtonLabel(isBusy = false))
-        assertEquals(Copy.join.joining, joinButtonLabel(isBusy = true))
         assertEquals(Copy.create.submit, createButtonLabel(isBusy = false))
         assertEquals(Copy.create.creating, createButtonLabel(isBusy = true))
     }
 
     @Test
-    fun theJoinLeadLinePointsAtTheFieldOnlyWhenTheCameraShows_copyCatalog() {
-        assertEquals(Copy.join.hint, joinLeadLine(JoinScanState.NONE))
-        for (state in listOf(JoinScanState.PROBING, JoinScanState.LIVE, JoinScanState.DENIED)) {
-            assertEquals(Copy.join.typeInstead, joinLeadLine(state), "$state")
-        }
+    fun theSheetsOneLineSaysWhatIsHappeningOrWhyNot_copyCatalog() {
+        val words = CodeSheetWords.join
+        // At rest it points at the other way in: typing under a live camera, the camera being off.
+        assertEquals(LineSaid(Copy.join.typeInstead, loud = false), codeSheetLine(CodePhase.Entering, CodeCameraStanding.LIVE, typing = false, words))
+        assertEquals(LineSaid(null, loud = false), codeSheetLine(CodePhase.Entering, CodeCameraStanding.LIVE, typing = true, words))
+        assertEquals(LineSaid(Copy.join.scanDenied, loud = false), codeSheetLine(CodePhase.Entering, CodeCameraStanding.DENIED, typing = true, words))
+        assertEquals(LineSaid(null, loud = false), codeSheetLine(CodePhase.Entering, CodeCameraStanding.NONE, typing = false, words))
+        assertEquals(LineSaid(Copy.join.joining, loud = false), codeSheetLine(CodePhase.Sending, CodeCameraStanding.LIVE, typing = false, words))
+        assertEquals(LineSaid("No.", loud = true), codeSheetLine(CodePhase.Refused("No."), CodeCameraStanding.LIVE, typing = false, words))
+        // A join's confirmation is the room itself; a TV's says what happens next.
+        assertEquals(LineSaid(null, loud = true), codeSheetLine(CodePhase.Done, CodeCameraStanding.LIVE, typing = false, words))
+        assertEquals(LineSaid(Copy.remote.tv.connected, loud = true), codeSheetLine(CodePhase.Done, CodeCameraStanding.LIVE, typing = false, CodeSheetWords.screen))
+        assertEquals(Copy.remote.tv.show, CodeSheetWords.screen.title)
+        assertEquals(Copy.join.title, CodeSheetWords.join.title)
     }
 
     @Test

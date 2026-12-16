@@ -229,13 +229,12 @@ internal fun CopyInviteAction(link: String, ground: GridGround, onCopy: (String)
                             (fadeOut(tween(120)) + scaleOut(tween(160), targetScale = 0.6f))
                     }
                 },
-                label = "copy-glyph",
             ) { done ->
                 if (done) Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(14.dp)) else LinkGlyph(Modifier.size(14.dp))
             }
         },
     ) {
-        val shown by animateFloatAsState(if (copied) 1f else 0f, tween(if (still) 0 else 200), label = "copied")
+        val shown by animateFloatAsState(if (copied) 1f else 0f, tween(if (still) 0 else 200))
         Box {
             Text(Copy.rooms.card.copyInvite, Modifier.alpha(1f - shown))
             Text(Copy.room.share.copied, Modifier.alpha(shown))
@@ -262,7 +261,7 @@ internal fun LinkGlyph(modifier: Modifier = Modifier) {
 }
 
 /** A card's own action: a small capsule washed in the ground's ink on the card's paper, achromatic
- *  as every interactive state is, dimming while pressed, its touch at least 48 dp tall. */
+ *  as every interactive state is, dimming while pressed, its touch widened to 48 dp. */
 @Composable
 internal fun CardAction(
     ground: GridGround,
@@ -274,10 +273,10 @@ internal fun CardAction(
     val ink = ground.tokens.ink.toColor()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    // The capsule keeps the card's footer at its own height; Compose widens a small target's touch
+    // to the platform's 48 dp minimum around it, so the touch is full size anyway.
     Box(
-        modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
+        modifier.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -373,7 +372,7 @@ internal fun RecentRoomCard(game: GameSummary, ground: GridGround, onOpen: () ->
  *  turns as the cards open under it. */
 @Composable
 internal fun EndedDisclosure(count: Int, ground: GridGround, open: Boolean, onToggle: () -> Unit) {
-    val turn by animateFloatAsState(if (open) 0f else -90f, tween(200), label = "chevron")
+    val turn by animateFloatAsState(if (open) 0f else -90f, tween(200))
     Row(
         Modifier
             .fillMaxWidth()

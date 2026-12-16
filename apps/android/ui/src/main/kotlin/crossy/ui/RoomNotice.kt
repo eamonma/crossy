@@ -28,7 +28,10 @@ enum class RoomNotice(val durationMs: Long) {
     END_GAME_FAILED(4_000),
     REMOVE_FAILED(4_000),
     SHARE_CARD_FAILED(4_000),
-    LINK_COPIED(1_600);
+    LINK_COPIED(1_600),
+
+    /** A TV's code was accepted and Show on a TV has closed: the TV will show the room shortly. */
+    TV_CONNECTED(3_200);
 
     val text: String
         get() = when (this) {
@@ -36,6 +39,7 @@ enum class RoomNotice(val durationMs: Long) {
             REMOVE_FAILED -> Copy.room.roster.remove.failed
             SHARE_CARD_FAILED -> Copy.share.card.failed
             LINK_COPIED -> Copy.room.share.copied
+            TV_CONNECTED -> Copy.remote.tv.connected
         }
 
     companion object {

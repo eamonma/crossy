@@ -1,4 +1,4 @@
-// System back inside the app: a room, Join and New game sit over the signed-in shell, so back returns
+// System back inside the app: a room, Settings and New game sit over the signed-in shell, so back returns
 // there (iOS pops the room off its tab's stack) instead of leaving the app. The gates and the shell
 // home keep back for the system. Pure JVM; the handler in CrossyApp reads this mapping.
 
@@ -17,8 +17,9 @@ class BackNavigationTests {
     }
 
     @Test
-    fun `back from Join and New game returns to the shell`() {
-        assertEquals(Screen.Shell, Screen.Join(prefill = "AB23CD45").backDestination())
+    fun `back from Settings and New game returns to the shell`() {
+        // Join is a sheet over the shell now; the sheet takes back itself.
+        assertEquals(Screen.Shell, Screen.Settings.backDestination())
         assertEquals(Screen.Shell, Screen.Create.backDestination())
     }
 
