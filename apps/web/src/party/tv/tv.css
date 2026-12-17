@@ -102,6 +102,29 @@
   opacity: 0.22;
 }
 
+/* The room's reactions (TvStickers.tsx): the phone's stickers over whichever board stands. Its
+   own stacking context at the board's level, so a word lifted after it in the board paints over. */
+.tv-stickers {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+/* Reduce Motion, the app's own setting: a still sticker that appears and fades, as on a phone. */
+.tv-stickers[data-reduced] .sticker {
+  rotate: none;
+}
+.tv-stickers[data-reduced] .sticker-pop--in {
+  animation:
+    sticker-fade-in 180ms var(--ease-out) both,
+    sticker-fade-out var(--sticker-out-dur) var(--ease-standard)
+      calc(var(--sticker-life) - var(--sticker-out-dur)) forwards;
+}
+.tv-stickers[data-reduced] .sticker-pop--leaving {
+  animation: sticker-fade-out var(--sticker-out-dur) var(--ease-standard)
+    forwards;
+}
+
 /* The finish: the endgame's board, washed in who wrote each square, under the bloom. */
 .tv-bloom {
   opacity: 1;
