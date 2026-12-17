@@ -116,27 +116,30 @@ class EndgameWireTests {
     }
 
     /** Titles (ENDGAME.md section 5.9) ride the picks body as `titles`, additively (PROTOCOL.md
-     *  section 14), with keys under endgame.title and a region value. This build reads none of it:
-     *  the picks read exactly as they do without it, whatever the titles hold. */
+     *  section 14): each a name and a detail, keys under endgame.title, with a region and a
+     *  numeral value. This build reads none of it: the picks read exactly as they do without it,
+     *  whatever the titles hold. */
     @Test
     fun aBodyWithTitlesReadsItsPicksAsWithout() {
         val titles = """
             "titles": {
               "credits": [
                 { "userId": "u1", "kind": "took-region", "atSeconds": 150, "cells": [16, 17],
-                  "line": { "key": "credit.tookRegion", "args": { "region": { "region": "southeast" } } },
-                  "detail": null }
+                  "name": { "key": "name.tookRegion.a", "args": { "region": { "region": "southeast" } } },
+                  "detail": { "key": "credit.tookRegion",
+                    "args": { "count": { "count": 18 }, "amount": { "numeral": 18 } } } }
               ],
               "shared": [
                 { "kind": "comet", "userIds": ["u1", "u2"], "atSeconds": 200, "cells": [0],
-                  "line": { "key": "shared.hands", "args": { "count": { "count": 5 } } } }
+                  "name": { "key": "name.hands.a", "args": {} },
+                  "detail": { "key": "shared.hands", "args": { "count": { "count": 5 } } } }
               ],
               "bows": ["u3"],
               "room": null
             },
         """.trimIndent()
         val titled = picks.replaceFirst("\"pickerVersion\": 1,", "\"pickerVersion\": 1, $titles")
-        assertEquals(true, titled.contains("credit.tookRegion"))
+        assertEquals(true, titled.contains("name.tookRegion.a"))
         assertEquals(EndgameWire.readPicks(picks), EndgameWire.readPicks(titled))
         val odd = picks.replaceFirst("\"pickerVersion\": 1,", "\"pickerVersion\": 1, \"titles\": \"soon\",")
         assertEquals(EndgameWire.readPicks(picks), EndgameWire.readPicks(odd))
