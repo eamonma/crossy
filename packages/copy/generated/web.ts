@@ -2202,7 +2202,7 @@ export const endgame = {
           }
         },
         /**
-         * {region, select, northwest {Last call in the northwest} north {Last call in the north end} northeast {Last call in the northeast} west {Last call in the west side} middle {Last call in the middle} east {Last call in the east side} southwest {Last call in the southwest} south {Last call in the south end} southeast {Last call in the southeast} other {Last call}}
+         * {region, select, northwest {Last call in the northwest} north {Last call in the north end} northeast {Last call in the northeast} west {Last call on the west side} middle {Last call in the middle} east {Last call on the east side} southwest {Last call in the southwest} south {Last call in the south end} southeast {Last call in the southeast} other {Last call}}
          * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side.
          */
         b: (args: { region: string }): string => {
@@ -2214,11 +2214,11 @@ export const endgame = {
             case "northeast":
               return "Last call in the northeast";
             case "west":
-              return "Last call in the west side";
+              return "Last call on the west side";
             case "middle":
               return "Last call in the middle";
             case "east":
-              return "Last call in the east side";
+              return "Last call on the east side";
             case "southwest":
               return "Last call in the southwest";
             case "south":

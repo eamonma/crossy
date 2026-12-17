@@ -268,9 +268,9 @@
 "endgame.title.name.closedRegion.b#northwest" = "Last call in the northwest";
 "endgame.title.name.closedRegion.b#north" = "Last call in the north end";
 "endgame.title.name.closedRegion.b#northeast" = "Last call in the northeast";
-"endgame.title.name.closedRegion.b#west" = "Last call in the west side";
+"endgame.title.name.closedRegion.b#west" = "Last call on the west side";
 "endgame.title.name.closedRegion.b#middle" = "Last call in the middle";
-"endgame.title.name.closedRegion.b#east" = "Last call in the east side";
+"endgame.title.name.closedRegion.b#east" = "Last call on the east side";
 "endgame.title.name.closedRegion.b#southwest" = "Last call in the southwest";
 "endgame.title.name.closedRegion.b#south" = "Last call in the south end";
 "endgame.title.name.closedRegion.b#southeast" = "Last call in the southeast";

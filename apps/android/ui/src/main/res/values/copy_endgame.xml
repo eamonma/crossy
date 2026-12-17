@@ -361,9 +361,9 @@
     <string name="endgame_title_name_closed_region_b__northwest">Last call in the northwest</string>
     <string name="endgame_title_name_closed_region_b__north">Last call in the north end</string>
     <string name="endgame_title_name_closed_region_b__northeast">Last call in the northeast</string>
-    <string name="endgame_title_name_closed_region_b__west">Last call in the west side</string>
+    <string name="endgame_title_name_closed_region_b__west">Last call on the west side</string>
     <string name="endgame_title_name_closed_region_b__middle">Last call in the middle</string>
-    <string name="endgame_title_name_closed_region_b__east">Last call in the east side</string>
+    <string name="endgame_title_name_closed_region_b__east">Last call on the east side</string>
     <string name="endgame_title_name_closed_region_b__southwest">Last call in the southwest</string>
     <string name="endgame_title_name_closed_region_b__south">Last call in the south end</string>
     <string name="endgame_title_name_closed_region_b__southeast">Last call in the southeast</string>
