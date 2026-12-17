@@ -436,7 +436,7 @@ object Anvil {
         const val IMPACT_LABEL = "Cue: the title lands (no sound yet)"
         const val RISE = "Cue: swell, rising into the name"
         const val LAND_LABEL = "Cue: bell, the name lands"
-        const val CLICK = "Cue: porcelain click, the glazed squares drop back flush"
+        const val CLICK = "Cue: porcelain click, the tiles drop flush"
         const val CLOSE = "Cue: bells, the closing line"
         const val SILENT = "Silent"
     }

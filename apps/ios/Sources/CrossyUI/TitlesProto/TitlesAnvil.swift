@@ -664,7 +664,7 @@ enum TitlesAnvilText {
     static let cueImpact = "Cue: the title lands (no sound yet)"
     static let cueRise = "Cue: swell, rising into the name"
     static let cueLand = "Cue: bell, the name lands"
-    static let cueClick = "Cue: porcelain click, the glazed squares drop back flush"
+    static let cueClick = "Cue: porcelain click, the tiles drop flush"
     static let cueClose = "Cue: bells, the closing line"
     static let silent = "Silent"
 }
