@@ -75,7 +75,7 @@ export interface WirePick {
   readonly short?: WireSentence;
 }
 
-/** A beat: told in one line at its own moment, standing BEAT_STAND, never told live. */
+/** A beat: told in one line at its own moment, for that line's reading time, never told live. */
 export const isBeat = (pick: WirePick): boolean => pick.tier === "beat";
 
 /** One route's answer. `forbidden` is the server's 403; `absent` is everything else that is not

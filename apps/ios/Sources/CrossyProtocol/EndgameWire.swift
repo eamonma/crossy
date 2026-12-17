@@ -121,7 +121,7 @@ public struct EndgamePick: Sendable, Equatable {
     /// can read. A beat's sentences already say it.
     public let short: EndgameSentence?
 
-    /// Told in one line at its own moment, standing BEAT_STAND, never told live.
+    /// Told in one line at its own moment, for that line's reading time, never told live.
     public var isBeat: Bool { tier == .beat }
 
     public init(
