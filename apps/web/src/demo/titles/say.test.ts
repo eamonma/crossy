@@ -1,6 +1,7 @@
 // The titles prototype's reader for a title line (`?demo=titles`): a key under `endgame.title.`
 // looked up in the copy catalog, each value formatted by its type (PROTOCOL.md section 12,
 // `titles`). Written before say.ts. INV-6: the values are regions, clues, spans and counts.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sayTitle } from "./say";
 
@@ -24,16 +25,16 @@ describe("sayTitle reads a title line from the catalog", () => {
           clue: { clue: { number: 23, direction: "down" } },
         },
       }),
-    ).toBe("Fixed three wrong squares in 23 Down.");
+    ).toBe("They fixed three wrong letters in 23 Down.");
     expect(
       sayTitle({
         key: "credit.tookRegion",
         args: { count: { count: 17 }, amount: { numeral: 17 } },
       }),
-    ).toBe("Solved 17 squares there.");
+    ).toBe("They solved 17 squares there.");
   });
 
-  it("formats a span as clock digits and keeps a room title's digits", () => {
+  it("writes a span in words and keeps a room title's digits", () => {
     expect(
       sayTitle({
         key: "credit.brokeQuiet",
@@ -42,13 +43,15 @@ describe("sayTitle reads a title line from the catalog", () => {
           span: { duration: 92.4 },
         },
       }),
-    ).toBe("Broke open 48 Across after 1:32 of quiet.");
+    ).toBe(
+      "Nobody typed for two minutes. Then they got a letter right in 48 Across.",
+    );
     expect(
       sayTitle({
         key: "room.backIn",
         args: { squares: { number: 10 }, count: { count: 9 } },
       }),
-    ).toBe("10 Back in 9 Seconds");
+    ).toBe("10 Squares Back in 9 Seconds");
   });
 
   it("says a name with no arguments", () => {
@@ -62,5 +65,68 @@ describe("sayTitle reads a title line from the catalog", () => {
     expect(
       sayTitle({ key: "credit.lastSquare", args: { clue: { colour: 1 } } }),
     ).toBeNull();
+  });
+});
+
+const { cases } = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../../../vectors/endgame/titles/durations.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as { cases: { seconds: number; unit: string; amount: number }[] };
+
+describe("title durations and solve moments", () => {
+  it.each(cases)(
+    "says $seconds seconds in prose",
+    ({ seconds, unit, amount }) => {
+      const words = [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+      ];
+      const span =
+        unit === "underSecond"
+          ? "under a second"
+          : `${words[amount] ?? amount} ${unit}${amount === 1 ? "" : "s"}`;
+      expect(
+        sayTitle({
+          key: "room.intermissionDetail",
+          args: { span: { duration: seconds } },
+        }),
+      ).toBe(`We took a break for ${span}.`);
+      expect(
+        sayTitle({
+          key: "credit.calledCheck",
+          args: {
+            time: { time: seconds },
+            count: { count: 3 },
+            amount: { numeral: 3 },
+          },
+        }),
+      ).toBe(
+        `They asked for a check ${span} in. It caught three wrong squares.`,
+      );
+    },
+  );
+
+  it("keeps both moments of the hunt in order", () => {
+    expect(
+      sayTitle({
+        key: "room.huntDetail",
+        args: { full: { time: 1862 }, done: { time: 2059 } },
+      }),
+    ).toBe(
+      "We filled the grid 31 minutes in. We got the last letter right 34 minutes in.",
+    );
   });
 });

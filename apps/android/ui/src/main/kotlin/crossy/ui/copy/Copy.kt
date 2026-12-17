@@ -1653,19 +1653,19 @@ object Copy {
             object credit {
                 /**
                  * {count, plural, one {They flew through {amount} square in {span}.} other {They flew through {amount} squares in {span}.}}
-                 * Note: The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, as clock digits like 0:29. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 * Note: The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, in rounded prose like 29 seconds. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                  */
                 fun run(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_credit_run, count, count, amount, span)
 
                 /**
                  * Nobody typed for {span}. Then they got a letter right in {clue}.
-                 * Note: The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
+                 * Note: The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, in rounded prose like two minutes.
                  */
                 fun brokeQuiet(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_title_credit_broke_quiet, clue, span)
 
                 /**
                  * We kept typing for {span} without solving a square. Then they found the right letter in {clue}.
-                 * Note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
+                 * Note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, in rounded prose like four minutes.
                  */
                 fun brokeDrought(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_title_credit_broke_drought, clue, span)
 
@@ -1683,19 +1683,19 @@ object Copy {
 
                 /**
                  * {count, plural, one {They changed {amount} square we’d already solved. It was back {span} later.} other {They changed {amount} squares we’d already solved. We got them all back in {span}.}}
-                 * Note: The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, as clock digits like 0:04. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 * Note: The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, in rounded prose like four seconds. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                  */
                 fun wroteOver(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_credit_wrote_over, count, count, amount, span)
 
                 /**
-                 * {count, plural, one {At {time} they asked for a check. It caught {amount} wrong square.} other {At {time} they asked for a check. It caught {amount} wrong squares.}}
-                 * Note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 * {count, plural, one {They asked for a check {time}. It caught {amount} wrong square.} other {They asked for a check {time}. It caught {amount} wrong squares.}}
+                 * Note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, in rounded prose like 19 minutes in; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                  */
                 fun calledCheck(time: String, count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_credit_called_check, count, time, count, amount)
 
                 /**
                  * After {span} away, they were the first to type again.
-                 * Note: The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
+                 * Note: The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, in rounded prose like 21 hours.
                  */
                 fun firstBack(span: String): String = CopyRuntime.string(R.string.endgame_title_credit_first_back, span)
 
@@ -1707,7 +1707,7 @@ object Copy {
 
                 /**
                  * The grid was full. They got the last square right {span} later.
-                 * Note: The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
+                 * Note: The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, in rounded prose like one minute.
                  */
                 fun lastSquareFound(span: String): String = CopyRuntime.string(R.string.endgame_title_credit_last_square_found, span)
 
@@ -1748,8 +1748,8 @@ object Copy {
                 val closedRegionLast: String get() = CopyRuntime.string(R.string.endgame_title_credit_closed_region_last)
 
                 /**
-                 * At {time} they put the first correct letter in {clue}.
-                 * Note: The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10.
+                 * They got {clue} started {time} with the first correct letter.
+                 * Note: The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, in rounded prose like four minutes in.
                  */
                 fun startedWord(clue: String, time: String): String = CopyRuntime.string(R.string.endgame_title_credit_started_word, clue, time)
 
@@ -1801,7 +1801,7 @@ object Copy {
 
                 /**
                  * {count, plural, one {That square went from right to wrong and back in {span}.} other {Those squares went from right to wrong and back in {span}.}}
-                 * Note: Under 7 Squares Back in 5 Seconds. The title gives the number of squares, so count only picks the plural here; span is exactly how long they took to be right again, as clock digits like 0:04.
+                 * Note: Under 7 Squares Back in 5 Seconds. The title gives the number of squares, so count only picks the plural here; span is how long they took to be right again, in rounded prose like four seconds.
                  */
                 fun backInDetail(count: Int, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_room_back_in_detail, count, count, span)
 
@@ -1831,7 +1831,7 @@ object Copy {
 
                 /**
                  * We took a break for {span}.
-                 * Note: Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48.
+                 * Note: Under The 20-Hour Intermission. span is how long, in rounded prose like 21 hours.
                  */
                 fun intermissionDetail(span: String): String = CopyRuntime.string(R.string.endgame_title_room_intermission_detail, span)
 
@@ -1842,8 +1842,8 @@ object Copy {
                 fun hunt(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_room_hunt, count, count)
 
                 /**
-                 * We filled the grid at {full}. We got it all right at {done}.
-                 * Note: Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02.
+                 * We filled the grid {full}. We got the last letter right {done}.
+                 * Note: Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each in rounded prose like 31 minutes in.
                  */
                 fun huntDetail(full: String, done: String): String = CopyRuntime.string(R.string.endgame_title_room_hunt_detail, full, done)
             }
@@ -1865,6 +1865,60 @@ object Copy {
             "d8" -> CopyRuntime.string(R.string.endgame_numeral__d8)
             "d9" -> CopyRuntime.string(R.string.endgame_numeral__d9)
             else -> CopyRuntime.string(R.string.endgame_numeral__other, digit)
+        }
+
+        object reveal {
+            object closing {
+                /**
+                 * We solved it.
+                 * Note: Closing line for a shared solve.
+                 */
+                val room: String get() = CopyRuntime.string(R.string.endgame_reveal_closing_room)
+
+                /**
+                 * You solved it.
+                 * Note: Closing line for a solo solve.
+                 */
+                val solo: String get() = CopyRuntime.string(R.string.endgame_reveal_closing_solo)
+            }
+
+            /**
+             * {span} in
+             * Note: A moment measured from the start of the solve, like four minutes in.
+             */
+            fun moment(span: String): String = CopyRuntime.string(R.string.endgame_reveal_moment, span)
+
+            object duration {
+                /**
+                 * under a second
+                 * Note: A title span shorter than one second, including zero.
+                 */
+                val underSecond: String get() = CopyRuntime.string(R.string.endgame_reveal_duration_under_second)
+
+                /**
+                 * {count, plural, one {{amount} second} other {{amount} seconds}}
+                 * Note: Rounded seconds in a title. count picks the plural and amount spells out numbers under ten.
+                 */
+                fun second(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_reveal_duration_second, count, count, amount)
+
+                /**
+                 * {count, plural, one {{amount} minute} other {{amount} minutes}}
+                 * Note: Rounded minutes in a title. count picks the plural and amount spells out numbers under ten.
+                 */
+                fun minute(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_reveal_duration_minute, count, count, amount)
+
+                /**
+                 * {count, plural, one {{amount} hour} other {{amount} hours}}
+                 * Note: Rounded hours in a title. count picks the plural and amount spells out numbers under ten.
+                 */
+                fun hour(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_reveal_duration_hour, count, count, amount)
+
+                /**
+                 * {count, plural, one {{amount} day} other {{amount} days}}
+                 * Note: Rounded days in a title. count picks the plural and amount spells out numbers under ten.
+                 */
+                fun day(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_reveal_duration_day, count, count, amount)
+            }
         }
 
         /**
