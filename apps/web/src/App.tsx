@@ -78,6 +78,10 @@ const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 const TitlesLab = import.meta.env.DEV
   ? lazy(() => import("./demo/titles/TitlesLab"))
   : null;
+// So does its reveal's tree of variations (`?demo=reveal`).
+const RevealLab = import.meta.env.DEV
+  ? lazy(() => import("./demo/reveal/RevealLab"))
+  : null;
 
 type Theme = "light" | "dark";
 
@@ -201,6 +205,14 @@ function Router({
 
   if (route.kind === "endgame-lab") {
     return <EndgameLab params={params} />;
+  }
+
+  if (route.kind === "reveal-lab" && RevealLab !== null) {
+    return (
+      <Suspense fallback={null}>
+        <RevealLab params={params} />
+      </Suspense>
+    );
   }
 
   if (route.kind === "titles-lab" && TitlesLab !== null) {

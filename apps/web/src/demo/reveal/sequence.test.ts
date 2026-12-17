@@ -81,7 +81,12 @@ const ROOM: WireTitles = {
   shared: [
     // The photo finish shares the closer's moment: its first square went in before the last.
     shared(["bo", "cy"], 1400, "The photo finish", "The last two squares."),
-    shared(["ann", "bo", "cy"], 500, "The huddle", "18 Across, built by three."),
+    shared(
+      ["ann", "bo", "cy"],
+      500,
+      "The huddle",
+      "18 Across, built by three.",
+    ),
   ],
   bows: ["eve", "dee"],
   room: {
@@ -156,7 +161,10 @@ describe("buildSequence: one title's reveal, the same for everyone (ENDGAME-SURF
     const len = (i: number): number =>
       saboteur.steps[i]!.end - saboteur.steps[i]!.start;
     expect(len(0)).toBeCloseTo(readFor("The saboteur"), 6);
-    expect(len(1)).toBeCloseTo(readFor("Wrote over seven finished squares."), 6);
+    expect(len(1)).toBeCloseTo(
+      readFor("Wrote over seven finished squares."),
+      6,
+    );
     expect(len(2)).toBeCloseTo(1, 6);
     expect(len(3)).toBeCloseTo(1.5, 6);
     // About five to six seconds a title.

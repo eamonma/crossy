@@ -85,7 +85,9 @@ export const readFor = (text: string | null): number =>
     TV_NUMBERS,
   );
 
-type Titled = (WireCredit & { readonly shared: false }) | (WireShared & { readonly shared: true });
+type Titled =
+  | (WireCredit & { readonly shared: false })
+  | (WireShared & { readonly shared: true });
 
 const peopleOf = (t: Titled): readonly string[] =>
   t.shared ? t.userIds : [t.userId];
@@ -301,7 +303,14 @@ export function positionAt(seq: Sequence, t: number): Position {
       progress: clamp01((t - span.start) / (span.end - span.start)),
     };
   }
-  return { phase: "lead", index: -1, card: null, step: null, since: t, progress: 0 };
+  return {
+    phase: "lead",
+    index: -1,
+    card: null,
+    step: null,
+    since: t,
+    progress: 0,
+  };
 }
 
 /** Where Next takes the clock from `t`: the start of the next step, the next card, or the rest. */
@@ -326,7 +335,11 @@ export const sceneTime = (clock: SceneClock, wall: number): number =>
   wall + clock.shift;
 
 /** Next, pressed by anyone at `wall`: the clock moves on to the next step, for every screen. */
-export function press(clock: SceneClock, seq: Sequence, wall: number): SceneClock {
+export function press(
+  clock: SceneClock,
+  seq: Sequence,
+  wall: number,
+): SceneClock {
   const t = sceneTime(clock, wall);
   return { shift: clock.shift + (nextAt(seq, t) - t) };
 }
@@ -335,7 +348,9 @@ export type Cue = "rise" | "land" | "close";
 
 /** Where Gilt sounds: the swell rising into each name, the bell landing on it, and a quiet close
  * as the room's line comes up. */
-export function cuesOf(seq: Sequence): { at: number; cue: Cue; card: number }[] {
+export function cuesOf(
+  seq: Sequence,
+): { at: number; cue: Cue; card: number }[] {
   const out: { at: number; cue: Cue; card: number }[] = [];
   seq.cards.forEach((card, i) => {
     if (card.kind === "reveal") {

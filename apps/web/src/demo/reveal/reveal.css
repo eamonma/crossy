@@ -1,0 +1,631 @@
+/* Prototype only (`?demo=reveal`). The reveal on every screen of a scene. The party TV's night
+   (tv.css): the Observatory ground, the moonlit board, bone type; light and colour say what is
+   happening. Each screen draws in its own units: --u is a 120th of a TV or a laptop's width and a
+   40th of a phone's, so a stage is one picture at any size. */
+
+.rv-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0a0a0e;
+}
+.rv-scaler {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center;
+}
+
+.rv-wall {
+  /* The night's palette, after tv.css. */
+  --rv-ground: #121118;
+  --rv-ink: #edeae2;
+  --rv-muted: #a3a5b4;
+  --rv-subtle: #747686;
+  --rv-cell: #3b3c47;
+  --rv-block: #0c0b10;
+  --rv-frame: #4b4c58;
+  --rv-gold: #d9a43a;
+  --rv-glaze: #17161a;
+
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  background: #0a0a0e;
+  color: var(--rv-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+
+.rv-wall-head {
+  position: absolute;
+  left: 40px;
+  top: 16px;
+  display: flex;
+  gap: 22px;
+  align-items: baseline;
+  font-size: var(--text-lead);
+  color: var(--rv-muted);
+}
+.rv-wall-node {
+  color: var(--rv-ink);
+  font-weight: 600;
+}
+.rv-wall-room {
+  color: var(--rv-subtle);
+}
+.rv-wall-clock {
+  font-family: var(--font-mono);
+  color: var(--rv-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Devices ------------------------------------------------------------------------------ */
+
+.rv-device {
+  position: absolute;
+}
+.rv-bezel {
+  background: #050507;
+  padding: 8px;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px #24232c,
+    0 24px 60px rgb(0 0 0 / 0.5);
+}
+.rv-device[data-form="phone"] .rv-bezel {
+  padding: 6px;
+  border-radius: 26px;
+}
+.rv-device[data-form="phone"] .rv-screen {
+  border-radius: 20px;
+}
+.rv-device[data-form="laptop"] .rv-bezel {
+  border-radius: 12px 12px 4px 4px;
+  padding: 10px;
+}
+.rv-laptop-base {
+  height: 14px;
+  margin: 0 -26px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(#2a2933, #17161c);
+}
+.rv-device[data-buzz] {
+  animation: rv-buzz 90ms linear infinite;
+}
+@keyframes rv-buzz {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-1.5px) rotate(-0.4deg);
+  }
+  75% {
+    transform: translateX(1.5px) rotate(0.4deg);
+  }
+}
+.rv-device-label {
+  margin-top: 10px;
+  font-size: var(--text-ui);
+  color: var(--rv-muted);
+  text-align: center;
+  white-space: nowrap;
+}
+.rv-device[data-form="phone"] .rv-device-label {
+  font-size: var(--text-caption);
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.rv-screen {
+  position: relative;
+  overflow: hidden;
+  background: var(--rv-ground);
+  container-type: size;
+  --u: calc(100cqw / 120);
+}
+.rv-screen[data-form="phone"] {
+  --u: calc(100cqw / 40);
+}
+
+/* ---- A stage ------------------------------------------------------------------------------ */
+
+.rv-stage {
+  position: absolute;
+  inset: 0;
+}
+.rv-at {
+  position: absolute;
+}
+.rv-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* The board: the party TV's moonlit board, and the reveal's lights over it. */
+.rv-board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.rv-frame {
+  fill: var(--rv-block);
+}
+.rv-block {
+  fill: var(--rv-block);
+}
+.rv-cell {
+  fill: var(--rv-cell);
+}
+.rv-gold {
+  fill: var(--rv-gold);
+}
+.rv-lit {
+  fill: var(--rv-ink);
+}
+.rv-veil {
+  fill: var(--rv-ground);
+}
+.rv-letter {
+  fill: var(--rv-ink);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  text-anchor: middle;
+}
+.rv-letter-ink {
+  fill: var(--rv-glaze);
+}
+.rv-num {
+  fill: var(--rv-muted);
+  font-family: var(--font-sans);
+}
+.rv-contour {
+  fill: none;
+  stroke-linecap: square;
+}
+
+/* The finish's own lines. */
+.rv-frontrow {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rv-finish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.4);
+}
+.rv-finish-right {
+  align-items: flex-end;
+  text-align: end;
+}
+.rv-finish-solved {
+  line-height: 1.2;
+  font-size: calc(var(--u) * 2.2);
+  color: var(--rv-muted);
+}
+.rv-stage[data-form="phone"] .rv-finish-solved {
+  font-size: calc(var(--u) * 2.4);
+}
+.rv-finish-time {
+  line-height: 1;
+  font-size: calc(var(--u) * 5);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.rv-finish-room {
+  font-size: calc(var(--u) * 2.6);
+  font-weight: 600;
+}
+
+.rv-lead {
+  font-size: calc(var(--u) * 1.7);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rv-muted);
+  margin-bottom: calc(var(--u) * 0.8);
+}
+.rv-sep {
+  color: var(--rv-subtle);
+}
+
+/* This screen's owner, named: the ground takes their colour. */
+.rv-mine {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    color-mix(in oklch, var(--who) 42%, transparent),
+    color-mix(in oklch, var(--who) 14%, transparent) 70%
+  );
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.8) var(--who);
+}
+
+/* ---- 1a Envelope: the type leads ---------------------------------------------------------- */
+
+.rv-env {
+  gap: calc(var(--u) * 1.4);
+}
+.rv-env-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 7.4);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.rv-env-deed {
+  font-size: calc(var(--u) * 2.6);
+  color: var(--rv-muted);
+  text-wrap: balance;
+}
+.rv-env-name {
+  margin-top: calc(var(--u) * 1.2);
+  font-size: calc(var(--u) * 4.6);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.rv-stage[data-form="phone"] .rv-env-title {
+  font-size: calc(var(--u) * 5.6);
+}
+.rv-stage[data-form="phone"] .rv-env-deed {
+  font-size: calc(var(--u) * 2.5);
+}
+.rv-stage[data-form="phone"] .rv-env-name {
+  font-size: calc(var(--u) * 4.4);
+}
+
+/* ---- 1b Spotlight: the board leads -------------------------------------------------------- */
+
+.rv-spot {
+  gap: calc(var(--u) * 0.5);
+}
+.rv-spot-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 4.4);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.rv-spot-deed {
+  font-size: calc(var(--u) * 2.2);
+  color: var(--rv-muted);
+  text-wrap: balance;
+}
+.rv-spot-names {
+  font-size: calc(var(--u) * 3);
+  font-weight: 600;
+}
+.rv-stage[data-form="phone"] .rv-spot-title {
+  font-size: calc(var(--u) * 4.8);
+}
+.rv-stage[data-form="phone"] .rv-spot-deed {
+  font-size: calc(var(--u) * 2.3);
+}
+.rv-tag {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - var(--u) * 0.8))
+    scale(calc(0.92 + 0.08 * var(--k)));
+  transform-origin: 50% 100%;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.4);
+  border-radius: calc(var(--u) * 3);
+  background: var(--rv-ground);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.22) var(--who),
+    0 calc(var(--u) * 0.6) calc(var(--u) * 2.4) rgb(0 0 0 / 0.55);
+  font-size: calc(var(--u) * 3.2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rv-tag[data-below] {
+  transform: translate(-50%, calc(var(--u) * 0.8))
+    scale(calc(0.92 + 0.08 * var(--k)));
+  transform-origin: 50% 0;
+}
+.rv-stage[data-form="phone"] .rv-tag {
+  font-size: calc(var(--u) * 3.4);
+}
+
+/* ---- 1c The company: the faces lead ------------------------------------------------------- */
+
+.rv-co {
+  align-items: flex-start;
+  text-align: start;
+  gap: calc(var(--u) * 1.2);
+}
+.rv-stage[data-form="phone"] .rv-co {
+  align-items: center;
+  text-align: center;
+  gap: calc(var(--u) * 0.9);
+}
+.rv-co-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 6);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.rv-co-deed {
+  font-size: calc(var(--u) * 2.5);
+  color: var(--rv-muted);
+  text-wrap: balance;
+}
+.rv-co-name {
+  margin-top: calc(var(--u) * 0.8);
+  font-size: calc(var(--u) * 4.2);
+  font-weight: 600;
+}
+.rv-stage[data-form="phone"] .rv-co-title {
+  font-size: calc(var(--u) * 4.8);
+}
+.rv-stage[data-form="phone"] .rv-co-deed {
+  font-size: calc(var(--u) * 2.3);
+}
+.rv-stage[data-form="phone"] .rv-co-name {
+  font-size: calc(var(--u) * 3.6);
+}
+.rv-faces-row {
+  display: flex;
+  justify-content: center;
+}
+.rv-faces {
+  display: flex;
+  justify-content: center;
+}
+.rv-face-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+}
+/* A face: a disc in the person's colour when lit, the same quiet grey for everyone when not. */
+.rv-face {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 600;
+  /* Mixed in sRGB: in OKLCH a grey takes the hue of what it is mixed with, and an unlit face
+     would wear a trace of its person's colour. */
+  color: color-mix(
+    in srgb,
+    var(--rv-glaze) calc(var(--k) * 100%),
+    var(--rv-muted)
+  );
+  background: color-mix(in srgb, var(--who) calc(var(--k) * 100%), #2a2a33);
+  box-shadow: 0 0 calc(var(--u) * 3 * var(--k))
+    color-mix(in srgb, var(--who) 70%, transparent);
+}
+.rv-face-name {
+  color: color-mix(in srgb, var(--who) calc(var(--k) * 100%), var(--rv-subtle));
+  font-weight: 500;
+}
+
+/* ---- The quiet phone, in a room with a TV ------------------------------------------------- */
+
+.rv-quiet-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 4.2) calc(var(--u) * 3) calc(var(--u) * 1.6);
+  border-bottom: 1px dashed #3a3a46;
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 600;
+}
+.rv-quiet-lamp {
+  width: calc(var(--u) * 1.4);
+  height: calc(var(--u) * 1.4);
+  border-radius: 50%;
+  background: var(--rv-gold);
+}
+.rv-quiet-mine {
+  gap: calc(var(--u) * 1);
+}
+.rv-quiet-you {
+  font-size: calc(var(--u) * 5);
+  font-weight: 700;
+}
+.rv-quiet-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 4);
+}
+.rv-mine-quiet {
+  background: color-mix(in oklch, var(--who) 34%, var(--rv-ground));
+}
+
+/* ---- The buzz, standing in for a haptic --------------------------------------------------- */
+
+.rv-buzz {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * 3);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 3);
+  background: var(--rv-ink);
+  color: var(--rv-glaze);
+  font-size: calc(var(--u) * 2);
+  white-space: nowrap;
+  z-index: 3;
+}
+.rv-buzz-word {
+  font-weight: 700;
+}
+.rv-buzz-note {
+  font-size: calc(var(--u) * 1.6);
+  opacity: 0.75;
+}
+.rv-buzz-glyph {
+  width: calc(var(--u) * 2.4);
+  height: calc(var(--u) * 2.4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.rv-pocket {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin: 6px auto 0;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--rv-ink);
+  color: var(--rv-glaze);
+  --u: 8px;
+}
+
+/* Next, on any phone: every screen moves together. */
+.rv-next {
+  position: absolute;
+  right: calc(var(--u) * 2.5);
+  bottom: calc(var(--u) * 2.5);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 2.2);
+  border-radius: calc(var(--u) * 3);
+  border: 1px solid #3a3a46;
+  background: var(--rv-ground);
+  color: var(--rv-muted);
+  font: inherit;
+  font-size: calc(var(--u) * 2);
+  cursor: pointer;
+  z-index: 3;
+}
+
+/* ---- Place cards, at rest ----------------------------------------------------------------- */
+
+.rv-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.rv-leader {
+  fill: none;
+  stroke-width: 0.12;
+  opacity: 0.8;
+}
+.rv-place {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 0.3);
+}
+.rv-place-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.3);
+  line-height: 1.05;
+}
+.rv-place-names {
+  font-size: calc(var(--u) * 1.5);
+  font-weight: 600;
+}
+.rv-rest-room {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.8);
+}
+.rv-rest-room-detail {
+  font-family: var(--font-sans);
+  font-size: calc(var(--u) * 1.6);
+  color: var(--rv-muted);
+}
+.rv-rest-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.9);
+}
+.rv-rest-row {
+  display: flex;
+  flex-direction: column;
+  padding-left: calc(var(--u) * 1.6);
+  border-left: calc(var(--u) * 0.5) solid var(--who);
+}
+.rv-rest-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.4);
+  line-height: 1.1;
+}
+.rv-rest-names {
+  font-size: calc(var(--u) * 1.6);
+  font-weight: 600;
+}
+
+/* ---- The sound's cue, marked: the video carries no sound ---------------------------------- */
+
+.rv-cue {
+  position: absolute;
+  right: 40px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-body);
+  color: var(--rv-subtle);
+}
+.rv-cue[data-on] {
+  color: var(--rv-ink);
+}
+.rv-cue-lamp {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2a2a33;
+}
+.rv-cue[data-on] .rv-cue-lamp {
+  background: var(--rv-gold);
+  box-shadow: 0 0 12px var(--rv-gold);
+}
+
+/* ---- The picker --------------------------------------------------------------------------- */
+
+.rv-chrome {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1d1c26;
+  color: var(--rv-ink, #edeae2);
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+}
+.rv-chrome select,
+.rv-chrome button {
+  background: #121118;
+  color: inherit;
+  border: 1px solid #3a3a46;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font: inherit;
+}
+.rv-chrome-t {
+  font-family: var(--font-mono);
+  color: #a3a5b4;
+}

@@ -39,7 +39,10 @@ export interface Tree<L> {
   children(id: string): Resolved<L>[];
 }
 
-export function makeTree<L>(root: RootSpec<L>, nodes: readonly NodeSpec<L>[]): Tree<L> {
+export function makeTree<L>(
+  root: RootSpec<L>,
+  nodes: readonly NodeSpec<L>[],
+): Tree<L> {
   const byId = new Map<string, Resolved<L>>();
   byId.set(root.id, {
     id: root.id,
@@ -53,9 +56,13 @@ export function makeTree<L>(root: RootSpec<L>, nodes: readonly NodeSpec<L>[]): T
   for (const n of nodes) {
     const parent = byId.get(n.parent);
     if (parent === undefined)
-      throw new Error(`node ${n.id}: its parent ${n.parent} is not registered before it`);
+      throw new Error(
+        `node ${n.id}: its parent ${n.parent} is not registered before it`,
+      );
     if (n.parent !== root.id && !n.id.startsWith(`${n.parent}.`))
-      throw new Error(`node ${n.id}: its id must extend its parent's (${n.parent}.)`);
+      throw new Error(
+        `node ${n.id}: its id must extend its parent's (${n.parent}.)`,
+      );
     byId.set(n.id, {
       id: n.id,
       name: n.name,

@@ -15,7 +15,8 @@
 import { positionAt, TIMING } from "./sequence";
 import type { Position, Sequence } from "./sequence";
 
-export type SceneKey = "tv" | "remote" | "tv-remote" | "no-tv" | "later" | "solo";
+export type SceneKey =
+  "tv" | "remote" | "tv-remote" | "no-tv" | "later" | "solo";
 export type Form = "tv" | "laptop" | "phone";
 
 export interface Screen {
@@ -50,14 +51,24 @@ const onLaptop = (i: number): boolean => i === 0 || i === 2;
 
 export function sceneFor(key: SceneKey, members: readonly string[]): Scene {
   const label = SCENES.find((s) => s.key === key)?.label ?? key;
-  const phone = (owner: string, role: Screen["role"], where: Screen["where"]): Screen => ({
+  const phone = (
+    owner: string,
+    role: Screen["role"],
+    where: Screen["where"],
+  ): Screen => ({
     id: `phone-${owner}`,
     form: "phone",
     owner,
     role,
     where,
   });
-  const tv: Screen = { id: "tv", form: "tv", owner: null, role: "stage", where: "room" };
+  const tv: Screen = {
+    id: "tv",
+    form: "tv",
+    owner: null,
+    role: "stage",
+    where: "room",
+  };
   const base = { key, label, beat: TIMING.beat, buzz: true };
   switch (key) {
     case "tv":
@@ -70,7 +81,13 @@ export function sceneFor(key: SceneKey, members: readonly string[]): Scene {
         ...base,
         screens: members.map((m, i) =>
           onLaptop(i)
-            ? { id: `laptop-${m}`, form: "laptop", owner: m, role: "stage", where: "remote" }
+            ? {
+                id: `laptop-${m}`,
+                form: "laptop",
+                owner: m,
+                role: "stage",
+                where: "remote",
+              }
             : phone(m, "stage", "remote"),
         ),
       };
@@ -82,12 +99,21 @@ export function sceneFor(key: SceneKey, members: readonly string[]): Scene {
         screens: [
           tv,
           ...members.slice(0, -1).map((m) => phone(m, "quiet", "room")),
-          { id: `laptop-${away}`, form: "laptop", owner: away, role: "stage", where: "remote" },
+          {
+            id: `laptop-${away}`,
+            form: "laptop",
+            owner: away,
+            role: "stage",
+            where: "remote",
+          },
         ],
       };
     }
     case "no-tv":
-      return { ...base, screens: members.map((m) => phone(m, "stage", "room")) };
+      return {
+        ...base,
+        screens: members.map((m) => phone(m, "stage", "room")),
+      };
     case "later":
     case "solo": {
       const who = members[0] ?? "";
@@ -97,7 +123,13 @@ export function sceneFor(key: SceneKey, members: readonly string[]): Scene {
         // Later there is nobody to keep it from; alone there never was.
         buzz: false,
         screens: [
-          { id: `laptop-${who}`, form: "laptop", owner: who, role: "stage", where: "alone" },
+          {
+            id: `laptop-${who}`,
+            form: "laptop",
+            owner: who,
+            role: "stage",
+            where: "alone",
+          },
           phone(who, "stage", "alone"),
         ],
       };
@@ -124,13 +156,20 @@ export function frameAt(scene: Scene, seq: Sequence, t: number): Frame {
   const pos = positionAt(seq, t);
   const card = pos.card;
   const named = (owner: string | null): boolean =>
-    owner !== null && card !== null && card.kind === "reveal" && card.userIds.includes(owner);
+    owner !== null &&
+    card !== null &&
+    card.kind === "reveal" &&
+    card.userIds.includes(owner);
   const landing = seq.solo ? "title" : "name";
   const views: Record<string, ScreenView> = {};
   for (const s of scene.screens) {
     views[s.id] = {
       pos,
-      buzz: scene.buzz && pos.phase === "card" && pos.step === "beat" && named(s.owner),
+      buzz:
+        scene.buzz &&
+        pos.phase === "card" &&
+        pos.step === "beat" &&
+        named(s.owner),
       mine:
         !seq.solo &&
         named(s.owner) &&
