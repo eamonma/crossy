@@ -74,6 +74,10 @@ import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
 
 // Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
+// The titles prototype (`?demo=titles`) exists only in a dev build: a production build drops it.
+const TitlesLab = import.meta.env.DEV
+  ? lazy(() => import("./demo/titles/TitlesLab"))
+  : null;
 
 type Theme = "light" | "dark";
 
@@ -197,6 +201,14 @@ function Router({
 
   if (route.kind === "endgame-lab") {
     return <EndgameLab params={params} />;
+  }
+
+  if (route.kind === "titles-lab" && TitlesLab !== null) {
+    return (
+      <Suspense fallback={null}>
+        <TitlesLab params={params} />
+      </Suspense>
+    );
   }
 
   if (route.kind === "crosstopher-lab") {

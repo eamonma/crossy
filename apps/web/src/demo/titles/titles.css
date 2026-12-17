@@ -1,0 +1,581 @@
+/* Prototype only (`?demo=titles`): the titles finale on the party TV, and the titles at the end
+   of the log, on the Rooms card and on the share card. The TV's own type, ground and motion
+   (tv.css); nothing here is new-looking for its own sake. In TV units (--u). */
+
+/* ---- The TV frame around the finale ------------------------------------------------------ */
+
+.tvp-boardcell {
+  position: relative;
+}
+.tvp-dimmable,
+.tvp .tv-strip {
+  transition: opacity 900ms ease-out;
+}
+.tvp[data-step-back] .tvp-dimmable {
+  opacity: 0.4;
+}
+/* Curtain call's lights down: the board steps back under the roll (a stylesheet veil, since the
+   roll's timing is the roll's own). */
+.tvp[data-dir="curtain"][data-step-back] .tvp-light .tvp-veil {
+  opacity: 0.72 !important;
+}
+.tvp-solved-block[data-gone],
+.tv-solved-block[data-gone] {
+  opacity: 0;
+}
+
+/* The finale's light on the board: the rest stepped back, a title's squares outlined. */
+.tvp-light .tvp-veil {
+  fill: var(--tv-ground);
+  transition: opacity 500ms ease-out;
+}
+.tvp-light .tvp-wash {
+  transition: opacity 500ms ease-out;
+}
+.tvp-outline {
+  fill: none;
+  stroke: var(--who);
+  stroke-width: 1.6;
+  stroke-linecap: square;
+  opacity: 0.6;
+  transition:
+    opacity 500ms ease-out,
+    stroke-width 500ms ease-out;
+}
+.tvp-outline[data-strong] {
+  stroke-width: 3.4;
+  opacity: 1;
+}
+
+/* ---- The words every direction sets -------------------------------------------------------
+   Who in their colour, the title large, the fact small. Every title is the same size, shared
+   credits included, so no title reads as larger than another. */
+
+.tvp-names {
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.tvp-who {
+  color: var(--who);
+}
+.tvp-sep {
+  color: var(--tv-subtle);
+}
+.tvp-lead {
+  font-size: calc(var(--u) * 1.6);
+  color: var(--tv-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tvp-name {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 3.6);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.tvp-detail {
+  font-size: calc(var(--u) * 1.9);
+  line-height: 1.3;
+  color: var(--tv-muted);
+  text-wrap: balance;
+}
+
+/* ---- Curtain call: the roll over the dimmed board ----------------------------------------- */
+
+.tvp-roll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black calc(var(--u) * 4),
+    black calc(100% - var(--u) * 4),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black calc(var(--u) * 4),
+    black calc(100% - var(--u) * 4),
+    transparent
+  );
+}
+.tvp-roll-list {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 4.4);
+  visibility: hidden;
+  will-change: transform;
+}
+.tvp-roll-list[data-shown] {
+  visibility: visible;
+}
+.tvp-credit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.7);
+  max-width: calc(var(--u) * 48);
+  text-align: center;
+}
+/* Reduce Motion: the roll is pages, cut in place, each centred over the board. */
+.tvp-roll[data-reduced] .tvp-roll-list {
+  inset: 0;
+  justify-content: center;
+  visibility: visible;
+  transform: none !important;
+}
+.tvp-roll[data-reduced] .tvp-credit[data-page-off] {
+  display: none;
+}
+.tvp-roll[data-reduced] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.tvp-closing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1);
+  padding: 0 calc(var(--u) * 4);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 600ms ease-out;
+}
+.tvp-closing[data-on] {
+  opacity: 1;
+}
+.tvp-closing[data-kind="room"] .tvp-name {
+  font-size: calc(var(--u) * 5.6);
+}
+.tvp-closing[data-kind="company"] .tvp-names {
+  font-size: calc(var(--u) * 2.6);
+  line-height: 1.5;
+}
+.tvp-rest-line {
+  position: absolute;
+  top: calc(100% + var(--u) * 2.25);
+  left: 50%;
+  width: calc(var(--u) * 96);
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 3);
+  text-align: center;
+  animation: tvp-in 700ms ease-out both;
+}
+.tvp[data-rest] .tvp-strip {
+  opacity: 0;
+}
+
+/* ---- Place cards -------------------------------------------------------------------------- */
+
+.tvp-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.45);
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 1.5) calc(var(--u) * 1.2);
+  border-radius: calc(var(--u) * 0.7);
+  background: var(--tv-raised);
+  box-shadow:
+    inset 0 calc(var(--u) * 0.28) 0 var(--who),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+.tvp-card[data-side="left"] {
+  text-align: end;
+  align-items: flex-end;
+}
+.tvp-card .tvp-names {
+  font-size: calc(var(--u) * 1.6);
+}
+.tvp-card .tvp-name {
+  font-size: calc(var(--u) * 2.5);
+}
+.tvp-card .tvp-detail,
+.tvp-card .tvp-lead {
+  font-size: calc(var(--u) * 1.5);
+}
+.tvp-card[data-shown] {
+  opacity: 0.62;
+}
+.tvp-card[data-shown][data-now],
+.tvp[data-at-rest] .tvp-card[data-shown] {
+  opacity: 1;
+}
+.tvp-card[data-now] {
+  animation: tvp-in 500ms ease-out both;
+}
+.tvp-leaders {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.tvp-leader path {
+  fill: none;
+  stroke: var(--who);
+  stroke-width: 0.12;
+  opacity: 0.5;
+}
+.tvp-leader circle {
+  fill: var(--who);
+  opacity: 0.7;
+}
+.tvp-leader[data-now] path {
+  stroke-width: 0.2;
+  opacity: 1;
+}
+.tvp-leader[data-now] circle {
+  opacity: 1;
+}
+.tvp-caption {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  min-height: calc(var(--u) * 7.4);
+  max-width: calc(var(--u) * 96);
+  text-align: center;
+}
+.tvp-caption[data-enter] {
+  animation: tvp-fade 700ms ease-out both;
+}
+.tvp-caption-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 3);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.tvp-caption-detail {
+  font-family: var(--font-sans);
+  font-size: calc(var(--u) * 1.9);
+  color: var(--tv-muted);
+}
+.tvp-caption-names {
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 600;
+  animation: tvp-fade 700ms ease-out both;
+}
+
+/* ---- Take a bow --------------------------------------------------------------------------- */
+
+.tvp-bow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--u) * 1);
+  max-width: calc(var(--u) * 28);
+  text-align: end;
+  animation: tvp-in 600ms ease-out both;
+}
+.tvp-faces {
+  display: flex;
+  gap: calc(var(--u) * 0.6);
+  margin-bottom: calc(var(--u) * 0.6);
+}
+.tvp-face {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  border-radius: 999px;
+  background: var(--who);
+  color: var(--tv-ink);
+  font-size: calc(var(--u) * 3.2);
+  font-weight: 700;
+  box-shadow: 0 0 calc(var(--u) * 3) calc(var(--u) * 0.3) var(--who);
+}
+.tvp-bow[data-together] .tvp-face {
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 4.4);
+  font-size: calc(var(--u) * 2);
+  box-shadow: 0 0 calc(var(--u) * 1.6) var(--who);
+}
+.tvp-bow .tvp-names {
+  font-size: calc(var(--u) * 2.6);
+}
+.tvp-bow .tvp-name {
+  font-size: calc(var(--u) * 4);
+}
+.tvp-bow[data-together] .tvp-names {
+  font-size: calc(var(--u) * 1.9);
+  line-height: 1.5;
+}
+
+@keyframes tvp-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 0.8));
+  }
+}
+@keyframes tvp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Reduce Motion: every motion has a still ---------------------------------------------- */
+
+.tvp[data-reduced] .tvp-dimmable,
+.tvp[data-reduced] .tv-strip,
+.tvp[data-reduced] .tv-board,
+.tvp[data-reduced] .tvp-card,
+.tvp[data-reduced] .tvp-closing,
+.tvp-light[data-reduced] .tvp-veil,
+.tvp-light[data-reduced] .tvp-wash,
+.tvp[data-reduced] .tvp-outline {
+  transition: none;
+}
+.tvp[data-reduced] .tvp-card[data-now],
+.tvp[data-reduced] .tvp-bow,
+.tvp[data-reduced] .tvp-caption,
+.tvp[data-reduced] .tvp-caption-names,
+.tvp-rest-line[data-reduced],
+.tvp[data-reduced] .tv-front-row[data-enter],
+.tvp[data-reduced] .tv-bloom[data-bloom="drawing"] {
+  animation: none;
+}
+
+/* ---- The end of the log: the titles after "Finished board" (LogEnd.tsx) --------------------
+   In the column's own frame and rhythm (endgame.css: the margin rule, the hung times, the row
+   pitch), in the app's theme. */
+
+.tvp-log {
+  padding: 4px 0 32px;
+}
+.tvp-log-row {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.tvp-log-row[aria-current="true"] {
+  background: linear-gradient(
+    to right,
+    transparent var(--c-margin),
+    var(--color-sand-3) calc(var(--c-margin) + 12px),
+    var(--color-sand-3) calc(100% - 12px),
+    transparent
+  );
+}
+.tvp-log-time {
+  top: 14px;
+  translate: none;
+}
+.tvp-log-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tvp-log-names {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1rem;
+}
+.tvp-log-sep {
+  color: var(--color-text-muted);
+}
+.tvp-log-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.tvp-log-room {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.tvp-log-detail {
+  font-size: var(--text-ui);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+.tvp-log-lead {
+  color: var(--color-text-muted);
+}
+.tvp-log-head {
+  min-height: 0;
+  padding-block: 18px 4px;
+  color: var(--color-text-muted);
+}
+/* Curtain call: the credits as a still block, set like a film's, centred in the column. */
+.tvp-log[data-dir="curtain"] .tvp-log-body {
+  align-items: center;
+  width: 100%;
+  text-align: center;
+}
+.tvp-log[data-dir="curtain"] .tvp-log-row[data-kind="room"] {
+  margin-top: 12px;
+  padding-block: 20px;
+  border-top: 1px dashed var(--color-border-dashed);
+}
+/* Place cards: the room title captions the finished board's row. */
+.tvp-log-caption {
+  min-height: 0;
+  margin-top: -6px;
+  padding-block: 0 14px;
+}
+.tvp-log-caption .ec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tvp-log[data-dir="cards"] .tvp-log-caption .tvp-log-room {
+  font-size: var(--text-lead);
+}
+/* Take a bow: each row carries the person's face. */
+.tvp-log-faces {
+  position: absolute;
+  top: 12px;
+  left: var(--c-time-l);
+  width: var(--c-time-w);
+  display: flex;
+  justify-content: flex-end;
+}
+.tvp-log-face {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+  border-radius: 999px;
+  border: 2px solid var(--color-panel);
+  color: var(--color-panel);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+.tvp-log-row[data-kind="together"] .tvp-log-face {
+  width: 22px;
+  height: 22px;
+  margin-left: -10px;
+}
+
+/* The squares a chosen title lights, over the real endgame's board. */
+.tvp-loglight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tvp-loglight-veil rect {
+  fill: var(--color-panel);
+  opacity: 0.62;
+}
+.tvp-loglight-wash {
+  fill: var(--who);
+  opacity: 0.22;
+}
+.tvp-loglight-line {
+  fill: none;
+  stroke: var(--who);
+  stroke-width: 3;
+  stroke-linecap: square;
+}
+
+/* ---- A member's phone during the TV's finale (PartyPhone.tsx) ------------------------------
+   The page quiet, as while a TV plays (endgame.css .ec-paper[data-quiet]): the log steps away and
+   one line under the board glances at what the TV says. */
+
+[data-tvp-quiet] .ec-list > :not(.tvp-glance),
+[data-tvp-quiet] .ec-margin,
+[data-tvp-quiet] .ec-header {
+  visibility: hidden;
+}
+.tvp-glance {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 20px;
+  visibility: visible;
+  animation: tvp-fade 220ms ease-out both;
+}
+.tvp-glance-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: var(--text-body);
+  line-height: 1.3;
+}
+.tvp-glance-who {
+  font-weight: 600;
+  font-size: var(--text-ui);
+}
+.tvp-glance-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+}
+.tvp-glance-lead {
+  color: var(--color-text-muted);
+}
+.tvp-glance-mine {
+  inset: 0;
+  gap: 6px;
+  padding: 22px 24px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklch, var(--who) 26%, var(--color-panel)),
+    var(--color-panel) 85%
+  );
+  border-top: 3px solid var(--who);
+}
+.tvp-glance-mine .tvp-glance-lead {
+  color: var(--who);
+}
+.tvp-glance-name {
+  font-family: var(--font-display);
+  font-size: var(--text-masthead);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+.tvp-glance-detail {
+  font-size: var(--text-body);
+  color: var(--color-text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvp-glance {
+    animation: none;
+  }
+}
+
+/* ---- The Rooms card's room title (RoomsShelf.tsx) ------------------------------------------ */
+
+.tvp-room-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.tvp-room-title-small {
+  font-size: var(--text-body);
+}
+.tvp-room-caption {
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-style: italic;
+  color: var(--color-text);
+}
