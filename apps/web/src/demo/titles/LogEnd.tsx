@@ -8,8 +8,8 @@
 //   curtain   the credits as a still block: who, the title, the fact; the room title closes it
 //   cards     the room title captions "Finished board"; each title is a row hung at its moment, and
 //             choosing it lifts its squares on the board
-//   bow       each person's row with their face; choosing it lights all their squares; the last
-//             row is everyone together under the room title
+//   bow       each person's row with their face; choosing it lights the squares the title is
+//             about; the last row is everyone together under the room title
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -123,14 +123,7 @@ export function LogEnd({
   }, [page, party]);
 
   const card = cards[chosen];
-  const lit =
-    card === undefined
-      ? null
-      : direction === "bow" && card.kind !== "shared"
-        ? [...room.writers]
-            .filter(([, u]) => card.userIds.includes(u))
-            .map(([c]) => c)
-        : card.cells;
+  const lit = card === undefined ? null : card.cells;
 
   return (
     <div

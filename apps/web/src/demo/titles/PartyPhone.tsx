@@ -5,7 +5,7 @@
 //   curtain   the strip says the credit rolling on the TV, in one line
 //   cards     the strip says the card landing, and the board outlines its squares, as the TV does
 //   bow       quiet until your own bow: then your phone lights in your colour with your title and
-//             your squares; at anyone else's, the strip says who is taking a bow
+//             the squares it is about; at anyone else's, the strip says who is taking a bow
 import type { CSSProperties } from "react";
 import { identityColor } from "../../ui/identityRoster";
 import { useTheme } from "../../ui/useTheme";
@@ -79,16 +79,7 @@ export function PartyPhone({
           )}
         </div>
       );
-      lit = {
-        cells:
-          c.kind === "shared"
-            ? c.cells
-            : [...room.writers]
-                .filter(([, u]) => u === selfId)
-                .map(([cell]) => cell),
-        userId: selfId,
-        outline: false,
-      };
+      lit = { cells: c.cells, userId: selfId, outline: false };
     } else if (direction === "bow") {
       glance = (
         <div className="tvp-glance">

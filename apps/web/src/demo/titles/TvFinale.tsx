@@ -8,8 +8,8 @@
 //             size; the room title is the closing card; then one line names everyone in the room.
 //   cards     Place cards. The board stays up; the room title captions it; each card lands beside
 //             the squares that earned it, tied to them by a line, and stays.
-//   bow       Take a bow. One person at a time: their squares lit on the board, their name and
-//             title on the right, their face lit in the strip. Then everyone together under the
+//   bow       Take a bow. One person at a time: the squares their title is about lit on the board,
+//             their name and title on the right, their face lit in the strip. Then everyone together under the
 //             room title.
 //
 // Every line stands its reading time (credits.ts, the replay's rule on the TV's numbers), one at
@@ -442,20 +442,15 @@ function stateFor(
       ),
     };
   }
-  const own =
-    card.kind === "shared"
-      ? new Set(card.cells)
-      : new Set(
-          [...room.writers]
-            .filter(([, u]) => card.userIds.includes(u))
-            .map(([c]) => c),
-        );
+  // The squares the title is about, never all of a person's: one person's share of the board
+  // after another's would compare them (ENDGAME-SURFACE 2.8 rule 19).
+  const own = new Set(card.cells);
   return {
     ...base,
     lighting: {
       lit: own,
-      veil: 0.78,
-      wash: 0.22,
+      veil: 0.72,
+      wash: 0.34,
       outlines:
         card.cells.length > 0 && card.kind === "credit"
           ? [
