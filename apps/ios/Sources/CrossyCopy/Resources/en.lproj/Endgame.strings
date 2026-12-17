@@ -168,6 +168,18 @@
 /* A person's credit when they solved every square of a word. clue is the word, like 21 Across. */
 "endgame.title.credit.wholeWord" = "All of %1$@";
 
+/* A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which. */
+"endgame.title.credit.closedRegion#northwest" = "Closed out the northwest";
+"endgame.title.credit.closedRegion#north" = "Closed out the top";
+"endgame.title.credit.closedRegion#northeast" = "Closed out the northeast";
+"endgame.title.credit.closedRegion#west" = "Closed out the left side";
+"endgame.title.credit.closedRegion#middle" = "Closed out the middle";
+"endgame.title.credit.closedRegion#east" = "Closed out the right side";
+"endgame.title.credit.closedRegion#southwest" = "Closed out the southwest";
+"endgame.title.credit.closedRegion#south" = "Closed out the bottom";
+"endgame.title.credit.closedRegion#southeast" = "Closed out the southeast";
+"endgame.title.credit.closedRegion#other" = "Closed out a stretch of the grid";
+
 /* A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across. */
 "endgame.title.credit.startedWord" = "Started %1$@";
 

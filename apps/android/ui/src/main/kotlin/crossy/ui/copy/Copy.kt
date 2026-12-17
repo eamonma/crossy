@@ -1390,6 +1390,29 @@ object Copy {
                 fun wholeWordDetail(count: Int, time: String): String = CopyRuntime.plural(R.plurals.endgame_title_credit_whole_word_detail, count, count, time)
 
                 /**
+                 * {count, plural, one {# square in a row} other {# squares in a row}}
+                 * Note: A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row.
+                 */
+                fun inARow(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_credit_in_a_row, count, count)
+
+                /**
+                 * {region, select, northwest {Closed out the northwest} north {Closed out the top} northeast {Closed out the northeast} west {Closed out the left side} middle {Closed out the middle} east {Closed out the right side} southwest {Closed out the southwest} south {Closed out the bottom} southeast {Closed out the southeast} other {Closed out a stretch of the grid}}
+                 * Note: A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which.
+                 */
+                fun closedRegion(region: String): String = when (region) {
+                    "northwest" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__northwest)
+                    "north" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__north)
+                    "northeast" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__northeast)
+                    "west" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__west)
+                    "middle" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__middle)
+                    "east" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__east)
+                    "southwest" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__southwest)
+                    "south" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__south)
+                    "southeast" -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__southeast)
+                    else -> CopyRuntime.string(R.string.endgame_title_credit_closed_region__other)
+                }
+
+                /**
                  * Started {clue}
                  * Note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
                  */

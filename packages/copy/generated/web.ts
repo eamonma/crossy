@@ -2077,6 +2077,46 @@ export const endgame = {
         }
       },
       /**
+       * {count, plural, one {# square in a row} other {# squares in a row}}
+       * Note: A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row.
+       */
+      inARow: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " square in a row";
+          default:
+            return integer.format(args.count) + " squares in a row";
+        }
+      },
+      /**
+       * {region, select, northwest {Closed out the northwest} north {Closed out the top} northeast {Closed out the northeast} west {Closed out the left side} middle {Closed out the middle} east {Closed out the right side} southwest {Closed out the southwest} south {Closed out the bottom} southeast {Closed out the southeast} other {Closed out a stretch of the grid}}
+       * Note: A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which.
+       */
+      closedRegion: (args: { region: string }): string => {
+        switch (args.region) {
+          case "northwest":
+            return "Closed out the northwest";
+          case "north":
+            return "Closed out the top";
+          case "northeast":
+            return "Closed out the northeast";
+          case "west":
+            return "Closed out the left side";
+          case "middle":
+            return "Closed out the middle";
+          case "east":
+            return "Closed out the right side";
+          case "southwest":
+            return "Closed out the southwest";
+          case "south":
+            return "Closed out the bottom";
+          case "southeast":
+            return "Closed out the southeast";
+          default:
+            return "Closed out a stretch of the grid";
+        }
+      },
+      /**
        * Started {clue}
        * Note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
        */

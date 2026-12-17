@@ -1095,6 +1095,29 @@ public enum Copy {
                     CopyTable.format("endgame.title.credit.wholeWordDetail", "Endgame", count, time)
                 }
 
+                /// {count, plural, one {# square in a row} other {# squares in a row}}
+                /// Note: A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row.
+                public static func inARow(count: Int) -> String {
+                    CopyTable.format("endgame.title.credit.inARow", "Endgame", count)
+                }
+
+                /// {region, select, northwest {Closed out the northwest} north {Closed out the top} northeast {Closed out the northeast} west {Closed out the left side} middle {Closed out the middle} east {Closed out the right side} southwest {Closed out the southwest} south {Closed out the bottom} southeast {Closed out the southeast} other {Closed out a stretch of the grid}}
+                /// Note: A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which.
+                public static func closedRegion(region: String) -> String {
+                    switch region {
+                    case "northwest": return CopyTable.string("endgame.title.credit.closedRegion#northwest", "Endgame")
+                    case "north": return CopyTable.string("endgame.title.credit.closedRegion#north", "Endgame")
+                    case "northeast": return CopyTable.string("endgame.title.credit.closedRegion#northeast", "Endgame")
+                    case "west": return CopyTable.string("endgame.title.credit.closedRegion#west", "Endgame")
+                    case "middle": return CopyTable.string("endgame.title.credit.closedRegion#middle", "Endgame")
+                    case "east": return CopyTable.string("endgame.title.credit.closedRegion#east", "Endgame")
+                    case "southwest": return CopyTable.string("endgame.title.credit.closedRegion#southwest", "Endgame")
+                    case "south": return CopyTable.string("endgame.title.credit.closedRegion#south", "Endgame")
+                    case "southeast": return CopyTable.string("endgame.title.credit.closedRegion#southeast", "Endgame")
+                    default: return CopyTable.string("endgame.title.credit.closedRegion#other", "Endgame")
+                    }
+                }
+
                 /// Started {clue}
                 /// Note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
                 public static func startedWord(clue: String) -> String {

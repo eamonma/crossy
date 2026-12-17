@@ -683,6 +683,23 @@
 			<string>%1$lld squares, all in by %2$@.</string>
 		</dict>
 	</dict>
+	<!-- A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row. -->
+	<key>endgame.title.credit.inARow</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square in a row</string>
+			<key>other</key>
+			<string>%1$lld squares in a row</string>
+		</dict>
+	</dict>
 	<!-- A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down. -->
 	<key>endgame.title.credit.squaresIn</key>
 	<dict>

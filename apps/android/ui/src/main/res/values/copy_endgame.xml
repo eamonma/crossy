@@ -319,6 +319,22 @@
         <item quantity="one">%1$,d square, all in by %2$s.</item>
         <item quantity="other">%1$,d squares, all in by %2$s.</item>
     </plurals>
+    <!-- A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row. -->
+    <plurals name="endgame_title_credit_in_a_row">
+        <item quantity="one">%1$,d square in a row</item>
+        <item quantity="other">%1$,d squares in a row</item>
+    </plurals>
+    <!-- A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which. -->
+    <string name="endgame_title_credit_closed_region__northwest">Closed out the northwest</string>
+    <string name="endgame_title_credit_closed_region__north">Closed out the top</string>
+    <string name="endgame_title_credit_closed_region__northeast">Closed out the northeast</string>
+    <string name="endgame_title_credit_closed_region__west">Closed out the left side</string>
+    <string name="endgame_title_credit_closed_region__middle">Closed out the middle</string>
+    <string name="endgame_title_credit_closed_region__east">Closed out the right side</string>
+    <string name="endgame_title_credit_closed_region__southwest">Closed out the southwest</string>
+    <string name="endgame_title_credit_closed_region__south">Closed out the bottom</string>
+    <string name="endgame_title_credit_closed_region__southeast">Closed out the southeast</string>
+    <string name="endgame_title_credit_closed_region__other">Closed out a stretch of the grid</string>
     <!-- A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across. -->
     <string name="endgame_title_credit_started_word">Started %1$s</string>
     <!-- Under Started 17 Across. time is when, as clock digits like 4:10. -->

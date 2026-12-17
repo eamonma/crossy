@@ -283,6 +283,8 @@ const CREDIT_KINDS = [
   "opened-region",
   "took-region",
   "whole-word",
+  "in-a-row",
+  "closed-region",
   "started-word",
   "squares-in",
 ];

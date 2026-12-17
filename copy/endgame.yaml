@@ -441,6 +441,14 @@ messages:
     text: "{count, plural, one {# square, all in by {time}.} other {# squares, all in by {time}.}}"
     args: { count: number, time: string }
     note: Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04.
+  endgame.title.credit.inARow:
+    text: "{count, plural, one {# square in a row} other {# squares in a row}}"
+    args: { count: number }
+    note: A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row.
+  endgame.title.credit.closedRegion:
+    text: "{region, select, northwest {Closed out the northwest} north {Closed out the top} northeast {Closed out the northeast} west {Closed out the left side} middle {Closed out the middle} east {Closed out the right side} southwest {Closed out the southwest} south {Closed out the bottom} southeast {Closed out the southeast} other {Closed out a stretch of the grid}}"
+    args: { region: string }
+    note: A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which.
   endgame.title.credit.startedWord:
     text: Started {clue}
     args: { clue: string }
