@@ -472,7 +472,9 @@ private fun AnvilChrome(ctx: AnvilCtx, quiet: Boolean, next: () -> Unit) = Box(M
     }
     if (ctx.view.buzz) {
         val pulse = if (ctx.reduced) 1f else (0.75 + 0.25 * abs(sin(ctx.t * 22))).toFloat()
-        Box(Modifier.fillMaxWidth().offset(y = if (quiet) 104.dp else 8.dp), contentAlignment = Alignment.TopCenter) {
+        // On the quiet phone it sits under the board, where the owner's name will land.
+        val under = 144.dp + (ctx.w - 48.dp) * (ctx.room.rows.toFloat() / ctx.room.cols)
+        Box(Modifier.fillMaxWidth().offset(y = if (quiet) under else 8.dp), contentAlignment = Alignment.TopCenter) {
             Row(
                 Modifier.alpha(pulse).clip(CircleShape).background(ctx.p.ink).padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,

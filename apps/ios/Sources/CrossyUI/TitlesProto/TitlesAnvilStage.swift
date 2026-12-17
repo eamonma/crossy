@@ -585,7 +585,8 @@ private struct AnvilChrome: View {
                 .background(ctx.ink, in: Capsule())
                 .opacity(pulse)
                 .frame(width: W)
-                .offset(y: quiet ? 104 : 8)
+                // On the quiet phone it sits under the board, where the owner's name will land.
+                .offset(y: quiet ? 144 + (W - 48) * CGFloat(ctx.room.rows) / CGFloat(ctx.room.cols) : 8)
             }
 
             if ctx.pos.phase == .card || ctx.pos.phase == .gap {
