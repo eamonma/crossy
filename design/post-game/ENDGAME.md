@@ -132,6 +132,9 @@ Section 5.8 is their mechanics.
     measure first, never the fixed three; a full moment is never dropped for a beat.
 32. A line may use the verb the room would use ("wiped", "back") when the fact under it
     is still a count. A moment may credit a pair.
+33. After the replay on a phone (2026-12-16): the budget by the play's length stands
+    (ruling 27). Ten to go is always the last ten squares, so it is the one pick beside
+    the finish that the end of ruling 30 holds.
 
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
@@ -608,7 +611,6 @@ switch beside them, both on in version 1. The play's numbers are in
 | EVERYONE_SHARE      | 25%   | of the solve: after it, the last arrival is late                  |
 | HALFWAY_MIN         | 30    | grid squares for a halfway                                        |
 | TO_GO               | 10    | squares left at ten to go                                         |
-| TO_GO_SHARE         | 5%    | of the grid squares, when more than TO_GO                         |
 | TWO_HANDS           | 1 s   | the last two placements, two people's, this close                 |
 | FOUND_AFTER         | 15 s  | a full grid with a wrong square, solved this long after or more   |
 
@@ -643,7 +645,7 @@ different kinds compare.
 | `halfway`       | beat        | `halfway`  | on a grid of HALFWAY_MIN squares or more, the placement numbered half the grid, rounded up                                                                                                                                                                                         | none                 | 1                            |
 | `long-one`      | beat        | `long`     | the grid's longest word, LONG_MIN squares or more, at its first completion; the first finished on a tie                                                                                                                                                                            | none                 | length over LONG_MIN         |
 | `two-at-once`   | beat        | `double`   | a keystroke that finishes an across and a down word, each TWO_MIN squares or more, whose other squares share no owner. In a game one person placed, TWO_SOLO_MIN and no owner rule                                                                                                 | none                 | the shorter over its minimum |
-| `ten-to-go`     | beat, fixed | `togo`     | the placement after which TO_GO squares are left, or TO_GO_SHARE of the grid if more. In the end zone it moves to the last placement before it and states what was left there. None on a grid too small to leave that many                                                         | none                 | fixed                        |
+| `ten-to-go`     | beat, fixed | `togo`     | the placement after which TO_GO squares are left, always: the count is TO_GO on every grid, and the pick stays where it lands, inside the end zone too. None on a grid too small to leave that many                                                                                | none                 | fixed                        |
 | `last-square`   | full, fixed | `finish`   | 5.2's finish, when neither variant below holds                                                                                                                                                                                                                                     | none                 | fixed                        |
 | `two-hands`     | full, fixed | `finish`   | the finish when the last two placements are two people's, TWO_HANDS apart or closer, the last of them the last keystroke                                                                                                                                                           | none                 | fixed                        |
 | `full-not-done` | full, fixed | `finish`   | the finish, when two hands does not hold, if every square first held a letter with one or more wrong and the solve ended FOUND_AFTER or more later                                                                                                                                 | none                 | fixed                        |
@@ -659,7 +661,10 @@ places in the middle are FULL_MINI, FULL_MIDI or FULL_DAILY by the grid's square
 finish and the break are outside them.
 
 **The end zone.** The last END_KEYS keystrokes, or as many as END_PLAY play seconds
-holds if more. No pick but the finish lands there.
+holds if more. No pick but the finish and ten to go lands there. Ten to go is the end's
+own countdown: it is the last TO_GO squares on every grid (owner ruling 2026-12-16; an
+earlier draft moved it out of the zone and stated what was left there, so a long room
+read "19 to go").
 
 **Spacing.** A pick holds keystrokes. A full moment of a kind told while it happens
 (the stall, the run, the surge, wiped and back) holds its stretch, its first keystroke

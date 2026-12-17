@@ -94,8 +94,7 @@
       "min": 999
     },
     "toGo": {
-      "squares": 2,
-      "share": 0
+      "squares": 2
     },
     "finish": {
       "twoHandsSeconds": 1,
@@ -2029,8 +2028,8 @@
       ]
     },
     {
-      "name": "nothing but the finish opens in the end zone",
-      "intent": "The same log with SPACING 1 and an end zone of 5 keystrokes (11 to 15). Wiped and back lands on keystroke 11, inside it: told in neither tier. Ten to go (keystroke 14) moves to the last placement before the zone, square 9 on keystroke 9, with 2 left.",
+      "name": "nothing but the finish and ten to go opens in the end zone",
+      "intent": "The same log with SPACING 1 and an end zone of 5 keystrokes (11 to 15). Wiped and back lands on keystroke 11, inside it: told in neither tier. Ten to go is the placement after which TO_GO, 1, is left: square 10 on keystroke 14, inside the zone, where it stays with its count of 1. Its lead-in starts at 12, and the finish's at 14, no earlier than the pick before it.",
       "given": {
         "numbers": {
           "endZone": {
@@ -2230,11 +2229,11 @@
           "slot": "togo",
           "kind": "ten-to-go",
           "tier": "beat",
-          "atSeconds": 9,
-          "fromSeconds": 9,
-          "playFromSeconds": 7,
-          "cells": [9],
-          "count": 2
+          "atSeconds": 14,
+          "fromSeconds": 14,
+          "playFromSeconds": 12,
+          "cells": [10],
+          "count": 1
         },
         {
           "slot": "finish",
@@ -2242,7 +2241,7 @@
           "tier": "full",
           "atSeconds": 15,
           "fromSeconds": 15,
-          "playFromSeconds": 13,
+          "playFromSeconds": 14,
           "cells": [11],
           "userId": "u1",
           "clue": {

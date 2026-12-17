@@ -190,10 +190,9 @@ export interface PickerNumbers {
   readonly halfway: {
     readonly min: number;
   };
-  /** Ten to go: TO_GO squares left, or TO_GO_SHARE of the grid if more. */
+  /** Ten to go: TO_GO squares left, on every grid that can leave that many. */
   readonly toGo: {
     readonly squares: number;
-    readonly share: number;
   };
   /** The finish's two variants. */
   readonly finish: {
@@ -301,7 +300,6 @@ export const PICKER_NUMBERS: PickerNumbers = {
   },
   toGo: {
     squares: 10,
-    share: 0.05,
   },
   finish: {
     twoHandsSeconds: 1,

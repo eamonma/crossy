@@ -360,7 +360,6 @@ describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
       EVERYONE_SHARE: n.everyoneIn.share,
       HALFWAY_MIN: n.halfway.min,
       TO_GO: n.toGo.squares,
-      TO_GO_SHARE: n.toGo.share,
       TWO_HANDS: n.finish.twoHandsSeconds,
       FOUND_AFTER: n.finish.foundAfterSeconds,
     };
@@ -425,7 +424,7 @@ describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
       longOne: { min: 10 },
       everyoneIn: { people: 2, share: 0.25 },
       halfway: { min: 30 },
-      toGo: { squares: 10, share: 0.05 },
+      toGo: { squares: 10 },
       finish: { twoHandsSeconds: 1, foundAfterSeconds: 15 },
     });
   });

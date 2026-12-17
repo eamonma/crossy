@@ -451,15 +451,10 @@ export function pickMoments(
   if (g.opening !== null) {
     fixed.push(placed(g.opening, "beat", firstLetter, firstLetter));
   }
-  // Ten to go: the placement after which TO_GO squares are left, out of the end zone.
-  const left = Math.max(
-    numbers.toGo.squares,
-    Math.ceil(numbers.toGo.share * grid),
-  );
-  let toGo = placements[grid - left - 1];
-  if (toGo !== undefined && toGo.i >= zone) {
-    toGo = [...placements].reverse().find((p) => p.i < zone);
-  }
+  // Ten to go: the placement after which TO_GO squares are left, always. It is the end's own
+  // countdown, so it is the one pick beside the finish that the end zone holds.
+  const left = numbers.toGo.squares;
+  const toGo = placements[grid - left - 1];
   if (grid - left >= 1 && toGo !== undefined) {
     const pick: Unled<TenToGoPick> = {
       slot: "togo",
@@ -467,7 +462,7 @@ export function pickMoments(
       atSeconds: seconds(toGo.t),
       fromSeconds: seconds(toGo.t),
       cells: [toGo.cell],
-      count: grid - (placements.indexOf(toGo) + 1),
+      count: left,
     };
     fixed.push(placed(pick, "beat", toGo.i, toGo.i));
   }
