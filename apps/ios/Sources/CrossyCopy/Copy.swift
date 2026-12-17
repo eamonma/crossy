@@ -1285,13 +1285,13 @@ public enum Copy {
                     CopyTable.format("endgame.title.credit.run", "Endgame", count, amount, span)
                 }
 
-                /// Nobody typed for {span}. Then they got a square in {clue}.
+                /// Nobody typed for {span}. Then they got a letter right in {clue}.
                 /// Note: The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
                 public static func brokeQuiet(clue: String, span: String) -> String {
                     CopyTable.format("endgame.title.credit.brokeQuiet", "Endgame", clue, span)
                 }
 
-                /// After {span} without a new square, they got one in {clue}.
+                /// We kept typing for {span} without solving a square. Then they found the right letter in {clue}.
                 /// Note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
                 public static func brokeDrought(clue: String, span: String) -> String {
                     CopyTable.format("endgame.title.credit.brokeDrought", "Endgame", clue, span)
@@ -1315,7 +1315,7 @@ public enum Copy {
                     CopyTable.format("endgame.title.credit.wroteOver", "Endgame", count, amount, span)
                 }
 
-                /// {count, plural, one {They called for the check that flagged {amount} wrong square at {time}.} other {They called for the check that flagged {amount} wrong squares at {time}.}}
+                /// {count, plural, one {At {time} they asked for a check. It caught {amount} wrong square.} other {At {time} they asked for a check. It caught {amount} wrong squares.}}
                 /// Note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                 public static func calledCheck(time: String, count: Int, amount: String) -> String {
                     CopyTable.format("endgame.title.credit.calledCheck", "Endgame", time, count, amount)
@@ -1327,7 +1327,7 @@ public enum Copy {
                     CopyTable.format("endgame.title.credit.firstBack", "Endgame", span)
                 }
 
-                /// The last square was in {clue}. Who got it?
+                /// They got the very last square. It was in {clue}.
                 /// Note: The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across.
                 public static func lastSquare(clue: String) -> String {
                     CopyTable.format("endgame.title.credit.lastSquare", "Endgame", clue)
@@ -1339,7 +1339,7 @@ public enum Copy {
                     CopyTable.format("endgame.title.credit.lastSquareFound", "Endgame", span)
                 }
 
-                /// {clue} was the first word solved there. Every square was theirs.
+                /// They solved {clue} on their own. It was the first word to fall there.
                 /// Note: The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person.
                 public static func openedRegion(clue: String) -> String {
                     CopyTable.format("endgame.title.credit.openedRegion", "Endgame", clue)
@@ -1363,7 +1363,7 @@ public enum Copy {
                     CopyTable.format("endgame.title.credit.inARow", "Endgame", count, amount)
                 }
 
-                /// {count, plural, one {They finished that part of the grid with {amount} square to go.} other {They finished that part of the grid with {amount} squares to go.}}
+                /// {count, plural, one {They got the last square there. That left {amount} square to go.} other {They got the last square there. That left {amount} squares to go.}}
                 /// Note: The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                 public static func closedRegion(count: Int, amount: String) -> String {
                     CopyTable.format("endgame.title.credit.closedRegion", "Endgame", count, amount)
@@ -1373,7 +1373,7 @@ public enum Copy {
                 /// Note: The small line of fact under a person's title name. The same when that square was the last of the whole puzzle.
                 public static var closedRegionLast: String { CopyTable.string("endgame.title.credit.closedRegionLast", "Endgame") }
 
-                /// Who got the first square in {clue} at {time}?
+                /// At {time} they put the first correct letter in {clue}.
                 /// Note: The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10.
                 public static func startedWord(clue: String, time: String) -> String {
                     CopyTable.format("endgame.title.credit.startedWord", "Endgame", clue, time)
@@ -1393,7 +1393,7 @@ public enum Copy {
                     CopyTable.format("endgame.title.shared.hands", "Endgame", count, amount, clue)
                 }
 
-                /// {count, plural, one {Follow {clue} and you’ll spot {amount} handoff between you two.} other {Follow {clue} and you’ll spot {amount} handoffs between you two.}}
+                /// {count, plural, one {You two made {amount} handoff along {clue}.} other {You two made {amount} handoffs along {clue}.}}
                 /// Note: The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                 public static func backAndForth(count: Int, amount: String, clue: String) -> String {
                     CopyTable.format("endgame.title.shared.backAndForth", "Endgame", count, amount, clue)
@@ -1435,7 +1435,7 @@ public enum Copy {
                     CopyTable.format("endgame.title.room.everybodyIn", "Endgame", clue)
                 }
 
-                /// {count, plural, one {That answer had squares from {amount} of you.} other {All {amount} of you got at least one square in that answer.}}
+                /// {count, plural, one {{amount} of you put a letter in that one.} other {All {amount} of you put a letter in that one.}}
                 /// Note: Under Everyone Met at 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                 public static func everybodyInDetail(count: Int, amount: String) -> String {
                     CopyTable.format("endgame.title.room.everybodyInDetail", "Endgame", count, amount)
@@ -1453,7 +1453,7 @@ public enum Copy {
                     CopyTable.format("endgame.title.room.intermissionDays", "Endgame", count)
                 }
 
-                /// We came back to the puzzle after a break of {span}.
+                /// We took a break for {span}.
                 /// Note: Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48.
                 public static func intermissionDetail(span: String) -> String {
                     CopyTable.format("endgame.title.room.intermissionDetail", "Endgame", span)

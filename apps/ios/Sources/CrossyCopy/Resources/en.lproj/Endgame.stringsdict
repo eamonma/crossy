@@ -644,9 +644,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>They called for the check that flagged %3$@ wrong square at %1$@.</string>
+			<string>At %1$@ they asked for a check. It caught %3$@ wrong square.</string>
 			<key>other</key>
-			<string>They called for the check that flagged %3$@ wrong squares at %1$@.</string>
+			<string>At %1$@ they asked for a check. It caught %3$@ wrong squares.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like Mayor of the southeast, which names the part of the grid; there means that part. The count is the squares this person solved in it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -712,9 +712,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>They finished that part of the grid with %2$@ square to go.</string>
+			<string>They got the last square there. That left %2$@ square to go.</string>
 			<key>other</key>
-			<string>They finished that part of the grid with %2$@ squares to go.</string>
+			<string>They got the last square there. That left %2$@ squares to go.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like Regular at 3 Down, which names the word; its means that word's. The count is how many of its squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -763,9 +763,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Follow %3$@ and you’ll spot %2$@ handoff between you two.</string>
+			<string>You two made %2$@ handoff along %3$@.</string>
 			<key>other</key>
-			<string>Follow %3$@ and you’ll spot %2$@ handoffs between you two.</string>
+			<string>You two made %2$@ handoffs along %3$@.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a shared title's name. Under a name like The tug of war: two people took turns writing one square over each other. clue is the word that square is in, like 14 Down; the count is how many times it changed hands. The square is always one, so One is written in the sentence. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -848,9 +848,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>That answer had squares from %2$@ of you.</string>
+			<string>%2$@ of you put a letter in that one.</string>
 			<key>other</key>
-			<string>All %2$@ of you got at least one square in that answer.</string>
+			<string>All %2$@ of you put a letter in that one.</string>
 		</dict>
 	</dict>
 	<!-- The room's title when the room stopped for hours and came back to finish. count is the whole hours away, 6 or more. -->

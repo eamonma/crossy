@@ -582,12 +582,12 @@ messages:
     note: The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, as clock digits like 0:29. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
 
   endgame.title.credit.brokeQuiet:
-    text: "Nobody typed for {span}. Then they got a square in {clue}."
+    text: "Nobody typed for {span}. Then they got a letter right in {clue}."
     args: { clue: string, span: string }
     note: "The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14."
 
   endgame.title.credit.brokeDrought:
-    text: "After {span} without a new square, they got one in {clue}."
+    text: "We kept typing for {span} without solving a square. Then they found the right letter in {clue}."
     args: { clue: string, span: string }
     note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
 
@@ -607,7 +607,7 @@ messages:
     note: "The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, as clock digits like 0:04. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
 
   endgame.title.credit.calledCheck:
-    text: "{count, plural, one {They called for the check that flagged {amount} wrong square at {time}.} other {They called for the check that flagged {amount} wrong squares at {time}.}}"
+    text: "{count, plural, one {At {time} they asked for a check. It caught {amount} wrong square.} other {At {time} they asked for a check. It caught {amount} wrong squares.}}"
     args: { time: string, count: number, amount: string }
     note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
 
@@ -617,7 +617,7 @@ messages:
     note: "The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48."
 
   endgame.title.credit.lastSquare:
-    text: "The last square was in {clue}. Who got it?"
+    text: "They got the very last square. It was in {clue}."
     args: { clue: string }
     note: "The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across."
 
@@ -627,7 +627,7 @@ messages:
     note: The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
 
   endgame.title.credit.openedRegion:
-    text: "{clue} was the first word solved there. Every square was theirs."
+    text: "They solved {clue} on their own. It was the first word to fall there."
     args: { clue: string }
     note: The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person.
 
@@ -647,7 +647,7 @@ messages:
     note: The small line of fact under a person's title name. Under a name like The hot hand. The count is how many squares, 5 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
 
   endgame.title.credit.closedRegion:
-    text: "{count, plural, one {They finished that part of the grid with {amount} square to go.} other {They finished that part of the grid with {amount} squares to go.}}"
+    text: "{count, plural, one {They got the last square there. That left {amount} square to go.} other {They got the last square there. That left {amount} squares to go.}}"
     args: { count: number, amount: string }
     note: The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
 
@@ -656,7 +656,7 @@ messages:
     note: The small line of fact under a person's title name. The same when that square was the last of the whole puzzle.
 
   endgame.title.credit.startedWord:
-    text: "Who got the first square in {clue} at {time}?"
+    text: "At {time} they put the first correct letter in {clue}."
     args: { clue: string, time: string }
     note: "The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10."
 
@@ -671,7 +671,7 @@ messages:
     note: The small line of fact under a shared title's name. Under a name like The huddle. clue is the word, like 18 Across; the count is how many people solved its squares, 3 or more. You is the room. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
 
   endgame.title.shared.backAndForth:
-    text: "{count, plural, one {Follow {clue} and you’ll spot {amount} handoff between you two.} other {Follow {clue} and you’ll spot {amount} handoffs between you two.}}"
+    text: "{count, plural, one {You two made {amount} handoff along {clue}.} other {You two made {amount} handoffs along {clue}.}}"
     args: { count: number, amount: string, clue: string }
     note: The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
 
@@ -701,7 +701,7 @@ messages:
     args: { clue: string }
     note: The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across.
   endgame.title.room.everybodyInDetail:
-    text: "{count, plural, one {That answer had squares from {amount} of you.} other {All {amount} of you got at least one square in that answer.}}"
+    text: "{count, plural, one {{amount} of you put a letter in that one.} other {All {amount} of you put a letter in that one.}}"
     args: { count: number, amount: string }
     note: Under Everyone Met at 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
   endgame.title.room.intermission:
@@ -713,7 +713,7 @@ messages:
     args: { count: number }
     note: The same title when the room was away for two days or more. count is the whole days.
   endgame.title.room.intermissionDetail:
-    text: "We came back to the puzzle after a break of {span}."
+    text: "We took a break for {span}."
     args: { span: string }
     note: Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48.
   endgame.title.room.hunt:

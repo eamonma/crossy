@@ -400,9 +400,9 @@
         <item quantity="other">They flew through %2$s squares in %3$s.</item>
     </plurals>
     <!-- The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14. -->
-    <string name="endgame_title_credit_broke_quiet">Nobody typed for %2$s. Then they got a square in %1$s.</string>
+    <string name="endgame_title_credit_broke_quiet">Nobody typed for %2$s. Then they got a letter right in %1$s.</string>
     <!-- The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40. -->
-    <string name="endgame_title_credit_broke_drought">After %2$s without a new square, they got one in %1$s.</string>
+    <string name="endgame_title_credit_broke_drought">We kept typing for %2$s without solving a square. Then they found the right letter in %1$s.</string>
     <!-- The small line of fact under a person's title name. Under a name like The proofreader: squares where someone else's wrong letter stood, put right by this person. Never says whose letters they were. Used when the squares are in more than one word. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_credit_fixed">
         <item quantity="one">They fixed %2$s wrong letter.</item>
@@ -420,17 +420,17 @@
     </plurals>
     <!-- The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_credit_called_check">
-        <item quantity="one">They called for the check that flagged %3$s wrong square at %1$s.</item>
-        <item quantity="other">They called for the check that flagged %3$s wrong squares at %1$s.</item>
+        <item quantity="one">At %1$s they asked for a check. It caught %3$s wrong square.</item>
+        <item quantity="other">At %1$s they asked for a check. It caught %3$s wrong squares.</item>
     </plurals>
     <!-- The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48. -->
     <string name="endgame_title_credit_first_back">After %1$s away, they were the first to type again.</string>
     <!-- The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across. -->
-    <string name="endgame_title_credit_last_square">The last square was in %1$s. Who got it?</string>
+    <string name="endgame_title_credit_last_square">They got the very last square. It was in %1$s.</string>
     <!-- The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10. -->
     <string name="endgame_title_credit_last_square_found">The grid was full. They got the last square right %1$s later.</string>
     <!-- The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person. -->
-    <string name="endgame_title_credit_opened_region">%1$s was the first word solved there. Every square was theirs.</string>
+    <string name="endgame_title_credit_opened_region">They solved %1$s on their own. It was the first word to fall there.</string>
     <!-- The small line of fact under a person's title name. Under a name like Mayor of the southeast, which names the part of the grid; there means that part. The count is the squares this person solved in it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_credit_took_region">
         <item quantity="one">They solved %2$s square there.</item>
@@ -448,13 +448,13 @@
     </plurals>
     <!-- The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_credit_closed_region">
-        <item quantity="one">They finished that part of the grid with %2$s square to go.</item>
-        <item quantity="other">They finished that part of the grid with %2$s squares to go.</item>
+        <item quantity="one">They got the last square there. That left %2$s square to go.</item>
+        <item quantity="other">They got the last square there. That left %2$s squares to go.</item>
     </plurals>
     <!-- The small line of fact under a person's title name. The same when that square was the last of the whole puzzle. -->
     <string name="endgame_title_credit_closed_region_last">Their last square there finished the whole puzzle.</string>
     <!-- The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10. -->
-    <string name="endgame_title_credit_started_word">Who got the first square in %1$s at %2$s?</string>
+    <string name="endgame_title_credit_started_word">At %2$s they put the first correct letter in %1$s.</string>
     <!-- The small line of fact under a person's title name. Under a name like Regular at 3 Down, which names the word; its means that word's. The count is how many of its squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_credit_squares_in">
         <item quantity="one">They got %2$s of its squares right.</item>
@@ -467,8 +467,8 @@
     </plurals>
     <!-- The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_shared_back_and_forth">
-        <item quantity="one">Follow %3$s and you’ll spot %2$s handoff between you two.</item>
-        <item quantity="other">Follow %3$s and you’ll spot %2$s handoffs between you two.</item>
+        <item quantity="one">You two made %2$s handoff along %3$s.</item>
+        <item quantity="other">You two made %2$s handoffs along %3$s.</item>
     </plurals>
     <!-- The small line of fact under a shared title's name. Under a name like The tug of war: two people took turns writing one square over each other. clue is the word that square is in, like 14 Down; the count is how many times it changed hands. The square is always one, so One is written in the sentence. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_shared_tug_of_war">
@@ -496,8 +496,8 @@
     <string name="endgame_title_room_everybody_in">Everyone Met at %1$s</string>
     <!-- Under Everyone Met at 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_room_everybody_in_detail">
-        <item quantity="one">That answer had squares from %2$s of you.</item>
-        <item quantity="other">All %2$s of you got at least one square in that answer.</item>
+        <item quantity="one">%2$s of you put a letter in that one.</item>
+        <item quantity="other">All %2$s of you put a letter in that one.</item>
     </plurals>
     <!-- The room's title when the room stopped for hours and came back to finish. count is the whole hours away, 6 or more. -->
     <plurals name="endgame_title_room_intermission">
@@ -510,7 +510,7 @@
         <item quantity="other">The %1$,d-Day Intermission</item>
     </plurals>
     <!-- Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48. -->
-    <string name="endgame_title_room_intermission_detail">We came back to the puzzle after a break of %1$s.</string>
+    <string name="endgame_title_room_intermission_detail">We took a break for %1$s.</string>
     <!-- The room's title when every square had a letter, some were wrong, and finding them took minutes. count is the whole minutes from the full grid to the finish. -->
     <plurals name="endgame_title_room_hunt">
         <item quantity="one">The %1$,d-Minute Hunt</item>

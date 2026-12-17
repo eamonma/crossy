@@ -2320,15 +2320,15 @@ export const endgame = {
         }
       },
       /**
-       * Nobody typed for {span}. Then they got a square in {clue}.
+       * Nobody typed for {span}. Then they got a letter right in {clue}.
        * Note: The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
        */
-      brokeQuiet: (args: { clue: string; span: string }): string => "Nobody typed for " + args.span + ". Then they got a square in " + args.clue + ".",
+      brokeQuiet: (args: { clue: string; span: string }): string => "Nobody typed for " + args.span + ". Then they got a letter right in " + args.clue + ".",
       /**
-       * After {span} without a new square, they got one in {clue}.
+       * We kept typing for {span} without solving a square. Then they found the right letter in {clue}.
        * Note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
        */
-      brokeDrought: (args: { clue: string; span: string }): string => "After " + args.span + " without a new square, they got one in " + args.clue + ".",
+      brokeDrought: (args: { clue: string; span: string }): string => "We kept typing for " + args.span + " without solving a square. Then they found the right letter in " + args.clue + ".",
       /**
        * {count, plural, one {They fixed {amount} wrong letter.} other {They fixed {amount} wrong letters.}}
        * Note: The small line of fact under a person's title name. Under a name like The proofreader: squares where someone else's wrong letter stood, put right by this person. Never says whose letters they were. Used when the squares are in more than one word. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
@@ -2366,15 +2366,15 @@ export const endgame = {
         }
       },
       /**
-       * {count, plural, one {They called for the check that flagged {amount} wrong square at {time}.} other {They called for the check that flagged {amount} wrong squares at {time}.}}
+       * {count, plural, one {At {time} they asked for a check. It caught {amount} wrong square.} other {At {time} they asked for a check. It caught {amount} wrong squares.}}
        * Note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
       calledCheck: (args: { time: string; count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "They called for the check that flagged " + args.amount + " wrong square at " + args.time + ".";
+            return "At " + args.time + " they asked for a check. It caught " + args.amount + " wrong square.";
           default:
-            return "They called for the check that flagged " + args.amount + " wrong squares at " + args.time + ".";
+            return "At " + args.time + " they asked for a check. It caught " + args.amount + " wrong squares.";
         }
       },
       /**
@@ -2383,20 +2383,20 @@ export const endgame = {
        */
       firstBack: (args: { span: string }): string => "After " + args.span + " away, they were the first to type again.",
       /**
-       * The last square was in {clue}. Who got it?
+       * They got the very last square. It was in {clue}.
        * Note: The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across.
        */
-      lastSquare: (args: { clue: string }): string => "The last square was in " + args.clue + ". Who got it?",
+      lastSquare: (args: { clue: string }): string => "They got the very last square. It was in " + args.clue + ".",
       /**
        * The grid was full. They got the last square right {span} later.
        * Note: The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
        */
       lastSquareFound: (args: { span: string }): string => "The grid was full. They got the last square right " + args.span + " later.",
       /**
-       * {clue} was the first word solved there. Every square was theirs.
+       * They solved {clue} on their own. It was the first word to fall there.
        * Note: The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person.
        */
-      openedRegion: (args: { clue: string }): string => args.clue + " was the first word solved there. Every square was theirs.",
+      openedRegion: (args: { clue: string }): string => "They solved " + args.clue + " on their own. It was the first word to fall there.",
       /**
        * {count, plural, one {They solved {amount} square there.} other {They solved {amount} squares there.}}
        * Note: The small line of fact under a person's title name. Under a name like Mayor of the southeast, which names the part of the grid; there means that part. The count is the squares this person solved in it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
@@ -2434,15 +2434,15 @@ export const endgame = {
         }
       },
       /**
-       * {count, plural, one {They finished that part of the grid with {amount} square to go.} other {They finished that part of the grid with {amount} squares to go.}}
+       * {count, plural, one {They got the last square there. That left {amount} square to go.} other {They got the last square there. That left {amount} squares to go.}}
        * Note: The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
       closedRegion: (args: { count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "They finished that part of the grid with " + args.amount + " square to go.";
+            return "They got the last square there. That left " + args.amount + " square to go.";
           default:
-            return "They finished that part of the grid with " + args.amount + " squares to go.";
+            return "They got the last square there. That left " + args.amount + " squares to go.";
         }
       },
       /**
@@ -2451,10 +2451,10 @@ export const endgame = {
        */
       closedRegionLast: "Their last square there finished the whole puzzle.",
       /**
-       * Who got the first square in {clue} at {time}?
+       * At {time} they put the first correct letter in {clue}.
        * Note: The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10.
        */
-      startedWord: (args: { clue: string; time: string }): string => "Who got the first square in " + args.clue + " at " + args.time + "?",
+      startedWord: (args: { clue: string; time: string }): string => "At " + args.time + " they put the first correct letter in " + args.clue + ".",
       /**
        * {count, plural, one {They got {amount} of its squares right.} other {They got {amount} of its squares right.}}
        * Note: The small line of fact under a person's title name. Under a name like Regular at 3 Down, which names the word; its means that word's. The count is how many of its squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
@@ -2482,15 +2482,15 @@ export const endgame = {
         }
       },
       /**
-       * {count, plural, one {Follow {clue} and you’ll spot {amount} handoff between you two.} other {Follow {clue} and you’ll spot {amount} handoffs between you two.}}
+       * {count, plural, one {You two made {amount} handoff along {clue}.} other {You two made {amount} handoffs along {clue}.}}
        * Note: The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
       backAndForth: (args: { count: number; amount: string; clue: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "Follow " + args.clue + " and you’ll spot " + args.amount + " handoff between you two.";
+            return "You two made " + args.amount + " handoff along " + args.clue + ".";
           default:
-            return "Follow " + args.clue + " and you’ll spot " + args.amount + " handoffs between you two.";
+            return "You two made " + args.amount + " handoffs along " + args.clue + ".";
         }
       },
       /**
@@ -2554,15 +2554,15 @@ export const endgame = {
        */
       everybodyIn: (args: { clue: string }): string => "Everyone Met at " + args.clue,
       /**
-       * {count, plural, one {That answer had squares from {amount} of you.} other {All {amount} of you got at least one square in that answer.}}
+       * {count, plural, one {{amount} of you put a letter in that one.} other {All {amount} of you put a letter in that one.}}
        * Note: Under Everyone Met at 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
       everybodyInDetail: (args: { count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "That answer had squares from " + args.amount + " of you.";
+            return args.amount + " of you put a letter in that one.";
           default:
-            return "All " + args.amount + " of you got at least one square in that answer.";
+            return "All " + args.amount + " of you put a letter in that one.";
         }
       },
       /**
@@ -2590,10 +2590,10 @@ export const endgame = {
         }
       },
       /**
-       * We came back to the puzzle after a break of {span}.
+       * We took a break for {span}.
        * Note: Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48.
        */
-      intermissionDetail: (args: { span: string }): string => "We came back to the puzzle after a break of " + args.span + ".",
+      intermissionDetail: (args: { span: string }): string => "We took a break for " + args.span + ".",
       /**
        * {count, plural, one {The #-Minute Hunt} other {The #-Minute Hunt}}
        * Note: The room's title when every square had a letter, some were wrong, and finding them took minutes. count is the whole minutes from the full grid to the finish.
