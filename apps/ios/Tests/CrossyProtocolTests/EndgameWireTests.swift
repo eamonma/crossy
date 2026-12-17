@@ -154,6 +154,36 @@ final class EndgameWireTests: XCTestCase {
         XCTAssertEqual(picks[0].sentences, picks[2].sentences)
     }
 
+    // Titles (ENDGAME.md section 5.9) ride the picks body as `titles`, additively (PROTOCOL.md
+    // section 14), with keys under endgame.title and a region value. This build reads none of
+    // it: the picks read exactly as they do without it, whatever the titles hold.
+    func test_aBodyWithTitlesReadsItsPicksAsWithout() throws {
+        let titles: [String: Any] = [
+            "credits": [
+                [
+                    "userId": "u1", "kind": "took-region", "atSeconds": 150, "cells": [16, 17],
+                    "line": ["key": "credit.tookRegion", "args": ["region": ["region": "southeast"]]],
+                    "detail": NSNull(),
+                ]
+            ],
+            "shared": [
+                [
+                    "kind": "comet", "userIds": ["u1", "u2"], "atSeconds": 200, "cells": [0],
+                    "line": ["key": "shared.hands", "args": ["count": ["count": 5]]],
+                ]
+            ],
+            "bows": ["u3"],
+            "room": NSNull(),
+        ]
+        let plain = try XCTUnwrap(EndgameWire.readPicks(data(["pickerVersion": 3, "picks": [pick()]])))
+        let titled = try XCTUnwrap(
+            EndgameWire.readPicks(data(["pickerVersion": 3, "picks": [pick()], "titles": titles])))
+        XCTAssertEqual(titled, plain)
+        let odd = try XCTUnwrap(
+            EndgameWire.readPicks(data(["pickerVersion": 3, "picks": [pick()], "titles": "soon"])))
+        XCTAssertEqual(odd, plain)
+    }
+
     func test_aBooleanIsNeverReadAsANumber() throws {
         let picks = try XCTUnwrap(
             EndgameWire.readPicks(

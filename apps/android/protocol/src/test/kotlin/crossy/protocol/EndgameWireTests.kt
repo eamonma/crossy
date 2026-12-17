@@ -115,6 +115,33 @@ class EndgameWireTests {
         assertEquals(EndgameWire.readPicks(picks), EndgameWire.readPicks(v3))
     }
 
+    /** Titles (ENDGAME.md section 5.9) ride the picks body as `titles`, additively (PROTOCOL.md
+     *  section 14), with keys under endgame.title and a region value. This build reads none of it:
+     *  the picks read exactly as they do without it, whatever the titles hold. */
+    @Test
+    fun aBodyWithTitlesReadsItsPicksAsWithout() {
+        val titles = """
+            "titles": {
+              "credits": [
+                { "userId": "u1", "kind": "took-region", "atSeconds": 150, "cells": [16, 17],
+                  "line": { "key": "credit.tookRegion", "args": { "region": { "region": "southeast" } } },
+                  "detail": null }
+              ],
+              "shared": [
+                { "kind": "comet", "userIds": ["u1", "u2"], "atSeconds": 200, "cells": [0],
+                  "line": { "key": "shared.hands", "args": { "count": { "count": 5 } } } }
+              ],
+              "bows": ["u3"],
+              "room": null
+            },
+        """.trimIndent()
+        val titled = picks.replaceFirst("\"pickerVersion\": 1,", "\"pickerVersion\": 1, $titles")
+        assertEquals(true, titled.contains("credit.tookRegion"))
+        assertEquals(EndgameWire.readPicks(picks), EndgameWire.readPicks(titled))
+        val odd = picks.replaceFirst("\"pickerVersion\": 1,", "\"pickerVersion\": 1, \"titles\": \"soon\",")
+        assertEquals(EndgameWire.readPicks(picks), EndgameWire.readPicks(odd))
+    }
+
     @Test
     fun aBodyWithNoListOfPicksIsRefused() {
         assertNull(EndgameWire.readPicks("{}"))
