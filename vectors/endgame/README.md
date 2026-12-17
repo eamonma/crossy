@@ -22,7 +22,7 @@ Status: six files and the `picks/` and `titles/` folders, each written before th
   reader is `packages/endgame/src/pick-moments.test.ts`.
 - `titles/` pins `titles` and `titlesBody` (`design/post-game/ENDGAME.md` section 5.9): each
   person's one credit, the credits people share, the bows and the room title, then the
-  keys and typed values they are said with. `titles/keys.json` is the contract with every
+  name and the detail each is said with, keys and typed values. `titles/keys.json` is the contract with every
   device's copy catalog, as `sentence-keys.json` is for the picks, and
   `packages/copy/src/titleKeys.test.ts` reads it. Its reader is
   `packages/endgame/src/titles.test.ts`.
@@ -477,7 +477,7 @@ the window states the row's.
 
 ```
 titles(inputs, pickerNumbers, numbers) -> { credits, shared, bows, room }   // structured
-titlesBody(titles, windowSeconds)      -> the same, each with its line and detail
+titlesBody(titles)                     -> the same, each with its name and detail
 ```
 
 ENDGAME.md section 5.9 and its rulings 33 to 38 are the law; these files are its mechanics.
@@ -496,12 +496,17 @@ a retune of the shipped tables touches no vector.
 A 4 by 4 grid serves most cases (1, 5, 6 and 7 Across are its rows, 1 to 4 Down its
 columns); the region cases use a 6 by 6 grid in nine 2 by 2 regions. Every `then` was
 written by hand from section 5.9 before the function existed, and the `intent` of each case
-walks it. None needed correcting when first run.
+walks it. None needed correcting when first run. The voice pass (2026-12-17) added a fixed
+credit's word, the holdout a closed region needs and its squares left, and BIG_SHARE; those
+cases, and the fields added to earlier ones, were derived by the same rules ahead of the code.
 
-`lines.json` is a bare array of cases: `given.titles` is stored titles with
-`given.windowSeconds`, and `then` is the `titles` of the picks route's body. Between them its
-cases say every key of `keys.json` at least once. `keys.json` is one object, the shape of
-`sentence-keys.json`, with one more value type, `region`, and the nine region names.
+`lines.json` is a bare array of cases: `given.titles` is stored titles, and `then` is the
+`titles` of the picks route's body: every title a name and a detail. Between them its cases
+say every key of `keys.json` at least once, every name of every pool included. A name is its
+kind's pool at FNV-1a (32-bit, over the UTF-16 code units) of `<kind>:<cells>`, modulo the
+pool's length; the expected names were computed outside the package. `keys.json` is one
+object, the shape of `sentence-keys.json`, with two more value types, `region` with the nine
+region names and `numeral`, and `names`, each kind's pool of name keys in order.
 
 ## Why a separate family, not under `v1/`
 
