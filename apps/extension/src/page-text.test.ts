@@ -4,7 +4,7 @@ import * as Copy from "@crossy/copy/extension";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { optionsText, popupText } from "./page-text";
+import { localDevText, optionsText, popupText } from "./page-text";
 
 const html = (name: string) =>
   readFileSync(
@@ -35,7 +35,7 @@ const ids = (page: string) =>
 
 describe.each([
   ["popup.html", popupText()],
-  ["options.html", optionsText()],
+  ["options.html", { ...optionsText(), ...localDevText() }],
 ] as const)("%s", (name, text) => {
   const page = html(name);
 
@@ -64,8 +64,17 @@ describe("what each page reads", () => {
     expect(optionsText().pillNytLabel).toBe(
       Copy.browserExtension.options.pill.show({ site: "nyt" }),
     );
-    expect(optionsText().save).toBe(
+  });
+
+  it("the local-development words are their own map, set only by a development build", () => {
+    expect(localDevText().save).toBe(
       Copy.browserExtension.options.advanced.save,
     );
+    for (const id of Object.keys(localDevText()))
+      expect(optionsText(), id).not.toHaveProperty(id);
+  });
+
+  it("options.html ships the local-development section hidden", () => {
+    expect(html("options.html")).toMatch(/<section id="localDev" hidden>/);
   });
 });

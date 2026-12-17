@@ -138,9 +138,14 @@ not a credential, and never leaves the machine.
 
 These are different hosts, and the distinction bit in practice: pasting the auth
 host as the API base yields Kong's "requested path is invalid". So the API base is
-no longer user input. The options page is an advanced section for local stacks
-only: API base, auth base, and publishable key overrides, empty by default. Host
-permissions stay on demand (requested inside the click gesture) and cover the
+no longer user input. Overrides for a local stack (API base, auth base and
+publishable key, empty by default) live in the options page's local-development
+section, and only a development build has it: `pnpm build:dev` defines
+`__CROSSY_DEV__` true, which reveals and wires the section and lets `loadBases`
+apply stored overrides. `pnpm build`, which the Chrome and Firefox zips and the
+Safari copy package, defines it false: esbuild drops the section's code, the page
+ships it hidden, and stored overrides are ignored, since nothing could reset them.
+Host permissions stay on demand (requested inside the click gesture) and cover the
 defaults and any override alike.
 
 ## Rejected

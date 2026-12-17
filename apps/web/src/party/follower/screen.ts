@@ -97,6 +97,10 @@ export interface ScreenFrame {
   readonly instant: boolean;
   /** The squares a caption names, outlined together; null for none. */
   readonly spot: readonly number[] | null;
+  /** The board stands still on a wrong state (the TV's freeze, endgame/still.ts). */
+  readonly still: boolean;
+  /** The rest of the board is veiled: only while it stands still, or rests on a moment. */
+  readonly veil: boolean;
 }
 
 /** What the screening says around the board. Changes identity only when a field changes. */
@@ -173,9 +177,11 @@ export function createScreenPlayer(opts: {
     words: [...puzzle.acrossClues, ...puzzle.downClues],
     initialClue: null,
   };
-  // The TV is always on the night ground, and sends no reactions.
+  // The TV is always on the night ground, and sends no reactions. Its board stands still on a
+  // wrong state; a phone's never does.
   const player = new EndgamePlayer(room, true, () => {});
   player.reducedOverride = opts.reduceMotion;
+  player.setTv();
   const handle = screenHandle(player);
   const log = followerLogOf(room);
 
@@ -235,12 +241,14 @@ export function createScreenPlayer(opts: {
     pos: () => player.frame().pos,
     onFrame(listener) {
       return player.onFrame((f, p) => {
-        const { cells } = p.spotlight(f);
+        const { cells, veil } = p.spotlight(f);
         listener({
           pos: f.pos,
           forward: f.forward,
           instant: f.instant,
           spot: cells,
+          still: f.still,
+          veil,
         });
       });
     },

@@ -402,8 +402,10 @@ numbers are in 7.1.
 5. **The screen sets it, not the word count.** An instant stands the screen's STAND. A
    moment told while it happens stands until RESOLVE after its event, or STAND if that is
    longer. Either way at least STAND_MIN and at most STAND_MAX, in wall seconds.
-6. **One at a time.** A moment due while another stands takes its place at once. The board
-   never slows or holds for a moment.
+6. **One at a time.** A moment due while another stands takes its place once that one has
+   stood STAND_MIN; until then it waits while the board keeps moving, and a wait that would carry
+   it into the end zone drops it from the play (its row stays). The board never slows or holds
+   for a moment (the party TV's stand, rule 15, is the one exception).
 
 **What shows.**
 
@@ -434,17 +436,48 @@ numbers are in 7.1.
     until every square it broke stands right again; each square traces back in as it is put
     right, and a sentence about the repair waits for it.
 
+**The TV stages, the phones glance** (owner rulings 2026-12-15 and 2026-12-16). A room watched
+together on the party TV tells its moments big on the TV; the phones in hand glance.
+
+14. **No new sync points.** The room meets at moments' rows as ever (PROTOCOL.md §9a): a
+    following phone that reaches one first waits for the TV's cue. The socket carries nothing new.
+15. **The board never stops on a phone. The TV's stands still FREEZE** on a wrong state, so the
+    sofa sees it before it is put right: a wrong letter on the board as it stood just before the
+    keystroke that put it right, a writing over once its last square is written over, and a check
+    as the vote marks the board (`still.ts`). Only for a moment play crosses, and never in the end
+    zone. The TV takes the stop back from the keystrokes since the last moment's row, at most
+    TAKE_MOST of them, so it still reaches every moment's row when the phones do and no phone
+    waits on it. Where those keystrokes are too few, what is left is a lag the next cue absorbs.
+16. **The TV's veil** follows rule 8, with the stand as a stop: while its board moves, the outline
+    is the highlight and nothing is veiled; standing still on a wrong state, or at rest on a
+    moment, the rest of the board steps back. Why: a moment comes every few seconds, and a veil
+    over the whole board for each one, while it moves, reads from the sofa as the lights going down
+    and up all through the play and dims the play the room came to watch. The stand is where the
+    TV stops on a moment, which is what the veil is for.
+17. **A quiet phone while a TV plays.** While this phone follows a room that plays on a TV, the
+    page keeps the board, the one-line strip and the bar; the log steps away (laid out still, so it
+    comes back where it was). A desktop following tells the moment in the strip too. Paused, alone,
+    stepped out or with no TV, the page is the phone's.
+18. **Lift a moment to the TV.** At rest on a moment, the running line (on the web the column's
+    top, where the strip stands in play) offers the word the moment names first, with today's
+    show-a-word press, and the press names the word. A moment that names no word offers nothing,
+    and nothing is offered while playing or in a word's view.
+19. **Rooms may be compared, people never.** Nothing the TV or a phone stages ranks one person
+    against another.
+20. **A finale's place.** After the screening's finish, while Front row sees the room out, the TV
+    keeps a place for a closing sequence (`party/tv/Finale.tsx`). Nothing is drawn there yet.
+
 **A beat** (picker version 3, `ENDGAME.md` section 5.8). A pick whose `tier` is `"beat"`
 is one short line: its sentences are its one-line short form.
 
-14. **A beat is told at its own moment**, whatever its kind: never live, never opening
+21. **A beat is told at its own moment**, whatever its kind: never live, never opening
     partway into a stretch, never tracing a repair. It stands BEAT_STAND, on every screen,
     in the place a full moment would take: the phone's strip, the desktop's caption room.
-15. **A beat never stops or slows anything.** A silence told as a beat keeps the plain
+22. **A beat never stops or slows anything.** A silence told as a beat keeps the plain
     "+M:SS" beat and stamp, not QUIET_BEAT. Rules 1 to 6 hold for a beat as for any
     moment: it plays only when play crosses it, it opens in no end zone, and one moment
     stands at a time.
-16. **A full moment keeps today's treatment.** A pick without a `tier`, or with one a
+23. **A full moment keeps today's treatment.** A pick without a `tier`, or with one a
     device does not know, is full.
 
 **The web.** `clock.ts` (the timeline), `live.ts` (where a moment opens, its count, its
@@ -457,9 +490,17 @@ strip spans the column's top over the margin rule, at 17, 16 or 15 px, and the b
 its 30 px floor once the replay is entered (`data-replayed`: played, stepped or scrubbed; a
 word's view alone is not the replay), and keeps the solve's frame before that. A repaired square traces back in as a flash in the colour of the hand that put
 it back. A press of play on a moment's row in a room watching together carries the row the
-replay starts on. The party TV keeps its veil and takes the same moments.
+replay starts on. The party TV takes the same moments on `TV_NUMBERS` (clock.ts), which carry
+its stand (`still.ts`); its screening board veils only while it stands still or rests
+(`ScreeningBoard.tsx`). The remote turns the page quiet (`party/remote/quiet.ts`) through a slot
+the column reads (`pageQuiet.ts`), and fills the word view's slot, which `MomentLift.tsx` also
+offers at rest on a moment. A long name in a moment's sentence ends in an ellipsis inside its line,
+in a row as in the strip, and the strip sets two lines at most, ending a longer sentence in an
+ellipsis, so it stays under STRIP_MOST (56 px).
 
-**iOS** and **Android**: their own parts, beside these rules.
+**iOS** and **Android**: their own parts, beside these rules. iOS reads the quiet from
+`RoomFollower.quiet` and the lift from `EndgameLift`, offered by `RoomWordTVButton` in the running
+line; the TV is the web's alone, so no phone carries FREEZE.
 
 ## 3. The list, reduced motion and screen readers
 
@@ -794,7 +835,7 @@ and `ClockNumbers.ANDROID`, the same on all three except where marked.
 | RIT_STEP   | 0.5 s                            | the last keystroke's step, where the ritardando ends (not on the web)                                                         |
 | END_MIN    | 1 s                              | the least the finished board holds once the last keystroke lands (wall; not on the web)                                       |
 | STAND      | 2 s phone, 3 s desktop (the web) | how long an instant stands on this screen (wall; 2.8)                                                                         |
-| BEAT_STAND | 1.6 s                            | how long a beat stands, on every screen (wall; 2.8, rule 14)                                                                  |
+| BEAT_STAND | 1.6 s                            | how long a beat stands, on every screen (wall; 2.8, rule 21)                                                                  |
 | STAND_MIN  | 1.6 s                            | the least any moment stands (wall; 2.8)                                                                                       |
 | STAND_MAX  | 3.5 s                            | the most any moment stands (wall; 2.8)                                                                                        |
 | RESOLVE    | 1.2 s                            | a moment told while it happens stands this long past its event (wall; 2.8)                                                    |
@@ -802,6 +843,8 @@ and `ClockNumbers.ANDROID`, the same on all three except where marked.
 | END_KEYS   | 12                               | the end zone in keystrokes, or END_PLAY, whichever is longer (2.8)                                                            |
 | END_PLAY   | 4 s                              | the end zone in play seconds (2.8)                                                                                            |
 | END_HOLD   | 2.5 s                            | the finished board's hold for the finish alone (wall; 2.8)                                                                    |
+| FREEZE     | 0.6 s, the party TV only         | how long the TV's board stands still on a wrong state (wall; 2.8 rule 15); 0 on every phone and desktop                       |
+| TAKE_MOST  | 50%                              | the most of the keystrokes since the last moment's row that a stand takes its time back from (2.8 rule 15)                    |
 
 **The web** shows one moment at a time since 2026-12-16 (2.8, rule 6); the two rules below
 are iOS's and the record of how the web played before.

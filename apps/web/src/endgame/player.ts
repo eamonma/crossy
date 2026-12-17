@@ -23,7 +23,7 @@ import { peopleOf } from "./people";
 import type { Puzzle } from "../domain/types";
 import type { RosterMember } from "./people";
 import type { ClueRef, FinishedRow, WirePick } from "./wire";
-import { Feed, Timeline, easeOut, numbersFor } from "./clock";
+import { Feed, TV_NUMBERS, Timeline, easeOut, numbersFor } from "./clock";
 import type { CaptionUp, ClockNumbers, Resume, StampUp } from "./clock";
 import { litAt, toldAt } from "./live";
 import { renderPick } from "./sentences";
@@ -115,6 +115,8 @@ export interface Frame {
   instant: boolean;
   /** Forward play: the flash may show. */
   forward: boolean;
+  /** The board stands still on a wrong state in play (the party TV's freeze, still.ts). */
+  still: boolean;
   /** Wall seconds of play left. */
   left: number;
   placed: number;
@@ -380,8 +382,20 @@ export class EndgamePlayer {
   /** A phone or not: on a phone a moment is one line under the board, and stands shorter. The play
    * goes on from where it stands. */
   setPhone(phone: boolean): void {
-    const next = numbersFor(phone);
-    if (next.stand === this.numbers.stand) return;
+    this.setNumbers(numbersFor(phone));
+  }
+
+  /** The party TV's numbers: its board stands still on a wrong state (clock.ts `TV_NUMBERS`). */
+  setTv(): void {
+    this.setNumbers(TV_NUMBERS);
+  }
+
+  private setNumbers(next: ClockNumbers): void {
+    if (
+      next.stand === this.numbers.stand &&
+      next.freeze === this.numbers.freeze
+    )
+      return;
     this.retime(() => {
       this.numbers = next;
       this.tlCache = null;
@@ -518,6 +532,7 @@ export class EndgamePlayer {
     let left = 0;
     let instant = false;
     let forward = false;
+    let still = false;
     let reached = -1;
     if (m.kind === "play") {
       const u = Math.min(m.tl.total, m.u0 + (t - m.t0) * m.tl.speed);
@@ -534,6 +549,7 @@ export class EndgamePlayer {
       litRows = m.tl.litRows(u);
       left = m.tl.wall(m.tl.total - u);
       forward = true;
+      still = m.tl.still(u);
     } else if (m.kind === "glide") {
       const f = m.dur > 0 ? Math.min(1, (t - m.t0) / m.dur) : 1;
       const e = easeOut(f);
@@ -585,6 +601,7 @@ export class EndgamePlayer {
       finish: m.kind === "rest" && m.finish,
       instant,
       forward,
+      still,
       left,
       reached,
       placed: this.log.placed[this.log.indexAt(pos)] ?? 0,
@@ -596,7 +613,8 @@ export class EndgamePlayer {
 
   /** The squares to outline on the board now, whether strongly, and whether the rest of the
    * board is veiled. In play the outline is the highlight and nothing is veiled; the veil is for a
-   * moment stopped on, and for a word replaying alone (ENDGAME-SURFACE.md 2.8). */
+   * moment stopped on, and for a word replaying alone (ENDGAME-SURFACE.md 2.8). The party TV's
+   * board standing still on a wrong state is a moment stopped on. */
   spotlight(f: Frame): {
     cells: number[] | null;
     strong: boolean;
@@ -615,7 +633,7 @@ export class EndgamePlayer {
           ? this.liveCells(row, f.pos)
           : this.litCells(row))
           cells.add(c);
-      return { cells: [...cells], strong: false, veil: !f.playing };
+      return { cells: [...cells], strong: false, veil: !f.playing || f.still };
     }
     return { cells: null, strong: false, veil: false };
   }

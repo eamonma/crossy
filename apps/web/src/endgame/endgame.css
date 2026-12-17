@@ -345,6 +345,29 @@
 .ec-rows {
   position: relative;
   will-change: transform;
+  transition:
+    opacity 220ms ease-out,
+    visibility 0s;
+}
+/* A TV plays the room (pageQuiet.ts): the log steps away and the line's tick with it, so the page
+   is the board, the strip and the bar. The rows stay laid out, so nothing is measured again when
+   they come back. */
+.ec-paper[data-quiet] .ec-rows {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 220ms ease-out,
+    visibility 0s 220ms;
+}
+.ec-tick {
+  transition: opacity 220ms ease-out;
+}
+.ec-paper[data-quiet] ~ .ec-tick,
+.ec-col:has(> .ec-paper[data-quiet]) > .ec-margin {
+  opacity: 0;
+}
+.ec-margin {
+  transition: opacity 220ms ease-out;
 }
 .ec-row {
   position: relative;
@@ -529,6 +552,39 @@
   background: var(--eg-ground);
   pointer-events: none;
 }
+/* At rest on a moment: the word it names, offered where the strip stands in play (MomentLift.tsx).
+   Its own ground covers only its band, as the strip's does. */
+.ec-lift {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px var(--c-inset) 6px calc(var(--c-time-l) - 8px);
+  background: var(--eg-ground);
+  animation: ec-in 160ms ease-out both;
+}
+.ec-lift[data-desktop] {
+  top: calc(var(--c-header) + var(--c-caption-top));
+  padding-left: calc(var(--c-content) - 8px);
+  background: transparent;
+}
+.ec-lift::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(to bottom, var(--eg-ground), transparent);
+  pointer-events: none;
+}
+.ec-lift[data-desktop]::after {
+  content: none;
+}
 .ec-strip::after {
   content: "";
   position: absolute;
@@ -556,9 +612,18 @@
 .ec-strip-line[data-lines="1"] > .pw-said .pw-headline {
   white-space: nowrap;
 }
+/* Two lines at the smallest size are the most the strip holds, so it stays under STRIP_MOST
+   (captionFit.ts): a sentence longer still ends in an ellipsis on its second line. */
+.ec-strip-line[data-lines="2"] > .pw-said .pw-headline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
 /* A long name gives way before the sentence does: it ends in an ellipsis, so the facts after it
    stay whole on the line. */
-.ec-strip-line .eg-name-lead {
+.ec-strip-line .pw-said .eg-name-lead {
   display: inline-block;
   max-width: 9em;
   overflow: hidden;
@@ -1056,6 +1121,16 @@
 /* The dot never parts from the name it marks. */
 .eg-name-lead {
   white-space: nowrap;
+}
+/* In a sentence, a long name gives way before the sentence does: it ends in an ellipsis inside
+   its line, so what they did stays whole and nothing runs past the row. The row's spoken label
+   keeps the whole name. */
+.pw-said .eg-name-lead {
+  display: inline-block;
+  max-width: min(12em, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 /* ---- Type ------------------------------------------------------------------------------- */

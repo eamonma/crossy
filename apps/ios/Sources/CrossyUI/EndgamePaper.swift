@@ -396,6 +396,9 @@ struct EndgamePaperForm: View {
         // The moment's own row gives way while the strip tells it, so its words show once.
         var under: [Int: Double] = [:]
         if let c { under[c.row] = shown(c) }
+        // While the room plays on a TV the TV tells the moments big: the log steps away, and the
+        // page is the board, the strip and the bar.
+        let quiet = liveRemote?.quiet ?? false
         return ZStack(alignment: .topLeading) {
             // The board's column line, carried on down the page. It belongs to the log, so it
             // goes with the log while Story has the page.
@@ -408,14 +411,30 @@ struct EndgamePaperForm: View {
             // A pull down on Story brings it back as Story goes.
             logView(f, p: p, line: line, heights: heights, sentence: sentence, under: under)
                 .opacity(1 - presence)
+                .opacity(quiet ? 0 : 1)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: quiet)
                 .allowsHitTesting(false)
-                .accessibilityHidden(detail != nil)
+                .accessibilityHidden(detail != nil || quiet)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
 
             // The strip: the moment up as one line in the running line, under the board, and a
             // stamp at its far end. The page under it never clears.
             if detail == nil {
                 stripView(f, p: p)
+            }
+
+            // At rest on a moment that names a word, the running line offers it to the TV.
+            if let remote = liveRemote, let word = liftWord(f) {
+                RoomWordTVButton(
+                    remote: remote, clue: word, ground: ground,
+                    size: 15 * min(p.type, EndgameStrip.most), named: true
+                )
+                .frame(
+                    width: p.width - p.textX - numbers.trailing, height: numbers.runningLine,
+                    alignment: .leading
+                )
+                .offset(x: p.textX - 12)
+                .transition(.opacity)
             }
         }
         .frame(width: p.width, height: p.height, alignment: .topLeading)
@@ -455,7 +474,19 @@ struct EndgamePaperForm: View {
         let band = EndgamePaperPage.band(
             stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
             still: reduceMotion)
-        return p.logTop(open: max(band, shown(caption(f))))
+        return p.logTop(open: max(band, shown(caption(f)), liftWord(f) == nil ? 0 : 1))
+    }
+
+    /// The remote, while a TV is paired to the room.
+    private var liveRemote: RoomFollower? { remote.flatMap { $0.face == .hidden ? nil : $0 } }
+
+    /// The word a moment names, at rest on that moment with a TV paired and the press offered
+    /// (EndgameLift): the running line lifts it to the TV. Nil while playing or in a word's view.
+    private func liftWord(_ f: EndgamePlayer.Frame) -> EndgameClue? {
+        guard detail == nil, !f.playing, let remote = liveRemote, rows.indices.contains(f.lit),
+            let word = EndgameLift.word(rows[f.lit]), remote.wordControl(for: word) != nil
+        else { return nil }
+        return word
     }
 
     private func logView(

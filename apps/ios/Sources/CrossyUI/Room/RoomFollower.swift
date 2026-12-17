@@ -209,6 +209,14 @@ public final class RoomFollower {
 
     public var roomPlaying: Bool { state.room?.state == .playing }
 
+    /// The TV stages, the phones glance (ENDGAME-SURFACE.md 2.8): while this phone follows a room
+    /// that plays on a TV, the page keeps the board, the strip and the bar, and the log steps
+    /// away. Paused, at the end (where the room's play stays playing once it has run out), alone,
+    /// out or with no TV, the page is the phone's.
+    public var quiet: Bool {
+        face == .following && roomPlaying && (state.room?.row ?? 0) < rows.kinds.count - 1
+    }
+
     /// Where the room stands on the solve clock, as clock digits; the end row's time when no one
     /// has pressed yet.
     public var roomTime: String? {
@@ -217,9 +225,11 @@ public final class RoomFollower {
         return EndgameSentences.clockDigits(rows.times[row])
     }
 
-    /// The TV menu's line and the TV button's spoken value.
+    /// The TV menu's line and the TV button's spoken value. While a word is up, the TV shows the
+    /// word, not the replay, so the line names the word as the bar's shown-word line does.
     public var stateLine: String {
         guard watching else { return Copy.endgame.remote.alone }
+        if let shown { return shown.line }
         guard let time = roomTime else { return Copy.endgame.remote.outOfDate }
         return Copy.endgame.remote.tvState(state: (state.room?.state ?? .paused).rawValue, time: time)
     }

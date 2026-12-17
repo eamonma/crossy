@@ -29,7 +29,7 @@ import {
 import type { Hono } from "hono";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
-import { stopContainer } from "@crossy/db/testing";
+import { endPools, stopContainer } from "@crossy/db/testing";
 import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
@@ -303,8 +303,7 @@ beforeAll(async () => {
 }, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
-  await apiPool?.end();
-  await adminPool?.end();
+  await endPools(apiPool, adminPool);
   await stopContainer(container);
 }, 60_000);
 

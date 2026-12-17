@@ -2,8 +2,9 @@
 // (Endgame's `head`), which renders it inside the player's context: it finds the player there,
 // follows the room through the store's room feed, and draws Band while a TV is in the room. With
 // no TV it draws nothing, and the follower sends nothing, so the endgame is exactly the person's
-// own. It also offers Show on TV in the word view (endgame/wordAction.ts, WordOnTv.tsx), to a
-// member whose touch would send.
+// own. It also offers Show on TV in the word view and, at rest on a moment, for the word the
+// moment names (endgame/wordAction.ts, WordOnTv.tsx), to a member whose touch would send. While
+// the room plays on a TV it turns the page quiet (quiet.ts, endgame/pageQuiet.ts).
 import {
   useCallback,
   useEffect,
@@ -12,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { PlaybackWord } from "@crossy/protocol";
+import { useOfferQuiet } from "../../endgame/pageQuiet";
 import { useMaybeEngine } from "../../endgame/playerContext";
 import { useRoomBits } from "../../endgame/roomBits";
 import { useOfferWordAction } from "../../endgame/wordAction";
@@ -22,6 +24,7 @@ import { createFollower, roomFeedOf } from "../follower/follower";
 import type { Follower, FollowerView } from "../follower/follower";
 import { followerLogOf } from "../follower/followerLog";
 import { Band } from "./Band";
+import { quietWhile } from "./quiet";
 import { WordOnTv } from "./WordOnTv";
 
 export interface PartyRemoteProps {
@@ -44,19 +47,23 @@ function useFollowerView(follower: Follower | null): FollowerView | null {
   );
 }
 
-/** Show on TV for the word open in the word view, kept current with the room. */
+/** Show on TV for the word open in the word view, or for a moment's word, kept current with the
+ * room. */
 function WordOnTvMount({
   follower,
   word,
+  named,
 }: {
   follower: Follower;
   word: PlaybackWord;
+  named: boolean;
 }) {
   const view = useFollowerView(follower);
   if (view === null) return null;
   return (
     <WordOnTv
       word={word}
+      named={named}
       mayShow={view.mayShow}
       shown={view.shown}
       onShow={follower.showWord}
@@ -89,15 +96,22 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
   }, [engine, store, selfId, reduced]);
 
   const view = useFollowerView(follower);
+  // While the room plays on a TV, the TV tells the moments big and this page goes quiet.
+  const end = useMemo(
+    () => (engine === null ? 0 : followerLogOf(engine.room).rows.length - 1),
+    [engine],
+  );
+  useOfferQuiet(quietWhile(end, view));
 
   const action = useMemo<WordAction | null>(
     () =>
       follower === null
         ? null
-        : (w) => (
+        : (w, named = false) => (
             <WordOnTvMount
               follower={follower}
               word={{ dir: w.direction, num: w.number }}
+              named={named}
             />
           ),
     [follower],

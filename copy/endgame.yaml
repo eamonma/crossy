@@ -617,7 +617,7 @@ messages:
     text: "{state, select, playing {The TV is playing at {time}} other {The TV is paused at {time}}}"
     args: { state: string, time: string }
     platforms: [ios]
-    note: Line at the top of the TV menu, and the spoken value of the TV button. state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+    note: Line at the top of the TV menu, and the spoken value of the TV button, while no word is up on the TV (then the line is endgame.remote.showing, youreShowing or onTv). state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
   endgame.remote.alone:
     text: The TV plays on without you
     platforms: [ios]
@@ -661,6 +661,11 @@ messages:
     args: { label: string }
     platforms: [ios]
     note: Spoken label of Show on TV. label is the word's spoken name, like 17 Across (solve.clueName).
+  endgame.remote.liftOnTv:
+    text: Show {label} on TV
+    args: { label: string }
+    platforms: [ios]
+    note: Button under the board while the log rests on a moment and a TV is paired to the room. It puts the word that moment names up on the TV, as Show on TV does from the word's view. label is the word's name, like 17 Across (solve.clueName); its spoken label is endgame.remote.showOnTvSpoken.
   endgame.remote.closeOnTv:
     text: Close
     platforms: [ios]
@@ -674,7 +679,7 @@ messages:
     text: "{name} is showing {label}"
     args: { name: string, label: string }
     platforms: [ios]
-    note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+    note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. Also the line at the top of the TV menu and the TV button's spoken value then, in place of endgame.remote.tvState. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
   endgame.remote.youreShowing:
     text: You’re showing {label}
     args: { label: string }

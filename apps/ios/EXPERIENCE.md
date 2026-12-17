@@ -82,8 +82,8 @@ so the policy is reachable before anyone signs in.
 
 ### Rooms (home)
 
-The signed-in root, the home tab of the shell (system tab bar: Rooms, Puzzles,
-Settings; DESIGN.md §4). Room cards from `GET /games` (cursor-paginated, newest
+The signed-in root, the home tab of the shell (system tab bar: Rooms, Puzzles;
+DESIGN.md §4). The person's puck beside the title opens Settings as a sheet. Room cards from `GET /games` (cursor-paginated, newest
 first): geometry fingerprint, member dots, puzzle title, optional game name. Join
 stands top-trailing as a glass capsule (code or QR, one panel); New game becomes
 the standing action at the bottom when the create-flow slice lands (amended
