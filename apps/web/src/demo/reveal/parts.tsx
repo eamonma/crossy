@@ -8,7 +8,7 @@ import { formatDuration } from "../../ui/gameTime";
 import { stack, sideOf } from "../titles/wings";
 import { Board } from "./Board";
 import type { Contour } from "./Board";
-import { linesOf, paintOf, travel } from "./moment";
+import { faceLight, linesOf, paintOf, travel } from "./moment";
 import type { Box, StageCtx } from "./moment";
 import { centreOf, fade } from "./paint";
 import { PROTO_LEAD } from "./sequence";
@@ -156,6 +156,50 @@ export function Faces({
         );
       })}
     </div>
+  );
+}
+
+/** The picker's Faces: 1c's strip of the room's faces, under a node's words. It comes in dark as
+ * the board reaches the stage, stays dimmed and equal through every title, and lights one face
+ * only at its name; the rest lets it go. */
+export function FacesStrip({
+  ctx,
+  y,
+  size,
+}: {
+  ctx: StageCtx;
+  y: number;
+  size: number;
+}) {
+  if (!ctx.faces) return null;
+  const { toStage, toRest } = travel(ctx);
+  const phase = ctx.pos.phase;
+  const opacity =
+    phase === "lead" ? toStage : phase === "rest" ? 1 - toRest : 1;
+  if (opacity <= 0) return null;
+  const card = ctx.pos.card;
+  const wide = ctx.form !== "phone";
+  return (
+    <At
+      x={0}
+      y={y}
+      w={wide ? 120 : 40}
+      className="rv-faces-row"
+      style={{ opacity }}
+    >
+      <Faces
+        ctx={ctx}
+        light={faceLight(ctx)}
+        size={size}
+        ring={
+          card !== null && card.kind === "reveal" && ctx.pos.step === "beat"
+            ? ctx.reduced
+              ? 1
+              : ctx.pos.progress
+            : 0
+        }
+      />
+    </At>
   );
 }
 

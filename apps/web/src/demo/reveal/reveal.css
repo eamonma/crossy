@@ -336,6 +336,55 @@
   font-size: calc(var(--u) * 3.4);
 }
 
+/* ---- Round two, 1b's children: the title arrives big, then settles into the band ---------- */
+
+/* The board's layer: the flinch, the press and the slam's rise move it by transform alone. */
+.rv-layer {
+  position: absolute;
+  inset: 0;
+}
+/* Under the big title the board steps further back. */
+.rv-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--rv-ground);
+  pointer-events: none;
+}
+.rv-arrive {
+  position: relative;
+  isolation: isolate;
+}
+.rv-arrive[data-big] {
+  z-index: 2;
+}
+.rv-arrive-clone {
+  position: absolute;
+  text-align: center;
+  z-index: 2;
+}
+/* The stamp: ink spreading at the hit, and the impression it leaves through the hold. Both are
+   still drawings whose opacity moves; neutral bone and ground, never anyone's colour. */
+.rv-stamp-ink,
+.rv-stamp-deboss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rv-stamp-ink {
+  color: transparent;
+  text-shadow:
+    0 0 0.025em rgb(237 234 226 / 0.85),
+    0 0 0.09em rgb(237 234 226 / 0.3);
+}
+.rv-stamp-deboss {
+  z-index: -1;
+  color: transparent;
+  /* Letterpress on a dark sheet: the impression's top edge in shadow, its foot catching light. */
+  text-shadow:
+    0 -0.03em 0 rgb(0 0 0 / 0.85),
+    0 0.03em 0 rgb(237 234 226 / 0.28);
+}
+
 /* ---- 1c The company: the faces lead ------------------------------------------------------- */
 
 .rv-co {

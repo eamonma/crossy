@@ -4,6 +4,8 @@
 // 2.8 rule 17) but for its owner's buzz in the beat and their colour at their name.
 import type { CSSProperties, ReactNode } from "react";
 import { identityColor } from "../../ui/identityRoster";
+import { impactOf } from "./arrive";
+import type { Arrival } from "./arrive";
 import type { TitlesRoom } from "../titles/rooms";
 import { Board } from "./Board";
 import { linesOf, paintOf, travel } from "./moment";
@@ -30,6 +32,7 @@ export const PROTO = {
   rise: "Gilt cue: swell, rising into the name",
   land: "Gilt cue: bell_c6 over bell_c5, the name lands",
   close: "Gilt cue: bell_g4 then bell_c5, the closing line",
+  impact: "Cue point: the title lands (no Gilt sound for it yet)",
 } as const;
 
 interface Slot {
@@ -108,6 +111,7 @@ export function Wall({
   seq,
   frame,
   reduced,
+  faces,
   roomLabel,
   onNext,
   annotate,
@@ -118,6 +122,7 @@ export function Wall({
   seq: Sequence;
   frame: Frame;
   reduced: boolean;
+  faces: boolean;
   roomLabel: string;
   onNext: () => void;
   annotate: boolean;
@@ -157,6 +162,7 @@ export function Wall({
           reduced,
           mine: view.mine,
           self: screen.owner,
+          faces,
           colorOf,
           nameOf,
         };
@@ -175,7 +181,7 @@ export function Wall({
             {screen.role === "quiet" ? (
               <QuietPhone ctx={ctx} />
             ) : (
-              <Stage ctx={ctx} />
+              <Stage ctx={ctx} arrival={node.look.arrival} />
             )}
             {screen.form === "phone" && view.buzz && (
               <Buzz reduced={reduced} t={frame.t} />
@@ -190,7 +196,9 @@ export function Wall({
           </Device>
         );
       })}
-      {annotate && <CueMark seq={seq} t={frame.t} />}
+      {annotate && (
+        <CueMark seq={seq} t={frame.t} arrival={node.look.arrival} />
+      )}
     </div>
   );
 }
@@ -354,9 +362,25 @@ function QuietPhone({ ctx }: { ctx: StageCtx }) {
 /** Where the sound is, marked on the wall. Gilt's own sounds carry the rise and the landing, but
  * a boundary rule keeps party/sound inside the party folder (party-sound-stays-in-party), so the
  * prototype names the cues instead of playing them. */
-function CueMark({ seq, t }: { seq: Sequence; t: number }) {
+function CueMark({
+  seq,
+  t,
+  arrival,
+}: {
+  seq: Sequence;
+  t: number;
+  arrival: Arrival;
+}) {
   const cues = cuesOf(seq);
   let label: string | null = null;
+  // Round two's landings: the room should feel the title arrive, so its hit is marked too.
+  if (arrival !== "none" && !seq.solo)
+    for (const card of seq.cards) {
+      const title = card.steps.find((s) => s.step === "title");
+      if (card.kind !== "reveal" || title === undefined) continue;
+      const hit = title.start + impactOf(arrival);
+      if (t >= hit && t < hit + 0.6) label = PROTO.impact;
+    }
   for (const c of cues) {
     if (c.cue === "rise" && t >= c.at && t < c.at + 0.95) label = PROTO.rise;
     if (c.cue === "land" && t >= c.at && t < c.at + 0.9) label = PROTO.land;

@@ -6,6 +6,7 @@
 //   scene=<key>         tv | remote | tv-remote | no-tv | later | solo
 //   room=<key>          a realistic room (../titles/rooms.json); solo always plays the solo daily
 //   reduced=1           Reduce Motion's still variant
+//   faces=1             the room's faces in a strip under the words, on every node (off by default)
 //   at=<seconds>        hold the scene's clock at a moment
 //   chrome=0            hide the picker, for capture
 //   capture=1           a still clock driven by window.__reveal, for frame-by-frame capture
@@ -14,6 +15,7 @@ import { flushSync } from "react-dom";
 import { titlesRoom, titlesRooms } from "../titles/rooms";
 import { sayTitle } from "../titles/say";
 import { TREE } from "./nodes";
+import { parseOptions } from "./options";
 import { frameAt, sceneFor, SCENES } from "./scenes";
 import type { SceneKey } from "./scenes";
 import { buildSequence, press, sceneTime } from "./sequence";
@@ -48,17 +50,12 @@ function useWall(
 }
 
 export default function RevealLab({ params }: { params: URLSearchParams }) {
-  const [nodeId, setNodeId] = useState(() => {
-    const n = params.get("node") ?? "1a";
-    return TREE.ids.includes(n) ? n : "1a";
-  });
-  const [sceneKey, setSceneKey] = useState<SceneKey>(
-    () =>
-      (SCENES.find((s) => s.key === params.get("scene"))?.key ??
-        "tv") as SceneKey,
-  );
-  const [roomKey, setRoomKey] = useState(params.get("room") ?? "five-quick");
-  const [reduced, setReduced] = useState(params.get("reduced") === "1");
+  const [initial] = useState(() => parseOptions(params, TREE.ids));
+  const [nodeId, setNodeId] = useState(initial.node);
+  const [sceneKey, setSceneKey] = useState<SceneKey>(initial.scene);
+  const [roomKey, setRoomKey] = useState(initial.room);
+  const [reduced, setReduced] = useState(initial.reduced);
+  const [faces, setFaces] = useState(initial.faces);
   const [epoch, setEpoch] = useState(0);
   const [clock, setClock] = useState<SceneClock>({ shift: 0 });
   const chrome = params.get("chrome") !== "0";
@@ -128,8 +125,10 @@ export default function RevealLab({ params }: { params: URLSearchParams }) {
     p.set("room", roomKey);
     if (reduced) p.set("reduced", "1");
     else p.delete("reduced");
+    if (faces) p.set("faces", "1");
+    else p.delete("faces");
     window.history.replaceState({}, "", `?${p.toString()}`);
-  }, [nodeId, sceneKey, roomKey, reduced]);
+  }, [nodeId, sceneKey, roomKey, reduced, faces]);
 
   const roomLabel = room.label;
   const scale = useWallScale();
@@ -147,6 +146,7 @@ export default function RevealLab({ params }: { params: URLSearchParams }) {
           seq={seq}
           frame={frame}
           reduced={reduced}
+          faces={faces}
           roomLabel={roomLabel}
           onNext={next}
           annotate
@@ -195,6 +195,14 @@ export default function RevealLab({ params }: { params: URLSearchParams }) {
               onChange={(e) => setReduced(e.target.checked)}
             />
             Reduce Motion
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={faces}
+              onChange={(e) => setFaces(e.target.checked)}
+            />
+            Faces
           </label>
           <button type="button" onClick={replay}>
             Replay

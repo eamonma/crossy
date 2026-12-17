@@ -21,6 +21,8 @@ export interface StageCtx {
   readonly mine: boolean;
   /** Whose screen it is, if anyone's. */
   readonly self: string | null;
+  /** The picker's Faces: the room's faces in a strip under the words, on every node. */
+  readonly faces: boolean;
   readonly colorOf: (userId: string | null) => string;
   readonly nameOf: (userId: string) => string;
 }
@@ -110,6 +112,35 @@ export function linesOf(ctx: StageCtx): Lines {
     name: seq.solo ? 1 * out : fade(since, at("name"), 0.32, reduced) * out,
     beat,
     finish,
+  };
+}
+
+/** How far each face is lit in its person's colour, 0 to 1: dimmed and equal through every
+ * title until the name lights one; the end cards light whom they name; the rest lets them go.
+ * With `finish`, 1c's faces also show their colours through the finish and dim as the board moves
+ * to the stage; the Faces strip stays dark until a name, so it never shows a colour early. */
+export function faceLight(
+  ctx: StageCtx,
+  finish = false,
+): (userId: string) => number {
+  const { pos, seq } = ctx;
+  const card = pos.card;
+  const { toStage } = travel(ctx);
+  const lines = linesOf(ctx);
+  return (id) => {
+    if (pos.phase === "lead") return finish ? 1 - toStage : 0;
+    if (pos.phase === "rest" || card === null) return 0;
+    if (card.kind === "reveal")
+      return card.userIds.includes(id)
+        ? seq.solo
+          ? lines.title
+          : lines.name
+        : 0;
+    return card.userIds.includes(id)
+      ? lines.name
+      : card.kind === "room"
+        ? 0.35 * lines.title
+        : 0;
   };
 }
 

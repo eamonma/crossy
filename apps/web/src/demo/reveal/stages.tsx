@@ -10,15 +10,32 @@
 //   1c The company   The board on one side, the title card on the other, the room's faces in a
 //                    strip under both, dimmed and equal through the beat. At the name, one face
 //                    lights.
+//
+// Round two hangs three children from 1b (arrive.ts): the title lands big over the dimmed board,
+// holds, and settles into Spotlight's band as the deed's squares light. 1b.1 Anvil drops it,
+// 1b.2 Stamp presses it, 1b.3 Slam and stay lands it on the band's line and lets the board and
+// the deed rise to it. The picker's Faces adds 1c's strip under the words on every node.
 import type { CSSProperties, ReactNode } from "react";
-import { LEAD_TALL, LEAD_WIDE, linesOf, travel } from "./moment";
+import { BAND, poseAt, settleAt } from "./arrive";
+import type { Arrival, Pose } from "./arrive";
+import { ArrivingTitle } from "./Arriving";
+import {
+  faceLight,
+  heightOf,
+  LEAD_TALL,
+  LEAD_WIDE,
+  linesOf,
+  travel,
+} from "./moment";
 import type { Box, StageCtx } from "./moment";
-import { between, centreOf, topOf } from "./paint";
+import { between, centreOf, easeInOut, topOf } from "./paint";
+import type { Form } from "./scenes";
 import {
   At,
   BoardAt,
   endWords,
   Faces,
+  FacesStrip,
   FinishLines,
   MineWash,
   NameOf,
@@ -139,17 +156,52 @@ export function Envelope({ ctx }: { ctx: StageCtx }) {
           )}
         </At>
       )}
+      <FacesStrip
+        ctx={ctx}
+        y={wide ? 57.5 + lift(ctx) * 2 : 70}
+        size={wide ? 4.2 : 4.4}
+      />
       <PlaceCards ctx={ctx} />
     </div>
   );
 }
 
-// ---- 1b Spotlight ----------------------------------------------------------------------------
+// ---- 1b Spotlight, and round two's arrivals -----------------------------------------------------
 
-export function Spotlight({ ctx }: { ctx: StageCtx }) {
+/** Slam: how far the board sits below its place before it rises to meet the title. */
+const SINK: Record<Form, number> = { tv: 6, laptop: 6, phone: 5 };
+
+/** Slam's board: risen (1) or sunk to wait for the next title (0). It sinks in the gap before a
+ * reveal and rises with the settle; under Reduce Motion it never moves. */
+function riseOf(ctx: StageCtx, pose: Pose): number {
+  const { pos, seq, reduced } = ctx;
+  if (reduced) return 1;
+  const next = seq.cards[pos.index + 1] ?? null;
+  if (pos.phase === "lead") return seq.cards[0]?.kind === "reveal" ? 0 : 1;
+  if (pos.phase === "rest" || pos.card === null) return 1;
+  if (pos.card.kind !== "reveal") return 1;
+  if (pos.phase === "gap")
+    return next !== null && next.kind === "reveal"
+      ? 1 - easeInOut(pos.progress)
+      : 1;
+  return pose.rise;
+}
+
+export function Spotlight({
+  ctx,
+  arrival,
+}: {
+  ctx: StageCtx;
+  arrival: Arrival;
+}) {
   const wide = ctx.form !== "phone";
+  const faces = ctx.faces;
+  // With Faces on, the board gives up a little height on a wide screen for the strip.
   const stage: Box = wide
-    ? down({ x: 34.5, y: 2.5, w: 51 }, lift(ctx))
+    ? down(
+        faces ? { x: 38, y: 2, w: 44 } : { x: 34.5, y: 2.5, w: 51 },
+        lift(ctx),
+      )
     : { x: 2, y: 7, w: 36 };
   const box = boardBox(ctx, stage);
   const lines = linesOf(ctx);
@@ -157,6 +209,25 @@ export function Spotlight({ ctx }: { ctx: StageCtx }) {
   const card = ctx.pos.card;
   const { cols } = ctx.room.puzzle;
   const cell = box.w / cols;
+  const height = heightOf(ctx.form);
+
+  // The title's arrival: only a reveal's title arrives; the end cards' come up as in 1b.
+  const reveal = card !== null && card.kind === "reveal" ? card : null;
+  const kind: Arrival = reveal === null ? "none" : arrival;
+  const titleStep = reveal?.steps.find((x) => x.step === "title");
+  const pose =
+    reveal === null || titleStep === undefined
+      ? BAND
+      : poseAt(
+          kind,
+          ctx.t - reveal.start,
+          titleStep.start - reveal.start,
+          settleAt(reveal, ctx.seq.solo),
+          ctx.reduced,
+        );
+  const rise = arrival === "slam" ? riseOf(ctx, pose) : 1;
+  const sunk = SINK[ctx.form] * (1 - rise) * travel(ctx).toStage;
+  const bigNow = kind === "none" ? 0 : ctx.reduced ? 1 - pose.cross : pose.big;
 
   // The name lands on the squares: above them, or under them near the top edge.
   let tag: ReactNode = null;
@@ -194,14 +265,37 @@ export function Spotlight({ ctx }: { ctx: StageCtx }) {
     );
   }
   const band = wide
-    ? { x: 6, y: 56 + lift(ctx) * 1.6, w: 108 }
+    ? {
+        x: 6,
+        y: (faces ? 48.5 : 56) + lift(ctx) * 1.6,
+        w: 108,
+      }
     : { x: 2.5, y: 47, w: 35 };
+  const boxH = (box.w * ctx.room.puzzle.rows) / cols;
+  // The board's layer: the flinch, the stamp's press and the slam's rise, by transform alone.
+  const shift = pose.flinch * height + sunk;
+  const layer: CSSProperties | undefined =
+    shift === 0 && pose.press === 1
+      ? undefined
+      : {
+          transform: `translateY(calc(var(--u) * ${shift})) scale(${pose.press})`,
+          transformOrigin: `calc(var(--u) * ${box.x + box.w / 2}) calc(var(--u) * ${box.y + boxH / 2})`,
+        };
   return (
     <div className="rv-stage" data-node="spotlight" data-form={ctx.form}>
       <MineWash ctx={ctx} />
-      <BoardAt ctx={ctx} box={box} dim={0.84} contours={restContours(ctx)} />
+      <div className="rv-layer" style={layer}>
+        <BoardAt ctx={ctx} box={box} dim={0.84} contours={restContours(ctx)} />
+        {tag}
+      </div>
+      {bigNow > 0 && (
+        // The board steps further back under the big title.
+        <div
+          className="rv-scrim"
+          style={{ opacity: 0.55 * bigNow * lines.title }}
+        />
+      )}
       <FinishLines ctx={ctx} />
-      {tag}
       {words !== null && (
         <At x={band.x} y={band.y} w={band.w} className="rv-col rv-spot">
           {words.lead !== null && (
@@ -209,13 +303,34 @@ export function Spotlight({ ctx }: { ctx: StageCtx }) {
               {words.lead}
             </span>
           )}
-          {words.title !== null && (
-            <span className="rv-spot-title" style={{ opacity: lines.title }}>
-              {words.title}
-            </span>
-          )}
+          {words.title !== null &&
+            (arrival === "none" || typeof words.title !== "string" ? (
+              <span className="rv-spot-title" style={{ opacity: lines.title }}>
+                {words.title}
+              </span>
+            ) : (
+              <ArrivingTitle
+                kind={kind}
+                text={words.title}
+                opacity={lines.title}
+                pose={pose}
+                form={ctx.form}
+                band={band}
+                board={{ cx: box.x + box.w / 2, cy: box.y + boxH / 2 }}
+                height={height}
+              />
+            ))}
           {words.deed !== null && (
-            <span className="rv-spot-deed" style={{ opacity: lines.deed }}>
+            <span
+              className="rv-spot-deed"
+              style={{
+                opacity: lines.deed,
+                transform:
+                  sunk === 0
+                    ? undefined
+                    : `translateY(calc(var(--u) * ${sunk}))`,
+              }}
+            >
               {words.deed}
             </span>
           )}
@@ -227,6 +342,11 @@ export function Spotlight({ ctx }: { ctx: StageCtx }) {
           )}
         </At>
       )}
+      <FacesStrip
+        ctx={ctx}
+        y={wide ? 58 + lift(ctx) * 2 : 70}
+        size={wide ? 4.2 : 4.4}
+      />
       <PlaceCards ctx={ctx} />
     </div>
   );
@@ -243,27 +363,11 @@ export function Company({ ctx }: { ctx: StageCtx }) {
   const lines = linesOf(ctx);
   const words = slots(ctx);
   const card = ctx.pos.card;
-  const { toStage, toRest } = travel(ctx);
+  const { toRest } = travel(ctx);
   const phase = ctx.pos.phase;
 
-  // Faces: in their colours through the finish, then dimmed and equal through every title until
-  // the name lights one. The end cards light whom they name; the rest lets them go.
-  const light = (id: string): number => {
-    if (phase === "lead") return 1 - toStage;
-    if (phase === "rest") return 0;
-    if (card === null) return 0;
-    if (card.kind === "reveal")
-      return card.userIds.includes(id)
-        ? ctx.seq.solo
-          ? lines.title
-          : lines.name
-        : 0;
-    return card.userIds.includes(id)
-      ? lines.name
-      : card.kind === "room"
-        ? 0.35 * lines.title
-        : 0;
-  };
+  // Faces: in their colours through the finish, then dimmed and equal until the name.
+  const light = faceLight(ctx, true);
   const facesOpacity = phase === "rest" ? 1 - toRest : 1;
   return (
     <div className="rv-stage" data-node="company" data-form={ctx.form}>
@@ -326,7 +430,10 @@ export function Company({ ctx }: { ctx: StageCtx }) {
   );
 }
 
-export const STAGES: Record<StageKind, (p: { ctx: StageCtx }) => ReactNode> = {
+export const STAGES: Record<
+  StageKind,
+  (p: { ctx: StageCtx; arrival: Arrival }) => ReactNode
+> = {
   envelope: Envelope,
   spotlight: Spotlight,
   company: Company,
