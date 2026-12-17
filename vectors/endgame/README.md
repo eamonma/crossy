@@ -4,7 +4,7 @@ status: normative
 
 # Endgame vectors
 
-Status: six files and the `picks/` folder, each written before the code it pins
+Status: six files and the `picks/` and `titles/` folders, each written before the code it pins
 (CLAUDE.md, PROTOCOL.md section 13).
 
 - `play-log.json` pins `playLog`, the projection behind `GET /games/{id}/keystrokes`
@@ -20,6 +20,12 @@ Status: six files and the `picks/` folder, each written before the code it pins
   and the caps. `picks/v2/` is frozen: it pins `pickMomentsV2` (version 1 from Wave 18.4;
   version 2 moved the opening to the first letter), whose candidates version 3 reads. Its
   reader is `packages/endgame/src/pick-moments.test.ts`.
+- `titles/` pins `titles` and `titlesBody` (`design/post-game/ENDGAME.md` section 5.9): each
+  person's one credit, the credits people share, the bows and the room title, then the
+  keys and typed values they are said with. `titles/keys.json` is the contract with every
+  device's copy catalog, as `sentence-keys.json` is for the picks, and
+  `packages/copy/src/titleKeys.test.ts` reads it. Its reader is
+  `packages/endgame/src/titles.test.ts`.
 - `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
   their fingerprint, built from the two route bodies alone. It is written ahead of its
   readers, the web's `logRows`, iOS's `EndgameRows` and Android's `LogRows`.
@@ -391,6 +397,14 @@ vectors/
       v2/break.json       the sitting seam, and a check across it
       v2/choosing.json    standing clear, APART, ordering, time order, the cap
       stored.json         a stored row to the wire: its version, its window, tier and short
+    titles/
+      credits.json        each kind of credit: what triggers it, and what does not
+      choosing.json       one title a person, a contested kind, ties, bows
+      shared.json         hands, a back and forth, tug of war, the last two, the cap
+      room.json           the room title: each kind, its order, and none
+      solo.json           a solver alone
+      lines.json          stored titles to the wire: every key and its values
+      keys.json           the title keys with their argument names and value types
 ```
 
 The three projection files and `log-rows.json` are bare arrays of cases, UTF-8, prettier-formatted, in the
@@ -458,6 +472,36 @@ pick on the wire carries `tier` and `short`: a row stored before version 3 is fu
 its first sentence as its short form. The
 version on the wire is the row's, never the running picker's, and a sentence that states
 the window states the row's.
+
+## Titles (`titles/`)
+
+```
+titles(inputs, pickerNumbers, numbers) -> { credits, shared, bows, room }   // structured
+titlesBody(titles, windowSeconds)      -> the same, each with its line and detail
+```
+
+ENDGAME.md section 5.9 and its rulings 33 to 38 are the law; these files are its mechanics.
+`credits`, `choosing`, `shared`, `room` and `solo` are one object each,
+`{ pickerNumbers, numbers, cases }`: the picker's numbers (as `picks/v3/`, every rule off and
+every moment cheap) and the title numbers, both overridable per case and merged deeply, so
+a retune of the shipped tables touches no vector.
+
+- `cases[].given`: `grid` (`{ rows, cols }`, squares numbered row by row), `events`,
+  `solution`, `words`, `checks` and `votes` as in `picks/`, and `members`, the room at the
+  finish in the order a device lists it.
+- `then`: the structured titles: credits in time order, ties in the order people placed
+  their first square; shared credits in time order; bows in the members' order; the room
+  title or null.
+
+A 4 by 4 grid serves most cases (1, 5, 6 and 7 Across are its rows, 1 to 4 Down its
+columns); the region cases use a 6 by 6 grid in nine 2 by 2 regions. Every `then` was
+written by hand from section 5.9 before the function existed, and the `intent` of each case
+walks it. None needed correcting when first run.
+
+`lines.json` is a bare array of cases: `given.titles` is stored titles with
+`given.windowSeconds`, and `then` is the `titles` of the picks route's body. Between them its
+cases say every key of `keys.json` at least once. `keys.json` is one object, the shape of
+`sentence-keys.json`, with one more value type, `region`, and the nine region names.
 
 ## Why a separate family, not under `v1/`
 

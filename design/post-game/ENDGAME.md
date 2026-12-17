@@ -19,6 +19,13 @@ play's length allows. It adds nine kinds, spacing, an end zone and caps, and eve
 the wire gains its tier and a one-line short form. Sections 5.1 to 5.7 still define the
 candidates it chooses from; versions 1 and 2 are kept as their record.
 
+Titles (2026-12-16, section 5.9) return, recomputed from the log as the owner allowed in
+ruling 5: each person's one credit for the most telling thing they did, credits people
+share, and one line for the room when something earns it. They are chosen once with the
+picks and ride the picks route as an additive field. The engine, the wire and the copy are
+built; the owner approves the voice on a sheet of realistic rooms before any of it merges,
+and the clients follow.
+
 This document and `ENDGAME-SURFACE.md` split along the design's own seam. **The server
 decides what is told; a device decides how it looks and moves.** This file holds what is
 told: the rulings, the terms, the picking rule, the sentences, the wire, where each
@@ -60,7 +67,7 @@ thing and point at it. It replaces the Analysis panel on every surface (section 
 4. The main surface is the play-by-play with pacing driven by content. The per-word
    instant replay is in as a detail opened from a word, not as the main thing.
 5. Titles are out of this build. They may return later, recomputed, possibly derived from
-   the picks.
+   the picks. (They returned on 2026-12-16 as section 5.9, rulings 33 to 38.)
 
 **Agreed with the owner in the architecture review.** The first draft had the main seam
 right and four seams wrong. Each ruling's reasoning is where it lands.
@@ -133,6 +140,27 @@ Section 5.8 is their mechanics.
 32. A line may use the verb the room would use ("wiped", "back") when the fact under it
     is still a count. A moment may credit a pair.
 
+**Owner rulings, 2026-12-15 and 2026-12-16 (titles).** Recorded, not reopened. Section 5.9
+is their mechanics.
+
+33. Credits for acts, in plain words, for people. A room title over the finished board when
+    one is earned, and none when nothing earns it. Credits people share, phrased from a
+    moment. No role nouns.
+34. Everyone who placed a square gets a meaningful title: something specific they did in
+    this game, a real word, a region, or a count with context. A title that could belong to
+    anyone in any game is too weak.
+35. Each person gets their single most telling act, never a rank. No "most", no shares,
+    nothing that compares people. Rooms may be compared; people never. The quietest player
+    is credited with their best word, made specific where it mattered.
+36. No two people take the same kind of title in one game, except a credit they share. One
+    personal title each, plus any shared credit they are in.
+37. Someone who joined and placed nothing gets a bow: their name and colour, no title. A
+    solver alone gets a title, and the room can earn a room title.
+38. Where titles show: credits roll on the TV after the last square; they close the log on
+    phones; the public share card carries the room title only, never a personal title; the
+    room title also shows on the Rooms screen's recently solved cards. The owner approves
+    the voice on a sheet of realistic rooms before any of it merges.
+
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
 14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
@@ -180,7 +208,8 @@ and the one source of "what mattered" from now on (section 9).
 **The word detail.** One word alone replays with every try, wrong letters and erasures
 included.
 
-**Deliberately absent.** Any ranking or comparison of people (R1). Titles. The stat
+**Deliberately absent.** Any ranking or comparison of people (R1). Titles, until section
+5.9, which brings them back as credits for acts that rank nobody. The stat
 trio, the legend and its isolation, the momentum ribbon and its captions. A scrubber
 separate from the log. A speed control, until the owner added one on iOS on 2026-12-12
 (the web followed). A short cut of only the picks. A line that
@@ -718,6 +747,151 @@ change:
 carries its `tier` and its `short`, one sentence. A version 3 pick stores its `tier`;
 a pick stored by an earlier version has none and is full.
 
+### 5.9 Titles
+
+Rulings 33 to 38. `vectors/endgame/titles/` pins them; `packages/endgame/src/titles.ts` is
+the code, `titles-body.ts` the words.
+
+A title says what one person did in this game, in words the room would use. Three layers,
+chosen once for a room with its picks:
+
+- **A credit** for each person who placed a square: their one title, beside their name.
+- **Shared credits**, a moment two or more people made together, with all their names.
+- **A room title**, one line over the finished board, when something earns it.
+
+Everyone else in the room at the finish gets a **bow**: their name and colour, no words.
+
+**Acts and marks.** A person's candidates are acts, things they did at a moment with a bar
+to clear, and marks, the words and regions that are theirs. A person has at most one
+candidate of each kind: their best of it.
+
+| Kind            | Act or mark | A candidate                                                                                                                  | Strength                 |
+| --------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `run`           | act         | 5.2's run, qualifying                                                                                                        | 5.8's run strength       |
+| `broke-quiet`   | act         | 5.2's stall, qualifying, whose breaking keystroke is a placement; the person who placed it                                   | the stall's strength     |
+| `fixed`         | act         | the squares where they typed the right letter over someone else's wrong one, or after erasing it themselves; FIX_MIN or more | squares over FIX_MIN     |
+| `wrote-over`    | act         | 5.2's go over finished squares, WROTE_OVER_MIN distinct squares or more                                                      | squares over the minimum |
+| `called-check`  | act         | an accepted check they called (5.2's check: the vote's proposer)                                                             | 1                        |
+| `first-back`    | act         | typed first after a break between sittings; the longest                                                                      | 1                        |
+| `last-square`   | act         | placed the last square; never alone                                                                                          | 1                        |
+| `opened-region` | mark        | every square of the first word finished in a region, WORD_MIN squares or more                                                | its length               |
+| `took-region`   | mark        | REGION_SHARE of a region's squares or more, in a region of REGION_MIN squares or more                                        | their squares there      |
+| `whole-word`    | mark        | every square of a word, WORD_MIN or more; the longest                                                                        | its length               |
+| `in-a-row`      | mark        | IN_A_ROW_MIN placements or more one after another, nobody else's between                                                     | their count              |
+| `closed-region` | mark        | the last square of a region to go in                                                                                         | the region's squares     |
+| `started-word`  | mark        | the first placement in a word of WORD_MIN squares or more; the longest                                                       | its length               |
+| `squares-in`    | mark        | the word holding the largest number of their squares, then the longer, then the earlier                                      | their squares in it      |
+
+Regions: the grid cut in thirds both ways, nine regions named northwest, north, northeast,
+west, middle, east, southwest, south and southeast. A word is in the region of its middle
+square, the one at index floor((length - 1) / 2). A grid has regions from REGION_SIDE rows and
+columns. A solver alone has no last square, region, run of placements in a row, word started
+or squares in a word: each would say only that they solved it.
+
+**One each.** A person's list is their acts, strongest over their own bar first (a tie in
+the table's order), then their marks in the table's order. Kinds go out by deferred
+acceptance: each person asks for the next kind on their list; a kind keeps whoever it is
+strongest for, then the earlier act, then whoever placed a square first; and a person it
+lets go asks for their next. The answer does not depend on who asks first. Nobody is
+shown why a kind went where it did, and no title holds a comparison. A person whose list
+runs out gets a bow, so a crowded room has many marks.
+
+**Shared credits.** In this order, up to SHARED_MAX, then listed in time order:
+
+1. `hands`: in a room of three or more, a word of HANDS_SQUARES or more whose owners number
+   HANDS_PEOPLE or more and at least half the people who placed a square: the most owners,
+   then the longest, then the first finished. In a room of two, `back-and-forth`: a word of
+   HANDS_SQUARES or more owned by both, its owner changing PAIR_SWITCHES times or more along
+   it. Either way its squares went in within the picker's HANDS_WINDOW: a moment, not a
+   tally.
+2. `tug-of-war`: 5.2's traded square, qualifying; its two people.
+3. `last-two`: the finish's two hands (5.8): the last two placements, two people's, within
+   TWO_HANDS.
+
+**The room title.** The first that holds, in this order, or none:
+
+1. `intermission`: the longest break, INTERMISSION_HOURS or more of wall clock, in whole
+   hours, or in whole days from DAY_HOURS.
+2. `back-in`: a go over BACK_MIN finished squares or more, all right again within
+   BACK_SECONDS: the largest. Its seconds are rounded; under one second it says so.
+3. `hunt`: the grid full with a wrong square, finished HUNT_SECONDS or more later, in whole
+   minutes.
+4. `everybody-in`: a word every person who placed a square placed a square of, its squares
+   within HANDS_WINDOW: the longest, then the first finished.
+
+**The voice.** A line is a title: plain words, sentence case, no full stop; a room title
+takes title case. A detail under it is a sentence of facts. Counts are digits and times are
+clock digits. No "most" and no "best" (the catalog bans both). A credit about fixing wrong
+letters counts only letters someone else typed, and never names whose they were (6.1).
+
+| Kind             | Line                                           | Detail                                                      |
+| ---------------- | ---------------------------------------------- | ----------------------------------------------------------- |
+| `run`            | Run of 11                                      | In 0:29, at 12:04.                                          |
+| `broke-quiet`    | Broke open 23 Down after 2:14 of quiet         | 6 squares followed within 1:00.                             |
+| (no placement)   | Broke open 23 Down after 3:40 without a square | the same                                                    |
+| `fixed`          | Fixed 6 wrong squares                          | none                                                        |
+| `wrote-over`     | Wrote over 7                                   | All back 0:04 later.                                        |
+| `called-check`   | Called the check                               | At 18:35, with 3 squares marked.                            |
+| `first-back`     | First back after 20:40:48                      | 12 squares followed within 1:00.                            |
+| `last-square`    | Last square                                    | In 49 Across, at 31:54. (Or: 1:10 after the grid was full.) |
+| `opened-region`  | 9 Down opened the southwest                    | none                                                        |
+| `took-region`    | Took the southeast                             | 18 squares there.                                           |
+| `whole-word`     | All of 21 Across                               | 9 squares, all in by 12:04.                                 |
+| `in-a-row`       | 9 squares in a row                             | none                                                        |
+| `closed-region`  | Closed out the middle                          | none                                                        |
+| `started-word`   | Started 17 Across                              | The first square in it, at 4:10.                            |
+| `squares-in`     | 3 squares in 3 Down                            | none                                                        |
+| `hands`          | 5 hands in 18 Across                           |                                                             |
+| `back-and-forth` | Back and forth in 12 Down                      |                                                             |
+| `tug-of-war`     | Tug of war in 14 Down                          |                                                             |
+| `last-two`       | The last two squares, within a second          |                                                             |
+| `back-in`        | 7 Back in 5 Seconds                            | 7 finished squares wiped and all put back within 0:04.      |
+| `everybody-in`   | Everybody in 49 Across                         | All 4 of you solved a square in it.                         |
+| `intermission`   | The 20-Hour Intermission                       | Away for 20:40:48.                                          |
+| `hunt`           | The 3-Minute Hunt                              | Full at 31:02, done at 34:19.                               |
+
+Edge regions read as the top, the bottom, the left side and the right side.
+
+**Numbers.** `TITLE_NUMBERS` beside `TITLES_VERSION` (1) in `numbers.ts`, held to this
+table by a unit test. The acts the picks also have read the picker's numbers (5.7).
+
+| Name               | Value | Meaning                                                             |
+| ------------------ | ----- | ------------------------------------------------------------------- |
+| WORD_MIN           | 4     | squares in a word for a whole word, a word started, a region opened |
+| IN_A_ROW_MIN       | 5     | placements in a row                                                 |
+| FIX_MIN            | 3     | someone else's wrong squares put right                              |
+| WROTE_OVER_MIN     | 4     | finished squares in one go of writing over                          |
+| REGION_SIDE        | 9     | rows and columns before a grid has regions                          |
+| REGION_MIN         | 12    | squares in a region for taking or closing it                        |
+| REGION_SHARE       | 60%   | of a region's squares, to take it                                   |
+| HANDS_PEOPLE       | 3     | owners of one word for the hands                                    |
+| HANDS_SQUARES      | 5     | squares in a word for the hands or a back and forth                 |
+| PAIR_SWITCHES      | 3     | changes of owner along a word, for a back and forth                 |
+| SHARED_MAX         | 2     | shared credits a game                                               |
+| BACK_MIN           | 5     | squares in a wipe, for back in                                      |
+| BACK_SECONDS       | 10 s  | all of them back within this                                        |
+| HUNT_SECONDS       | 120 s | from the full grid to the finish, for the hunt                      |
+| INTERMISSION_HOURS | 6     | a break this long is the intermission                               |
+| DAY_HOURS          | 48    | from here the intermission counts days                              |
+
+**Stored and served.** The titles are computed with the picks on a room's first read and
+stored beside them in `game_picks.picks`, with `TITLES_VERSION`, as kinds and facts (8). The
+words are chosen on read by `titlesBody`, as for sentences. A row stored before titles has
+none, and is served without them; deleting the row re-picks the room, titles and all. The
+bows are the members at completion (7.3's comparison): someone who joined after the finish
+was not there.
+
+**INV-6.** A title names a word by its clue, a region by name, and otherwise carries user
+ids, squares, seconds and whole numbers, exactly as a pick does: no letter, by type. A word's
+letters reach a device only by the keystrokes route, to the members who hold them by right.
+
+**Where it shows** (ruling 38; the clients are a later phase): the TV rolls the credits
+after the last square, the room title first, one credit at a time in time order, then the
+shared credits and the bows; a phone closes the log with the same rows. The public share
+card carries the room title only. The Rooms screen's recently solved cards carry the room
+title too, which a list path cannot compute: it will need the stored room title read without
+the log.
+
 ## 6. Sentences
 
 The server chooses the sentences. A pick carries them in order, each a catalog key and
@@ -1061,7 +1235,27 @@ GET /games/{id}/picks            member, completed game only
       "sentences": [ { "key": "halfway.time", "args": { "time": { "time": 830 } } } ],
       "short": { "key": "halfway.time", "args": { "time": { "time": 830 } } }
     }
-  ]
+  ],
+  "titles": {
+    "credits": [
+      {
+        "userId": "…", "kind": "run", "atSeconds": 724.1, "cells": [40, 41, 42],
+        "line": { "key": "credit.run", "args": { "count": { "count": 11 } } },
+        "detail": { "key": "credit.runDetail",
+                    "args": { "span": { "duration": 29.4 }, "time": { "time": 724.1 } } }
+      }
+    ],
+    "shared": [
+      {
+        "kind": "hands", "userIds": ["…", "…", "…"], "atSeconds": 901, "cells": [3, 18, 33],
+        "line": { "key": "shared.hands",
+                  "args": { "count": { "count": 3 },
+                            "clue": { "clue": { "number": 3, "direction": "down" } } } }
+      }
+    ],
+    "bows": ["…"],
+    "room": null
+  }
 }
 ```
 
@@ -1086,8 +1280,18 @@ GET /games/{id}/picks            member, completed game only
   `first-letter`, a value a device has not seen and does not read. `opening.word` is sent
   for no room, version 1's included; it stays in the catalog and in every device's table
   until no shipped build reads it (6.3).
+- **`titles`** (5.9, additive, PROTOCOL.md section 14): absent for a room stored before
+  titles. `credits`, one a person, in time order: `userId`, `kind`, `atSeconds`, `cells`,
+  `line` and `detail` (a sentence of the same shape as a pick's, or null), each a key under
+  `endgame.title.` with typed values. The value types are 6.2's and `region`,
+  `{ "region": "southeast" }`, one of nine names, which a device passes to the message's
+  select as it is. `shared`: `kind`, `userIds`, `atSeconds`, `cells` and `line`. `bows`: the
+  user ids of people at the finish with no title. `room`: `kind`, `atSeconds`, `cells`,
+  `line` and `detail`, or null. A device reads titles as it reads picks: it chooses no words
+  from `kind`, and drops a title whose key, value type or argument it does not know.
+  `vectors/endgame/titles/keys.json` lists every key.
 - No letters, no formatted text, no numbers outside `args` but `pickerVersion`, each
-  pick's two times and its `cells`. The window travels as a value where a sentence uses
+  pick's two times and its `cells`, and each title's time and `cells`. The window travels as a value where a sentence uses
   it. The structured pick's facts and its `fromSeconds` stay on the server (section 8):
   the wire carries what to say, already chosen.
 
@@ -1156,6 +1360,8 @@ pickMomentsV2(events, solution, words, checks, votes, numbers)
                                                  -> picks      // version 2, for its vectors
 sentences(pick, windowSeconds)                   -> [{ key, args }]
 shortLine(pick, windowSeconds)                   -> { key, args }   // version 3
+titles(inputs, pickerNumbers, titleNumbers)      -> titles     // structured; 5.9
+titlesBody(titles, windowSeconds)                -> the titles' lines and details
 picksBody(stored)                                -> the picks route's body; 18.4
 ```
 
@@ -1230,18 +1436,23 @@ tune, for a function with one implementation, would only make tuning expensive. 
 - `sentences.json`: stored picks in, sentences out, every key at least once, and no
   wrong-letter value that is the typist.
 - `sentence-keys.json`: the keys with their argument names and types (6.5).
+- `titles/` (5.9): each credit kind's trigger (`credits.json`), choosing each person's one
+  title and the bow (`choosing.json`), shared credits (`shared.json`), the room title
+  (`room.json`) and a solver alone (`solo.json`), each file with its own picker and title
+  numbers; the words from stored titles (`lines.json`); and the title keys (`keys.json`),
+  which `packages/copy` holds the catalog to.
 - The shipped defaults are one constants table beside `PICKER_VERSION`, held to section
   5.7 by an ordinary unit test.
 
 **Storage.** The keepsake is which moments were chosen. They are stored once per room
 in an API-owned table, so a retune cannot change an old room behind its back (rule 11).
 
-| `game_picks`     |                                                            |
-| ---------------- | ---------------------------------------------------------- |
-| `game_id`        | uuid, primary key, references `games`, `ON DELETE CASCADE` |
-| `picker_version` | integer, not null                                          |
-| `picks`          | jsonb, not null: `{ windowSeconds, picks }`                |
-| `computed_at`    | timestamptz, not null, default `now()`                     |
+| `game_picks`     |                                                                      |
+| ---------------- | -------------------------------------------------------------------- |
+| `game_id`        | uuid, primary key, references `games`, `ON DELETE CASCADE`           |
+| `picker_version` | integer, not null                                                    |
+| `picks`          | jsonb, not null: `{ windowSeconds, picks, titlesVersion?, titles? }` |
+| `computed_at`    | timestamptz, not null, default `now()`                               |
 
 - Migration 0016, the shape of `share_tokens` (0013). Single writer: the API (INV-7).
   Grants: `SELECT, INSERT, DELETE` to `crossy_api`, none to the session. No `UPDATE`: a
@@ -1315,7 +1526,7 @@ adds `GRANT SELECT` on each to `crossy_api`, the shape of 0005 and 0008. The ses
 the single writer of both.
 
 **Copy** (`copy/endgame.yaml`, platforms web, ios and android; never `server`): the keys
-of 6.3 and the surface's chrome.
+of 6.3, the title lines of 5.9 under `endgame.title`, and the surface's chrome.
 
 **Devices** (web, iOS, Android): everything in `ENDGAME-SURFACE.md`, and looking up and
 formatting sentences. Nothing else. A device that finds itself deciding which moment
