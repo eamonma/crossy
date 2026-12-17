@@ -4,11 +4,14 @@
 // nothing before the name wears anyone's colour, and the name floods the deed's squares in it.
 import type { Puzzle } from "../../domain/types";
 import type { Paint } from "./Board";
+import type { Porcelain, Tiles } from "./tileTypes";
 import { easeOut, fade, flood, replay } from "./paint";
 import type { Form } from "./scenes";
 import { TIMING } from "./sequence";
 import type { Card, Position, Sequence } from "./sequence";
 import type { TitlesRoom } from "../titles/rooms";
+
+export type { Porcelain, Tiles } from "./tileTypes";
 
 export interface StageCtx {
   readonly room: TitlesRoom;
@@ -23,6 +26,10 @@ export interface StageCtx {
   readonly self: string | null;
   /** The picker's Faces: the room's faces in a strip under the words, on every node. */
   readonly faces: boolean;
+  /** The node's squares: flat (every node before Glaze) or porcelain tiles. */
+  readonly tiles?: Tiles;
+  /** Glaze's porcelain: rendered stills (the default) or drawn. */
+  readonly porcelain?: Porcelain;
   readonly colorOf: (userId: string | null) => string;
   readonly nameOf: (userId: string) => string;
 }
@@ -154,6 +161,9 @@ const writerTint = (
   return who === null ? {} : { color: ctx.colorOf(who), tint: amount };
 };
 
+/** How dark a square's socket is, with its tile lifted out of it. */
+const SOCKET = 0.92;
+
 /** The board's light on every square, for a stage whose stepped-back squares sit at `dim` and
  * whose lead-in board shows at full. */
 export function paintOf(ctx: StageCtx, dim: number): (cell: number) => Paint {
@@ -207,9 +217,11 @@ export function paintOf(ctx: StageCtx, dim: number): (cell: number) => Paint {
               : (c.userIds[0] ?? ""),
           );
         }
+    const glaze = ctx.tiles === "glaze";
     return (cell) => {
       const who = titled.get(cell);
-      return who === undefined
+      // Under Glaze the earned squares are glazed tiles (glaze.ts), so the board under them stays plain.
+      return who === undefined || glaze
         ? { ...base(cell), veil: dim * (1 - k) + 0.25 * k }
         : {
             ...base(cell),
@@ -228,11 +240,14 @@ export function paintOf(ctx: StageCtx, dim: number): (cell: number) => Paint {
   if (card.kind === "room") {
     const up = fade(since, 0, 0.6, reduced) * gapOut;
     const own = new Set(card.cells);
+    const glaze = ctx.tiles === "glaze";
     return (cell) => ({
       ...base(cell),
       ...writerTint(ctx, cell, 0.4 * up),
-      lit: own.has(cell) ? 0.25 * up : 0,
-      veil: dim * (1 - up),
+      // Under Glaze its squares rise as bisque tiles out of dark sockets.
+      lit: own.has(cell) && !glaze ? 0.25 * up : 0,
+      veil: own.has(cell) && glaze ? SOCKET : dim * (1 - up),
+      ...(own.has(cell) && glaze ? { color: null, tint: 0 } : {}),
     });
   }
   if (card.kind === "closing") {
@@ -266,10 +281,18 @@ export function paintOf(ctx: StageCtx, dim: number): (cell: number) => Paint {
     pos.step === "beat" && !reduced
       ? dim + (1 - dim) * 0.15 * pos.progress
       : dim;
+  const glaze = ctx.tiles === "glaze";
   return (cell) => {
     const p = base(cell);
     if (!own.has(cell))
       return { ...p, veil: pos.step === "beat" ? deeper : dim };
+    // Under Glaze the deed's squares are tiles (glaze.ts): the board under them is the socket each
+    // rose out of, dark, with no light and no colour of its own.
+    if (glaze)
+      return {
+        ...p,
+        veil: t >= deed.start && pos.phase === "card" ? SOCKET : dim,
+      };
     const l = (lit.get(cell) ?? 0) * gapOut;
     if (seq.solo)
       // Alone the name is never in doubt: the deed replays in the solver's colour.

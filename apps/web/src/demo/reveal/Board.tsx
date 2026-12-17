@@ -5,6 +5,8 @@
 // square units, so it is one picture at any size.
 import { memo, useMemo } from "react";
 import type { Puzzle } from "../../domain/types";
+import type { Porcelain, Tile } from "./tileTypes";
+import { PorcelainDefs, TileFace, TileShadow } from "./Porcelain";
 
 export interface Paint {
   /** How far the square steps back, 0 to 1. */
@@ -149,6 +151,8 @@ export function Board({
   paint,
   contours = [],
   numbers = true,
+  tiles = [],
+  porcelain = "render",
   className,
 }: {
   puzzle: Puzzle;
@@ -156,6 +160,9 @@ export function Board({
   paint: (cell: number) => Paint;
   contours?: readonly Contour[];
   numbers?: boolean;
+  /** Glaze's porcelain tiles over their squares (glaze.ts), shadows first, then faces. */
+  tiles?: readonly Tile[];
+  porcelain?: Porcelain;
   className?: string;
 }) {
   const { cols, rows } = puzzle;
@@ -208,6 +215,34 @@ export function Board({
         />
       ))}
       {cells}
+      {tiles.length > 0 && (
+        <>
+          <PorcelainDefs />
+          {tiles.map((t) => (
+            <TileShadow
+              key={`s${t.cell}`}
+              tile={t}
+              x={t.cell % cols}
+              y={Math.floor(t.cell / cols)}
+              porcelain={porcelain}
+            />
+          ))}
+          {/* The highest tiles last, so a lifted tile sits over a flush one. */}
+          {[...tiles]
+            .sort((a, b) => a.lift - b.lift)
+            .map((t) => (
+              <TileFace
+                key={`t${t.cell}`}
+                tile={t}
+                x={t.cell % cols}
+                y={Math.floor(t.cell / cols)}
+                ch={letters.get(t.cell) ?? ""}
+                num={numbers ? puzzle.numbers.get(t.cell) : undefined}
+                porcelain={porcelain}
+              />
+            ))}
+        </>
+      )}
       {contours.map((c, i) => (
         <path
           key={i}

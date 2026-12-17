@@ -7,6 +7,7 @@
 //   room=<key>          a realistic room (../titles/rooms.json); solo always plays the solo daily
 //   reduced=1           Reduce Motion's still variant
 //   faces=1             the room's faces in a strip under the words, on every node (off by default)
+//   porcelain=drawn     Glaze's tiles (1b.1.1) drawn with SVG gradients, not the rendered stills
 //   at=<seconds>        hold the scene's clock at a moment
 //   chrome=0            hide the picker, for capture
 //   capture=1           a still clock driven by window.__reveal, for frame-by-frame capture
@@ -147,6 +148,7 @@ export default function RevealLab({ params }: { params: URLSearchParams }) {
           frame={frame}
           reduced={reduced}
           faces={faces}
+          porcelain={initial.porcelain}
           roomLabel={roomLabel}
           onNext={next}
           annotate

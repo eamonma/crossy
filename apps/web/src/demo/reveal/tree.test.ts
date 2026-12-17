@@ -12,6 +12,7 @@ import { TREE } from "./nodes";
 import { parseOptions } from "./options";
 import { buildSequence, positionAt } from "./sequence";
 import type { Sequence } from "./sequence";
+import { DROP_BUDGET, tilesOf } from "./glaze";
 import { titlesRoom, titlesRooms } from "../titles/rooms";
 import type { TitlesRoom } from "../titles/rooms";
 import { sayTitle } from "../titles/say";
@@ -299,5 +300,205 @@ describe("round two: 1b's children land the title big, then settle into the spot
     expect(parseOptions(new URLSearchParams("node=1b.3"), TREE.ids).node).toBe(
       "1b.3",
     );
+  });
+});
+
+// ---- 1b.1.1 Glaze: the deed's squares lift as bisque, and the name glazes them ----------------
+//
+// A child of Anvil. The title is Anvil's, flat type, step for step; only the deed's squares
+// change. They lift out of the board as plain unglazed porcelain (bisque) with the deed, hang
+// colourless through the beat, take the person's colour as a glaze at the name and drop back
+// flush within 600 ms. At rest the board stays glazed where each title was earned. Under Reduce
+// Motion nothing lifts or drops: the squares crossfade to bisque, then to glaze at the name.
+
+const glazeCtx = (
+  room: TitlesRoom,
+  seq: Sequence,
+  t: number,
+  { reduced = false, faces = false } = {},
+): StageCtx => ({
+  room,
+  seq,
+  pos: positionAt(seq, t),
+  t,
+  form: "tv",
+  reduced,
+  mine: false,
+  self: null,
+  faces,
+  tiles: "glaze",
+  colorOf: (who) => `colour-of-${who ?? "nobody"}`,
+  nameOf: (who) => who,
+});
+
+const stepOf = (card: Sequence["cards"][number], step: string) =>
+  card.steps.find((s) => s.step === step)!;
+
+describe("1b.1.1 Glaze: the deed lifts in bisque and the name glazes it", () => {
+  it("hangs Glaze under Anvil, changing only the squares, and leaves Anvil as it was", () => {
+    expect(TREE.children("1b.1").map((n) => [n.id, n.name])).toEqual([
+      ["1b.1.1", "Glaze"],
+    ]);
+    expect(TREE.resolve("1b.1.1").path).toEqual([
+      "root",
+      "1b",
+      "1b.1",
+      "1b.1.1",
+    ]);
+    expect(TREE.resolve("1b.1.1").look).toEqual({
+      ...TREE.resolve("1b.1").look,
+      tiles: "glaze",
+    });
+    expect(TREE.resolve("1b.1").look.tiles).toBe("flat");
+    expect(TREE.resolve("1b.1.1").look.arrival).toBe("anvil");
+  });
+
+  it("keeps Anvil's steps and timings: the lift starts with the deed, the drop ends within 600 ms of the name", () => {
+    for (const room of groupRooms()) {
+      const seq = seqOf(room);
+      for (const card of seq.cards.filter(
+        (c) => c.kind === "reveal" && c.cells.length > 0,
+      )) {
+        const deed = stepOf(card, "deed");
+        const beat = stepOf(card, "beat");
+        const name = stepOf(card, "name");
+        const own = (t: number) =>
+          tilesOf(glazeCtx(room, seq, t)).filter((x) =>
+            card.cells.includes(x.cell),
+          );
+        // Before the deed the squares are the board's own: no tile has come up.
+        expect(own(deed.start - 0.01).every((x) => x.opacity === 0)).toBe(true);
+        // Through the beat every one of them hangs up, bisque, colourless.
+        for (const x of own((beat.start + beat.end) / 2)) {
+          expect(x.lift).toBe(1);
+          expect(x.opacity).toBe(1);
+          expect(x.glaze).toBe(0);
+        }
+        // The glaze lands with the name and the drop is done within 600 ms of it.
+        expect(DROP_BUDGET).toBeLessThanOrEqual(0.6);
+        const after = own(name.start + DROP_BUDGET);
+        expect(after).toHaveLength(new Set(card.cells).size);
+        for (const x of after) {
+          expect(x.lift).toBe(0);
+          expect(x.glaze).toBe(1);
+        }
+        // Still glazed and flush to the name's end.
+        for (const x of own(name.end - 0.01)) {
+          expect(x.lift).toBe(0);
+          expect(x.glaze).toBe(1);
+        }
+      }
+    }
+  });
+
+  it("shows nobody's colour before the name: the board, the faces and the tiles stay neutral", () => {
+    const leaks: string[] = [];
+    let seen = 0;
+    for (const room of groupRooms()) {
+      const seq = seqOf(room);
+      const cells = room.puzzle.rows * room.puzzle.cols;
+      for (const faces of [false, true])
+        for (const card of seq.cards.filter((c) => c.kind === "reveal")) {
+          const name = stepOf(card, "name").start;
+          for (let t = card.start - 0.2; t < name; t += 0.05) {
+            const ctx = glazeCtx(room, seq, t, { faces });
+            if (ctx.pos.card !== card) continue;
+            const paint = paintOf(ctx, 0.84);
+            for (let c = 0; c < cells; c++) {
+              const p = paint(c);
+              if (p.color !== null || p.tint !== 0)
+                leaks.push(`${room.key} cell ${c} at ${t.toFixed(2)}`);
+            }
+            for (const m of room.members)
+              if (faceLight(ctx)(m.userId) !== 0)
+                leaks.push(`${room.key} ${m.name}'s face at ${t.toFixed(2)}`);
+            for (const x of tilesOf(ctx)) {
+              if (x.opacity > 0) seen++;
+              if (x.glaze !== 0 || x.colors.length !== 0)
+                leaks.push(`${room.key} tile ${x.cell} at ${t.toFixed(2)}`);
+            }
+          }
+        }
+    }
+    expect(leaks).toEqual([]);
+    // The bisque tiles were there to see: the sweep looked at them, not at nothing.
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("rests glazed on exactly the earned squares: each in its person's colour, a shared title in all of theirs, and a room title in nobody's", () => {
+    expect(titlesRooms().some((r) => r.titles.room !== null)).toBe(true);
+    expect(titlesRooms().some((r) => r.titles.shared.length > 0)).toBe(true);
+    for (const room of titlesRooms()) {
+      const seq = seqOf(room);
+      const reveals = seq.cards.filter((c) => c.kind === "reveal");
+      // A square earned twice keeps the glaze it took last.
+      const want = new Map<number, string[]>();
+      for (const c of reveals)
+        for (const cell of c.cells)
+          want.set(
+            cell,
+            c.userIds.map((id) => `colour-of-${id}`),
+          );
+      for (const reduced of [false, true]) {
+        const tiles = tilesOf(glazeCtx(room, seq, seq.restAt + 5, { reduced }));
+        const got = new Map(
+          tiles
+            .filter((x) => x.glaze > 0 && x.opacity > 0)
+            .map((x) => [x.cell, [...x.colors]]),
+        );
+        expect(got).toEqual(want);
+        for (const x of tiles) expect(x.lift).toBe(0);
+      }
+    }
+  });
+
+  it("glazes nobody on a room title's squares, while its card is up", () => {
+    for (const room of titlesRooms().filter((r) => r.titles.room !== null)) {
+      const seq = seqOf(room);
+      const card = seq.cards.find((c) => c.kind === "room")!;
+      // Its squares lift in bisque like any deed's, and stay bisque.
+      const mid = tilesOf(glazeCtx(room, seq, (card.start + card.end) / 2));
+      expect(mid.map((x) => x.cell).sort((a, b) => a - b)).toEqual(
+        [...new Set(card.cells)].sort((a, b) => a - b),
+      );
+      for (let t = card.start; t < card.end; t += 0.1)
+        for (const x of tilesOf(glazeCtx(room, seq, t))) {
+          expect(x.glaze).toBe(0);
+          expect(x.colors).toEqual([]);
+        }
+    }
+  });
+
+  it("under Reduce Motion never lifts or drops: the squares crossfade to bisque, then glaze at the name", () => {
+    for (const room of groupRooms()) {
+      const seq = seqOf(room);
+      for (let t = 0; t < seq.restAt + 3; t += 0.05)
+        for (const x of tilesOf(glazeCtx(room, seq, t, { reduced: true }))) {
+          expect(x.lift).toBe(0);
+          expect(x.turn).toBe(0);
+        }
+      for (const card of seq.cards.filter(
+        (c) => c.kind === "reveal" && c.cells.length > 0,
+      )) {
+        const deed = stepOf(card, "deed");
+        const name = stepOf(card, "name");
+        const at = (t: number) =>
+          tilesOf(glazeCtx(room, seq, t, { reduced: true })).filter((x) =>
+            card.cells.includes(x.cell),
+          );
+        // A crossfade, not a cut: partway up shortly after the deed begins.
+        expect(at(deed.start + 0.15)).toHaveLength(new Set(card.cells).size);
+        for (const x of at(deed.start + 0.15)) {
+          expect(x.opacity).toBeGreaterThan(0);
+          expect(x.opacity).toBeLessThan(1);
+          expect(x.glaze).toBe(0);
+        }
+        for (const x of at(name.start - 0.01)) {
+          expect(x.opacity).toBe(1);
+          expect(x.glaze).toBe(0);
+        }
+        for (const x of at(name.start + 0.6)) expect(x.glaze).toBe(1);
+      }
+    }
   });
 });

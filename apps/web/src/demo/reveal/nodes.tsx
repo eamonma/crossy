@@ -1,8 +1,10 @@
 // Prototype only (`?demo=reveal`). The reveal's tree, in one place. The root is the specification;
-// round one hangs three stagings from it; round two hangs three arrivals from 1b. A later round adds children here (`1b.1`, `1b.2`) with
+// round one hangs three stagings from it; round two hangs three arrivals from 1b; Glaze hangs from
+// Anvil and changes only the deed's squares. A later round adds children here (`1b.1`, `1b.2`) with
 // only what they change: a child may override any part of its parent's look, and the parent
 // stays as it was, viewable by its id.
 import type { Arrival } from "./arrive";
+import type { Tiles } from "./moment";
 import type { StageKind } from "./stages";
 import { makeTree } from "./tree";
 
@@ -11,6 +13,8 @@ export interface Look {
   readonly stage: StageKind;
   /** How a reveal's title arrives (arrive.ts): in place, or big and then settling. */
   readonly arrival: Arrival;
+  /** How the deed's squares are drawn (glaze.ts): flat light on the board, or porcelain tiles. */
+  readonly tiles: Tiles;
 }
 
 export const TREE = makeTree<Look>(
@@ -18,7 +22,7 @@ export const TREE = makeTree<Look>(
     id: "root",
     name: "The specification",
     pov: "A delayed reveal in about five to six seconds: the title, the deed in neutral ink, a held beat, then the name in colour. Replay order, the same reveal for everyone, Next on any phone, Place cards at rest.",
-    look: { stage: "spotlight", arrival: "none" },
+    look: { stage: "spotlight", arrival: "none", tiles: "flat" },
   },
   [
     {
@@ -74,6 +78,15 @@ export const TREE = makeTree<Look>(
       weakest:
         "Big on the band's line puts the title in the lower third, over the board's foot rather than its middle; and the board sinks between titles to rise again, a move the eye notices more than the title.",
       look: { arrival: "slam" },
+    },
+    {
+      id: "1b.1.1",
+      parent: "1b.1",
+      name: "Glaze",
+      pov: "Keep the type flat and put the depth in the board: the deed's squares lift out as bare bisque, hang colourless through the beat, and the name glazes them in the person's colour as they drop back flush, so the board keeps the evidence.",
+      weakest:
+        "A tile is the size of a square, so on the TV a one-square title is one small lift on a big board; and the glaze cannot stay on the board between titles without showing colour before the next name, so it fades with each card and only comes back to stay at rest.",
+      look: { tiles: "glaze" },
     },
   ],
 );

@@ -8,6 +8,7 @@ import { formatDuration } from "../../ui/gameTime";
 import { stack, sideOf } from "../titles/wings";
 import { Board } from "./Board";
 import type { Contour } from "./Board";
+import { tilesOf } from "./glaze";
 import { faceLight, linesOf, paintOf, travel } from "./moment";
 import type { Box, StageCtx } from "./moment";
 import { centreOf, fade } from "./paint";
@@ -71,6 +72,8 @@ export function BoardAt({
         paint={paintOf(ctx, dim)}
         contours={contours ?? []}
         numbers={numbers}
+        tiles={ctx.tiles === "glaze" ? tilesOf(ctx) : []}
+        porcelain={ctx.porcelain ?? "render"}
       />
     </At>
   );
@@ -445,7 +448,8 @@ export function PlaceCards({ ctx }: { ctx: StageCtx }) {
 
 /** The rest's outlines: each title's squares in its colour. */
 export function restContours(ctx: StageCtx): Contour[] {
-  if (ctx.pos.phase !== "rest") return [];
+  // Under Glaze the earned squares are glazed tiles: the glaze is their outline.
+  if (ctx.pos.phase !== "rest" || ctx.tiles === "glaze") return [];
   const k = travel(ctx).toRest;
   return ctx.seq.cards
     .filter((c) => c.kind === "reveal")

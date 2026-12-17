@@ -6,6 +6,8 @@
 //   room=<key>   a realistic room (default five-quick)
 //   reduced=1    Reduce Motion
 //   faces=1      the room's faces in a strip under the words, on every node (default off)
+//   porcelain=drawn   Glaze's tiles drawn with SVG gradients instead of the rendered stills
+import type { Porcelain } from "./moment";
 import { SCENES } from "./scenes";
 import type { SceneKey } from "./scenes";
 
@@ -15,6 +17,7 @@ export interface LabOptions {
   readonly room: string;
   readonly reduced: boolean;
   readonly faces: boolean;
+  readonly porcelain: Porcelain;
 }
 
 export function parseOptions(
@@ -28,5 +31,6 @@ export function parseOptions(
     room: params.get("room") ?? "five-quick",
     reduced: params.get("reduced") === "1",
     faces: params.get("faces") === "1",
+    porcelain: params.get("porcelain") === "drawn" ? "drawn" : "render",
   };
 }

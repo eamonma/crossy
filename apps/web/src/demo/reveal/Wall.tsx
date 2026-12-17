@@ -8,8 +8,10 @@ import { impactOf } from "./arrive";
 import type { Arrival } from "./arrive";
 import type { TitlesRoom } from "../titles/rooms";
 import { Board } from "./Board";
+import { DROP_BUDGET, tilesOf } from "./glaze";
+import type { Tiles } from "./glaze";
 import { linesOf, paintOf, travel } from "./moment";
-import type { StageCtx } from "./moment";
+import type { Porcelain, StageCtx } from "./moment";
 import { TREE } from "./nodes";
 import { between } from "./paint";
 import { At, PlaceCards, restBox, restContours } from "./parts";
@@ -33,6 +35,7 @@ export const PROTO = {
   land: "Gilt cue: bell_c6 over bell_c5, the name lands",
   close: "Gilt cue: bell_g4 then bell_c5, the closing line",
   impact: "Cue point: the title lands (no Gilt sound for it yet)",
+  click: "Gilt cue: tile, the glazed squares drop back flush",
 } as const;
 
 interface Slot {
@@ -112,6 +115,7 @@ export function Wall({
   frame,
   reduced,
   faces,
+  porcelain = "render",
   roomLabel,
   onNext,
   annotate,
@@ -123,6 +127,7 @@ export function Wall({
   frame: Frame;
   reduced: boolean;
   faces: boolean;
+  porcelain?: Porcelain;
   roomLabel: string;
   onNext: () => void;
   annotate: boolean;
@@ -163,6 +168,8 @@ export function Wall({
           mine: view.mine,
           self: screen.owner,
           faces,
+          tiles: node.look.tiles,
+          porcelain,
           colorOf,
           nameOf,
         };
@@ -197,7 +204,12 @@ export function Wall({
         );
       })}
       {annotate && (
-        <CueMark seq={seq} t={frame.t} arrival={node.look.arrival} />
+        <CueMark
+          seq={seq}
+          t={frame.t}
+          arrival={node.look.arrival}
+          tiles={node.look.tiles}
+        />
       )}
     </div>
   );
@@ -338,6 +350,12 @@ function QuietPhone({ ctx }: { ctx: StageCtx }) {
           paint={paint}
           contours={restContours(ctx)}
           numbers={false}
+          tiles={
+            ctx.tiles === "glaze" && ctx.pos.phase === "rest"
+              ? tilesOf(ctx)
+              : []
+          }
+          porcelain={ctx.porcelain ?? "render"}
         />
       </At>
       {ctx.mine && card !== null && (
@@ -366,10 +384,12 @@ function CueMark({
   seq,
   t,
   arrival,
+  tiles,
 }: {
   seq: Sequence;
   t: number;
   arrival: Arrival;
+  tiles: Tiles;
 }) {
   const cues = cuesOf(seq);
   let label: string | null = null;
@@ -383,7 +403,12 @@ function CueMark({
     }
   for (const c of cues) {
     if (c.cue === "rise" && t >= c.at && t < c.at + 0.95) label = PROTO.rise;
-    if (c.cue === "land" && t >= c.at && t < c.at + 0.9) label = PROTO.land;
+    if (c.cue === "land" && t >= c.at && t < c.at + 0.9)
+      // Glaze: the bell lands the name, then Gilt's tile sound as the squares drop back flush.
+      label =
+        tiles === "glaze" && t >= c.at + DROP_BUDGET / 2
+          ? PROTO.click
+          : PROTO.land;
     if (c.cue === "close" && t >= c.at && t < c.at + 1.2) label = PROTO.close;
   }
   return (

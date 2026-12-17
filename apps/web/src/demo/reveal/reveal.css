@@ -29,6 +29,11 @@
   --rv-frame: #4b4c58;
   --rv-gold: #d9a43a;
   --rv-glaze: #17161a;
+  /* Glaze's drawn porcelain (Porcelain.tsx, porcelain=drawn): bisque lit from the upper left. */
+  --rv-bisque-hi: #f1ece2;
+  --rv-bisque-lo: #c9c2b4;
+  --rv-light: #fff;
+  --rv-dark: #000;
 
   position: relative;
   width: 1920px;
@@ -185,6 +190,14 @@
 .rv-num {
   fill: var(--rv-muted);
   font-family: var(--font-sans);
+}
+.rv-tile-shadow {
+  fill: var(--rv-dark);
+  opacity: 0.7;
+}
+.rv-tile-num {
+  fill: var(--rv-glaze);
+  opacity: 0.55;
 }
 .rv-contour {
   fill: none;
