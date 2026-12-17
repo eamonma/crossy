@@ -9,7 +9,8 @@
 //
 // The reveal's Anvil (the web prototype's 1b.1): --es surface anvil --es scene tv|remote|later|solo
 // [--ez faces true] [--ef delay 1.5]; --ez still true is Reduce Motion. Solo plays the solo daily,
-// the other scenes a room of several.
+// the other scenes a room of several. Glaze's porcelain tiles are on; --ez glaze false shows Anvil's
+// flat squares.
 //
 // Without `clean`, a Lab chip opens the choices. Prototype strings sit inline and are marked.
 
@@ -178,7 +179,11 @@ class TitlesLabActivity : ComponentActivity() {
             surface = Surface.entries.firstOrNull { it.name.lowercase() == i.getStringExtra("surface") } ?: Surface.LOG,
             viewer = i.getStringExtra("viewer"),
             still = i.getBooleanExtra("still", false),
-            anvil = Anvil.Options.read(i.getStringExtra("scene"), if (i.hasExtra("faces")) i.getBooleanExtra("faces", false) else null),
+            anvil = Anvil.Options.read(
+                i.getStringExtra("scene"),
+                if (i.hasExtra("faces")) i.getBooleanExtra("faces", false) else null,
+                if (i.hasExtra("glaze")) i.getBooleanExtra("glaze", true) else null,
+            ),
         )
         val frozenAt = if (i.hasExtra("at")) i.getFloatExtra("at", 0f).toDouble() else null
         val clean = i.getBooleanExtra("clean", false)
@@ -229,7 +234,7 @@ private fun TitlesLab(rooms: List<TitledRoom>, start: Choice, frozenAt: Double?,
                         else -> room
                     }
                     val who = viewer.takeIf { v -> staged.people.any { it.userId == v } } ?: defaultViewer(staged)
-                    AnvilStage(staged, choice.anvil.scene, who, p, choice.still, choice.anvil.faces, frozenAt, delay)
+                    AnvilStage(staged, choice.anvil.scene, who, p, choice.still, choice.anvil.faces, frozenAt, delay, choice.anvil.tiles)
                 }
             }
         }
@@ -264,6 +269,13 @@ private fun TitlesLab(rooms: List<TitledRoom>, start: Choice, frozenAt: Double?,
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Faces", Modifier.weight(1f))
                         Switch(choice.anvil.faces, { choice = choice.copy(anvil = choice.anvil.copy(faces = it)) })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Glaze", Modifier.weight(1f))
+                        Switch(
+                            choice.anvil.tiles == Anvil.Tiles.GLAZE,
+                            { choice = choice.copy(anvil = choice.anvil.copy(tiles = if (it) Anvil.Tiles.GLAZE else Anvil.Tiles.FLAT)) },
+                        )
                     }
                 }
                 Text("Room", fontWeight = FontWeight.SemiBold)

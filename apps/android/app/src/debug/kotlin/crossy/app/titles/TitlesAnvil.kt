@@ -340,7 +340,7 @@ object Anvil {
         }
     }
 
-    fun light(seq: Sequence, room: TitledRoom, pos: Position, t: Double, reduced: Boolean, dim: Double): (Int) -> Light {
+    fun light(seq: Sequence, room: TitledRoom, pos: Position, t: Double, reduced: Boolean, dim: Double, tiles: Tiles = Tiles.FLAT): (Int) -> Light {
         val writer = { cell: Int -> room.owners.getOrNull(cell)?.let { room.people.getOrNull(it)?.userId } }
         val lastCell = room.filled.indices.maxByOrNull { room.filled[it] } ?: -1
         fun base(cell: Int) = Light(letter = cell != lastCell || t >= LAND)
@@ -363,9 +363,11 @@ object Anvil {
                 for (c in seq.cards) if (c.kind == CardKind.REVEAL) for (cell in c.cells) {
                     titled[cell] = writer(cell)?.takeIf { it in c.userIds } ?: c.userIds.first()
                 }
+                // Under Glaze the earned squares are glazed tiles, so the board under them stays plain.
+                val glaze = tiles == Tiles.GLAZE
                 return { cell ->
                     val who = titled[cell]
-                    if (who != null) base(cell).copy(who = who, tint = 0.55 * k, veil = dim * (1 - k))
+                    if (who != null && !glaze) base(cell).copy(who = who, tint = 0.55 * k, veil = dim * (1 - k))
                     else base(cell).copy(veil = dim * (1 - k) + 0.25 * k)
                 }
             }
@@ -381,7 +383,9 @@ object Anvil {
                 val own = card.cells.toSet()
                 return { cell ->
                     val who = writer(cell)
-                    base(cell).copy(who = who, tint = if (who != null) 0.4 * up else 0.0, lit = if (cell in own) 0.25 * up else 0.0, veil = dim * (1 - up))
+                    // Under Glaze its squares rise as bisque tiles out of dark sockets, in no one's colour.
+                    if (tiles == Tiles.GLAZE && cell in own) base(cell).copy(veil = Glaze.SOCKET)
+                    else base(cell).copy(who = who, tint = if (who != null) 0.4 * up else 0.0, lit = if (cell in own) 0.25 * up else 0.0, veil = dim * (1 - up))
                 }
             }
             CardKind.CLOSING -> {
@@ -407,6 +411,10 @@ object Anvil {
         return { cell ->
             if (cell !in own) {
                 base(cell).copy(veil = if (pos.step == Step.BEAT) deeper else dim)
+            } else if (tiles == Tiles.GLAZE) {
+                // The deed's squares are tiles (Glaze): the board under them is the socket each rose out
+                // of, dark, with no light and no colour of its own.
+                base(cell).copy(veil = if (t >= deed.start && pos.phase == Phase.CARD) Glaze.SOCKET else dim)
             } else {
                 val l = (lit[cell] ?: 0.0) * gapOut
                 if (seq.solo) {
@@ -428,11 +436,12 @@ object Anvil {
         const val IMPACT_LABEL = "Cue: the title lands (no sound yet)"
         const val RISE = "Cue: swell, rising into the name"
         const val LAND_LABEL = "Cue: bell, the name lands"
+        const val CLICK = "Cue: porcelain click, the glazed squares drop back flush"
         const val CLOSE = "Cue: bells, the closing line"
         const val SILENT = "Silent"
     }
 
-    fun cue(seq: Sequence, t: Double): String? {
+    fun cue(seq: Sequence, t: Double, tiles: Tiles = Tiles.FLAT): String? {
         var label: String? = null
         for (card in seq.cards) {
             if (card.kind == CardKind.REVEAL) {
@@ -440,7 +449,10 @@ object Anvil {
                 if (!seq.solo && title != null && t >= title.start + IMPACT && t < title.start + IMPACT + 0.6) label = Cue.IMPACT_LABEL
                 val landing = card.steps.last()
                 if (t >= landing.start - 0.95 && t < landing.start) label = Cue.RISE
-                if (t >= landing.start && t < landing.start + 0.9) label = Cue.LAND_LABEL
+                // Glaze: the bell lands the name, then the porcelain click as the squares drop back flush.
+                if (t >= landing.start && t < landing.start + 0.9) {
+                    label = if (tiles == Tiles.GLAZE && t >= landing.start + Glaze.DROP_BUDGET / 2) Cue.CLICK else Cue.LAND_LABEL
+                }
             }
             if (card.kind == CardKind.CLOSING && t >= card.start && t < card.start + 1.2) label = Cue.CLOSE
         }
@@ -449,12 +461,17 @@ object Anvil {
 
     // The lab's choices
 
-    /** Read from the lab's intent extras. Faces: the room's faces under the band, off unless asked. */
-    data class Options(val scene: Scene, val faces: Boolean) {
+    /** How the deed's squares are drawn: Anvil's flat light on the board, or Glaze's porcelain tiles. */
+    enum class Tiles { FLAT, GLAZE }
+
+    /** Read from the lab's intent extras. Faces: the room's faces under the band, off unless asked.
+     * Glaze is approved, so its tiles are on unless asked for Anvil's flat squares. */
+    data class Options(val scene: Scene, val faces: Boolean, val tiles: Tiles = Tiles.GLAZE) {
         companion object {
-            fun read(scene: String?, faces: Boolean?): Options = Options(
+            fun read(scene: String?, faces: Boolean?, glaze: Boolean? = null): Options = Options(
                 Scene.entries.firstOrNull { it.name.lowercase() == scene } ?: Scene.REMOTE,
                 faces ?: false,
+                if (glaze == false) Tiles.FLAT else Tiles.GLAZE,
             )
         }
     }

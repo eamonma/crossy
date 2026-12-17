@@ -9,6 +9,9 @@
 // room with a TV stays quiet while the TV stages: the board dim, a line saying the titles are on the
 // TV, the owner's buzz in the beat and their colour at their name.
 //
+// Glaze (the default, approved): the deed's squares lift as bisque porcelain tiles, hang through the
+// beat, glaze in the person's colour at the name and drop back flush (Glaze, GlazeTiles).
+//
 // Only transform and opacity move (graphicsLayer). The band's title is laid out once; the big pose
 // is that same text translated and scaled. Under Reduce Motion the big title is drawn still and
 // crossfades into the band: no drop, no overshoot, no flinch.
@@ -90,11 +93,17 @@ class AnvilCtx(
     val viewer: String,
     val w: Dp,
     val h: Dp,
+    /** The deed's squares: Glaze's porcelain tiles (approved, so the default) or Anvil's flat light. */
+    val tiles: Anvil.Tiles = Anvil.Tiles.GLAZE,
 ) {
     val pos get() = view.pos
     val lines = Anvil.lines(seq, view.pos, t, reduced)
     fun color(id: String?): Color = id?.let { room.person(it) }?.let { p.of(it) } ?: p.ink.copy(alpha = 0.5f)
     fun name(id: String) = room.person(id)?.name ?: id
+
+    /** Glaze's tiles now, or none under Anvil's flat light. */
+    val glazeTiles: List<Glaze.Tile> get() =
+        if (tiles == Anvil.Tiles.GLAZE) Glaze.tiles(seq, pos, t, reduced) else emptyList()
 
     /** The finish's board sits lower and rises to the stage while the room waits for the first title. */
     val toStage: Double get() {
@@ -115,6 +124,7 @@ fun AnvilStage(
     faces: Boolean,
     frozenAt: Double?,
     delay: Double = 0.0,
+    tiles: Anvil.Tiles = Anvil.Tiles.GLAZE,
 ) {
     val seq = remember(room, scene) { Anvil.sequence(room, scene.beat) }
     var wall by remember { mutableDoubleStateOf(frozenAt ?: 0.0) }
@@ -130,7 +140,7 @@ fun AnvilStage(
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(view.buzz) { if (view.buzz) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val ctx = AnvilCtx(room, seq, t, view, p, reduced, faces, viewer, maxWidth, maxHeight)
+        val ctx = AnvilCtx(room, seq, t, view, p, reduced, faces, viewer, maxWidth, maxHeight, tiles)
         if (scene.quiet) AnvilQuiet(ctx) else AnvilSpotlight(ctx)
         AnvilChrome(ctx, quiet = scene.quiet) { shift += Anvil.next(seq, t) - t }
     }
@@ -223,9 +233,11 @@ fun AnvilSpotlight(ctx: AnvilCtx) {
                 transformOrigin = TransformOrigin(0.5f, 0f)
             },
         ) {
-            val outlines = if (pos.phase == Anvil.Phase.REST) ctx.seq.cards.filter { it.kind == Anvil.CardKind.REVEAL }
+            // Under Glaze the earned squares are glazed tiles: the glaze is their outline.
+            val outlines = if (pos.phase == Anvil.Phase.REST && ctx.tiles == Anvil.Tiles.FLAT) ctx.seq.cards.filter { it.kind == Anvil.CardKind.REVEAL }
                 .map { it.cells to ctx.color(it.userIds.firstOrNull()).copy(alpha = ctx.toRest.toFloat()) } else emptyList()
-            AnvilBoard(ctx.room, ctx.p, Anvil.light(ctx.seq, ctx.room, pos, ctx.t, ctx.reduced, 0.84), Modifier.fillMaxSize(), outlines)
+            AnvilBoard(ctx.room, ctx.p, Anvil.light(ctx.seq, ctx.room, pos, ctx.t, ctx.reduced, 0.84, ctx.tiles), Modifier.fillMaxSize(), outlines)
+            GlazeTiles(ctx.glazeTiles, ctx.room, side / ctx.room.cols, { ctx.color(it) }, Modifier.fillMaxSize())
             if (reveal != null && !ctx.seq.solo && reveal.cells.isNotEmpty()) NameTag(ctx, reveal, side / ctx.room.cols)
         }
         if (bigNow > 0) Box(Modifier.fillMaxSize().alpha((0.55 * bigNow * ctx.lines.title).toFloat()).background(ctx.p.canvas))
@@ -415,16 +427,19 @@ fun AnvilQuiet(ctx: AnvilCtx) {
     val boardH = side * (ctx.room.rows.toFloat() / ctx.room.cols)
     val quiet = ctx.pos.phase == Anvil.Phase.CARD || ctx.pos.phase == Anvil.Phase.GAP
     val light: (Int) -> Anvil.Light =
-        if (quiet) { _ -> Anvil.Light(veil = 0.45) } else Anvil.light(ctx.seq, ctx.room, ctx.pos, ctx.t, ctx.reduced, 0.45)
+        if (quiet) { _ -> Anvil.Light(veil = 0.45) } else Anvil.light(ctx.seq, ctx.room, ctx.pos, ctx.t, ctx.reduced, 0.45, ctx.tiles)
     val card = ctx.pos.card
     Box(Modifier.fillMaxSize()) {
         MineWash(ctx)
-        AnvilBoard(
-            ctx.room, ctx.p, light,
+        Box(
             Modifier.offset(x = 24.dp, y = 120.dp).size(side, boardH).graphicsLayer {
                 val s = (1 - 0.22 * ctx.toRest).toFloat(); scaleX = s; scaleY = s; transformOrigin = TransformOrigin(0.5f, 0f)
             },
-        )
+        ) {
+            AnvilBoard(ctx.room, ctx.p, light, Modifier.fillMaxSize())
+            // The quiet phone leaves the reveal to the TV; at rest it keeps the glazed board too.
+            if (ctx.pos.phase == Anvil.Phase.REST) GlazeTiles(ctx.glazeTiles, ctx.room, side / ctx.room.cols, { ctx.color(it) }, Modifier.fillMaxSize())
+        }
         if (ctx.pos.phase != Anvil.Phase.REST) {
             Box(Modifier.fillMaxWidth().offset(y = 58.dp), contentAlignment = Alignment.TopCenter) {
                 Row(
@@ -459,7 +474,7 @@ private const val NEXT = "Next"
 
 @Composable
 private fun AnvilChrome(ctx: AnvilCtx, quiet: Boolean, next: () -> Unit) = Box(Modifier.fillMaxSize()) {
-    val cue = Anvil.cue(ctx.seq, ctx.t)
+    val cue = Anvil.cue(ctx.seq, ctx.t, ctx.tiles)
     // Silent: where a sound would play, its cue is named instead.
     Row(
         Modifier.offset(x = 14.dp, y = 10.dp).clip(CircleShape).background(ctx.p.ink.copy(alpha = 0.07f))
