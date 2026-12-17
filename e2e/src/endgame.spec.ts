@@ -836,7 +836,8 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
   await open(c, lateToken);
   await expect(endgame(c)).toBeVisible();
   await expect(endgame(c)).toHaveAttribute("data-form", "list");
-  await expect(c.locator(".ec-moment")).toHaveCount(3);
+  // The opening, ten to go and the finish, then the finished board.
+  await expect(c.locator(".ec-moment")).toHaveCount(4);
   expect(answers.get("picks")).toBe(200);
   expect(answers.get("keystrokes")).toBe(403);
   // No play control, no log, and a board with letters and no owner tint.
