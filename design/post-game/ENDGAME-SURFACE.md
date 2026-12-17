@@ -981,33 +981,33 @@ spend on screen together. Each cell is median, p90, max.
 The replay on a phone, with real rooms, the day the one-line strip and the two tiers
 landed: lines went by unread, and the silence's beat read as a hitch. Measured before
 anything was changed, on eight seeded rooms (six dailies of 268 to 609 keystrokes with 3 to
-5 people, two minis; the fixture simulator's keystrokes through the real picker), on the
-phone's clock at 1x. A line's reading time is READ_LEAD and its words at READ_RATE, 1.6 to
-4.5 s. "Short" is a line that stood less than that. The finish is left out: it stays up at
-rest.
+5 people, two minis; the fixture simulator's keystrokes through the real picker), on iOS's
+clock as it was and as it is. A line's reading time is READ_LEAD and its words at
+READ_RATE, 1.6 to 4.5 s. "Short" is a line that stood less than that. The finish is left
+out: it stays up at rest.
 
 | At 1x, 50 moments                         | Before               | After |
 | ----------------------------------------- | -------------------- | ----- |
-| Lines told                                | 45                   | 47    |
-| Lines short of their reading time         | 24, 23 of them beats | 0     |
+| Lines told                                | 48                   | 47    |
+| Lines short of their reading time         | 28, 25 of them beats | 0     |
 | The most a line fell short                | 2.1 s                | 0     |
 | The fastest a line had to be read         | 5.6 words a second   | 2.4   |
 | Lines of 7 words or more: time up, median | 1.6 s                | 3.4 s |
-| Moments not told in play                  | 5                    | 3     |
-| The eight plays together                  | 392 s                | 394 s |
+| Moments not told in play                  | 2                    | 3     |
+| The eight plays together                  | 399 s                | 401 s |
 
 | At 2x                             | Before | After |
 | --------------------------------- | ------ | ----- |
-| Lines told                        | 44     | 39    |
-| Lines short of their reading time | 24     | 0     |
-| Moments not told in play          | 6      | 11    |
+| Lines told                        | 40     | 38    |
+| Lines short of their reading time | 22     | 0     |
+| Moments not told in play          | 10     | 12    |
 
 What it showed, by cause:
 
-- **A beat stood 1.6 s whatever it said.** Half of all lines were short, and all but one
-  were beats: the first line of every replay, eight words, had 1.6 s. Beats are most of a
-  version 3 play, so this was most of it. A full moment at an instant had 2.4 s for up to
-  nine words.
+- **A beat stood 1.6 s whatever it said.** More than half of all lines were short, and all
+  but three were beats: the first line of every replay, eight words, had 1.6 s. Beats are
+  most of a version 3 play, so this was most of it. A full moment at an instant had 2.4 s
+  for up to nine words.
 - **The next moment could take the strip after 1.6 s.** Rare at 1x on these rooms, since
   the picker spaces moments 2 s apart, and common at speed.
 - **A line that counted moved.** Its width changed with each figure and its type could step
