@@ -70,6 +70,34 @@ public enum EndgameFixtures {
         all.first { $0.key == key } ?? all[0]
     }
 
+    /// A room as a server sent it, for the lab's `-endgameWire`: the two routes' bodies read by
+    /// the real decoders (`EndgameWire`), on the puzzle of the fixture room `base` names. The file
+    /// is `{ "base", "name", "members": [{ "userId", "name", "wireColor" }], "keystrokes",
+    /// "picks" }`, the last two exactly the routes' bodies. Nil when any part does not read.
+    public static func wired(_ data: Data) -> EndgameFixture? {
+        guard let file = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let base = file["base"] as? String, let from = all.first(where: { $0.key == base }),
+            let rawMembers = file["members"] as? [[String: String]],
+            let rawKeys = file["keystrokes"], let rawPicks = file["picks"],
+            let keyData = try? JSONSerialization.data(withJSONObject: rawKeys),
+            let pickData = try? JSONSerialization.data(withJSONObject: rawPicks),
+            let keystrokes = EndgameWire.readKeystrokes(keyData),
+            let picks = EndgameWire.readPicks(pickData)
+        else { return nil }
+        var letters: [Int: String] = [:]
+        for e in keystrokes.events { letters[e.cell] = e.value }
+        return EndgameFixture(
+            key: "wire", note: "A room read from the wire", name: file["name"] as? String ?? from.name,
+            puzzle: from.puzzle, words: from.words,
+            members: rawMembers.compactMap { m in
+                guard let id = m["userId"], let name = m["name"], let color = m["wireColor"]
+                else { return nil }
+                return EndgameMember(userId: id, name: name, wireColor: color)
+            },
+            keystrokes: keystrokes, picks: picks, letters: letters,
+            wallSeconds: keystrokes.durationSeconds, sittingCount: 1)
+    }
+
     // MARK: - Grids
 
     struct Solved {
