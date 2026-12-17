@@ -448,7 +448,8 @@ enum TitlesAnvil {
 
     /// The board's light on every square, for a stage whose stepped-back squares sit at `dim`.
     static func light(
-        seq: Sequence, room: TitlesProto.Room, pos: Position, t: Double, reduced: Bool, dim: Double
+        seq: Sequence, room: TitlesProto.Room, pos: Position, t: Double, reduced: Bool, dim: Double,
+        tiles: Tiles = .flat
     ) -> (Int) -> Light {
         let writer: (Int) -> String? = { cell in
             let i = room.owners.indices.contains(cell) ? room.owners[cell] : -1
@@ -481,9 +482,11 @@ enum TitlesAnvil {
                     titled[cell] = who.flatMap { c.userIds.contains($0) ? $0 : nil } ?? c.userIds.first
                 }
             }
+            let glaze = tiles == .glaze
             return { cell in
                 var p = base(cell)
-                if let who = titled[cell] {
+                // Under Glaze the earned squares are glazed tiles, so the board under them stays plain.
+                if let who = titled[cell], !glaze {
                     p.who = who
                     p.tint = 0.55 * k
                     p.veil = dim * (1 - k)
@@ -505,6 +508,11 @@ enum TitlesAnvil {
             let own = Set(card.cells)
             return { cell in
                 var p = base(cell)
+                // Under Glaze its squares rise as bisque tiles out of dark sockets, in no one's colour.
+                if tiles == .glaze, own.contains(cell) {
+                    p.veil = TitlesGlaze.socket
+                    return p
+                }
                 if let who = writer(cell) {
                     p.who = who
                     p.tint = 0.4 * up
@@ -554,6 +562,12 @@ enum TitlesAnvil {
                 p.veil = pos.step == .beat ? deeper : dim
                 return p
             }
+            if tiles == .glaze {
+                // The deed's squares are tiles (TitlesGlaze): the board under them is the socket each
+                // rose out of, dark, with no light and no colour of its own.
+                p.veil = t >= deed.start && pos.phase == .card ? TitlesGlaze.socket : dim
+                return p
+            }
             let l = (lit[cell] ?? 0) * gapOut
             if seq.solo {
                 // Alone the name is never in doubt: the deed replays in the solver's colour.
@@ -575,7 +589,7 @@ enum TitlesAnvil {
     // MARK: - Where the sound goes
 
     /// The visible cue labels: no sound plays, so each cue is named where it lands.
-    static func cue(_ seq: Sequence, at t: Double) -> String? {
+    static func cue(_ seq: Sequence, at t: Double, tiles: Tiles = .flat) -> String? {
         var label: String? = nil
         for card in seq.cards {
             if card.kind == .reveal, !seq.solo, let title = card.step(.title) {
@@ -584,7 +598,12 @@ enum TitlesAnvil {
             }
             if card.kind == .reveal, let landing = card.steps.last {
                 if t >= landing.start - 0.95 && t < landing.start { label = TitlesAnvilText.cueRise }
-                if t >= landing.start && t < landing.start + 0.9 { label = TitlesAnvilText.cueLand }
+                if t >= landing.start && t < landing.start + 0.9 {
+                    // Glaze: the bell lands the name, then the porcelain click as the squares drop flush.
+                    label =
+                        tiles == .glaze && t >= landing.start + TitlesGlaze.dropBudget / 2
+                        ? TitlesAnvilText.cueClick : TitlesAnvilText.cueLand
+                }
             }
             if card.kind == .closing, t >= card.start && t < card.start + 1.2 {
                 label = TitlesAnvilText.cueClose
@@ -595,16 +614,24 @@ enum TitlesAnvil {
 
     // MARK: - The lab's choices
 
+    /// How the deed's squares are drawn: Anvil's flat light on the board, or Glaze's porcelain tiles.
+    enum Tiles: Equatable, Sendable { case flat, glaze }
+
     /// Read from the lab's launch arguments (each `-key value` lands in UserDefaults).
     struct Options: Equatable, Sendable {
         var scene: Scene
         /// The room's faces in a strip under the band; off unless asked for, as on the web.
         var faces: Bool
+        /// The deed's squares: Glaze's porcelain tiles unless asked for Anvil's flat light. Approved,
+        /// so on by default.
+        var tiles: Tiles = .glaze
 
         static func read(_ d: UserDefaults = .standard) -> Options {
             Options(
                 scene: d.string(forKey: "titlesScene").flatMap(Scene.init(rawValue:)) ?? .remote,
-                faces: d.object(forKey: "titlesFaces") != nil && d.bool(forKey: "titlesFaces"))
+                faces: d.object(forKey: "titlesFaces") != nil && d.bool(forKey: "titlesFaces"),
+                tiles: d.object(forKey: "titlesGlaze") == nil || d.bool(forKey: "titlesGlaze")
+                    ? .glaze : .flat)
         }
     }
 
@@ -637,6 +664,7 @@ enum TitlesAnvilText {
     static let cueImpact = "Cue: the title lands (no sound yet)"
     static let cueRise = "Cue: swell, rising into the name"
     static let cueLand = "Cue: bell, the name lands"
+    static let cueClick = "Cue: porcelain click, the glazed squares drop back flush"
     static let cueClose = "Cue: bells, the closing line"
     static let silent = "Silent"
 }

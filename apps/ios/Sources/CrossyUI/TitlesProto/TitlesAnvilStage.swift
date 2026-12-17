@@ -9,6 +9,9 @@
 // phone in a room with a TV stays quiet while the TV stages: the board dim, a line saying the
 // titles are on the TV, the owner's buzz in the beat and their colour at their name.
 //
+// Glaze (the default, approved): the deed's squares lift as bisque porcelain tiles, hang through the
+// beat, glaze in the person's colour at the name and drop back flush (TitlesGlaze, GlazeTiles).
+//
 // Only transform and opacity move. The band's title is laid out once; the big pose is that same
 // text offset and scaled. Under Reduce Motion the big title is drawn still and crossfades into
 // the band: no drop, no overshoot, no flinch.
@@ -25,6 +28,8 @@ struct TitlesAnvilStage: View {
     let ground: GridGround
     let reduced: Bool
     let faces: Bool
+    /// The deed's squares: Glaze's porcelain tiles (approved, so the default) or Anvil's flat light.
+    var tiles: TitlesAnvil.Tiles = .glaze
     /// Hold the clock at this second (for stills); nil runs it from the view's start.
     var frozenAt: Double? = nil
     /// Wall seconds before the clock starts (for recordings on a slow launch).
@@ -61,7 +66,7 @@ struct TitlesAnvilStage: View {
         GeometryReader { geo in
             let ctx = AnvilCtx(
                 room: room, seq: seq, t: t, view: view, ground: ground, reduced: reduced,
-                faces: faces, viewer: viewer, size: geo.size)
+                faces: faces, viewer: viewer, size: geo.size, tiles: tiles)
             ZStack(alignment: .topLeading) {
                 if scene.quiet {
                     AnvilQuiet(ctx: ctx)
@@ -87,6 +92,7 @@ struct AnvilCtx {
     let faces: Bool
     let viewer: String
     let size: CGSize
+    let tiles: TitlesAnvil.Tiles
 
     var pos: TitlesAnvil.Position { view.pos }
     var lines: TitlesAnvil.Lines { TitlesAnvil.lines(seq: seq, pos: pos, t: t, reduced: reduced) }
@@ -97,6 +103,11 @@ struct AnvilCtx {
         id.flatMap(room.person).map(ground.color) ?? ink.opacity(0.5)
     }
     func name(_ id: String) -> String { room.person(id)?.name ?? id }
+
+    /// Glaze's tiles now, or none under Anvil's flat light.
+    var glazeTiles: [TitlesGlaze.Tile] {
+        tiles == .glaze ? TitlesGlaze.tiles(seq: seq, pos: pos, t: t, reduced: reduced) : []
+    }
 
     /// The finish's board sits lower, under its lines, and rises to the stage while the room
     /// waits for the first title: by transform, from the stage's own place.
@@ -232,9 +243,13 @@ struct AnvilSpotlight: View {
                 AnvilBoard(
                     room: ctx.room, ground: ctx.ground,
                     light: TitlesAnvil.light(
-                        seq: ctx.seq, room: ctx.room, pos: pos, t: ctx.t, reduced: ctx.reduced, dim: 0.84),
+                        seq: ctx.seq, room: ctx.room, pos: pos, t: ctx.t, reduced: ctx.reduced, dim: 0.84,
+                        tiles: ctx.tiles),
                     outlines: restOutlines)
                     .frame(width: side, height: boardH)
+                GlazeTiles(
+                    tiles: ctx.glazeTiles, room: ctx.room, cell: side / CGFloat(ctx.room.cols),
+                    color: { ctx.color($0) })
                 if let reveal, !ctx.seq.solo, !reveal.cells.isEmpty {
                     NameTag(ctx: ctx, card: reveal, side: side / CGFloat(ctx.room.cols))
                         .opacity(lines.name)
@@ -265,7 +280,8 @@ struct AnvilSpotlight: View {
     }
 
     private var restOutlines: [(cells: [Int], color: Color)] {
-        guard ctx.pos.phase == .rest else { return [] }
+        // Under Glaze the earned squares are glazed tiles: the glaze is their outline.
+        guard ctx.pos.phase == .rest, ctx.tiles == .flat else { return [] }
         return ctx.seq.cards.filter { $0.kind == .reveal }.map {
             (cells: $0.cells, color: ctx.color($0.userIds.first).opacity(ctx.toRest))
         }
@@ -507,14 +523,25 @@ struct AnvilQuiet: View {
         let light: (Int) -> TitlesAnvil.Light =
             quiet
             ? { _ in TitlesAnvil.Light(veil: 0.45) }
-            : TitlesAnvil.light(seq: ctx.seq, room: ctx.room, pos: ctx.pos, t: ctx.t, reduced: ctx.reduced, dim: 0.45)
+            : TitlesAnvil.light(
+                seq: ctx.seq, room: ctx.room, pos: ctx.pos, t: ctx.t, reduced: ctx.reduced, dim: 0.45,
+                tiles: ctx.tiles)
         let boardH = side * CGFloat(ctx.room.rows) / CGFloat(ctx.room.cols)
         ZStack(alignment: .topLeading) {
             MineWash(ctx: ctx)
-            AnvilBoard(room: ctx.room, ground: ctx.ground, light: light)
-                .frame(width: side, height: boardH)
-                .scaleEffect(1 - 0.22 * ctx.toRest, anchor: .top)
-                .offset(x: 24, y: 120)
+            ZStack(alignment: .topLeading) {
+                AnvilBoard(room: ctx.room, ground: ctx.ground, light: light)
+                    .frame(width: side, height: boardH)
+                // The quiet phone leaves the reveal to the TV; at rest it keeps the glazed board too.
+                if ctx.pos.phase == .rest {
+                    GlazeTiles(
+                        tiles: ctx.glazeTiles, room: ctx.room, cell: side / CGFloat(ctx.room.cols),
+                        color: { ctx.color($0) })
+                }
+            }
+            .frame(width: side, height: boardH)
+            .scaleEffect(1 - 0.22 * ctx.toRest, anchor: .top)
+            .offset(x: 24, y: 120)
             if ctx.pos.phase != .rest {
                 HStack(spacing: 10) {
                     Circle().fill(Color(red: 0xD9 / 255, green: 0xA4 / 255, blue: 0x3A / 255))
@@ -604,6 +631,6 @@ private struct AnvilChrome: View {
         }
     }
 
-    private var cue: String? { TitlesAnvil.cue(ctx.seq, at: ctx.t) }
+    private var cue: String? { TitlesAnvil.cue(ctx.seq, at: ctx.t, tiles: ctx.tiles) }
 }
 #endif

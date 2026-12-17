@@ -59,6 +59,7 @@ let package = Package(
         // Resources/Brand.xcassets is the brand wordmark, the logo generator's export.
         // Resources/AppIconPreviews.xcassets is the app icon selector's pictures, made from the
         // app's appiconsets by docs/design/logo/app-icon/alternates/previews.py.
+        // Resources/Kiln is the titles lab's porcelain tile stills, the web prototype's kiln/ copied.
         .target(
             // CrossyParty for the endgame's remote (Sources/CrossyUI/Room), which folds the room's
             // playback; no solve view names a Room type (RoomFenceTests).
@@ -66,7 +67,7 @@ let package = Package(
             dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
-                .process("Resources/AppIconPreviews.xcassets"),
+                .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
             ]),
         // domain: the follower's fold over the room's playback (PROTOCOL.md §9a), pure, pinned by
         // vectors/party/follow.json, and the party's port (PartyLink) the session implements. It

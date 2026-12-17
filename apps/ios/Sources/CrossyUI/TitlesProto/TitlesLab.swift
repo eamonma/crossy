@@ -9,7 +9,8 @@
 //   -titlesViewer <userId>  -titlesStill 1  -titlesAt <seconds>  -titlesDelay <seconds>
 //   -titlesClean 1  -appearance dark (a flag takes a value, or it swallows the next argument)
 // The reveal's Anvil: -titlesSurface anvil -titlesScene tv|remote|later|solo -titlesFaces 1, and
-// -titlesStill 1 for Reduce Motion. Solo plays the solo daily; the other scenes a group room.
+// -titlesStill 1 for Reduce Motion. Glaze's porcelain tiles are on; -titlesGlaze 0 shows Anvil's
+// flat squares. Solo plays the solo daily; the other scenes a group room.
 
 import CrossyDesign
 import SwiftUI
@@ -44,6 +45,7 @@ public struct TitlesLab: View {
     @State private var forceStill: Bool
     @State private var scene: TitlesAnvil.Scene
     @State private var faces: Bool
+    @State private var glaze: Bool
     @State private var controls = false
     @State private var replay = 0
     private let frozenAt: Double?
@@ -69,6 +71,7 @@ public struct TitlesLab: View {
         let anvil = TitlesAnvil.Options.read(d)
         _scene = State(initialValue: anvil.scene)
         _faces = State(initialValue: anvil.faces)
+        _glaze = State(initialValue: anvil.tiles == .glaze)
     }
 
     /// Whose phone it is by default: the last person with a credit, so a bow lands late in the reel.
@@ -86,7 +89,7 @@ public struct TitlesLab: View {
         ZStack(alignment: .topTrailing) {
             if let room {
                 surfaceView(room)
-                    .id("\(direction)-\(roomKey)-\(surface)-\(viewer)-\(still)-\(scene)-\(faces)-\(replay)")
+                    .id("\(direction)-\(roomKey)-\(surface)-\(viewer)-\(still)-\(scene)-\(faces)-\(glaze)-\(replay)")
             }
             if !clean {
                 Button {
@@ -127,7 +130,8 @@ public struct TitlesLab: View {
             TitlesAnvilStage(
                 room: staged, scene: scene,
                 viewer: staged.person(viewer) != nil ? viewer : TitlesLab.defaultViewer(staged),
-                ground: ground, reduced: still, faces: faces, frozenAt: frozenAt,
+                ground: ground, reduced: still, faces: faces, tiles: glaze ? .glaze : .flat,
+                frozenAt: frozenAt,
                 delay: UserDefaults.standard.double(forKey: "titlesDelay"))
         }
     }
@@ -159,6 +163,7 @@ public struct TitlesLab: View {
                             ForEach(TitlesAnvil.Scene.allCases) { Text(verbatim: $0.label).tag($0) }
                         }
                         Toggle("Faces", isOn: $faces)
+                        Toggle("Glaze", isOn: $glaze)
                     }
                 }
                 Section("Room") {
