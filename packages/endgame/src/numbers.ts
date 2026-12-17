@@ -308,3 +308,67 @@ export const PICKER_NUMBERS: PickerNumbers = {
     foundAfterSeconds: 15,
   },
 };
+
+/**
+ * Which rule chose a room's titles (ENDGAME.md section 5.9). Stored beside them in `game_picks`
+ * and never sent: a device reads a title the same whatever chose it. A retune raises it; a room's
+ * titles, like its picks, are chosen once and kept.
+ */
+export const TITLES_VERSION = 1;
+
+/** The numbers the titles read beyond the picker's: section 5.9's table. */
+export interface TitleNumbers {
+  /** WORD_MIN: squares in a word for a whole word, a word started or a region opened. */
+  readonly wordMin: number;
+  /** FIX_MIN: someone else's wrong squares put right, for fixed. */
+  readonly fixMin: number;
+  /** WROTE_OVER_MIN: distinct finished squares in one go of writing over, for wrote over. */
+  readonly wroteOverMin: number;
+  readonly region: {
+    /** REGION_SIDE: rows and columns a grid needs before it has regions. */
+    readonly minSide: number;
+    /** REGION_MIN: squares a region needs to be taken. */
+    readonly minSquares: number;
+    /** REGION_SHARE: of a region's squares, placed by one person, to take it. */
+    readonly share: number;
+  };
+  readonly hands: {
+    /** HANDS_PEOPLE: owners of one word for the hands. */
+    readonly people: number;
+    /** HANDS_SQUARES: squares in a word for the hands or a back and forth. */
+    readonly squares: number;
+    /** PAIR_SWITCHES: changes of owner along a word, for a back and forth in a room of two. */
+    readonly pairSwitches: number;
+  };
+  /** SHARED_MAX: shared credits a game. */
+  readonly sharedMax: number;
+  readonly room: {
+    /** BACK_MIN: distinct squares in a wipe for back in. */
+    readonly backMin: number;
+    /** BACK_SECONDS: all of them back within this, for back in. */
+    readonly backSeconds: number;
+    /** HUNT_SECONDS: from a full grid with a wrong square to the finish, for the hunt. */
+    readonly huntSeconds: number;
+    /** INTERMISSION_HOURS: a break this long or longer is the intermission. */
+    readonly intermissionHours: number;
+    /** DAY_HOURS: from this long the intermission is counted in days. */
+    readonly dayHours: number;
+  };
+}
+
+/** The shipped title numbers: section 5.9's table. */
+export const TITLE_NUMBERS: TitleNumbers = {
+  wordMin: 4,
+  fixMin: 3,
+  wroteOverMin: 4,
+  region: { minSide: 9, minSquares: 12, share: 0.6 },
+  hands: { people: 3, squares: 5, pairSwitches: 3 },
+  sharedMax: 2,
+  room: {
+    backMin: 5,
+    backSeconds: 10,
+    huntSeconds: 120,
+    intermissionHours: 6,
+    dayHours: 48,
+  },
+};

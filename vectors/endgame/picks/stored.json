@@ -389,5 +389,78 @@
         }
       ]
     }
+  },
+  {
+    "name": "a row stored with titles carries them beside the picks, their lines read with the stored window",
+    "intent": "From titles (ENDGAME.md section 5.9) a room's row stores its titles beside its picks, once, as structured facts. The body carries them as `titles`, each credit with its line and detail chosen on read (`titlesBody`), so wording can improve without re-crediting. A detail that states a window uses the row's stored window, here 45. A row stored before titles has none, and the body has no `titles` field at all: the other cases of this file.",
+    "given": {
+      "stored": {
+        "pickerVersion": 3,
+        "windowSeconds": 45,
+        "picks": [],
+        "titles": {
+          "credits": [
+            {
+              "userId": "u1",
+              "kind": "broke-quiet",
+              "atSeconds": 60,
+              "cells": [8],
+              "quiet": "silence",
+              "gapSeconds": 46,
+              "clue": {
+                "number": 6,
+                "direction": "across"
+              },
+              "followed": 7
+            }
+          ],
+          "shared": [],
+          "bows": ["u2"],
+          "room": null
+        }
+      }
+    },
+    "then": {
+      "pickerVersion": 3,
+      "picks": [],
+      "titles": {
+        "credits": [
+          {
+            "userId": "u1",
+            "kind": "broke-quiet",
+            "atSeconds": 60,
+            "cells": [8],
+            "line": {
+              "key": "credit.brokeQuiet",
+              "args": {
+                "clue": {
+                  "clue": {
+                    "number": 6,
+                    "direction": "across"
+                  }
+                },
+                "span": {
+                  "duration": 46
+                }
+              }
+            },
+            "detail": {
+              "key": "credit.followed",
+              "args": {
+                "count": {
+                  "count": 7
+                },
+                "window": {
+                  "duration": 45
+                }
+              }
+            }
+          }
+        ],
+        "shared": [],
+        "bows": ["u2"],
+        "room": null
+      }
+    }
   }
 ]

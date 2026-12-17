@@ -1,0 +1,249 @@
+{
+  "purpose": "The keys of the endgame's titles (design/post-game/ENDGAME.md section 5.9; PROTOCOL.md section 12, the `titles` of GET /games/{id}/picks). A title travels as a line and, for most, a detail, each a key and typed values, exactly as a pick's sentences do (sentence-keys.json): the server chooses the key, and a device looks it up in its copy catalog under `prefix` and formats the values. `titlesBody` (packages/endgame) emits only these keys with exactly these arguments, and copy/endgame.yaml holds a message for each with the same argument names (packages/copy/src/titleKeys.test.ts). The wire sends the key without the prefix. A key in use is never renamed or removed. The value types are sentence-keys.json's, and one more, `region`: `{ \"region\": \"<name>\" }`, one of the nine names below, which the device passes to the message's select as it is. A region-taking message is a select on `region` whose branches are whole lines, one per name, and an `other` a device never shows. The wording is the catalog's and is not here.",
+  "prefix": "endgame.title",
+  "valueTypes": [
+    "user",
+    "clue",
+    "duration",
+    "time",
+    "count",
+    "number",
+    "region"
+  ],
+  "regions": [
+    "northwest",
+    "north",
+    "northeast",
+    "west",
+    "middle",
+    "east",
+    "southwest",
+    "south",
+    "southeast"
+  ],
+  "keys": [
+    {
+      "key": "credit.run",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "credit.runDetail",
+      "args": {
+        "span": "duration",
+        "time": "time"
+      }
+    },
+    {
+      "key": "credit.brokeQuiet",
+      "args": {
+        "clue": "clue",
+        "span": "duration"
+      }
+    },
+    {
+      "key": "credit.brokeDrought",
+      "args": {
+        "clue": "clue",
+        "span": "duration"
+      }
+    },
+    {
+      "key": "credit.followed",
+      "args": {
+        "count": "count",
+        "window": "duration"
+      }
+    },
+    {
+      "key": "credit.fixed",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "credit.wroteOver",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "credit.wroteOverBack",
+      "args": {
+        "span": "duration"
+      }
+    },
+    {
+      "key": "credit.calledCheck",
+      "args": {}
+    },
+    {
+      "key": "credit.calledCheckDetail",
+      "args": {
+        "time": "time",
+        "count": "count"
+      }
+    },
+    {
+      "key": "credit.firstBack",
+      "args": {
+        "span": "duration"
+      }
+    },
+    {
+      "key": "credit.lastSquare",
+      "args": {}
+    },
+    {
+      "key": "credit.lastSquareDetail",
+      "args": {
+        "clue": "clue",
+        "time": "time"
+      }
+    },
+    {
+      "key": "credit.lastSquareFound",
+      "args": {
+        "span": "duration"
+      }
+    },
+    {
+      "key": "credit.openedRegion",
+      "args": {
+        "clue": "clue",
+        "region": "region"
+      }
+    },
+    {
+      "key": "credit.tookRegion",
+      "args": {
+        "region": "region"
+      }
+    },
+    {
+      "key": "credit.tookRegionDetail",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "credit.wholeWord",
+      "args": {
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "credit.wholeWordDetail",
+      "args": {
+        "count": "count",
+        "time": "time"
+      }
+    },
+    {
+      "key": "credit.startedWord",
+      "args": {
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "credit.startedWordDetail",
+      "args": {
+        "time": "time"
+      }
+    },
+    {
+      "key": "credit.squaresIn",
+      "args": {
+        "count": "count",
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "shared.hands",
+      "args": {
+        "count": "count",
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "shared.backAndForth",
+      "args": {
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "shared.tugOfWar",
+      "args": {
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "shared.lastTwo",
+      "args": {}
+    },
+    {
+      "key": "room.backIn",
+      "args": {
+        "squares": "number",
+        "count": "count"
+      }
+    },
+    {
+      "key": "room.backAtOnce",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "room.backInDetail",
+      "args": {
+        "count": "count",
+        "span": "duration"
+      }
+    },
+    {
+      "key": "room.everybodyIn",
+      "args": {
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "room.everybodyInDetail",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "room.intermission",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "room.intermissionDays",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "room.intermissionDetail",
+      "args": {
+        "span": "duration"
+      }
+    },
+    {
+      "key": "room.hunt",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "room.huntDetail",
+      "args": {
+        "full": "time",
+        "done": "time"
+      }
+    }
+  ]
+}
