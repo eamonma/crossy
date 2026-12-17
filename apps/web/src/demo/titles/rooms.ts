@@ -26,6 +26,7 @@ interface RawRoom {
   readonly durationSeconds: number;
   readonly keystrokes: number;
   readonly lastCell: number;
+  readonly arrivals: readonly string[];
   readonly writers: readonly [number, string][];
   readonly squaresEach: Readonly<Record<string, number>>;
   readonly body: {
@@ -50,6 +51,8 @@ export interface TitlesRoom {
   /** The finish on the solve clock: the last pick's moment. */
   readonly finishSeconds: number;
   readonly lastCell: number;
+  /** Who placed a square, in the order of their first: the credits' order of appearance. */
+  readonly arrivals: readonly string[];
   readonly squaresEach: Readonly<Record<string, number>>;
 }
 
@@ -88,6 +91,7 @@ export function titlesRooms(): readonly TitlesRoom[] {
       titles: r.body.titles,
       finishSeconds: picks[picks.length - 1]?.atSeconds ?? r.durationSeconds,
       lastCell: r.lastCell,
+      arrivals: r.arrivals,
       squaresEach: r.squaresEach,
     };
   });

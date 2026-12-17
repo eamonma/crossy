@@ -13,6 +13,7 @@
     "durationSeconds": 1543,
     "keystrokes": 355,
     "lastCell": 8,
+    "arrivals": ["mara", "dario", "sena", "jules"],
     "writers": [
       [0, "mara"],
       [1, "mara"],
@@ -448,6 +449,7 @@
     "durationSeconds": 1363,
     "keystrokes": 328,
     "lastCell": 46,
+    "arrivals": ["bo", "ana"],
     "writers": [
       [0, "bo"],
       [1, "ana"],
@@ -872,6 +874,7 @@
     "durationSeconds": 1234,
     "keystrokes": 261,
     "lastCell": 45,
+    "arrivals": ["eli", "noor", "gus"],
     "writers": [
       [0, "noor"],
       [1, "noor"],
@@ -1259,6 +1262,7 @@
     "durationSeconds": 1387,
     "keystrokes": 393,
     "lastCell": 16,
+    "arrivals": ["zoe", "cy", "bea", "dot", "ari"],
     "writers": [
       [0, "bea"],
       [1, "zoe"],
@@ -1751,6 +1755,7 @@
     "durationSeconds": 1290,
     "keystrokes": 289,
     "lastCell": 192,
+    "arrivals": ["june"],
     "writers": [
       [0, "june"],
       [1, "june"],
@@ -2088,6 +2093,7 @@
     "durationSeconds": 69,
     "keystrokes": 49,
     "lastCell": 18,
+    "arrivals": ["sol", "teo", "rae"],
     "writers": [
       [1, "sol"],
       [2, "rae"],

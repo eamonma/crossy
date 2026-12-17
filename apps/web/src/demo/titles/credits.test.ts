@@ -1,8 +1,8 @@
 // The titles prototype's ordering and timing (`?demo=titles`). Written before credits.ts.
 //
-// The order rule: credits come in order of appearance, the solve-clock moment each title is
-// about, never by squares or any other count (ENDGAME-SURFACE.md 2.8 rule 19: rooms may be
-// compared, people never). The timing rule: every line on the TV stands its reading time,
+// The order rule: credits come in order of appearance, as a film's do: the order people first
+// placed a square, never by squares or any other count (ENDGAME-SURFACE.md 2.8 rule 19: rooms
+// may be compared, people never). The timing rule: every line on the TV stands its reading time,
 // READ_LEAD plus its words at READ_RATE, held between STAND_MIN and STAND_MAX (2.8 rule 5), and
 // nothing is cut short (rule 6).
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,7 @@ import { TV_NUMBERS } from "../../endgame/clock";
 import {
   appearance,
   finaleCards,
+  HOLD_BEFORE,
   pages,
   rollSpeed,
   standFor,
@@ -33,6 +34,8 @@ const credit = (
 });
 
 const MEMBERS = ["ann", "bo", "cy", "dee", "eve"];
+/** Who placed a first square, in that order: bo, then cy, then ann. */
+const ARRIVALS = ["bo", "cy", "ann"];
 
 const ROOM: WireTitles = {
   // The biggest contributor (40 squares) acted last; the smallest (2) first.
@@ -66,26 +69,22 @@ const ROOM: WireTitles = {
 };
 
 describe("appearance: credits in order of appearance (ENDGAME-SURFACE 2.8 rule 19)", () => {
-  it("orders credits by their moment on the solve clock, never by squares", () => {
-    const order = appearance(ROOM, MEMBERS).credits.map((c) => c.userIds[0]);
-    expect(order).toEqual(["ann", "bo", "cy"]);
+  it("orders credits by who placed a square first, never by squares or the title's moment", () => {
+    const order = appearance(ROOM, MEMBERS, ARRIVALS).credits.map(
+      (c) => c.userIds[0],
+    );
+    expect(order).toEqual(["bo", "cy", "ann"]);
   });
 
-  it("breaks a tie in time by the room's member order, never by a count", () => {
-    const tied: WireTitles = {
-      ...ROOM,
-      credits: [
-        credit("cy", 50, 1),
-        credit("ann", 50, 90),
-        credit("bo", 50, 30),
-      ],
-    };
-    const order = appearance(tied, MEMBERS).credits.map((c) => c.userIds[0]);
-    expect(order).toEqual(["ann", "bo", "cy"]);
+  it("puts anyone missing from the arrivals after them, in the room's member order", () => {
+    const order = appearance(ROOM, MEMBERS, ["cy"]).credits.map(
+      (c) => c.userIds[0],
+    );
+    expect(order).toEqual(["cy", "ann", "bo"]);
   });
 
   it("orders shared credits by their moment, and bows by the room's member order", () => {
-    const a = appearance(ROOM, MEMBERS);
+    const a = appearance(ROOM, MEMBERS, ARRIVALS);
     expect(a.shared.map((s) => s.name?.key)).toEqual([
       "name.hands",
       "name.lastTwo",
@@ -94,14 +93,14 @@ describe("appearance: credits in order of appearance (ENDGAME-SURFACE 2.8 rule 1
   });
 
   it("gives a bow no words: a name and a colour only", () => {
-    const [bow] = appearance(ROOM, MEMBERS).bows;
+    const [bow] = appearance(ROOM, MEMBERS, ARRIVALS).bows;
     expect(bow).toMatchObject({ kind: "bow", name: null, detail: null });
   });
 });
 
 describe("finaleCards: what each direction stages, in order", () => {
-  it("Curtain call rolls the credits, the shared credits and the bows, and closes on the room title", () => {
-    const cards = finaleCards("curtain", ROOM, MEMBERS);
+  it("Curtain call rolls the credits, the shared credits and the bows, closes on the room title, then names everyone who stayed", () => {
+    const cards = finaleCards("curtain", ROOM, MEMBERS, ARRIVALS);
     expect(cards.map((c) => c.kind)).toEqual([
       "credit",
       "credit",
@@ -110,12 +109,14 @@ describe("finaleCards: what each direction stages, in order", () => {
       "shared",
       "bows",
       "room",
+      "company",
     ]);
     expect(cards[5]?.userIds).toEqual(["dee", "eve"]);
+    expect(cards[7]).toMatchObject({ userIds: MEMBERS, name: null });
   });
 
   it("Place cards captions the board with the room title first, then lands each card", () => {
-    const cards = finaleCards("cards", ROOM, MEMBERS);
+    const cards = finaleCards("cards", ROOM, MEMBERS, ARRIVALS);
     expect(cards.map((c) => c.kind)).toEqual([
       "room",
       "credit",
@@ -124,11 +125,12 @@ describe("finaleCards: what each direction stages, in order", () => {
       "shared",
       "shared",
       "bows",
+      "company",
     ]);
   });
 
   it("Take a bow gives everyone their own bow, then everyone together under the room title", () => {
-    const cards = finaleCards("bow", ROOM, MEMBERS);
+    const cards = finaleCards("bow", ROOM, MEMBERS, ARRIVALS);
     expect(cards.map((c) => c.kind)).toEqual([
       "credit",
       "credit",
@@ -146,14 +148,10 @@ describe("finaleCards: what each direction stages, in order", () => {
 
   it("leaves the room title out where none was earned, and keeps everyone together", () => {
     const none: WireTitles = { ...ROOM, room: null, bows: [] };
-    expect(finaleCards("curtain", none, MEMBERS).map((c) => c.kind)).toEqual([
-      "credit",
-      "credit",
-      "credit",
-      "shared",
-      "shared",
-    ]);
-    const bow = finaleCards("bow", none, MEMBERS);
+    expect(
+      finaleCards("curtain", none, MEMBERS, ARRIVALS).map((c) => c.kind),
+    ).toEqual(["credit", "credit", "credit", "shared", "shared", "company"]);
+    const bow = finaleCards("bow", none, MEMBERS, ARRIVALS);
     expect(bow[bow.length - 1]).toMatchObject({
       kind: "together",
       name: null,
@@ -184,6 +182,12 @@ describe("standFor: a card stands its reading time (2.8 rule 5)", () => {
 });
 
 describe("timeline: one card at a time, each read whole (2.8 rule 6)", () => {
+  it("holds the dimmed board before the first title lands", () => {
+    expect(timeline([2, 2], 0.4, HOLD_BEFORE)[0]?.start).toBe(HOLD_BEFORE);
+    expect(HOLD_BEFORE).toBeGreaterThanOrEqual(1);
+    expect(HOLD_BEFORE).toBeLessThanOrEqual(2);
+  });
+
   it("gives each card its whole stand and starts the next only after a gap", () => {
     const stands = [3.7, 4.5, 1.6];
     const t = timeline(stands, 0.4);

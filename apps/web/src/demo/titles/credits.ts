@@ -1,10 +1,12 @@
 // Prototype only (`?demo=titles`). What the finale stages and for how long: the pure half of the
 // titles prototype, so the order and the reading rule are tested apart from any drawing.
 //
-// The order is order of appearance: each credit at the solve-clock moment its title is about,
-// a tie in the room's member order. Never by squares or any count, so the order of the credits
-// can never read as a ranking (ENDGAME-SURFACE.md 2.8 rule 19). Shared credits follow in their
-// own time order, then the bows, who placed nothing, in member order.
+// The order is order of appearance, as a film's credits run: people in the order they first
+// placed a square, anyone else after them in the room's member order. Never by squares or any
+// count, so the order of the credits can never read as a ranking (ENDGAME-SURFACE.md 2.8 rule
+// 19); every title is set the same size. Shared credits follow in their own time order, then
+// the bows, who placed nothing, in member order. The room title, then one closing beat naming
+// everyone who stayed.
 //
 // The timing is the replay's reading rule (2.8 rules 5 and 6, endgame/clock.ts readTime on the
 // TV's numbers): a card stands READ_LEAD plus its words at READ_RATE, between STAND_MIN and
@@ -19,7 +21,8 @@ export type Direction = "curtain" | "cards" | "bow";
 /** One thing the finale stages. A bow and a group of bows have no words; `together` is the whole
  * room at the end of Take a bow, under the room title when there is one. */
 export interface FinaleCard {
-  readonly kind: "credit" | "shared" | "bow" | "bows" | "room" | "together";
+  readonly kind:
+    "credit" | "shared" | "bow" | "bows" | "room" | "together" | "company";
   readonly userIds: readonly string[];
   readonly cells: readonly number[];
   readonly name: TitleLine | null;
@@ -35,14 +38,23 @@ export interface Appearance {
   readonly room: FinaleCard | null;
 }
 
-/** The titles in order of appearance. `members` is the room's member order. */
+/** The dimmed board's hold, in seconds, between the finish and the first title. */
+export const HOLD_BEFORE = 1.5;
+
+/** The titles in order of appearance. `members` is the room's member order; `arrivals` the
+ * people who placed a square, in the order of their first. */
 export function appearance(
   titles: WireTitles,
   members: readonly string[],
+  arrivals: readonly string[],
 ): Appearance {
   const seat = (userId: string): number => {
     const i = members.indexOf(userId);
     return i === -1 ? members.length : i;
+  };
+  const arrived = (userId: string): number => {
+    const i = arrivals.indexOf(userId);
+    return i === -1 ? arrivals.length + seat(userId) : i;
   };
   const credits = titles.credits
     .map((c): FinaleCard => ({
@@ -53,11 +65,7 @@ export function appearance(
       detail: c.detail,
       atSeconds: c.atSeconds,
     }))
-    .sort(
-      (a, b) =>
-        (a.atSeconds ?? 0) - (b.atSeconds ?? 0) ||
-        seat(a.userIds[0] ?? "") - seat(b.userIds[0] ?? ""),
-    );
+    .sort((a, b) => arrived(a.userIds[0] ?? "") - arrived(b.userIds[0] ?? ""));
   const shared = titles.shared
     .map((s): FinaleCard => ({
       kind: "shared",
@@ -94,13 +102,23 @@ export function appearance(
 }
 
 /** What a direction stages, in order. Curtain call closes on the room title; Place cards
- * captions the board with it first; Take a bow ends with everyone together under it. */
+ * captions the board with it first; both end on one beat naming everyone who stayed. Take a bow
+ * ends with everyone together under the room title, which is that beat. */
 export function finaleCards(
   direction: Direction,
   titles: WireTitles,
   members: readonly string[],
+  arrivals: readonly string[],
 ): FinaleCard[] {
-  const a = appearance(titles, members);
+  const a = appearance(titles, members, arrivals);
+  const company: FinaleCard = {
+    kind: "company",
+    userIds: members,
+    cells: [],
+    name: null,
+    detail: null,
+    atSeconds: null,
+  };
   const people = [...a.credits, ...a.shared];
   const bowed: FinaleCard[] =
     a.bows.length === 0
@@ -117,9 +135,19 @@ export function finaleCards(
         ];
   switch (direction) {
     case "curtain":
-      return [...people, ...bowed, ...(a.room === null ? [] : [a.room])];
+      return [
+        ...people,
+        ...bowed,
+        ...(a.room === null ? [] : [a.room]),
+        company,
+      ];
     case "cards":
-      return [...(a.room === null ? [] : [a.room]), ...people, ...bowed];
+      return [
+        ...(a.room === null ? [] : [a.room]),
+        ...people,
+        ...bowed,
+        company,
+      ];
     case "bow":
       return [
         ...people,
@@ -155,13 +183,14 @@ export function wordsOn(said: {
 export const standFor = (words: number): number => readTime(words, TV_NUMBERS);
 
 /** One card at a time, each standing its whole reading time, `gap` between (its fade out and the
- * next one's arrival). */
+ * next one's arrival), the first after `lead`. */
 export function timeline(
   stands: readonly number[],
   gap: number,
+  lead = 0,
 ): { start: number; end: number }[] {
   const out: { start: number; end: number }[] = [];
-  let t = 0;
+  let t = lead;
   for (const stand of stands) {
     out.push({ start: round(t), end: round(t + stand) });
     t += stand + gap;
