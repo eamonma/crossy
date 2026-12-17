@@ -5,10 +5,13 @@
  *
  * No silent skips (repo rule): the container start is required, as in migrate.test.ts.
  */
+import { Pool } from "pg";
+import type { PoolClient } from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 import { GenericContainer, getContainerRuntimeClient } from "testcontainers";
 import type { StartedTestContainer } from "testcontainers";
-import { stopContainer } from "./testing";
+import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { endPools, stopContainer } from "./testing";
 
 // Pre-pulled for the other container suites, so this one costs no extra pull.
 const IMAGE = "postgres:16-alpine";
@@ -91,5 +94,49 @@ describe("stopContainer: suite teardown never races the daemon", () => {
 
   it("is a no-op for a suite whose container never started", async () => {
     await expect(stopContainer(undefined)).resolves.toBeUndefined();
+  });
+});
+
+describe("endPools: no pooled connection is still open when the container stops", () => {
+  it(
+    "resolves only once every connection has closed, and leaves an error listener on each pool",
+    async () => {
+      const container = await new PostgreSqlContainer(IMAGE).start();
+      started.push(container);
+      const connectionString = container.getConnectionUri();
+      // Two pools, as a suite has (the app's and an admin one), neither with an error listener:
+      // a FATAL 57P01 from a server shutdown on an open connection would be unhandled.
+      const pools = [
+        new Pool({ connectionString }),
+        new Pool({ connectionString }),
+      ];
+      const clients: PoolClient[] = [];
+      const closed = new Set<PoolClient>();
+      for (const pool of pools) {
+        pool.on("connect", (client) => {
+          clients.push(client);
+          client.on("end", () => closed.add(client));
+        });
+        // Three at once, so each pool holds three idle connections when it is ended.
+        await Promise.all(
+          [1, 2, 3].map(() => pool.query("select pg_sleep(0.05)")),
+        );
+      }
+      expect(clients).toHaveLength(6);
+
+      await endPools(...pools);
+
+      // pool.end() alone calls back once the pool has let go of its clients, before their
+      // sockets close; a container stopped then can still reach them.
+      expect(closed.size).toBe(clients.length);
+      for (const pool of pools)
+        expect(pool.listenerCount("error")).toBeGreaterThan(0);
+      await stopContainer(container);
+    },
+    BOOT_TIMEOUT_MS,
+  );
+
+  it("is a no-op for pools a suite never made", async () => {
+    await expect(endPools(undefined, null)).resolves.toBeUndefined();
   });
 });

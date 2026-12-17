@@ -1392,7 +1392,7 @@ object Copy {
 
             /**
              * {state, select, playing {The TV is playing at {time}} other {The TV is paused at {time}}}
-             * Note: Line at the top of the TV menu, and the spoken value of the TV button. state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+             * Note: Line at the top of the TV menu, and the spoken value of the TV button, while no word is up on the TV (then the line is endgame.remote.showing, youreShowing or onTv). state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
              */
             fun tvState(state: String, time: String): String = when (state) {
                 "playing" -> CopyRuntime.string(R.string.endgame_remote_tv_state__playing, state, time)
@@ -1477,7 +1477,7 @@ object Copy {
 
             /**
              * {name} is showing {label}
-             * Note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+             * Note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. Also the line at the top of the TV menu and the TV button's spoken value then, in place of endgame.remote.tvState. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
              */
             fun showing(name: String, label: String): String = CopyRuntime.string(R.string.endgame_remote_showing, name, label)
 

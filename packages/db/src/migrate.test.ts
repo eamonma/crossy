@@ -20,7 +20,7 @@ import type { PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
-import { stopContainer } from "./testing";
+import { endPools, stopContainer } from "./testing";
 import { applyMigrations } from "./migrator";
 import * as schema from "./schema";
 
@@ -123,7 +123,7 @@ beforeAll(async () => {
 }, BOOT_TIMEOUT_MS);
 
 afterAll(async () => {
-  await pool?.end();
+  await endPools(pool);
   await stopContainer(container);
 }, 60_000);
 

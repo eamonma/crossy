@@ -269,7 +269,7 @@
     <string name="endgame_remote_tv">TV</string>
     <!-- Switch in the TV menu. On, this phone follows the TV and its play, pause and arrows move the replay for everyone in the room. Off, the replay on this phone is the person's own and moves nobody else. It turns on when a TV is paired to the room. -->
     <string name="endgame_remote_watching">Watching together</string>
-    <!-- Line at the top of the TV menu, and the spoken value of the TV button. state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41. -->
+    <!-- Line at the top of the TV menu, and the spoken value of the TV button, while no word is up on the TV (then the line is endgame.remote.showing, youreShowing or onTv). state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41. -->
     <string name="endgame_remote_tv_state__playing">The TV is playing at %2$s</string>
     <string name="endgame_remote_tv_state__other">The TV is paused at %2$s</string>
     <!-- Line at the top of the TV menu while Watching together is off, and the spoken value of the TV button then. This phone's replay is the person's own; the TV and everyone else follow the room. -->
@@ -298,7 +298,7 @@
     <string name="endgame_remote_close_on_tv">Close</string>
     <!-- Spoken label of Close on the TV. label is the word's spoken name, like 17 Across (solve.clueName). -->
     <string name="endgame_remote_close_on_tv_spoken">Close %1$s on the TV</string>
-    <!-- Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view. -->
+    <!-- Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. Also the line at the top of the TV menu and the TV button's spoken value then, in place of endgame.remote.tvState. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view. -->
     <string name="endgame_remote_showing">%1$s is showing %2$s</string>
     <!-- The same line while the word up on the TV is the one this person showed. label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view. -->
     <string name="endgame_remote_youre_showing">You’re showing %1$s</string>

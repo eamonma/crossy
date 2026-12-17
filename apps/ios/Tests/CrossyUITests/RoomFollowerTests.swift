@@ -553,6 +553,24 @@ final class RoomFollowerTests: XCTestCase {
         XCTAssertEqual(r.follower.wordControl(for: clue()), .close, "anyone may close the word up")
     }
 
+    func test_theTVMenusLine_namesTheWordUp_notThePause_PROTOCOL9a() {
+        let (r, at) = following()
+        let paused = r.follower.stateLine
+        XCTAssertEqual(paused, Copy.endgame.remote.tvState(state: "paused", time: r.follower.roomTime ?? ""))
+        link.deliver(notice(r, row: at, .paused, word: wire(clue())))
+        XCTAssertEqual(
+            r.follower.stateLine, Copy.endgame.remote.showing(name: r.other.name, label: label(clue())),
+            "another member's word, by name")
+        r.follower.show(clue(1))
+        XCTAssertEqual(
+            r.follower.stateLine, Copy.endgame.remote.youreShowing(label: label(clue(1))), "this person's own word")
+        r.follower.closeShown()
+        XCTAssertEqual(r.follower.stateLine, paused, "closed, the pause again")
+        link.deliver(notice(r, row: at, .paused, word: wire(clue())))
+        r.follower.setWatching(false)
+        XCTAssertEqual(r.follower.stateLine, Copy.endgame.remote.alone, "off, the line says this phone is its own")
+    }
+
     func test_pressingPlay_clearsTheWord_PROTOCOL9a() {
         let (r, at) = following()
         link.deliver(notice(r, row: at, .paused, word: wire(clue())))
