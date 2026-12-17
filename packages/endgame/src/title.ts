@@ -101,6 +101,18 @@ export interface WholeWordCredit extends CreditBase {
   readonly count: number;
 }
 
+/** `count` placements one after another, nobody else's between. */
+export interface InARowCredit extends CreditBase {
+  readonly kind: "in-a-row";
+  readonly count: number;
+}
+
+/** The last square of `region` to go in. `cells` are its squares, that one first. */
+export interface ClosedRegionCredit extends CreditBase {
+  readonly kind: "closed-region";
+  readonly region: Region;
+}
+
 /** The first placement in `clue`. */
 export interface StartedWordCredit extends CreditBase {
   readonly kind: "started-word";
@@ -126,6 +138,8 @@ export type Credit =
   | OpenedRegionCredit
   | TookRegionCredit
   | WholeWordCredit
+  | InARowCredit
+  | ClosedRegionCredit
   | StartedWordCredit
   | SquaresInCredit;
 

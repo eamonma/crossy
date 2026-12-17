@@ -104,6 +104,7 @@
   },
   "numbers": {
     "wordMin": 4,
+    "inARowMin": 5,
     "fixMin": 2,
     "wroteOverMin": 2,
     "region": {
@@ -928,6 +929,489 @@
           },
           "count": 3
         }
+      }
+    },
+    {
+      "name": "the hands are a moment: a word whose squares went in further apart than HANDS_WINDOW shares nothing",
+      "intent": "The game of choosing.json's second case, with HANDS_WINDOW 10 seconds. 1 Down still has three owners, but its first placement (6) and its last (27) are 21 seconds apart, and every other column is as spread: no hands. The room title's everybody in is the same moment and falls with it. The credits are unchanged.",
+      "given": {
+        "pickerNumbers": {
+          "hands": {
+            "windowSeconds": 10
+          }
+        },
+        "grid": {
+          "rows": 4,
+          "cols": 4
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u3",
+            "value": "Z",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u3",
+            "value": "Z",
+            "at": 1000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u3",
+            "value": "Z",
+            "at": 2000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u3",
+            "value": "Z",
+            "at": 3000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u3",
+            "value": "Z",
+            "at": 4000
+          },
+          {
+            "seq": 6,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 6000
+          },
+          {
+            "seq": 7,
+            "cell": 1,
+            "userId": "u1",
+            "value": "B",
+            "at": 7000
+          },
+          {
+            "seq": 8,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 8000
+          },
+          {
+            "seq": 9,
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "at": 10000
+          },
+          {
+            "seq": 10,
+            "cell": 4,
+            "userId": "u2",
+            "value": "E",
+            "at": 11000
+          },
+          {
+            "seq": 11,
+            "cell": 5,
+            "userId": "u2",
+            "value": "F",
+            "at": 13000
+          },
+          {
+            "seq": 12,
+            "cell": 6,
+            "userId": "u2",
+            "value": "G",
+            "at": 15000
+          },
+          {
+            "seq": 13,
+            "cell": 7,
+            "userId": "u2",
+            "value": "H",
+            "at": 17000
+          },
+          {
+            "seq": 14,
+            "cell": 8,
+            "userId": "u3",
+            "value": "I",
+            "at": 19000
+          },
+          {
+            "seq": 15,
+            "cell": 9,
+            "userId": "u3",
+            "value": "J",
+            "at": 21000
+          },
+          {
+            "seq": 16,
+            "cell": 10,
+            "userId": "u3",
+            "value": "K",
+            "at": 23000
+          },
+          {
+            "seq": 17,
+            "cell": 11,
+            "userId": "u3",
+            "value": "L",
+            "at": 25000
+          },
+          {
+            "seq": 18,
+            "cell": 12,
+            "userId": "u3",
+            "value": "M",
+            "at": 27000
+          },
+          {
+            "seq": 19,
+            "cell": 13,
+            "userId": "u3",
+            "value": "N",
+            "at": 29000
+          },
+          {
+            "seq": 20,
+            "cell": 14,
+            "userId": "u3",
+            "value": "O",
+            "at": 31000
+          },
+          {
+            "seq": 21,
+            "cell": 15,
+            "userId": "u3",
+            "value": "P",
+            "at": 33000
+          }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"],
+          [12, "M"],
+          [13, "N"],
+          [14, "O"],
+          [15, "P"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8, 12]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9, 13]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10, 14]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11, 15]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 7,
+            "direction": "across",
+            "cells": [12, 13, 14, 15]
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "members": ["u3", "u1", "u2"]
+      },
+      "then": {
+        "credits": [
+          {
+            "userId": "u1",
+            "kind": "fixed",
+            "atSeconds": 8,
+            "cells": [0, 1, 2],
+            "count": 3
+          },
+          {
+            "userId": "u2",
+            "kind": "whole-word",
+            "atSeconds": 17,
+            "cells": [4, 5, 6, 7],
+            "clue": {
+              "number": 5,
+              "direction": "across"
+            },
+            "count": 4
+          },
+          {
+            "userId": "u3",
+            "kind": "last-square",
+            "atSeconds": 33,
+            "cells": [15],
+            "clue": {
+              "number": 7,
+              "direction": "across"
+            },
+            "fullSeconds": null
+          }
+        ],
+        "shared": [],
+        "bows": [],
+        "room": null
+      }
+    },
+    {
+      "name": "a back and forth is a moment too: within HANDS_WINDOW",
+      "intent": "This file's first case with HANDS_WINDOW 5 seconds: 1 Across went in from 0 to 6, further apart than 5, so the two share nothing.",
+      "given": {
+        "pickerNumbers": {
+          "hands": {
+            "windowSeconds": 5
+          }
+        },
+        "grid": {
+          "rows": 4,
+          "cols": 4
+        },
+        "events": [
+          {
+            "seq": 1,
+            "cell": 0,
+            "userId": "u1",
+            "value": "A",
+            "at": 0
+          },
+          {
+            "seq": 2,
+            "cell": 1,
+            "userId": "u2",
+            "value": "B",
+            "at": 2000
+          },
+          {
+            "seq": 3,
+            "cell": 2,
+            "userId": "u1",
+            "value": "C",
+            "at": 4000
+          },
+          {
+            "seq": 4,
+            "cell": 3,
+            "userId": "u2",
+            "value": "D",
+            "at": 6000
+          },
+          {
+            "seq": 5,
+            "cell": 4,
+            "userId": "u1",
+            "value": "E",
+            "at": 8000
+          },
+          {
+            "seq": 6,
+            "cell": 5,
+            "userId": "u1",
+            "value": "F",
+            "at": 10000
+          },
+          {
+            "seq": 7,
+            "cell": 6,
+            "userId": "u1",
+            "value": "G",
+            "at": 12000
+          },
+          {
+            "seq": 8,
+            "cell": 7,
+            "userId": "u1",
+            "value": "H",
+            "at": 14000
+          },
+          {
+            "seq": 9,
+            "cell": 8,
+            "userId": "u1",
+            "value": "I",
+            "at": 16000
+          },
+          {
+            "seq": 10,
+            "cell": 9,
+            "userId": "u1",
+            "value": "J",
+            "at": 18000
+          },
+          {
+            "seq": 11,
+            "cell": 10,
+            "userId": "u1",
+            "value": "K",
+            "at": 20000
+          },
+          {
+            "seq": 12,
+            "cell": 11,
+            "userId": "u1",
+            "value": "L",
+            "at": 22000
+          },
+          {
+            "seq": 13,
+            "cell": 12,
+            "userId": "u1",
+            "value": "M",
+            "at": 24000
+          },
+          {
+            "seq": 14,
+            "cell": 13,
+            "userId": "u1",
+            "value": "N",
+            "at": 26000
+          },
+          {
+            "seq": 15,
+            "cell": 14,
+            "userId": "u1",
+            "value": "O",
+            "at": 28000
+          },
+          {
+            "seq": 16,
+            "cell": 15,
+            "userId": "u1",
+            "value": "P",
+            "at": 30000
+          }
+        ],
+        "solution": [
+          [0, "A"],
+          [1, "B"],
+          [2, "C"],
+          [3, "D"],
+          [4, "E"],
+          [5, "F"],
+          [6, "G"],
+          [7, "H"],
+          [8, "I"],
+          [9, "J"],
+          [10, "K"],
+          [11, "L"],
+          [12, "M"],
+          [13, "N"],
+          [14, "O"],
+          [15, "P"]
+        ],
+        "words": [
+          {
+            "number": 1,
+            "direction": "across",
+            "cells": [0, 1, 2, 3]
+          },
+          {
+            "number": 1,
+            "direction": "down",
+            "cells": [0, 4, 8, 12]
+          },
+          {
+            "number": 2,
+            "direction": "down",
+            "cells": [1, 5, 9, 13]
+          },
+          {
+            "number": 3,
+            "direction": "down",
+            "cells": [2, 6, 10, 14]
+          },
+          {
+            "number": 4,
+            "direction": "down",
+            "cells": [3, 7, 11, 15]
+          },
+          {
+            "number": 5,
+            "direction": "across",
+            "cells": [4, 5, 6, 7]
+          },
+          {
+            "number": 6,
+            "direction": "across",
+            "cells": [8, 9, 10, 11]
+          },
+          {
+            "number": 7,
+            "direction": "across",
+            "cells": [12, 13, 14, 15]
+          }
+        ],
+        "checks": [],
+        "votes": [],
+        "members": ["u1", "u2"]
+      },
+      "then": {
+        "credits": [
+          {
+            "userId": "u2",
+            "kind": "started-word",
+            "atSeconds": 2,
+            "cells": [1, 5, 9, 13],
+            "clue": {
+              "number": 2,
+              "direction": "down"
+            }
+          },
+          {
+            "userId": "u1",
+            "kind": "last-square",
+            "atSeconds": 30,
+            "cells": [15],
+            "clue": {
+              "number": 7,
+              "direction": "across"
+            },
+            "fullSeconds": null
+          }
+        ],
+        "shared": [],
+        "bows": [],
+        "room": null
       }
     }
   ]

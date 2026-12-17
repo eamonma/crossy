@@ -21,8 +21,9 @@
 //    then whoever placed first), and whoever it lets go asks for their next. The result does
 //    not depend on who asks first. A person whose list runs out gets a bow.
 // 4. Shared credits, up to SHARED_MAX, in the order hands (or a back and forth in a room of
-//    two), tug of war, the last two; then the room title, the first that holds of back in,
-//    everybody in, the intermission and the hunt.
+//    two), tug of war, the last two; then the room title, the first that holds of the
+//    intermission, back in, the hunt and everybody in. The hands, a back and forth and
+//    everybody in are a word built as one moment: its squares within HANDS_WINDOW.
 //
 // INV-9 by the endgame-is-pure boundary rule. INV-6: a title has no field a letter could ride
 // in (title.ts). A wrong letter's typist is never credited by it: fixed counts only letters
@@ -81,6 +82,8 @@ const MARKS: readonly CreditKind[] = [
   "opened-region",
   "took-region",
   "whole-word",
+  "in-a-row",
+  "closed-region",
   "started-word",
   "squares-in",
 ];
@@ -499,6 +502,64 @@ export function titles(
   }
 
   if (!solo) {
+    // In a row: the longest stretch of placements that are all theirs, nobody else's between.
+    for (const u of placers) {
+      let top: Key[] = [];
+      let stretch: Key[] = [];
+      for (const p of placements) {
+        stretch = p.userId === u ? [...stretch, p] : [];
+        if (stretch.length > top.length) top = stretch;
+      }
+      if (top.length < numbers.inARowMin) continue;
+      offer(
+        {
+          userId: u,
+          kind: "in-a-row",
+          atSeconds: seconds(top[top.length - 1]!.t),
+          cells: top.map((p) => p.cell),
+          count: top.length,
+        },
+        top.length,
+      );
+    }
+
+    // Closed a region: its last square to go in, the largest region, then the earliest.
+    if (regions) {
+      const closed: { region: Region; last: Key; cells: number[] }[] = [];
+      for (const region of REGIONS) {
+        if ((regionSize.get(region) ?? 0) < numbers.region.minSquares) continue;
+        const inIt = placements.filter((p) => regionOf(p.cell) === region);
+        const last = inIt[inIt.length - 1];
+        if (last === undefined || inIt.length < (regionSize.get(region) ?? 0))
+          continue;
+        closed.push({
+          region,
+          last,
+          cells: [last.cell, ...inIt.slice(0, -1).map((p) => p.cell)],
+        });
+      }
+      for (const u of placers) {
+        const top = best(
+          closed.filter((c) => c.last.userId === u),
+          (a, b) =>
+            (regionSize.get(b.region) ?? 0) - (regionSize.get(a.region) ?? 0) ||
+            a.last.i - b.last.i ||
+            REGIONS.indexOf(a.region) - REGIONS.indexOf(b.region),
+        );
+        if (top === undefined) continue;
+        offer(
+          {
+            userId: u,
+            kind: "closed-region",
+            atSeconds: seconds(top.last.t),
+            cells: top.cells,
+            region: top.region,
+          },
+          regionSize.get(top.region) ?? 0,
+        );
+      }
+    }
+
     // A word started: the first placement in it, the longest.
     const firstIn = (w: Word): Key | undefined =>
       best(
@@ -631,8 +692,18 @@ export function titles(
   const finishOrder = (a: Word, b: Word): number =>
     finishedAt.get(a)!.i - finishedAt.get(b)!.i ||
     clueOrder(clueOf(a), clueOf(b));
+  /** A word built as one moment: its first placement to its last within HANDS_WINDOW. */
+  const together = (w: Word): boolean => {
+    const ts = w.cells.map((c) => placementOf.get(c)?.t ?? Infinity);
+    return (
+      Math.max(...ts) - Math.min(...ts) <= toMs(picker.hands.windowSeconds)
+    );
+  };
   const sharing = words.filter(
-    (w) => w.cells.length >= numbers.hands.squares && finishedAt.has(w),
+    (w) =>
+      w.cells.length >= numbers.hands.squares &&
+      finishedAt.has(w) &&
+      together(w),
   );
   if (placers.length >= 3) {
     const w = best(
@@ -716,8 +787,13 @@ export function titles(
 
   return { credits, shared: told, bows, room: roomTitle() };
 
-  /** The first that holds of back in, everybody in, the intermission and the hunt. */
+  /** The first that holds of the intermission, back in, the hunt and everybody in. */
   function roomTitle(): RoomTitle | null {
+    return intermission() ?? backIn() ?? hunt() ?? everybodyIn();
+  }
+
+  /** Back in: a go of writing over, BACK_MIN squares or more, all right again in BACK_SECONDS. */
+  function backIn(): RoomTitle | null {
     const wipe = best(
       g.middle
         .filter((c) => c.pick.kind === "written-over")
@@ -740,22 +816,30 @@ export function titles(
         backSeconds: wipe.restoredSeconds,
       };
     }
+    return null;
+  }
 
-    if (placers.length >= 3) {
-      const w = best(
-        finishedWords.filter((o) => inWordOrder(o).length === placers.length),
-        (a, b) => b.cells.length - a.cells.length || finishOrder(a, b),
-      );
-      if (w !== undefined)
-        return {
-          kind: "everybody-in",
-          atSeconds: seconds(finishedAt.get(w)!.t),
-          cells: w.cells,
-          clue: clueOf(w),
-          count: placers.length,
-        };
-    }
+  /** Everybody in: a word every placer placed a square of, built as one moment. */
+  function everybodyIn(): RoomTitle | null {
+    if (placers.length < 3) return null;
+    const w = best(
+      finishedWords.filter(
+        (o) => together(o) && inWordOrder(o).length === placers.length,
+      ),
+      (a, b) => b.cells.length - a.cells.length || finishOrder(a, b),
+    );
+    if (w === undefined) return null;
+    return {
+      kind: "everybody-in",
+      atSeconds: seconds(finishedAt.get(w)!.t),
+      cells: w.cells,
+      clue: clueOf(w),
+      count: placers.length,
+    };
+  }
 
+  /** The intermission: the longest break, INTERMISSION_HOURS or more, in whole hours or days. */
+  function intermission(): RoomTitle | null {
     const away = best(
       g.breaks
         .map((c) => c.pick as BreakPick)
@@ -774,19 +858,21 @@ export function titles(
         gapSeconds: away.gapSeconds,
       };
     }
-
-    if (full !== null) {
-      const hunt = g.lengthMs - full.key.t;
-      if (hunt >= toMs(numbers.room.huntSeconds))
-        return {
-          kind: "hunt",
-          atSeconds: seconds(g.lengthMs),
-          cells: full.wrong,
-          count: Math.floor(hunt / 60000),
-          fullSeconds: seconds(full.key.t),
-          huntSeconds: seconds(hunt),
-        };
-    }
     return null;
+  }
+
+  /** The hunt: a full grid with a wrong square, finished HUNT_SECONDS or more later. */
+  function hunt(): RoomTitle | null {
+    if (full === null) return null;
+    const span = g.lengthMs - full.key.t;
+    if (span < toMs(numbers.room.huntSeconds)) return null;
+    return {
+      kind: "hunt",
+      atSeconds: seconds(g.lengthMs),
+      cells: full.wrong,
+      count: Math.floor(span / 60000),
+      fullSeconds: seconds(full.key.t),
+      huntSeconds: seconds(span),
+    };
   }
 }

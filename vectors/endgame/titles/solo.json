@@ -104,6 +104,7 @@
   },
   "numbers": {
     "wordMin": 4,
+    "inARowMin": 5,
     "fixMin": 2,
     "wroteOverMin": 2,
     "region": {

@@ -163,6 +163,8 @@ describe("the titles vectors together", () => {
         "called-check",
         "first-back",
         "fixed",
+        "closed-region",
+        "in-a-row",
         "last-square",
         "opened-region",
         "run",
@@ -262,6 +264,7 @@ describe("the shipped titles (ENDGAME.md section 5.9)", () => {
   it("ships section 5.9's table, row by row", () => {
     expect(TITLE_NUMBERS).toEqual({
       wordMin: 4,
+      inARowMin: 5,
       fixMin: 3,
       wroteOverMin: 4,
       region: { minSide: 9, minSquares: 12, share: 0.6 },

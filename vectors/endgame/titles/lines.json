@@ -1,7 +1,7 @@
 [
   {
     "name": "every kind of credit, every shared credit, and the bows, in the order stored",
-    "intent": "One line per kind and, where it has one, its detail. A run says its count, and its span and time below. Broke the quiet takes brokeQuiet after a silence and brokeDrought after a stretch with no new square; its detail is what followed, with the stored window, and none when `followed` is null. Fixed, opened a region and the squares in a word have no detail. Wrote over states when they were back. Called the check states when, and how many squares it marked. First back states its wall-clock gap, and what followed when there is a count. The last square states its word and time, or, when the grid was full first, how long after (1914.2 less fullSeconds; here null, so its word and time). Took a region and opened a region send the region by name. Every shared credit sends its line only. The bows are sent as stored. The room title back in, 5 rounded seconds, uses backIn with the squares as a number and the seconds as the count; its detail states the exact span.",
+    "intent": "One line per kind and, where it has one, its detail. A run says its count, and its span and time below. Broke the quiet takes brokeQuiet after a silence and brokeDrought after a stretch with no new square; its detail is what followed, with the stored window, and none when `followed` is null. Fixed, opened a region, the squares in a word, in a row and closing a region have no detail. Wrote over states when they were back. Called the check states when, and how many squares it marked. First back states its wall-clock gap, and what followed when there is a count. The last square states its word and time, or, when the grid was full first, how long after (1914.2 less fullSeconds; here null, so its word and time). Took a region and opened a region send the region by name. Every shared credit sends its line only. The bows are sent as stored. The room title back in, 5 rounded seconds, uses backIn with the squares as a number and the seconds as the count; its detail states the exact span.",
     "given": {
       "windowSeconds": 60,
       "titles": {
@@ -139,6 +139,20 @@
               "direction": "down"
             },
             "count": 1
+          },
+          {
+            "userId": "v6",
+            "kind": "in-a-row",
+            "atSeconds": 190,
+            "cells": [23, 24],
+            "count": 9
+          },
+          {
+            "userId": "v7",
+            "kind": "closed-region",
+            "atSeconds": 195,
+            "cells": [25, 26],
+            "region": "middle"
           }
         ],
         "shared": [
@@ -506,6 +520,36 @@
                   "number": 3,
                   "direction": "down"
                 }
+              }
+            }
+          },
+          "detail": null
+        },
+        {
+          "userId": "v6",
+          "kind": "in-a-row",
+          "atSeconds": 190,
+          "cells": [23, 24],
+          "line": {
+            "key": "credit.inARow",
+            "args": {
+              "count": {
+                "count": 9
+              }
+            }
+          },
+          "detail": null
+        },
+        {
+          "userId": "v7",
+          "kind": "closed-region",
+          "atSeconds": 195,
+          "cells": [25, 26],
+          "line": {
+            "key": "credit.closedRegion",
+            "args": {
+              "region": {
+                "region": "middle"
               }
             }
           },

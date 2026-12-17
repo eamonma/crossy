@@ -52,6 +52,8 @@ export const TITLE_KEYS: readonly {
   { key: "credit.tookRegionDetail", args: { count: "count" } },
   { key: "credit.wholeWord", args: { clue: "clue" } },
   { key: "credit.wholeWordDetail", args: { count: "count", time: "time" } },
+  { key: "credit.inARow", args: { count: "count" } },
+  { key: "credit.closedRegion", args: { region: "region" } },
   { key: "credit.startedWord", args: { clue: "clue" } },
   { key: "credit.startedWordDetail", args: { time: "time" } },
   { key: "credit.squaresIn", args: { count: "count", clue: "clue" } },
@@ -206,6 +208,13 @@ function creditWords(
           count: count(c.count),
           time: time(c.atSeconds),
         }),
+      ];
+    case "in-a-row":
+      return [line("credit.inARow", { count: count(c.count) }), null];
+    case "closed-region":
+      return [
+        line("credit.closedRegion", { region: { region: c.region } }),
+        null,
       ];
     case "started-word":
       return [

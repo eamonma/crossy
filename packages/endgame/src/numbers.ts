@@ -320,6 +320,8 @@ export const TITLES_VERSION = 1;
 export interface TitleNumbers {
   /** WORD_MIN: squares in a word for a whole word, a word started or a region opened. */
   readonly wordMin: number;
+  /** IN_A_ROW_MIN: placements one after another, nobody else's between, for in a row. */
+  readonly inARowMin: number;
   /** FIX_MIN: someone else's wrong squares put right, for fixed. */
   readonly fixMin: number;
   /** WROTE_OVER_MIN: distinct finished squares in one go of writing over, for wrote over. */
@@ -359,6 +361,7 @@ export interface TitleNumbers {
 /** The shipped title numbers: section 5.9's table. */
 export const TITLE_NUMBERS: TitleNumbers = {
   wordMin: 4,
+  inARowMin: 5,
   fixMin: 3,
   wroteOverMin: 4,
   region: { minSide: 9, minSquares: 12, share: 0.6 },

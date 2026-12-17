@@ -141,6 +141,18 @@
       }
     },
     {
+      "key": "credit.inARow",
+      "args": {
+        "count": "count"
+      }
+    },
+    {
+      "key": "credit.closedRegion",
+      "args": {
+        "region": "region"
+      }
+    },
+    {
       "key": "credit.startedWord",
       "args": {
         "clue": "clue"
