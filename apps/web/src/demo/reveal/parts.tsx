@@ -104,11 +104,14 @@ export function Faces({
   light,
   size,
   names = true,
+  ring = 0,
 }: {
   ctx: StageCtx;
   light: (userId: string) => number;
   size: number;
   names?: boolean;
+  /** A neutral ring every face wears alike, 0 to 1: the room waiting. */
+  ring?: number;
 }) {
   return (
     <div
@@ -128,6 +131,7 @@ export function Faces({
                   fontSize: `calc(var(--u) * ${size * 0.42})`,
                   "--who": ctx.colorOf(m.userId),
                   "--k": k,
+                  "--ring": ring * (1 - k),
                   transform: `scale(${1 + 0.1 * k})`,
                 } as CSSProperties
               }

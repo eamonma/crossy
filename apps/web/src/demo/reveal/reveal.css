@@ -323,7 +323,7 @@
   box-shadow:
     0 0 0 calc(var(--u) * 0.22) var(--who),
     0 calc(var(--u) * 0.6) calc(var(--u) * 2.4) rgb(0 0 0 / 0.55);
-  font-size: calc(var(--u) * 3.2);
+  font-size: calc(var(--u) * 3.8);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -402,8 +402,11 @@
     var(--rv-muted)
   );
   background: color-mix(in srgb, var(--who) calc(var(--k) * 100%), #2a2a33);
-  box-shadow: 0 0 calc(var(--u) * 3 * var(--k))
-    color-mix(in srgb, var(--who) 70%, transparent);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.3 * var(--ring, 0))
+      rgb(237 234 226 / calc(var(--ring, 0) * 0.7)),
+    0 0 calc(var(--u) * 3 * var(--k))
+      color-mix(in srgb, var(--who) 70%, transparent);
 }
 .rv-face-name {
   color: color-mix(in srgb, var(--who) calc(var(--k) * 100%), var(--rv-subtle));

@@ -307,7 +307,18 @@ export function Company({ ctx }: { ctx: StageCtx }) {
           className="rv-faces-row"
           style={{ opacity: facesOpacity }}
         >
-          <Faces ctx={ctx} light={light} size={wide ? 6.2 : 4.6} />
+          <Faces
+            ctx={ctx}
+            light={light}
+            size={wide ? 6.2 : 4.6}
+            ring={
+              card !== null && card.kind === "reveal" && ctx.pos.step === "beat"
+                ? ctx.reduced
+                  ? 1
+                  : ctx.pos.progress
+                : 0
+            }
+          />
         </At>
       )}
       <PlaceCards ctx={ctx} />

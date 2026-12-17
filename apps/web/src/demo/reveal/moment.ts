@@ -100,10 +100,13 @@ export function linesOf(ctx: StageCtx): Lines {
     1,
     Math.max(0, (t - beatSpan.start) / (beatSpan.end - beatSpan.start)),
   );
+  // The held beat: the words step back while the evidence stays lit, and come up with the name.
+  const held =
+    pos.step === "beat" ? 1 - 0.45 * (reduced ? 1 : easeOut(beat * 2.5)) : 1;
   return {
     card,
-    title: fade(since, at("title"), 0.55, reduced) * out,
-    deed: fade(since, at("deed"), 0.45, reduced) * out,
+    title: fade(since, at("title"), 0.55, reduced) * out * held,
+    deed: fade(since, at("deed"), 0.45, reduced) * out * held,
     name: seq.solo ? 1 * out : fade(since, at("name"), 0.32, reduced) * out,
     beat,
     finish,

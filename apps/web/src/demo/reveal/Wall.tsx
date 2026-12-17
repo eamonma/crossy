@@ -27,9 +27,9 @@ export const PROTO = {
   remote: "remote",
   alone: "later, alone",
   solo: "alone",
-  rise: "Gilt: the swell rises into the name",
-  land: "Gilt: the bell lands",
-  close: "Gilt: the closing bell",
+  rise: "Gilt cue: swell, rising into the name",
+  land: "Gilt cue: bell_c6 over bell_c5, the name lands",
+  close: "Gilt cue: bell_g4 then bell_c5, the closing line",
 } as const;
 
 interface Slot {
@@ -351,7 +351,9 @@ function QuietPhone({ ctx }: { ctx: StageCtx }) {
   );
 }
 
-/** Where the sound is, marked on the wall: the video carries no sound. */
+/** Where the sound is, marked on the wall. Gilt's own sounds carry the rise and the landing, but
+ * a boundary rule keeps party/sound inside the party folder (party-sound-stays-in-party), so the
+ * prototype names the cues instead of playing them. */
 function CueMark({ seq, t }: { seq: Sequence; t: number }) {
   const cues = cuesOf(seq);
   let label: string | null = null;

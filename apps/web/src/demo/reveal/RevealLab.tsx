@@ -9,16 +9,15 @@
 //   at=<seconds>        hold the scene's clock at a moment
 //   chrome=0            hide the picker, for capture
 //   capture=1           a still clock driven by window.__reveal, for frame-by-frame capture
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { titlesRoom, titlesRooms } from "../titles/rooms";
 import { sayTitle } from "../titles/say";
 import { TREE } from "./nodes";
 import { frameAt, sceneFor, SCENES } from "./scenes";
 import type { SceneKey } from "./scenes";
-import { buildSequence, cuesOf, press, sceneTime } from "./sequence";
+import { buildSequence, press, sceneTime } from "./sequence";
 import type { SceneClock } from "./sequence";
-import { RevealSound } from "./sound";
 import { Wall } from "./Wall";
 import "./reveal.css";
 
@@ -62,7 +61,6 @@ export default function RevealLab({ params }: { params: URLSearchParams }) {
   const [reduced, setReduced] = useState(params.get("reduced") === "1");
   const [epoch, setEpoch] = useState(0);
   const [clock, setClock] = useState<SceneClock>({ shift: 0 });
-  const [sound, setSound] = useState<RevealSound | null>(null);
   const chrome = params.get("chrome") !== "0";
   const capture = params.get("capture") === "1";
   const heldAt = Number.parseFloat(params.get("at") ?? "");
@@ -106,17 +104,6 @@ export default function RevealLab({ params }: { params: URLSearchParams }) {
     () => setClock((c) => press(c, seq, wall)),
     [seq, wall],
   );
-
-  // Gilt, when sound is on: each cue as the clock crosses it.
-  const last = useRef(t);
-  useEffect(() => {
-    const from = last.current;
-    last.current = t;
-    if (sound === null || t < from || t - from > 0.5) return;
-    for (const c of cuesOf(seq))
-      if (c.at > from && c.at <= t) sound.play(c.cue);
-  }, [t, seq, sound]);
-  useEffect(() => () => sound?.close(), [sound]);
 
   // Frame-by-frame capture: the page holds still until told the time.
   useEffect(() => {
@@ -214,18 +201,6 @@ export default function RevealLab({ params }: { params: URLSearchParams }) {
           </button>
           <button type="button" onClick={next}>
             Next
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (sound !== null) {
-                setSound(null);
-                return;
-              }
-              void RevealSound.open().then(setSound);
-            }}
-          >
-            {sound === null ? "Sound off" : "Sound on"}
           </button>
           <span className="rv-chrome-t">
             {t.toFixed(1)} / {seq.restAt.toFixed(1)} s
