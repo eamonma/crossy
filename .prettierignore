@@ -49,3 +49,7 @@ apps/web/public/.well-known/apple-app-site-association
 # Written by ESLint (`eslint --suppress-rule`, `--prune-suppressions`) in its own layout;
 # formatting it would make every baseline update a diff.
 eslint-suppressions.json
+
+# The titles lab's realistic rooms, written by a script outside the app; the iOS lab embeds the
+# same text (TitlesProtoFixtureData.swift), so it keeps the script's layout.
+apps/android/app/src/debug/assets/titles-proto/rooms.json
