@@ -290,7 +290,8 @@ describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
       "utf8",
     );
     const start = spec.indexOf("### 5.7 Picker numbers");
-    const table = spec.slice(start, spec.indexOf("\n## 6.", start));
+    // To 5.9, whose own table is the titles' numbers (titles.test.ts).
+    const table = spec.slice(start, spec.indexOf("\n### 5.9", start));
     // `| GAP_FLOOR           | 45 s  | a stall is a candidate from here |`
     const rows = new Map<string, number>();
     for (const m of table.matchAll(
