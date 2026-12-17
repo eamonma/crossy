@@ -1063,7 +1063,7 @@ public enum Copy {
             public static var watching: String { CopyTable.string("endgame.remote.watching", "Endgame") }
 
             /// {state, select, playing {The TV is playing at {time}} other {The TV is paused at {time}}}
-            /// Note: Line at the top of the TV menu, and the spoken value of the TV button. state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+            /// Note: Line at the top of the TV menu, and the spoken value of the TV button, while no word is up on the TV (then the line is endgame.remote.showing, youreShowing or onTv). state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
             public static func tvState(state: String, time: String) -> String {
                 switch state {
                 case "playing": return CopyTable.format("endgame.remote.tvState#playing", "Endgame", state, time)
@@ -1138,7 +1138,7 @@ public enum Copy {
             }
 
             /// {name} is showing {label}
-            /// Note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+            /// Note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. Also the line at the top of the TV menu and the TV button's spoken value then, in place of endgame.remote.tvState. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
             public static func showing(name: String, label: String) -> String {
                 CopyTable.format("endgame.remote.showing", "Endgame", name, label)
             }
