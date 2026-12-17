@@ -14,6 +14,8 @@
 //   - a TV's row of controls (Footlights) comes up for any key or a move of the mouse, says its
 //     sound's state, asks before it takes the room off, goes away on Escape or six quiet seconds
 //     with the cursor, and takes the room off itself, and the room stops listing it;
+//   - the room's reactions reach the TV: a member's `!` lands on its live board as a sticker, a
+//     burst stands no more than the TV's cap, and a reaction lands on the screening's board too;
 //   - a member on a phone shows a word on the TV from the word view: it rises out of the board on
 //     a TV that screens the replay and on one refused the play log alike, the line on each phone
 //     says who is showing it, Show again replays it and Close takes it down.
@@ -89,6 +91,30 @@ async function still(page: Page, name: string): Promise<void> {
   await settle(page);
   await page.screenshot({ path: `${STILLS}/${name}.png` });
 }
+
+/** A still with stickers up: their entrance is done, and their delayed fade is still pending, so
+ * settle (which waits for every finite animation) would wait them out. */
+async function stickerStill(page: Page, name: string): Promise<void> {
+  if (STILLS === undefined) return;
+  await page.waitForTimeout(1_300);
+  await page.screenshot({ path: `${STILLS}/${name}.png` });
+}
+
+/** A member's reaction on the wire, as the tray or the ring sends it (PROTOCOL.md §9). */
+const reactAt = (page: Page, emoji: string, cell: number): Promise<void> =>
+  page.evaluate(
+    ([e, c]) =>
+      (
+        window as unknown as {
+          __crossy: { store: { react(emoji: string, cell: number): void } };
+        }
+      ).__crossy.store.react(e, c),
+    [emoji, cell] as const,
+  );
+
+const stickers = (tv: Page) => tv.locator(".tv-board .tv-stickers .sticker");
+/** The TV's cap on standing stickers for the harness's 5 by 5 (party/tv/tvReactions.ts). */
+const TV_CAP_5X5 = 4;
 
 async function openTv(page: Page): Promise<string> {
   await page.goto(
@@ -252,6 +278,36 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
     timeout: 30_000,
   });
 
+  // The room's reactions reach the TV (§9, §12b). Underway, a member's `!` lands as a sticker on
+  // the live board, on the square it names.
+  await b.locator("[data-testid=grid]").focus();
+  await b.keyboard.type("AB", { delay: 30 });
+  await expect(tvRoot(tv)).toHaveAttribute("data-phase", "solving", {
+    timeout: 15_000,
+  });
+  await a.locator("[data-testid=grid]").focus();
+  await a.keyboard.press("!");
+  await expect(stickers(tv)).toHaveCount(1, { timeout: 10_000 });
+  await expect(stickers(tv)).toHaveText("🔥");
+  await reactAt(b, "🐐", 12);
+  await reactAt(b, "😭", 18);
+  await expect(stickers(tv)).toHaveCount(3, { timeout: 10_000 });
+  await stickerStill(tv, "08-reactions-live");
+
+  // A burst from both members stands no more than the cap; the oldest step out.
+  const five = ["🔥", "🤔", "🐐", "💀", "😭"];
+  for (let i = 0; i < 5; i++) {
+    await reactAt(a, five[i]!, [2, 4, 10, 16, 22][i]!);
+    await reactAt(b, five[i]!, [8, 14, 20, 24, 3][i]!);
+    await a.waitForTimeout(250);
+  }
+  await expect(tv.locator(".tv-stickers .sticker-pop--in")).toHaveCount(
+    TV_CAP_5X5,
+    { timeout: 10_000 },
+  );
+  await expect(stickers(tv)).toHaveCount(TV_CAP_5X5, { timeout: 5_000 });
+  await stickerStill(tv, "09-reactions-burst-at-cap");
+
   // The room is solved; the TV sees the finish live, then rests on the finished board.
   await solve(a);
   await expect(tvRoot(tv)).toHaveAttribute("data-phase", /finish|rest/, {
@@ -299,6 +355,19 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   await expect(tvRoot(tv)).toHaveAttribute("data-screening", "paused");
   await tv.waitForTimeout(1_500);
   await still(tv, "05-paused");
+
+  // A reaction lands on the screening's board as well, and under Reduce Motion it is still.
+  await reactAt(b, "🔥", 12);
+  await expect(stickers(tv)).toHaveCount(1, { timeout: 10_000 });
+  await stickerStill(tv, "10-reactions-screening");
+  if (STILLS !== undefined) {
+    await expect(stickers(calm)).toHaveCount(1, { timeout: 10_000 });
+    await expect(calm.locator(".tv-stickers")).toHaveAttribute(
+      "data-reduced",
+      "true",
+    );
+    await stickerStill(calm, "11-reactions-reduced-motion");
+  }
 
   // Play on to the end: Front row sees the room out.
   await a.locator(".er-play").click();
