@@ -316,40 +316,40 @@
 "endgame.title.name.lastTwo.b" = "The dead heat";
 
 /* The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14. */
-"endgame.title.credit.brokeQuiet" = "Broke open %1$@ after %2$@ of quiet.";
+"endgame.title.credit.brokeQuiet" = "Nobody typed for %2$@. Then they got a square in %1$@.";
 
 /* The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40. */
-"endgame.title.credit.brokeDrought" = "Broke open %1$@ after %2$@ without a square.";
+"endgame.title.credit.brokeDrought" = "After %2$@ without a new square, they got one in %1$@.";
 
 /* The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48. */
-"endgame.title.credit.firstBack" = "First back after %1$@ away.";
+"endgame.title.credit.firstBack" = "After %1$@ away, they were the first to type again.";
 
 /* The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across. */
-"endgame.title.credit.lastSquare" = "Last square, in %1$@.";
+"endgame.title.credit.lastSquare" = "The last square was in %1$@. Who got it?";
 
 /* The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10. */
-"endgame.title.credit.lastSquareFound" = "Last square, %1$@ after the grid was full.";
+"endgame.title.credit.lastSquareFound" = "The grid was full. They got the last square right %1$@ later.";
 
 /* The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person. */
-"endgame.title.credit.openedRegion" = "All of %1$@, the first word finished there.";
+"endgame.title.credit.openedRegion" = "%1$@ was the first word solved there. Every square was theirs.";
 
 /* The small line of fact under a person's title name. The same when that square was the last of the whole puzzle. */
-"endgame.title.credit.closedRegionLast" = "Closed it out with the last square of the grid.";
+"endgame.title.credit.closedRegionLast" = "Their last square there finished the whole puzzle.";
 
 /* The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10. */
-"endgame.title.credit.startedWord" = "The first square of %1$@, at %2$@.";
+"endgame.title.credit.startedWord" = "Who got the first square in %1$@ at %2$@?";
 
 /* The small line of fact under a shared title's name. Under a name like The photo finish: two people solved the last two squares almost at once. */
-"endgame.title.shared.lastTwo" = "The last two squares, within a second.";
+"endgame.title.shared.lastTwo" = "You got the last two squares within a second of each other.";
 
 /* The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across. */
-"endgame.title.room.everybodyIn" = "Everybody in %1$@";
+"endgame.title.room.everybodyIn" = "Everyone Met at %1$@";
 
 /* Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48. */
-"endgame.title.room.intermissionDetail" = "Away for %1$@.";
+"endgame.title.room.intermissionDetail" = "We came back to the puzzle after a break of %1$@.";
 
 /* Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02. */
-"endgame.title.room.huntDetail" = "Full at %1$@, done at %2$@.";
+"endgame.title.room.huntDetail" = "We filled the grid at %1$@. We got it all right at %2$@.";
 
 /* A number under ten written as a word, set inside a sentence under a title, like Fixed three wrong squares. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown. */
 "endgame.numeral#d0" = "zero";
