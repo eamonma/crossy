@@ -76,6 +76,8 @@ enum TitlesProto {
         let owners: [Int]
         /// When each square went in, as a share of the solve, or -1.
         let filled: [Double]
+        /// The finish on the solve clock.
+        let finishSeconds: Double
         let titles: Titles
 
         func person(_ id: String) -> Person? { people.first { $0.userId == id } }

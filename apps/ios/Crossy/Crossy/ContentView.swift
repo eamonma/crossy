@@ -29,6 +29,8 @@ struct ContentView: View {
     @AppStorage(LiveActivityLab.key) private var liveActivityLabOn = false
     /// The party remote lab's switch (PartyRemoteLab.swift), set the same way.
     @AppStorage(RoomStandInLab.key) private var partyRemoteLabOn = false
+    /// The titles prototype's lab (CrossyUI TitlesProto), set the same way.
+    @AppStorage(TitlesLabSwitch.key) private var titlesLabOn = false
     #endif
 
     var body: some View {
@@ -36,6 +38,9 @@ struct ContentView: View {
         if LiveActivityLab.launched || liveActivityLabOn {
             // The Quarters Live Activity stepped by hand: evidence only.
             LiveActivityLab()
+        } else if TitlesLabSwitch.launched || titlesLabOn {
+            // The endgame titles prototype: evidence only.
+            TitlesLab().preferredColorScheme(CrosstopherLab.pinnedAppearance)
         } else if partyRemoteLabOn {
             // The endgame's remote over a stand-in room with a TV: evidence only.
             PartyRemoteLab().preferredColorScheme(CrosstopherLab.pinnedAppearance)

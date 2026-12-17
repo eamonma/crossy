@@ -126,7 +126,8 @@ enum TitlesProtoFixtures {
             let rows = d["rows"] as? Int, let cols = d["cols"] as? Int,
             let letters = d["letters"] as? String, let rawWords = d["words"] as? [[String: Any]],
             let rawPeople = d["people"] as? [[String: Any]], let owners = d["owners"] as? [Int],
-            let filled = d["filled"] as? [Double], let body = d["titles"],
+            let filled = d["filled"] as? [Double],
+            let finish = (d["finishSeconds"] as? NSNumber)?.doubleValue, let body = d["titles"],
             let titles = TitlesProtoWire.read(TitlesProtoWire.json(body))
         else { return nil }
         let words = rawWords.compactMap { w -> TitlesProto.Word? in
@@ -144,7 +145,7 @@ enum TitlesProtoFixtures {
         return TitlesProto.Room(
             key: key, label: label, rows: rows, cols: cols,
             letters: letters.map { $0 == "#" ? nil : $0 }, words: words, people: people,
-            owners: owners, filled: filled, titles: titles)
+            owners: owners, filled: filled, finishSeconds: finish, titles: titles)
     }
 }
 #endif
