@@ -75,6 +75,8 @@ data class TitledRoom(
     val owners: List<Int>,
     val finishSeconds: Double,
     val titles: Titles,
+    /** When each square went in, as a share of the solve, or -1. */
+    val filled: List<Double> = emptyList(),
 ) {
     fun person(id: String): Person? = people.firstOrNull { it.userId == id }
     fun isBlock(cell: Int): Boolean = letters.getOrNull(cell) == null
@@ -243,6 +245,7 @@ object TitlesFixtures {
             owners = d["owners"]!!.jsonArray.map { it.jsonPrimitive.intOrNull ?: -1 },
             finishSeconds = d["finishSeconds"]!!.jsonPrimitive.doubleOrNull ?: 0.0,
             titles = titles,
+            filled = (d["filled"] as? JsonArray)?.map { it.jsonPrimitive.doubleOrNull ?: -1.0 }.orEmpty(),
         )
     }
 }
@@ -251,8 +254,10 @@ object TitlesFixtures {
  * A title's name and detail, said from the generated catalog (copy/endgame.yaml, endgame.title).
  * The server chose the words; this looks the key up and formats each value by its type, with the
  * two value types titles add: a region, passed to the message's select as it is, and a numeral,
- * written out from endgame.numeral under ten and as digits from ten. A key, value type or argument
- * this build does not know says nothing (null). One row per key of vectors/endgame/titles/keys.json.
+ * written out from endgame.numeral under ten and as digits from ten. Spans and moments read in rounded
+ * prose (endgame.reveal.duration, endgame.reveal.moment), rounded by
+ * vectors/endgame/titles/durations.json. A key, value type or argument this build does not know says
+ * nothing (null). One row per key of vectors/endgame/titles/keys.json.
  */
 object TitleWords {
     enum class V { COUNT, NUMBER, NUMERAL, REGION, CLUE, DURATION, TIME, USER }
@@ -357,6 +362,48 @@ object TitleWords {
         return line.format(args)
     }
 
+    /** A span's unit, as vectors/endgame/titles/durations.json names it. */
+    enum class SpanUnit(val key: String) { UNDER_SECOND("underSecond"), SECOND("second"), MINUTE("minute"), HOUR("hour"), DAY("day") }
+
+    data class Span(val unit: SpanUnit, val amount: Int)
+
+    /**
+     * The largest unit reached, rounded to nearest with ties up; 60 seconds, 60 minutes and 48 hours
+     * promote (vectors/endgame/titles/durations.json). Each scale rounds from the original span, so
+     * rounding seconds never pushes a minute across its midpoint.
+     */
+    fun span(seconds: Double): Span {
+        if (seconds < 1) return Span(SpanUnit.UNDER_SECOND, 0)
+        fun at(scale: Double) = kotlin.math.floor(seconds / scale + 0.5).toInt()
+        return when {
+            at(1.0) < 60 -> Span(SpanUnit.SECOND, at(1.0))
+            at(60.0) < 60 -> Span(SpanUnit.MINUTE, at(60.0))
+            at(3600.0) < 48 -> Span(SpanUnit.HOUR, at(3600.0))
+            else -> Span(SpanUnit.DAY, at(86400.0))
+        }
+    }
+
+    /** A span in rounded prose, like four minutes. */
+    fun duration(seconds: Double): String {
+        val (unit, count) = span(seconds)
+        val amount = numeral(count)
+        val d = Copy.endgame.reveal.duration
+        return when (unit) {
+            SpanUnit.UNDER_SECOND -> d.underSecond
+            SpanUnit.SECOND -> d.second(count, amount)
+            SpanUnit.MINUTE -> d.minute(count, amount)
+            SpanUnit.HOUR -> d.hour(count, amount)
+            SpanUnit.DAY -> d.day(count, amount)
+        }
+    }
+
+    /** A number under ten as a word, ten up in digits. */
+    fun numeral(n: Int): String = if (n < 10) Copy.endgame.numeral("d$n") else n.toString()
+
+    /** The reveal's closing line: the room's, or the solver's alone. */
+    fun closing(solo: Boolean): String =
+        if (solo) Copy.endgame.reveal.closing.solo else Copy.endgame.reveal.closing.room
+
     /** Clock digits: M:SS under an hour, H:MM:SS from an hour, floored to a second. */
     fun clockDigits(seconds: Double): String {
         val n = seconds.toLong()
@@ -375,7 +422,7 @@ object TitleWords {
             (type == V.COUNT && tag == "count") || (type == V.NUMBER && tag == "number") ->
                 whole(p)?.let { Arg(it.toString(), it) }
             type == V.NUMERAL && tag == "numeral" ->
-                whole(p)?.let { Arg(if (it < 10) Copy.endgame.numeral("d$it") else it.toString(), it) }
+                whole(p)?.let { Arg(numeral(it), it) }
             type == V.REGION && tag == "region" ->
                 p?.takeIf { it.isString && it.content in regions }?.let { Arg(it.content) }
             type == V.CLUE && tag == "clue" -> {
@@ -386,9 +433,9 @@ object TitleWords {
                 Arg(Copy.solve.clueName(n, d))
             }
             type == V.DURATION && tag == "duration" ->
-                p?.doubleOrNull?.takeIf { it >= 0 }?.let { Arg(clockDigits(maxOf(1.0, kotlin.math.floor(it)))) }
+                p?.doubleOrNull?.takeIf { it >= 0 }?.let { Arg(duration(it)) }
             type == V.TIME && tag == "time" ->
-                p?.doubleOrNull?.takeIf { it >= 0 }?.let { Arg(clockDigits(it)) }
+                p?.doubleOrNull?.takeIf { it >= 0 }?.let { Arg(Copy.endgame.reveal.moment(duration(it))) }
             else -> null
         }
     }

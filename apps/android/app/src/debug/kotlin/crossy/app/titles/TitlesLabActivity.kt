@@ -7,6 +7,10 @@
 //       --es direction curtain|cards|bow --es room five-quick --es surface log|party|rooms|share \
 //       [--es viewer cy] [--ez still true] [--ef at 12.0] [--ez clean true]
 //
+// The reveal's Anvil (the web prototype's 1b.1): --es surface anvil --es scene tv|remote|later|solo
+// [--ez faces true] [--ef delay 1.5]; --ez still true is Reduce Motion. Solo plays the solo daily,
+// the other scenes a room of several.
+//
 // Without `clean`, a Lab chip opens the choices. Prototype strings sit inline and are marked.
 
 package crossy.app.titles
@@ -102,7 +106,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 enum class Direction(val label: String) { CURTAIN("Curtain call"), CARDS("Place cards"), BOW("Take a bow") }
-enum class Surface(val label: String) { LOG("Log end"), PARTY("Party phone"), ROOMS("Rooms card"), SHARE("Share card") }
+enum class Surface(val label: String) { LOG("Log end"), PARTY("Party phone"), ROOMS("Rooms card"), SHARE("Share card"), ANVIL("Anvil") }
 
 /** Prototype strings, not in the catalog. */
 private object ProtoText {
@@ -174,17 +178,26 @@ class TitlesLabActivity : ComponentActivity() {
             surface = Surface.entries.firstOrNull { it.name.lowercase() == i.getStringExtra("surface") } ?: Surface.LOG,
             viewer = i.getStringExtra("viewer"),
             still = i.getBooleanExtra("still", false),
+            anvil = Anvil.Options.read(i.getStringExtra("scene"), if (i.hasExtra("faces")) i.getBooleanExtra("faces", false) else null),
         )
         val frozenAt = if (i.hasExtra("at")) i.getFloatExtra("at", 0f).toDouble() else null
         val clean = i.getBooleanExtra("clean", false)
+        val delay = i.getFloatExtra("delay", 0f).toDouble()
         setContent {
             val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
-            CrossyTheme(ground) { TitlesLab(rooms, start, frozenAt, clean, ground) }
+            CrossyTheme(ground) { TitlesLab(rooms, start, frozenAt, clean, ground, delay) }
         }
     }
 }
 
-data class Choice(val direction: Direction, val room: String, val surface: Surface, val viewer: String?, val still: Boolean)
+data class Choice(
+    val direction: Direction,
+    val room: String,
+    val surface: Surface,
+    val viewer: String?,
+    val still: Boolean,
+    val anvil: Anvil.Options = Anvil.Options.read(null, null),
+)
 
 /** Whose phone it is by default: the last person with a credit, so a bow lands late in the reel. */
 private fun defaultViewer(room: TitledRoom): String =
@@ -193,7 +206,7 @@ private fun defaultViewer(room: TitledRoom): String =
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun TitlesLab(rooms: List<TitledRoom>, start: Choice, frozenAt: Double?, clean: Boolean, ground: GridGround) {
+private fun TitlesLab(rooms: List<TitledRoom>, start: Choice, frozenAt: Double?, clean: Boolean, ground: GridGround, delay: Double) {
     var choice by remember { mutableStateOf(start) }
     var open by remember { mutableStateOf(false) }
     var replay by remember { mutableIntStateOf(0) }
@@ -207,6 +220,17 @@ private fun TitlesLab(rooms: List<TitledRoom>, start: Choice, frozenAt: Double?,
                 Surface.PARTY -> Party(room, choice.direction, p, choice.still, viewer, frozenAt)
                 Surface.ROOMS -> RoomsRail(room, rooms.first { it.titles.room == null && it.key != room.key }, choice.direction, p)
                 Surface.SHARE -> ShareSurface(room, choice.direction, p)
+                Surface.ANVIL -> {
+                    // Solo plays the solo daily; every other scene a room of several.
+                    val solo = choice.anvil.scene == Anvil.Scene.SOLO
+                    val staged = when {
+                        solo && room.people.size > 1 -> rooms.first { it.key == "solo-daily" }
+                        !solo && room.people.size == 1 -> rooms.first { it.key == "five-quick" }
+                        else -> room
+                    }
+                    val who = viewer.takeIf { v -> staged.people.any { it.userId == v } } ?: defaultViewer(staged)
+                    AnvilStage(staged, choice.anvil.scene, who, p, choice.still, choice.anvil.faces, frozenAt, delay)
+                }
             }
         }
         if (!clean) {
@@ -229,6 +253,18 @@ private fun TitlesLab(rooms: List<TitledRoom>, start: Choice, frozenAt: Double?,
                 Text("Surface", fontWeight = FontWeight.SemiBold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface.entries.forEach { s -> FilterChip(choice.surface == s, { choice = choice.copy(surface = s) }, { Text(s.label) }) }
+                }
+                if (choice.surface == Surface.ANVIL) {
+                    Text("Anvil scene", fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Anvil.Scene.entries.forEach { s ->
+                            FilterChip(choice.anvil.scene == s, { choice = choice.copy(anvil = choice.anvil.copy(scene = s)) }, { Text(s.label) })
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Faces", Modifier.weight(1f))
+                        Switch(choice.anvil.faces, { choice = choice.copy(anvil = choice.anvil.copy(faces = it)) })
+                    }
                 }
                 Text("Room", fontWeight = FontWeight.SemiBold)
                 rooms.forEach { r ->
