@@ -33,7 +33,12 @@ export interface ReactionEntry {
   readonly cell: number;
   readonly at: number;
   readonly pulse: number;
+  /** Stepped out early to keep a screen under its cap: fading now, gone after `leaveMs`. */
+  readonly leaving: boolean;
 }
+
+/** How long a sticker stepping out under the cap takes to fade (styles.css --sticker-out-dur). */
+export const REACTION_LEAVE_MS = 380;
 
 export interface ReactionModelInit {
   /**
@@ -45,12 +50,27 @@ export interface ReactionModelInit {
   selfUserId: () => string | null;
   /** Injected clock so decay and the rate cap are deterministic under fake timers. */
   now?: () => number;
+  /** How long a sticker stands. The phone's REACTION_DECAY_MS unless a screen stages it longer. */
+  decayMs?: number;
+  /**
+   * What a sender's repeat folds into: the same emoji on the same cell (`cell`, the phone), or the
+   * same emoji anywhere (`emoji`, the TV), where the one sticker moves to the newest cell.
+   */
+  coalesce?: "cell" | "emoji";
+  /** The most stickers standing at once; past it the oldest steps out. Unbounded by default. */
+  cap?: number;
+  /** How long a sticker stepping out takes to go. */
+  leaveMs?: number;
 }
 
 export class ReactionModel {
   private readonly sendFrame: (emoji: string, cell: number) => void;
   private readonly getSelfUserId: () => string | null;
   private readonly now: () => number;
+  private readonly decayMs: number;
+  private readonly coalesce: "cell" | "emoji";
+  private readonly cap: number;
+  private readonly leaveMs: number;
 
   private entriesValue: ReactionEntry[] = [];
   private version = 0;
@@ -64,6 +84,10 @@ export class ReactionModel {
     this.sendFrame = init.send;
     this.getSelfUserId = init.selfUserId;
     this.now = init.now ?? (() => Date.now());
+    this.decayMs = init.decayMs ?? REACTION_DECAY_MS;
+    this.coalesce = init.coalesce ?? "cell";
+    this.cap = init.cap ?? Number.POSITIVE_INFINITY;
+    this.leaveMs = init.leaveMs ?? REACTION_LEAVE_MS;
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -104,14 +128,20 @@ export class ReactionModel {
   }
 
   private land(userId: string, emoji: string, cell: number, at: number): void {
-    // Coalesce a sender's repeat of the same emoji on the same cell while it is still alive:
-    // refresh the life and bump the pulse instead of stacking a second sprite (PROTOCOL.md §9).
+    // Coalesce a sender's repeat of the same emoji (on the same cell, or anywhere when staged for
+    // a screen) while it still stands: refresh the life, bump the pulse and take the newest cell
+    // instead of stacking a second sprite (PROTOCOL.md §9). One already stepping out is left to go.
     const existing = this.entriesValue.find(
-      (e) => e.userId === userId && e.emoji === emoji && e.cell === cell,
+      (e) =>
+        !e.leaving &&
+        e.userId === userId &&
+        e.emoji === emoji &&
+        (this.coalesce === "emoji" || e.cell === cell),
     );
     if (existing !== undefined) {
       const refreshed: ReactionEntry = {
         ...existing,
+        cell,
         at,
         pulse: existing.pulse + 1,
       };
@@ -126,16 +156,30 @@ export class ReactionModel {
     this.nextKey += 1;
     this.entriesValue = [
       ...this.entriesValue,
-      { key, userId, emoji, cell, at, pulse: 0 },
+      { key, userId, emoji, cell, at, pulse: 0, leaving: false },
     ];
     this.scheduleExpiry(key, at);
+    this.holdCap();
     this.bump();
   }
 
-  private scheduleExpiry(key: string, at: number): void {
+  /** Past the cap, the oldest standing stickers step out: marked leaving, gone after leaveMs. */
+  private holdCap(): void {
+    let standing = this.entriesValue.filter((e) => !e.leaving);
+    while (standing.length > this.cap) {
+      const oldest = standing.reduce((a, b) => (b.at < a.at ? b : a));
+      this.entriesValue = this.entriesValue.map((e) =>
+        e.key === oldest.key ? { ...e, leaving: true } : e,
+      );
+      this.scheduleExpiry(oldest.key, this.now(), this.leaveMs);
+      standing = standing.filter((e) => e.key !== oldest.key);
+    }
+  }
+
+  private scheduleExpiry(key: string, at: number, life = this.decayMs): void {
     const prev = this.timers.get(key);
     if (prev !== undefined) clearTimeout(prev);
-    const remaining = Math.max(0, at + REACTION_DECAY_MS - this.now());
+    const remaining = Math.max(0, at + life - this.now());
     const timer = setTimeout(() => this.expire(key), remaining);
     this.timers.set(key, timer);
   }

@@ -520,6 +520,40 @@ describe("the seat's frame gate (PROTOCOL.md §5, §12b)", () => {
     host.close();
   });
 
+  it("§9, §12b: a member's react reaches a connected seat as a reaction notice, ongoing and completed alike", async () => {
+    for (const completed of [false, true]) {
+      const hostId = randomUUID();
+      const otherId = randomUUID();
+      const gameId = await seedGame({
+        members: [
+          { userId: hostId, role: "host" },
+          { userId: otherId, role: "spectator" },
+        ],
+        completed,
+      });
+      const host = await memberJoins(gameId, hostId);
+      const other = await memberJoins(gameId, otherId);
+      const tv = await insertSeat(gameId, hostId);
+      const { client } = await seatJoins(gameId, tv.token);
+
+      host.send({ type: "react", emoji: "🔥", cell: 1 });
+      other.send({ type: "react", emoji: "🐐", cell: 0 });
+      const relayed = await client.waitForCount("reaction", 2);
+      expect(relayed).toEqual(
+        expect.arrayContaining([
+          { type: "reaction", userId: hostId, emoji: "🔥", cell: 1 },
+          { type: "reaction", userId: otherId, emoji: "🐐", cell: 0 },
+        ]),
+      );
+      // Never echoed to its sender (§9).
+      await barrier(host);
+      expect(host.ofType("reaction")).toEqual([
+        { type: "reaction", userId: otherId, emoji: "🐐", cell: 0 },
+      ]);
+      for (const c of [client, host, other]) c.close();
+    }
+  });
+
   it("§12b: a seat socket's second requestSync within a second is dropped; a member's is not (threat model 13)", async () => {
     const hostId = randomUUID();
     const gameId = await seedGame({

@@ -120,3 +120,74 @@ describe("reaction model (PROTOCOL.md §9, Wave 7.3)", () => {
     expect(model.entries).toHaveLength(0);
   });
 });
+
+describe("reaction model, staged for a screen (PROTOCOL.md §9 render guidance)", () => {
+  function receiver(
+    over: Partial<ConstructorParameters<typeof ReactionModel>[0]>,
+  ) {
+    const sent: Sent[] = [];
+    const model = new ReactionModel({
+      send: (emoji, cell) => sent.push({ emoji, cell }),
+      selfUserId: () => null,
+      ...over,
+    });
+    return { model, sent };
+  }
+
+  it("§9: a longer life stands for exactly decayMs", () => {
+    const { model } = receiver({ decayMs: 7000 });
+    model.receive({ userId: "u2", emoji: "🔥", cell: 3 });
+    vi.advanceTimersByTime(6999);
+    expect(model.entries).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(model.entries).toHaveLength(0);
+  });
+
+  it("§9: coalescing by emoji folds one person's repeat on another cell into one sticker, moved to the newest cell", () => {
+    const { model } = receiver({ coalesce: "emoji" });
+    model.receive({ userId: "u2", emoji: "🔥", cell: 3 });
+    const key = model.entries[0]!.key;
+    model.receive({ userId: "u2", emoji: "🔥", cell: 9 });
+    expect(model.entries).toEqual([
+      expect.objectContaining({ key, cell: 9, pulse: 1, leaving: false }),
+    ]);
+    // Another emoji, or another person, is another sticker.
+    model.receive({ userId: "u2", emoji: "🐐", cell: 9 });
+    model.receive({ userId: "u3", emoji: "🔥", cell: 9 });
+    expect(model.entries).toHaveLength(3);
+  });
+
+  it("§9: past the cap the oldest standing sticker leaves early, fading over leaveMs, and never more stand than the cap", () => {
+    const { model } = receiver({ cap: 3, leaveMs: 400 });
+    for (let i = 0; i < 4; i += 1) {
+      model.receive({ userId: `u${i}`, emoji: "🔥", cell: i });
+      vi.advanceTimersByTime(10);
+    }
+    const standing = () => model.entries.filter((e) => !e.leaving);
+    expect(standing().map((e) => e.cell)).toEqual([1, 2, 3]);
+    expect(model.entries.find((e) => e.leaving)?.cell).toBe(0);
+    vi.advanceTimersByTime(400);
+    expect(model.entries.map((e) => e.cell)).toEqual([1, 2, 3]);
+  });
+
+  it("§9: a repeat of a sticker on its way out lands a fresh one rather than reviving it", () => {
+    const { model } = receiver({ cap: 1, leaveMs: 400 });
+    model.receive({ userId: "u1", emoji: "🔥", cell: 0 });
+    model.receive({ userId: "u2", emoji: "🔥", cell: 1 });
+    model.receive({ userId: "u1", emoji: "🔥", cell: 0 });
+    const standing = model.entries.filter((e) => !e.leaving);
+    expect(standing).toEqual([
+      expect.objectContaining({ userId: "u1", cell: 0, pulse: 0 }),
+    ]);
+  });
+
+  it("the phone's defaults are unchanged: the same emoji on another cell is a second sticker, none leaving", () => {
+    const { model } = receiver({});
+    model.receive({ userId: "u2", emoji: "🔥", cell: 3 });
+    model.receive({ userId: "u2", emoji: "🔥", cell: 9 });
+    expect(model.entries.map((e) => [e.cell, e.leaving])).toEqual([
+      [3, false],
+      [9, false],
+    ]);
+  });
+});

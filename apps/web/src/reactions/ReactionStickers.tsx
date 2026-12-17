@@ -75,10 +75,11 @@ function Sticker({
       {/* The animated node, remounted by the pulse key so a coalesced re-tap replays the whole
           loud entrance in place: a repeat shout is the grammar, not a softer echo (owner ruling
           2026-07-14). will-change (styles.css) pins its compositor layer from mount to unmount,
-          so the entry animation's end swaps no rasters: the settle-pop fix proper. */}
+          so the entry animation's end swaps no rasters: the settle-pop fix proper. A sticker a
+          screen's cap steps out early takes the exit at once (styles.css). */}
       <span
         key={`${entry.key}:${entry.pulse}`}
-        className="sticker-pop sticker-pop--in"
+        className={`sticker-pop ${entry.leaving ? "sticker-pop--leaving" : "sticker-pop--in"}`}
         aria-hidden
       >
         {entry.emoji}

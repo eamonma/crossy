@@ -14,8 +14,11 @@
 // the right, and Front row seeing the room out at the end. A paired TV hands that in (TvApp.tsx);
 // a member's `?party=1` screen has none and rests on the finished board.
 //
+// The room's reactions land on whichever board stands, as the phones draw them, larger and
+// longer (TvStickers.tsx), under a word a member lifts.
+//
 // It reads only what the store already carries, as the solve screen does, and writes nothing: no
-// key handler, no cursor relay, so the screen that watches a solve can never nudge it. The pure
+// key handler, no cursor relay, no reaction, so the screen that watches a solve can never nudge it. The pure
 // decisions (the phase, the strip, the words outlined, when he blinks or dozes, the frame) live in
 // their own tested modules; this file reads the store, keeps time and places what they return.
 import {
@@ -78,6 +81,7 @@ import type { TvScreening } from "./useScreening";
 import { FINISH_MS, tvBloom, tvPhase } from "./phase";
 import type { TvPhase } from "./phase";
 import { herePeople, strip } from "./strip";
+import { TvStickers, useTvReactions } from "./TvStickers";
 import { EMPTY_MEMORY, newestWords, noteFill } from "./words";
 import "./tv.css";
 
@@ -188,6 +192,10 @@ export function PartyTv({
         : 1;
 
   useCrosstopherBeats(store, phase, reduced);
+  const reactions = useTvReactions(store, puzzle);
+  const stickers = (
+    <TvStickers puzzle={puzzle} entries={reactions} reduced={reduced} />
+  );
   const sound = usePartySound(store, puzzle, phase, reduced);
 
   const people = store.participants;
@@ -371,6 +379,7 @@ export function PartyTv({
                 puzzle={puzzle}
                 colorOf={colorOf}
               />
+              {stickers}
               <LiftedWord
                 shown={follow?.shown ?? null}
                 puzzle={puzzle}
@@ -389,6 +398,7 @@ export function PartyTv({
                 colorOf={colorOf}
                 bloom={bloom}
               />
+              {stickers}
               <LiftedWord
                 shown={follow?.shown ?? null}
                 puzzle={puzzle}
@@ -400,13 +410,16 @@ export function PartyTv({
               />
             </>
           ) : (
-            <LiveBoard
-              store={store}
-              puzzle={markedPuzzle}
-              fills={fills}
-              words={words}
-              colorOf={colorOf}
-            />
+            <>
+              <LiveBoard
+                store={store}
+                puzzle={markedPuzzle}
+                fills={fills}
+                words={words}
+                colorOf={colorOf}
+              />
+              {stickers}
+            </>
           )}
         </div>
 

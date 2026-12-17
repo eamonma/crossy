@@ -498,6 +498,12 @@ together on the party TV tells its moments big on the TV; the phones in hand gla
 20. **A finale's place.** After the screening's finish, while Front row sees the room out, the TV
     keeps a place for a closing sequence (`party/tv/Finale.tsx`). Nothing is drawn there yet.
 
+**The room's reactions reach the TV, and never cover what it stages.** Every board the TV shows,
+live, finished or screening, draws each reaction as the phone's sticker on its square, 1.4 times a
+phone's size against the square and standing 7 s. One person's same emoji is one sticker that moves
+to their newest square; at most one sticker stands per six open squares, between 3 and 6, and past
+that the oldest steps out. A lifted word paints over them. The TV sends none (`party/tv/TvStickers.tsx`).
+
 **A beat** (picker version 3, `ENDGAME.md` section 5.8). A pick whose `tier` is `"beat"`
 is one short line: its sentences are its one-line short form.
 

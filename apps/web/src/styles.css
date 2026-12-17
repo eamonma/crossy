@@ -702,10 +702,13 @@ svg[data-lamp="out"] .crossy-lamp {
    cost: at most four 5-second stickers per cell), so the entry animation's end never demotes a
    layer and swaps rasters: that raster swap was the settle pop on hardware GPUs. The glyph is
    23/36 of one cell, and one cell is 100cqi over the column count (the overlay is the
-   container; --board-cols is set inline by ReactionStickers). */
+   container; --board-cols is set inline by ReactionStickers). A screen across a room sets
+   --sticker-scale to draw it larger (party/tv/tv.css). */
 .sticker-pop {
   display: block;
-  font-size: calc(100cqi * 23 / 36 / var(--board-cols, 15));
+  font-size: calc(
+    100cqi * 23 / 36 / var(--board-cols, 15) * var(--sticker-scale, 1)
+  );
   line-height: 1;
   will-change: transform, opacity;
 }
@@ -719,6 +722,11 @@ svg[data-lamp="out"] .crossy-lamp {
     sticker-in var(--sticker-in-dur) linear,
     sticker-out var(--sticker-out-dur) var(--ease-standard)
       calc(var(--sticker-life) - var(--sticker-out-dur)) forwards;
+}
+
+/* Stepped out early under a screen's cap (reactionModel `leaving`): the exit, now. */
+.sticker-pop--leaving {
+  animation: sticker-out var(--sticker-out-dur) var(--ease-standard) forwards;
 }
 
 /* The loud entrance: fade in small, balloon to 1.9x, tremble around the seeded tilt, settle to
@@ -782,6 +790,10 @@ svg[data-lamp="out"] .crossy-lamp {
       sticker-fade-in 180ms var(--ease-out) both,
       sticker-fade-out var(--sticker-out-dur) var(--ease-standard)
         calc(var(--sticker-life) - var(--sticker-out-dur)) forwards;
+  }
+  .sticker-pop--leaving {
+    animation: sticker-fade-out var(--sticker-out-dur) var(--ease-standard)
+      forwards;
   }
 }
 
