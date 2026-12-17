@@ -27,6 +27,12 @@
             android:name=".WireLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The titles prototype's lab (titles/TitlesLabActivity): the endgame's titles in three
+             directions on four surfaces, over the simulated rooms. -->
+        <activity
+            android:name=".titles.TitlesLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The local stack's door (StackSeedActivity): signs in with a token the stack minted. -->
         <activity
             android:name=".StackSeedActivity"
