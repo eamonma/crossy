@@ -1,17 +1,51 @@
 """Left half is four portraits in reading order. Right half is the full board."""
 from pathlib import Path
 import sys
-from PIL import Image
+from PIL import Image, ImageEnhance
 
-src, out = map(Path, sys.argv[1:])
+src, out, kiln = map(Path, sys.argv[1:])
+resample = Image.Resampling.LANCZOS
+
+
+def layer(name):
+    # The kiln stills are 1.6 cells wide, centred on a single square.
+    with Image.open(kiln / f"{name}.webp") as image:
+        return image.convert("RGBA").resize((512, 512), resample).crop((96, 96, 416, 416))
+
+
+bisque = layer("bisque")
+shade = layer("shade")
+shade.putalpha(ImageEnhance.Brightness(shade.getchannel("A")).enhance(.75))
+sheen = layer("sheen")
+
+
+def glazed(colour):
+    tile = Image.new("RGBA", bisque.size, colour)
+    tile.alpha_composite(shade)
+    tile.alpha_composite(sheen)
+    tile.putalpha(bisque.getchannel("A"))
+    return tile
+
+
+def board(centre):
+    grid = Image.new("RGBA", (960, 960), "#121118")
+    tiles = [bisque, glazed("#3BC7B4"), bisque,
+             glazed("#FF7A50"), centre, bisque,
+             bisque, glazed("#E0A93E"), bisque]
+    for i, tile in enumerate(tiles):
+        grid.alpha_composite(tile, (320*(i % 3), 320*(i // 3)))
+    return grid
+
+
 animals = ("hedgehog", "greyhound", "cat", "bird")
 for animal in animals:
     atlas = Image.new("RGBA", (1920, 960))
     for i, view in enumerate(("bisque", "teal", "poppy", "ochre", "board")):
-        size = 960 if i == 4 else 480
+        size = 320 if i == 4 else 480
         at = (960, 0) if i == 4 else (480*(i % 2), 480*(i // 2))
         with Image.open(src / f"{animal}-{view}.png") as image:
-            atlas.paste(image.convert("RGBA").resize((size, size), Image.Resampling.LANCZOS), at)
+            crop = image.convert("RGBA").resize((size, size), resample)
+            atlas.paste(board(crop) if view == "board" else crop, at)
     path = out / f"{animal}.webp"
     atlas.save(path, quality=94, method=6, alpha_quality=100)
     with Image.open(path) as check:

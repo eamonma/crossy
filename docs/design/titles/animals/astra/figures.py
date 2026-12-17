@@ -175,3 +175,43 @@ def build(name, body, black, white):
     parts.clear()
     {"hedgehog": hedgehog, "greyhound": greyhound, "cat": cat, "bird": bird}[name]()
     return list(parts)
+
+
+def stand(pieces, bisque):
+    """Tip the profile up, then fit the actual subdivided silhouette to the cell."""
+    from mathutils import Matrix
+    tilt = Matrix.Rotation(math.radians(24), 4, "X")
+    # Bake the extra depth into mesh coordinates before tilting the whole group.
+    graph = bpy.context.evaluated_depsgraph_get()
+    for obj in pieces:
+        obj.data.transform(Matrix.Diagonal((1, 1, 1.28, 1)) @ obj.matrix_world)
+        obj.matrix_world = tilt
+    graph.update()
+    points = [tilt @ v.co for obj in pieces
+              for v in obj.evaluated_get(graph).data.vertices]
+    lo = Vector(tuple(min(v[i] for v in points) for i in range(3)))
+    hi = Vector(tuple(max(v[i] for v in points) for i in range(3)))
+    scale = .765 / max(hi.x-lo.x, hi.y-lo.y)
+    offset = -(hi+lo)*(.5*scale)
+    offset.z = .014 - scale*lo.z
+    for obj in pieces:
+        obj.scale = (scale,)*3
+        obj.location = offset
+
+    # A low unglazed foot under the weight-bearing part of the animal.
+    contact = min(points, key=lambda v: v.z)*scale + offset
+    x = max(-.30, min(.30, contact.x))
+    y = max(-.31, min(.31, contact.y))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=.047, depth=.027,
+                                       location=(x, y, .008))
+    seat = bpy.context.object
+    seat.scale = (1.22, .76, 1)
+    finish(seat, bisque)
+    pieces.append(seat)
+    bpy.ops.mesh.primitive_torus_add(major_radius=.048, minor_radius=.016,
+                                    location=(x, y, .009))
+    foot = bpy.context.object
+    foot.name = "Dry foot"
+    foot.scale = (1.22, .76, 1)
+    finish(foot, bisque)
+    pieces.append(foot)

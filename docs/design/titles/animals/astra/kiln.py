@@ -60,6 +60,33 @@ def tile_mesh(N=64):
     return ob
 
 
+def fired_glaze(nt, b, colour):
+    # The coat thins over a shoulder and gathers where two forms meet.
+    rgb = lin(colour)
+    edge = nt.nodes.new("ShaderNodeLayerWeight")
+    wash = nt.nodes.new("ShaderNodeValToRGB")
+    ramp = wash.color_ramp
+    ramp.interpolation = "EASE"
+    ramp.elements[0].color = (*rgb, 1)
+    ramp.elements[0].position = .22
+    ramp.elements[1].color = (*(c + .34*(1-c) for c in rgb), 1)
+    nt.links.new(edge.outputs["Facing"], wash.inputs["Fac"])
+
+    cavity = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    cavity.samples = 4
+    cavity.inputs["Distance"].default_value = .065
+    pigment = nt.nodes.new("ShaderNodeMixRGB")
+    pigment.inputs[1].default_value = (*(c**1.25 for c in rgb), 1)
+    nt.links.new(cavity.outputs["AO"], pigment.inputs[0])
+    nt.links.new(wash.outputs["Color"], pigment.inputs[2])
+    nt.links.new(pigment.outputs[0], b.inputs["Base Color"])
+    b.inputs["Coat Weight"].default_value = 1
+    b.inputs["Coat Roughness"].default_value = .32
+    # A little diffuse return keeps thin edges luminous on the unlit side.
+    nt.links.new(pigment.outputs[0], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = .13
+
+
 def material(kind, colour=None):
     m = bpy.data.materials.new(kind); m.use_nodes = True
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]
@@ -78,9 +105,11 @@ def material(kind, colour=None):
         b.inputs["Base Color"].default_value = (*lin(colour), 1)
         b.inputs["Roughness"].default_value = 0.6
         b.inputs["Specular IOR Level"].default_value = 0.0
-        if kind != "ink":
+        if kind == "bone":
             b.inputs["Coat Weight"].default_value = 1.0
             b.inputs["Coat Roughness"].default_value = 0.24
+        elif kind != "ink":
+            fired_glaze(nt, b, colour)
     return m
 
 
@@ -102,7 +131,7 @@ def world():
     path = nt.nodes.new("ShaderNodeLightPath")
     gain = nt.nodes.new("ShaderNodeMath")
     gain.operation = "MULTIPLY_ADD"
-    gain.inputs[1].default_value = 1.1
+    gain.inputs[1].default_value = 3.2
     gain.inputs[2].default_value = 0.3
     nt.links.new(path.outputs["Is Glossy Ray"], gain.inputs[0])
     nt.links.new(gain.outputs[0], bg.inputs["Strength"])

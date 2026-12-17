@@ -38,7 +38,7 @@ scene.camera = bpy.data.objects.new("Overhead", camera)
 scene.collection.objects.link(scene.camera)
 scene.camera.location = (0, 0, 5)
 kiln.world()
-kiln.key()
+key = kiln.key()
 
 # RevealLab uses the dark roster variants for both phones and TV.
 finishes = {
@@ -50,21 +50,8 @@ finishes = {
 bone = kiln.material("bone", "#EDEAE2")
 ink = kiln.material("ink", "#17161A")
 tile = kiln.tile_mesh()
-tile.data.materials.append(bone)
+tile.data.materials.append(finishes["bisque"])
 tile.location.z = -kiln.T - kiln.CROWN
-tiles = [tile]
-for y, row in enumerate([".t.", "pX.", ".o."]):
-    for x, cell in enumerate(row):
-        if cell == "X":
-            continue
-        neighbour = tile.copy()
-        scene.collection.objects.link(neighbour)
-        neighbour.location.x, neighbour.location.y = x-1, 1-y
-        neighbour.material_slots[0].link = "OBJECT"
-        neighbour.material_slots[0].material = {
-            ".": bone, "t": finishes["teal"], "p": finishes["poppy"], "o": finishes["ochre"]
-        }[cell]
-        tiles.append(neighbour)
 
 
 def still(name, span, pixels):
@@ -76,18 +63,18 @@ def still(name, span, pixels):
 
 for animal, colour in [("hedgehog", "ochre"), ("greyhound", "teal"),
                        ("cat", "poppy"), ("bird", "ochre")]:
-    for item in tiles:
-        item.hide_render = True
+    tile.hide_render = True
+    key.data.energy = 86
     pieces = figures.build(animal, finishes["bisque"], ink, bone)
     body = [ob for ob in pieces if ob.data.materials[0] == finishes["bisque"]]
+    figures.stand(pieces, finishes["bisque"])
     for name, material in finishes.items():
         for ob in body:
             ob.data.materials[0] = material
-        still(f"{animal}-{name}", 1.04, 640)
-    for item in tiles:
-        item.hide_render = False
-    for ob in body + [tile]:
+        still(f"{animal}-{name}", .92, 640)
+    tile.hide_render = False
+    for ob in body:
         ob.data.materials[0] = finishes[colour]
-    still(f"{animal}-board", 3, 1200)
+    still(f"{animal}-board", 1, 640)
     for ob in pieces:
         bpy.data.objects.remove(ob, do_unlink=True)

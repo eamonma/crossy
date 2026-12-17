@@ -20,3 +20,17 @@ half at 180 or 84 px wide for three cells at TV or phone size.
 kiln's crowned tile, grain, key and sky. `scene.py` shades the roster colours
 directly in Cycles so the figure can cast onto its tile. This approximates the
 reveal's separate shade and sheen layers. `pack.py` builds the four images.
+
+Before rendering, include the approved board layers with the scripts. From
+the repository root, with STAGE set to the directory of staged scripts, run
+
+```sh
+mkdir -p "$STAGE/kiln"
+cp apps/web/src/demo/reveal/kiln/{bisque,shade,sheen}.webp "$STAGE/kiln/"
+```
+
+Alternatively set KILN to the absolute path of that folder on the render
+host. The eight neighbours use those stills with the reveal's 75% shade
+and full sheen. The centre cell is a fresh render of the same bisque mesh
+with the animal casting onto it. Its key uses the kiln direction and size
+at reduced power to leave headroom for the higher figure.
