@@ -564,7 +564,7 @@
 			<string>%1$lld to go.</string>
 		</dict>
 	</dict>
-	<!-- The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, as clock digits like 0:29. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, in rounded prose like 29 seconds. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.credit.run</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -576,9 +576,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>A run of %2$@ square in %3$@.</string>
+			<string>They flew through %2$@ square in %3$@.</string>
 			<key>other</key>
-			<string>A run of %2$@ squares in %3$@.</string>
+			<string>They flew through %2$@ squares in %3$@.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like The proofreader: squares where someone else's wrong letter stood, put right by this person. Never says whose letters they were. Used when the squares are in more than one word. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -593,9 +593,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Fixed %2$@ wrong square.</string>
+			<string>They fixed %2$@ wrong letter.</string>
 			<key>other</key>
-			<string>Fixed %2$@ wrong squares.</string>
+			<string>They fixed %2$@ wrong letters.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. The same when every one of those squares is in one word. clue is the word, like 23 Down. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -610,12 +610,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Fixed %2$@ wrong square in %3$@.</string>
+			<string>They fixed %2$@ wrong letter in %3$@.</string>
 			<key>other</key>
-			<string>Fixed %2$@ wrong squares in %3$@.</string>
+			<string>They fixed %2$@ wrong letters in %3$@.</string>
 		</dict>
 	</dict>
-	<!-- The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, as clock digits like 0:04. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, in rounded prose like four seconds. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.credit.wroteOver</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -627,12 +627,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Wrote over %2$@ finished square, back %3$@ later.</string>
+			<string>They changed %2$@ square we’d already solved. It was back %3$@ later.</string>
 			<key>other</key>
-			<string>Wrote over %2$@ finished squares, all back %3$@ later.</string>
+			<string>They changed %2$@ squares we’d already solved. We got them all back in %3$@.</string>
 		</dict>
 	</dict>
-	<!-- The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, in rounded prose like 19 minutes in; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.credit.calledCheck</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -644,9 +644,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Called the check at %1$@, with %3$@ square marked.</string>
+			<string>They asked for a check %1$@. It caught %3$@ wrong square.</string>
 			<key>other</key>
-			<string>Called the check at %1$@, with %3$@ squares marked.</string>
+			<string>They asked for a check %1$@. It caught %3$@ wrong squares.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like Mayor of the southeast, which names the part of the grid; there means that part. The count is the squares this person solved in it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -661,9 +661,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Solved %2$@ square there.</string>
+			<string>They solved %2$@ square there.</string>
 			<key>other</key>
-			<string>Solved %2$@ squares there.</string>
+			<string>They solved %2$@ squares there.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like The soloist: the person solved every square of the word. clue is the word, like 21 Across; the count is its length, 4 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -678,9 +678,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>All %2$@ square of %3$@.</string>
+			<string>That %2$@ square in %3$@ was all theirs.</string>
 			<key>other</key>
-			<string>All %2$@ squares of %3$@.</string>
+			<string>All %2$@ squares in %3$@ were theirs.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like The hot hand. The count is how many squares, 5 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -695,9 +695,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Solved %2$@ square in a row, with nobody else's in between.</string>
+			<string>That %2$@ square was theirs.</string>
 			<key>other</key>
-			<string>Solved %2$@ squares in a row, with nobody else's in between.</string>
+			<string>For %2$@ squares in a row, it was all them.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -712,9 +712,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Closed it out with %2$@ square to go.</string>
+			<string>They got the last square there. That left %2$@ square to go.</string>
 			<key>other</key>
-			<string>Closed it out with %2$@ squares to go.</string>
+			<string>They got the last square there. That left %2$@ squares to go.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a person's title name. Under a name like Regular at 3 Down, which names the word; its means that word's. The count is how many of its squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -729,9 +729,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Solved %2$@ of its squares.</string>
+			<string>They got %2$@ of its squares right.</string>
 			<key>other</key>
-			<string>Solved %2$@ of its squares.</string>
+			<string>They got %2$@ of its squares right.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a shared title's name. Under a name like The huddle. clue is the word, like 18 Across; the count is how many people solved its squares, 3 or more. You is the room. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -746,9 +746,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%3$@, built by %2$@ of you.</string>
+			<string>A team of %2$@ solved %3$@.</string>
 			<key>other</key>
-			<string>%3$@, built by %2$@ of you.</string>
+			<string>A team of %2$@ solved %3$@.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -763,9 +763,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>Back and forth along %3$@, %2$@ handoff.</string>
+			<string>You two made %2$@ handoff along %3$@.</string>
 			<key>other</key>
-			<string>Back and forth along %3$@, %2$@ handoffs.</string>
+			<string>You two made %2$@ handoffs along %3$@.</string>
 		</dict>
 	</dict>
 	<!-- The small line of fact under a shared title's name. Under a name like The tug of war: two people took turns writing one square over each other. clue is the word that square is in, like 14 Down; the count is how many times it changed hands. The square is always one, so One is written in the sentence. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -780,9 +780,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>One square in %3$@ changed hands %2$@ time.</string>
+			<string>You two traded the same square in %3$@ %2$@ time.</string>
 			<key>other</key>
-			<string>One square in %3$@ changed hands %2$@ times.</string>
+			<string>You two traded the same square in %3$@ %2$@ times.</string>
 		</dict>
 	</dict>
 	<!-- The room's title, over the finished board, when someone typed over several solved squares and the room had them all back within seconds. squares is how many squares, 5 or more; count is the seconds, rounded. Title case, like the title of an episode. -->
@@ -797,9 +797,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld Back in %2$lld Second</string>
+			<string>%1$lld Squares Back in %2$lld Second</string>
 			<key>other</key>
-			<string>%1$lld Back in %2$lld Seconds</string>
+			<string>%1$lld Squares Back in %2$lld Seconds</string>
 		</dict>
 	</dict>
 	<!-- The same title when every square was back in under a second. count is how many squares. -->
@@ -814,12 +814,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld Back in Under a Second</string>
+			<string>%1$lld Square Back in Under a Second</string>
 			<key>other</key>
-			<string>%1$lld Back in Under a Second</string>
+			<string>%1$lld Squares Back in Under a Second</string>
 		</dict>
 	</dict>
-	<!-- Under 7 Back in 5 Seconds. count is the squares; span is exactly how long they took to be right again, as clock digits like 0:04. -->
+	<!-- Under 7 Squares Back in 5 Seconds. The title gives the number of squares, so count only picks the plural here; span is how long they took to be right again, in rounded prose like four seconds. -->
 	<key>endgame.title.room.backInDetail</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -831,12 +831,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld finished square wiped and put back within %2$@.</string>
+			<string>That square went from right to wrong and back in %2$@.</string>
 			<key>other</key>
-			<string>%1$lld finished squares wiped and all put back within %2$@.</string>
+			<string>Those squares went from right to wrong and back in %2$@.</string>
 		</dict>
 	</dict>
-	<!-- Under Everybody in 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- Under Everyone Met at 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.room.everybodyInDetail</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -848,9 +848,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>All %2$@ of you solved a square in it.</string>
+			<string>%2$@ of you put a letter in that one.</string>
 			<key>other</key>
-			<string>All %2$@ of you solved a square in it.</string>
+			<string>All %2$@ of you put a letter in that one.</string>
 		</dict>
 	</dict>
 	<!-- The room's title when the room stopped for hours and came back to finish. count is the whole hours away, 6 or more. -->
@@ -902,6 +902,74 @@
 			<string>The %1$lld-Minute Hunt</string>
 			<key>other</key>
 			<string>The %1$lld-Minute Hunt</string>
+		</dict>
+	</dict>
+	<!-- Rounded seconds in a title. count picks the plural and amount spells out numbers under ten. -->
+	<key>endgame.reveal.duration.second</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$@ second</string>
+			<key>other</key>
+			<string>%2$@ seconds</string>
+		</dict>
+	</dict>
+	<!-- Rounded minutes in a title. count picks the plural and amount spells out numbers under ten. -->
+	<key>endgame.reveal.duration.minute</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$@ minute</string>
+			<key>other</key>
+			<string>%2$@ minutes</string>
+		</dict>
+	</dict>
+	<!-- Rounded hours in a title. count picks the plural and amount spells out numbers under ten. -->
+	<key>endgame.reveal.duration.hour</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$@ hour</string>
+			<key>other</key>
+			<string>%2$@ hours</string>
+		</dict>
+	</dict>
+	<!-- Rounded days in a title. count picks the plural and amount spells out numbers under ten. -->
+	<key>endgame.reveal.duration.day</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%2$@ day</string>
+			<key>other</key>
+			<string>%2$@ days</string>
 		</dict>
 	</dict>
 	<!-- The minutes of a skipped stretch, inside endgame.play.cut. count is whole minutes, 1 to 29. Left out when there are none, as in Skipped 50 seconds of quiet. -->

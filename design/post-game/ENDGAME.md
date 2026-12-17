@@ -865,39 +865,45 @@ title's own squares: the pool at FNV-1a (32-bit, over the UTF-16 code units) of
 pool's length is fixed once it ships, since it picks the name; a new name is a new pool, in a
 reviewed vector change. `vectors/endgame/titles/keys.json` lists the pools under `names`.
 
-**Numbers in a detail.** Under ten they are words ("Fixed three wrong squares in 23 Down.");
-from ten, digits. Times and spans stay clock digits. A printed count travels twice, as
-`count`, which picks the plural and is not printed, and as `amount`, a `numeral` the device
-writes out from `endgame.numeral`. A room title keeps its digits ("7 Back in 5 Seconds").
+**Numbers in a detail.** Write zero through nine as words from `endgame.numeral` and
+use digits from ten up. A printed count travels twice, as `count` to pick the plural
+and as `amount`, a `numeral` to print. Room headings keep their digits and server counts.
 
-| Kind                | Names (the pool)                                   | Detail                                                       |
-| ------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
-| `run`               | The sprinter, The express, The whirlwind           | A run of 11 squares in 0:29.                                 |
-| `broke-quiet`       | The ice breaker, The alarm clock, The wake-up call | Broke open 23 Down after 2:14 of quiet.                      |
-| (no placement)      | the same                                           | Broke open 23 Down after 3:40 without a square.              |
-| `fixed`             | The proofreader, The red pen, The copy editor      | Fixed three wrong squares in 23 Down.                        |
-| (in no one word)    | the same                                           | Fixed six wrong squares.                                     |
-| `wrote-over`        | The saboteur, The eraser, The plot twist           | Wrote over seven finished squares, all back 0:04 later.      |
-| `called-check`      | The referee, The auditor, The fact-checker         | Called the check at 18:35, with three squares marked.        |
-| `first-back`        | The early bird, The homecoming, The doorbell       | First back after 20:40:48 away.                              |
-| `last-square`       | The closer, The last word, The full stop           | Last square, in 23 Down.                                     |
-| (after a full grid) | the same                                           | Last square, 1:10 after the grid was full.                   |
-| `opened-region`     | Pioneer of the southwest, Scout of the southwest   | All of 9 Down, the first word finished there.                |
-| `took-region`       | Mayor of the southeast, Sheriff of the southeast   | Solved 18 squares there.                                     |
-| `whole-word`        | The soloist, The lone wolf, The solo act           | All nine squares of 21 Across.                               |
-| `in-a-row`          | The hot hand, The monologue, The one-person show   | Solved nine squares in a row, with nobody else's in between. |
-| `closed-region`     | Sweeper of the middle, Last call in the middle     | Closed it out with 12 squares to go.                         |
-| (the last square)   | the same                                           | Closed it out with the last square of the grid.              |
-| `started-word`      | The spark, The opening act, The instigator         | The first square of 17 Across, at 4:10.                      |
-| `squares-in`        | Regular at 3 Down, Resident of 3 Down              | Solved four of its squares.                                  |
-| `hands`             | The huddle, All hands, The group project           | 18 Across, built by five of you.                             |
-| `back-and-forth`    | The duet, The relay, The three-legged race         | Back and forth along 12 Down, three handoffs.                |
-| `tug-of-war`        | The tug of war, The standoff, The pillow fight     | One square in 14 Down changed hands four times.              |
-| `last-two`          | The photo finish, The dead heat                    | The last two squares, within a second.                       |
-| `back-in`           | 7 Back in 5 Seconds                                | 7 finished squares wiped and all put back within 0:04.       |
-| `everybody-in`      | Everybody in 49 Across                             | All four of you solved a square in it.                       |
-| `intermission`      | The 20-Hour Intermission                           | Away for 20:40:48.                                           |
-| `hunt`              | The 3-Minute Hunt                                  | Full at 31:02, done at 34:19.                                |
+For titles, render `duration` and `time` in prose by `vectors/endgame/titles/durations.json`.
+Below one second say "under a second". Round to the nearest whole unit, ties up.
+Move to minutes at 60 rounded seconds, hours at 60 rounded minutes and days at
+48 rounded hours. Round directly from the original seconds each time. A duration
+reads "four minutes". A moment on the solve clock reads "four minutes in".
+The play log keeps the clock digits of 6.2.
+
+| Kind                | Names (the pool)                                   | Detail                                                                                                 |
+| ------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `run`               | The sprinter, The express, The whirlwind           | They flew through 11 squares in 29 seconds.                                                            |
+| `broke-quiet`       | The ice breaker, The alarm clock, The wake-up call | Nobody typed for two minutes. Then they got a letter right in 23 Down.                                 |
+| (no placement)      | the same                                           | We kept typing for four minutes without solving a square. Then they found the right letter in 23 Down. |
+| `fixed`             | The proofreader, The red pen, The copy editor      | They fixed three wrong letters in 23 Down.                                                             |
+| (in no one word)    | the same                                           | They fixed six wrong letters.                                                                          |
+| `wrote-over`        | The saboteur, The eraser, The plot twist           | They changed seven squares we’d already solved. We got them all back in four seconds.                  |
+| `called-check`      | The referee, The auditor, The fact-checker         | They asked for a check 19 minutes in. It caught three wrong squares.                                   |
+| `first-back`        | The early bird, The homecoming, The doorbell       | After 21 hours away, they were the first to type again.                                                |
+| `last-square`       | The closer, The last word, The full stop           | They got the very last square. It was in 23 Down.                                                      |
+| (after a full grid) | the same                                           | The grid was full. They got the last square right one minute later.                                    |
+| `opened-region`     | Pioneer of the southwest, Scout of the southwest   | They solved 9 Down on their own. It was the first word to fall there.                                  |
+| `took-region`       | Mayor of the southeast, Sheriff of the southeast   | They solved 18 squares there.                                                                          |
+| `whole-word`        | The soloist, The lone wolf, The solo act           | All nine squares in 21 Across were theirs.                                                             |
+| `in-a-row`          | The hot hand, The monologue, The one-person show   | For nine squares in a row, it was all them.                                                            |
+| `closed-region`     | Sweeper of the middle, Last call in the middle     | They got the last square there. That left 12 squares to go.                                            |
+| (the last square)   | the same                                           | Their last square there finished the whole puzzle.                                                     |
+| `started-word`      | The spark, The opening act, The instigator         | They got 17 Across started four minutes in with the first correct letter.                              |
+| `squares-in`        | Regular at 3 Down, Resident of 3 Down              | They got four of its squares right.                                                                    |
+| `hands`             | The huddle, All hands, The group project           | A team of five solved 18 Across.                                                                       |
+| `back-and-forth`    | The duet, The relay, The three-legged race         | You two made three handoffs along 12 Down.                                                             |
+| `tug-of-war`        | The tug of war, The standoff, The pillow fight     | You two traded the same square in 14 Down four times.                                                  |
+| `last-two`          | The photo finish, The dead heat                    | You got the last two squares within a second of each other.                                            |
+| `back-in`           | 7 Squares Back in 4 Seconds                        | Those squares went from right to wrong and back in four seconds.                                       |
+| `everybody-in`      | Everyone Met at 49 Across                          | All four of you put a letter in that one.                                                              |
+| `intermission`      | The 20-Hour Intermission                           | We took a break for 21 hours.                                                                          |
+| `hunt`              | The 3-Minute Hunt                                  | We filled the grid 31 minutes in. We got the last letter right 34 minutes in.                          |
 
 A region in a name reads as the northwest, the north end, the northeast, the west side, the
 middle, the east side, the southwest, the south end or the southeast. A credit about fixing
@@ -1346,7 +1352,8 @@ GET /games/{id}/picks            member, completed game only
   ids of people at the finish with no title. `room`: `kind`, `atSeconds`, `cells`, `name`
   and `detail`, or null. A device reads titles as it reads picks: it chooses no words
   from `kind`, and drops a title whose key, value type or argument it does not know.
-  `vectors/endgame/titles/keys.json` lists every key.
+  `vectors/endgame/titles/keys.json` lists every server title key. For `duration` and
+  `time`, use the prose rule in 5.9 and `vectors/endgame/titles/durations.json`.
 - No letters, no formatted text, no numbers outside `args` but `pickerVersion`, each
   pick's two times and its `cells`, and each title's time and `cells`. The window travels as a value where a sentence uses
   it. The structured pick's facts and its `fromSeconds` stay on the server (section 8):

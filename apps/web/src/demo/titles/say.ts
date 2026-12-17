@@ -3,7 +3,6 @@
 // section 12, `titles`). A key or a value type this build does not know says nothing (null), as
 // a pick's sentence would. Nothing is chosen from a title's `kind`.
 import { Copy } from "@crossy/copy/web";
-import { clockDigits, spanDigits } from "../../endgame/sentences";
 import type { TitleLine } from "./titlesWire";
 
 const REGIONS = new Set([
@@ -23,6 +22,27 @@ const isWhole = (x: unknown): x is number =>
 const isSeconds = (x: unknown): x is number =>
   typeof x === "number" && Number.isFinite(x) && x >= 0;
 
+function numeral(value: number): string {
+  return value < 10
+    ? Copy.endgame.numeral({ digit: `d${value}` })
+    : String(value);
+}
+
+// vectors/endgame/titles/durations.json. Round from the original span at each
+// scale so rounding seconds never pushes a minute across its midpoint.
+function duration(seconds: number): string {
+  const units = Copy.endgame.reveal.duration;
+  if (seconds < 1) return units.underSecond;
+  const rounded = (scale: number) => {
+    const count = Math.round(seconds / scale);
+    return { count, amount: numeral(count) };
+  };
+  if (Math.round(seconds) < 60) return units.second(rounded(1));
+  if (Math.round(seconds / 60) < 60) return units.minute(rounded(60));
+  if (Math.round(seconds / 3600) < 48) return units.hour(rounded(3600));
+  return units.day(rounded(86400));
+}
+
 /** One typed value as the message takes it, or undefined for a type this build does not know. */
 function valueOf(raw: unknown): string | number | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
@@ -38,9 +58,11 @@ function valueOf(raw: unknown): string | number | undefined {
       return Copy.solve.clueName({ number, direction });
     }
     case "duration":
-      return isSeconds(value) ? spanDigits(value) : undefined;
+      return isSeconds(value) ? duration(value) : undefined;
     case "time":
-      return isSeconds(value) ? clockDigits(value) : undefined;
+      return isSeconds(value)
+        ? Copy.endgame.reveal.moment({ span: duration(value) })
+        : undefined;
     case "count":
     case "number":
       return isWhole(value) ? value : undefined;
@@ -49,10 +71,7 @@ function valueOf(raw: unknown): string | number | undefined {
         ? value
         : undefined;
     case "numeral":
-      if (!isWhole(value)) return undefined;
-      return value < 10
-        ? Copy.endgame.numeral({ digit: `d${value}` })
-        : String(value);
+      return isWhole(value) ? numeral(value) : undefined;
     default:
       return undefined;
   }
