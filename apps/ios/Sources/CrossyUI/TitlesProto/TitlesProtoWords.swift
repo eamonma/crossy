@@ -3,7 +3,8 @@
 // (copy/endgame.yaml, endgame.title). The server chose the words; this file looks the key up and
 // formats each value by its type, as EndgameSentences does for a pick, with the two value types
 // titles add: a region, passed to the message's select as it is, and a numeral, written out from
-// endgame.numeral under ten and as digits from ten. A key, value type or argument this build does
+// endgame.numeral under ten and as digits from ten. Spans and moments read in rounded prose
+// (endgame.reveal.duration, endgame.reveal.moment), rounded by vectors/endgame/titles/durations.json. A key, value type or argument this build does
 // not know says nothing (nil). One row per key of vectors/endgame/titles/keys.json.
 
 import CrossyCopy
@@ -126,6 +127,38 @@ enum TitlesProtoWords {
         "room.huntDetail": Line(types: ["full": .time, "done": .time]) { T.room.huntDetail(full: $0["full"]!.text, done: $0["done"]!.text) },
     ]
 
+    /// A span's unit, as vectors/endgame/titles/durations.json names it.
+    enum SpanUnit: String, Sendable { case underSecond, second, minute, hour, day }
+
+    /// The largest unit reached, rounded to nearest with ties up; 60 seconds, 60 minutes and 48
+    /// hours promote. Each scale rounds from the original span, so rounding seconds never pushes
+    /// a minute across its midpoint.
+    static func span(_ seconds: Double) -> (unit: SpanUnit, amount: Int) {
+        if seconds < 1 { return (.underSecond, 0) }
+        func at(_ scale: Double) -> Int { Int((seconds / scale).rounded(.toNearestOrAwayFromZero)) }
+        if at(1) < 60 { return (.second, at(1)) }
+        if at(60) < 60 { return (.minute, at(60)) }
+        if at(3600) < 48 { return (.hour, at(3600)) }
+        return (.day, at(86400))
+    }
+
+    /// A span in rounded prose, like four minutes.
+    static func duration(_ seconds: Double) -> String {
+        let (unit, count) = span(seconds)
+        let units = Copy.endgame.reveal.duration.self
+        let amount = numeral(count)
+        switch unit {
+        case .underSecond: return units.underSecond
+        case .second: return units.second(count: count, amount: amount)
+        case .minute: return units.minute(count: count, amount: amount)
+        case .hour: return units.hour(count: count, amount: amount)
+        case .day: return units.day(count: count, amount: amount)
+        }
+    }
+
+    /// A number under ten as a word, ten up in digits.
+    static func numeral(_ n: Int) -> String { n < 10 ? Copy.endgame.numeral(digit: "d\(n)") : String(n) }
+
     /// The line, or nil when this build cannot say it.
     static func say(_ sentence: EndgameSentence) -> String? {
         guard let line = table[sentence.key] else { return nil }
@@ -146,7 +179,7 @@ enum TitlesProtoWords {
             return .int(n)
         case (.numeral, "numeral"):
             guard let n = whole(value) else { return nil }
-            return .text(n < 10 ? Copy.endgame.numeral(digit: "d\(n)") : String(n))
+            return .text(numeral(n))
         case (.region, "region"):
             guard case .string(let r) = value, regions.contains(r) else { return nil }
             return .text(r)
@@ -155,10 +188,10 @@ enum TitlesProtoWords {
             return .text(EndgameSentences.clueName(clue))
         case (.duration, "duration"):
             guard case .number(let s) = value, s.isFinite, s >= 0 else { return nil }
-            return .text(EndgameSentences.spanDigits(s))
+            return .text(duration(s))
         case (.time, "time"):
             guard case .number(let s) = value, s.isFinite, s >= 0 else { return nil }
-            return .text(EndgameSentences.clockDigits(s))
+            return .text(Copy.endgame.reveal.moment(span: duration(s)))
         default:
             return nil
         }

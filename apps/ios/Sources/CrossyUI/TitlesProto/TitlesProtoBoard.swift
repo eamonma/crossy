@@ -33,6 +33,8 @@ enum TitlesDirection: String, CaseIterable, Identifiable, Sendable {
 
 enum TitlesSurface: String, CaseIterable, Identifiable, Sendable {
     case log, party, rooms, share
+    /// The reveal's Anvil (the web prototype's 1b.1), in a scene: TitlesAnvilStage.
+    case anvil
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -40,6 +42,7 @@ enum TitlesSurface: String, CaseIterable, Identifiable, Sendable {
         case .party: return "Party phone"
         case .rooms: return "Rooms card"
         case .share: return "Share card"
+        case .anvil: return "Anvil"
         }
     }
 }

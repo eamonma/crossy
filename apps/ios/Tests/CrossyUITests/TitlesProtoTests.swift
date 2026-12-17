@@ -114,11 +114,11 @@ final class TitlesProtoTests: XCTestCase {
     func test_aTitleIsSaidFromTheCatalogWithItsRegionAndItsNumeral() {
         let c = credit("a", at: 1, count: 3)
         XCTAssertEqual(TitlesProtoWords.say(c.name), "Mayor of the south end")
-        XCTAssertEqual(TitlesProtoWords.say(c.detail), "Solved three squares there.")
+        XCTAssertEqual(TitlesProtoWords.say(c.detail), "They solved three squares there.")
         XCTAssertEqual(
-            TitlesProtoWords.say(credit("a", at: 1, count: 18).detail), "Solved 18 squares there.")
+            TitlesProtoWords.say(credit("a", at: 1, count: 18).detail), "They solved 18 squares there.")
         XCTAssertEqual(TitlesProtoWords.say(roomTitle.name), "The 14-Hour Intermission")
-        XCTAssertEqual(TitlesProtoWords.say(roomTitle.detail), "Away for 14:22:08.")
+        XCTAssertEqual(TitlesProtoWords.say(roomTitle.detail), "We took a break for 14 hours.")
     }
 
     func test_aLineThisBuildCannotSayIsNil() {
@@ -147,7 +147,7 @@ final class TitlesProtoTests: XCTestCase {
         XCTAssertNil(titles.room)
         XCTAssertEqual(TitlesProtoWords.say(titles.credits[0].name), "The proofreader")
         XCTAssertEqual(
-            TitlesProtoWords.say(titles.credits[0].detail), "Fixed three wrong squares in 23 Down.")
+            TitlesProtoWords.say(titles.credits[0].detail), "They fixed three wrong letters in 23 Down.")
     }
 
     func test_everyFixtureRoomReadsAndSaysEveryLine() {
