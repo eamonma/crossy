@@ -1,0 +1,2262 @@
+[
+  {
+    "key": "thursday-four",
+    "label": "Daily, four people, one long quiet and a wipe put back",
+    "name": "Thursday four",
+    "puzzle": "mosaic",
+    "members": [
+      { "userId": "mara", "name": "Mara" },
+      { "userId": "dario", "name": "Dario" },
+      { "userId": "jules", "name": "Jules" },
+      { "userId": "sena", "name": "Sena" }
+    ],
+    "durationSeconds": 1543,
+    "keystrokes": 355,
+    "lastCell": 8,
+    "writers": [
+      [0, "mara"],
+      [1, "mara"],
+      [2, "mara"],
+      [3, "mara"],
+      [5, "sena"],
+      [6, "jules"],
+      [7, "jules"],
+      [8, "sena"],
+      [9, "dario"],
+      [11, "mara"],
+      [12, "jules"],
+      [13, "jules"],
+      [14, "jules"],
+      [15, "mara"],
+      [16, "mara"],
+      [17, "mara"],
+      [18, "mara"],
+      [20, "sena"],
+      [21, "mara"],
+      [22, "sena"],
+      [23, "dario"],
+      [24, "mara"],
+      [26, "jules"],
+      [27, "jules"],
+      [28, "jules"],
+      [29, "jules"],
+      [30, "mara"],
+      [31, "mara"],
+      [32, "mara"],
+      [33, "mara"],
+      [35, "mara"],
+      [36, "mara"],
+      [37, "mara"],
+      [38, "mara"],
+      [39, "dario"],
+      [41, "mara"],
+      [42, "jules"],
+      [43, "sena"],
+      [44, "jules"],
+      [45, "mara"],
+      [46, "mara"],
+      [47, "mara"],
+      [49, "mara"],
+      [50, "mara"],
+      [51, "jules"],
+      [52, "dario"],
+      [54, "mara"],
+      [55, "jules"],
+      [56, "mara"],
+      [58, "jules"],
+      [59, "dario"],
+      [63, "mara"],
+      [64, "jules"],
+      [65, "mara"],
+      [66, "mara"],
+      [67, "dario"],
+      [68, "dario"],
+      [70, "jules"],
+      [71, "jules"],
+      [72, "jules"],
+      [73, "jules"],
+      [74, "mara"],
+      [75, "mara"],
+      [76, "mara"],
+      [77, "dario"],
+      [78, "mara"],
+      [80, "mara"],
+      [81, "mara"],
+      [82, "mara"],
+      [84, "mara"],
+      [85, "jules"],
+      [86, "jules"],
+      [87, "jules"],
+      [88, "sena"],
+      [89, "jules"],
+      [90, "mara"],
+      [91, "mara"],
+      [92, "mara"],
+      [94, "mara"],
+      [95, "mara"],
+      [96, "mara"],
+      [97, "mara"],
+      [99, "mara"],
+      [100, "dario"],
+      [101, "jules"],
+      [102, "jules"],
+      [103, "jules"],
+      [105, "mara"],
+      [106, "mara"],
+      [108, "mara"],
+      [109, "dario"],
+      [110, "sena"],
+      [111, "dario"],
+      [113, "mara"],
+      [114, "mara"],
+      [115, "jules"],
+      [116, "jules"],
+      [118, "jules"],
+      [119, "dario"],
+      [121, "mara"],
+      [122, "sena"],
+      [123, "sena"],
+      [124, "dario"],
+      [125, "dario"],
+      [127, "mara"],
+      [128, "dario"],
+      [129, "mara"],
+      [130, "jules"],
+      [132, "dario"],
+      [133, "jules"],
+      [134, "dario"],
+      [135, "sena"],
+      [136, "mara"],
+      [137, "dario"],
+      [138, "mara"],
+      [139, "sena"],
+      [140, "sena"],
+      [142, "mara"],
+      [143, "mara"],
+      [144, "mara"],
+      [146, "dario"],
+      [147, "dario"],
+      [148, "dario"],
+      [149, "jules"],
+      [150, "mara"],
+      [151, "mara"],
+      [152, "sena"],
+      [153, "mara"],
+      [154, "sena"],
+      [156, "dario"],
+      [157, "dario"],
+      [158, "dario"],
+      [159, "dario"],
+      [160, "dario"],
+      [161, "dario"],
+      [165, "mara"],
+      [166, "mara"],
+      [168, "mara"],
+      [169, "mara"],
+      [170, "mara"],
+      [172, "dario"],
+      [173, "dario"],
+      [174, "mara"],
+      [175, "dario"],
+      [177, "dario"],
+      [178, "dario"],
+      [179, "dario"],
+      [180, "mara"],
+      [181, "mara"],
+      [182, "sena"],
+      [183, "mara"],
+      [185, "mara"],
+      [186, "mara"],
+      [187, "mara"],
+      [188, "mara"],
+      [189, "mara"],
+      [191, "dario"],
+      [192, "dario"],
+      [193, "dario"],
+      [194, "dario"],
+      [195, "sena"],
+      [196, "mara"],
+      [197, "mara"],
+      [198, "mara"],
+      [200, "mara"],
+      [201, "mara"],
+      [202, "mara"],
+      [203, "mara"],
+      [204, "mara"],
+      [206, "dario"],
+      [207, "dario"],
+      [208, "dario"],
+      [209, "dario"],
+      [210, "sena"],
+      [211, "mara"],
+      [212, "sena"],
+      [213, "sena"],
+      [215, "mara"],
+      [216, "mara"],
+      [217, "mara"],
+      [218, "mara"],
+      [219, "mara"],
+      [221, "dario"],
+      [222, "dario"],
+      [223, "dario"],
+      [224, "dario"]
+    ],
+    "squaresEach": { "mara": 90, "dario": 45, "sena": 19, "jules": 32 },
+    "body": {
+      "pickerVersion": 3,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [2],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "mara" },
+                "clue": { "clue": { "number": 1, "direction": "across" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "mara" },
+              "clue": { "clue": { "number": 1, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "run",
+          "tier": "full",
+          "atSeconds": 399.921,
+          "playFromSeconds": 369.398,
+          "cells": [201, 216, 159, 84, 99, 114, 129, 144, 174, 189, 204, 219],
+          "sentences": [
+            {
+              "key": "run.placed",
+              "args": {
+                "user": { "user": "mara" },
+                "count": { "count": 12 },
+                "span": { "duration": 29.523 }
+              }
+            }
+          ],
+          "short": {
+            "key": "run.placed",
+            "args": {
+              "user": { "user": "mara" },
+              "count": { "count": 12 },
+              "span": { "duration": 29.523 }
+            }
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "tier": "full",
+          "atSeconds": 812.209,
+          "playFromSeconds": 779.538,
+          "cells": [76, 91, 106, 121, 136, 151, 166, 181, 196, 211],
+          "sentences": [
+            {
+              "key": "wiped.squares",
+              "args": { "user": { "user": "dario" }, "count": { "count": 10 } }
+            },
+            { "key": "wiped.back", "args": { "span": { "duration": 9.263 } } }
+          ],
+          "short": {
+            "key": "wiped.beat",
+            "args": {
+              "user": { "user": "dario" },
+              "count": { "count": 10 },
+              "span": { "duration": 9.263 }
+            }
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "tier": "beat",
+          "atSeconds": 1208.138,
+          "playFromSeconds": 1208.138,
+          "cells": [110],
+          "sentences": [
+            { "key": "quiet.gap", "args": { "span": { "duration": 166.606 } } }
+          ],
+          "short": {
+            "key": "quiet.gap",
+            "args": { "span": { "duration": 166.606 } }
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "tier": "beat",
+          "atSeconds": 1327.741,
+          "playFromSeconds": 1294.983,
+          "cells": [14, 29, 44, 59, 74, 89],
+          "sentences": [
+            {
+              "key": "wiped.beat",
+              "args": {
+                "user": { "user": "dario" },
+                "count": { "count": 6 },
+                "span": { "duration": 13.902 }
+              }
+            }
+          ],
+          "short": {
+            "key": "wiped.beat",
+            "args": {
+              "user": { "user": "dario" },
+              "count": { "count": 6 },
+              "span": { "duration": 13.902 }
+            }
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 1459.796,
+          "playFromSeconds": 1457.296,
+          "cells": [51],
+          "sentences": [
+            { "key": "toGo.squares", "args": { "count": { "count": 10 } } }
+          ],
+          "short": {
+            "key": "toGo.squares",
+            "args": { "count": { "count": 10 } }
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 1542.731,
+          "playFromSeconds": 1540.231,
+          "cells": [8],
+          "sentences": [
+            {
+              "key": "finish.two",
+              "args": {
+                "user": { "user": "sena" },
+                "time": { "time": 1542.731 },
+                "first": { "clue": { "number": 5, "direction": "across" } },
+                "second": { "clue": { "number": 8, "direction": "down" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "finish.beat",
+            "args": { "user": { "user": "sena" } }
+          }
+        }
+      ],
+      "titles": {
+        "credits": [
+          {
+            "userId": "mara",
+            "kind": "took-region",
+            "atSeconds": 809.2,
+            "cells": [
+              170, 186, 201, 216, 159, 174, 189, 204, 219, 188, 203, 218, 185,
+              187, 200, 215, 202, 217
+            ],
+            "name": {
+              "key": "name.tookRegion.a",
+              "args": { "region": { "region": "south" } }
+            },
+            "detail": {
+              "key": "credit.tookRegion",
+              "args": { "count": { "count": 18 }, "amount": { "numeral": 18 } }
+            }
+          },
+          {
+            "userId": "dario",
+            "kind": "wrote-over",
+            "atSeconds": 812.209,
+            "cells": [76, 91, 106, 121, 136, 151, 166, 181, 196, 211],
+            "name": { "key": "name.wroteOver.c", "args": {} },
+            "detail": {
+              "key": "credit.wroteOver",
+              "args": {
+                "count": { "count": 10 },
+                "amount": { "numeral": 10 },
+                "span": { "duration": 9.263 }
+              }
+            }
+          },
+          {
+            "userId": "sena",
+            "kind": "broke-quiet",
+            "atSeconds": 1208.138,
+            "cells": [110],
+            "name": { "key": "name.brokeQuiet.b", "args": {} },
+            "detail": {
+              "key": "credit.brokeQuiet",
+              "args": {
+                "clue": { "clue": { "number": 37, "direction": "across" } },
+                "span": { "duration": 166.606 }
+              }
+            }
+          },
+          {
+            "userId": "jules",
+            "kind": "fixed",
+            "atSeconds": 1481.53,
+            "cells": [14, 29, 44, 7],
+            "name": { "key": "name.fixed.a", "args": {} },
+            "detail": {
+              "key": "credit.fixed",
+              "args": { "count": { "count": 4 }, "amount": { "numeral": 4 } }
+            }
+          }
+        ],
+        "shared": [],
+        "bows": [],
+        "room": {
+          "kind": "back-in",
+          "atSeconds": 821.472,
+          "cells": [76, 91, 106, 121, 136, 151, 166, 181, 196, 211],
+          "name": {
+            "key": "room.backIn",
+            "args": { "squares": { "number": 10 }, "count": { "count": 9 } }
+          },
+          "detail": {
+            "key": "room.backInDetail",
+            "args": { "count": { "count": 10 }, "span": { "duration": 9.263 } }
+          }
+        }
+      }
+    }
+  },
+  {
+    "key": "two-of-us",
+    "label": "Daily, two people, side by side the whole way",
+    "name": "Sunday morning",
+    "puzzle": "mosaic",
+    "members": [
+      { "userId": "ana", "name": "Ana" },
+      { "userId": "bo", "name": "Bo" }
+    ],
+    "durationSeconds": 1363,
+    "keystrokes": 328,
+    "lastCell": 46,
+    "writers": [
+      [0, "bo"],
+      [1, "ana"],
+      [2, "bo"],
+      [3, "bo"],
+      [5, "ana"],
+      [6, "bo"],
+      [7, "bo"],
+      [8, "bo"],
+      [9, "bo"],
+      [11, "bo"],
+      [12, "ana"],
+      [13, "bo"],
+      [14, "bo"],
+      [15, "ana"],
+      [16, "ana"],
+      [17, "ana"],
+      [18, "ana"],
+      [20, "bo"],
+      [21, "bo"],
+      [22, "bo"],
+      [23, "bo"],
+      [24, "bo"],
+      [26, "ana"],
+      [27, "bo"],
+      [28, "bo"],
+      [29, "ana"],
+      [30, "bo"],
+      [31, "ana"],
+      [32, "bo"],
+      [33, "ana"],
+      [35, "bo"],
+      [36, "bo"],
+      [37, "bo"],
+      [38, "bo"],
+      [39, "bo"],
+      [41, "ana"],
+      [42, "ana"],
+      [43, "bo"],
+      [44, "ana"],
+      [45, "ana"],
+      [46, "bo"],
+      [47, "ana"],
+      [49, "bo"],
+      [50, "bo"],
+      [51, "bo"],
+      [52, "bo"],
+      [54, "bo"],
+      [55, "bo"],
+      [56, "bo"],
+      [58, "bo"],
+      [59, "ana"],
+      [63, "bo"],
+      [64, "bo"],
+      [65, "bo"],
+      [66, "bo"],
+      [67, "bo"],
+      [68, "bo"],
+      [70, "ana"],
+      [71, "bo"],
+      [72, "ana"],
+      [73, "bo"],
+      [74, "ana"],
+      [75, "ana"],
+      [76, "bo"],
+      [77, "bo"],
+      [78, "ana"],
+      [80, "ana"],
+      [81, "bo"],
+      [82, "bo"],
+      [84, "ana"],
+      [85, "bo"],
+      [86, "ana"],
+      [87, "bo"],
+      [88, "bo"],
+      [89, "ana"],
+      [90, "ana"],
+      [91, "bo"],
+      [92, "bo"],
+      [94, "ana"],
+      [95, "bo"],
+      [96, "bo"],
+      [97, "bo"],
+      [99, "ana"],
+      [100, "bo"],
+      [101, "ana"],
+      [102, "ana"],
+      [103, "ana"],
+      [105, "ana"],
+      [106, "bo"],
+      [108, "bo"],
+      [109, "ana"],
+      [110, "bo"],
+      [111, "bo"],
+      [113, "ana"],
+      [114, "ana"],
+      [115, "bo"],
+      [116, "bo"],
+      [118, "ana"],
+      [119, "bo"],
+      [121, "ana"],
+      [122, "bo"],
+      [123, "ana"],
+      [124, "ana"],
+      [125, "bo"],
+      [127, "ana"],
+      [128, "ana"],
+      [129, "ana"],
+      [130, "ana"],
+      [132, "bo"],
+      [133, "bo"],
+      [134, "bo"],
+      [135, "bo"],
+      [136, "bo"],
+      [137, "bo"],
+      [138, "bo"],
+      [139, "ana"],
+      [140, "bo"],
+      [142, "ana"],
+      [143, "ana"],
+      [144, "ana"],
+      [146, "bo"],
+      [147, "ana"],
+      [148, "ana"],
+      [149, "ana"],
+      [150, "bo"],
+      [151, "ana"],
+      [152, "bo"],
+      [153, "bo"],
+      [154, "ana"],
+      [156, "ana"],
+      [157, "ana"],
+      [158, "ana"],
+      [159, "ana"],
+      [160, "bo"],
+      [161, "bo"],
+      [165, "bo"],
+      [166, "bo"],
+      [168, "ana"],
+      [169, "ana"],
+      [170, "bo"],
+      [172, "ana"],
+      [173, "ana"],
+      [174, "ana"],
+      [175, "ana"],
+      [177, "ana"],
+      [178, "ana"],
+      [179, "bo"],
+      [180, "bo"],
+      [181, "ana"],
+      [182, "ana"],
+      [183, "bo"],
+      [185, "ana"],
+      [186, "ana"],
+      [187, "ana"],
+      [188, "ana"],
+      [189, "ana"],
+      [191, "bo"],
+      [192, "bo"],
+      [193, "ana"],
+      [194, "ana"],
+      [195, "bo"],
+      [196, "bo"],
+      [197, "ana"],
+      [198, "ana"],
+      [200, "ana"],
+      [201, "ana"],
+      [202, "ana"],
+      [203, "ana"],
+      [204, "ana"],
+      [206, "ana"],
+      [207, "ana"],
+      [208, "ana"],
+      [209, "ana"],
+      [210, "bo"],
+      [211, "bo"],
+      [212, "bo"],
+      [213, "bo"],
+      [215, "ana"],
+      [216, "ana"],
+      [217, "ana"],
+      [218, "ana"],
+      [219, "ana"],
+      [221, "bo"],
+      [222, "bo"],
+      [223, "ana"],
+      [224, "ana"]
+    ],
+    "squaresEach": { "bo": 94, "ana": 92 },
+    "body": {
+      "pickerVersion": 3,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [63],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "bo" },
+                "clue": { "clue": { "number": 25, "direction": "across" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "bo" },
+              "clue": { "clue": { "number": 25, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "slot": "hands",
+          "kind": "many-hands",
+          "tier": "beat",
+          "atSeconds": 412.083,
+          "playFromSeconds": 409.583,
+          "cells": [108, 123, 138, 153, 168, 183, 198, 213],
+          "sentences": [
+            {
+              "key": "manyHands.both",
+              "args": {
+                "clue": { "clue": { "number": 37, "direction": "down" } },
+                "span": { "duration": 82.182 }
+              }
+            }
+          ],
+          "short": {
+            "key": "manyHands.both",
+            "args": {
+              "clue": { "clue": { "number": 37, "direction": "down" } },
+              "span": { "duration": 82.182 }
+            }
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "surge",
+          "tier": "full",
+          "atSeconds": 623.335,
+          "playFromSeconds": 592.666,
+          "cells": [
+            6, 142, 157, 21, 172, 36, 51, 66, 187, 81, 82, 127, 7, 188, 22, 189,
+            37, 52, 67, 113, 143, 158, 173
+          ],
+          "sentences": [
+            {
+              "key": "surge.squares",
+              "args": {
+                "count": { "count": 23 },
+                "span": { "duration": 29.669 }
+              }
+            },
+            {
+              "key": "surge.pair",
+              "args": { "first": { "user": "bo" }, "second": { "user": "ana" } }
+            }
+          ],
+          "short": {
+            "key": "surge.squares",
+            "args": { "count": { "count": 23 }, "span": { "duration": 29.669 } }
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "tier": "full",
+          "atSeconds": 864.651,
+          "playFromSeconds": 864.651,
+          "cells": [116],
+          "sentences": [
+            { "key": "quiet.gap", "args": { "span": { "duration": 107.578 } } },
+            {
+              "key": "quiet.nextFollowed",
+              "args": {
+                "user": { "user": "bo" },
+                "count": { "count": 5 },
+                "window": { "duration": 60 }
+              }
+            }
+          ],
+          "short": {
+            "key": "quiet.gap",
+            "args": { "span": { "duration": 107.578 } }
+          }
+        },
+        {
+          "slot": "hands",
+          "kind": "many-hands",
+          "tier": "beat",
+          "atSeconds": 1159.786,
+          "playFromSeconds": 1157.286,
+          "cells": [70, 71, 72, 73, 74],
+          "sentences": [
+            {
+              "key": "manyHands.both",
+              "args": {
+                "clue": { "clue": { "number": 26, "direction": "across" } },
+                "span": { "duration": 85.072 }
+              }
+            }
+          ],
+          "short": {
+            "key": "manyHands.both",
+            "args": {
+              "clue": { "clue": { "number": 26, "direction": "across" } },
+              "span": { "duration": 85.072 }
+            }
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 1310.807,
+          "playFromSeconds": 1308.307,
+          "cells": [31],
+          "sentences": [
+            { "key": "toGo.squares", "args": { "count": { "count": 10 } } }
+          ],
+          "short": {
+            "key": "toGo.squares",
+            "args": { "count": { "count": 10 } }
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 1362.825,
+          "playFromSeconds": 1360.325,
+          "cells": [46],
+          "sentences": [
+            {
+              "key": "finish.two",
+              "args": {
+                "user": { "user": "bo" },
+                "time": { "time": 1362.825 },
+                "first": { "clue": { "number": 20, "direction": "across" } },
+                "second": { "clue": { "number": 2, "direction": "down" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "finish.beat",
+            "args": { "user": { "user": "bo" } }
+          }
+        }
+      ],
+      "titles": {
+        "credits": [
+          {
+            "userId": "ana",
+            "kind": "took-region",
+            "atSeconds": 594.807,
+            "cells": [
+              185, 200, 215, 186, 216, 201, 218, 217, 219, 202, 203, 204, 157,
+              172, 187, 188, 189, 158, 173, 159, 174, 156
+            ],
+            "name": {
+              "key": "name.tookRegion.a",
+              "args": { "region": { "region": "south" } }
+            },
+            "detail": {
+              "key": "credit.tookRegion",
+              "args": { "count": { "count": 22 }, "amount": { "numeral": 22 } }
+            }
+          },
+          {
+            "userId": "bo",
+            "kind": "broke-quiet",
+            "atSeconds": 864.651,
+            "cells": [116],
+            "name": { "key": "name.brokeQuiet.a", "args": {} },
+            "detail": {
+              "key": "credit.brokeQuiet",
+              "args": {
+                "clue": { "clue": { "number": 38, "direction": "across" } },
+                "span": { "duration": 107.578 }
+              }
+            }
+          }
+        ],
+        "shared": [
+          {
+            "kind": "back-and-forth",
+            "userIds": ["bo", "ana"],
+            "atSeconds": 412.083,
+            "cells": [108, 123, 138, 153, 168, 183, 198, 213],
+            "name": { "key": "name.backAndForth.b", "args": {} },
+            "detail": {
+              "key": "shared.backAndForth",
+              "args": {
+                "count": { "count": 4 },
+                "amount": { "numeral": 4 },
+                "clue": { "clue": { "number": 37, "direction": "down" } }
+              }
+            }
+          }
+        ],
+        "bows": [],
+        "room": null
+      }
+    }
+  },
+  {
+    "key": "barely-played",
+    "label": "Daily, three people, one who barely played, and one who watched",
+    "name": "Wednesday daily",
+    "puzzle": "mosaic",
+    "members": [
+      { "userId": "noor", "name": "Noor" },
+      { "userId": "eli", "name": "Eli" },
+      { "userId": "gus", "name": "Gus" },
+      { "userId": "wren", "name": "Wren" }
+    ],
+    "durationSeconds": 1234,
+    "keystrokes": 261,
+    "lastCell": 45,
+    "writers": [
+      [0, "noor"],
+      [1, "noor"],
+      [2, "eli"],
+      [3, "noor"],
+      [5, "noor"],
+      [6, "noor"],
+      [7, "noor"],
+      [8, "noor"],
+      [9, "noor"],
+      [11, "eli"],
+      [12, "eli"],
+      [13, "eli"],
+      [14, "eli"],
+      [15, "noor"],
+      [16, "noor"],
+      [17, "noor"],
+      [18, "eli"],
+      [20, "noor"],
+      [21, "noor"],
+      [22, "noor"],
+      [23, "eli"],
+      [24, "eli"],
+      [26, "eli"],
+      [27, "noor"],
+      [28, "eli"],
+      [29, "eli"],
+      [30, "noor"],
+      [31, "noor"],
+      [32, "eli"],
+      [33, "eli"],
+      [35, "noor"],
+      [36, "noor"],
+      [37, "noor"],
+      [38, "noor"],
+      [39, "noor"],
+      [41, "noor"],
+      [42, "noor"],
+      [43, "eli"],
+      [44, "eli"],
+      [45, "noor"],
+      [46, "noor"],
+      [47, "noor"],
+      [49, "noor"],
+      [50, "noor"],
+      [51, "noor"],
+      [52, "noor"],
+      [54, "noor"],
+      [55, "eli"],
+      [56, "noor"],
+      [58, "eli"],
+      [59, "eli"],
+      [63, "noor"],
+      [64, "noor"],
+      [65, "noor"],
+      [66, "noor"],
+      [67, "noor"],
+      [68, "noor"],
+      [70, "eli"],
+      [71, "eli"],
+      [72, "eli"],
+      [73, "eli"],
+      [74, "eli"],
+      [75, "noor"],
+      [76, "noor"],
+      [77, "noor"],
+      [78, "noor"],
+      [80, "noor"],
+      [81, "noor"],
+      [82, "noor"],
+      [84, "eli"],
+      [85, "eli"],
+      [86, "eli"],
+      [87, "eli"],
+      [88, "eli"],
+      [89, "eli"],
+      [90, "noor"],
+      [91, "noor"],
+      [92, "noor"],
+      [94, "noor"],
+      [95, "noor"],
+      [96, "noor"],
+      [97, "noor"],
+      [99, "eli"],
+      [100, "eli"],
+      [101, "eli"],
+      [102, "eli"],
+      [103, "eli"],
+      [105, "noor"],
+      [106, "noor"],
+      [108, "noor"],
+      [109, "noor"],
+      [110, "noor"],
+      [111, "noor"],
+      [113, "eli"],
+      [114, "eli"],
+      [115, "eli"],
+      [116, "eli"],
+      [118, "eli"],
+      [119, "eli"],
+      [121, "noor"],
+      [122, "noor"],
+      [123, "noor"],
+      [124, "noor"],
+      [125, "noor"],
+      [127, "eli"],
+      [128, "eli"],
+      [129, "eli"],
+      [130, "eli"],
+      [132, "eli"],
+      [133, "eli"],
+      [134, "eli"],
+      [135, "noor"],
+      [136, "noor"],
+      [137, "noor"],
+      [138, "noor"],
+      [139, "noor"],
+      [140, "noor"],
+      [142, "eli"],
+      [143, "eli"],
+      [144, "eli"],
+      [146, "eli"],
+      [147, "eli"],
+      [148, "eli"],
+      [149, "eli"],
+      [150, "noor"],
+      [151, "noor"],
+      [152, "noor"],
+      [153, "noor"],
+      [154, "noor"],
+      [156, "eli"],
+      [157, "eli"],
+      [158, "eli"],
+      [159, "eli"],
+      [160, "eli"],
+      [161, "eli"],
+      [165, "noor"],
+      [166, "noor"],
+      [168, "noor"],
+      [169, "noor"],
+      [170, "noor"],
+      [172, "eli"],
+      [173, "eli"],
+      [174, "eli"],
+      [175, "eli"],
+      [177, "eli"],
+      [178, "gus"],
+      [179, "noor"],
+      [180, "noor"],
+      [181, "noor"],
+      [182, "noor"],
+      [183, "noor"],
+      [185, "noor"],
+      [186, "noor"],
+      [187, "eli"],
+      [188, "eli"],
+      [189, "eli"],
+      [191, "eli"],
+      [192, "eli"],
+      [193, "eli"],
+      [194, "eli"],
+      [195, "noor"],
+      [196, "noor"],
+      [197, "noor"],
+      [198, "noor"],
+      [200, "noor"],
+      [201, "noor"],
+      [202, "eli"],
+      [203, "eli"],
+      [204, "eli"],
+      [206, "eli"],
+      [207, "eli"],
+      [208, "eli"],
+      [209, "gus"],
+      [210, "noor"],
+      [211, "noor"],
+      [212, "noor"],
+      [213, "noor"],
+      [215, "noor"],
+      [216, "noor"],
+      [217, "noor"],
+      [218, "eli"],
+      [219, "eli"],
+      [221, "eli"],
+      [222, "gus"],
+      [223, "gus"],
+      [224, "eli"]
+    ],
+    "squaresEach": { "eli": 82, "noor": 100, "gus": 4 },
+    "body": {
+      "pickerVersion": 3,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [160],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "eli" },
+                "clue": { "clue": { "number": 49, "direction": "across" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "eli" },
+              "clue": { "clue": { "number": 49, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "slot": "holdout",
+          "kind": "wrong-letter",
+          "tier": "beat",
+          "atSeconds": 341.521,
+          "playFromSeconds": 339.021,
+          "cells": [84],
+          "sentences": [
+            {
+              "key": "wrongLetter.stood",
+              "args": {
+                "clue": { "clue": { "number": 32, "direction": "across" } },
+                "span": { "duration": 81.407 }
+              }
+            }
+          ],
+          "short": {
+            "key": "wrongLetter.stood",
+            "args": {
+              "clue": { "clue": { "number": 32, "direction": "across" } },
+              "span": { "duration": 81.407 }
+            }
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "tier": "full",
+          "atSeconds": 892.628,
+          "playFromSeconds": 892.628,
+          "cells": [37],
+          "sentences": [
+            { "key": "quiet.gap", "args": { "span": { "duration": 95.585 } } },
+            {
+              "key": "quiet.nextFollowed",
+              "args": {
+                "user": { "user": "noor" },
+                "count": { "count": 8 },
+                "window": { "duration": 60 }
+              }
+            }
+          ],
+          "short": {
+            "key": "quiet.gap",
+            "args": { "span": { "duration": 95.585 } }
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 1185.581,
+          "playFromSeconds": 1183.081,
+          "cells": [1],
+          "sentences": [
+            { "key": "toGo.squares", "args": { "count": { "count": 10 } } }
+          ],
+          "short": {
+            "key": "toGo.squares",
+            "args": { "count": { "count": 10 } }
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 1233.778,
+          "playFromSeconds": 1231.278,
+          "cells": [45],
+          "sentences": [
+            {
+              "key": "finish.two",
+              "args": {
+                "user": { "user": "noor" },
+                "time": { "time": 1233.778 },
+                "first": { "clue": { "number": 20, "direction": "across" } },
+                "second": { "clue": { "number": 1, "direction": "down" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "finish.beat",
+            "args": { "user": { "user": "noor" } }
+          }
+        }
+      ],
+      "titles": {
+        "credits": [
+          {
+            "userId": "gus",
+            "kind": "squares-in",
+            "atSeconds": 161.687,
+            "cells": [178, 223],
+            "name": {
+              "key": "name.squaresIn.a",
+              "args": {
+                "clue": { "clue": { "number": 56, "direction": "down" } }
+              }
+            },
+            "detail": {
+              "key": "credit.squaresIn",
+              "args": { "count": { "count": 2 }, "amount": { "numeral": 2 } }
+            }
+          },
+          {
+            "userId": "noor",
+            "kind": "took-region",
+            "atSeconds": 290.125,
+            "cells": [
+              151, 166, 181, 196, 211, 165, 197, 195, 198, 182, 212, 210, 213,
+              150, 180, 183, 152, 153, 168, 154, 169
+            ],
+            "name": {
+              "key": "name.tookRegion.b",
+              "args": { "region": { "region": "southwest" } }
+            },
+            "detail": {
+              "key": "credit.tookRegion",
+              "args": { "count": { "count": 21 }, "amount": { "numeral": 21 } }
+            }
+          },
+          {
+            "userId": "eli",
+            "kind": "broke-quiet",
+            "atSeconds": 1016.204,
+            "cells": [71],
+            "name": { "key": "name.brokeQuiet.a", "args": {} },
+            "detail": {
+              "key": "credit.brokeQuiet",
+              "args": {
+                "clue": { "clue": { "number": 26, "direction": "across" } },
+                "span": { "duration": 71.29 }
+              }
+            }
+          }
+        ],
+        "shared": [],
+        "bows": ["wren"],
+        "room": {
+          "kind": "everybody-in",
+          "atSeconds": 234.769,
+          "cells": [177, 178, 179],
+          "name": {
+            "key": "room.everybodyIn",
+            "args": {
+              "clue": { "clue": { "number": 55, "direction": "across" } }
+            }
+          },
+          "detail": {
+            "key": "room.everybodyInDetail",
+            "args": { "count": { "count": 3 }, "amount": { "numeral": 3 } }
+          }
+        }
+      }
+    }
+  },
+  {
+    "key": "five-quick",
+    "label": "Daily, five people, fast and crowded",
+    "name": "Friday daily",
+    "puzzle": "mosaic",
+    "members": [
+      { "userId": "zoe", "name": "Zoe" },
+      { "userId": "ari", "name": "Ari" },
+      { "userId": "bea", "name": "Bea" },
+      { "userId": "cy", "name": "Cy" },
+      { "userId": "dot", "name": "Dot" }
+    ],
+    "durationSeconds": 1387,
+    "keystrokes": 393,
+    "lastCell": 16,
+    "writers": [
+      [0, "bea"],
+      [1, "zoe"],
+      [2, "bea"],
+      [3, "bea"],
+      [5, "cy"],
+      [6, "cy"],
+      [7, "cy"],
+      [8, "bea"],
+      [9, "zoe"],
+      [11, "zoe"],
+      [12, "zoe"],
+      [13, "zoe"],
+      [14, "dot"],
+      [15, "cy"],
+      [16, "cy"],
+      [17, "bea"],
+      [18, "bea"],
+      [20, "cy"],
+      [21, "cy"],
+      [22, "cy"],
+      [23, "bea"],
+      [24, "bea"],
+      [26, "bea"],
+      [27, "zoe"],
+      [28, "bea"],
+      [29, "zoe"],
+      [30, "dot"],
+      [31, "zoe"],
+      [32, "bea"],
+      [33, "bea"],
+      [35, "cy"],
+      [36, "zoe"],
+      [37, "cy"],
+      [38, "zoe"],
+      [39, "zoe"],
+      [41, "dot"],
+      [42, "bea"],
+      [43, "zoe"],
+      [44, "dot"],
+      [45, "cy"],
+      [46, "zoe"],
+      [47, "bea"],
+      [49, "cy"],
+      [50, "cy"],
+      [51, "zoe"],
+      [52, "cy"],
+      [54, "zoe"],
+      [55, "bea"],
+      [56, "bea"],
+      [58, "zoe"],
+      [59, "bea"],
+      [63, "zoe"],
+      [64, "cy"],
+      [65, "zoe"],
+      [66, "zoe"],
+      [67, "cy"],
+      [68, "zoe"],
+      [70, "bea"],
+      [71, "dot"],
+      [72, "zoe"],
+      [73, "dot"],
+      [74, "dot"],
+      [75, "bea"],
+      [76, "cy"],
+      [77, "dot"],
+      [78, "cy"],
+      [80, "zoe"],
+      [81, "zoe"],
+      [82, "zoe"],
+      [84, "bea"],
+      [85, "ari"],
+      [86, "zoe"],
+      [87, "dot"],
+      [88, "bea"],
+      [89, "bea"],
+      [90, "bea"],
+      [91, "ari"],
+      [92, "dot"],
+      [94, "cy"],
+      [95, "cy"],
+      [96, "zoe"],
+      [97, "cy"],
+      [99, "bea"],
+      [100, "zoe"],
+      [101, "zoe"],
+      [102, "zoe"],
+      [103, "zoe"],
+      [105, "dot"],
+      [106, "cy"],
+      [108, "ari"],
+      [109, "cy"],
+      [110, "cy"],
+      [111, "zoe"],
+      [113, "bea"],
+      [114, "bea"],
+      [115, "bea"],
+      [116, "bea"],
+      [118, "bea"],
+      [119, "bea"],
+      [121, "zoe"],
+      [122, "cy"],
+      [123, "ari"],
+      [124, "cy"],
+      [125, "cy"],
+      [127, "ari"],
+      [128, "dot"],
+      [129, "zoe"],
+      [130, "zoe"],
+      [132, "bea"],
+      [133, "zoe"],
+      [134, "bea"],
+      [135, "dot"],
+      [136, "cy"],
+      [137, "cy"],
+      [138, "cy"],
+      [139, "cy"],
+      [140, "cy"],
+      [142, "ari"],
+      [143, "dot"],
+      [144, "zoe"],
+      [146, "bea"],
+      [147, "bea"],
+      [148, "bea"],
+      [149, "bea"],
+      [150, "ari"],
+      [151, "cy"],
+      [152, "ari"],
+      [153, "ari"],
+      [154, "cy"],
+      [156, "bea"],
+      [157, "zoe"],
+      [158, "bea"],
+      [159, "zoe"],
+      [160, "bea"],
+      [161, "bea"],
+      [165, "zoe"],
+      [166, "zoe"],
+      [168, "cy"],
+      [169, "cy"],
+      [170, "zoe"],
+      [172, "zoe"],
+      [173, "zoe"],
+      [174, "zoe"],
+      [175, "bea"],
+      [177, "ari"],
+      [178, "bea"],
+      [179, "bea"],
+      [180, "ari"],
+      [181, "cy"],
+      [182, "dot"],
+      [183, "ari"],
+      [185, "cy"],
+      [186, "cy"],
+      [187, "cy"],
+      [188, "ari"],
+      [189, "ari"],
+      [191, "bea"],
+      [192, "bea"],
+      [193, "bea"],
+      [194, "bea"],
+      [195, "ari"],
+      [196, "cy"],
+      [197, "zoe"],
+      [198, "ari"],
+      [200, "dot"],
+      [201, "dot"],
+      [202, "ari"],
+      [203, "dot"],
+      [204, "dot"],
+      [206, "bea"],
+      [207, "bea"],
+      [208, "bea"],
+      [209, "bea"],
+      [210, "zoe"],
+      [211, "dot"],
+      [212, "ari"],
+      [213, "ari"],
+      [215, "ari"],
+      [216, "ari"],
+      [217, "ari"],
+      [218, "dot"],
+      [219, "bea"],
+      [221, "bea"],
+      [222, "bea"],
+      [223, "bea"],
+      [224, "bea"]
+    ],
+    "squaresEach": { "zoe": 46, "cy": 41, "bea": 56, "ari": 22, "dot": 21 },
+    "body": {
+      "pickerVersion": 3,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [80],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "zoe" },
+                "clue": { "clue": { "number": 31, "direction": "across" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "zoe" },
+              "clue": { "clue": { "number": 31, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "slot": "holdout",
+          "kind": "wrong-letter",
+          "tier": "beat",
+          "atSeconds": 289.65,
+          "playFromSeconds": 287.15,
+          "cells": [189],
+          "sentences": [
+            {
+              "key": "wrongLetter.stood",
+              "args": {
+                "clue": { "clue": { "number": 60, "direction": "across" } },
+                "span": { "duration": 103.507 }
+              }
+            }
+          ],
+          "short": {
+            "key": "wrongLetter.stood",
+            "args": {
+              "clue": { "clue": { "number": 60, "direction": "across" } },
+              "span": { "duration": 103.507 }
+            }
+          }
+        },
+        {
+          "slot": "stall",
+          "kind": "silence",
+          "tier": "beat",
+          "atSeconds": 462.439,
+          "playFromSeconds": 462.439,
+          "cells": [174],
+          "sentences": [
+            { "key": "quiet.gap", "args": { "span": { "duration": 70.102 } } }
+          ],
+          "short": {
+            "key": "quiet.gap",
+            "args": { "span": { "duration": 70.102 } }
+          }
+        },
+        {
+          "slot": "clash",
+          "kind": "written-over",
+          "tier": "full",
+          "atSeconds": 531.096,
+          "playFromSeconds": 517.801,
+          "cells": [66, 81, 96],
+          "sentences": [
+            {
+              "key": "wiped.squaresOf",
+              "args": {
+                "user": { "user": "ari" },
+                "count": { "count": 3 },
+                "owner": { "user": "cy" }
+              }
+            },
+            { "key": "wiped.back", "args": { "span": { "duration": 6.055 } } }
+          ],
+          "short": {
+            "key": "wiped.beat",
+            "args": {
+              "user": { "user": "ari" },
+              "count": { "count": 3 },
+              "span": { "duration": 6.055 }
+            }
+          }
+        },
+        {
+          "slot": "holdout",
+          "kind": "wrong-letter",
+          "tier": "beat",
+          "atSeconds": 655.083,
+          "playFromSeconds": 652.583,
+          "cells": [65],
+          "sentences": [
+            {
+              "key": "wrongLetter.stood",
+              "args": {
+                "clue": { "clue": { "number": 25, "direction": "across" } },
+                "span": { "duration": 71.008 }
+              }
+            }
+          ],
+          "short": {
+            "key": "wrongLetter.stood",
+            "args": {
+              "clue": { "clue": { "number": 25, "direction": "across" } },
+              "span": { "duration": 71.008 }
+            }
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "surge",
+          "tier": "full",
+          "atSeconds": 897.966,
+          "playFromSeconds": 868.215,
+          "cells": [
+            123, 13, 135, 138, 28, 153, 136, 41, 43, 58, 133, 137, 183, 11, 198,
+            26, 213, 152
+          ],
+          "sentences": [
+            {
+              "key": "surge.squares",
+              "args": {
+                "count": { "count": 18 },
+                "span": { "duration": 28.751 }
+              }
+            },
+            {
+              "key": "surge.more",
+              "args": {
+                "first": { "user": "ari" },
+                "second": { "user": "zoe" },
+                "count": { "count": 1 }
+              }
+            }
+          ],
+          "short": {
+            "key": "surge.squares",
+            "args": { "count": { "count": 18 }, "span": { "duration": 28.751 } }
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 1226.941,
+          "playFromSeconds": 1224.441,
+          "cells": [90],
+          "sentences": [
+            { "key": "toGo.squares", "args": { "count": { "count": 10 } } }
+          ],
+          "short": {
+            "key": "toGo.squares",
+            "args": { "count": { "count": 10 } }
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "two-hands",
+          "tier": "full",
+          "atSeconds": 1387.321,
+          "playFromSeconds": 1384.821,
+          "cells": [16, 1],
+          "sentences": [
+            {
+              "key": "finish.twoHands",
+              "args": {
+                "first": { "user": "zoe" },
+                "second": { "user": "cy" },
+                "time": { "time": 1387.321 }
+              }
+            }
+          ],
+          "short": {
+            "key": "finish.beat",
+            "args": { "user": { "user": "cy" } }
+          }
+        }
+      ],
+      "titles": {
+        "credits": [
+          {
+            "userId": "bea",
+            "kind": "took-region",
+            "atSeconds": 203.808,
+            "cells": [
+              160, 175, 161, 191, 206, 221, 178, 208, 193, 223, 207, 209, 192,
+              194, 179, 224, 222
+            ],
+            "name": {
+              "key": "name.tookRegion.a",
+              "args": { "region": { "region": "southeast" } }
+            },
+            "detail": {
+              "key": "credit.tookRegion",
+              "args": { "count": { "count": 17 }, "amount": { "numeral": 17 } }
+            }
+          },
+          {
+            "userId": "ari",
+            "kind": "broke-quiet",
+            "atSeconds": 1024.09,
+            "cells": [151],
+            "name": { "key": "name.brokeQuiet.a", "args": {} },
+            "detail": {
+              "key": "credit.brokeQuiet",
+              "args": {
+                "clue": { "clue": { "number": 48, "direction": "across" } },
+                "span": { "duration": 92.703 }
+              }
+            }
+          },
+          {
+            "userId": "zoe",
+            "kind": "fixed",
+            "atSeconds": 1200.636,
+            "cells": [
+              174, 173, 36, 51, 66, 81, 96, 111, 63, 65, 68, 11, 121, 165
+            ],
+            "name": { "key": "name.fixed.c", "args": {} },
+            "detail": {
+              "key": "credit.fixed",
+              "args": { "count": { "count": 14 }, "amount": { "numeral": 14 } }
+            }
+          },
+          {
+            "userId": "dot",
+            "kind": "closed-region",
+            "atSeconds": 1237.486,
+            "cells": [
+              77, 94, 78, 109, 124, 139, 121, 108, 122, 123, 135, 138, 136, 137,
+              76, 91, 106, 105, 75, 90, 92
+            ],
+            "name": {
+              "key": "name.closedRegion.a",
+              "args": { "region": { "region": "west" } }
+            },
+            "detail": {
+              "key": "credit.closedRegion",
+              "args": { "count": { "count": 8 }, "amount": { "numeral": 8 } }
+            }
+          },
+          {
+            "userId": "cy",
+            "kind": "last-square",
+            "atSeconds": 1387.321,
+            "cells": [16],
+            "name": { "key": "name.lastSquare.b", "args": {} },
+            "detail": {
+              "key": "credit.lastSquare",
+              "args": {
+                "clue": { "clue": { "number": 14, "direction": "across" } }
+              }
+            }
+          }
+        ],
+        "shared": [
+          {
+            "kind": "hands",
+            "userIds": ["zoe", "dot", "bea"],
+            "atSeconds": 657.297,
+            "cells": [55, 70, 85, 100, 115, 130],
+            "name": { "key": "name.hands.c", "args": {} },
+            "detail": {
+              "key": "shared.hands",
+              "args": {
+                "count": { "count": 3 },
+                "amount": { "numeral": 3 },
+                "clue": { "clue": { "number": 23, "direction": "down" } }
+              }
+            }
+          },
+          {
+            "kind": "last-two",
+            "userIds": ["zoe", "cy"],
+            "atSeconds": 1387.321,
+            "cells": [16, 1],
+            "name": { "key": "name.lastTwo.a", "args": {} },
+            "detail": { "key": "shared.lastTwo", "args": {} }
+          }
+        ],
+        "bows": [],
+        "room": null
+      }
+    }
+  },
+  {
+    "key": "solo-daily",
+    "label": "Daily, alone",
+    "name": "Tuesday daily",
+    "puzzle": "mosaic",
+    "members": [{ "userId": "june", "name": "June" }],
+    "durationSeconds": 1290,
+    "keystrokes": 289,
+    "lastCell": 192,
+    "writers": [
+      [0, "june"],
+      [1, "june"],
+      [2, "june"],
+      [3, "june"],
+      [5, "june"],
+      [6, "june"],
+      [7, "june"],
+      [8, "june"],
+      [9, "june"],
+      [11, "june"],
+      [12, "june"],
+      [13, "june"],
+      [14, "june"],
+      [15, "june"],
+      [16, "june"],
+      [17, "june"],
+      [18, "june"],
+      [20, "june"],
+      [21, "june"],
+      [22, "june"],
+      [23, "june"],
+      [24, "june"],
+      [26, "june"],
+      [27, "june"],
+      [28, "june"],
+      [29, "june"],
+      [30, "june"],
+      [31, "june"],
+      [32, "june"],
+      [33, "june"],
+      [35, "june"],
+      [36, "june"],
+      [37, "june"],
+      [38, "june"],
+      [39, "june"],
+      [41, "june"],
+      [42, "june"],
+      [43, "june"],
+      [44, "june"],
+      [45, "june"],
+      [46, "june"],
+      [47, "june"],
+      [49, "june"],
+      [50, "june"],
+      [51, "june"],
+      [52, "june"],
+      [54, "june"],
+      [55, "june"],
+      [56, "june"],
+      [58, "june"],
+      [59, "june"],
+      [63, "june"],
+      [64, "june"],
+      [65, "june"],
+      [66, "june"],
+      [67, "june"],
+      [68, "june"],
+      [70, "june"],
+      [71, "june"],
+      [72, "june"],
+      [73, "june"],
+      [74, "june"],
+      [75, "june"],
+      [76, "june"],
+      [77, "june"],
+      [78, "june"],
+      [80, "june"],
+      [81, "june"],
+      [82, "june"],
+      [84, "june"],
+      [85, "june"],
+      [86, "june"],
+      [87, "june"],
+      [88, "june"],
+      [89, "june"],
+      [90, "june"],
+      [91, "june"],
+      [92, "june"],
+      [94, "june"],
+      [95, "june"],
+      [96, "june"],
+      [97, "june"],
+      [99, "june"],
+      [100, "june"],
+      [101, "june"],
+      [102, "june"],
+      [103, "june"],
+      [105, "june"],
+      [106, "june"],
+      [108, "june"],
+      [109, "june"],
+      [110, "june"],
+      [111, "june"],
+      [113, "june"],
+      [114, "june"],
+      [115, "june"],
+      [116, "june"],
+      [118, "june"],
+      [119, "june"],
+      [121, "june"],
+      [122, "june"],
+      [123, "june"],
+      [124, "june"],
+      [125, "june"],
+      [127, "june"],
+      [128, "june"],
+      [129, "june"],
+      [130, "june"],
+      [132, "june"],
+      [133, "june"],
+      [134, "june"],
+      [135, "june"],
+      [136, "june"],
+      [137, "june"],
+      [138, "june"],
+      [139, "june"],
+      [140, "june"],
+      [142, "june"],
+      [143, "june"],
+      [144, "june"],
+      [146, "june"],
+      [147, "june"],
+      [148, "june"],
+      [149, "june"],
+      [150, "june"],
+      [151, "june"],
+      [152, "june"],
+      [153, "june"],
+      [154, "june"],
+      [156, "june"],
+      [157, "june"],
+      [158, "june"],
+      [159, "june"],
+      [160, "june"],
+      [161, "june"],
+      [165, "june"],
+      [166, "june"],
+      [168, "june"],
+      [169, "june"],
+      [170, "june"],
+      [172, "june"],
+      [173, "june"],
+      [174, "june"],
+      [175, "june"],
+      [177, "june"],
+      [178, "june"],
+      [179, "june"],
+      [180, "june"],
+      [181, "june"],
+      [182, "june"],
+      [183, "june"],
+      [185, "june"],
+      [186, "june"],
+      [187, "june"],
+      [188, "june"],
+      [189, "june"],
+      [191, "june"],
+      [192, "june"],
+      [193, "june"],
+      [194, "june"],
+      [195, "june"],
+      [196, "june"],
+      [197, "june"],
+      [198, "june"],
+      [200, "june"],
+      [201, "june"],
+      [202, "june"],
+      [203, "june"],
+      [204, "june"],
+      [206, "june"],
+      [207, "june"],
+      [208, "june"],
+      [209, "june"],
+      [210, "june"],
+      [211, "june"],
+      [212, "june"],
+      [213, "june"],
+      [215, "june"],
+      [216, "june"],
+      [217, "june"],
+      [218, "june"],
+      [219, "june"],
+      [221, "june"],
+      [222, "june"],
+      [223, "june"],
+      [224, "june"]
+    ],
+    "squaresEach": { "june": 186 },
+    "body": {
+      "pickerVersion": 3,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [146],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "june" },
+                "clue": { "clue": { "number": 47, "direction": "across" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "june" },
+              "clue": { "clue": { "number": 47, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "slot": "run",
+          "kind": "run",
+          "tier": "beat",
+          "atSeconds": 79.833,
+          "playFromSeconds": 51.053,
+          "cells": [
+            160, 175, 157, 159, 156, 158, 84, 99, 114, 129, 144, 174, 189, 204
+          ],
+          "sentences": [
+            {
+              "key": "run.placed",
+              "args": {
+                "user": { "user": "june" },
+                "count": { "count": 14 },
+                "span": { "duration": 27.78 }
+              }
+            }
+          ],
+          "short": {
+            "key": "run.placed",
+            "args": {
+              "user": { "user": "june" },
+              "count": { "count": 14 },
+              "span": { "duration": 27.78 }
+            }
+          }
+        },
+        {
+          "slot": "halfway",
+          "kind": "halfway",
+          "tier": "beat",
+          "atSeconds": 621.645,
+          "playFromSeconds": 619.145,
+          "cells": [82],
+          "sentences": [
+            { "key": "halfway.time", "args": { "time": { "time": 621.645 } } }
+          ],
+          "short": {
+            "key": "halfway.time",
+            "args": { "time": { "time": 621.645 } }
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 1188.634,
+          "playFromSeconds": 1186.134,
+          "cells": [178],
+          "sentences": [
+            { "key": "toGo.squares", "args": { "count": { "count": 10 } } }
+          ],
+          "short": {
+            "key": "toGo.squares",
+            "args": { "count": { "count": 10 } }
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 1289.541,
+          "playFromSeconds": 1287.041,
+          "cells": [192],
+          "sentences": [
+            {
+              "key": "finish.two",
+              "args": {
+                "user": { "user": "june" },
+                "time": { "time": 1289.541 },
+                "first": { "clue": { "number": 62, "direction": "across" } },
+                "second": { "clue": { "number": 55, "direction": "down" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "finish.beat",
+            "args": { "user": { "user": "june" } }
+          }
+        }
+      ],
+      "titles": {
+        "credits": [
+          {
+            "userId": "june",
+            "kind": "run",
+            "atSeconds": 79.833,
+            "cells": [
+              160, 175, 157, 159, 156, 158, 84, 99, 114, 129, 144, 174, 189, 204
+            ],
+            "name": { "key": "name.run.a", "args": {} },
+            "detail": {
+              "key": "credit.run",
+              "args": {
+                "count": { "count": 14 },
+                "amount": { "numeral": 14 },
+                "span": { "duration": 27.78 }
+              }
+            }
+          }
+        ],
+        "shared": [],
+        "bows": [],
+        "room": null
+      }
+    }
+  },
+  {
+    "key": "mini-three",
+    "label": "Mini, three people",
+    "name": "Lunch mini",
+    "puzzle": "starter",
+    "members": [
+      { "userId": "rae", "name": "Rae" },
+      { "userId": "sol", "name": "Sol" },
+      { "userId": "teo", "name": "Teo" }
+    ],
+    "durationSeconds": 69,
+    "keystrokes": 49,
+    "lastCell": 18,
+    "writers": [
+      [1, "sol"],
+      [2, "rae"],
+      [3, "teo"],
+      [4, "rae"],
+      [5, "teo"],
+      [6, "teo"],
+      [7, "rae"],
+      [8, "teo"],
+      [9, "rae"],
+      [10, "teo"],
+      [11, "sol"],
+      [12, "teo"],
+      [13, "rae"],
+      [14, "rae"],
+      [15, "sol"],
+      [16, "sol"],
+      [17, "rae"],
+      [18, "sol"],
+      [19, "rae"],
+      [20, "sol"],
+      [21, "sol"],
+      [22, "sol"],
+      [23, "sol"]
+    ],
+    "squaresEach": { "sol": 9, "teo": 6, "rae": 8 },
+    "body": {
+      "pickerVersion": 3,
+      "picks": [
+        {
+          "slot": "opening",
+          "kind": "first-letter",
+          "tier": "beat",
+          "atSeconds": 0,
+          "playFromSeconds": 0,
+          "cells": [20],
+          "sentences": [
+            {
+              "key": "opening.square",
+              "args": {
+                "user": { "user": "sol" },
+                "clue": { "clue": { "number": 8, "direction": "across" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "opening.square",
+            "args": {
+              "user": { "user": "sol" },
+              "clue": { "clue": { "number": 8, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "slot": "togo",
+          "kind": "ten-to-go",
+          "tier": "beat",
+          "atSeconds": 34.937,
+          "playFromSeconds": 32.437,
+          "cells": [11],
+          "sentences": [
+            { "key": "toGo.squares", "args": { "count": { "count": 10 } } }
+          ],
+          "short": {
+            "key": "toGo.squares",
+            "args": { "count": { "count": 10 } }
+          }
+        },
+        {
+          "slot": "finish",
+          "kind": "last-square",
+          "tier": "full",
+          "atSeconds": 69.423,
+          "playFromSeconds": 66.923,
+          "cells": [18],
+          "sentences": [
+            {
+              "key": "finish.two",
+              "args": {
+                "user": { "user": "sol" },
+                "time": { "time": 69.423 },
+                "first": { "clue": { "number": 7, "direction": "across" } },
+                "second": { "clue": { "number": 3, "direction": "down" } }
+              }
+            }
+          ],
+          "short": {
+            "key": "finish.beat",
+            "args": { "user": { "user": "sol" } }
+          }
+        }
+      ],
+      "titles": {
+        "credits": [
+          {
+            "userId": "teo",
+            "kind": "started-word",
+            "atSeconds": 7.771,
+            "cells": [5, 6, 7, 8, 9],
+            "name": { "key": "name.startedWord.c", "args": {} },
+            "detail": {
+              "key": "credit.startedWord",
+              "args": {
+                "clue": { "clue": { "number": 5, "direction": "across" } },
+                "time": { "time": 7.771 }
+              }
+            }
+          },
+          {
+            "userId": "rae",
+            "kind": "whole-word",
+            "atSeconds": 36.548,
+            "cells": [4, 9, 14, 19],
+            "name": { "key": "name.wholeWord.a", "args": {} },
+            "detail": {
+              "key": "credit.wholeWord",
+              "args": {
+                "count": { "count": 4 },
+                "amount": { "numeral": 4 },
+                "clue": { "clue": { "number": 4, "direction": "down" } }
+              }
+            }
+          },
+          {
+            "userId": "sol",
+            "kind": "last-square",
+            "atSeconds": 69.423,
+            "cells": [18],
+            "name": { "key": "name.lastSquare.c", "args": {} },
+            "detail": {
+              "key": "credit.lastSquare",
+              "args": {
+                "clue": { "clue": { "number": 7, "direction": "across" } }
+              }
+            }
+          }
+        ],
+        "shared": [
+          {
+            "kind": "hands",
+            "userIds": ["rae", "teo", "sol"],
+            "atSeconds": 52.778,
+            "cells": [2, 7, 12, 17, 22],
+            "name": { "key": "name.hands.b", "args": {} },
+            "detail": {
+              "key": "shared.hands",
+              "args": {
+                "count": { "count": 3 },
+                "amount": { "numeral": 3 },
+                "clue": { "clue": { "number": 2, "direction": "down" } }
+              }
+            }
+          }
+        ],
+        "bows": [],
+        "room": {
+          "kind": "everybody-in",
+          "atSeconds": 52.778,
+          "cells": [2, 7, 12, 17, 22],
+          "name": {
+            "key": "room.everybodyIn",
+            "args": { "clue": { "clue": { "number": 2, "direction": "down" } } }
+          },
+          "detail": {
+            "key": "room.everybodyInDetail",
+            "args": { "count": { "count": 3 }, "amount": { "numeral": 3 } }
+          }
+        }
+      }
+    }
+  }
+]
