@@ -114,86 +114,233 @@
 /* A beat when a single letter completed two long words at once, an across and a down. first and second are the words, like 23 Across and 9 Down. It names nobody. */
 "endgame.pick.twoAtOnce.words" = "One letter finished %1$@ and %2$@.";
 
-/* Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04. */
-"endgame.title.credit.runDetail" = "In %1$@, at %2$@.";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person. */
+"endgame.title.name.run.a" = "The sprinter";
 
-/* A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14. */
-"endgame.title.credit.brokeQuiet" = "Broke open %1$@ after %2$@ of quiet";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person. */
+"endgame.title.name.run.b" = "The express";
 
-/* The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40. */
-"endgame.title.credit.brokeDrought" = "Broke open %1$@ after %2$@ without a square";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person. */
+"endgame.title.name.run.c" = "The whirlwind";
 
-/* Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04. */
-"endgame.title.credit.wroteOverBack" = "All back %1$@ later.";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing. */
+"endgame.title.name.brokeQuiet.a" = "The ice breaker";
 
-/* A person's credit for calling the vote that checked the grid, or for checking it alone. */
-"endgame.title.credit.calledCheck" = "Called the check";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing. */
+"endgame.title.name.brokeQuiet.b" = "The alarm clock";
 
-/* A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48. */
-"endgame.title.credit.firstBack" = "First back after %1$@";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing. */
+"endgame.title.name.brokeQuiet.c" = "The wake-up call";
 
-/* A person's credit for solving the square that finished the puzzle. */
-"endgame.title.credit.lastSquare" = "Last square";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were. */
+"endgame.title.name.fixed.a" = "The proofreader";
 
-/* Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54. */
-"endgame.title.credit.lastSquareDetail" = "In %1$@, at %2$@.";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were. */
+"endgame.title.name.fixed.b" = "The red pen";
 
-/* Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10. */
-"endgame.title.credit.lastSquareFound" = "%1$@ after the grid was full.";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were. */
+"endgame.title.name.fixed.c" = "The copy editor";
 
-/* A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns. */
-"endgame.title.credit.openedRegion#northwest" = "%1$@ opened the northwest";
-"endgame.title.credit.openedRegion#north" = "%1$@ opened the top";
-"endgame.title.credit.openedRegion#northeast" = "%1$@ opened the northeast";
-"endgame.title.credit.openedRegion#west" = "%1$@ opened the left side";
-"endgame.title.credit.openedRegion#middle" = "%1$@ opened the middle";
-"endgame.title.credit.openedRegion#east" = "%1$@ opened the right side";
-"endgame.title.credit.openedRegion#southwest" = "%1$@ opened the southwest";
-"endgame.title.credit.openedRegion#south" = "%1$@ opened the bottom";
-"endgame.title.credit.openedRegion#southeast" = "%1$@ opened the southeast";
-"endgame.title.credit.openedRegion#other" = "%1$@ opened a corner";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back. */
+"endgame.title.name.wroteOver.a" = "The saboteur";
 
-/* A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which. */
-"endgame.title.credit.tookRegion#northwest" = "Took the northwest";
-"endgame.title.credit.tookRegion#north" = "Took the top";
-"endgame.title.credit.tookRegion#northeast" = "Took the northeast";
-"endgame.title.credit.tookRegion#west" = "Took the left side";
-"endgame.title.credit.tookRegion#middle" = "Took the middle";
-"endgame.title.credit.tookRegion#east" = "Took the right side";
-"endgame.title.credit.tookRegion#southwest" = "Took the southwest";
-"endgame.title.credit.tookRegion#south" = "Took the bottom";
-"endgame.title.credit.tookRegion#southeast" = "Took the southeast";
-"endgame.title.credit.tookRegion#other" = "Took a stretch of the grid";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back. */
+"endgame.title.name.wroteOver.b" = "The eraser";
 
-/* A person's credit when they solved every square of a word. clue is the word, like 21 Across. */
-"endgame.title.credit.wholeWord" = "All of %1$@";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back. */
+"endgame.title.name.wroteOver.c" = "The plot twist";
 
-/* A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which. */
-"endgame.title.credit.closedRegion#northwest" = "Closed out the northwest";
-"endgame.title.credit.closedRegion#north" = "Closed out the top";
-"endgame.title.credit.closedRegion#northeast" = "Closed out the northeast";
-"endgame.title.credit.closedRegion#west" = "Closed out the left side";
-"endgame.title.credit.closedRegion#middle" = "Closed out the middle";
-"endgame.title.credit.closedRegion#east" = "Closed out the right side";
-"endgame.title.credit.closedRegion#southwest" = "Closed out the southwest";
-"endgame.title.credit.closedRegion#south" = "Closed out the bottom";
-"endgame.title.credit.closedRegion#southeast" = "Closed out the southeast";
-"endgame.title.credit.closedRegion#other" = "Closed out a stretch of the grid";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone. */
+"endgame.title.name.calledCheck.a" = "The referee";
 
-/* A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across. */
-"endgame.title.credit.startedWord" = "Started %1$@";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone. */
+"endgame.title.name.calledCheck.b" = "The auditor";
 
-/* Under Started 17 Across. time is when, as clock digits like 4:10. */
-"endgame.title.credit.startedWordDetail" = "The first square in it, at %1$@.";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone. */
+"endgame.title.name.calledCheck.c" = "The fact-checker";
 
-/* A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word. */
-"endgame.title.shared.backAndForth" = "Back and forth in %1$@";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days. */
+"endgame.title.name.firstBack.a" = "The early bird";
 
-/* A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down. */
-"endgame.title.shared.tugOfWar" = "Tug of war in %1$@";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days. */
+"endgame.title.name.firstBack.b" = "The homecoming";
 
-/* A credit two people share, when they solved the last two squares almost at once. */
-"endgame.title.shared.lastTwo" = "The last two squares, within a second";
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days. */
+"endgame.title.name.firstBack.c" = "The doorbell";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle. */
+"endgame.title.name.lastSquare.a" = "The closer";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle. */
+"endgame.title.name.lastSquare.b" = "The last word";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle. */
+"endgame.title.name.lastSquare.c" = "The full stop";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word. */
+"endgame.title.name.wholeWord.a" = "The soloist";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word. */
+"endgame.title.name.wholeWord.b" = "The lone wolf";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word. */
+"endgame.title.name.wholeWord.c" = "The solo act";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke. */
+"endgame.title.name.inARow.a" = "The hot hand";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke. */
+"endgame.title.name.inARow.b" = "The monologue";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke. */
+"endgame.title.name.inARow.c" = "The one-person show";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish. */
+"endgame.title.name.startedWord.a" = "The spark";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish. */
+"endgame.title.name.startedWord.b" = "The opening act";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish. */
+"endgame.title.name.startedWord.c" = "The instigator";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side. */
+"endgame.title.name.openedRegion.a#northwest" = "Pioneer of the northwest";
+"endgame.title.name.openedRegion.a#north" = "Pioneer of the north end";
+"endgame.title.name.openedRegion.a#northeast" = "Pioneer of the northeast";
+"endgame.title.name.openedRegion.a#west" = "Pioneer of the west side";
+"endgame.title.name.openedRegion.a#middle" = "Pioneer of the middle";
+"endgame.title.name.openedRegion.a#east" = "Pioneer of the east side";
+"endgame.title.name.openedRegion.a#southwest" = "Pioneer of the southwest";
+"endgame.title.name.openedRegion.a#south" = "Pioneer of the south end";
+"endgame.title.name.openedRegion.a#southeast" = "Pioneer of the southeast";
+"endgame.title.name.openedRegion.a#other" = "The pioneer";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side. */
+"endgame.title.name.openedRegion.b#northwest" = "Scout of the northwest";
+"endgame.title.name.openedRegion.b#north" = "Scout of the north end";
+"endgame.title.name.openedRegion.b#northeast" = "Scout of the northeast";
+"endgame.title.name.openedRegion.b#west" = "Scout of the west side";
+"endgame.title.name.openedRegion.b#middle" = "Scout of the middle";
+"endgame.title.name.openedRegion.b#east" = "Scout of the east side";
+"endgame.title.name.openedRegion.b#southwest" = "Scout of the southwest";
+"endgame.title.name.openedRegion.b#south" = "Scout of the south end";
+"endgame.title.name.openedRegion.b#southeast" = "Scout of the southeast";
+"endgame.title.name.openedRegion.b#other" = "The scout";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side. */
+"endgame.title.name.tookRegion.a#northwest" = "Mayor of the northwest";
+"endgame.title.name.tookRegion.a#north" = "Mayor of the north end";
+"endgame.title.name.tookRegion.a#northeast" = "Mayor of the northeast";
+"endgame.title.name.tookRegion.a#west" = "Mayor of the west side";
+"endgame.title.name.tookRegion.a#middle" = "Mayor of the middle";
+"endgame.title.name.tookRegion.a#east" = "Mayor of the east side";
+"endgame.title.name.tookRegion.a#southwest" = "Mayor of the southwest";
+"endgame.title.name.tookRegion.a#south" = "Mayor of the south end";
+"endgame.title.name.tookRegion.a#southeast" = "Mayor of the southeast";
+"endgame.title.name.tookRegion.a#other" = "The mayor";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side. */
+"endgame.title.name.tookRegion.b#northwest" = "Sheriff of the northwest";
+"endgame.title.name.tookRegion.b#north" = "Sheriff of the north end";
+"endgame.title.name.tookRegion.b#northeast" = "Sheriff of the northeast";
+"endgame.title.name.tookRegion.b#west" = "Sheriff of the west side";
+"endgame.title.name.tookRegion.b#middle" = "Sheriff of the middle";
+"endgame.title.name.tookRegion.b#east" = "Sheriff of the east side";
+"endgame.title.name.tookRegion.b#southwest" = "Sheriff of the southwest";
+"endgame.title.name.tookRegion.b#south" = "Sheriff of the south end";
+"endgame.title.name.tookRegion.b#southeast" = "Sheriff of the southeast";
+"endgame.title.name.tookRegion.b#other" = "The sheriff";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side. */
+"endgame.title.name.closedRegion.a#northwest" = "Sweeper of the northwest";
+"endgame.title.name.closedRegion.a#north" = "Sweeper of the north end";
+"endgame.title.name.closedRegion.a#northeast" = "Sweeper of the northeast";
+"endgame.title.name.closedRegion.a#west" = "Sweeper of the west side";
+"endgame.title.name.closedRegion.a#middle" = "Sweeper of the middle";
+"endgame.title.name.closedRegion.a#east" = "Sweeper of the east side";
+"endgame.title.name.closedRegion.a#southwest" = "Sweeper of the southwest";
+"endgame.title.name.closedRegion.a#south" = "Sweeper of the south end";
+"endgame.title.name.closedRegion.a#southeast" = "Sweeper of the southeast";
+"endgame.title.name.closedRegion.a#other" = "The sweeper";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side. */
+"endgame.title.name.closedRegion.b#northwest" = "Last call in the northwest";
+"endgame.title.name.closedRegion.b#north" = "Last call in the north end";
+"endgame.title.name.closedRegion.b#northeast" = "Last call in the northeast";
+"endgame.title.name.closedRegion.b#west" = "Last call in the west side";
+"endgame.title.name.closedRegion.b#middle" = "Last call in the middle";
+"endgame.title.name.closedRegion.b#east" = "Last call in the east side";
+"endgame.title.name.closedRegion.b#southwest" = "Last call in the southwest";
+"endgame.title.name.closedRegion.b#south" = "Last call in the south end";
+"endgame.title.name.closedRegion.b#southeast" = "Last call in the southeast";
+"endgame.title.name.closedRegion.b#other" = "Last call";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down. */
+"endgame.title.name.squaresIn.a" = "Regular at %1$@";
+
+/* A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down. */
+"endgame.title.name.squaresIn.b" = "Resident of %1$@";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time. */
+"endgame.title.name.hands.a" = "The huddle";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time. */
+"endgame.title.name.hands.b" = "All hands";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time. */
+"endgame.title.name.hands.c" = "The group project";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together. */
+"endgame.title.name.backAndForth.a" = "The duet";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together. */
+"endgame.title.name.backAndForth.b" = "The relay";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together. */
+"endgame.title.name.backAndForth.c" = "The three-legged race";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel. */
+"endgame.title.name.tugOfWar.a" = "The tug of war";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel. */
+"endgame.title.name.tugOfWar.b" = "The standoff";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel. */
+"endgame.title.name.tugOfWar.c" = "The pillow fight";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once. */
+"endgame.title.name.lastTwo.a" = "The photo finish";
+
+/* A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once. */
+"endgame.title.name.lastTwo.b" = "The dead heat";
+
+/* The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14. */
+"endgame.title.credit.brokeQuiet" = "Broke open %1$@ after %2$@ of quiet.";
+
+/* The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40. */
+"endgame.title.credit.brokeDrought" = "Broke open %1$@ after %2$@ without a square.";
+
+/* The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48. */
+"endgame.title.credit.firstBack" = "First back after %1$@ away.";
+
+/* The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across. */
+"endgame.title.credit.lastSquare" = "Last square, in %1$@.";
+
+/* The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10. */
+"endgame.title.credit.lastSquareFound" = "Last square, %1$@ after the grid was full.";
+
+/* The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person. */
+"endgame.title.credit.openedRegion" = "All of %1$@, the first word finished there.";
+
+/* The small line of fact under a person's title name. The same when that square was the last of the whole puzzle. */
+"endgame.title.credit.closedRegionLast" = "Closed it out with the last square of the grid.";
+
+/* The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10. */
+"endgame.title.credit.startedWord" = "The first square of %1$@, at %2$@.";
+
+/* The small line of fact under a shared title's name. Under a name like The photo finish: two people solved the last two squares almost at once. */
+"endgame.title.shared.lastTwo" = "The last two squares, within a second.";
 
 /* The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across. */
 "endgame.title.room.everybodyIn" = "Everybody in %1$@";
@@ -203,6 +350,19 @@
 
 /* Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02. */
 "endgame.title.room.huntDetail" = "Full at %1$@, done at %2$@.";
+
+/* A number under ten written as a word, set inside a sentence under a title, like Fixed three wrong squares. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown. */
+"endgame.numeral#d0" = "zero";
+"endgame.numeral#d1" = "one";
+"endgame.numeral#d2" = "two";
+"endgame.numeral#d3" = "three";
+"endgame.numeral#d4" = "four";
+"endgame.numeral#d5" = "five";
+"endgame.numeral#d6" = "six";
+"endgame.numeral#d7" = "seven";
+"endgame.numeral#d8" = "eight";
+"endgame.numeral#d9" = "nine";
+"endgame.numeral#other" = "%1$@";
 
 /* Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. */
 "endgame.sentenceJoin" = "%1$@ %2$@";

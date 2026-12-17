@@ -1885,288 +1885,631 @@ export const endgame = {
     },
   },
   title: {
+    name: {
+      run: {
+        /**
+         * The sprinter
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person.
+         */
+        a: "The sprinter",
+        /**
+         * The express
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person.
+         */
+        b: "The express",
+        /**
+         * The whirlwind
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person.
+         */
+        c: "The whirlwind",
+      },
+      brokeQuiet: {
+        /**
+         * The ice breaker
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing.
+         */
+        a: "The ice breaker",
+        /**
+         * The alarm clock
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing.
+         */
+        b: "The alarm clock",
+        /**
+         * The wake-up call
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing.
+         */
+        c: "The wake-up call",
+      },
+      fixed: {
+        /**
+         * The proofreader
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were.
+         */
+        a: "The proofreader",
+        /**
+         * The red pen
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were.
+         */
+        b: "The red pen",
+        /**
+         * The copy editor
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were.
+         */
+        c: "The copy editor",
+      },
+      wroteOver: {
+        /**
+         * The saboteur
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back.
+         */
+        a: "The saboteur",
+        /**
+         * The eraser
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back.
+         */
+        b: "The eraser",
+        /**
+         * The plot twist
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back.
+         */
+        c: "The plot twist",
+      },
+      calledCheck: {
+        /**
+         * The referee
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone.
+         */
+        a: "The referee",
+        /**
+         * The auditor
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone.
+         */
+        b: "The auditor",
+        /**
+         * The fact-checker
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone.
+         */
+        c: "The fact-checker",
+      },
+      firstBack: {
+        /**
+         * The early bird
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days.
+         */
+        a: "The early bird",
+        /**
+         * The homecoming
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days.
+         */
+        b: "The homecoming",
+        /**
+         * The doorbell
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days.
+         */
+        c: "The doorbell",
+      },
+      lastSquare: {
+        /**
+         * The closer
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle.
+         */
+        a: "The closer",
+        /**
+         * The last word
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle.
+         */
+        b: "The last word",
+        /**
+         * The full stop
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle.
+         */
+        c: "The full stop",
+      },
+      wholeWord: {
+        /**
+         * The soloist
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word.
+         */
+        a: "The soloist",
+        /**
+         * The lone wolf
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word.
+         */
+        b: "The lone wolf",
+        /**
+         * The solo act
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word.
+         */
+        c: "The solo act",
+      },
+      inARow: {
+        /**
+         * The hot hand
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke.
+         */
+        a: "The hot hand",
+        /**
+         * The monologue
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke.
+         */
+        b: "The monologue",
+        /**
+         * The one-person show
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke.
+         */
+        c: "The one-person show",
+      },
+      startedWord: {
+        /**
+         * The spark
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish.
+         */
+        a: "The spark",
+        /**
+         * The opening act
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish.
+         */
+        b: "The opening act",
+        /**
+         * The instigator
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish.
+         */
+        c: "The instigator",
+      },
+      openedRegion: {
+        /**
+         * {region, select, northwest {Pioneer of the northwest} north {Pioneer of the north end} northeast {Pioneer of the northeast} west {Pioneer of the west side} middle {Pioneer of the middle} east {Pioneer of the east side} southwest {Pioneer of the southwest} south {Pioneer of the south end} southeast {Pioneer of the southeast} other {The pioneer}}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side.
+         */
+        a: (args: { region: string }): string => {
+          switch (args.region) {
+            case "northwest":
+              return "Pioneer of the northwest";
+            case "north":
+              return "Pioneer of the north end";
+            case "northeast":
+              return "Pioneer of the northeast";
+            case "west":
+              return "Pioneer of the west side";
+            case "middle":
+              return "Pioneer of the middle";
+            case "east":
+              return "Pioneer of the east side";
+            case "southwest":
+              return "Pioneer of the southwest";
+            case "south":
+              return "Pioneer of the south end";
+            case "southeast":
+              return "Pioneer of the southeast";
+            default:
+              return "The pioneer";
+          }
+        },
+        /**
+         * {region, select, northwest {Scout of the northwest} north {Scout of the north end} northeast {Scout of the northeast} west {Scout of the west side} middle {Scout of the middle} east {Scout of the east side} southwest {Scout of the southwest} south {Scout of the south end} southeast {Scout of the southeast} other {The scout}}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side.
+         */
+        b: (args: { region: string }): string => {
+          switch (args.region) {
+            case "northwest":
+              return "Scout of the northwest";
+            case "north":
+              return "Scout of the north end";
+            case "northeast":
+              return "Scout of the northeast";
+            case "west":
+              return "Scout of the west side";
+            case "middle":
+              return "Scout of the middle";
+            case "east":
+              return "Scout of the east side";
+            case "southwest":
+              return "Scout of the southwest";
+            case "south":
+              return "Scout of the south end";
+            case "southeast":
+              return "Scout of the southeast";
+            default:
+              return "The scout";
+          }
+        },
+      },
+      tookRegion: {
+        /**
+         * {region, select, northwest {Mayor of the northwest} north {Mayor of the north end} northeast {Mayor of the northeast} west {Mayor of the west side} middle {Mayor of the middle} east {Mayor of the east side} southwest {Mayor of the southwest} south {Mayor of the south end} southeast {Mayor of the southeast} other {The mayor}}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side.
+         */
+        a: (args: { region: string }): string => {
+          switch (args.region) {
+            case "northwest":
+              return "Mayor of the northwest";
+            case "north":
+              return "Mayor of the north end";
+            case "northeast":
+              return "Mayor of the northeast";
+            case "west":
+              return "Mayor of the west side";
+            case "middle":
+              return "Mayor of the middle";
+            case "east":
+              return "Mayor of the east side";
+            case "southwest":
+              return "Mayor of the southwest";
+            case "south":
+              return "Mayor of the south end";
+            case "southeast":
+              return "Mayor of the southeast";
+            default:
+              return "The mayor";
+          }
+        },
+        /**
+         * {region, select, northwest {Sheriff of the northwest} north {Sheriff of the north end} northeast {Sheriff of the northeast} west {Sheriff of the west side} middle {Sheriff of the middle} east {Sheriff of the east side} southwest {Sheriff of the southwest} south {Sheriff of the south end} southeast {Sheriff of the southeast} other {The sheriff}}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side.
+         */
+        b: (args: { region: string }): string => {
+          switch (args.region) {
+            case "northwest":
+              return "Sheriff of the northwest";
+            case "north":
+              return "Sheriff of the north end";
+            case "northeast":
+              return "Sheriff of the northeast";
+            case "west":
+              return "Sheriff of the west side";
+            case "middle":
+              return "Sheriff of the middle";
+            case "east":
+              return "Sheriff of the east side";
+            case "southwest":
+              return "Sheriff of the southwest";
+            case "south":
+              return "Sheriff of the south end";
+            case "southeast":
+              return "Sheriff of the southeast";
+            default:
+              return "The sheriff";
+          }
+        },
+      },
+      closedRegion: {
+        /**
+         * {region, select, northwest {Sweeper of the northwest} north {Sweeper of the north end} northeast {Sweeper of the northeast} west {Sweeper of the west side} middle {Sweeper of the middle} east {Sweeper of the east side} southwest {Sweeper of the southwest} south {Sweeper of the south end} southeast {Sweeper of the southeast} other {The sweeper}}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side.
+         */
+        a: (args: { region: string }): string => {
+          switch (args.region) {
+            case "northwest":
+              return "Sweeper of the northwest";
+            case "north":
+              return "Sweeper of the north end";
+            case "northeast":
+              return "Sweeper of the northeast";
+            case "west":
+              return "Sweeper of the west side";
+            case "middle":
+              return "Sweeper of the middle";
+            case "east":
+              return "Sweeper of the east side";
+            case "southwest":
+              return "Sweeper of the southwest";
+            case "south":
+              return "Sweeper of the south end";
+            case "southeast":
+              return "Sweeper of the southeast";
+            default:
+              return "The sweeper";
+          }
+        },
+        /**
+         * {region, select, northwest {Last call in the northwest} north {Last call in the north end} northeast {Last call in the northeast} west {Last call in the west side} middle {Last call in the middle} east {Last call in the east side} southwest {Last call in the southwest} south {Last call in the south end} southeast {Last call in the southeast} other {Last call}}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side.
+         */
+        b: (args: { region: string }): string => {
+          switch (args.region) {
+            case "northwest":
+              return "Last call in the northwest";
+            case "north":
+              return "Last call in the north end";
+            case "northeast":
+              return "Last call in the northeast";
+            case "west":
+              return "Last call in the west side";
+            case "middle":
+              return "Last call in the middle";
+            case "east":
+              return "Last call in the east side";
+            case "southwest":
+              return "Last call in the southwest";
+            case "south":
+              return "Last call in the south end";
+            case "southeast":
+              return "Last call in the southeast";
+            default:
+              return "Last call";
+          }
+        },
+      },
+      squaresIn: {
+        /**
+         * Regular at {clue}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down.
+         */
+        a: (args: { clue: string }): string => "Regular at " + args.clue,
+        /**
+         * Resident of {clue}
+         * Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down.
+         */
+        b: (args: { clue: string }): string => "Resident of " + args.clue,
+      },
+      hands: {
+        /**
+         * The huddle
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+         */
+        a: "The huddle",
+        /**
+         * All hands
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+         */
+        b: "All hands",
+        /**
+         * The group project
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+         */
+        c: "The group project",
+      },
+      backAndForth: {
+        /**
+         * The duet
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+         */
+        a: "The duet",
+        /**
+         * The relay
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+         */
+        b: "The relay",
+        /**
+         * The three-legged race
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+         */
+        c: "The three-legged race",
+      },
+      tugOfWar: {
+        /**
+         * The tug of war
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+         */
+        a: "The tug of war",
+        /**
+         * The standoff
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+         */
+        b: "The standoff",
+        /**
+         * The pillow fight
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+         */
+        c: "The pillow fight",
+      },
+      lastTwo: {
+        /**
+         * The photo finish
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once.
+         */
+        a: "The photo finish",
+        /**
+         * The dead heat
+         * Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once.
+         */
+        b: "The dead heat",
+      },
+    },
     credit: {
       /**
-       * {count, plural, one {Run of #} other {Run of #}}
-       * Note: A person's credit, beside their name, for a run of squares they solved in quick succession on their own. count is how many squares, like Run of 11.
+       * {count, plural, one {A run of {amount} square in {span}.} other {A run of {amount} squares in {span}.}}
+       * Note: The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, as clock digits like 0:29. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      run: (args: { count: number }): string => {
+      run: (args: { count: number; amount: string; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "Run of " + integer.format(args.count);
+            return "A run of " + args.amount + " square in " + args.span + ".";
           default:
-            return "Run of " + integer.format(args.count);
+            return "A run of " + args.amount + " squares in " + args.span + ".";
         }
       },
       /**
-       * In {span}, at {time}.
-       * Note: Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04.
+       * Broke open {clue} after {span} of quiet.
+       * Note: The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
        */
-      runDetail: (args: { span: string; time: string }): string => "In " + args.span + ", at " + args.time + ".",
+      brokeQuiet: (args: { clue: string; span: string }): string => "Broke open " + args.clue + " after " + args.span + " of quiet.",
       /**
-       * Broke open {clue} after {span} of quiet
-       * Note: A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
+       * Broke open {clue} after {span} without a square.
+       * Note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
        */
-      brokeQuiet: (args: { clue: string; span: string }): string => "Broke open " + args.clue + " after " + args.span + " of quiet",
+      brokeDrought: (args: { clue: string; span: string }): string => "Broke open " + args.clue + " after " + args.span + " without a square.",
       /**
-       * Broke open {clue} after {span} without a square
-       * Note: The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
+       * {count, plural, one {Fixed {amount} wrong square.} other {Fixed {amount} wrong squares.}}
+       * Note: The small line of fact under a person's title name. Under a name like The proofreader: squares where someone else's wrong letter stood, put right by this person. Never says whose letters they were. Used when the squares are in more than one word. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      brokeDrought: (args: { clue: string; span: string }): string => "Broke open " + args.clue + " after " + args.span + " without a square",
-      /**
-       * {count, plural, one {# square followed within {window}.} other {# squares followed within {window}.}}
-       * Note: Under Broke open 23 Down after 2:14 of quiet, or First back after 20:40:48. count is the squares anyone solved in the stretch right after; window is how long that stretch is, as clock digits like 1:00.
-       */
-      followed: (args: { count: number; window: string }): string => {
+      fixed: (args: { count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " square followed within " + args.window + ".";
+            return "Fixed " + args.amount + " wrong square.";
           default:
-            return integer.format(args.count) + " squares followed within " + args.window + ".";
+            return "Fixed " + args.amount + " wrong squares.";
         }
       },
       /**
-       * {count, plural, one {Fixed # wrong square} other {Fixed # wrong squares}}
-       * Note: A person's credit for putting the right letter where someone else's wrong letter stood. count is how many squares, 3 or more. It never says whose letters they were.
+       * {count, plural, one {Fixed {amount} wrong square in {clue}.} other {Fixed {amount} wrong squares in {clue}.}}
+       * Note: The small line of fact under a person's title name. The same when every one of those squares is in one word. clue is the word, like 23 Down. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      fixed: (args: { count: number }): string => {
+      fixedIn: (args: { count: number; amount: string; clue: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "Fixed " + integer.format(args.count) + " wrong square";
+            return "Fixed " + args.amount + " wrong square in " + args.clue + ".";
           default:
-            return "Fixed " + integer.format(args.count) + " wrong squares";
+            return "Fixed " + args.amount + " wrong squares in " + args.clue + ".";
         }
       },
       /**
-       * {count, plural, one {Wrote over #} other {Wrote over #}}
-       * Note: A teasing credit. The person typed over squares someone else had already solved, in one go. count is how many squares, like Wrote over 7.
+       * {count, plural, one {Wrote over {amount} finished square, back {span} later.} other {Wrote over {amount} finished squares, all back {span} later.}}
+       * Note: The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, as clock digits like 0:04. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      wroteOver: (args: { count: number }): string => {
+      wroteOver: (args: { count: number; amount: string; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "Wrote over " + integer.format(args.count);
+            return "Wrote over " + args.amount + " finished square, back " + args.span + " later.";
           default:
-            return "Wrote over " + integer.format(args.count);
+            return "Wrote over " + args.amount + " finished squares, all back " + args.span + " later.";
         }
       },
       /**
-       * All back {span} later.
-       * Note: Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04.
+       * {count, plural, one {Called the check at {time}, with {amount} square marked.} other {Called the check at {time}, with {amount} squares marked.}}
+       * Note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      wroteOverBack: (args: { span: string }): string => "All back " + args.span + " later.",
-      /**
-       * Called the check
-       * Note: A person's credit for calling the vote that checked the grid, or for checking it alone.
-       */
-      calledCheck: "Called the check",
-      /**
-       * {count, plural, one {At {time}, with # square marked.} other {At {time}, with # squares marked.}}
-       * Note: Under Called the check. time is when the check ran, as clock digits like 18:35; count is the wrong squares it marked.
-       */
-      calledCheckDetail: (args: { time: string; count: number }): string => {
+      calledCheck: (args: { time: string; count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "At " + args.time + ", with " + integer.format(args.count) + " square marked.";
+            return "Called the check at " + args.time + ", with " + args.amount + " square marked.";
           default:
-            return "At " + args.time + ", with " + integer.format(args.count) + " squares marked.";
+            return "Called the check at " + args.time + ", with " + args.amount + " squares marked.";
         }
       },
       /**
-       * First back after {span}
-       * Note: A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
+       * First back after {span} away.
+       * Note: The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
        */
-      firstBack: (args: { span: string }): string => "First back after " + args.span,
+      firstBack: (args: { span: string }): string => "First back after " + args.span + " away.",
       /**
-       * Last square
-       * Note: A person's credit for solving the square that finished the puzzle.
+       * Last square, in {clue}.
+       * Note: The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across.
        */
-      lastSquare: "Last square",
+      lastSquare: (args: { clue: string }): string => "Last square, in " + args.clue + ".",
       /**
-       * In {clue}, at {time}.
-       * Note: Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54.
+       * Last square, {span} after the grid was full.
+       * Note: The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
        */
-      lastSquareDetail: (args: { clue: string; time: string }): string => "In " + args.clue + ", at " + args.time + ".",
+      lastSquareFound: (args: { span: string }): string => "Last square, " + args.span + " after the grid was full.",
       /**
-       * {span} after the grid was full.
-       * Note: Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
+       * All of {clue}, the first word finished there.
+       * Note: The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person.
        */
-      lastSquareFound: (args: { span: string }): string => args.span + " after the grid was full.",
+      openedRegion: (args: { clue: string }): string => "All of " + args.clue + ", the first word finished there.",
       /**
-       * {region, select, northwest {{clue} opened the northwest} north {{clue} opened the top} northeast {{clue} opened the northeast} west {{clue} opened the left side} middle {{clue} opened the middle} east {{clue} opened the right side} southwest {{clue} opened the southwest} south {{clue} opened the bottom} southeast {{clue} opened the southeast} other {{clue} opened a corner}}
-       * Note: A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns.
+       * {count, plural, one {Solved {amount} square there.} other {Solved {amount} squares there.}}
+       * Note: The small line of fact under a person's title name. Under a name like Mayor of the southeast, which names the part of the grid; there means that part. The count is the squares this person solved in it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      openedRegion: (args: { clue: string; region: string }): string => {
-        switch (args.region) {
-          case "northwest":
-            return args.clue + " opened the northwest";
-          case "north":
-            return args.clue + " opened the top";
-          case "northeast":
-            return args.clue + " opened the northeast";
-          case "west":
-            return args.clue + " opened the left side";
-          case "middle":
-            return args.clue + " opened the middle";
-          case "east":
-            return args.clue + " opened the right side";
-          case "southwest":
-            return args.clue + " opened the southwest";
-          case "south":
-            return args.clue + " opened the bottom";
-          case "southeast":
-            return args.clue + " opened the southeast";
-          default:
-            return args.clue + " opened a corner";
-        }
-      },
-      /**
-       * {region, select, northwest {Took the northwest} north {Took the top} northeast {Took the northeast} west {Took the left side} middle {Took the middle} east {Took the right side} southwest {Took the southwest} south {Took the bottom} southeast {Took the southeast} other {Took a stretch of the grid}}
-       * Note: A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which.
-       */
-      tookRegion: (args: { region: string }): string => {
-        switch (args.region) {
-          case "northwest":
-            return "Took the northwest";
-          case "north":
-            return "Took the top";
-          case "northeast":
-            return "Took the northeast";
-          case "west":
-            return "Took the left side";
-          case "middle":
-            return "Took the middle";
-          case "east":
-            return "Took the right side";
-          case "southwest":
-            return "Took the southwest";
-          case "south":
-            return "Took the bottom";
-          case "southeast":
-            return "Took the southeast";
-          default:
-            return "Took a stretch of the grid";
-        }
-      },
-      /**
-       * {count, plural, one {# square there.} other {# squares there.}}
-       * Note: Under Took the southeast. count is the squares this person solved in that part.
-       */
-      tookRegionDetail: (args: { count: number }): string => {
+      tookRegion: (args: { count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " square there.";
+            return "Solved " + args.amount + " square there.";
           default:
-            return integer.format(args.count) + " squares there.";
+            return "Solved " + args.amount + " squares there.";
         }
       },
       /**
-       * All of {clue}
-       * Note: A person's credit when they solved every square of a word. clue is the word, like 21 Across.
+       * {count, plural, one {All {amount} square of {clue}.} other {All {amount} squares of {clue}.}}
+       * Note: The small line of fact under a person's title name. Under a name like The soloist: the person solved every square of the word. clue is the word, like 21 Across; the count is its length, 4 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      wholeWord: (args: { clue: string }): string => "All of " + args.clue,
-      /**
-       * {count, plural, one {# square, all in by {time}.} other {# squares, all in by {time}.}}
-       * Note: Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04.
-       */
-      wholeWordDetail: (args: { count: number; time: string }): string => {
+      wholeWord: (args: { count: number; amount: string; clue: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " square, all in by " + args.time + ".";
+            return "All " + args.amount + " square of " + args.clue + ".";
           default:
-            return integer.format(args.count) + " squares, all in by " + args.time + ".";
+            return "All " + args.amount + " squares of " + args.clue + ".";
         }
       },
       /**
-       * {count, plural, one {# square in a row} other {# squares in a row}}
-       * Note: A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row.
+       * {count, plural, one {Solved {amount} square in a row, with nobody else's in between.} other {Solved {amount} squares in a row, with nobody else's in between.}}
+       * Note: The small line of fact under a person's title name. Under a name like The hot hand. The count is how many squares, 5 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      inARow: (args: { count: number }): string => {
+      inARow: (args: { count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " square in a row";
+            return "Solved " + args.amount + " square in a row, with nobody else’s in between.";
           default:
-            return integer.format(args.count) + " squares in a row";
+            return "Solved " + args.amount + " squares in a row, with nobody else’s in between.";
         }
       },
       /**
-       * {region, select, northwest {Closed out the northwest} north {Closed out the top} northeast {Closed out the northeast} west {Closed out the left side} middle {Closed out the middle} east {Closed out the right side} southwest {Closed out the southwest} south {Closed out the bottom} southeast {Closed out the southeast} other {Closed out a stretch of the grid}}
-       * Note: A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which.
+       * {count, plural, one {Closed it out with {amount} square to go.} other {Closed it out with {amount} squares to go.}}
+       * Note: The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      closedRegion: (args: { region: string }): string => {
-        switch (args.region) {
-          case "northwest":
-            return "Closed out the northwest";
-          case "north":
-            return "Closed out the top";
-          case "northeast":
-            return "Closed out the northeast";
-          case "west":
-            return "Closed out the left side";
-          case "middle":
-            return "Closed out the middle";
-          case "east":
-            return "Closed out the right side";
-          case "southwest":
-            return "Closed out the southwest";
-          case "south":
-            return "Closed out the bottom";
-          case "southeast":
-            return "Closed out the southeast";
-          default:
-            return "Closed out a stretch of the grid";
-        }
-      },
-      /**
-       * Started {clue}
-       * Note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
-       */
-      startedWord: (args: { clue: string }): string => "Started " + args.clue,
-      /**
-       * The first square in it, at {time}.
-       * Note: Under Started 17 Across. time is when, as clock digits like 4:10.
-       */
-      startedWordDetail: (args: { time: string }): string => "The first square in it, at " + args.time + ".",
-      /**
-       * {count, plural, one {# square in {clue}} other {# squares in {clue}}}
-       * Note: A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down.
-       */
-      squaresIn: (args: { count: number; clue: string }): string => {
+      closedRegion: (args: { count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " square in " + args.clue;
+            return "Closed it out with " + args.amount + " square to go.";
           default:
-            return integer.format(args.count) + " squares in " + args.clue;
+            return "Closed it out with " + args.amount + " squares to go.";
+        }
+      },
+      /**
+       * Closed it out with the last square of the grid.
+       * Note: The small line of fact under a person's title name. The same when that square was the last of the whole puzzle.
+       */
+      closedRegionLast: "Closed it out with the last square of the grid.",
+      /**
+       * The first square of {clue}, at {time}.
+       * Note: The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10.
+       */
+      startedWord: (args: { clue: string; time: string }): string => "The first square of " + args.clue + ", at " + args.time + ".",
+      /**
+       * {count, plural, one {Solved {amount} of its squares.} other {Solved {amount} of its squares.}}
+       * Note: The small line of fact under a person's title name. Under a name like Regular at 3 Down, which names the word; its means that word's. The count is how many of its squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      squaresIn: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Solved " + args.amount + " of its squares.";
+          default:
+            return "Solved " + args.amount + " of its squares.";
         }
       },
     },
     shared: {
       /**
-       * {count, plural, one {# hand in {clue}} other {# hands in {clue}}}
-       * Note: A credit several people share, shown with all their names. count is how many people solved squares in the word; clue is the word, like 18 Across. Hands means people, as in all hands.
+       * {count, plural, one {{clue}, built by {amount} of you.} other {{clue}, built by {amount} of you.}}
+       * Note: The small line of fact under a shared title's name. Under a name like The huddle. clue is the word, like 18 Across; the count is how many people solved its squares, 3 or more. You is the room. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      hands: (args: { count: number; clue: string }): string => {
+      hands: (args: { count: number; amount: string; clue: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " hand in " + args.clue;
+            return args.clue + ", built by " + args.amount + " of you.";
           default:
-            return integer.format(args.count) + " hands in " + args.clue;
+            return args.clue + ", built by " + args.amount + " of you.";
         }
       },
       /**
-       * Back and forth in {clue}
-       * Note: A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word.
+       * {count, plural, one {Back and forth along {clue}, {amount} handoff.} other {Back and forth along {clue}, {amount} handoffs.}}
+       * Note: The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      backAndForth: (args: { clue: string }): string => "Back and forth in " + args.clue,
+      backAndForth: (args: { count: number; amount: string; clue: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Back and forth along " + args.clue + ", " + args.amount + " handoff.";
+          default:
+            return "Back and forth along " + args.clue + ", " + args.amount + " handoffs.";
+        }
+      },
       /**
-       * Tug of war in {clue}
-       * Note: A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down.
+       * {count, plural, one {One square in {clue} changed hands {amount} time.} other {One square in {clue} changed hands {amount} times.}}
+       * Note: The small line of fact under a shared title's name. Under a name like The tug of war: two people took turns writing one square over each other. clue is the word that square is in, like 14 Down; the count is how many times it changed hands. The square is always one, so One is written in the sentence. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      tugOfWar: (args: { clue: string }): string => "Tug of war in " + args.clue,
+      tugOfWar: (args: { count: number; amount: string; clue: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "One square in " + args.clue + " changed hands " + args.amount + " time.";
+          default:
+            return "One square in " + args.clue + " changed hands " + args.amount + " times.";
+        }
+      },
       /**
-       * The last two squares, within a second
-       * Note: A credit two people share, when they solved the last two squares almost at once.
+       * The last two squares, within a second.
+       * Note: The small line of fact under a shared title's name. Under a name like The photo finish: two people solved the last two squares almost at once.
        */
-      lastTwo: "The last two squares, within a second",
+      lastTwo: "The last two squares, within a second.",
     },
     room: {
       /**
@@ -2211,15 +2554,15 @@ export const endgame = {
        */
       everybodyIn: (args: { clue: string }): string => "Everybody in " + args.clue,
       /**
-       * {count, plural, one {All # of you solved a square in it.} other {All # of you solved a square in it.}}
-       * Note: Under Everybody in 49 Across. count is how many people, 3 or more.
+       * {count, plural, one {All {amount} of you solved a square in it.} other {All {amount} of you solved a square in it.}}
+       * Note: Under Everybody in 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
-      everybodyInDetail: (args: { count: number }): string => {
+      everybodyInDetail: (args: { count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "All " + integer.format(args.count) + " of you solved a square in it.";
+            return "All " + args.amount + " of you solved a square in it.";
           default:
-            return "All " + integer.format(args.count) + " of you solved a square in it.";
+            return "All " + args.amount + " of you solved a square in it.";
         }
       },
       /**
@@ -2269,6 +2612,36 @@ export const endgame = {
        */
       huntDetail: (args: { full: string; done: string }): string => "Full at " + args.full + ", done at " + args.done + ".",
     },
+  },
+  /**
+   * {digit, select, d0 {zero} d1 {one} d2 {two} d3 {three} d4 {four} d5 {five} d6 {six} d7 {seven} d8 {eight} d9 {nine} other {{digit}}}
+   * Note: A number under ten written as a word, set inside a sentence under a title, like Fixed three wrong squares. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown.
+   */
+  numeral: (args: { digit: string }): string => {
+    switch (args.digit) {
+      case "d0":
+        return "zero";
+      case "d1":
+        return "one";
+      case "d2":
+        return "two";
+      case "d3":
+        return "three";
+      case "d4":
+        return "four";
+      case "d5":
+        return "five";
+      case "d6":
+        return "six";
+      case "d7":
+        return "seven";
+      case "d8":
+        return "eight";
+      case "d9":
+        return "nine";
+      default:
+        return args.digit;
+    }
   },
   /**
    * {before} {after}

@@ -360,122 +360,330 @@ messages:
     note: A beat as the solve turns into its last stretch. count is the squares still to solve, usually 10.
 
   # Titles (design/post-game/ENDGAME.md section 5.9): after the last square, each person's one
-  # credit, the credits two or more people share, and one line for the room when something earns
+  # credit, the credits two or more people share, and one title for the room when something earns
   # it. The server chooses the keys; vectors/endgame/titles/keys.json lists them and outranks this
-  # file (packages/copy/src/titleKeys.test.ts). A credit is a line, set beside the person's name
-  # and colour, then for most a detail under it. Lines are titles: plain words, sentence case, no
-  # full stop. Details are sentences. A room title is a title for the whole game and takes title
-  # case. No title ranks or compares people, and none is a role noun.
+  # file (packages/copy/src/titleKeys.test.ts). Every title is a name and a detail. The name is
+  # playful and set large: a role or a nickname in sentence case, no full stop, one to four words
+  # (endgame.title.name). A kind has a small pool of names, and the server picks one, so a room
+  # that plays every night is not called the same thing every night. The detail is the counted
+  # fact under it, a sentence, set small. A detail never interprets: it says what was counted.
+  # Numbers under ten in a detail are words: a count it prints arrives twice, as count, which
+  # selects the plural and is not printed, and as amount, the number already written out
+  # (endgame.numeral). A room title is its own name and takes title case. No title ranks or
+  # compares people. Names use no gendered word.
+
+  endgame.title.name.run.a:
+    text: The sprinter
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person."
+
+  endgame.title.name.run.b:
+    text: The express
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person."
+
+  endgame.title.name.run.c:
+    text: The whirlwind
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person."
+
+  endgame.title.name.brokeQuiet.a:
+    text: The ice breaker
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing."
+
+  endgame.title.name.brokeQuiet.b:
+    text: The alarm clock
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing."
+
+  endgame.title.name.brokeQuiet.c:
+    text: The wake-up call
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing."
+
+  endgame.title.name.fixed.a:
+    text: The proofreader
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were."
+
+  endgame.title.name.fixed.b:
+    text: The red pen
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were."
+
+  endgame.title.name.fixed.c:
+    text: The copy editor
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were."
+
+  endgame.title.name.wroteOver.a:
+    text: The saboteur
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back."
+
+  endgame.title.name.wroteOver.b:
+    text: The eraser
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back."
+
+  endgame.title.name.wroteOver.c:
+    text: The plot twist
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back."
+
+  endgame.title.name.calledCheck.a:
+    text: The referee
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone."
+
+  endgame.title.name.calledCheck.b:
+    text: The auditor
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone."
+
+  endgame.title.name.calledCheck.c:
+    text: The fact-checker
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone."
+
+  endgame.title.name.firstBack.a:
+    text: The early bird
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days."
+
+  endgame.title.name.firstBack.b:
+    text: The homecoming
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days."
+
+  endgame.title.name.firstBack.c:
+    text: The doorbell
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days."
+
+  endgame.title.name.lastSquare.a:
+    text: The closer
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle."
+
+  endgame.title.name.lastSquare.b:
+    text: The last word
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle."
+
+  endgame.title.name.lastSquare.c:
+    text: The full stop
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle."
+
+  endgame.title.name.wholeWord.a:
+    text: The soloist
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word."
+
+  endgame.title.name.wholeWord.b:
+    text: The lone wolf
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word."
+
+  endgame.title.name.wholeWord.c:
+    text: The solo act
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word."
+
+  endgame.title.name.inARow.a:
+    text: The hot hand
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke."
+
+  endgame.title.name.inARow.b:
+    text: The monologue
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke."
+
+  endgame.title.name.inARow.c:
+    text: The one-person show
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke."
+
+  endgame.title.name.startedWord.a:
+    text: The spark
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish."
+
+  endgame.title.name.startedWord.b:
+    text: The opening act
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish."
+
+  endgame.title.name.startedWord.c:
+    text: The instigator
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish."
+
+  endgame.title.name.openedRegion.a:
+    text: "{region, select, northwest {Pioneer of the northwest} north {Pioneer of the north end} northeast {Pioneer of the northeast} west {Pioneer of the west side} middle {Pioneer of the middle} east {Pioneer of the east side} southwest {Pioneer of the southwest} south {Pioneer of the south end} southeast {Pioneer of the southeast} other {The pioneer}}"
+    args: { region: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side."
+
+  endgame.title.name.openedRegion.b:
+    text: "{region, select, northwest {Scout of the northwest} north {Scout of the north end} northeast {Scout of the northeast} west {Scout of the west side} middle {Scout of the middle} east {Scout of the east side} southwest {Scout of the southwest} south {Scout of the south end} southeast {Scout of the southeast} other {The scout}}"
+    args: { region: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side."
+
+  endgame.title.name.tookRegion.a:
+    text: "{region, select, northwest {Mayor of the northwest} north {Mayor of the north end} northeast {Mayor of the northeast} west {Mayor of the west side} middle {Mayor of the middle} east {Mayor of the east side} southwest {Mayor of the southwest} south {Mayor of the south end} southeast {Mayor of the southeast} other {The mayor}}"
+    args: { region: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side."
+
+  endgame.title.name.tookRegion.b:
+    text: "{region, select, northwest {Sheriff of the northwest} north {Sheriff of the north end} northeast {Sheriff of the northeast} west {Sheriff of the west side} middle {Sheriff of the middle} east {Sheriff of the east side} southwest {Sheriff of the southwest} south {Sheriff of the south end} southeast {Sheriff of the southeast} other {The sheriff}}"
+    args: { region: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side."
+
+  endgame.title.name.closedRegion.a:
+    text: "{region, select, northwest {Sweeper of the northwest} north {Sweeper of the north end} northeast {Sweeper of the northeast} west {Sweeper of the west side} middle {Sweeper of the middle} east {Sweeper of the east side} southwest {Sweeper of the southwest} south {Sweeper of the south end} southeast {Sweeper of the southeast} other {The sweeper}}"
+    args: { region: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side."
+
+  endgame.title.name.closedRegion.b:
+    text: "{region, select, northwest {Last call in the northwest} north {Last call in the north end} northeast {Last call in the northeast} west {Last call in the west side} middle {Last call in the middle} east {Last call in the east side} southwest {Last call in the southwest} south {Last call in the south end} southeast {Last call in the southeast} other {Last call}}"
+    args: { region: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side."
+
+  endgame.title.name.squaresIn.a:
+    text: "Regular at {clue}"
+    args: { clue: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down."
+
+  endgame.title.name.squaresIn.b:
+    text: "Resident of {clue}"
+    args: { clue: string }
+    note: "A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down."
+
+  endgame.title.name.hands.a:
+    text: The huddle
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+
+  endgame.title.name.hands.b:
+    text: All hands
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+
+  endgame.title.name.hands.c:
+    text: The group project
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+
+  endgame.title.name.backAndForth.a:
+    text: The duet
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+
+  endgame.title.name.backAndForth.b:
+    text: The relay
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+
+  endgame.title.name.backAndForth.c:
+    text: The three-legged race
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+
+  endgame.title.name.tugOfWar.a:
+    text: The tug of war
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+
+  endgame.title.name.tugOfWar.b:
+    text: The standoff
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+
+  endgame.title.name.tugOfWar.c:
+    text: The pillow fight
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+
+  endgame.title.name.lastTwo.a:
+    text: The photo finish
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once.
+
+  endgame.title.name.lastTwo.b:
+    text: The dead heat
+    note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once.
 
   endgame.title.credit.run:
-    text: "{count, plural, one {Run of #} other {Run of #}}"
-    args: { count: number }
-    note: A person's credit, beside their name, for a run of squares they solved in quick succession on their own. count is how many squares, like Run of 11.
-  endgame.title.credit.runDetail:
-    text: In {span}, at {time}.
-    args: { span: string, time: string }
-    note: Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04.
+    text: "{count, plural, one {A run of {amount} square in {span}.} other {A run of {amount} squares in {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, as clock digits like 0:29. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.credit.brokeQuiet:
-    text: Broke open {clue} after {span} of quiet
+    text: "Broke open {clue} after {span} of quiet."
     args: { clue: string, span: string }
-    note: A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
+    note: "The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14."
+
   endgame.title.credit.brokeDrought:
-    text: Broke open {clue} after {span} without a square
+    text: "Broke open {clue} after {span} without a square."
     args: { clue: string, span: string }
-    note: The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
-  endgame.title.credit.followed:
-    text: "{count, plural, one {# square followed within {window}.} other {# squares followed within {window}.}}"
-    args: { count: number, window: string }
-    note: Under Broke open 23 Down after 2:14 of quiet, or First back after 20:40:48. count is the squares anyone solved in the stretch right after; window is how long that stretch is, as clock digits like 1:00.
+    note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
+
   endgame.title.credit.fixed:
-    text: "{count, plural, one {Fixed # wrong square} other {Fixed # wrong squares}}"
-    args: { count: number }
-    note: A person's credit for putting the right letter where someone else's wrong letter stood. count is how many squares, 3 or more. It never says whose letters they were.
+    text: "{count, plural, one {Fixed {amount} wrong square.} other {Fixed {amount} wrong squares.}}"
+    args: { count: number, amount: string }
+    note: "The small line of fact under a person's title name. Under a name like The proofreader: squares where someone else's wrong letter stood, put right by this person. Never says whose letters they were. Used when the squares are in more than one word. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.credit.fixedIn:
+    text: "{count, plural, one {Fixed {amount} wrong square in {clue}.} other {Fixed {amount} wrong squares in {clue}.}}"
+    args: { count: number, amount: string, clue: string }
+    note: The small line of fact under a person's title name. The same when every one of those squares is in one word. clue is the word, like 23 Down. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.credit.wroteOver:
-    text: "{count, plural, one {Wrote over #} other {Wrote over #}}"
-    args: { count: number }
-    note: A teasing credit. The person typed over squares someone else had already solved, in one go. count is how many squares, like Wrote over 7.
-  endgame.title.credit.wroteOverBack:
-    text: All back {span} later.
-    args: { span: string }
-    note: Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04.
+    text: "{count, plural, one {Wrote over {amount} finished square, back {span} later.} other {Wrote over {amount} finished squares, all back {span} later.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, as clock digits like 0:04. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
   endgame.title.credit.calledCheck:
-    text: Called the check
-    note: A person's credit for calling the vote that checked the grid, or for checking it alone.
-  endgame.title.credit.calledCheckDetail:
-    text: "{count, plural, one {At {time}, with # square marked.} other {At {time}, with # squares marked.}}"
-    args: { time: string, count: number }
-    note: Under Called the check. time is when the check ran, as clock digits like 18:35; count is the wrong squares it marked.
+    text: "{count, plural, one {Called the check at {time}, with {amount} square marked.} other {Called the check at {time}, with {amount} squares marked.}}"
+    args: { time: string, count: number, amount: string }
+    note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.credit.firstBack:
-    text: First back after {span}
+    text: "First back after {span} away."
     args: { span: string }
-    note: A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
+    note: "The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48."
+
   endgame.title.credit.lastSquare:
-    text: Last square
-    note: A person's credit for solving the square that finished the puzzle.
-  endgame.title.credit.lastSquareDetail:
-    text: In {clue}, at {time}.
-    args: { clue: string, time: string }
-    note: Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54.
+    text: "Last square, in {clue}."
+    args: { clue: string }
+    note: "The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across."
+
   endgame.title.credit.lastSquareFound:
-    text: "{span} after the grid was full."
+    text: "Last square, {span} after the grid was full."
     args: { span: string }
-    note: Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
+    note: The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
+
   endgame.title.credit.openedRegion:
-    text: "{region, select, northwest {{clue} opened the northwest} north {{clue} opened the top} northeast {{clue} opened the northeast} west {{clue} opened the left side} middle {{clue} opened the middle} east {{clue} opened the right side} southwest {{clue} opened the southwest} south {{clue} opened the bottom} southeast {{clue} opened the southeast} other {{clue} opened a corner}}"
-    args: { clue: string, region: string }
-    note: A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns.
+    text: "All of {clue}, the first word finished there."
+    args: { clue: string }
+    note: The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person.
+
   endgame.title.credit.tookRegion:
-    text: "{region, select, northwest {Took the northwest} north {Took the top} northeast {Took the northeast} west {Took the left side} middle {Took the middle} east {Took the right side} southwest {Took the southwest} south {Took the bottom} southeast {Took the southeast} other {Took a stretch of the grid}}"
-    args: { region: string }
-    note: A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which.
-  endgame.title.credit.tookRegionDetail:
-    text: "{count, plural, one {# square there.} other {# squares there.}}"
-    args: { count: number }
-    note: Under Took the southeast. count is the squares this person solved in that part.
+    text: "{count, plural, one {Solved {amount} square there.} other {Solved {amount} squares there.}}"
+    args: { count: number, amount: string }
+    note: The small line of fact under a person's title name. Under a name like Mayor of the southeast, which names the part of the grid; there means that part. The count is the squares this person solved in it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.credit.wholeWord:
-    text: All of {clue}
-    args: { clue: string }
-    note: A person's credit when they solved every square of a word. clue is the word, like 21 Across.
-  endgame.title.credit.wholeWordDetail:
-    text: "{count, plural, one {# square, all in by {time}.} other {# squares, all in by {time}.}}"
-    args: { count: number, time: string }
-    note: Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04.
+    text: "{count, plural, one {All {amount} square of {clue}.} other {All {amount} squares of {clue}.}}"
+    args: { count: number, amount: string, clue: string }
+    note: "The small line of fact under a person's title name. Under a name like The soloist: the person solved every square of the word. clue is the word, like 21 Across; the count is its length, 4 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
   endgame.title.credit.inARow:
-    text: "{count, plural, one {# square in a row} other {# squares in a row}}"
-    args: { count: number }
-    note: A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row.
+    text: "{count, plural, one {Solved {amount} square in a row, with nobody else's in between.} other {Solved {amount} squares in a row, with nobody else's in between.}}"
+    args: { count: number, amount: string }
+    note: The small line of fact under a person's title name. Under a name like The hot hand. The count is how many squares, 5 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.credit.closedRegion:
-    text: "{region, select, northwest {Closed out the northwest} north {Closed out the top} northeast {Closed out the northeast} west {Closed out the left side} middle {Closed out the middle} east {Closed out the right side} southwest {Closed out the southwest} south {Closed out the bottom} southeast {Closed out the southeast} other {Closed out a stretch of the grid}}"
-    args: { region: string }
-    note: A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which.
+    text: "{count, plural, one {Closed it out with {amount} square to go.} other {Closed it out with {amount} squares to go.}}"
+    args: { count: number, amount: string }
+    note: The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
+  endgame.title.credit.closedRegionLast:
+    text: "Closed it out with the last square of the grid."
+    note: The small line of fact under a person's title name. The same when that square was the last of the whole puzzle.
+
   endgame.title.credit.startedWord:
-    text: Started {clue}
-    args: { clue: string }
-    note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
-  endgame.title.credit.startedWordDetail:
-    text: The first square in it, at {time}.
-    args: { time: string }
-    note: Under Started 17 Across. time is when, as clock digits like 4:10.
+    text: "The first square of {clue}, at {time}."
+    args: { clue: string, time: string }
+    note: "The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10."
+
   endgame.title.credit.squaresIn:
-    text: "{count, plural, one {# square in {clue}} other {# squares in {clue}}}"
-    args: { count: number, clue: string }
-    note: A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down.
+    text: "{count, plural, one {Solved {amount} of its squares.} other {Solved {amount} of its squares.}}"
+    args: { count: number, amount: string }
+    note: The small line of fact under a person's title name. Under a name like Regular at 3 Down, which names the word; its means that word's. The count is how many of its squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.shared.hands:
-    text: "{count, plural, one {# hand in {clue}} other {# hands in {clue}}}"
-    args: { count: number, clue: string }
-    note: A credit several people share, shown with all their names. count is how many people solved squares in the word; clue is the word, like 18 Across. Hands means people, as in all hands.
+    text: "{count, plural, one {{clue}, built by {amount} of you.} other {{clue}, built by {amount} of you.}}"
+    args: { count: number, amount: string, clue: string }
+    note: The small line of fact under a shared title's name. Under a name like The huddle. clue is the word, like 18 Across; the count is how many people solved its squares, 3 or more. You is the room. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.shared.backAndForth:
-    text: Back and forth in {clue}
-    args: { clue: string }
-    note: A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word.
+    text: "{count, plural, one {Back and forth along {clue}, {amount} handoff.} other {Back and forth along {clue}, {amount} handoffs.}}"
+    args: { count: number, amount: string, clue: string }
+    note: The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+
   endgame.title.shared.tugOfWar:
-    text: Tug of war in {clue}
-    args: { clue: string }
-    note: A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down.
+    text: "{count, plural, one {One square in {clue} changed hands {amount} time.} other {One square in {clue} changed hands {amount} times.}}"
+    args: { count: number, amount: string, clue: string }
+    note: "The small line of fact under a shared title's name. Under a name like The tug of war: two people took turns writing one square over each other. clue is the word that square is in, like 14 Down; the count is how many times it changed hands. The square is always one, so One is written in the sentence. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
   endgame.title.shared.lastTwo:
-    text: The last two squares, within a second
-    note: A credit two people share, when they solved the last two squares almost at once.
+    text: "The last two squares, within a second."
+    note: "The small line of fact under a shared title's name. Under a name like The photo finish: two people solved the last two squares almost at once."
+
   endgame.title.room.backIn:
     text: "{count, plural, one {{squares} Back in # Second} other {{squares} Back in # Seconds}}"
     args: { squares: number, count: number }
@@ -493,9 +701,9 @@ messages:
     args: { clue: string }
     note: The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across.
   endgame.title.room.everybodyInDetail:
-    text: "{count, plural, one {All # of you solved a square in it.} other {All # of you solved a square in it.}}"
-    args: { count: number }
-    note: Under Everybody in 49 Across. count is how many people, 3 or more.
+    text: "{count, plural, one {All {amount} of you solved a square in it.} other {All {amount} of you solved a square in it.}}"
+    args: { count: number, amount: string }
+    note: Under Everybody in 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
   endgame.title.room.intermission:
     text: "{count, plural, one {The #-Hour Intermission} other {The #-Hour Intermission}}"
     args: { count: number }
@@ -516,6 +724,15 @@ messages:
     text: Full at {full}, done at {done}.
     args: { full: string, done: string }
     note: Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02.
+
+  # A number written out for a title's detail (vectors/endgame/titles/keys.json, the numeral type):
+  # for a number from 0 to 9 the device passes d and its digit (d3) and sets the word in the
+  # detail; from 10 it sets digits and never asks. Outside endgame.title, since the server never sends this key.
+
+  endgame.numeral:
+    text: "{digit, select, d0 {zero} d1 {one} d2 {two} d3 {three} d4 {four} d5 {five} d6 {six} d7 {seven} d8 {eight} d9 {nine} other {{digit}}}"
+    args: { digit: string }
+    note: A number under ten written as a word, set inside a sentence under a title, like Fixed three wrong squares. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown.
 
   # The surface's own words (design/post-game/ENDGAME-SURFACE.md). The server sends none of
   # these, so they sit outside endgame.pick, where only the keys of

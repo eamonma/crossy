@@ -962,202 +962,451 @@ public enum Copy {
         }
 
         public enum title {
+            public enum name {
+                public enum run {
+                    /// The sprinter
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person.
+                    public static var a: String { CopyTable.string("endgame.title.name.run.a", "Endgame") }
+
+                    /// The express
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person.
+                    public static var b: String { CopyTable.string("endgame.title.name.run.b", "Endgame") }
+
+                    /// The whirlwind
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person.
+                    public static var c: String { CopyTable.string("endgame.title.name.run.c", "Endgame") }
+                }
+
+                public enum brokeQuiet {
+                    /// The ice breaker
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing.
+                    public static var a: String { CopyTable.string("endgame.title.name.brokeQuiet.a", "Endgame") }
+
+                    /// The alarm clock
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing.
+                    public static var b: String { CopyTable.string("endgame.title.name.brokeQuiet.b", "Endgame") }
+
+                    /// The wake-up call
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that ended a long stretch when the room was quiet, or typing but solving nothing.
+                    public static var c: String { CopyTable.string("endgame.title.name.brokeQuiet.c", "Endgame") }
+                }
+
+                public enum fixed {
+                    /// The proofreader
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were.
+                    public static var a: String { CopyTable.string("endgame.title.name.fixed.a", "Endgame") }
+
+                    /// The red pen
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were.
+                    public static var b: String { CopyTable.string("endgame.title.name.fixed.b", "Endgame") }
+
+                    /// The copy editor
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For putting the right letter in squares where someone else's wrong letter stood. Never names whose letters they were.
+                    public static var c: String { CopyTable.string("endgame.title.name.fixed.c", "Endgame") }
+                }
+
+                public enum wroteOver {
+                    /// The saboteur
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back.
+                    public static var a: String { CopyTable.string("endgame.title.name.wroteOver.a", "Endgame") }
+
+                    /// The eraser
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back.
+                    public static var b: String { CopyTable.string("endgame.title.name.wroteOver.b", "Endgame") }
+
+                    /// The plot twist
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. A teasing name, among friends. This person typed over squares someone else had already solved, in one go, and the room put them back.
+                    public static var c: String { CopyTable.string("endgame.title.name.wroteOver.c", "Endgame") }
+                }
+
+                public enum calledCheck {
+                    /// The referee
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone.
+                    public static var a: String { CopyTable.string("endgame.title.name.calledCheck.a", "Endgame") }
+
+                    /// The auditor
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone.
+                    public static var b: String { CopyTable.string("endgame.title.name.calledCheck.b", "Endgame") }
+
+                    /// The fact-checker
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For calling the vote that checked the grid for wrong squares, or checking it alone.
+                    public static var c: String { CopyTable.string("endgame.title.name.calledCheck.c", "Endgame") }
+                }
+
+                public enum firstBack {
+                    /// The early bird
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days.
+                    public static var a: String { CopyTable.string("endgame.title.name.firstBack.a", "Endgame") }
+
+                    /// The homecoming
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days.
+                    public static var b: String { CopyTable.string("endgame.title.name.firstBack.b", "Endgame") }
+
+                    /// The doorbell
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For typing first when the room came back after a long break, hours or days.
+                    public static var c: String { CopyTable.string("endgame.title.name.firstBack.c", "Endgame") }
+                }
+
+                public enum lastSquare {
+                    /// The closer
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle.
+                    public static var a: String { CopyTable.string("endgame.title.name.lastSquare.a", "Endgame") }
+
+                    /// The last word
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle.
+                    public static var b: String { CopyTable.string("endgame.title.name.lastSquare.b", "Endgame") }
+
+                    /// The full stop
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the square that finished the puzzle.
+                    public static var c: String { CopyTable.string("endgame.title.name.lastSquare.c", "Endgame") }
+                }
+
+                public enum wholeWord {
+                    /// The soloist
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word.
+                    public static var a: String { CopyTable.string("endgame.title.name.wholeWord.a", "Endgame") }
+
+                    /// The lone wolf
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word.
+                    public static var b: String { CopyTable.string("endgame.title.name.wholeWord.b", "Endgame") }
+
+                    /// The solo act
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of one word alone. The detail names the word.
+                    public static var c: String { CopyTable.string("endgame.title.name.wholeWord.c", "Endgame") }
+                }
+
+                public enum inARow {
+                    /// The hot hand
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke.
+                    public static var a: String { CopyTable.string("endgame.title.name.inARow.a", "Endgame") }
+
+                    /// The monologue
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke.
+                    public static var b: String { CopyTable.string("endgame.title.name.inARow.b", "Endgame") }
+
+                    /// The one-person show
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving many squares one after another with nobody else solving one in between. The monologue: a stretch where only this person spoke.
+                    public static var c: String { CopyTable.string("endgame.title.name.inARow.c", "Endgame") }
+                }
+
+                public enum startedWord {
+                    /// The spark
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish.
+                    public static var a: String { CopyTable.string("endgame.title.name.startedWord.a", "Endgame") }
+
+                    /// The opening act
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish.
+                    public static var b: String { CopyTable.string("endgame.title.name.startedWord.b", "Endgame") }
+
+                    /// The instigator
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the first square of a long word that others went on to finish.
+                    public static var c: String { CopyTable.string("endgame.title.name.startedWord.c", "Endgame") }
+                }
+
+                public enum openedRegion {
+                    /// {region, select, northwest {Pioneer of the northwest} north {Pioneer of the north end} northeast {Pioneer of the northeast} west {Pioneer of the west side} middle {Pioneer of the middle} east {Pioneer of the east side} southwest {Pioneer of the southwest} south {Pioneer of the south end} southeast {Pioneer of the southeast} other {The pioneer}}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side.
+                    public static func a(region: String) -> String {
+                        switch region {
+                        case "northwest": return CopyTable.string("endgame.title.name.openedRegion.a#northwest", "Endgame")
+                        case "north": return CopyTable.string("endgame.title.name.openedRegion.a#north", "Endgame")
+                        case "northeast": return CopyTable.string("endgame.title.name.openedRegion.a#northeast", "Endgame")
+                        case "west": return CopyTable.string("endgame.title.name.openedRegion.a#west", "Endgame")
+                        case "middle": return CopyTable.string("endgame.title.name.openedRegion.a#middle", "Endgame")
+                        case "east": return CopyTable.string("endgame.title.name.openedRegion.a#east", "Endgame")
+                        case "southwest": return CopyTable.string("endgame.title.name.openedRegion.a#southwest", "Endgame")
+                        case "south": return CopyTable.string("endgame.title.name.openedRegion.a#south", "Endgame")
+                        case "southeast": return CopyTable.string("endgame.title.name.openedRegion.a#southeast", "Endgame")
+                        default: return CopyTable.string("endgame.title.name.openedRegion.a#other", "Endgame")
+                        }
+                    }
+
+                    /// {region, select, northwest {Scout of the northwest} north {Scout of the north end} northeast {Scout of the northeast} west {Scout of the west side} middle {Scout of the middle} east {Scout of the east side} southwest {Scout of the southwest} south {Scout of the south end} southeast {Scout of the southeast} other {The scout}}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving every square of the first word finished in one part of the grid, a third of the rows by a third of the columns. region names the part; the edges read as the north end, the south end, the west side and the east side.
+                    public static func b(region: String) -> String {
+                        switch region {
+                        case "northwest": return CopyTable.string("endgame.title.name.openedRegion.b#northwest", "Endgame")
+                        case "north": return CopyTable.string("endgame.title.name.openedRegion.b#north", "Endgame")
+                        case "northeast": return CopyTable.string("endgame.title.name.openedRegion.b#northeast", "Endgame")
+                        case "west": return CopyTable.string("endgame.title.name.openedRegion.b#west", "Endgame")
+                        case "middle": return CopyTable.string("endgame.title.name.openedRegion.b#middle", "Endgame")
+                        case "east": return CopyTable.string("endgame.title.name.openedRegion.b#east", "Endgame")
+                        case "southwest": return CopyTable.string("endgame.title.name.openedRegion.b#southwest", "Endgame")
+                        case "south": return CopyTable.string("endgame.title.name.openedRegion.b#south", "Endgame")
+                        case "southeast": return CopyTable.string("endgame.title.name.openedRegion.b#southeast", "Endgame")
+                        default: return CopyTable.string("endgame.title.name.openedRegion.b#other", "Endgame")
+                        }
+                    }
+                }
+
+                public enum tookRegion {
+                    /// {region, select, northwest {Mayor of the northwest} north {Mayor of the north end} northeast {Mayor of the northeast} west {Mayor of the west side} middle {Mayor of the middle} east {Mayor of the east side} southwest {Mayor of the southwest} south {Mayor of the south end} southeast {Mayor of the southeast} other {The mayor}}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side.
+                    public static func a(region: String) -> String {
+                        switch region {
+                        case "northwest": return CopyTable.string("endgame.title.name.tookRegion.a#northwest", "Endgame")
+                        case "north": return CopyTable.string("endgame.title.name.tookRegion.a#north", "Endgame")
+                        case "northeast": return CopyTable.string("endgame.title.name.tookRegion.a#northeast", "Endgame")
+                        case "west": return CopyTable.string("endgame.title.name.tookRegion.a#west", "Endgame")
+                        case "middle": return CopyTable.string("endgame.title.name.tookRegion.a#middle", "Endgame")
+                        case "east": return CopyTable.string("endgame.title.name.tookRegion.a#east", "Endgame")
+                        case "southwest": return CopyTable.string("endgame.title.name.tookRegion.a#southwest", "Endgame")
+                        case "south": return CopyTable.string("endgame.title.name.tookRegion.a#south", "Endgame")
+                        case "southeast": return CopyTable.string("endgame.title.name.tookRegion.a#southeast", "Endgame")
+                        default: return CopyTable.string("endgame.title.name.tookRegion.a#other", "Endgame")
+                        }
+                    }
+
+                    /// {region, select, northwest {Sheriff of the northwest} north {Sheriff of the north end} northeast {Sheriff of the northeast} west {Sheriff of the west side} middle {Sheriff of the middle} east {Sheriff of the east side} southwest {Sheriff of the southwest} south {Sheriff of the south end} southeast {Sheriff of the southeast} other {The sheriff}}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving most of the squares in one part of the grid, a third of the rows by a third of the columns: as if they ran the place. region names the part; the edges read as the north end, the south end, the west side and the east side.
+                    public static func b(region: String) -> String {
+                        switch region {
+                        case "northwest": return CopyTable.string("endgame.title.name.tookRegion.b#northwest", "Endgame")
+                        case "north": return CopyTable.string("endgame.title.name.tookRegion.b#north", "Endgame")
+                        case "northeast": return CopyTable.string("endgame.title.name.tookRegion.b#northeast", "Endgame")
+                        case "west": return CopyTable.string("endgame.title.name.tookRegion.b#west", "Endgame")
+                        case "middle": return CopyTable.string("endgame.title.name.tookRegion.b#middle", "Endgame")
+                        case "east": return CopyTable.string("endgame.title.name.tookRegion.b#east", "Endgame")
+                        case "southwest": return CopyTable.string("endgame.title.name.tookRegion.b#southwest", "Endgame")
+                        case "south": return CopyTable.string("endgame.title.name.tookRegion.b#south", "Endgame")
+                        case "southeast": return CopyTable.string("endgame.title.name.tookRegion.b#southeast", "Endgame")
+                        default: return CopyTable.string("endgame.title.name.tookRegion.b#other", "Endgame")
+                        }
+                    }
+                }
+
+                public enum closedRegion {
+                    /// {region, select, northwest {Sweeper of the northwest} north {Sweeper of the north end} northeast {Sweeper of the northeast} west {Sweeper of the west side} middle {Sweeper of the middle} east {Sweeper of the east side} southwest {Sweeper of the southwest} south {Sweeper of the south end} southeast {Sweeper of the southeast} other {The sweeper}}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side.
+                    public static func a(region: String) -> String {
+                        switch region {
+                        case "northwest": return CopyTable.string("endgame.title.name.closedRegion.a#northwest", "Endgame")
+                        case "north": return CopyTable.string("endgame.title.name.closedRegion.a#north", "Endgame")
+                        case "northeast": return CopyTable.string("endgame.title.name.closedRegion.a#northeast", "Endgame")
+                        case "west": return CopyTable.string("endgame.title.name.closedRegion.a#west", "Endgame")
+                        case "middle": return CopyTable.string("endgame.title.name.closedRegion.a#middle", "Endgame")
+                        case "east": return CopyTable.string("endgame.title.name.closedRegion.a#east", "Endgame")
+                        case "southwest": return CopyTable.string("endgame.title.name.closedRegion.a#southwest", "Endgame")
+                        case "south": return CopyTable.string("endgame.title.name.closedRegion.a#south", "Endgame")
+                        case "southeast": return CopyTable.string("endgame.title.name.closedRegion.a#southeast", "Endgame")
+                        default: return CopyTable.string("endgame.title.name.closedRegion.a#other", "Endgame")
+                        }
+                    }
+
+                    /// {region, select, northwest {Last call in the northwest} north {Last call in the north end} northeast {Last call in the northeast} west {Last call in the west side} middle {Last call in the middle} east {Last call in the east side} southwest {Last call in the southwest} south {Last call in the south end} southeast {Last call in the southeast} other {Last call}}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For solving the last square of one part of the grid, a third of the rows by a third of the columns, when that part held out until near the end. Last call, as at a bar near closing. region names the part; the edges read as the north end, the south end, the west side and the east side.
+                    public static func b(region: String) -> String {
+                        switch region {
+                        case "northwest": return CopyTable.string("endgame.title.name.closedRegion.b#northwest", "Endgame")
+                        case "north": return CopyTable.string("endgame.title.name.closedRegion.b#north", "Endgame")
+                        case "northeast": return CopyTable.string("endgame.title.name.closedRegion.b#northeast", "Endgame")
+                        case "west": return CopyTable.string("endgame.title.name.closedRegion.b#west", "Endgame")
+                        case "middle": return CopyTable.string("endgame.title.name.closedRegion.b#middle", "Endgame")
+                        case "east": return CopyTable.string("endgame.title.name.closedRegion.b#east", "Endgame")
+                        case "southwest": return CopyTable.string("endgame.title.name.closedRegion.b#southwest", "Endgame")
+                        case "south": return CopyTable.string("endgame.title.name.closedRegion.b#south", "Endgame")
+                        case "southeast": return CopyTable.string("endgame.title.name.closedRegion.b#southeast", "Endgame")
+                        default: return CopyTable.string("endgame.title.name.closedRegion.b#other", "Endgame")
+                        }
+                    }
+                }
+
+                public enum squaresIn {
+                    /// Regular at {clue}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down.
+                    public static func a(clue: String) -> String {
+                        CopyTable.format("endgame.title.name.squaresIn.a", "Endgame", clue)
+                    }
+
+                    /// Resident of {clue}
+                    /// Note: A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For the word this person solved the most of their own squares in, as if they were a regular there. clue is the word, like 3 Down.
+                    public static func b(clue: String) -> String {
+                        CopyTable.format("endgame.title.name.squaresIn.b", "Endgame", clue)
+                    }
+                }
+
+                public enum hands {
+                    /// The huddle
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+                    public static var a: String { CopyTable.string("endgame.title.name.hands.a", "Endgame") }
+
+                    /// All hands
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+                    public static var b: String { CopyTable.string("endgame.title.name.hands.b", "Endgame") }
+
+                    /// The group project
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Three or more people solved squares in the same word, close together in time.
+                    public static var c: String { CopyTable.string("endgame.title.name.hands.c", "Endgame") }
+                }
+
+                public enum backAndForth {
+                    /// The duet
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+                    public static var a: String { CopyTable.string("endgame.title.name.backAndForth.a", "Endgame") }
+
+                    /// The relay
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+                    public static var b: String { CopyTable.string("endgame.title.name.backAndForth.b", "Endgame") }
+
+                    /// The three-legged race
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. In a room of two, the squares of one word went back and forth between them as they solved it together.
+                    public static var c: String { CopyTable.string("endgame.title.name.backAndForth.c", "Endgame") }
+                }
+
+                public enum tugOfWar {
+                    /// The tug of war
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+                    public static var a: String { CopyTable.string("endgame.title.name.tugOfWar.a", "Endgame") }
+
+                    /// The standoff
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+                    public static var b: String { CopyTable.string("endgame.title.name.tugOfWar.b", "Endgame") }
+
+                    /// The pillow fight
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people took turns writing one square over each other. Playful, not a quarrel.
+                    public static var c: String { CopyTable.string("endgame.title.name.tugOfWar.c", "Endgame") }
+                }
+
+                public enum lastTwo {
+                    /// The photo finish
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once.
+                    public static var a: String { CopyTable.string("endgame.title.name.lastTwo.a", "Endgame") }
+
+                    /// The dead heat
+                    /// Note: A playful name for a moment two or more people shared, shown large with all their names and colours, with a small line of fact under it. Sentence case, no full stop. Two people solved the last two squares almost at once.
+                    public static var b: String { CopyTable.string("endgame.title.name.lastTwo.b", "Endgame") }
+                }
+            }
+
             public enum credit {
-                /// {count, plural, one {Run of #} other {Run of #}}
-                /// Note: A person's credit, beside their name, for a run of squares they solved in quick succession on their own. count is how many squares, like Run of 11.
-                public static func run(count: Int) -> String {
-                    CopyTable.format("endgame.title.credit.run", "Endgame", count)
+                /// {count, plural, one {A run of {amount} square in {span}.} other {A run of {amount} squares in {span}.}}
+                /// Note: The small line of fact under a person's title name. Under a name like The sprinter. span is how long the run took, as clock digits like 0:29. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func run(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.credit.run", "Endgame", count, amount, span)
                 }
 
-                /// In {span}, at {time}.
-                /// Note: Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04.
-                public static func runDetail(span: String, time: String) -> String {
-                    CopyTable.format("endgame.title.credit.runDetail", "Endgame", span, time)
-                }
-
-                /// Broke open {clue} after {span} of quiet
-                /// Note: A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
+                /// Broke open {clue} after {span} of quiet.
+                /// Note: The small line of fact under a person's title name. Under a name like The ice breaker: the person solved a square after a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
                 public static func brokeQuiet(clue: String, span: String) -> String {
                     CopyTable.format("endgame.title.credit.brokeQuiet", "Endgame", clue, span)
                 }
 
-                /// Broke open {clue} after {span} without a square
-                /// Note: The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
+                /// Broke open {clue} after {span} without a square.
+                /// Note: The small line of fact under a person's title name. The same, when people kept typing but no square was solved until this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
                 public static func brokeDrought(clue: String, span: String) -> String {
                     CopyTable.format("endgame.title.credit.brokeDrought", "Endgame", clue, span)
                 }
 
-                /// {count, plural, one {# square followed within {window}.} other {# squares followed within {window}.}}
-                /// Note: Under Broke open 23 Down after 2:14 of quiet, or First back after 20:40:48. count is the squares anyone solved in the stretch right after; window is how long that stretch is, as clock digits like 1:00.
-                public static func followed(count: Int, window: String) -> String {
-                    CopyTable.format("endgame.title.credit.followed", "Endgame", count, window)
+                /// {count, plural, one {Fixed {amount} wrong square.} other {Fixed {amount} wrong squares.}}
+                /// Note: The small line of fact under a person's title name. Under a name like The proofreader: squares where someone else's wrong letter stood, put right by this person. Never says whose letters they were. Used when the squares are in more than one word. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func fixed(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.credit.fixed", "Endgame", count, amount)
                 }
 
-                /// {count, plural, one {Fixed # wrong square} other {Fixed # wrong squares}}
-                /// Note: A person's credit for putting the right letter where someone else's wrong letter stood. count is how many squares, 3 or more. It never says whose letters they were.
-                public static func fixed(count: Int) -> String {
-                    CopyTable.format("endgame.title.credit.fixed", "Endgame", count)
+                /// {count, plural, one {Fixed {amount} wrong square in {clue}.} other {Fixed {amount} wrong squares in {clue}.}}
+                /// Note: The small line of fact under a person's title name. The same when every one of those squares is in one word. clue is the word, like 23 Down. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func fixedIn(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.credit.fixedIn", "Endgame", count, amount, clue)
                 }
 
-                /// {count, plural, one {Wrote over #} other {Wrote over #}}
-                /// Note: A teasing credit. The person typed over squares someone else had already solved, in one go. count is how many squares, like Wrote over 7.
-                public static func wroteOver(count: Int) -> String {
-                    CopyTable.format("endgame.title.credit.wroteOver", "Endgame", count)
+                /// {count, plural, one {Wrote over {amount} finished square, back {span} later.} other {Wrote over {amount} finished squares, all back {span} later.}}
+                /// Note: The small line of fact under a person's title name. Under a teasing name like The saboteur: this person typed over squares someone else had already solved, in one go. span is how long until every one was right again, as clock digits like 0:04. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func wroteOver(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.credit.wroteOver", "Endgame", count, amount, span)
                 }
 
-                /// All back {span} later.
-                /// Note: Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04.
-                public static func wroteOverBack(span: String) -> String {
-                    CopyTable.format("endgame.title.credit.wroteOverBack", "Endgame", span)
+                /// {count, plural, one {Called the check at {time}, with {amount} square marked.} other {Called the check at {time}, with {amount} squares marked.}}
+                /// Note: The small line of fact under a person's title name. Under a name like The referee. time is when the check ran, as clock digits like 18:35; the count is the wrong squares it marked. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func calledCheck(time: String, count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.credit.calledCheck", "Endgame", time, count, amount)
                 }
 
-                /// Called the check
-                /// Note: A person's credit for calling the vote that checked the grid, or for checking it alone.
-                public static var calledCheck: String { CopyTable.string("endgame.title.credit.calledCheck", "Endgame") }
-
-                /// {count, plural, one {At {time}, with # square marked.} other {At {time}, with # squares marked.}}
-                /// Note: Under Called the check. time is when the check ran, as clock digits like 18:35; count is the wrong squares it marked.
-                public static func calledCheckDetail(time: String, count: Int) -> String {
-                    CopyTable.format("endgame.title.credit.calledCheckDetail", "Endgame", time, count)
-                }
-
-                /// First back after {span}
-                /// Note: A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
+                /// First back after {span} away.
+                /// Note: The small line of fact under a person's title name. Under a name like The early bird: the person typed first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
                 public static func firstBack(span: String) -> String {
                     CopyTable.format("endgame.title.credit.firstBack", "Endgame", span)
                 }
 
-                /// Last square
-                /// Note: A person's credit for solving the square that finished the puzzle.
-                public static var lastSquare: String { CopyTable.string("endgame.title.credit.lastSquare", "Endgame") }
-
-                /// In {clue}, at {time}.
-                /// Note: Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54.
-                public static func lastSquareDetail(clue: String, time: String) -> String {
-                    CopyTable.format("endgame.title.credit.lastSquareDetail", "Endgame", clue, time)
+                /// Last square, in {clue}.
+                /// Note: The small line of fact under a person's title name. Under a name like The closer: the person solved the square that finished the puzzle. clue is the word that square is in, like 49 Across.
+                public static func lastSquare(clue: String) -> String {
+                    CopyTable.format("endgame.title.credit.lastSquare", "Endgame", clue)
                 }
 
-                /// {span} after the grid was full.
-                /// Note: Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
+                /// Last square, {span} after the grid was full.
+                /// Note: The small line of fact under a person's title name. The same, in place of the word, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
                 public static func lastSquareFound(span: String) -> String {
                     CopyTable.format("endgame.title.credit.lastSquareFound", "Endgame", span)
                 }
 
-                /// {region, select, northwest {{clue} opened the northwest} north {{clue} opened the top} northeast {{clue} opened the northeast} west {{clue} opened the left side} middle {{clue} opened the middle} east {{clue} opened the right side} southwest {{clue} opened the southwest} south {{clue} opened the bottom} southeast {{clue} opened the southeast} other {{clue} opened a corner}}
-                /// Note: A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns.
-                public static func openedRegion(clue: String, region: String) -> String {
-                    switch region {
-                    case "northwest": return CopyTable.format("endgame.title.credit.openedRegion#northwest", "Endgame", clue, region)
-                    case "north": return CopyTable.format("endgame.title.credit.openedRegion#north", "Endgame", clue, region)
-                    case "northeast": return CopyTable.format("endgame.title.credit.openedRegion#northeast", "Endgame", clue, region)
-                    case "west": return CopyTable.format("endgame.title.credit.openedRegion#west", "Endgame", clue, region)
-                    case "middle": return CopyTable.format("endgame.title.credit.openedRegion#middle", "Endgame", clue, region)
-                    case "east": return CopyTable.format("endgame.title.credit.openedRegion#east", "Endgame", clue, region)
-                    case "southwest": return CopyTable.format("endgame.title.credit.openedRegion#southwest", "Endgame", clue, region)
-                    case "south": return CopyTable.format("endgame.title.credit.openedRegion#south", "Endgame", clue, region)
-                    case "southeast": return CopyTable.format("endgame.title.credit.openedRegion#southeast", "Endgame", clue, region)
-                    default: return CopyTable.format("endgame.title.credit.openedRegion#other", "Endgame", clue, region)
-                    }
+                /// All of {clue}, the first word finished there.
+                /// Note: The small line of fact under a person's title name. Under a name like Pioneer of the southwest, which names the part of the grid; there means that part. clue is the word, like 9 Down, every square of it solved by this person.
+                public static func openedRegion(clue: String) -> String {
+                    CopyTable.format("endgame.title.credit.openedRegion", "Endgame", clue)
                 }
 
-                /// {region, select, northwest {Took the northwest} north {Took the top} northeast {Took the northeast} west {Took the left side} middle {Took the middle} east {Took the right side} southwest {Took the southwest} south {Took the bottom} southeast {Took the southeast} other {Took a stretch of the grid}}
-                /// Note: A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which.
-                public static func tookRegion(region: String) -> String {
-                    switch region {
-                    case "northwest": return CopyTable.string("endgame.title.credit.tookRegion#northwest", "Endgame")
-                    case "north": return CopyTable.string("endgame.title.credit.tookRegion#north", "Endgame")
-                    case "northeast": return CopyTable.string("endgame.title.credit.tookRegion#northeast", "Endgame")
-                    case "west": return CopyTable.string("endgame.title.credit.tookRegion#west", "Endgame")
-                    case "middle": return CopyTable.string("endgame.title.credit.tookRegion#middle", "Endgame")
-                    case "east": return CopyTable.string("endgame.title.credit.tookRegion#east", "Endgame")
-                    case "southwest": return CopyTable.string("endgame.title.credit.tookRegion#southwest", "Endgame")
-                    case "south": return CopyTable.string("endgame.title.credit.tookRegion#south", "Endgame")
-                    case "southeast": return CopyTable.string("endgame.title.credit.tookRegion#southeast", "Endgame")
-                    default: return CopyTable.string("endgame.title.credit.tookRegion#other", "Endgame")
-                    }
+                /// {count, plural, one {Solved {amount} square there.} other {Solved {amount} squares there.}}
+                /// Note: The small line of fact under a person's title name. Under a name like Mayor of the southeast, which names the part of the grid; there means that part. The count is the squares this person solved in it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func tookRegion(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.credit.tookRegion", "Endgame", count, amount)
                 }
 
-                /// {count, plural, one {# square there.} other {# squares there.}}
-                /// Note: Under Took the southeast. count is the squares this person solved in that part.
-                public static func tookRegionDetail(count: Int) -> String {
-                    CopyTable.format("endgame.title.credit.tookRegionDetail", "Endgame", count)
+                /// {count, plural, one {All {amount} square of {clue}.} other {All {amount} squares of {clue}.}}
+                /// Note: The small line of fact under a person's title name. Under a name like The soloist: the person solved every square of the word. clue is the word, like 21 Across; the count is its length, 4 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func wholeWord(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.credit.wholeWord", "Endgame", count, amount, clue)
                 }
 
-                /// All of {clue}
-                /// Note: A person's credit when they solved every square of a word. clue is the word, like 21 Across.
-                public static func wholeWord(clue: String) -> String {
-                    CopyTable.format("endgame.title.credit.wholeWord", "Endgame", clue)
+                /// {count, plural, one {Solved {amount} square in a row, with nobody else's in between.} other {Solved {amount} squares in a row, with nobody else's in between.}}
+                /// Note: The small line of fact under a person's title name. Under a name like The hot hand. The count is how many squares, 5 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func inARow(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.credit.inARow", "Endgame", count, amount)
                 }
 
-                /// {count, plural, one {# square, all in by {time}.} other {# squares, all in by {time}.}}
-                /// Note: Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04.
-                public static func wholeWordDetail(count: Int, time: String) -> String {
-                    CopyTable.format("endgame.title.credit.wholeWordDetail", "Endgame", count, time)
+                /// {count, plural, one {Closed it out with {amount} square to go.} other {Closed it out with {amount} squares to go.}}
+                /// Note: The small line of fact under a person's title name. Under a name like Sweeper of the southeast, which names the part of the grid; it means that part. The person solved its last square, and the count is the squares still to solve in the whole grid after it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func closedRegion(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.credit.closedRegion", "Endgame", count, amount)
                 }
 
-                /// {count, plural, one {# square in a row} other {# squares in a row}}
-                /// Note: A person's credit for solving squares one after another with nobody else solving one in between. count is how many, 5 or more, like 9 squares in a row.
-                public static func inARow(count: Int) -> String {
-                    CopyTable.format("endgame.title.credit.inARow", "Endgame", count)
+                /// Closed it out with the last square of the grid.
+                /// Note: The small line of fact under a person's title name. The same when that square was the last of the whole puzzle.
+                public static var closedRegionLast: String { CopyTable.string("endgame.title.credit.closedRegionLast", "Endgame") }
+
+                /// The first square of {clue}, at {time}.
+                /// Note: The small line of fact under a person's title name. Under a name like The spark: the person solved the first square of a word others went on to finish. clue is the word, like 17 Across; time is when, as clock digits like 4:10.
+                public static func startedWord(clue: String, time: String) -> String {
+                    CopyTable.format("endgame.title.credit.startedWord", "Endgame", clue, time)
                 }
 
-                /// {region, select, northwest {Closed out the northwest} north {Closed out the top} northeast {Closed out the northeast} west {Closed out the left side} middle {Closed out the middle} east {Closed out the right side} southwest {Closed out the southwest} south {Closed out the bottom} southeast {Closed out the southeast} other {Closed out a stretch of the grid}}
-                /// Note: A person's credit for solving the last square of one part of the grid, a third of the rows by a third of the columns. region names which.
-                public static func closedRegion(region: String) -> String {
-                    switch region {
-                    case "northwest": return CopyTable.string("endgame.title.credit.closedRegion#northwest", "Endgame")
-                    case "north": return CopyTable.string("endgame.title.credit.closedRegion#north", "Endgame")
-                    case "northeast": return CopyTable.string("endgame.title.credit.closedRegion#northeast", "Endgame")
-                    case "west": return CopyTable.string("endgame.title.credit.closedRegion#west", "Endgame")
-                    case "middle": return CopyTable.string("endgame.title.credit.closedRegion#middle", "Endgame")
-                    case "east": return CopyTable.string("endgame.title.credit.closedRegion#east", "Endgame")
-                    case "southwest": return CopyTable.string("endgame.title.credit.closedRegion#southwest", "Endgame")
-                    case "south": return CopyTable.string("endgame.title.credit.closedRegion#south", "Endgame")
-                    case "southeast": return CopyTable.string("endgame.title.credit.closedRegion#southeast", "Endgame")
-                    default: return CopyTable.string("endgame.title.credit.closedRegion#other", "Endgame")
-                    }
-                }
-
-                /// Started {clue}
-                /// Note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
-                public static func startedWord(clue: String) -> String {
-                    CopyTable.format("endgame.title.credit.startedWord", "Endgame", clue)
-                }
-
-                /// The first square in it, at {time}.
-                /// Note: Under Started 17 Across. time is when, as clock digits like 4:10.
-                public static func startedWordDetail(time: String) -> String {
-                    CopyTable.format("endgame.title.credit.startedWordDetail", "Endgame", time)
-                }
-
-                /// {count, plural, one {# square in {clue}} other {# squares in {clue}}}
-                /// Note: A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down.
-                public static func squaresIn(count: Int, clue: String) -> String {
-                    CopyTable.format("endgame.title.credit.squaresIn", "Endgame", count, clue)
+                /// {count, plural, one {Solved {amount} of its squares.} other {Solved {amount} of its squares.}}
+                /// Note: The small line of fact under a person's title name. Under a name like Regular at 3 Down, which names the word; its means that word's. The count is how many of its squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func squaresIn(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.credit.squaresIn", "Endgame", count, amount)
                 }
             }
 
             public enum shared {
-                /// {count, plural, one {# hand in {clue}} other {# hands in {clue}}}
-                /// Note: A credit several people share, shown with all their names. count is how many people solved squares in the word; clue is the word, like 18 Across. Hands means people, as in all hands.
-                public static func hands(count: Int, clue: String) -> String {
-                    CopyTable.format("endgame.title.shared.hands", "Endgame", count, clue)
+                /// {count, plural, one {{clue}, built by {amount} of you.} other {{clue}, built by {amount} of you.}}
+                /// Note: The small line of fact under a shared title's name. Under a name like The huddle. clue is the word, like 18 Across; the count is how many people solved its squares, 3 or more. You is the room. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func hands(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.shared.hands", "Endgame", count, amount, clue)
                 }
 
-                /// Back and forth in {clue}
-                /// Note: A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word.
-                public static func backAndForth(clue: String) -> String {
-                    CopyTable.format("endgame.title.shared.backAndForth", "Endgame", clue)
+                /// {count, plural, one {Back and forth along {clue}, {amount} handoff.} other {Back and forth along {clue}, {amount} handoffs.}}
+                /// Note: The small line of fact under a shared title's name. Under a name like The duet, in a room of two. clue is the word; the count is how many times, along the word, the next square was the other person's. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func backAndForth(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.shared.backAndForth", "Endgame", count, amount, clue)
                 }
 
-                /// Tug of war in {clue}
-                /// Note: A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down.
-                public static func tugOfWar(clue: String) -> String {
-                    CopyTable.format("endgame.title.shared.tugOfWar", "Endgame", clue)
+                /// {count, plural, one {One square in {clue} changed hands {amount} time.} other {One square in {clue} changed hands {amount} times.}}
+                /// Note: The small line of fact under a shared title's name. Under a name like The tug of war: two people took turns writing one square over each other. clue is the word that square is in, like 14 Down; the count is how many times it changed hands. The square is always one, so One is written in the sentence. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func tugOfWar(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.shared.tugOfWar", "Endgame", count, amount, clue)
                 }
 
-                /// The last two squares, within a second
-                /// Note: A credit two people share, when they solved the last two squares almost at once.
+                /// The last two squares, within a second.
+                /// Note: The small line of fact under a shared title's name. Under a name like The photo finish: two people solved the last two squares almost at once.
                 public static var lastTwo: String { CopyTable.string("endgame.title.shared.lastTwo", "Endgame") }
             }
 
@@ -1186,10 +1435,10 @@ public enum Copy {
                     CopyTable.format("endgame.title.room.everybodyIn", "Endgame", clue)
                 }
 
-                /// {count, plural, one {All # of you solved a square in it.} other {All # of you solved a square in it.}}
-                /// Note: Under Everybody in 49 Across. count is how many people, 3 or more.
-                public static func everybodyInDetail(count: Int) -> String {
-                    CopyTable.format("endgame.title.room.everybodyInDetail", "Endgame", count)
+                /// {count, plural, one {All {amount} of you solved a square in it.} other {All {amount} of you solved a square in it.}}
+                /// Note: Under Everybody in 49 Across. The count is how many people, 3 or more. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func everybodyInDetail(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.room.everybodyInDetail", "Endgame", count, amount)
                 }
 
                 /// {count, plural, one {The #-Hour Intermission} other {The #-Hour Intermission}}
@@ -1221,6 +1470,24 @@ public enum Copy {
                 public static func huntDetail(full: String, done: String) -> String {
                     CopyTable.format("endgame.title.room.huntDetail", "Endgame", full, done)
                 }
+            }
+        }
+
+        /// {digit, select, d0 {zero} d1 {one} d2 {two} d3 {three} d4 {four} d5 {five} d6 {six} d7 {seven} d8 {eight} d9 {nine} other {{digit}}}
+        /// Note: A number under ten written as a word, set inside a sentence under a title, like Fixed three wrong squares. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown.
+        public static func numeral(digit: String) -> String {
+            switch digit {
+            case "d0": return CopyTable.string("endgame.numeral#d0", "Endgame")
+            case "d1": return CopyTable.string("endgame.numeral#d1", "Endgame")
+            case "d2": return CopyTable.string("endgame.numeral#d2", "Endgame")
+            case "d3": return CopyTable.string("endgame.numeral#d3", "Endgame")
+            case "d4": return CopyTable.string("endgame.numeral#d4", "Endgame")
+            case "d5": return CopyTable.string("endgame.numeral#d5", "Endgame")
+            case "d6": return CopyTable.string("endgame.numeral#d6", "Endgame")
+            case "d7": return CopyTable.string("endgame.numeral#d7", "Endgame")
+            case "d8": return CopyTable.string("endgame.numeral#d8", "Endgame")
+            case "d9": return CopyTable.string("endgame.numeral#d9", "Endgame")
+            default: return CopyTable.format("endgame.numeral#other", "Endgame", digit)
             }
         }
 

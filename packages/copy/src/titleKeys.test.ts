@@ -12,7 +12,14 @@ import { loadCatalog } from "./catalog";
 import { REPO_ROOT } from "./generate";
 
 type ValueType =
-  "user" | "clue" | "duration" | "time" | "count" | "number" | "region";
+  | "user"
+  | "clue"
+  | "duration"
+  | "time"
+  | "count"
+  | "number"
+  | "region"
+  | "numeral";
 
 interface VectorKey {
   readonly key: string;
@@ -23,7 +30,10 @@ const vector = JSON.parse(
   readFileSync(join(REPO_ROOT, "vectors/endgame/titles/keys.json"), "utf8"),
 ) as { prefix: string; regions: readonly string[]; keys: readonly VectorKey[] };
 
-/** A `count` or a `number` is a `number`; everything else reaches the message as a string. */
+/**
+ * A `count` or a `number` is a `number`; everything else reaches the message as a string, a
+ * `numeral` already written out by the device (endgame.numeral).
+ */
 function declared(type: ValueType): "string" | "number" {
   return type === "count" || type === "number" ? "number" : "string";
 }
@@ -70,6 +80,9 @@ describe("titles: the catalog holds every key of vectors/endgame/titles/keys.jso
         .filter(([, type]) => type === "region")
         .map(([name]) => name);
       expect(counts.length + regions.length).toBeLessThanOrEqual(1);
+      // A numeral is printed, never selected on: it rides with the count that picks the plural.
+      if (Object.values(args).includes("numeral"))
+        expect(counts.length, key).toBe(1);
       if (counts.length === 1) {
         expect(message?.shape).toMatchObject({
           kind: "plural",
@@ -103,6 +116,24 @@ describe("titles: the catalog holds every key of vectors/endgame/titles/keys.jso
   it("ships every title line to web, iOS and Android, and never to a server", () => {
     for (const message of lines.values())
       expect([...message.platforms].sort()).toEqual(["android", "ios", "web"]);
+  });
+
+  it("writes a numeral from 0 to 9 as a word: endgame.numeral, a select on d and the digit", () => {
+    const numeral = endgame?.messages.find((m) => m.key === "endgame.numeral");
+    expect(numeral).toBeDefined();
+    expect(numeral?.args.map((a) => [a.name, a.type])).toEqual([
+      ["digit", "string"],
+    ]);
+    expect(numeral?.shape).toMatchObject({ kind: "select", arg: "digit" });
+    const shape = numeral?.shape as { branches: Record<string, unknown> };
+    expect(Object.keys(shape.branches).sort()).toEqual(
+      [...Array.from({ length: 10 }, (_, d) => `d${d}`), "other"].sort(),
+    );
+    expect([...(numeral?.platforms ?? [])].sort()).toEqual([
+      "android",
+      "ios",
+      "web",
+    ]);
   });
 
   it("bans the words that would rank people (ENDGAME.md section 5.9)", () => {
