@@ -96,8 +96,9 @@ final class EndgameLiveTests: XCTestCase {
             sentences: [EndgameSentence(key: "silence.gap", args: ["span": Self.span(600)])])
         XCTAssertEqual(EndgameLive.span(pick, log: log), EndgameLive.Span(open: 40, close: 41))
         XCTAssertEqual(EndgameLive.cells(pick, log: log, at: 40.5), [40], "the square it breaks on")
-        // Its span runs with the quiet.
-        XCTAssertEqual(Self.args(EndgameLive.told(pick, log: log, at: 40.5))["span"], Self.span(300))
+        // Its span counts the quiet, ahead of the rest (EndgameReadingTests has its curve).
+        XCTAssertEqual(Self.args(EndgameLive.told(pick, log: log, at: 40.25))["span"], Self.span(480))
+        XCTAssertEqual(Self.args(EndgameLive.told(pick, log: log, at: 40.7))["span"], Self.span(600))
         XCTAssertEqual(EndgameLive.told(pick, log: log, at: 41), pick)
     }
 
@@ -171,7 +172,7 @@ final class EndgameLiveTests: XCTestCase {
         XCTAssertEqual(EndgameLive.told(pick, log: log, at: 23), pick)
     }
 
-    func test_beat_onTheClock_standsBeatStand_atItsOwnMoment() {
+    func test_beat_onTheClock_isToldAtItsOwnMoment_forItsLinesReadingTime() {
         let log = Self.log()
         let tl = EndgameClock.Timeline(
             rows: Self.rows(log, [Self.beat(Self.run(log, Array(20...29)))]), log: log,
@@ -180,8 +181,8 @@ final class EndgameLiveTests: XCTestCase {
         XCTAssertFalse(c.live)
         XCTAssertEqual(c.open, 30)
         XCTAssertEqual(c.at, tl.uFirst(30), accuracy: 1e-9)
-        XCTAssertLessThan(Self.n.beatStand, Self.n.stand)
-        XCTAssertEqual(c.read, Self.n.beatStand, accuracy: 1e-9)
+        // "Ana did a thing worth telling.": six words, like any line of six.
+        XCTAssertEqual(c.read, EndgameClock.readTime(words: 6, Self.n), accuracy: 1e-9)
     }
 
     func test_beat_aSilenceToldAsABeat_neverSlowsTheBoard() {
@@ -193,7 +194,7 @@ final class EndgameLiveTests: XCTestCase {
         func total(_ picks: [EndgamePick]) -> Double {
             EndgameClock.Timeline(rows: Self.rows(log, picks), log: log, numbers: Self.n).total
         }
-        XCTAssertGreaterThan(total([quiet]), total([]), "a full silence is told in its own beat")
+        XCTAssertGreaterThan(total([quiet]), total([]), "a full silence rests the board")
         XCTAssertEqual(total([Self.beat(quiet)]), total([]), accuracy: 1e-9)
     }
 
@@ -227,7 +228,15 @@ final class EndgameLiveTests: XCTestCase {
         XCTAssertTrue(c.live)
         XCTAssertEqual(c.open, 21)
         XCTAssertEqual(c.at, tl.uFirst(21), accuracy: 1e-9)
-        XCTAssertEqual(c.read, tl.wall(tl.uFirst(30) - tl.uFirst(21)) + Self.n.resolve, accuracy: 1e-9)
+        // Its own play and RESOLVE, and never under its line's reading time.
+        XCTAssertEqual(
+            c.read,
+            max(
+                EndgameClock.readTime(words: 6, Self.n),
+                tl.wall(tl.uFirst(30) - tl.uFirst(21)) + Self.n.resolve),
+            accuracy: 1e-9)
+        XCTAssertGreaterThanOrEqual(
+            c.at + c.light, tl.uFirst(30) + Self.n.resolve - 1e-9, "RESOLVE past its event")
     }
 
     func test_live_onTheClock_aStretchTooLongToTell_isToldAtItsEnd() {
@@ -237,14 +246,14 @@ final class EndgameLiveTests: XCTestCase {
         let c = tl.captions[0]
         XCTAssertFalse(c.live)
         XCTAssertEqual(c.at, tl.uFirst(40), accuracy: 1e-9)
-        XCTAssertEqual(c.read, Self.n.stand, accuracy: 1e-9)
+        XCTAssertEqual(c.read, EndgameClock.readTime(words: 6, Self.n), accuracy: 1e-9)
     }
 
     /// A write-over spread too far to tell whole is told from its own moment, the last square
     /// written over, so the repair is still traced back in.
     func test_live_onTheClock_aLongWriteOverIsToldFromItsMoment_andItsRepairTraced() {
         let log = Self.log { keys in
-            for (k, cell) in [(30, 5), (31, 6), (52, 7)] {
+            for (k, cell) in [(20, 5), (21, 6), (52, 7)] {
                 keys[k] = Key(cell: cell, user: "b", value: "Z", correct: false, first: false)
             }
             for (k, cell) in [(53, 5), (54, 6), (55, 7)] {
@@ -253,15 +262,18 @@ final class EndgameLiveTests: XCTestCase {
         }
         let pick = EndgamePick(
             slot: "clash", kind: "written-over", atSeconds: log.events[52].atSeconds,
-            playFromSeconds: log.events[30].atSeconds - 1, cells: [5, 6, 7], sentences: [])
-        XCTAssertEqual(EndgameLive.span(pick, log: log), EndgameLive.Span(open: 31, close: 56))
+            playFromSeconds: log.events[20].atSeconds - 1, cells: [5, 6, 7], sentences: [])
+        XCTAssertEqual(EndgameLive.span(pick, log: log), EndgameLive.Span(open: 21, close: 56))
         let tl = EndgameClock.Timeline(rows: Self.rows(log, [pick]), log: log, numbers: Self.n)
         let c = tl.captions[0]
         XCTAssertTrue(c.live)
         XCTAssertEqual(c.open, 53)
         XCTAssertEqual(c.at, tl.uFirst(53), accuracy: 1e-9)
         XCTAssertEqual(
-            c.read, max(Self.n.standMin, tl.wall(tl.uFirst(56) - tl.uFirst(53)) + Self.n.resolve),
+            c.read,
+            max(
+                EndgameClock.readTime(words: 6, Self.n),
+                tl.wall(tl.uFirst(56) - tl.uFirst(53)) + Self.n.resolve),
             accuracy: 1e-9)
     }
 

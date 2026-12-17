@@ -37,6 +37,20 @@ public struct RenderedPick: Sendable, Equatable {
     public let parts: [SentencePart]
     public let text: String
     public let clues: [EndgameClue]
+    /// The first sentence as rendered: the one line the strip says in play, and the words the
+    /// clock times its reading by (ENDGAME-SURFACE.md section 2.8).
+    public let lead: String
+
+    public init(
+        pick: EndgamePick, parts: [SentencePart], text: String, clues: [EndgameClue],
+        lead: String? = nil
+    ) {
+        self.pick = pick
+        self.parts = parts
+        self.text = text
+        self.clues = clues
+        self.lead = lead ?? text
+    }
 
     /// Whether this build can say the pick. A silent pick has a row in the play and no caption.
     public var says: Bool { !text.isEmpty }
@@ -403,6 +417,7 @@ public enum EndgameSentences {
         guard !pick.sentences.isEmpty else { return nil }
         var clues: [EndgameClue] = []
         var paragraph: [SentencePart] = []
+        var lead = ""
         for (index, wire) in pick.sentences.enumerated() {
             guard let known = table[wire.key] else { return nil }
             var args: [String: Arg] = [:]
@@ -434,6 +449,7 @@ public enum EndgameSentences {
             }
             if index == 0 {
                 paragraph = sentence
+                lead = plain(sentence)
             } else {
                 // Sentences join through a catalog key, so a language that sets no space
                 // between sentences can say so.
@@ -446,13 +462,17 @@ public enum EndgameSentences {
             }
         }
         let parts = merged(paragraph)
-        let text = parts.map { part in
+        return RenderedPick(pick: pick, parts: parts, text: plain(parts), clues: clues, lead: lead)
+    }
+
+    /// The pieces as plain text, each person by name.
+    private static func plain(_ parts: [SentencePart]) -> String {
+        parts.map { part in
             switch part {
             case .text(let t): return t
             case .person(_, let name): return name
             }
         }.joined()
-        return RenderedPick(pick: pick, parts: parts, text: text, clues: clues)
     }
 
     /// The picks this build can say, in the order sent.

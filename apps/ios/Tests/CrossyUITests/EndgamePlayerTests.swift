@@ -329,7 +329,7 @@ final class EndgamePlayerTests: XCTestCase {
         old.land(on: 10)
         old.play(at: 0)
         var slower = EndgameClockNumbers.ios
-        slower.stand += 1
+        slower.readLead += 1
         let new = EndgamePlayer(log: b.log, rows: b.rows, numbers: slower)
         new.resume(from: old, at: 3)
         XCTAssertTrue(new.isPlaying)
@@ -357,7 +357,7 @@ final class EndgamePlayerTests: XCTestCase {
         let old = player()
         old.play(at: 0)
         var slower = EndgameClockNumbers.ios
-        slower.stand += 1
+        slower.readLead += 1
         let new = EndgamePlayer(log: b.log, rows: b.rows, numbers: slower)
         new.resume(from: old, at: old.length + 0.05)
         XCTAssertFalse(new.isPlaying)
@@ -440,7 +440,8 @@ final class EndgamePlayerTests: XCTestCase {
         for t in stride(from: 0.0, through: p.length, by: 0.7) {
             let f = p.frame(at: t)
             XCTAssertEqual(f.placed, p.log.placed[p.log.indexAt(f.pos)])
-            XCTAssertEqual(f.clock, p.log.toSeconds(f.pos), accuracy: 1e-9)
+            // The solve clock at the board, counted ahead through a silence the board rests for.
+            XCTAssertEqual(f.clock, p.timeline.clock(p.log, at: f.pos), accuracy: 1e-9)
         }
     }
 }

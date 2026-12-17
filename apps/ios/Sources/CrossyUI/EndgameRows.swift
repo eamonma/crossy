@@ -200,7 +200,7 @@ public enum EndgameRows {
                 slot: p.slot, kind: p.kind, atSeconds: p.atSeconds,
                 playFromSeconds: p.playFromSeconds, cells: cells, sentences: p.sentences,
                 tier: p.tier, short: p.short),
-            parts: last.parts, text: last.text, clues: last.clues)
+            parts: last.parts, text: last.text, clues: last.clues, lead: last.lead)
         return rows(
             log: log, finished: kept, picks: picks.map { $0 == last ? finish : $0 }, words: words)
     }

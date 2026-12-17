@@ -367,7 +367,17 @@ struct EndgamePaperForm: View {
     /// has reached.
     private func stripLine(_ c: EndgameClock.CaptionUp?, _ f: EndgamePlayer.Frame) -> RenderedPick? {
         guard let c, let pick = rows[c.row].rendered else { return nil }
-        let told = c.live ? EndgameLive.told(pick.pick, log: player.log, at: f.pos) : pick.pick
+        return firstSentence(c.live ? EndgameLive.told(pick.pick, log: player.log, at: f.pos) : pick.pick)
+    }
+
+    /// The moment up as it was sent, first sentence only: what the strip sizes its line for, so a
+    /// count ticking up to it never resizes or moves the line.
+    private func stripSent(_ c: EndgameClock.CaptionUp?) -> RenderedPick? {
+        guard let c, c.live, let pick = rows[c.row].rendered else { return nil }
+        return firstSentence(pick.pick)
+    }
+
+    private func firstSentence(_ told: EndgamePick) -> RenderedPick? {
         let first = EndgamePick(
             slot: told.slot, kind: told.kind, atSeconds: told.atSeconds,
             playFromSeconds: told.playFromSeconds, cells: told.cells,
@@ -451,7 +461,7 @@ struct EndgamePaperForm: View {
     private func stripView(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> some View {
         let c = caption(f)
         return EndgameStripView(
-            line: stripLine(c, f), people: model.people,
+            line: stripLine(c, f), sent: stripSent(c), people: model.people,
             scale: min(p.type, EndgameStrip.most), ink: ink, ground: canvas, age: c?.age ?? 0,
             out: c?.opacity ?? 0, arrive: player.numbers.arrive, stamp: stamp(f),
             life: player.numbers.stamp, press: player.numbers.press
