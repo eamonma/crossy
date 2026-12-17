@@ -66,7 +66,17 @@ export interface WirePick {
   /** The squares to light; the first is the one to look at. Empty for a vote. */
   readonly cells: readonly number[];
   readonly sentences: readonly WireSentence[];
+  /** Picker version 3 (ENDGAME.md section 5.8), additive: present only on a beat, a one-line
+   * moment that never stops or slows the play. Absent, a pick is a full moment, as every pick
+   * was before. A tier this build does not know reads as full. */
+  readonly tier?: "beat";
+  /** The pick's one-line short form, when the server sent one it can read. Its sentences already
+   * say it for a beat; it is kept for a surface with room for one line. */
+  readonly short?: WireSentence;
 }
+
+/** A beat: told in one line at its own moment, for that line's reading time, never told live. */
+export const isBeat = (pick: WirePick): boolean => pick.tier === "beat";
 
 /** One route's answer. `forbidden` is the server's 403; `absent` is everything else that is not
  * a usable body: a 404, an older server, a failed fetch, a shape this build cannot read. */
@@ -139,7 +149,9 @@ function readSentences(sentences: unknown): WireSentence[] {
 
 function readPick(raw: unknown): WirePick | null {
   if (!isObject(raw)) return null;
-  const { slot, kind, atSeconds, playFromSeconds, cells, sentences } = raw;
+  const { slot, kind, atSeconds, playFromSeconds, cells, sentences, tier } =
+    raw;
+  const [short] = readSentences([raw["short"]]);
   if (typeof slot !== "string" || typeof kind !== "string") return null;
   if (!isSeconds(atSeconds) || !isSeconds(playFromSeconds)) return null;
   if (!Array.isArray(cells) || !cells.every(isIndex)) return null;
@@ -150,6 +162,8 @@ function readPick(raw: unknown): WirePick | null {
     playFromSeconds,
     cells: cells as number[],
     sentences: readSentences(sentences),
+    ...(tier === "beat" ? { tier } : {}),
+    ...(short === undefined ? {} : { short }),
   };
 }
 

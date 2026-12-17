@@ -99,6 +99,22 @@ class EndgameWireTests {
         assertEquals(WireValue.Clue(ClueRef(30, Direction.ACROSS)), first.sentences[1].args["clue"])
     }
 
+    /** Picker version 3 (ENDGAME.md section 5.8) adds `tier` and `short` to a pick, additively
+     *  (PROTOCOL.md section 14). This build reads neither: an unknown field is ignored, and every
+     *  pick reads as it did, a full one by its sentences. */
+    @Test
+    fun aVersion3PicksTierShortFormAndAnyOtherUnknownFieldAreIgnored() {
+        val v3 = picks
+            .replace(
+                "\"kind\": \"no-placement\",",
+                "\"kind\": \"no-placement\", \"tier\": \"beat\", \"flourish\": { \"any\": [1, 2] }," +
+                    " \"short\": { \"key\": \"quiet.beatTyped\", \"args\": { \"span\": { \"duration\": 94.4 } } },",
+            )
+            .replace("\"kind\": \"last-square\",", "\"kind\": \"last-square\", \"tier\": \"full\", \"short\": \"a line\",")
+        assertEquals(true, v3.contains("\"tier\": \"beat\""))
+        assertEquals(EndgameWire.readPicks(picks), EndgameWire.readPicks(v3))
+    }
+
     @Test
     fun aBodyWithNoListOfPicksIsRefused() {
         assertNull(EndgameWire.readPicks("{}"))

@@ -186,6 +186,94 @@ const SENTENCES: Readonly<Record<string, Sentence>> = {
     clue: "clue",
     time: "time",
   }),
+  "quiet.gap": sentence(pick.quiet.gap, { span: "duration" }),
+  "quiet.typed": sentence(pick.quiet.typed, {
+    count: "count",
+    span: "duration",
+  }),
+  "quiet.next": sentence(pick.quiet.next, { user: "user", clue: "clue" }),
+  "quiet.nextFollowed": sentence(pick.quiet.nextFollowed, {
+    user: "user",
+    count: "count",
+    window: "duration",
+  }),
+  "quiet.beatTyped": sentence(pick.quiet.beatTyped, { span: "duration" }),
+  "surge.squares": sentence(pick.surge.squares, {
+    count: "count",
+    span: "duration",
+  }),
+  "surge.everyone": sentence(pick.surge.everyone, { count: "count" }),
+  "surge.pair": sentence(pick.surge.pair, { first: "user", second: "user" }),
+  "surge.more": sentence(pick.surge.more, {
+    first: "user",
+    second: "user",
+    count: "count",
+  }),
+  "manyHands.all": sentence(pick.manyHands.all, {
+    clue: "clue",
+    count: "count",
+    span: "duration",
+  }),
+  "manyHands.both": sentence(pick.manyHands.both, {
+    clue: "clue",
+    span: "duration",
+  }),
+  "wiped.squares": sentence(pick.wiped.squares, {
+    user: "user",
+    count: "count",
+  }),
+  "wiped.squaresOf": sentence(pick.wiped.squaresOf, {
+    user: "user",
+    count: "count",
+    owner: "user",
+  }),
+  "wiped.back": sentence(pick.wiped.back, { span: "duration" }),
+  "wiped.beat": sentence(pick.wiped.beat, {
+    user: "user",
+    count: "count",
+    span: "duration",
+  }),
+  "check.markedSquares": sentence(pick.check.markedSquares, { count: "count" }),
+  "check.rightLater": sentence(pick.check.rightLater, {
+    count: "count",
+    span: "duration",
+  }),
+  "check.calledIt": sentence(pick.check.calledIt, { user: "user" }),
+  "vote.down": fixed(pick.vote.down),
+  "vote.off": fixed(pick.vote.off),
+  "sittingBreak.back": sentence(pick.sittingBreak.back, { span: "duration" }),
+  "sittingBreak.typedFirst": sentence(pick.sittingBreak.typedFirst, {
+    user: "user",
+  }),
+  "finish.beat": sentence(pick.finish.beat, { user: "user" }),
+  "finish.fullWrong": sentence(pick.finish.fullWrong, {
+    time: "time",
+    count: "count",
+  }),
+  "finish.lastAfter": sentence(pick.finish.lastAfter, {
+    user: "user",
+    span: "duration",
+  }),
+  "finish.twoHands": sentence(pick.finish.twoHands, {
+    first: "user",
+    second: "user",
+    time: "time",
+  }),
+  "everyoneIn.all": sentence(pick.everyoneIn.all, { count: "count" }),
+  "everyoneIn.late": sentence(pick.everyoneIn.late, {
+    user: "user",
+    time: "time",
+  }),
+  "halfway.time": sentence(pick.halfway.time, { time: "time" }),
+  "longOne.squares": sentence(pick.longOne.squares, {
+    clue: "clue",
+    count: "count",
+  }),
+  "twoAtOnce.words": sentence(pick.twoAtOnce.words, {
+    first: "clue",
+    second: "clue",
+  }),
+  "toGo.squares": sentence(pick.toGo.squares, { count: "count" }),
 };
 
 /** Every key this build can say, with each argument's value type: the web's copy of
@@ -220,6 +308,9 @@ export interface RenderedPick {
   readonly parts: readonly SentencePart[];
   readonly text: string;
   readonly clues: readonly ClueRef[];
+  /** The first sentence as rendered: the one line a phone's strip says in play, and the words
+   * the clock times its reading by (ENDGAME-SURFACE.md 2.8). Absent, the whole text. */
+  readonly lead?: string;
 }
 
 type Formatted =
@@ -300,6 +391,7 @@ export function renderPick(
   if (wire.sentences.length === 0) return null;
   const clues: ClueRef[] = [];
   let parts: SentencePart[] = [];
+  let lead = "";
 
   for (const [index, wireSentence] of wire.sentences.entries()) {
     const known = Object.hasOwn(SENTENCES, wireSentence.key)
@@ -339,6 +431,7 @@ export function renderPick(
       };
     });
 
+    if (index === 0) lead = plain(sentenceParts);
     // Sentences join through a catalog key, so a language that sets no space between
     // sentences can say so.
     parts =
@@ -355,13 +448,12 @@ export function renderPick(
   }
 
   const paragraph = merged(parts);
-  return {
-    pick: wire,
-    parts: paragraph,
-    text: paragraph.map((p) => ("text" in p ? p.text : p.name)).join(""),
-    clues,
-  };
+  return { pick: wire, parts: paragraph, text: plain(paragraph), clues, lead };
 }
+
+/** The pieces as plain text, each person by name. */
+const plain = (parts: readonly SentencePart[]): string =>
+  parts.map((p) => ("text" in p ? p.text : p.name)).join("");
 
 /** The picks this build can say, in the order sent: the list's items, where a pick with no words
  * has nothing to show. The play keeps every pick (`playPicks`). */

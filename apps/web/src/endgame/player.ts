@@ -379,8 +379,8 @@ export class EndgamePlayer {
     return this.timeline();
   }
 
-  /** A phone or not: on a phone a moment is one line under the board, and stands shorter. The play
-   * goes on from where it stands. */
+  /** A phone or not: on a phone a moment is one line under the board, and stands as long as that
+   * line takes to read. The play goes on from where it stands. */
   setPhone(phone: boolean): void {
     this.setNumbers(numbersFor(phone));
   }
@@ -391,10 +391,7 @@ export class EndgamePlayer {
   }
 
   private setNumbers(next: ClockNumbers): void {
-    if (
-      next.stand === this.numbers.stand &&
-      next.freeze === this.numbers.freeze
-    )
+    if (next.says === this.numbers.says && next.freeze === this.numbers.freeze)
       return;
     this.retime(() => {
       this.numbers = next;
@@ -605,7 +602,7 @@ export class EndgamePlayer {
       left,
       reached,
       placed: this.log.placed[this.log.indexAt(pos)] ?? 0,
-      clock: this.log.toSeconds(pos),
+      clock: tl.clock(this.log, pos),
       head,
       step,
     };

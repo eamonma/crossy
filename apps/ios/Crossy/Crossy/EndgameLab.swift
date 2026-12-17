@@ -21,6 +21,8 @@
 //                                 on the first frame that shows it, for a capture under load),
 //                                 react, react:<slot>, press:<cell>, press:<cell>:<slot> (the
 //                                 reaction fan held in the glass or over a square at rest)
+//    -endgameWire <path>          a room as a server sent it (EndgameFixtures.wired): the two
+//                                 routes' bodies in one file on the host, in place of the room
 //    -endgameLateRoster 4         the roster as a cold open has it: names and colours blank (the
 //                                 REST seed, RoomMapping.roster) until this many seconds in, when
 //                                 the welcome's roster lands and the endgame builds again
@@ -57,7 +59,12 @@ struct EndgameLab: View {
         return fixture.members
     }
 
-    private var fixture: EndgameFixture { EndgameFixtures.room(roomKey) }
+    private var fixture: EndgameFixture { Self.wired ?? EndgameFixtures.room(roomKey) }
+
+    /// -endgameWire: the room a server would have sent, read once from a file on the host.
+    private static let wired: EndgameFixture? = argument("-endgameWire").flatMap {
+        FileManager.default.contents(atPath: $0).flatMap(EndgameFixtures.wired)
+    }
 
     private var data: EndgameData {
         switch state {

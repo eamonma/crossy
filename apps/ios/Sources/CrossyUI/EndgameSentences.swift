@@ -37,6 +37,20 @@ public struct RenderedPick: Sendable, Equatable {
     public let parts: [SentencePart]
     public let text: String
     public let clues: [EndgameClue]
+    /// The first sentence as rendered: the one line the strip says in play, and the words the
+    /// clock times its reading by (ENDGAME-SURFACE.md section 2.8).
+    public let lead: String
+
+    public init(
+        pick: EndgamePick, parts: [SentencePart], text: String, clues: [EndgameClue],
+        lead: String? = nil
+    ) {
+        self.pick = pick
+        self.parts = parts
+        self.text = text
+        self.clues = clues
+        self.lead = lead ?? text
+    }
 
     /// Whether this build can say the pick. A silent pick has a row in the play and no caption.
     public var says: Bool { !text.isEmpty }
@@ -208,6 +222,97 @@ public enum EndgameSentences {
         "finish.plain": Sentence(types: ["user": .user, "clue": .clue, "time": .time]) {
             P.finish.plain(
                 user: $0["user"]!.words, clue: $0["clue"]!.words, time: $0["time"]!.words)
+        },        "quiet.gap": Sentence(types: ["span": .duration]) {
+            P.quiet.gap(span: $0["span"]!.words)
+        },
+        "quiet.typed": Sentence(types: ["count": .count, "span": .duration]) {
+            P.quiet.typed(count: $0["count"]!.digits, span: $0["span"]!.words)
+        },
+        "quiet.next": Sentence(types: ["user": .user, "clue": .clue]) {
+            P.quiet.next(user: $0["user"]!.words, clue: $0["clue"]!.words)
+        },
+        "quiet.nextFollowed": Sentence(types: ["user": .user, "count": .count, "window": .duration]) {
+            P.quiet.nextFollowed(user: $0["user"]!.words, count: $0["count"]!.digits, window: $0["window"]!.words)
+        },
+        "quiet.beatTyped": Sentence(types: ["span": .duration]) {
+            P.quiet.beatTyped(span: $0["span"]!.words)
+        },
+        "surge.squares": Sentence(types: ["count": .count, "span": .duration]) {
+            P.surge.squares(count: $0["count"]!.digits, span: $0["span"]!.words)
+        },
+        "surge.everyone": Sentence(types: ["count": .count]) {
+            P.surge.everyone(count: $0["count"]!.digits)
+        },
+        "surge.pair": Sentence(types: ["first": .user, "second": .user]) {
+            P.surge.pair(first: $0["first"]!.words, second: $0["second"]!.words)
+        },
+        "surge.more": Sentence(types: ["first": .user, "second": .user, "count": .count]) {
+            P.surge.more(first: $0["first"]!.words, second: $0["second"]!.words, count: $0["count"]!.digits)
+        },
+        "manyHands.all": Sentence(types: ["clue": .clue, "count": .count, "span": .duration]) {
+            P.manyHands.all(clue: $0["clue"]!.words, count: $0["count"]!.digits, span: $0["span"]!.words)
+        },
+        "manyHands.both": Sentence(types: ["clue": .clue, "span": .duration]) {
+            P.manyHands.both(clue: $0["clue"]!.words, span: $0["span"]!.words)
+        },
+        "wiped.squares": Sentence(types: ["user": .user, "count": .count]) {
+            P.wiped.squares(user: $0["user"]!.words, count: $0["count"]!.digits)
+        },
+        "wiped.squaresOf": Sentence(types: ["user": .user, "count": .count, "owner": .user]) {
+            P.wiped.squaresOf(user: $0["user"]!.words, count: $0["count"]!.digits, owner: $0["owner"]!.words)
+        },
+        "wiped.back": Sentence(types: ["span": .duration]) {
+            P.wiped.back(span: $0["span"]!.words)
+        },
+        "wiped.beat": Sentence(types: ["user": .user, "count": .count, "span": .duration]) {
+            P.wiped.beat(user: $0["user"]!.words, count: $0["count"]!.digits, span: $0["span"]!.words)
+        },
+        "check.markedSquares": Sentence(types: ["count": .count]) {
+            P.check.markedSquares(count: $0["count"]!.digits)
+        },
+        "check.rightLater": Sentence(types: ["count": .count, "span": .duration]) {
+            P.check.rightLater(count: $0["count"]!.digits, span: $0["span"]!.words)
+        },
+        "check.calledIt": Sentence(types: ["user": .user]) {
+            P.check.calledIt(user: $0["user"]!.words)
+        },
+        "vote.down": Sentence(types: [:]) { _ in P.vote.down },
+        "vote.off": Sentence(types: [:]) { _ in P.vote.off },
+        "sittingBreak.back": Sentence(types: ["span": .duration]) {
+            P.sittingBreak.back(span: $0["span"]!.words)
+        },
+        "sittingBreak.typedFirst": Sentence(types: ["user": .user]) {
+            P.sittingBreak.typedFirst(user: $0["user"]!.words)
+        },
+        "finish.beat": Sentence(types: ["user": .user]) {
+            P.finish.beat(user: $0["user"]!.words)
+        },
+        "finish.fullWrong": Sentence(types: ["time": .time, "count": .count]) {
+            P.finish.fullWrong(time: $0["time"]!.words, count: $0["count"]!.digits)
+        },
+        "finish.lastAfter": Sentence(types: ["user": .user, "span": .duration]) {
+            P.finish.lastAfter(user: $0["user"]!.words, span: $0["span"]!.words)
+        },
+        "finish.twoHands": Sentence(types: ["first": .user, "second": .user, "time": .time]) {
+            P.finish.twoHands(first: $0["first"]!.words, second: $0["second"]!.words, time: $0["time"]!.words)
+        },
+        "everyoneIn.all": Sentence(types: ["count": .count]) {
+            P.everyoneIn.all(count: $0["count"]!.digits)
+        },
+        "everyoneIn.late": Sentence(types: ["user": .user, "time": .time]) {
+            P.everyoneIn.late(user: $0["user"]!.words, time: $0["time"]!.words)
+        },
+        "halfway.time": Sentence(types: ["time": .time]) {
+            P.halfway.time(time: $0["time"]!.words)
+        },
+        "longOne.squares": Sentence(types: ["clue": .clue, "count": .count]) {
+            P.longOne.squares(clue: $0["clue"]!.words, count: $0["count"]!.digits)
+        },
+        "twoAtOnce.words": Sentence(types: ["first": .clue, "second": .clue]) {
+            P.twoAtOnce.words(first: $0["first"]!.words, second: $0["second"]!.words)
+        },
+        "toGo.squares": Sentence(types: ["count": .count]) {
+            P.toGo.squares(count: $0["count"]!.digits)
         },
     ]
 
@@ -312,6 +417,7 @@ public enum EndgameSentences {
         guard !pick.sentences.isEmpty else { return nil }
         var clues: [EndgameClue] = []
         var paragraph: [SentencePart] = []
+        var lead = ""
         for (index, wire) in pick.sentences.enumerated() {
             guard let known = table[wire.key] else { return nil }
             var args: [String: Arg] = [:]
@@ -343,6 +449,7 @@ public enum EndgameSentences {
             }
             if index == 0 {
                 paragraph = sentence
+                lead = plain(sentence)
             } else {
                 // Sentences join through a catalog key, so a language that sets no space
                 // between sentences can say so.
@@ -355,13 +462,17 @@ public enum EndgameSentences {
             }
         }
         let parts = merged(paragraph)
-        let text = parts.map { part in
+        return RenderedPick(pick: pick, parts: parts, text: plain(parts), clues: clues, lead: lead)
+    }
+
+    /// The pieces as plain text, each person by name.
+    private static func plain(_ parts: [SentencePart]) -> String {
+        parts.map { part in
             switch part {
             case .text(let t): return t
             case .person(_, let name): return name
             }
         }.joined()
-        return RenderedPick(pick: pick, parts: parts, text: text, clues: clues)
     }
 
     /// The picks this build can say, in the order sent.

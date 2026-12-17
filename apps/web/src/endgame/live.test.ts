@@ -313,9 +313,57 @@ describe("what a moment says while it happens (2.8, called live)", () => {
       ],
     );
     const lv = liveOf(silence, l);
-    const half = toldAt(silence, lv, 8, 7.5, l);
-    expect(half.sentences).toHaveLength(1);
-    expect(half.sentences[0]!.args["span"]).toEqual({ duration: gap / 2 });
+    // Counted ahead of the rest, easing out: a quarter of the way through the count it has
+    // passed half the quiet, and from QUIET_COUNT of the rest it stands still on the whole of it.
+    const early = toldAt(silence, lv, 8, 7.15, l);
+    expect(early.sentences).toHaveLength(1);
+    const span = (p: WirePick) =>
+      (p.sentences[0]!.args["span"] as { duration: number }).duration;
+    expect(span(early)).toBeCloseTo(gap * (1 - 0.75 ** 3), 6);
+    expect(span(toldAt(silence, lv, 8, 7.61, l))).toBe(gap);
+    expect(span(toldAt(silence, lv, 8, 7.95, l))).toBe(gap);
+  });
+
+  it("version 3's lines count as version 2's do: quiet, the drought and wiped", () => {
+    const keys: Key[] = Array.from({ length: 12 }, (_, i) => ({ cell: i }));
+    const l = logOf(keys, { 6: 300 });
+    const quietAt = l.events[7]!.atSeconds;
+    const gap = quietAt - l.events[6]!.atSeconds;
+    const quiet = pick(
+      "silence",
+      quietAt,
+      quietAt,
+      [7],
+      [{ key: "quiet.gap", args: { span: { duration: gap } } }],
+    );
+    const told = toldAt(quiet, liveOf(quiet, l), 8, 7.15, l);
+    expect(
+      (told.sentences[0]!.args["span"] as { duration: number }).duration,
+    ).toBeLessThan(gap);
+
+    const wiped = pick(
+      "written-over",
+      at,
+      from - 1,
+      [100, 101, 102, 103],
+      [
+        {
+          key: "wiped.squares",
+          args: { user: { user: "a" }, count: { count: 4 } },
+        },
+        { key: "wiped.back", args: { span: { duration: 9 } } },
+      ],
+    );
+    // Counted by its steps as a run is: the same squares, read as written over.
+    const lv = { ...live, mend: 14 };
+    expect(
+      toldAt(wiped, lv, close, 7.2, log).sentences[0]!.args["count"],
+    ).toEqual({ count: 2 });
+    // "Back in" waits for the squares to stand right again.
+    expect(
+      toldAt(wiped, lv, close, 12, log).sentences.map((s) => s.key),
+    ).toEqual(["wiped.squares"]);
+    expect(toldAt(wiped, lv, close, 14, log)).toBe(wiped);
   });
 });
 

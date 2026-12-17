@@ -138,6 +138,65 @@
     {
       "key": "finish.plain",
       "args": { "user": "user", "clue": "clue", "time": "time" }
-    }
+    },
+    { "key": "quiet.gap", "args": { "span": "duration" } },
+    { "key": "quiet.typed", "args": { "count": "count", "span": "duration" } },
+    { "key": "quiet.next", "args": { "user": "user", "clue": "clue" } },
+    {
+      "key": "quiet.nextFollowed",
+      "args": { "user": "user", "count": "count", "window": "duration" }
+    },
+    { "key": "quiet.beatTyped", "args": { "span": "duration" } },
+    {
+      "key": "surge.squares",
+      "args": { "count": "count", "span": "duration" }
+    },
+    { "key": "surge.everyone", "args": { "count": "count" } },
+    { "key": "surge.pair", "args": { "first": "user", "second": "user" } },
+    {
+      "key": "surge.more",
+      "args": { "first": "user", "second": "user", "count": "count" }
+    },
+    {
+      "key": "manyHands.all",
+      "args": { "clue": "clue", "count": "count", "span": "duration" }
+    },
+    { "key": "manyHands.both", "args": { "clue": "clue", "span": "duration" } },
+    { "key": "wiped.squares", "args": { "user": "user", "count": "count" } },
+    {
+      "key": "wiped.squaresOf",
+      "args": { "user": "user", "count": "count", "owner": "user" }
+    },
+    { "key": "wiped.back", "args": { "span": "duration" } },
+    {
+      "key": "wiped.beat",
+      "args": { "user": "user", "count": "count", "span": "duration" }
+    },
+    { "key": "check.markedSquares", "args": { "count": "count" } },
+    {
+      "key": "check.rightLater",
+      "args": { "count": "count", "span": "duration" }
+    },
+    { "key": "check.calledIt", "args": { "user": "user" } },
+    { "key": "vote.down", "args": {} },
+    { "key": "vote.off", "args": {} },
+    { "key": "sittingBreak.back", "args": { "span": "duration" } },
+    { "key": "sittingBreak.typedFirst", "args": { "user": "user" } },
+    { "key": "finish.beat", "args": { "user": "user" } },
+    { "key": "finish.fullWrong", "args": { "time": "time", "count": "count" } },
+    {
+      "key": "finish.lastAfter",
+      "args": { "user": "user", "span": "duration" }
+    },
+    {
+      "key": "finish.twoHands",
+      "args": { "first": "user", "second": "user", "time": "time" }
+    },
+    { "key": "everyoneIn.all", "args": { "count": "count" } },
+    { "key": "everyoneIn.late", "args": { "user": "user", "time": "time" } },
+    { "key": "halfway.time", "args": { "time": "time" } },
+    { "key": "longOne.squares", "args": { "clue": "clue", "count": "count" } },
+    { "key": "twoAtOnce.words", "args": { "first": "clue", "second": "clue" } },
+    { "key": "toGo.squares", "args": { "count": "count" } }
   ]
 }

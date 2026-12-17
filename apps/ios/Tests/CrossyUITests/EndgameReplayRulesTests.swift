@@ -6,8 +6,9 @@ import XCTest
 
 // The replay's honest rules on iOS (ENDGAME-SURFACE.md sections 2.3 and 2.5): a moment plays only
 // when play crosses its start going forward; the last stretch belongs to the finish, which holds
-// END_HOLD and waits for nothing; a moment stands for the screen's time, not its word count, one
-// at a time in the strip; and the board is veiled only for a moment the person stopped on.
+// END_HOLD and waits for nothing; a moment stands its line's reading time, one at a time in the
+// strip (EndgameReadingTests holds the reading rules); and the board is veiled only for a moment
+// the person stopped on.
 
 final class EndgameReplayRulesTests: XCTestCase {
     static let n = EndgameClockNumbers.ios
@@ -158,9 +159,9 @@ final class EndgameReplayRulesTests: XCTestCase {
         }
     }
 
-    // MARK: - A moment stands for the screen's time
+    // MARK: - A moment stands its reading time
 
-    func test_stand_aMomentAtAnInstantStandsTheScreensTime_whateverItsWords() {
+    func test_stand_aMomentAtAnInstantStandsItsLinesReadingTime() {
         let brief = Self.synthetic([150], text: "Ana ran.")
         let short = EndgameClock.Timeline(rows: brief.rows, log: brief.log, numbers: Self.n)
         let long = Self.synthetic(
@@ -168,54 +169,61 @@ final class EndgameReplayRulesTests: XCTestCase {
         let lt = EndgameClock.Timeline(rows: long.rows, log: long.log, numbers: Self.n)
         let a = short.captions.first { $0.row == Self.row(long, at: 150) }!
         let c = lt.captions.first { $0.row == Self.row(long, at: 150) }!
-        XCTAssertEqual(a.read, Self.n.stand, accuracy: 1e-9)
-        XCTAssertEqual(c.read, Self.n.stand, accuracy: 1e-9)
+        XCTAssertEqual(a.read, Self.n.standMin, accuracy: 1e-9, "two words: the floor")
+        XCTAssertEqual(c.read, Self.n.standMax, accuracy: 1e-9, "thirty-six words: the cap")
     }
 
-    func test_stand_heldBetweenOnePointSixAndThreePointFive() {
+    func test_stand_heldBetweenOnePointSixAndFourPointFive() {
         XCTAssertEqual(Self.n.standMin, 1.6)
-        XCTAssertEqual(Self.n.standMax, 3.5)
-        XCTAssertEqual(EndgameClock.standTime(liveSpan: nil, Self.n).stand, Self.n.stand)
-        XCTAssertFalse(EndgameClock.standTime(liveSpan: nil, Self.n).live)
-        // Live: its own play and RESOLVE, never under STAND_MIN.
-        XCTAssertEqual(EndgameClock.standTime(liveSpan: 0.1, Self.n).stand, Self.n.standMin)
-        XCTAssertEqual(EndgameClock.standTime(liveSpan: 1.5, Self.n).stand, 2.7, accuracy: 1e-9)
-        XCTAssertTrue(EndgameClock.standTime(liveSpan: 1.5, Self.n).live)
-        XCTAssertTrue(EndgameClock.standTime(liveSpan: 2.2, Self.n).live)
-        // Longer than STAND_MAX allows: told at its end, for the screen's time.
-        XCTAssertEqual(EndgameClock.standTime(liveSpan: 2.4, Self.n).stand, Self.n.stand)
-        XCTAssertFalse(EndgameClock.standTime(liveSpan: 2.4, Self.n).live)
+        XCTAssertEqual(Self.n.standMax, 4.5)
+        XCTAssertEqual(EndgameClock.standTime(need: 2, liveSpan: nil, Self.n).stand, 2)
+        XCTAssertFalse(EndgameClock.standTime(need: 2, liveSpan: nil, Self.n).live)
+        // Live: its own play and RESOLVE, never under its reading time.
+        XCTAssertEqual(EndgameClock.standTime(need: 2, liveSpan: 0.1, Self.n).stand, 2)
+        XCTAssertEqual(EndgameClock.standTime(need: 2, liveSpan: 1.5, Self.n).stand, 2.7, accuracy: 1e-9)
+        XCTAssertTrue(EndgameClock.standTime(need: 2, liveSpan: 1.5, Self.n).live)
+        XCTAssertTrue(EndgameClock.standTime(need: 2, liveSpan: 3.2, Self.n).live)
+        // Longer than STAND_MAX allows: told at its end, for its reading time.
+        XCTAssertEqual(EndgameClock.standTime(need: 2, liveSpan: 3.4, Self.n).stand, 2)
+        XCTAssertFalse(EndgameClock.standTime(need: 2, liveSpan: 3.4, Self.n).live)
         for key in EndgameClockTests.rooms + EndgameClockTests.shapes {
             let b = EndgameClockTests.told(key)
             let tl = EndgameClock.Timeline(rows: b.rows, log: b.log, numbers: Self.n)
             for c in tl.captions {
                 XCTAssertGreaterThanOrEqual(c.read, Self.n.standMin - 1e-9, "\(key) row \(c.row)")
-                XCTAssertLessThanOrEqual(c.read, Self.n.standMax + 1e-9, "\(key) row \(c.row)")
+                // A silence stands through its rest and RESOLVE; nothing else passes the cap.
+                let most = max(Self.n.standMax, Self.n.quietBeat + Self.n.resolve)
+                XCTAssertLessThanOrEqual(c.read, most + 1e-9, "\(key) row \(c.row)")
             }
         }
     }
 
     // MARK: - One at a time, and nothing stops the board
 
-    func test_strip_aNewMomentTakesTheStripOnceTheOneUpHasStoodStandMin_andTheBoardKeepsPace() {
-        let b = Self.synthetic([150, 152, 154, 200])
+    func test_strip_oneLineAtATime_eachReadWhole_andTheBoardKeepsPace() {
+        // "Ana and Bo placed twelve squares." stands 2.64 s. 152 and 154 are due inside it and
+        // past WAIT_MOST: not told. 170 is due 2.5 s in and waits. 200 is on time.
+        let b = Self.synthetic([150, 152, 154, 170, 200])
         let tl = EndgameClock.Timeline(rows: b.rows, log: b.log, numbers: Self.n)
         let lands = EndgameClockTests.lands(tl, 300)
         for k in 2..<300 { XCTAssertEqual(lands[k] - lands[k - 1], tl.step, accuracy: 1e-9, "\(k)") }
-        let rows = [150, 152, 154, 200].map { Self.row(b, at: $0) }
-        let caps = rows.map { r in tl.captions.first { $0.row == r }! }
-        XCTAssertEqual(caps[0].at, tl.uFirst(151), accuracy: 1e-9)
-        // Each waits for the one up to stand STAND_MIN, then takes the strip from it.
-        XCTAssertEqual(caps[1].at, caps[0].at + Self.n.standMin, accuracy: 1e-9)
-        XCTAssertEqual(caps[2].at, caps[1].at + Self.n.standMin, accuracy: 1e-9)
-        XCTAssertEqual(caps[0].read, Self.n.standMin, accuracy: 1e-9)
-        XCTAssertEqual(caps[1].read, Self.n.standMin, accuracy: 1e-9)
-        XCTAssertEqual(caps[2].read, Self.n.stand, accuracy: 1e-9, "nothing comes for it")
-        XCTAssertEqual(tl.caption(at: caps[1].at - 0.01)?.row, rows[0])
-        XCTAssertEqual(tl.caption(at: caps[1].at + 0.01)?.row, rows[1])
-        XCTAssertEqual(tl.lit(at: caps[2].at + 0.01), rows[2])
+        let need = EndgameClock.readTime(words: 6, Self.n)
+        func cap(_ k: Int) -> EndgameClock.Caption? {
+            let r = Self.row(b, at: k)
+            return tl.captions.first { $0.row == r }
+        }
+        XCTAssertEqual(cap(150)!.at, tl.uFirst(151), accuracy: 1e-9)
+        XCTAssertEqual(cap(150)!.light, need, accuracy: 1e-9, "read whole")
+        XCTAssertNil(cap(152))
+        XCTAssertNil(cap(154))
+        XCTAssertEqual(cap(170)!.at, cap(150)!.at + need, accuracy: 1e-9, "it waits for the one up")
+        XCTAssertEqual(tl.caption(at: cap(170)!.at - 0.01)?.row, Self.row(b, at: 150))
+        XCTAssertEqual(tl.caption(at: cap(170)!.at + 0.01)?.row, Self.row(b, at: 170))
+        XCTAssertEqual(tl.lit(at: cap(170)!.at + 0.01), Self.row(b, at: 170))
         // One far enough off is told on time.
-        XCTAssertEqual(caps[3].at, tl.uFirst(201), accuracy: 1e-9)
+        XCTAssertEqual(cap(200)!.at, tl.uFirst(201), accuracy: 1e-9)
+        // A moment kept out of the play keeps its row.
+        XCTAssertEqual(b.rows.filter(\.isPick).count, 7)
     }
 
     // MARK: - The strip on a phone

@@ -37,7 +37,7 @@ class PickSentencesTests {
     @Test
     fun theTableKnowsEveryKeyOfTheVectorWithItsArgumentNamesAndTypes() {
         assertEquals(vector(), PickSentences.KEYS)
-        assertEquals(39, PickSentences.KEYS.size)
+        assertEquals(71, PickSentences.KEYS.size)
     }
 
     private fun pick(vararg sentences: WireSentence, kind: String = "run", slot: String = "run") =

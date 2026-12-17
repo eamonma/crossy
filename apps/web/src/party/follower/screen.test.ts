@@ -276,8 +276,12 @@ describe("the TV stages (ENDGAME-SURFACE.md 2.8)", () => {
     runUntil(() => tv.snapshot().atEnd, 600);
     const moving = seen.filter((f) => f.forward);
     const still = moving.filter((f) => f.still);
-    // About 0.6 s at 60 frames a second, for each wrong state crossed.
-    expect(still.length).toBeGreaterThanOrEqual(3 * 30);
+    // About 0.6 s at 60 frames a second, for each wrong state staged: the writing over and the
+    // wrong letter. This room's check lands too near the end for its caption to be read before
+    // the end zone, so it is not told in play and the board does not stop for it.
+    expect(still.length).toBeGreaterThanOrEqual(2 * 30);
+    expect(still.length).toBeLessThan(3 * 30);
+    // The board never stands still with nothing staged: every stop is veiled, and only a stop.
     for (const f of moving) expect(f.veil).toBe(f.still);
     tv.stop();
   });

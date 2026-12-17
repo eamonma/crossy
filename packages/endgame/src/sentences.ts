@@ -11,6 +11,11 @@
 // room reads the same after a retune, and wording can improve without re-picking, because
 // sentences are derived on read and never stored.
 //
+// Version 3 (section 5.8) gives every pick a tier and a voice of its own. A pick stored before
+// it has no `tier` and reads exactly as it did. A version 3 pick reads in the room's voice: a
+// full moment in a sentence or two, a beat in one short line. Every pick also has a short form,
+// `shortLine`, one sentence a screen can say in a glance; a beat's sentences are its short form.
+//
 // INV-6: a value is a user id, a clue, seconds or a whole number. Never a letter, never a
 // formatted string. Section 6.1's rule that a wrong-letter sentence never names who typed it
 // holds by construction: the pick has no field for the typist (pick.ts).
@@ -20,7 +25,9 @@ import type {
   EndgamePick,
   FirstLetterPick,
   FirstSquarePick,
+  FullNotDonePick,
   LastSquarePick,
+  TwoHandsPick,
 } from "./pick";
 import type { ClueRef } from "./play-log";
 
@@ -119,6 +126,39 @@ export const SENTENCE_KEYS = {
   "finish.two": { user: "user", time: "time", first: "clue", second: "clue" },
   "finish.one": { user: "user", time: "time", clue: "clue" },
   "finish.plain": { user: "user", clue: "clue", time: "time" },
+  // Version 3 (section 5.8).
+  "quiet.gap": { span: "duration" },
+  "quiet.typed": { count: "count", span: "duration" },
+  "quiet.next": { user: "user", clue: "clue" },
+  "quiet.nextFollowed": { user: "user", count: "count", window: "duration" },
+  "quiet.beatTyped": { span: "duration" },
+  "surge.squares": { count: "count", span: "duration" },
+  "surge.everyone": { count: "count" },
+  "surge.pair": { first: "user", second: "user" },
+  "surge.more": { first: "user", second: "user", count: "count" },
+  "manyHands.all": { clue: "clue", count: "count", span: "duration" },
+  "manyHands.both": { clue: "clue", span: "duration" },
+  "wiped.squares": { user: "user", count: "count" },
+  "wiped.squaresOf": { user: "user", count: "count", owner: "user" },
+  "wiped.back": { span: "duration" },
+  "wiped.beat": { user: "user", count: "count", span: "duration" },
+  "check.markedSquares": { count: "count" },
+  "check.rightLater": { count: "count", span: "duration" },
+  "check.calledIt": { user: "user" },
+  "vote.down": {},
+  "vote.off": {},
+  "sittingBreak.back": { span: "duration" },
+  "sittingBreak.typedFirst": { user: "user" },
+  "finish.beat": { user: "user" },
+  "finish.fullWrong": { time: "time", count: "count" },
+  "finish.lastAfter": { user: "user", span: "duration" },
+  "finish.twoHands": { first: "user", second: "user", time: "time" },
+  "everyoneIn.all": { count: "count" },
+  "everyoneIn.late": { user: "user", time: "time" },
+  "halfway.time": { time: "time" },
+  "longOne.squares": { clue: "clue", count: "count" },
+  "twoAtOnce.words": { first: "clue", second: "clue" },
+  "toGo.squares": { count: "count" },
 } as const satisfies Record<string, Record<string, ValueType>>;
 
 export type SentenceKey = keyof typeof SENTENCE_KEYS;
@@ -169,14 +209,46 @@ const ordinal = (n: number): ValueOf<"number"> => ({ number: n });
  * states a window carries it as a `duration`. The opening and the finish state none, so they
  * take none. Every other kind requires it.
  */
-export function sentences(
-  pick: FirstLetterPick | FirstSquarePick | LastSquarePick,
-): Sentence[];
+export function sentences(pick: WindowlessPick): Sentence[];
 export function sentences(pick: EndgamePick, windowSeconds: number): Sentence[];
 export function sentences(
   pick: EndgamePick,
   windowSeconds?: number,
 ): Sentence[] {
+  const window = needsWindow(pick, windowSeconds);
+  if (pick.tier === "beat") return [short(pick, window)];
+  if (pick.tier === "full") {
+    const said = full(pick, window);
+    if (said !== null) return said;
+  }
+  return stored(pick, window);
+}
+
+/** The kinds that state no window and take none: the opening and the finish. */
+type WindowlessPick =
+  | FirstLetterPick
+  | FirstSquarePick
+  | LastSquarePick
+  | FullNotDonePick
+  | TwoHandsPick;
+
+/**
+ * A pick's short form: one sentence a screen can say at a glance (section 5.8). A beat says it
+ * and nothing else. A pick stored before version 3 has none of its own, so its first sentence
+ * stands in.
+ */
+export function shortLine(pick: WindowlessPick): Sentence;
+export function shortLine(pick: EndgamePick, windowSeconds: number): Sentence;
+export function shortLine(pick: EndgamePick, windowSeconds?: number): Sentence {
+  const window = needsWindow(pick, windowSeconds);
+  if (pick.tier === undefined) return stored(pick, window)[0]!;
+  return short(pick, window);
+}
+
+type Window = () => ValueOf<"duration">;
+
+/** The window as a value, and the rule that every kind but the opening and the finish needs it. */
+function needsWindow(pick: EndgamePick, windowSeconds?: number): Window {
   const window = (): ValueOf<"duration"> => {
     if (windowSeconds === undefined) {
       throw new TypeError(
@@ -190,10 +262,230 @@ export function sentences(
   if (
     pick.kind !== "first-letter" &&
     pick.kind !== "first-square" &&
-    pick.kind !== "last-square"
+    pick.kind !== "last-square" &&
+    pick.kind !== "full-not-done" &&
+    pick.kind !== "two-hands"
   )
     window();
+  return window;
+}
 
+/** A span the pick does not store: its stored start to its stored landing. */
+const spanOf = (pick: EndgamePick): ValueOf<"duration"> =>
+  duration(secondsBetween(pick.fromSeconds, pick.atSeconds));
+
+/** Version 3's one line for a pick of any kind (section 5.8). */
+function short(pick: EndgamePick, window: Window): Sentence {
+  switch (pick.kind) {
+    case "first-letter":
+    case "first-square":
+      return say("opening.square", {
+        user: user(pick.userId),
+        clue: clue(pick.clue),
+      });
+    case "silence":
+      return say("quiet.gap", { span: duration(pick.gapSeconds) });
+    case "no-placement":
+      return say("quiet.beatTyped", { span: duration(pick.gapSeconds) });
+    case "wrong-letter":
+      // Names nobody: not who typed it, and not who replaced it either.
+      return say("wrongLetter.stood", {
+        clue: clue(pick.clue),
+        span: duration(pick.stoodSeconds),
+      });
+    case "written-over":
+      // A go that stayed wrong is no wiped and back; it keeps its version 2 line.
+      if (pick.stayedWrong) return stored(pick, window)[0]!;
+      return say("wiped.beat", {
+        user: user(pick.userId),
+        count: count(pick.count),
+        span: duration(pick.restoredSeconds),
+      });
+    case "traded":
+    case "run":
+      return stored(pick, window)[0]!;
+    case "surge":
+      return say("surge.squares", {
+        count: count(pick.count),
+        span: spanOf(pick),
+      });
+    case "many-hands":
+      return pick.count === 2
+        ? say("manyHands.both", { clue: clue(pick.clue), span: spanOf(pick) })
+        : say("manyHands.all", {
+            clue: clue(pick.clue),
+            count: count(pick.count),
+            span: spanOf(pick),
+          });
+    case "check":
+      return say("check.markedSquares", { count: count(pick.marked) });
+    case "vote":
+      return pick.outcome === "failed"
+        ? say("vote.down", {})
+        : say("vote.off", {});
+    case "break":
+      return say("sittingBreak.back", { span: duration(pick.gapSeconds) });
+    case "last-square":
+    case "full-not-done":
+    case "two-hands":
+      return say("finish.beat", { user: user(pick.userId) });
+    case "everyone-in":
+      return pick.late
+        ? say("everyoneIn.late", {
+            user: user(pick.userId),
+            time: time(pick.atSeconds),
+          })
+        : say("everyoneIn.all", { count: count(pick.count) });
+    case "halfway":
+      return say("halfway.time", { time: time(pick.atSeconds) });
+    case "long-one":
+      return say("longOne.squares", {
+        clue: clue(pick.clue),
+        count: count(pick.count),
+      });
+    case "two-at-once":
+      return say("twoAtOnce.words", {
+        first: clue(pick.clues[0]),
+        second: clue(pick.clues[1]),
+      });
+    case "ten-to-go":
+      return say("toGo.squares", { count: count(pick.count) });
+    default: {
+      const unknown: never = pick;
+      return unknown;
+    }
+  }
+}
+
+/**
+ * Version 3's full moment, in the room's voice: the verb the room would use, one count, and the
+ * lit squares for the rest. Null for a kind whose full sentences are version 2's.
+ */
+function full(pick: EndgamePick, window: Window): Sentence[] | null {
+  switch (pick.kind) {
+    case "silence":
+    case "no-placement": {
+      const head =
+        pick.kind === "silence"
+          ? say("quiet.gap", { span: duration(pick.gapSeconds) })
+          : say("quiet.typed", {
+              count: count(pick.typed),
+              span: duration(pick.gapSeconds),
+            });
+      return [
+        head,
+        pick.followed === null
+          ? say("quiet.next", {
+              user: user(pick.userId),
+              clue: clue(pick.clue),
+            })
+          : say("quiet.nextFollowed", {
+              user: user(pick.userId),
+              count: count(pick.followed),
+              window: window(),
+            }),
+      ];
+    }
+    case "run":
+      // One line: the words it finished are the board's to show.
+      return [stored(pick, window)[0]!];
+    case "surge": {
+      const out = [short(pick, window)];
+      const [first, second] = pick.userIds;
+      if (pick.everyone && pick.userIds.length >= 3) {
+        out.push(say("surge.everyone", { count: count(pick.userIds.length) }));
+      } else if (first !== undefined && second !== undefined) {
+        out.push(
+          pick.userIds.length === 2
+            ? say("surge.pair", { first: user(first), second: user(second) })
+            : say("surge.more", {
+                first: user(first),
+                second: user(second),
+                count: count(pick.userIds.length - 2),
+              }),
+        );
+      }
+      return out;
+    }
+    case "many-hands":
+      return [short(pick, window)];
+    case "written-over": {
+      if (pick.stayedWrong) return null;
+      const squares = count(pick.count);
+      return [
+        pick.ownerId === null
+          ? say("wiped.squares", { user: user(pick.userId), count: squares })
+          : say("wiped.squaresOf", {
+              user: user(pick.userId),
+              count: squares,
+              owner: user(pick.ownerId),
+            }),
+        say("wiped.back", { span: duration(pick.restoredSeconds) }),
+      ];
+    }
+    case "check": {
+      const out = [short(pick, window)];
+      if (pick.marked > 0) {
+        out.push(
+          say("check.rightLater", {
+            count: count(pick.marked),
+            span: duration(pick.clearedSeconds),
+          }),
+        );
+      }
+      // A vote of two or more had a caller; a check without one names nobody.
+      if (pick.vote !== null && pick.vote.electorate >= 2) {
+        out.push(say("check.calledIt", { user: user(pick.userId) }));
+      }
+      return out;
+    }
+    case "break":
+      return [
+        short(pick, window),
+        say("sittingBreak.typedFirst", { user: user(pick.userId) }),
+      ];
+    case "full-not-done":
+      return [
+        say("finish.fullWrong", {
+          time: time(pick.fullSeconds),
+          count: count(pick.wrong),
+        }),
+        say("finish.lastAfter", {
+          user: user(pick.userId),
+          span: duration(secondsBetween(pick.fullSeconds, pick.atSeconds)),
+        }),
+      ];
+    case "two-hands":
+      return [
+        say("finish.twoHands", {
+          first: user(pick.otherId),
+          second: user(pick.userId),
+          time: time(pick.atSeconds),
+        }),
+      ];
+    case "first-letter":
+    case "first-square":
+    case "vote":
+    case "everyone-in":
+    case "halfway":
+    case "long-one":
+    case "two-at-once":
+    case "ten-to-go":
+      // One line in either tier.
+      return [short(pick, window)];
+    case "wrong-letter":
+    case "traded":
+    case "last-square":
+      return null;
+    default: {
+      const unknown: never = pick;
+      return unknown;
+    }
+  }
+}
+
+/** The sentences of a pick as versions 1 and 2 said them (section 6.4). */
+function stored(pick: EndgamePick, window: Window): Sentence[] {
   switch (pick.kind) {
     // The opening: who typed the first letter, and its square's word. Since version 2 that is
     // the first letter, right or wrong, in the wording the owner approved for both; the
@@ -437,9 +729,8 @@ export function sentences(
       ];
     }
 
-    default: {
-      const unknown: never = pick;
-      return unknown;
-    }
+    // Version 3's kinds have no earlier voice: a full moment's.
+    default:
+      return full(pick, window) ?? [short(pick, window)];
   }
 }

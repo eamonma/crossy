@@ -309,6 +309,261 @@
 			<string>%1$@ typed first in sitting %2$lld, and %3$lld squares went in within %4$@.</string>
 		</dict>
 	</dict>
+	<!-- First line of a moment when people typed but no square was solved. count is the letters typed in that stretch. span is how long it lasted, as clock digits like 1:34. -->
+	<key>endgame.pick.quiet.typed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld letter typed, and no new square for %2$@.</string>
+			<key>other</key>
+			<string>%1$lld letters typed, and no new square for %2$@.</string>
+		</dict>
+	</dict>
+	<!-- Follows Quiet for 2:40 when solving picked up. user broke the quiet. count is the squares anyone solved in the stretch after it, and window is that stretch, as clock digits like 1:00. -->
+	<key>endgame.pick.quiet.nextFollowed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Then %1$@, and %2$lld square went in within %3$@.</string>
+			<key>other</key>
+			<string>Then %1$@, and %2$lld squares went in within %3$@.</string>
+		</dict>
+	</dict>
+	<!-- First line of a burst of solving by the room, and its whole beat. count is the squares solved, span the time they took, as clock digits like 0:28. -->
+	<key>endgame.pick.surge.squares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square in %2$@.</string>
+			<key>other</key>
+			<string>%1$lld squares in %2$@.</string>
+		</dict>
+	</dict>
+	<!-- Follows 14 squares in 0:28 when everyone who solved a square in the game took part. count is how many people, 3 or more. -->
+	<key>endgame.pick.surge.everyone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>All %1$lld of you.</string>
+			<key>other</key>
+			<string>All %1$lld of you.</string>
+		</dict>
+	</dict>
+	<!-- Follows 14 squares in 0:28 when three or more people did it but not everyone. first and second solved the most; count is how many others took part. -->
+	<key>endgame.pick.surge.more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%3$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@, %2$@ and %3$lld more.</string>
+			<key>other</key>
+			<string>%1$@, %2$@ and %3$lld more.</string>
+		</dict>
+	</dict>
+	<!-- A word that everyone who had solved a square so far helped build. clue is the word, like 24 Across. count is how many people, 3 or more. span is from its first square to the letter that completed it, as clock digits like 0:40. -->
+	<key>endgame.pick.manyHands.all</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@ took all %2$lld of you, in %3$@.</string>
+			<key>other</key>
+			<string>%1$@ took all %2$lld of you, in %3$@.</string>
+		</dict>
+	</dict>
+	<!-- First line when someone typed over squares that were already right and the room put them back quickly. user typed over them. count is how many squares. The person is named on purpose; it is teasing, and the next line says it was fixed. -->
+	<key>endgame.pick.wiped.squares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@ wiped %2$lld finished square.</string>
+			<key>other</key>
+			<string>%1$@ wiped %2$lld finished squares.</string>
+		</dict>
+	</dict>
+	<!-- The same, when one other person had solved all of those squares. owner is that person. No possessive on a name. -->
+	<key>endgame.pick.wiped.squaresOf</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@ wiped %2$lld square %3$@ placed.</string>
+			<key>other</key>
+			<string>%1$@ wiped %2$lld squares %3$@ placed.</string>
+		</dict>
+	</dict>
+	<!-- The whole beat of the same moment. user typed over count squares that were right, and they were right again span later, as clock digits like 0:04. -->
+	<key>endgame.pick.wiped.beat</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@ wiped %2$lld square, back in %3$@.</string>
+			<key>other</key>
+			<string>%1$@ wiped %2$lld squares, back in %3$@.</string>
+		</dict>
+	</dict>
+	<!-- First line of a room check, and its whole beat. count is the squares it marked wrong. -->
+	<key>endgame.pick.check.markedSquares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>The check marked %1$lld square.</string>
+			<key>other</key>
+			<string>The check marked %1$lld squares.</string>
+		</dict>
+	</dict>
+	<!-- Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41. -->
+	<key>endgame.pick.check.rightLater</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>It was right %2$@ later.</string>
+			<key>other</key>
+			<string>All %1$lld were right %2$@ later.</string>
+		</dict>
+	</dict>
+	<!-- First line of a finish when every square had a letter but some were wrong, and finding them took a while. time is when the grid was first full, as clock digits like 18:20. count is the squares wrong then. -->
+	<key>endgame.pick.finish.fullWrong</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Full at %1$@ with %2$lld square wrong.</string>
+			<key>other</key>
+			<string>Full at %1$@ with %2$lld squares wrong.</string>
+		</dict>
+	</dict>
+	<!-- A beat early in the solve, the moment the last person solved their first square. count is how many people solved at least one square. -->
+	<key>endgame.pick.everyoneIn.all</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>All %1$lld in.</string>
+			<key>other</key>
+			<string>All %1$lld in.</string>
+		</dict>
+	</dict>
+	<!-- A beat when the grid's longest word was completed. clue is the word, like 17 Across; count is its length. -->
+	<key>endgame.pick.longOne.squares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@, all %2$lld square, is in.</string>
+			<key>other</key>
+			<string>%1$@, all %2$lld squares, is in.</string>
+		</dict>
+	</dict>
+	<!-- A beat as the solve turns into its last stretch. count is the squares still to solve, usually 10. -->
+	<key>endgame.pick.toGo.squares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld to go.</string>
+			<key>other</key>
+			<string>%1$lld to go.</string>
+		</dict>
+	</dict>
 	<!-- The minutes of a skipped stretch, inside endgame.play.cut. count is whole minutes, 1 to 29. Left out when there are none, as in Skipped 50 seconds of quiet. -->
 	<key>endgame.play.cutMinutes</key>
 	<dict>

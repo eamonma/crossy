@@ -702,6 +702,24 @@ public enum Copy {
                 public static func marked(count: Int, span: String) -> String {
                     CopyTable.format("endgame.pick.check.marked", "Endgame", count, span)
                 }
+
+                /// {count, plural, one {The check marked # square.} other {The check marked # squares.}}
+                /// Note: First line of a room check, and its whole beat. count is the squares it marked wrong.
+                public static func markedSquares(count: Int) -> String {
+                    CopyTable.format("endgame.pick.check.markedSquares", "Endgame", count)
+                }
+
+                /// {count, plural, one {It was right {span} later.} other {All # were right {span} later.}}
+                /// Note: Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41.
+                public static func rightLater(count: Int, span: String) -> String {
+                    CopyTable.format("endgame.pick.check.rightLater", "Endgame", count, span)
+                }
+
+                /// {user} called it.
+                /// Note: Last line of a room check that went to a vote. user proposed the check.
+                public static func calledIt(user: String) -> String {
+                    CopyTable.format("endgame.pick.check.calledIt", "Endgame", user)
+                }
             }
 
             public enum vote {
@@ -712,6 +730,14 @@ public enum Copy {
                 /// It was cancelled.
                 /// Note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
                 public static var cancelled: String { CopyTable.string("endgame.pick.vote.cancelled", "Endgame") }
+
+                /// Check voted down.
+                /// Note: The whole beat when a vote to check the puzzle failed.
+                public static var down: String { CopyTable.string("endgame.pick.vote.down", "Endgame") }
+
+                /// Check called off.
+                /// Note: The whole beat when a vote to check the puzzle was cancelled.
+                public static var off: String { CopyTable.string("endgame.pick.vote.off", "Endgame") }
             }
 
             public enum sittingBreak {
@@ -732,6 +758,18 @@ public enum Copy {
                 public static func firstFollowed(user: String, sitting: Int, count: Int, window: String) -> String {
                     CopyTable.format("endgame.pick.sittingBreak.firstFollowed", "Endgame", user, sitting, count, window)
                 }
+
+                /// Back after {span}.
+                /// Note: First line when the room came back to the puzzle after a long time away, and its whole beat. span is the wall time away, as clock digits like 20:00:00.
+                public static func back(span: String) -> String {
+                    CopyTable.format("endgame.pick.sittingBreak.back", "Endgame", span)
+                }
+
+                /// {user} typed first.
+                /// Note: Follows Back after 20:00:00. user typed the first letter on coming back.
+                public static func typedFirst(user: String) -> String {
+                    CopyTable.format("endgame.pick.sittingBreak.typedFirst", "Endgame", user)
+                }
             }
 
             public enum finish {
@@ -751,6 +789,174 @@ public enum Copy {
                 /// Note: The whole of the finishing moment when the last letter completed no new word, because its words had been completed earlier. user typed it. clue is the word the square is in, like 64 Across. time is when, on the solve clock, as clock digits like 27:50.
                 public static func plain(user: String, clue: String, time: String) -> String {
                     CopyTable.format("endgame.pick.finish.plain", "Endgame", user, clue, time)
+                }
+
+                /// {user} placed the last square.
+                /// Note: The finishing moment in one line, for a screen with room for one. user typed the last letter.
+                public static func beat(user: String) -> String {
+                    CopyTable.format("endgame.pick.finish.beat", "Endgame", user)
+                }
+
+                /// {count, plural, one {Full at {time} with # square wrong.} other {Full at {time} with # squares wrong.}}
+                /// Note: First line of a finish when every square had a letter but some were wrong, and finding them took a while. time is when the grid was first full, as clock digits like 18:20. count is the squares wrong then.
+                public static func fullWrong(time: String, count: Int) -> String {
+                    CopyTable.format("endgame.pick.finish.fullWrong", "Endgame", time, count)
+                }
+
+                /// {user} placed the last square {span} later.
+                /// Note: Follows Full at 18:20 with 2 squares wrong. user typed the last letter, span after the grid was full, as clock digits like 1:05.
+                public static func lastAfter(user: String, span: String) -> String {
+                    CopyTable.format("endgame.pick.finish.lastAfter", "Endgame", user, span)
+                }
+
+                /// {first} and {second} placed the last two squares within a second, at {time}.
+                /// Note: The whole finish when the last two squares went in from two people almost at once. first placed the second to last, second the last. time is when, as clock digits like 20:14.
+                public static func twoHands(first: String, second: String, time: String) -> String {
+                    CopyTable.format("endgame.pick.finish.twoHands", "Endgame", first, second, time)
+                }
+            }
+
+            public enum quiet {
+                /// Quiet for {span}.
+                /// Note: First line of a moment when nobody typed. Also its whole beat. span is how long, as clock digits like 2:40.
+                public static func gap(span: String) -> String {
+                    CopyTable.format("endgame.pick.quiet.gap", "Endgame", span)
+                }
+
+                /// {count, plural, one {# letter typed, and no new square for {span}.} other {# letters typed, and no new square for {span}.}}
+                /// Note: First line of a moment when people typed but no square was solved. count is the letters typed in that stretch. span is how long it lasted, as clock digits like 1:34.
+                public static func typed(count: Int, span: String) -> String {
+                    CopyTable.format("endgame.pick.quiet.typed", "Endgame", count, span)
+                }
+
+                /// Then {user}, in {clue}.
+                /// Note: Follows Quiet for 2:40. user typed the first letter after the quiet (or solved the next square), in the word clue, like 17 Across.
+                public static func next(user: String, clue: String) -> String {
+                    CopyTable.format("endgame.pick.quiet.next", "Endgame", user, clue)
+                }
+
+                /// {count, plural, one {Then {user}, and # square went in within {window}.} other {Then {user}, and # squares went in within {window}.}}
+                /// Note: Follows Quiet for 2:40 when solving picked up. user broke the quiet. count is the squares anyone solved in the stretch after it, and window is that stretch, as clock digits like 1:00.
+                public static func nextFollowed(user: String, count: Int, window: String) -> String {
+                    CopyTable.format("endgame.pick.quiet.nextFollowed", "Endgame", user, count, window)
+                }
+
+                /// No new square for {span}.
+                /// Note: The whole beat for a stretch when people typed but no square was solved. span is how long, as clock digits like 1:34.
+                public static func beatTyped(span: String) -> String {
+                    CopyTable.format("endgame.pick.quiet.beatTyped", "Endgame", span)
+                }
+            }
+
+            public enum surge {
+                /// {count, plural, one {# square in {span}.} other {# squares in {span}.}}
+                /// Note: First line of a burst of solving by the room, and its whole beat. count is the squares solved, span the time they took, as clock digits like 0:28.
+                public static func squares(count: Int, span: String) -> String {
+                    CopyTable.format("endgame.pick.surge.squares", "Endgame", count, span)
+                }
+
+                /// {count, plural, one {All # of you.} other {All # of you.}}
+                /// Note: Follows 14 squares in 0:28 when everyone who solved a square in the game took part. count is how many people, 3 or more.
+                public static func everyone(count: Int) -> String {
+                    CopyTable.format("endgame.pick.surge.everyone", "Endgame", count)
+                }
+
+                /// {first} and {second}.
+                /// Note: Follows 14 squares in 0:28 when two people did it. first and second are their names, the one who solved more first.
+                public static func pair(first: String, second: String) -> String {
+                    CopyTable.format("endgame.pick.surge.pair", "Endgame", first, second)
+                }
+
+                /// {count, plural, one {{first}, {second} and # more.} other {{first}, {second} and # more.}}
+                /// Note: Follows 14 squares in 0:28 when three or more people did it but not everyone. first and second solved the most; count is how many others took part.
+                public static func more(first: String, second: String, count: Int) -> String {
+                    CopyTable.format("endgame.pick.surge.more", "Endgame", first, second, count)
+                }
+            }
+
+            public enum manyHands {
+                /// {count, plural, one {{clue} took all # of you, in {span}.} other {{clue} took all # of you, in {span}.}}
+                /// Note: A word that everyone who had solved a square so far helped build. clue is the word, like 24 Across. count is how many people, 3 or more. span is from its first square to the letter that completed it, as clock digits like 0:40.
+                public static func all(clue: String, count: Int, span: String) -> String {
+                    CopyTable.format("endgame.pick.manyHands.all", "Endgame", clue, count, span)
+                }
+
+                /// {clue} took both of you, in {span}.
+                /// Note: The same moment in a room of two, where both built the word back and forth. clue is the word; span runs from its first square to the letter that completed it.
+                public static func both(clue: String, span: String) -> String {
+                    CopyTable.format("endgame.pick.manyHands.both", "Endgame", clue, span)
+                }
+            }
+
+            public enum wiped {
+                /// {count, plural, one {{user} wiped # finished square.} other {{user} wiped # finished squares.}}
+                /// Note: First line when someone typed over squares that were already right and the room put them back quickly. user typed over them. count is how many squares. The person is named on purpose; it is teasing, and the next line says it was fixed.
+                public static func squares(user: String, count: Int) -> String {
+                    CopyTable.format("endgame.pick.wiped.squares", "Endgame", user, count)
+                }
+
+                /// {count, plural, one {{user} wiped # square {owner} placed.} other {{user} wiped # squares {owner} placed.}}
+                /// Note: The same, when one other person had solved all of those squares. owner is that person. No possessive on a name.
+                public static func squaresOf(user: String, count: Int, owner: String) -> String {
+                    CopyTable.format("endgame.pick.wiped.squaresOf", "Endgame", user, count, owner)
+                }
+
+                /// Back in {span}.
+                /// Note: Follows the wiped line. span is how soon every square was right again, as clock digits like 0:04.
+                public static func back(span: String) -> String {
+                    CopyTable.format("endgame.pick.wiped.back", "Endgame", span)
+                }
+
+                /// {count, plural, one {{user} wiped # square, back in {span}.} other {{user} wiped # squares, back in {span}.}}
+                /// Note: The whole beat of the same moment. user typed over count squares that were right, and they were right again span later, as clock digits like 0:04.
+                public static func beat(user: String, count: Int, span: String) -> String {
+                    CopyTable.format("endgame.pick.wiped.beat", "Endgame", user, count, span)
+                }
+            }
+
+            public enum everyoneIn {
+                /// {count, plural, one {All # in.} other {All # in.}}
+                /// Note: A beat early in the solve, the moment the last person solved their first square. count is how many people solved at least one square.
+                public static func all(count: Int) -> String {
+                    CopyTable.format("endgame.pick.everyoneIn.all", "Endgame", count)
+                }
+
+                /// {user}, in at {time}.
+                /// Note: A beat when the last person to join in solved their first square well into the solve. user is that person; time is when, as clock digits like 6:10.
+                public static func late(user: String, time: String) -> String {
+                    CopyTable.format("endgame.pick.everyoneIn.late", "Endgame", user, time)
+                }
+            }
+
+            public enum halfway {
+                /// Halfway, at {time}.
+                /// Note: A beat when half the grid was solved. time is when, as clock digits like 13:50.
+                public static func time(time: String) -> String {
+                    CopyTable.format("endgame.pick.halfway.time", "Endgame", time)
+                }
+            }
+
+            public enum longOne {
+                /// {count, plural, one {{clue}, all # square, is in.} other {{clue}, all # squares, is in.}}
+                /// Note: A beat when the grid's longest word was completed. clue is the word, like 17 Across; count is its length.
+                public static func squares(clue: String, count: Int) -> String {
+                    CopyTable.format("endgame.pick.longOne.squares", "Endgame", clue, count)
+                }
+            }
+
+            public enum twoAtOnce {
+                /// One letter finished {first} and {second}.
+                /// Note: A beat when a single letter completed two long words at once, an across and a down. first and second are the words, like 23 Across and 9 Down. It names nobody.
+                public static func words(first: String, second: String) -> String {
+                    CopyTable.format("endgame.pick.twoAtOnce.words", "Endgame", first, second)
+                }
+            }
+
+            public enum toGo {
+                /// {count, plural, one {# to go.} other {# to go.}}
+                /// Note: A beat as the solve turns into its last stretch. count is the squares still to solve, usually 10.
+                public static func squares(count: Int) -> String {
+                    CopyTable.format("endgame.pick.toGo.squares", "Endgame", count)
                 }
             }
         }

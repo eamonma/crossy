@@ -311,11 +311,17 @@ describe("the board in play (ENDGAME-SURFACE.md 2.8)", () => {
     }
   });
 
-  it("a moment stands the screen's time: shorter on a phone", () => {
+  it("a moment stands the time its words take: a phone's one line, a desktop's whole caption", () => {
     const { engine } = controller();
-    const desk = engine.timelineOf().captions[0]!.read;
+    const quiet = () =>
+      engine.timelineOf().captions.find((c) => {
+        const row = engine.rows[c.row];
+        return row?.kind === "pick" && row.pick.pick.kind === "silence";
+      })!;
+    // "Nobody typed for 9:04." and the sentence after it: a desktop says both.
+    const desk = quiet().read;
     engine.setPhone(true);
-    const phone = engine.timelineOf().captions[0]!.read;
+    const phone = quiet().read;
     expect(phone).toBeLessThan(desk);
   });
 });

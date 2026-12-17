@@ -293,7 +293,7 @@ public final class EndgamePlayer {
                 finished: u >= tl.total || (clock.thenTo != nil && u >= (clock.cap ?? .infinity) - 1e-9),
                 caption: tl.caption(at: u), stamp: tl.stamp(at: u),
                 left: tl.wall(max(0, tl.total - u)), placed: placed(tl.pos(u)),
-                clock: log.toSeconds(tl.pos(u)))
+                clock: tl.clock(log, at: tl.pos(u)))
         }
     }
 

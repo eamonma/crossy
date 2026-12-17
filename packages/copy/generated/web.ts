@@ -1546,6 +1546,35 @@ export const endgame = {
             return integer.format(args.count) + " squares were marked, and all were replaced within " + args.span + ".";
         }
       },
+      /**
+       * {count, plural, one {The check marked # square.} other {The check marked # squares.}}
+       * Note: First line of a room check, and its whole beat. count is the squares it marked wrong.
+       */
+      markedSquares: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "The check marked " + integer.format(args.count) + " square.";
+          default:
+            return "The check marked " + integer.format(args.count) + " squares.";
+        }
+      },
+      /**
+       * {count, plural, one {It was right {span} later.} other {All # were right {span} later.}}
+       * Note: Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41.
+       */
+      rightLater: (args: { count: number; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "It was right " + args.span + " later.";
+          default:
+            return "All " + integer.format(args.count) + " were right " + args.span + " later.";
+        }
+      },
+      /**
+       * {user} called it.
+       * Note: Last line of a room check that went to a vote. user proposed the check.
+       */
+      calledIt: (args: { user: string }): string => args.user + " called it.",
     },
     vote: {
       /**
@@ -1558,6 +1587,16 @@ export const endgame = {
        * Note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
        */
       cancelled: "It was cancelled.",
+      /**
+       * Check voted down.
+       * Note: The whole beat when a vote to check the puzzle failed.
+       */
+      down: "Check voted down.",
+      /**
+       * Check called off.
+       * Note: The whole beat when a vote to check the puzzle was cancelled.
+       */
+      off: "Check called off.",
     },
     sittingBreak: {
       /**
@@ -1582,6 +1621,16 @@ export const endgame = {
             return args.user + " typed first in sitting " + integer.format(args.sitting) + ", and " + integer.format(args.count) + " squares went in within " + args.window + ".";
         }
       },
+      /**
+       * Back after {span}.
+       * Note: First line when the room came back to the puzzle after a long time away, and its whole beat. span is the wall time away, as clock digits like 20:00:00.
+       */
+      back: (args: { span: string }): string => "Back after " + args.span + ".",
+      /**
+       * {user} typed first.
+       * Note: Follows Back after 20:00:00. user typed the first letter on coming back.
+       */
+      typedFirst: (args: { user: string }): string => args.user + " typed first.",
     },
     finish: {
       /**
@@ -1599,6 +1648,240 @@ export const endgame = {
        * Note: The whole of the finishing moment when the last letter completed no new word, because its words had been completed earlier. user typed it. clue is the word the square is in, like 64 Across. time is when, on the solve clock, as clock digits like 27:50.
        */
       plain: (args: { user: string; clue: string; time: string }): string => args.user + " placed the last square in " + args.clue + ", at " + args.time + ".",
+      /**
+       * {user} placed the last square.
+       * Note: The finishing moment in one line, for a screen with room for one. user typed the last letter.
+       */
+      beat: (args: { user: string }): string => args.user + " placed the last square.",
+      /**
+       * {count, plural, one {Full at {time} with # square wrong.} other {Full at {time} with # squares wrong.}}
+       * Note: First line of a finish when every square had a letter but some were wrong, and finding them took a while. time is when the grid was first full, as clock digits like 18:20. count is the squares wrong then.
+       */
+      fullWrong: (args: { time: string; count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Full at " + args.time + " with " + integer.format(args.count) + " square wrong.";
+          default:
+            return "Full at " + args.time + " with " + integer.format(args.count) + " squares wrong.";
+        }
+      },
+      /**
+       * {user} placed the last square {span} later.
+       * Note: Follows Full at 18:20 with 2 squares wrong. user typed the last letter, span after the grid was full, as clock digits like 1:05.
+       */
+      lastAfter: (args: { user: string; span: string }): string => args.user + " placed the last square " + args.span + " later.",
+      /**
+       * {first} and {second} placed the last two squares within a second, at {time}.
+       * Note: The whole finish when the last two squares went in from two people almost at once. first placed the second to last, second the last. time is when, as clock digits like 20:14.
+       */
+      twoHands: (args: { first: string; second: string; time: string }): string => args.first + " and " + args.second + " placed the last two squares within a second, at " + args.time + ".",
+    },
+    quiet: {
+      /**
+       * Quiet for {span}.
+       * Note: First line of a moment when nobody typed. Also its whole beat. span is how long, as clock digits like 2:40.
+       */
+      gap: (args: { span: string }): string => "Quiet for " + args.span + ".",
+      /**
+       * {count, plural, one {# letter typed, and no new square for {span}.} other {# letters typed, and no new square for {span}.}}
+       * Note: First line of a moment when people typed but no square was solved. count is the letters typed in that stretch. span is how long it lasted, as clock digits like 1:34.
+       */
+      typed: (args: { count: number; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " letter typed, and no new square for " + args.span + ".";
+          default:
+            return integer.format(args.count) + " letters typed, and no new square for " + args.span + ".";
+        }
+      },
+      /**
+       * Then {user}, in {clue}.
+       * Note: Follows Quiet for 2:40. user typed the first letter after the quiet (or solved the next square), in the word clue, like 17 Across.
+       */
+      next: (args: { user: string; clue: string }): string => "Then " + args.user + ", in " + args.clue + ".",
+      /**
+       * {count, plural, one {Then {user}, and # square went in within {window}.} other {Then {user}, and # squares went in within {window}.}}
+       * Note: Follows Quiet for 2:40 when solving picked up. user broke the quiet. count is the squares anyone solved in the stretch after it, and window is that stretch, as clock digits like 1:00.
+       */
+      nextFollowed: (args: { user: string; count: number; window: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Then " + args.user + ", and " + integer.format(args.count) + " square went in within " + args.window + ".";
+          default:
+            return "Then " + args.user + ", and " + integer.format(args.count) + " squares went in within " + args.window + ".";
+        }
+      },
+      /**
+       * No new square for {span}.
+       * Note: The whole beat for a stretch when people typed but no square was solved. span is how long, as clock digits like 1:34.
+       */
+      beatTyped: (args: { span: string }): string => "No new square for " + args.span + ".",
+    },
+    surge: {
+      /**
+       * {count, plural, one {# square in {span}.} other {# squares in {span}.}}
+       * Note: First line of a burst of solving by the room, and its whole beat. count is the squares solved, span the time they took, as clock digits like 0:28.
+       */
+      squares: (args: { count: number; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " square in " + args.span + ".";
+          default:
+            return integer.format(args.count) + " squares in " + args.span + ".";
+        }
+      },
+      /**
+       * {count, plural, one {All # of you.} other {All # of you.}}
+       * Note: Follows 14 squares in 0:28 when everyone who solved a square in the game took part. count is how many people, 3 or more.
+       */
+      everyone: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "All " + integer.format(args.count) + " of you.";
+          default:
+            return "All " + integer.format(args.count) + " of you.";
+        }
+      },
+      /**
+       * {first} and {second}.
+       * Note: Follows 14 squares in 0:28 when two people did it. first and second are their names, the one who solved more first.
+       */
+      pair: (args: { first: string; second: string }): string => args.first + " and " + args.second + ".",
+      /**
+       * {count, plural, one {{first}, {second} and # more.} other {{first}, {second} and # more.}}
+       * Note: Follows 14 squares in 0:28 when three or more people did it but not everyone. first and second solved the most; count is how many others took part.
+       */
+      more: (args: { first: string; second: string; count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.first + ", " + args.second + " and " + integer.format(args.count) + " more.";
+          default:
+            return args.first + ", " + args.second + " and " + integer.format(args.count) + " more.";
+        }
+      },
+    },
+    manyHands: {
+      /**
+       * {count, plural, one {{clue} took all # of you, in {span}.} other {{clue} took all # of you, in {span}.}}
+       * Note: A word that everyone who had solved a square so far helped build. clue is the word, like 24 Across. count is how many people, 3 or more. span is from its first square to the letter that completed it, as clock digits like 0:40.
+       */
+      all: (args: { clue: string; count: number; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.clue + " took all " + integer.format(args.count) + " of you, in " + args.span + ".";
+          default:
+            return args.clue + " took all " + integer.format(args.count) + " of you, in " + args.span + ".";
+        }
+      },
+      /**
+       * {clue} took both of you, in {span}.
+       * Note: The same moment in a room of two, where both built the word back and forth. clue is the word; span runs from its first square to the letter that completed it.
+       */
+      both: (args: { clue: string; span: string }): string => args.clue + " took both of you, in " + args.span + ".",
+    },
+    wiped: {
+      /**
+       * {count, plural, one {{user} wiped # finished square.} other {{user} wiped # finished squares.}}
+       * Note: First line when someone typed over squares that were already right and the room put them back quickly. user typed over them. count is how many squares. The person is named on purpose; it is teasing, and the next line says it was fixed.
+       */
+      squares: (args: { user: string; count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.user + " wiped " + integer.format(args.count) + " finished square.";
+          default:
+            return args.user + " wiped " + integer.format(args.count) + " finished squares.";
+        }
+      },
+      /**
+       * {count, plural, one {{user} wiped # square {owner} placed.} other {{user} wiped # squares {owner} placed.}}
+       * Note: The same, when one other person had solved all of those squares. owner is that person. No possessive on a name.
+       */
+      squaresOf: (args: { user: string; count: number; owner: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.user + " wiped " + integer.format(args.count) + " square " + args.owner + " placed.";
+          default:
+            return args.user + " wiped " + integer.format(args.count) + " squares " + args.owner + " placed.";
+        }
+      },
+      /**
+       * Back in {span}.
+       * Note: Follows the wiped line. span is how soon every square was right again, as clock digits like 0:04.
+       */
+      back: (args: { span: string }): string => "Back in " + args.span + ".",
+      /**
+       * {count, plural, one {{user} wiped # square, back in {span}.} other {{user} wiped # squares, back in {span}.}}
+       * Note: The whole beat of the same moment. user typed over count squares that were right, and they were right again span later, as clock digits like 0:04.
+       */
+      beat: (args: { user: string; count: number; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.user + " wiped " + integer.format(args.count) + " square, back in " + args.span + ".";
+          default:
+            return args.user + " wiped " + integer.format(args.count) + " squares, back in " + args.span + ".";
+        }
+      },
+    },
+    everyoneIn: {
+      /**
+       * {count, plural, one {All # in.} other {All # in.}}
+       * Note: A beat early in the solve, the moment the last person solved their first square. count is how many people solved at least one square.
+       */
+      all: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "All " + integer.format(args.count) + " in.";
+          default:
+            return "All " + integer.format(args.count) + " in.";
+        }
+      },
+      /**
+       * {user}, in at {time}.
+       * Note: A beat when the last person to join in solved their first square well into the solve. user is that person; time is when, as clock digits like 6:10.
+       */
+      late: (args: { user: string; time: string }): string => args.user + ", in at " + args.time + ".",
+    },
+    halfway: {
+      /**
+       * Halfway, at {time}.
+       * Note: A beat when half the grid was solved. time is when, as clock digits like 13:50.
+       */
+      time: (args: { time: string }): string => "Halfway, at " + args.time + ".",
+    },
+    longOne: {
+      /**
+       * {count, plural, one {{clue}, all # square, is in.} other {{clue}, all # squares, is in.}}
+       * Note: A beat when the grid's longest word was completed. clue is the word, like 17 Across; count is its length.
+       */
+      squares: (args: { clue: string; count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.clue + ", all " + integer.format(args.count) + " square, is in.";
+          default:
+            return args.clue + ", all " + integer.format(args.count) + " squares, is in.";
+        }
+      },
+    },
+    twoAtOnce: {
+      /**
+       * One letter finished {first} and {second}.
+       * Note: A beat when a single letter completed two long words at once, an across and a down. first and second are the words, like 23 Across and 9 Down. It names nobody.
+       */
+      words: (args: { first: string; second: string }): string => "One letter finished " + args.first + " and " + args.second + ".",
+    },
+    toGo: {
+      /**
+       * {count, plural, one {# to go.} other {# to go.}}
+       * Note: A beat as the solve turns into its last stretch. count is the squares still to solve, usually 10.
+       */
+      squares: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " to go.";
+          default:
+            return integer.format(args.count) + " to go.";
+        }
+      },
     },
   },
   /**

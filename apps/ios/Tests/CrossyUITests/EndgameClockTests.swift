@@ -137,11 +137,13 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(n.press, 0.12)
         XCTAssertEqual(n.ritKeys, 6)
         XCTAssertEqual(n.ritStep, 0.5)
-        XCTAssertEqual(n.stand, 2.4)
+        XCTAssertEqual(n.readLead, 0.5)
+        XCTAssertEqual(n.readRate, 2.8)
         XCTAssertEqual(n.standMin, 1.6)
-        XCTAssertEqual(n.standMax, 3.5)
+        XCTAssertEqual(n.standMax, 4.5)
         XCTAssertEqual(n.resolve, 1.2)
-        XCTAssertEqual(n.quietBeat, 1.4)
+        XCTAssertEqual(n.waitMost, 1)
+        XCTAssertEqual(n.quietBeat, 1.8)
         XCTAssertEqual(n.zoneKeys, 12)
         XCTAssertEqual(n.zone, 4)
         XCTAssertEqual(n.endHold, 2.5)
@@ -163,23 +165,24 @@ final class EndgameClockTests: XCTestCase {
         }
     }
 
-    /// The opening reads under a moving board: a moment due while it stands takes the strip once
-    /// it has stood STAND_MIN, and the board keeps pace (device review 2026-12-13: "the start was
-    /// extremely slow").
-    func test_opening_aMomentDueWhileItStandsTakesTheStripAfterStandMin_theBoardKeepsPace() {
+    /// The opening reads under a moving board: a moment due while it is read waits for it, a
+    /// little, and the board keeps pace (device review 2026-12-13: "the start was extremely
+    /// slow").
+    func test_opening_aMomentDueWhileItIsReadWaitsForIt_theBoardKeepsPace() {
         let b = Self.synthetic(
-            372, spacing: 3, picksAt: [3],
+            372, spacing: 3, picksAt: [30],
             text: "Ana and Bo placed twelve squares in a run of a minute and then stopped.")
         let tl = Self.timeline(b)
         let first = tl.captions[0]
         let run = Self.runs(b, tl)[0]
-        XCTAssertEqual(run.pos, 4)
-        // It waits for the opening to stand STAND_MIN, then the opening gives way.
-        XCTAssertEqual(run.at, first.at + Self.n.standMin, accuracy: 1e-9)
-        XCTAssertEqual(first.at + first.light, run.at, accuracy: 1e-9, "the opening gives way")
+        XCTAssertEqual(run.pos, 31)
+        // The opening's eleven words stand 4.43 s; the run is due 3.75 s in and waits for them.
+        XCTAssertEqual(first.read, 0.5 + 11 / 2.8, accuracy: 1e-9)
+        XCTAssertEqual(run.at, first.at + first.read, accuracy: 1e-9)
+        XCTAssertEqual(first.at + first.light, run.at, accuracy: 1e-9, "read whole, then it gives way")
         XCTAssertEqual(tl.caption(at: run.at + 0.01)?.row, run.row)
-        let lands = Self.lands(tl, 5)
-        for k in 1..<5 { XCTAssertEqual(lands[k] - lands[k - 1], tl.step, accuracy: 1e-9) }
+        let lands = Self.lands(tl, 40)
+        for k in 1..<40 { XCTAssertEqual(lands[k] - lands[k - 1], tl.step, accuracy: 1e-9) }
     }
 
     // MARK: - The end (device review, 2026-12-13: "the ending was extremely abrupt")
@@ -350,7 +353,7 @@ final class EndgameClockTests: XCTestCase {
         XCTAssertEqual(tl.caption(at: run.at - 0.01)?.row, nil, "the opening has faded by then")
         XCTAssertEqual(tl.caption(at: run.at)?.row, run.row)
         XCTAssertEqual(tl.caption(at: run.at)?.age ?? -1, 0, accuracy: 1e-9)
-        XCTAssertEqual(run.read, Self.n.stand, accuracy: 1e-9)
+        XCTAssertEqual(run.read, EndgameClock.readTime(words: 12, Self.n), accuracy: 1e-9)
         XCTAssertEqual(tl.lit(at: run.at + 0.01), run.row)
         XCTAssertEqual(tl.lit(at: run.at + run.read - 0.01), run.row)
         XCTAssertEqual(tl.lit(at: run.at + run.read + 0.01), -1)
@@ -511,7 +514,9 @@ final class EndgameClockTests: XCTestCase {
     // MARK: - Speed
 
     func test_speed_scalesKeystrokesBeatsAndGlides_notTheStandingTime() {
-        let b = Self.synthetic(372, spacing: 3, gapEvery: 100, gapSeconds: 50, picksAt: [150])
+        // A short line, so it can be read out of the end zone even at 4x.
+        let b = Self.synthetic(
+            372, spacing: 3, gapEvery: 100, gapSeconds: 50, picksAt: [150], text: "Ana placed it.")
         let one = Self.timeline(b)
         for s in EndgameSpeed.steps + [3, 4] {
             let tl = Self.timeline(b, speed: s)
@@ -540,14 +545,20 @@ final class EndgameClockTests: XCTestCase {
         }
     }
 
-    func test_speed_moreSpeedLetsTheNextMomentTakeTheStripSooner_sinceStandingDoesNotSpeedUp() {
-        // Two picks 24 keystrokes apart: 3 s of play. At 1x the first has stood its 2.4 s; at 2x
-        // only 1.5 wall seconds pass, so the second takes the strip from it.
+    func test_speed_readingDoesNotSpeedUp_soAtSpeedTheNextWaitsOrIsNotTold_neverCuttingTheFirst() {
+        // Two picks 24 keystrokes apart: 3 s of play. "Ana placed it." stands 1.6 s. At 1x the
+        // second is on time; at 2x it is due 1.5 wall seconds in and waits 0.1 s; at 3x it is due
+        // 1 s in and waits 0.6 s. The first is read whole every time.
         let b = Self.synthetic(372, spacing: 3, picksAt: [150, 174], text: "Ana placed it.")
-        func cut(_ tl: EndgameClock.Timeline) -> Bool { Self.runs(b, tl)[0].read < Self.n.stand - 1e-9 }
-        XCTAssertFalse(cut(Self.timeline(b)))
-        XCTAssertTrue(cut(Self.timeline(b, speed: 2)))
-        XCTAssertFalse(cut(Self.timeline(b, speed: 0.5)))
+        for speed in [0.5, 1, 2, 3] {
+            let tl = Self.timeline(b, speed: speed)
+            let runs = Self.runs(b, tl)
+            XCTAssertEqual(runs.count, 2, "\(speed)")
+            guard runs.count == 2 else { continue }
+            XCTAssertEqual(tl.wall(runs[0].light), 1.6, accuracy: 1e-9, "\(speed)")
+            XCTAssertEqual(
+                runs[1].at, max(tl.uFirst(175), runs[0].at + 1.6 * speed), accuracy: 1e-9, "\(speed)")
+        }
     }
 
     // MARK: - Resume: the same position on a new clock
@@ -623,7 +634,7 @@ final class EndgameClockTests: XCTestCase {
         let state = tl.state(at: u)
         XCTAssertNil(state.caption)
         var longer = Self.n
-        longer.stand = 3.4
+        longer.readLead = 1.5
         let next = EndgameClock.Timeline(
             rows: b.rows, log: b.log, numbers: longer, speed: 1, resume: state)
         XCTAssertNil(next.caption(at: next.resumedAt))

@@ -1,9 +1,9 @@
 // Moments in play (ENDGAME-SURFACE.md 2.8): a moment plays only when play crosses its start; the
-// end belongs to the finish; a moment stands for the screen's time; one is up at a time; and a
-// moment is told while it happens. Synthetic logs only.
+// end belongs to the finish; a moment stands its reading time; one is up at a time; and a
+// moment is told while it happens. clock.reading.test.ts holds the reading rules. Synthetic
+// logs only.
 import { describe, expect, it } from "vitest";
-import { NUMBERS, Timeline } from "./clock";
-import type { ClockNumbers } from "./clock";
+import { NUMBERS, Timeline, readTime } from "./clock";
 import { buildPlayLog } from "./playLog";
 import { logRows } from "./logRows";
 import type { LogRow } from "./logRows";
@@ -12,6 +12,8 @@ import type { Keystroke } from "./wire";
 
 interface PickSpec {
   kind: string;
+  /** Version 3's tier: a beat, or full when absent. */
+  tier?: "beat";
   /** The keystroke the moment lands on. */
   at: number;
   /** Its squares; by default the landing keystroke's. */
@@ -62,6 +64,7 @@ function room(
         playFromSeconds: events[s.from ?? s.at]!.atSeconds,
         cells: s.cells ?? [events[s.at]!.cell],
         sentences: [],
+        ...(s.tier === undefined ? {} : { tier: s.tier }),
       },
       parts: [],
       text,
@@ -157,6 +160,41 @@ describe("rewind: a moment plays only when play crosses its start (2.8)", () => 
   });
 });
 
+describe("a beat (ENDGAME.md section 5.8; ENDGAME-SURFACE.md 2.8)", () => {
+  it("stands its line's reading time as an instant at its own moment, even when its kind is a stretch told live", () => {
+    const b = room(372, [
+      {
+        kind: "run",
+        tier: "beat",
+        at: 160,
+        cells: [150, 153, 156, 160],
+        from: 149,
+      },
+    ]);
+    const row = rowOf(b.rows, "run");
+    const tl = new Timeline(b.rows, b.log);
+    const c = tl.captions.find((k) => k.row === row)!;
+    expect(c.read).toBeCloseTo(readTime(6), 9);
+    // It opens where it lands, not where the run began.
+    expect(c.open).toBe(c.pos);
+    expect(c.at).toBeCloseTo(tl.uFirst(c.pos), 9);
+  });
+
+  it("never slows the board: a silence told as a beat takes the ordinary beat, not QUIET_BEAT", () => {
+    const told = room(200, [{ kind: "silence", at: 100 }], {
+      gaps: { 100: 160 },
+    });
+    const beat = room(200, [{ kind: "silence", tier: "beat", at: 100 }], {
+      gaps: { 100: 160 },
+    });
+    const plain = room(200, [], { gaps: { 100: 160 } });
+    const total = (r: typeof plain): number =>
+      new Timeline(r.rows, r.log).total;
+    expect(total(told)).toBeGreaterThan(total(plain));
+    expect(total(beat)).toBeCloseTo(total(plain), 9);
+  });
+});
+
 describe("the end belongs to the finish (2.8)", () => {
   const count = 372;
 
@@ -217,31 +255,24 @@ describe("the end belongs to the finish (2.8)", () => {
   });
 });
 
-describe("a moment stands for the screen's time, not its words (2.8)", () => {
-  it("every instant stands the screen's time, whatever its words", () => {
+describe("a moment stands its line's reading time (2.8)", () => {
+  it("every instant stands the time its words take", () => {
     const b = room(372, [
       { kind: "traded", at: 100, words: 3 },
       { kind: "vote", at: 200, words: 60 },
     ]);
-    for (const stand of [2, 3]) {
-      const n: ClockNumbers = { ...NUMBERS, stand };
-      const tl = new Timeline(b.rows, b.log, n);
-      const reads = tl.captions.map((c) => c.read);
-      expect(new Set(reads.slice(0, -1))).toEqual(new Set([stand]));
-    }
+    const tl = new Timeline(b.rows, b.log);
+    const read = (kind: string) =>
+      tl.captions.find((c) => c.row === rowOf(b.rows, kind))!.read;
+    expect(read("traded")).toBeCloseTo(readTime(3), 9);
+    expect(read("vote")).toBeCloseTo(readTime(60), 9);
   });
 
-  it("at least 1.6 s and at most 3.5 s", () => {
-    const b = room(372, [{ kind: "traded", at: 100 }]);
-    const row = rowOf(b.rows, "traded");
-    const read = (stand: number) =>
-      new Timeline(b.rows, b.log, { ...NUMBERS, stand }).captions.find(
-        (c) => c.row === row,
-      )!.read;
+  it("at least 1.6 s and at most 4.5 s", () => {
     expect(NUMBERS.standMin).toBe(1.6);
-    expect(NUMBERS.standMax).toBe(3.5);
-    expect(read(9)).toBe(3.5);
-    expect(read(0.5)).toBe(1.6);
+    expect(NUMBERS.standMax).toBe(4.5);
+    expect(readTime(1)).toBe(1.6);
+    expect(readTime(60)).toBe(4.5);
   });
 
   it("it is wall seconds: at 2x it stands as long", () => {
@@ -251,76 +282,83 @@ describe("a moment stands for the screen's time, not its words (2.8)", () => {
       new Timeline(b.rows, b.log, NUMBERS, speed).captions.find(
         (c) => c.row === row,
       )!;
-    expect(at(2).read).toBe(at(1).read);
+    expect(at(2).read).toBeCloseTo(at(1).read, 9);
     expect(at(2).light).toBeCloseTo(2 * at(1).light, 9);
   });
 });
 
 describe("one moment at a time (2.8)", () => {
-  it("a moment due while another has stood STAND_MIN takes the room at once, and the board never waits", () => {
+  // Six words stand 2.64 s.
+  const need = readTime(6);
+
+  it("a moment due while another is read waits for it, and the board never waits", () => {
     const b = room(372, [
       { kind: "traded", at: 150 },
       { kind: "vote", at: 166 },
     ]);
-    const tl = new Timeline(b.rows, b.log);
-    const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
-    const second = tl.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
-    expect(second.at - first.at).toBeGreaterThan(NUMBERS.standMin * tl.speed);
-    expect(second.at).toBeCloseTo(tl.uFirst(167), 9);
-    expect(first.light).toBeCloseTo(second.at - first.at, 9);
-    expect(tl.caption(second.at - 0.01)?.row).toBe(first.row);
-    expect(tl.caption(second.at + 0.01)?.row).toBe(second.row);
-    expect(tl.litRows(second.at + 0.01)).toEqual([second.row]);
-  });
-
-  it("a moment cut short stands STAND_MIN first: the next waits while the board keeps moving", () => {
-    const b = room(372, [
-      { kind: "traded", at: 150 },
-      { kind: "vote", at: 153 },
-    ]);
-    for (const speed of [1, 2]) {
+    for (const speed of [1, 1.1]) {
       const tl = new Timeline(b.rows, b.log, NUMBERS, speed);
       const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
       const second = tl.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
       expect(second.live).toBe(true);
-      // Due three keystrokes on, well inside the first's STAND_MIN: it waits for it.
-      expect(tl.uFirst(154) - first.at).toBeLessThan(NUMBERS.standMin * speed);
-      expect(tl.wall(first.light)).toBeCloseTo(NUMBERS.standMin, 9);
-      expect(second.at).toBeCloseTo(first.at + NUMBERS.standMin * speed, 9);
+      // Due sixteen keystrokes on, inside the first's reading: it waits for it.
+      expect(tl.uFirst(167) - first.at).toBeLessThan(need * speed);
+      expect(tl.wall(first.light)).toBeCloseTo(need, 9);
+      expect(second.at).toBeCloseTo(first.at + need * speed, 9);
       expect(tl.caption(second.at - 0.01)?.row).toBe(first.row);
       expect(tl.caption(second.at + 0.01)?.row).toBe(second.row);
+      expect(tl.litRows(second.at + 0.01)).toEqual([second.row]);
       // The board keeps its one step through the wait.
       for (let k = 2; k <= 372; k++)
         expect(tl.uFirst(k) - tl.uFirst(k - 1)).toBeCloseTo(tl.step, 9);
     }
   });
 
-  it("a change of speed during the wait keeps the waiting moment, still behind the one up", () => {
+  it("a moment due too far inside another's reading is not told, and the one up stands whole", () => {
     const b = room(372, [
       { kind: "traded", at: 150 },
       { kind: "vote", at: 153 },
     ]);
     const tl = new Timeline(b.rows, b.log);
     const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
-    // Past the vote's own start, while it waits for the run.
-    const u = tl.uFirst(155);
-    expect(u).toBeLessThan(first.at + NUMBERS.standMin);
+    const second = tl.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
+    expect(first.live).toBe(true);
+    expect(tl.wall(first.light)).toBeCloseTo(need, 9);
+    expect(second.live).toBe(false);
+    expect(shows(tl, second.row)).toBe(false);
+  });
+
+  it("a change of speed during the wait keeps the waiting moment, still behind the one up", () => {
+    const b = room(372, [
+      { kind: "traded", at: 150 },
+      { kind: "vote", at: 166 },
+    ]);
+    const tl = new Timeline(b.rows, b.log);
+    const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
+    // Past the vote's own start, while it waits for the one up.
+    const u = tl.uFirst(168);
+    expect(u).toBeLessThan(first.at + need);
     const again = new Timeline(b.rows, b.log, NUMBERS, 2, tl.state(u));
     const up = again.captions.find((c) => c.row === first.row)!;
     const next = again.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
     expect(next.live).toBe(true);
-    expect(again.wall(up.light)).toBeCloseTo(NUMBERS.standMin, 9);
-    expect(next.at).toBeCloseTo(up.at + NUMBERS.standMin * 2, 9);
+    expect(again.wall(up.light)).toBeCloseTo(need, 9);
+    expect(next.at).toBeCloseTo(up.at + need * 2, 9);
     expect(again.caption(again.resumedAt)?.row).toBe(first.row);
   });
 
   it("a wait that would carry a moment into the end zone drops it, and the one up stands whole", () => {
-    // The vote lands just before the zone opens: on its own it fits, but waiting STAND_MIN for
-    // the run before it would carry it in.
+    // The vote lands before the zone opens: on its own it fits, but waiting for the moment
+    // before it to be read would carry it in.
     const b = room(372, [
       { kind: "traded", at: 300 },
-      { kind: "vote", at: 310 },
+      { kind: "vote", at: 315 },
     ]);
+    const alone = room(372, [{ kind: "vote", at: 315 }]);
+    const fits = new Timeline(alone.rows, alone.log);
+    expect(
+      fits.captions.find((c) => c.row === rowOf(alone.rows, "vote"))!.live,
+    ).toBe(true);
     const tl = new Timeline(b.rows, b.log);
     const first = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
     const second = tl.captions.find((c) => c.row === rowOf(b.rows, "vote"))!;
@@ -332,7 +370,7 @@ describe("one moment at a time (2.8)", () => {
 });
 
 describe("a moment told while it happens (2.8, called live)", () => {
-  it("a stretch opens at its start: a run appears as its first placement lands, and stands RESOLVE past its last, or the screen's time if longer", () => {
+  it("a stretch opens at its start: a run appears as its first placement lands, and stands RESOLVE past its last, or its reading time if longer", () => {
     const b = room(372, [
       { kind: "run", at: 160, cells: [150, 153, 156, 160], from: 149 },
     ]);
@@ -341,17 +379,27 @@ describe("a moment told while it happens (2.8, called live)", () => {
     expect(c.open).toBe(151);
     expect(c.at).toBeCloseTo(tl.uFirst(151), 9);
     const through = tl.wall(tl.uFirst(161) - tl.uFirst(151)) + NUMBERS.resolve;
-    expect(c.read).toBeCloseTo(Math.max(NUMBERS.stand, through), 9);
-    const phone = new Timeline(b.rows, b.log, { ...NUMBERS, stand: 1.6 });
-    expect(phone.captions.find((k) => k.row === c.row)!.read).toBeCloseTo(
-      through,
-      9,
-    );
+    expect(readTime(6)).toBeGreaterThan(through);
+    expect(c.read).toBeCloseTo(readTime(6), 9);
+    // A shorter line stands until RESOLVE after the run's last placement.
+    const short = room(372, [
+      {
+        kind: "run",
+        at: 160,
+        cells: [150, 153, 156, 160],
+        from: 149,
+        words: 3,
+      },
+    ]);
+    const st = new Timeline(short.rows, short.log);
+    expect(
+      st.captions.find((k) => k.row === rowOf(short.rows, "run"))!.read,
+    ).toBeCloseTo(through, 9);
     // Its row arrives when its event is over.
     expect(tl.arrivals[c.row]).toBeCloseTo(tl.uFirst(161), 9);
   });
 
-  it("a stretch too long to stand opens partway: it stands at most 3.5 s and goes RESOLVE after its event", () => {
+  it("a stretch too long to stand opens partway: it stands at most 4.5 s and goes RESOLVE after its event", () => {
     const b = room(372, [
       { kind: "run", at: 200, cells: [140, 170, 200], from: 139 },
     ]);
@@ -372,10 +420,10 @@ describe("a moment told while it happens (2.8, called live)", () => {
     const c = tl.captions.find((k) => k.row === rowOf(b.rows, "silence"))!;
     const beat = tl.beats.find((x) => x.pos === 201)!;
     expect(beat.u1 - beat.u0).toBeCloseTo(NUMBERS.quietBeat, 9);
-    expect(NUMBERS.quietBeat).toBe(1.4);
+    expect(NUMBERS.quietBeat).toBe(1.8);
     expect(c.at).toBeCloseTo(beat.u0, 9);
     // The board stands still under it.
-    expect(tl.pos(beat.u0 + 0.7)).toBeCloseTo(200 + 0.5, 6);
+    expect(tl.pos(beat.u0 + 0.9)).toBeCloseTo(200 + 0.5, 6);
     for (let u = beat.u0; u < beat.u1; u += 0.05)
       expect(tl.stamp(u)).toBeNull();
     // A gap nobody picked is stamped as ever.
@@ -416,7 +464,7 @@ describe("a moment told while it happens (2.8, called live)", () => {
     expect(c.open).toBe(151);
     expect(c.mend).toBe(166);
     const through = tl.wall(tl.uFirst(166) - c.at) + NUMBERS.resolve;
-    expect(through).toBeGreaterThan(NUMBERS.stand);
+    expect(through).toBeGreaterThan(readTime(6));
     expect(c.read).toBeCloseTo(Math.min(NUMBERS.standMax, through), 9);
   });
 });

@@ -26,6 +26,32 @@ final class EndgamePaceTests: XCTestCase {
         XCTAssertEqual(Set(seven.map(\.pick.kind)).count, 7)
     }
 
+    /// The lab's `-endgameWire`: the two routes' bodies through the real decoders, on the puzzle
+    /// of the fixture room the file names.
+    func test_fixtures_aRoomReadFromTheWire_takesItsPuzzleFromTheRoomItNames() throws {
+        let json = """
+            {"base":"solo","name":"Wired",
+             "members":[{"userId":"u1","name":"Noor","wireColor":"#000002"}],
+             "keystrokes":{"durationSeconds":1,"rows":[],"events":[
+               {"cell":1,"userId":"u1","value":"D","atSeconds":0,"correct":true,"first":true},
+               {"cell":2,"userId":"u1","value":"A","atSeconds":1,"correct":true,"first":true}]},
+             "picks":{"pickerVersion":3,"picks":[
+               {"slot":"togo","kind":"ten-to-go","tier":"beat","atSeconds":1,"playFromSeconds":0,
+                "cells":[2],"sentences":[{"key":"toGo.squares","args":{"count":{"count":10}}}],
+                "short":{"key":"toGo.squares","args":{"count":{"count":10}}}}]}}
+            """
+        let room = try XCTUnwrap(EndgameFixtures.wired(Data(json.utf8)))
+        XCTAssertEqual(room.puzzle.cols, EndgameFixtures.room("solo").puzzle.cols)
+        XCTAssertEqual(room.words, EndgameFixtures.room("solo").words)
+        XCTAssertEqual(room.members.map(\.name), ["Noor"])
+        XCTAssertEqual(room.keystrokes.events.count, 2)
+        XCTAssertEqual(room.letters, [1: "D", 2: "A"])
+        XCTAssertEqual(room.picks.map(\.kind), ["ten-to-go"])
+        XCTAssertTrue(room.picks[0].isBeat)
+        XCTAssertNil(EndgameFixtures.wired(Data("{}".utf8)))
+        XCTAssertNil(EndgameFixtures.wired(Data(json.replacingOccurrences(of: "solo", with: "nowhere").utf8)))
+    }
+
     func test_fixtures_everyPickIsOneThisBuildCanSay() {
         for key in Self.rooms {
             XCTAssertEqual(

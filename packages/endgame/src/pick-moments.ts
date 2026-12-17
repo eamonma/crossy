@@ -1,6 +1,10 @@
-// The picker (design/post-game/ENDGAME.md section 5; the vectors/endgame/picks family). It
-// chooses the few moments a completed game's endgame stops on: eight slots, each taking one
-// candidate or staying empty, seven picks at most. Version 1 of the rule (numbers.ts).
+// The picker's candidates, and version 2's way of choosing between them (design/post-game/
+// ENDGAME.md section 5; vectors/endgame/picks/v2). `gather` finds every candidate of the stall,
+// the holdout, the clash, the run, the decision and the break, and the opening and the finish.
+// `pickMomentsV2` chooses as versions 1 and 2 did: eight slots, each taking one candidate or
+// staying empty, seven picks at most. Version 3 (pick-v3.ts, `pickMoments`) chooses from the same
+// candidates and adds its own kinds. Version 2 runs for its frozen vectors only: a stored room is
+// never picked again.
 //
 // Notable means unusual for this game. Each middle slot (stall, holdout, clash, run) compares
 // its candidates on one measure and fills only when its largest qualifying candidate stands
@@ -28,6 +32,8 @@ import type {
   BreakPick,
   CheckPick,
   EndgamePick,
+  FirstLetterPick,
+  LastSquarePick,
   NoPlacementPick,
   PickKind,
   PickSlot,
@@ -39,7 +45,7 @@ import type {
   WrongLetterPick,
 } from "./pick";
 import { playLog, wordsThrough } from "./play-log";
-import type { ClueRef, Word } from "./play-log";
+import type { ClueRef, PlayLog, Word } from "./play-log";
 
 /** A `check_events` row as data: an accepted room check. `at` is epoch milliseconds. */
 export interface CheckRow {
@@ -97,7 +103,7 @@ const KIND_ORDER: readonly PickKind[] = [
 ];
 
 /** One keystroke, everything in whole milliseconds. `i` is its index in the play log. */
-interface Key {
+export interface Key {
   readonly i: number;
   readonly seq: number;
   /** Epoch milliseconds: the wall clock. */
@@ -113,16 +119,41 @@ interface Key {
 
 /**
  * A candidate. `measure` is what its slot compares (middle slots); `rank` is the decision's and
- * the break's second key; `stated` is whether it states a consequence.
+ * the break's second key; `stated` is whether it states a consequence. `fromIndex` and `atIndex`
+ * are the keystrokes its stretch starts and lands on (for a check or a vote, the last keystroke
+ * before it). `strength` is its measure over the bar it had to reach, 1 at the bar: what version
+ * 3 compares beats of different kinds on.
  */
-interface Candidate {
+export interface Candidate {
   readonly pick: Unled<EndgamePick>;
   readonly at: number;
   readonly from: number;
+  readonly fromIndex: number;
+  readonly atIndex: number;
   readonly measure: number;
   readonly rank: number;
   readonly stated: boolean;
   readonly qualifies: boolean;
+  readonly strength: number;
+}
+
+/** Everything `gather` finds, for a chooser to choose from. */
+export interface Gathered {
+  readonly log: PlayLog;
+  readonly keys: readonly Key[];
+  readonly placements: readonly Key[];
+  readonly wordOf: ReadonlyMap<number, ClueRef>;
+  readonly lengthMs: number;
+  /** The solve length for a rule that divides by it: no less than 1 second (section 4). */
+  readonly solveMs: number;
+  /** Stall, holdout, clash and run candidates. */
+  readonly middle: readonly Candidate[];
+  readonly decision: readonly Candidate[];
+  readonly breaks: readonly Candidate[];
+  readonly opening: Unled<FirstLetterPick> | null;
+  readonly finish: Unled<LastSquarePick> | null;
+  /** `q(0.5)` of every placement's run window: the run's baseline (section 5.1). */
+  readonly usualWindow: number;
 }
 
 /** `q(list, p)`: the nearest-rank mark of an ascending list, 0 for an empty one (section 5.1). */
@@ -138,8 +169,10 @@ function usualGap(sorted: readonly number[], own: number): number {
   return q([...sorted.slice(0, at), ...sorted.slice(at + 1)], 0.9);
 }
 
-const ascending = (values: number[]): number[] => values.sort((a, b) => a - b);
-const seconds = (ms: number): number => ms / 1000;
+export const ascending = (values: number[]): number[] =>
+  values.sort((a, b) => a - b);
+export const seconds = (ms: number): number => ms / 1000;
+export { q };
 
 /**
  * The picks of a completed game, in time order (ties in slot order), each with its lead-in.
@@ -152,7 +185,7 @@ const seconds = (ms: number): number => ms / 1000;
  * The function is total over any log. The route serves completed games only, where the
  * opening and the finish always fill.
  */
-export function pickMoments(
+export function pickMomentsV2(
   events: readonly SolveEvent[],
   solution: Solution,
   words: readonly Word[],
@@ -160,6 +193,30 @@ export function pickMoments(
   votes: readonly VoteRow[],
   numbers: PickerNumbers,
 ): EndgamePick[] {
+  const { middle, decision, breaks, opening, finish } = gather(
+    events,
+    solution,
+    words,
+    checks,
+    votes,
+    numbers,
+  );
+  return chooseV2(middle, decision, breaks, opening, finish, numbers);
+}
+
+/**
+ * Every candidate of a completed game, with the play log it was read from. The arguments are
+ * `pickMomentsV2`'s. Nothing here chooses: a candidate that does not qualify is kept, since a
+ * runner-up may be one.
+ */
+export function gather(
+  events: readonly SolveEvent[],
+  solution: Solution,
+  words: readonly Word[],
+  checks: readonly CheckRow[],
+  votes: readonly VoteRow[],
+  numbers: PickerNumbers,
+): Gathered {
   const log = playLog(events, solution, words);
   // playLog numbers keystrokes in seq order; so does this, so index i is one keystroke in both.
   const ordered = [...events].sort((a, b) => a.seq - b.seq);
@@ -178,6 +235,7 @@ export function pickMoments(
   const wordOf = squareWords(words);
   const through = wordsThrough(words);
   const rowAt = new Map(log.rows.map((r) => [r.event, r.clues]));
+  const grid = solution.size;
   const lengthMs = toMs(log.durationSeconds);
   /** A rule that divides by the solve length uses no less than 1 second (section 4). */
   const solveMs = Math.max(lengthMs, 1000);
@@ -237,7 +295,9 @@ export function pickMoments(
       clue,
       followed,
     };
-    middle.push(stall(pick, gap, usualGap(gapsMs, gap), followed));
+    middle.push(
+      stall(pick, gap, usualGap(gapsMs, gap), followed, k.i - 1, k.i),
+    );
   }
   const placedGapsMs = ascending(
     placements.slice(1).map((p, n) => p.t - placements[n]!.t),
@@ -265,21 +325,32 @@ export function pickMoments(
       clue,
       followed,
     };
-    middle.push(stall(pick, gap, usualGap(placedGapsMs, gap), followed));
+    middle.push(
+      stall(pick, gap, usualGap(placedGapsMs, gap), followed, before.i, p.i),
+    );
   });
   function stall(
     pick: Unled<SilencePick | NoPlacementPick>,
     gap: number,
     usual: number,
     followed: number | null,
+    fromIndex: number,
+    atIndex: number,
   ): Candidate {
+    const bar = Math.max(
+      numbers.stall.gapRatio * usual,
+      numbers.stall.gapShare * solveMs,
+    );
     return {
       pick,
       at: toMs(pick.atSeconds),
       from: toMs(pick.fromSeconds),
+      fromIndex,
+      atIndex,
       measure: gap / solveMs,
       rank: 0,
       stated: followed !== null,
+      strength: bar > 0 ? gap / bar : 0,
       // A candidate measured against a baseline of 0 does not qualify (section 5.1).
       qualifies:
         usual > 0 &&
@@ -316,10 +387,13 @@ export function pickMoments(
         pick,
         at: last.t,
         from: first.t,
+        fromIndex: first.i,
+        atIndex: last.i,
         measure: go.keys.length,
         rank: 0,
         stated: true,
         qualifies: true,
+        strength: 1,
       });
     }
     go = null;
@@ -406,9 +480,13 @@ export function pickMoments(
       pick,
       at: fix.t,
       from: wrong.t,
+      fromIndex: wrong.i,
+      atIndex: fix.i,
       measure: passes,
       rank: 0,
       stated: wordsFinished > 0,
+      strength:
+        numbers.holdout.passesMin > 0 ? passes / numbers.holdout.passesMin : 0,
       qualifies:
         stood >= numbers.holdout.wrongShare * solveMs &&
         passes >= numbers.holdout.passesMin,
@@ -462,9 +540,12 @@ export function pickMoments(
       pick,
       at: last.t,
       from: first.t,
+      fromIndex: first.i,
+      atIndex: last.i,
       measure: switches,
       rank: 0,
       stated: false,
+      strength: 1,
       qualifies:
         writesPerSquare > 0 &&
         switches >= numbers.clash.rewriteRatio * writesPerSquare,
@@ -511,17 +592,25 @@ export function pickMoments(
         count: best.length,
         wordsFinished,
       };
+      const runBar = Math.max(
+        numbers.run.ratio * usualWindow,
+        numbers.run.share * grid,
+        numbers.run.floor,
+      );
       middle.push({
         pick,
         at: last.t,
         from: first.t,
+        fromIndex: first.i,
+        atIndex: last.i,
         measure: usualWindow > 0 ? best.length / usualWindow : 0,
         rank: 0,
         stated: wordsFinished > 0,
+        strength: runBar > 0 ? best.length / runBar : 0,
         qualifies:
           usualWindow > 0 &&
           best.length >= numbers.run.ratio * usualWindow &&
-          best.length >= numbers.run.share * solution.size,
+          best.length >= numbers.run.share * grid,
       });
       mine = mine.filter((p) => !taken.has(p.i));
     }
@@ -589,10 +678,13 @@ export function pickMoments(
         pick,
         at,
         from,
+        fromIndex: Math.max(0, before(v.opened.seq)),
+        atIndex: Math.max(0, before(v.closed.seq)),
         measure: 0,
         rank: 0,
         stated: false,
         qualifies: true,
+        strength: 1,
       });
     }
     for (const check of checks) {
@@ -636,10 +728,13 @@ export function pickMoments(
         pick,
         at,
         from,
+        fromIndex: Math.max(0, last),
+        atIndex: Math.max(0, last),
         measure: 0,
         rank: 1 + marked.length,
         stated: marked.length > 0,
         qualifies: true,
+        strength: 1,
       });
     }
   }
@@ -670,13 +765,41 @@ export function pickMoments(
       pick,
       at: k.t,
       from: k.t,
+      fromIndex: k.i,
+      atIndex: k.i,
       measure: 0,
       rank: wallGap,
       stated: followed !== null,
       qualifies: true,
+      strength: 1,
     });
   }
 
+  return {
+    log,
+    keys,
+    placements,
+    wordOf,
+    lengthMs,
+    solveMs,
+    middle,
+    decision,
+    breaks,
+    opening: openingPick(log, wordOf),
+    finish: finishPick(log, wordOf),
+    usualWindow,
+  };
+}
+
+/** Version 2's choosing (section 5.3), the cap, the order and the lead-ins. */
+function chooseV2(
+  middle: readonly Candidate[],
+  decision: readonly Candidate[],
+  breaks: readonly Candidate[],
+  opening: Unled<FirstLetterPick> | null,
+  finish: Unled<LastSquarePick> | null,
+  numbers: PickerNumbers,
+): EndgamePick[] {
   // ---- Choosing (section 5.3).
   const chosen = new Map<PickSlot, Candidate>();
   for (const slot of ["stall", "holdout", "clash", "run"] as const) {
@@ -699,14 +822,12 @@ export function pickMoments(
       continue;
     chosen.set(slot, top);
   }
-  const firstDecision = decision.sort(firstOrder)[0];
+  const firstDecision = [...decision].sort(firstOrder)[0];
   if (firstDecision !== undefined) chosen.set("decision", firstDecision);
-  const firstBreak = breaks.sort(firstOrder)[0];
+  const firstBreak = [...breaks].sort(firstOrder)[0];
   if (firstBreak !== undefined) chosen.set("break", firstBreak);
 
   // The cap. The opening and the finish are never dropped.
-  const opening = openingPick(log, wordOf);
-  const finish = finishPick(log, wordOf);
   const ends = (opening === null ? 0 : 1) + (finish === null ? 0 : 1);
   while (chosen.size + ends > numbers.maxPicks) {
     const present = DROP_ORDER.filter((slot) => chosen.has(slot));
@@ -726,6 +847,18 @@ export function pickMoments(
       toMs(a.atSeconds) - toMs(b.atSeconds) ||
       SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot),
   );
+  return leadIns(unled, numbers);
+}
+
+/**
+ * The lead-ins (section 5.4), over a final list in time order: a silence's at its own time, a
+ * stretch of typing's RUN_IN before it starts, any other LEAD before it lands; then no earlier
+ * than the previous pick's time, no earlier than 0 and no later than the pick.
+ */
+export function leadIns(
+  unled: readonly Unled<EndgamePick>[],
+  numbers: Pick<PickerNumbers, "leadSeconds" | "runInSeconds">,
+): EndgamePick[] {
   const leadMs = toMs(numbers.leadSeconds);
   const runInMs = toMs(numbers.runInSeconds);
   let previous = 0;
@@ -734,7 +867,9 @@ export function pickMoments(
     const start =
       pick.kind === "silence"
         ? at
-        : pick.kind === "run" || pick.kind === "written-over"
+        : pick.kind === "run" ||
+            pick.kind === "written-over" ||
+            pick.kind === "surge"
           ? toMs(pick.fromSeconds) - runInMs
           : at - leadMs;
     const playFrom = Math.min(at, Math.max(start, previous, 0));
@@ -744,7 +879,7 @@ export function pickMoments(
 }
 
 /** Order within a middle slot: measure, a stated consequence, earlier, kind, lower square. */
-function middleOrder(a: Candidate, b: Candidate): number {
+export function middleOrder(a: Candidate, b: Candidate): number {
   return (
     b.measure - a.measure ||
     Number(b.stated) - Number(a.stated) ||
@@ -754,7 +889,7 @@ function middleOrder(a: Candidate, b: Candidate): number {
 }
 
 /** The decision's and the break's first: a stated consequence, the larger rank, earlier. */
-function firstOrder(a: Candidate, b: Candidate): number {
+export function firstOrder(a: Candidate, b: Candidate): number {
   return (
     Number(b.stated) - Number(a.stated) ||
     b.rank - a.rank ||

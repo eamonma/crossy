@@ -8,8 +8,9 @@
 // is told, and what it says in the end, stay the server's.
 //
 // It reads a pick's `kind` to know what kind of stretch to look for, and nothing else: a kind
-// it does not know is an instant, told as it lands.
+// it does not know is an instant, told as it lands. A beat is an instant whatever its kind.
 import type { PlayLog } from "./playLog";
+import { isBeat } from "./wire";
 import type { WirePick, WireSentence } from "./wire";
 
 /** Where a moment opens and what it follows, in positions (keystrokes landed). */
@@ -33,11 +34,24 @@ export interface Live {
 
 const EPS = 1e-9;
 
+/** QUIET_COUNT: the share of a silence's rest in which its span counts up and lands. For what is
+ * left of the rest the figure stands still, so it can be read while the board is quiet. */
+export const QUIET_COUNT = 0.6;
+
+/** How much of a silence has been counted `f` of the way through its rest: ease-out, whole from
+ * QUIET_COUNT on. The line's span and the room's clock both read it. */
+export function quietShare(f: number): number {
+  const inv = 1 - Math.min(1, Math.max(0, f) / QUIET_COUNT);
+  return 1 - inv * inv * inv;
+}
+
 /** Sentences about the mend: said once the squares stand right again. */
 const MENDS = new Set([
   "writtenOver.rightAgain",
   "writtenOver.wrongFor",
   "check.marked",
+  "wiped.back",
+  "check.rightLater",
 ]);
 
 const instant = (open: number, at: number): Live => ({
@@ -100,6 +114,8 @@ function firstHits(
 export function liveOf(pick: WirePick, log: PlayLog): Live {
   const at = pick.atSeconds;
   const close = log.landedBy(at);
+  // A beat is told at its own moment, whatever its kind (ENDGAME.md section 5.8).
+  if (isBeat(pick)) return instant(close, at);
   const start = log.landedBefore(pick.playFromSeconds);
   const ev = log.events;
   switch (pick.kind) {
@@ -204,6 +220,11 @@ const TICKS: Readonly<Record<string, readonly ("count" | "span")[]>> = {
   "silence.gap": ["span"],
   "noPlacement.gap": ["span", "count"],
   "wrongLetter.stood": ["span"],
+  // Version 3's first sentences of the same moments (ENDGAME.md section 6.3).
+  "quiet.gap": ["span"],
+  "quiet.typed": ["span", "count"],
+  "wiped.squares": ["count"],
+  "wiped.squaresOf": ["count"],
 };
 
 /**
@@ -229,7 +250,11 @@ export function toldAt(
   if (first === undefined) return pick;
   const landed = Math.floor(pos + EPS);
   const count = live.steps.filter((k) => k < landed).length;
-  const span = Math.max(0, log.toSeconds(pos) - live.fromSeconds);
+  // A silence is counted ahead of its rest, so its figure lands and stands still.
+  const span = live.quiet
+    ? Math.max(0, log.toSeconds(close) - live.fromSeconds) *
+      quietShare((pos - live.open) / Math.max(EPS, close - live.open))
+    : Math.max(0, log.toSeconds(pos) - live.fromSeconds);
   const args: Record<string, unknown> = { ...first.args };
   for (const what of TICKS[first.key] ?? []) {
     const name = what === "count" ? "count" : "span";

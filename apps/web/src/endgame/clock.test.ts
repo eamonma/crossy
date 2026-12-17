@@ -197,9 +197,11 @@ describe("the Metronome clock (ENDGAME-SURFACE.md 2.3)", () => {
   });
 
   it("speed rebuilds a play from where it stands, the caption up keeping its age", () => {
-    const b = synthetic(372, 3, { picksAt: [150, 154] });
+    // The second is due while the first is read, and waits for it.
+    const b = synthetic(372, 3, { picksAt: [150, 180] });
     const one = new Timeline(b.rows, b.log, NUMBERS, 1);
     const [, second] = runs(b, one);
+    expect(second!.live).toBe(true);
     const state = one.state(second!.at + 0.4);
     const two = new Timeline(b.rows, b.log, NUMBERS, 2, state);
     expect(two.caption(two.resumedAt)?.row).toBe(second!.row);
@@ -261,7 +263,7 @@ describe("a pick this build cannot say (vectors/endgame/log-rows.json)", () => {
     expect(lands(tl, 372)).toEqual(lands(bare, 372));
   });
 
-  it("lights its squares for the screen's STAND from the frame its row arrives, at any speed", () => {
+  it("lights its squares for STAND_MIN from the frame its row arrives, at any speed", () => {
     for (const speed of [1, 2]) {
       const b = silence(synthetic(372, 3, { picksAt: [150] }), 0);
       const row = b.rows.findIndex(
@@ -270,7 +272,7 @@ describe("a pick this build cannot say (vectors/endgame/log-rows.json)", () => {
       const tl = new Timeline(b.rows, b.log, NUMBERS, speed);
       const at = tl.arrivals[row]!;
       expect(at).toBeCloseTo(tl.uFirst(tl.positions[row]!), 9);
-      const light = NUMBERS.stand * speed;
+      const light = NUMBERS.standMin * speed;
       expect(tl.litRows(at - 0.01)).not.toContain(row);
       expect(tl.litRows(at + 0.01)).toContain(row);
       expect(tl.litRows(at + light - 0.01)).toContain(row);

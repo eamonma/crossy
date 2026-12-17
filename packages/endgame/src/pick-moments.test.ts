@@ -1,8 +1,9 @@
 /**
- * Runs pickMoments against vectors/endgame/picks/*.json and picksBody against
- * vectors/endgame/picks/stored.json, the goldens written before the code (CLAUDE.md house rule;
- * design/post-game/ENDGAME.md sections 5 and 8). Then what the vectors do not reach: that the
- * shipped numbers are section 5.7's table, the version, the switches, and INV-6 on a pick.
+ * Runs pickMoments (version 3) against vectors/endgame/picks/v3/*.json, pickMomentsV2 against the
+ * frozen vectors/endgame/picks/v2/*.json, and picksBody against vectors/endgame/picks/stored.json,
+ * the goldens written before the code (CLAUDE.md house rule; design/post-game/ENDGAME.md sections
+ * 5 and 8). Then what the vectors do not reach: that the shipped numbers are section 5.7's table,
+ * the version, the switches, and INV-6 on a pick.
  *
  * A file of picks vectors carries its own numbers once, and a case overrides only the numbers it
  * is about, so a retune of the shipped defaults touches no vector.
@@ -16,6 +17,7 @@ import {
   PICKER_NUMBERS,
   PICKER_VERSION,
   pickMoments,
+  pickMomentsV2,
   picksBody,
   sentences,
 } from "./index";
@@ -31,6 +33,11 @@ import type {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(here, "../../../vectors/endgame/picks");
+type Picker = typeof pickMoments;
+const versions: readonly { folder: string; picker: Picker }[] = [
+  { folder: "v2", picker: pickMomentsV2 },
+  { folder: "v3", picker: pickMoments },
+];
 
 type DeepPartial<T> = { [K in keyof T]?: DeepPartial<T[K]> };
 
@@ -76,16 +83,23 @@ function merge<T>(base: T, over: DeepPartial<T> | undefined): T {
   return out as T;
 }
 
-const files = readdirSync(dir)
-  .filter((f) => f.endsWith(".json") && f !== "stored.json")
-  .sort()
-  .map((f) => ({
-    file: f,
-    body: JSON.parse(readFileSync(resolve(dir, f), "utf8")) as PicksFile,
-  }));
+const files = versions.flatMap(({ folder, picker }) =>
+  readdirSync(resolve(dir, folder))
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => ({
+      file: `${folder}/${f}`,
+      folder,
+      picker,
+      body: JSON.parse(
+        readFileSync(resolve(dir, folder, f), "utf8"),
+      ) as PicksFile,
+    })),
+);
 
+const pickerOf = new Map(files.map((f) => [f.body, f.picker]));
 const run = (file: PicksFile, c: PicksCase): EndgamePick[] =>
-  pickMoments(
+  pickerOf.get(file)!(
     c.given.events,
     new Map(c.given.solution),
     c.given.words,
@@ -121,11 +135,13 @@ for (const { file, body } of files) {
 }
 
 describe("the picks vectors together", () => {
-  it("pick every kind of the six middle slots and the break at least once", () => {
+  it("version 2's pick every kind of the six middle slots and the break at least once", () => {
     const kinds = new Set(
-      files.flatMap(({ body }) =>
-        body.cases.flatMap((c) => c.then.map((p) => p.kind)),
-      ),
+      files
+        .filter((f) => f.folder === "v2")
+        .flatMap(({ body }) =>
+          body.cases.flatMap((c) => c.then.map((p) => p.kind)),
+        ),
     );
     for (const kind of [
       "silence",
@@ -139,6 +155,50 @@ describe("the picks vectors together", () => {
       "break",
     ]) {
       expect(kinds.has(kind as EndgamePick["kind"]), kind).toBe(true);
+    }
+  });
+
+  it("version 3's pick every kind it tells, in each tier it may take, and mark every pick with its tier", () => {
+    const v3 = files.filter((f) => f.folder === "v3");
+    const seen = new Set(
+      v3.flatMap(({ body }) =>
+        body.cases.flatMap((c) =>
+          c.then.map((p) => `${p.kind}:${String(p.tier)}`),
+        ),
+      ),
+    );
+    for (const told of [
+      "first-letter:beat",
+      "ten-to-go:beat",
+      "last-square:full",
+      "two-hands:full",
+      "full-not-done:full",
+      "many-hands:full",
+      "surge:full",
+      "surge:beat",
+      "run:full",
+      "silence:full",
+      "no-placement:full",
+      "written-over:full",
+      "written-over:beat",
+      "check:full",
+      "check:beat",
+      "vote:beat",
+      "break:full",
+      "wrong-letter:beat",
+      "everyone-in:beat",
+      "halfway:beat",
+      "long-one:beat",
+      "two-at-once:beat",
+    ]) {
+      expect(seen.has(told), told).toBe(true);
+    }
+    for (const { body } of v3) {
+      for (const c of body.cases) {
+        for (const pick of run(body, c)) {
+          expect(["full", "beat"], c.name).toContain(pick.tier);
+        }
+      }
     }
   });
 
@@ -220,8 +280,8 @@ describe("vectors/endgame/picks/stored.json", () => {
 });
 
 describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
-  it("is version 2: version 1's rule with the opening on the first letter, right or wrong", () => {
-    expect(PICKER_VERSION).toBe(2);
+  it("is version 3: two tiers, the new kinds, spacing and a budget by the play's length", () => {
+    expect(PICKER_VERSION).toBe(3);
   });
 
   it("ships section 5.7's table, row by row", () => {
@@ -264,6 +324,44 @@ describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
       MAX_PICKS: n.maxPicks,
       LEAD: n.leadSeconds,
       RUN_IN: n.runInSeconds,
+      BUDGET_RATE: n.budget.secondsPer,
+      BUDGET_LEAST: n.budget.least,
+      BUDGET_MOST: n.budget.most,
+      BUDGET_KEY_RATE: n.budget.keyRate,
+      BUDGET_PLAY_FLOOR: n.budget.playFloor,
+      BUDGET_PLAY_CEIL: n.budget.playCeil,
+      FULL_MINI: n.full.mini,
+      FULL_MIDI: n.full.midi,
+      FULL_DAILY: n.full.daily,
+      MINI_SQUARES: n.full.miniSquares,
+      MIDI_SQUARES: n.full.midiSquares,
+      SPACING: n.spacing.keys,
+      SPACING_SHARE: n.spacing.share,
+      SPACING_FULL: n.spacing.fullTimes,
+      END_KEYS: n.endZone.keys,
+      END_PLAY: n.endZone.playSeconds,
+      TROUBLE_MAX: n.troubleMax,
+      BEATS_PER_KIND: n.beatsPerKind,
+      SURGE_WINDOW: n.surge.windowSeconds,
+      SURGE_FLOOR: n.surge.floor,
+      SURGE_SHARE: n.surge.share,
+      SURGE_RATIO: n.surge.ratio,
+      SURGE_PEOPLE: n.surge.people,
+      SURGE_EACH: n.surge.each,
+      HANDS_MIN: n.hands.min,
+      HANDS_WINDOW: n.hands.windowSeconds,
+      HANDS_PEOPLE: n.hands.people,
+      HANDS_PAIR_SWITCHES: n.hands.pairSwitches,
+      WIPED_MIN: n.wiped.min,
+      TWO_MIN: n.twoAtOnce.min,
+      TWO_SOLO_MIN: n.twoAtOnce.soloMin,
+      LONG_MIN: n.longOne.min,
+      EVERYONE_MIN: n.everyoneIn.people,
+      EVERYONE_SHARE: n.everyoneIn.share,
+      HALFWAY_MIN: n.halfway.min,
+      TO_GO: n.toGo.squares,
+      TWO_HANDS: n.finish.twoHandsSeconds,
+      FOUND_AFTER: n.finish.foundAfterSeconds,
     };
     expect(Object.fromEntries(rows)).toStrictEqual(shipped);
   });
@@ -297,8 +395,37 @@ describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
         tradeMin: 3,
         rewriteRatio: 2.5,
       },
-      run: { windowSeconds: 30, floor: 6, ratio: 2, share: 0.04 },
+      run: { windowSeconds: 30, floor: 8, ratio: 2, share: 0.05 },
       decision: { on: true },
+      budget: {
+        secondsPer: 5.5,
+        least: 3,
+        most: 12,
+        keyRate: 8,
+        playFloor: 12,
+        playCeil: 75,
+      },
+      full: { mini: 1, midi: 2, daily: 4, miniSquares: 50, midiSquares: 140 },
+      spacing: { keys: 16, share: 0.04, fullTimes: 2 },
+      endZone: { keys: 12, playSeconds: 4 },
+      troubleMax: 2,
+      beatsPerKind: 2,
+      surge: {
+        windowSeconds: 30,
+        floor: 12,
+        share: 0.06,
+        ratio: 2,
+        people: 2,
+        each: 3,
+      },
+      hands: { min: 5, windowSeconds: 90, people: 3, pairSwitches: 2 },
+      wiped: { min: 3 },
+      twoAtOnce: { min: 5, soloMin: 7 },
+      longOne: { min: 10 },
+      everyoneIn: { people: 2, share: 0.25 },
+      halfway: { min: 30 },
+      toGo: { squares: 10 },
+      finish: { twoHandsSeconds: 1, foundAfterSeconds: 15 },
     });
   });
 });

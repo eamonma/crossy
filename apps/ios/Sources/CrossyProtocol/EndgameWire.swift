@@ -97,6 +97,12 @@ public struct EndgameSentence: Sendable, Equatable {
     }
 }
 
+/// Picker version 3's two tiers (ENDGAME.md section 5.8). A full moment keeps today's treatment;
+/// a beat is one short line at its own moment that never stops or slows the play.
+public enum EndgameTier: String, Sendable, Equatable {
+    case full, beat
+}
+
 public struct EndgamePick: Sendable, Equatable {
     /// Information for drawing and accessibility. Never used to choose words.
     public let slot: String
@@ -108,10 +114,19 @@ public struct EndgamePick: Sendable, Equatable {
     /// The squares to light; the first is the one to look at. Empty for a vote.
     public let cells: [Int]
     public let sentences: [EndgameSentence]
+    /// Version 3, additive: a beat or a full moment. A pick without one, or with a tier this build
+    /// does not know, is full, as every pick was before.
+    public let tier: EndgameTier
+    /// Version 3, additive: the pick's one-line short form, when the server sent one this build
+    /// can read. A beat's sentences already say it.
+    public let short: EndgameSentence?
+
+    /// Told in one line at its own moment, for that line's reading time, never told live.
+    public var isBeat: Bool { tier == .beat }
 
     public init(
         slot: String, kind: String, atSeconds: Double, playFromSeconds: Double, cells: [Int],
-        sentences: [EndgameSentence]
+        sentences: [EndgameSentence], tier: EndgameTier = .full, short: EndgameSentence? = nil
     ) {
         self.slot = slot
         self.kind = kind
@@ -119,6 +134,8 @@ public struct EndgamePick: Sendable, Equatable {
         self.playFromSeconds = playFromSeconds
         self.cells = cells
         self.sentences = sentences
+        self.tier = tier
+        self.short = short
     }
 }
 
@@ -204,14 +221,24 @@ public enum EndgameWire {
         }
         var sentences: [EndgameSentence] = []
         for s in rawSentences {
-            guard case .object(let sentence) = s, case .string(let key)? = sentence["key"],
-                case .object(let args)? = sentence["args"]
-            else { return nil }
-            sentences.append(EndgameSentence(key: key, args: args))
+            guard let read = sentence(s) else { return nil }
+            sentences.append(read)
         }
+        // Additive fields (PROTOCOL.md section 14): an unknown tier is full, and a short form that
+        // is not a sentence is none. Any field this build has never heard of is ignored.
+        var tier = EndgameTier.full
+        if case .string(let raw)? = p["tier"], raw == EndgameTier.beat.rawValue { tier = .beat }
         return EndgamePick(
             slot: slot, kind: kind, atSeconds: at, playFromSeconds: from, cells: cells,
-            sentences: sentences)
+            sentences: sentences, tier: tier, short: p["short"].flatMap(sentence))
+    }
+
+    /// A sentence as the wire spells it: `{key, args}`.
+    private static func sentence(_ json: EndgameJSON) -> EndgameSentence? {
+        guard case .object(let sentence) = json, case .string(let key)? = sentence["key"],
+            case .object(let args)? = sentence["args"]
+        else { return nil }
+        return EndgameSentence(key: key, args: args)
     }
 
     /// A whole number, 0 or more.

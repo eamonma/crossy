@@ -18,16 +18,33 @@
 
 import type { ClueRef } from "./play-log";
 
-/** The eight slots, in the order that breaks a tie in time (section 5.3). */
+/**
+ * Where a pick sits in the order that breaks a tie in time. Versions 1 and 2 had eight slots
+ * (section 5.3); version 3 adds one for each new kind (section 5.8), and a slot may hold
+ * several beats, never two at one time.
+ */
 export type PickSlot =
   | "opening"
+  | "everyone"
   | "stall"
   | "holdout"
   | "clash"
   | "run"
+  | "hands"
+  | "double"
+  | "long"
+  | "halfway"
+  | "togo"
   | "decision"
   | "break"
   | "finish";
+
+/**
+ * Version 3's two tiers (section 5.8): a full moment keeps today's treatment, a beat is one
+ * short line that never stops or slows the play. Absent on a pick versions 1 and 2 stored,
+ * which reads as full.
+ */
+export type PickTier = "full" | "beat";
 
 /**
  * What every pick carries. Seconds are on the solve clock (section 4), `ms / 1000`.
@@ -37,6 +54,7 @@ export type PickSlot =
  * (section 5.4). `cells` are the squares to light, the first being the one to look at.
  */
 interface PickBase {
+  readonly tier?: PickTier;
   readonly atSeconds: number;
   readonly fromSeconds: number;
   readonly playFromSeconds: number;
@@ -201,6 +219,102 @@ export interface LastSquarePick extends PickBase {
   readonly finished: readonly ClueRef[];
 }
 
+// ---- Version 3's new kinds (section 5.8).
+
+/**
+ * The room's densest window: `count` placements by anyone. `userIds` are the people who placed
+ * SURGE_EACH or more in it, most first, then by who placed first in it. `everyone` when they
+ * are every person who placed a square in the game.
+ */
+export interface SurgePick extends PickBase {
+  readonly slot: "run";
+  readonly kind: "surge";
+  readonly count: number;
+  readonly userIds: readonly string[];
+  readonly everyone: boolean;
+}
+
+/**
+ * A word whose owners were everyone who had placed a square when it was finished. `userIds`
+ * are its owners in word order of first appearance; `count` is how many. `fromSeconds` is its
+ * first placement, `atSeconds` the keystroke that finished it.
+ */
+export interface ManyHandsPick extends PickBase {
+  readonly slot: "hands";
+  readonly kind: "many-hands";
+  readonly clue: ClueRef;
+  readonly userIds: readonly string[];
+  readonly count: number;
+}
+
+/**
+ * The placement that gave the last person their first square. `count` is the people who
+ * placed a square in the game. `late` when it came after EVERYONE_SHARE of the solve: then it
+ * is that person's arrival, not the room being all in.
+ */
+export interface EveryoneInPick extends PickBase {
+  readonly slot: "everyone";
+  readonly kind: "everyone-in";
+  readonly userId: string;
+  readonly count: number;
+  readonly late: boolean;
+}
+
+/** The placement numbered half the grid, rounded up. Its time is the fact. */
+export interface HalfwayPick extends PickBase {
+  readonly slot: "halfway";
+  readonly kind: "halfway";
+}
+
+/** The grid's longest word, `count` squares, at its first completion. */
+export interface LongOnePick extends PickBase {
+  readonly slot: "long";
+  readonly kind: "long-one";
+  readonly clue: ClueRef;
+  readonly count: number;
+}
+
+/** One keystroke finished an across word and a down word, `clues` across first. Names nobody. */
+export interface TwoAtOncePick extends PickBase {
+  readonly slot: "double";
+  readonly kind: "two-at-once";
+  readonly clues: readonly [ClueRef, ClueRef];
+}
+
+/** The placement after which `count` squares were left. */
+export interface TenToGoPick extends PickBase {
+  readonly slot: "togo";
+  readonly kind: "ten-to-go";
+  readonly count: number;
+}
+
+/**
+ * The finish when every square held a letter, `wrong` of them wrong, at `fullSeconds`, and
+ * the solve ended FOUND_AFTER or more later. The rest is the last square's.
+ */
+export interface FullNotDonePick extends PickBase {
+  readonly slot: "finish";
+  readonly kind: "full-not-done";
+  readonly userId: string;
+  readonly clue: ClueRef;
+  readonly finished: readonly ClueRef[];
+  readonly fullSeconds: number;
+  readonly wrong: number;
+}
+
+/**
+ * The finish when the last two placements were two people's, TWO_HANDS apart or closer.
+ * `userId` placed the last square, `otherId` the one before. The rest is the last square's.
+ */
+export interface TwoHandsPick extends PickBase {
+  readonly slot: "finish";
+  readonly kind: "two-hands";
+  readonly userId: string;
+  readonly otherId: string;
+  readonly clue: ClueRef;
+  readonly finished: readonly ClueRef[];
+}
+
 /** A structured pick of any kind. Kinds are append-only: none is removed or redefined. */
 export type EndgamePick =
   | FirstLetterPick
@@ -214,6 +328,15 @@ export type EndgamePick =
   | CheckPick
   | VotePick
   | BreakPick
-  | LastSquarePick;
+  | LastSquarePick
+  | SurgePick
+  | ManyHandsPick
+  | EveryoneInPick
+  | HalfwayPick
+  | LongOnePick
+  | TwoAtOncePick
+  | TenToGoPick
+  | FullNotDonePick
+  | TwoHandsPick;
 
 export type PickKind = EndgamePick["kind"];

@@ -225,6 +225,138 @@ messages:
     args: { user: string, clue: string, time: string }
     note: The whole of the finishing moment when the last letter completed no new word, because its words had been completed earlier. user typed it. clue is the word the square is in, like 64 Across. time is when, on the solve clock, as clock digits like 27:50.
 
+  # Picker version 3 (ENDGAME.md section 5.8): two tiers. A full moment says a sentence or two in
+  # the room's voice; a beat says one short line and never stops the play. Each pick also carries
+  # a short form, one of these lines, for a screen that has room for one. Verbs the room would use
+  # (wiped, back) stand on a count.
+
+  endgame.pick.quiet.gap:
+    text: Quiet for {span}.
+    args: { span: string }
+    note: First line of a moment when nobody typed. Also its whole beat. span is how long, as clock digits like 2:40.
+  endgame.pick.quiet.typed:
+    text: "{count, plural, one {# letter typed, and no new square for {span}.} other {# letters typed, and no new square for {span}.}}"
+    args: { count: number, span: string }
+    note: First line of a moment when people typed but no square was solved. count is the letters typed in that stretch. span is how long it lasted, as clock digits like 1:34.
+  endgame.pick.quiet.next:
+    text: "Then {user}, in {clue}."
+    args: { user: string, clue: string }
+    note: Follows Quiet for 2:40. user typed the first letter after the quiet (or solved the next square), in the word clue, like 17 Across.
+  endgame.pick.quiet.nextFollowed:
+    text: "{count, plural, one {Then {user}, and # square went in within {window}.} other {Then {user}, and # squares went in within {window}.}}"
+    args: { user: string, count: number, window: string }
+    note: Follows Quiet for 2:40 when solving picked up. user broke the quiet. count is the squares anyone solved in the stretch after it, and window is that stretch, as clock digits like 1:00.
+  endgame.pick.quiet.beatTyped:
+    text: No new square for {span}.
+    args: { span: string }
+    note: The whole beat for a stretch when people typed but no square was solved. span is how long, as clock digits like 1:34.
+  endgame.pick.surge.squares:
+    text: "{count, plural, one {# square in {span}.} other {# squares in {span}.}}"
+    args: { count: number, span: string }
+    note: First line of a burst of solving by the room, and its whole beat. count is the squares solved, span the time they took, as clock digits like 0:28.
+  endgame.pick.surge.everyone:
+    text: "{count, plural, one {All # of you.} other {All # of you.}}"
+    args: { count: number }
+    note: Follows 14 squares in 0:28 when everyone who solved a square in the game took part. count is how many people, 3 or more.
+  endgame.pick.surge.pair:
+    text: "{first} and {second}."
+    args: { first: string, second: string }
+    note: Follows 14 squares in 0:28 when two people did it. first and second are their names, the one who solved more first.
+  endgame.pick.surge.more:
+    text: "{count, plural, one {{first}, {second} and # more.} other {{first}, {second} and # more.}}"
+    args: { first: string, second: string, count: number }
+    note: Follows 14 squares in 0:28 when three or more people did it but not everyone. first and second solved the most; count is how many others took part.
+  endgame.pick.manyHands.all:
+    text: "{count, plural, one {{clue} took all # of you, in {span}.} other {{clue} took all # of you, in {span}.}}"
+    args: { clue: string, count: number, span: string }
+    note: A word that everyone who had solved a square so far helped build. clue is the word, like 24 Across. count is how many people, 3 or more. span is from its first square to the letter that completed it, as clock digits like 0:40.
+  endgame.pick.manyHands.both:
+    text: "{clue} took both of you, in {span}."
+    args: { clue: string, span: string }
+    note: The same moment in a room of two, where both built the word back and forth. clue is the word; span runs from its first square to the letter that completed it.
+  endgame.pick.wiped.squares:
+    text: "{count, plural, one {{user} wiped # finished square.} other {{user} wiped # finished squares.}}"
+    args: { user: string, count: number }
+    note: First line when someone typed over squares that were already right and the room put them back quickly. user typed over them. count is how many squares. The person is named on purpose; it is teasing, and the next line says it was fixed.
+  endgame.pick.wiped.squaresOf:
+    text: "{count, plural, one {{user} wiped # square {owner} placed.} other {{user} wiped # squares {owner} placed.}}"
+    args: { user: string, count: number, owner: string }
+    note: The same, when one other person had solved all of those squares. owner is that person. No possessive on a name.
+  endgame.pick.wiped.back:
+    text: Back in {span}.
+    args: { span: string }
+    note: Follows the wiped line. span is how soon every square was right again, as clock digits like 0:04.
+  endgame.pick.wiped.beat:
+    text: "{count, plural, one {{user} wiped # square, back in {span}.} other {{user} wiped # squares, back in {span}.}}"
+    args: { user: string, count: number, span: string }
+    note: The whole beat of the same moment. user typed over count squares that were right, and they were right again span later, as clock digits like 0:04.
+  endgame.pick.check.markedSquares:
+    text: "{count, plural, one {The check marked # square.} other {The check marked # squares.}}"
+    args: { count: number }
+    note: First line of a room check, and its whole beat. count is the squares it marked wrong.
+  endgame.pick.check.rightLater:
+    text: "{count, plural, one {It was right {span} later.} other {All # were right {span} later.}}"
+    args: { count: number, span: string }
+    note: Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41.
+  endgame.pick.check.calledIt:
+    text: "{user} called it."
+    args: { user: string }
+    note: Last line of a room check that went to a vote. user proposed the check.
+  endgame.pick.vote.down:
+    text: Check voted down.
+    note: The whole beat when a vote to check the puzzle failed.
+  endgame.pick.vote.off:
+    text: Check called off.
+    note: The whole beat when a vote to check the puzzle was cancelled.
+  endgame.pick.sittingBreak.back:
+    text: Back after {span}.
+    args: { span: string }
+    note: First line when the room came back to the puzzle after a long time away, and its whole beat. span is the wall time away, as clock digits like 20:00:00.
+  endgame.pick.sittingBreak.typedFirst:
+    text: "{user} typed first."
+    args: { user: string }
+    note: Follows Back after 20:00:00. user typed the first letter on coming back.
+  endgame.pick.finish.beat:
+    text: "{user} placed the last square."
+    args: { user: string }
+    note: The finishing moment in one line, for a screen with room for one. user typed the last letter.
+  endgame.pick.finish.fullWrong:
+    text: "{count, plural, one {Full at {time} with # square wrong.} other {Full at {time} with # squares wrong.}}"
+    args: { time: string, count: number }
+    note: First line of a finish when every square had a letter but some were wrong, and finding them took a while. time is when the grid was first full, as clock digits like 18:20. count is the squares wrong then.
+  endgame.pick.finish.lastAfter:
+    text: "{user} placed the last square {span} later."
+    args: { user: string, span: string }
+    note: Follows Full at 18:20 with 2 squares wrong. user typed the last letter, span after the grid was full, as clock digits like 1:05.
+  endgame.pick.finish.twoHands:
+    text: "{first} and {second} placed the last two squares within a second, at {time}."
+    args: { first: string, second: string, time: string }
+    note: The whole finish when the last two squares went in from two people almost at once. first placed the second to last, second the last. time is when, as clock digits like 20:14.
+  endgame.pick.everyoneIn.all:
+    text: "{count, plural, one {All # in.} other {All # in.}}"
+    args: { count: number }
+    note: A beat early in the solve, the moment the last person solved their first square. count is how many people solved at least one square.
+  endgame.pick.everyoneIn.late:
+    text: "{user}, in at {time}."
+    args: { user: string, time: string }
+    note: A beat when the last person to join in solved their first square well into the solve. user is that person; time is when, as clock digits like 6:10.
+  endgame.pick.halfway.time:
+    text: Halfway, at {time}.
+    args: { time: string }
+    note: A beat when half the grid was solved. time is when, as clock digits like 13:50.
+  endgame.pick.longOne.squares:
+    text: "{count, plural, one {{clue}, all # square, is in.} other {{clue}, all # squares, is in.}}"
+    args: { clue: string, count: number }
+    note: A beat when the grid's longest word was completed. clue is the word, like 17 Across; count is its length.
+  endgame.pick.twoAtOnce.words:
+    text: One letter finished {first} and {second}.
+    args: { first: string, second: string }
+    note: A beat when a single letter completed two long words at once, an across and a down. first and second are the words, like 23 Across and 9 Down. It names nobody.
+  endgame.pick.toGo.squares:
+    text: "{count, plural, one {# to go.} other {# to go.}}"
+    args: { count: number }
+    note: A beat as the solve turns into its last stretch. count is the squares still to solve, usually 10.
+
   # The surface's own words (design/post-game/ENDGAME-SURFACE.md). The server sends none of
   # these, so they sit outside endgame.pick, where only the keys of
   # vectors/endgame/sentence-keys.json may live.
