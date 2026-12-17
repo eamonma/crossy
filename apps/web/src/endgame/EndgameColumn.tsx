@@ -727,13 +727,17 @@ function Announcer() {
 const smooth = (o: number) => o * o * (3 - 2 * o);
 
 /** The moment up: its words as play stands (a count ticking while it happens, player.ts
- * `toldText`), set again only when they change. One at a time. */
-function useTold(
-  fade: React.RefObject<HTMLElement | null>,
-): RenderedPick | null {
+ * `toldText`), set again only when they change, and the same moment as it was sent, which a
+ * strip sizes its line for. One at a time. */
+function useTold(fade: React.RefObject<HTMLElement | null>): {
+  told: RenderedPick | null;
+  sent: RenderedPick | null;
+} {
   const engine = useEngine();
   const [told, setTold] = useState<RenderedPick | null>(null);
+  const [sent, setSent] = useState<RenderedPick | null>(null);
   const last = useRef<RenderedPick | null>(null);
+  const lastSent = useRef<RenderedPick | null>(null);
   useFrame((f) => {
     const c = f.caption;
     if (fade.current)
@@ -743,8 +747,14 @@ function useTold(
       last.current = next;
       setTold(next);
     }
+    const row = c ? engine.rows[c.row] : undefined;
+    const whole = row?.kind === "pick" ? row.pick : null;
+    if (whole !== lastSent.current) {
+      lastSent.current = whole;
+      setSent(whole);
+    }
   });
-  return told;
+  return { told, sent };
 }
 
 /** The slot over the top of the page: one moment at a time (ENDGAME-SURFACE.md 2.8). On a desktop
@@ -753,7 +763,7 @@ function useTold(
 function PaperSlot({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
   const snap = useSnap();
   const ground = useRef<HTMLDivElement>(null);
-  const told = useTold(ground);
+  const { told, sent } = useTold(ground);
   // A new moment arrives; a count ticking in it does not.
   const key = snap.captionIndex;
   return (
@@ -772,7 +782,12 @@ function PaperSlot({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
             register={() => {}}
           />
         ) : (
-          <Strip key={key} pick={told} register={() => {}} />
+          <Strip
+            key={key}
+            pick={told}
+            sent={sent ?? told}
+            register={() => {}}
+          />
         ))}
     </div>
   );
@@ -832,12 +847,15 @@ const STRIP_BASE = 16;
 
 /** A phone's moment: one line under the board, its first sentence alone (captionFit.ts
  * `stripFit`). It takes the largest size at which the line fits the width, from 17 px to 15 px;
- * when none does, two lines at 15 px. Never clipped, and never more than STRIP_MOST tall. */
+ * when none does, two lines at 15 px. Never clipped, and never more than STRIP_MOST tall. The fit
+ * is measured on the sentence as `sent`, so a count ticking up to it never resizes the line. */
 export function Strip({
   pick,
+  sent = pick,
   register,
 }: {
   pick: RenderedPick;
+  sent?: RenderedPick;
   register: (el: HTMLDivElement | null) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -851,7 +869,7 @@ export function Strip({
     const width = el.clientWidth;
     const next = stripFit((size) => (at17 * size) / 17, width);
     setFit((f) => (f.size === next.size && f.lines === next.lines ? f : next));
-  }, [pick]);
+  }, [sent]);
   return (
     <div
       ref={(node) => {
@@ -870,7 +888,7 @@ export function Strip({
     >
       <Said pick={pick} deck={false} />
       <span ref={measure} className="ec-strip-measure" aria-hidden>
-        <Said pick={pick} deck={false} />
+        <Said pick={sent} deck={false} />
       </span>
     </div>
   );

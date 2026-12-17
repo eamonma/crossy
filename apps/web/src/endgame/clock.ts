@@ -5,26 +5,34 @@
 //   one unit      the board advances one keystroke at a time, at one STEP for the whole play: the
 //                 count over KEY_RATE, held between PLAY_FLOOR and PLAY_CEIL, over the count.
 //   a beat        a keystroke GAP or more solve seconds after the one before takes the longer of
-//                 STEP and BEAT and wears a "+M:SS" stamp; all beats keep to BEAT_SHARE. A silence
-//                 a moment tells takes QUIET_BEAT instead, and the moment says it, not the stamp.
-//   a beat        a one-line moment of picker version 3: told as it lands, whatever its kind,
-//                 for BEAT_STAND. It never slows the board, a silence it tells included.
+//                 STEP and BEAT and wears a "+M:SS" stamp; all beats keep to BEAT_SHARE.
+//   quiet         a silence a moment tells rests the board QUIET_BEAT instead, and the moment
+//                 says it, not the stamp. Its span lands in the first QUIET_COUNT of the rest
+//                 and then stands still (live.ts). A silence told as a one-line beat takes the
+//                 plain beat, opens as the quiet begins and wears no stamp. A silence that is not
+//                 told is a plain beat with its stamp.
 //   a moment      opens at its own start (live.ts): a stretch as its first keystroke lands, a
-//                 silence as the quiet begins, an instant as it lands. It stands the screen's
-//                 STAND, or a stretch its own play and RESOLVE, held between STAND_MIN and
-//                 STAND_MAX wall seconds; a stretch too long for that opens partway. Then it fades
-//                 over FADE. One is up at a time: a moment due while another stands takes its
-//                 place once that one has stood STAND_MIN, waiting until then while the board
-//                 keeps moving; a wait that would reach the end zone drops it.
+//                 silence as the quiet begins, an instant as it lands. It stands its reading
+//                 time, whatever its tier: READ_LEAD to find it and its words at READ_RATE,
+//                 between STAND_MIN and STAND_MAX wall seconds. A stretch also stands until
+//                 RESOLVE after its event; one too long for STAND_MAX opens partway. Then it
+//                 fades over FADE.
+//   one at a time a line is never cut short of its reading time. A line due while another is read
+//                 waits for it, the board moving on, at most WAIT_MOST after its event; a
+//                 stretch opens partway instead. Past that it is not told in this play and keeps
+//                 its row: a one-line beat gives way to a full moment, and of two of a tier the
+//                 later gives way. So faster play tells fewer lines, each one whole.
 //   rewind        a moment plays only when play crosses its start: one whose start the play has
 //                 already passed when it starts is not shown in that play.
 //   the end       the last END_KEYS keystrokes or END_PLAY play seconds, whichever is longer,
-//                 belong to the finish: no other moment opens or stands there. After the last
-//                 keystroke the finished board holds END_HOLD wall seconds; the finish never fades.
+//                 belong to the finish: no other moment opens or stands there, save ten to go,
+//                 the end's own countdown, when it can be read before the last letter lands.
+//                 After the last keystroke the finished board holds END_HOLD wall seconds; the
+//                 finish never fades.
 //
 // Two clocks: play seconds move the board and scale with speed; standing is in wall seconds.
 import { Copy } from "@crossy/copy/web";
-import { liveOf } from "./live";
+import { liveOf, quietShare } from "./live";
 import { stillAt } from "./still";
 import type { Live } from "./live";
 import { isSaid, spanDigits } from "./sentences";
@@ -45,16 +53,21 @@ export interface ClockNumbers {
   fade: number;
   stamp: number;
   press: number;
-  /** STAND: how long an instant stands on this screen, in wall seconds (`standFor`). */
-  stand: number;
-  /** BEAT_STAND: how long a beat stands, on every screen, in wall seconds (ENDGAME.md 5.8). */
-  beatStand: number;
-  /** STAND_MIN and STAND_MAX: the least and the most any moment stands, in wall seconds. */
+  /** READ_LEAD: the time to find a line before reading it, in wall seconds. */
+  readLead: number;
+  /** READ_RATE: the words a wall second a line is read at. */
+  readRate: number;
+  /** What this screen says of a moment, and so the words its reading is timed by: a phone's one
+   * line (the first sentence), or a desktop's whole caption. */
+  says: "line" | "caption";
+  /** STAND_MIN and STAND_MAX: the least and the most a line's reading time, in wall seconds. */
   standMin: number;
   standMax: number;
   /** RESOLVE: a stretch stands this long past its event, in wall seconds. */
   resolve: number;
-  /** QUIET_BEAT: a told silence's beat, in play seconds. */
+  /** WAIT_MOST: the most a line waits for the one before it to be read, in wall seconds. */
+  waitMost: number;
+  /** QUIET_BEAT: the board's rest for a silence that is told, in play seconds. */
   quietBeat: number;
   /** END_KEYS and END_PLAY (play seconds): the end zone, whichever is longer. */
   endKeys: number;
@@ -66,7 +79,7 @@ export interface ClockNumbers {
   freeze: number;
 }
 
-/** The web's numbers (ENDGAME-SURFACE.md section 7.1), STAND the desktop's. */
+/** The web's numbers (ENDGAME-SURFACE.md section 7.1), a desktop's: it says the whole caption. */
 export const NUMBERS: ClockNumbers = {
   keyRate: 8,
   floor: 12,
@@ -80,20 +93,19 @@ export const NUMBERS: ClockNumbers = {
   fade: 0.3,
   stamp: 1.2,
   press: 0.12,
-  stand: 3,
-  beatStand: 1.6,
+  readLead: 0.5,
+  readRate: 2.8,
+  says: "caption",
   standMin: 1.6,
-  standMax: 3.5,
+  standMax: 4.5,
   resolve: 1.2,
-  quietBeat: 1.4,
+  waitMost: 1,
+  quietBeat: 1.8,
   endKeys: 12,
   endPlay: 4,
   endHold: 2.5,
   freeze: 0,
 };
-
-/** STAND on a phone, where a moment is one line under the board: a glance. */
-export const PHONE_STAND = 2;
 
 /** The party TV's numbers: the desktop's, and its board stands still FREEZE on a wrong letter, a
  * writing over and a check, so the sofa sees the wrong state before it is put right. */
@@ -104,9 +116,22 @@ const TAKE_MOST = 0.5;
 
 const NO_HOLDS: ReadonlyMap<number, number> = new Map();
 
-/** The numbers for a screen: a phone's moments stand shorter than a desktop's. */
+/** The numbers for a screen: a phone says a moment in one line, so its reading is that line's. */
 export const numbersFor = (phone: boolean): ClockNumbers =>
-  phone ? { ...NUMBERS, stand: PHONE_STAND } : NUMBERS;
+  phone ? { ...NUMBERS, says: "line" } : NUMBERS;
+
+/** The words of a line: its runs of non-space characters. */
+export const wordsOf = (line: string): number =>
+  line.split(/\s+/).filter((w) => w !== "").length;
+
+/** A line's reading time, in wall seconds: READ_LEAD to find it and its words at READ_RATE, held
+ * between STAND_MIN and STAND_MAX. */
+export const readTime = (words: number, n: ClockNumbers = NUMBERS): number =>
+  clamp(
+    n.readLead + words / Math.max(n.readRate, 1e-6),
+    n.standMin,
+    n.standMax,
+  );
 
 /** "+2:40", floored, never under a second. */
 export const stampText = (seconds: number): string =>
@@ -185,6 +210,9 @@ export interface Beat {
   shownAt: number;
   /** A silence a moment tells while it lasts: no stamp says it twice. */
   told: boolean;
+  /** The board rests QUIET_BEAT here and the line counts the quiet: the clock runs with it
+   * (`Timeline.clock`). */
+  counted: boolean;
 }
 export interface CaptionUp {
   row: number;
@@ -275,13 +303,119 @@ function posOf(us: number[], ps: number[], u: number): number {
 const clamp = (x: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, x));
 
-// ---- The timeline ---------------------------------------------------------------------------
+// ---- Laying a play out ------------------------------------------------------------------------
 
-/** The caption up when a play is built again: where it opened, and where it opens now. */
-interface Up {
-  natural: number;
+/** A moment due in a play, while the play is laid out. */
+interface Due {
+  /** Its place in `captions`. */
+  index: number;
+  row: number;
+  /** The position it opens at. */
+  open: number;
+  /** The play second it is due, then the one it opens. */
   at: number;
+  /** The wall seconds its line needs. */
+  need: number;
+  /** The play second it stands through at the least: RESOLVE past its event for a stretch, else
+   * where it is due. */
+  until: number;
+  /** The last play second it may open: WAIT_MOST after its event, which for a stretch is its end. */
+  latest: number;
+  /** The play second the TV's board stands still for it, or null: a beat never moves it past. */
+  by: number | null;
+  stretch: boolean;
+  finish: boolean;
+  /** A full moment; a one-line beat is not. */
+  full: boolean;
+  /** Ten to go: it may be told in the end zone. */
+  toGo: boolean;
+  /** The caption up when the play was built again: it stands as it was told. */
+  fixed: boolean;
+  /** The play second it has been read. */
+  end: number;
 }
+
+/**
+ * One at a time, each read whole. Full moments are laid first, in time order, then the one-line
+ * beats in what is left, then the finish, which takes the room as the last letter lands. A line
+ * due while another is read opens as that one ends, when that is at most WAIT_MOST after its
+ * event: for a stretch that is its end, so it opens partway into it. Otherwise it is not told. A
+ * beat never moves a full moment, save to let a stretch open partway, and then only when the
+ * stretch still fits before the line after it and is up by the stand the TV takes for it. No
+ * moment but the finish ends past `zone`, save ten to go, which ends by `landed`. Returns the
+ * moments told, in the order they open.
+ */
+function plan(
+  dues: readonly Due[],
+  up: Due | null,
+  o: {
+    zone: number;
+    landed: number;
+    /** A play built again opens nothing before this. */
+    floor: number | null;
+    pos: (u: number) => number;
+    speed: number;
+    waitMost: number;
+  },
+): Due[] {
+  const s = o.speed;
+  let told: Due[] = up === null ? [] : [{ ...up }];
+  const place = (due: Due): void => {
+    const d = { ...due };
+    if (d.finish) {
+      // The end belongs to the finish: whatever is up gives way to it.
+      told = told
+        .filter((x) => x.at < d.at - 1e-9)
+        .map((x) => ({ ...x, end: Math.min(x.end, d.at) }));
+      told.push(d);
+      return;
+    }
+    let t = Math.max(d.at, o.floor ?? d.at);
+    for (;;) {
+      const x = told.find((k) => k.at <= t + 1e-9 && k.end > t + 1e-9);
+      if (x === undefined) break;
+      t = x.end;
+    }
+    if (t > d.latest + 1e-9) return;
+    const end = Math.max(d.until, t + d.need * s);
+    if (end > (d.toGo ? o.landed : o.zone) + 1e-9) return;
+    const next = told.findIndex((k) => k.at > t + 1e-9 && k.at < end - 1e-9);
+    if (next >= 0) {
+      // The line after it would cut it short. A stretch opens partway instead, when it can still
+      // be read whole before whatever follows it.
+      const y = told[next] as Due;
+      const after = Math.max(y.until, end + y.need * s);
+      if (
+        !y.stretch ||
+        y.fixed ||
+        y.finish ||
+        end > y.latest + 1e-9 ||
+        (y.by !== null && end > y.by + 1e-9) ||
+        after > o.zone + 1e-9 ||
+        told.some((k) => k.at > y.at + 1e-9 && k.at < after - 1e-9)
+      )
+        return;
+      told[next] = {
+        ...y,
+        at: end,
+        end: after,
+        open: Math.max(y.open, o.pos(end)),
+      };
+    }
+    if (t > d.at + 1e-9) d.open = Math.max(d.open, o.pos(t));
+    d.at = t;
+    d.end = end;
+    told.push(d);
+    told.sort((a, b) => a.at - b.at);
+  };
+  const inOrder = [...dues].sort((a, b) => a.at - b.at || a.row - b.row);
+  for (const d of inOrder) if (d.full && !d.finish) place(d);
+  for (const d of inOrder) if (!d.full) place(d);
+  for (const d of inOrder) if (d.finish) place(d);
+  return told;
+}
+
+// ---- The timeline ---------------------------------------------------------------------------
 
 /** One play's time at one speed: knots of (play second, position), every moment and beat, and
  * each row's arrival. Built whole from the top, or from a `Resume`. */
@@ -342,39 +476,60 @@ export class Timeline {
       if (row.kind === "pick") finish = i;
     });
     this.finish = finish;
-    // The keystrokes that break a silence a moment tells: its beat is QUIET_BEAT.
-    const quiet = new Set<number>();
-    for (const l of lives) if (l?.quiet) quiet.add(l.open + 1);
+    const from = resume === null ? 0 : (resume.from ?? resume.pos);
+    this.from = from;
 
     const gaps: number[] = [];
     for (let p = 2; p <= count; p++)
       if ((ts[p - 1] as number) - (ts[p - 2] as number) >= n.gap) gaps.push(p);
-    const plain = gaps.filter((p) => !quiet.has(p));
-    const asked = plain.length * n.beat;
-    const allowed = n.beatShare * keyPlay;
-    const beat =
-      asked > allowed && plain.length > 0 ? allowed / plain.length : n.beat;
     const isGap = new Set(gaps);
 
-    const rises = [0];
-    for (let p = 1; p <= count; p++)
-      rises.push(
-        Math.max(
-          p === 1
-            ? n.start
-            : quiet.has(p)
-              ? Math.max(step, n.quietBeat)
-              : isGap.has(p)
-                ? Math.max(step, beat)
-                : step,
-          1e-6,
-        ),
-      );
+    // Silences the board may rest for, by the keystroke that breaks each: a silence with a line
+    // to say it, still ahead of a play built again. One told as a one-line beat never slows the
+    // board: it keeps the plain beat.
+    const quiet = new Map<number, number>();
+    const quietBeats = new Map<number, number>();
+    rows.forEach((row, i) => {
+      const l = lives[i];
+      if (row.kind !== "pick" || !l || !isSaid(row.pick)) return;
+      const pick = row.pick.pick;
+      if (l.quiet) {
+        const p = l.open + 1;
+        if (resume === null || p > resume.pos + 1e-9) quiet.set(p, i);
+      } else if (isBeat(pick) && pick.kind === "silence")
+        quietBeats.set(Math.min(at[i] as number, count), i);
+    });
+
+    const risesOf = (rest: ReadonlyMap<number, number>): number[] => {
+      const plain = gaps.filter((p) => !rest.has(p));
+      const asked = plain.length * n.beat;
+      const allowed = n.beatShare * keyPlay;
+      const beat =
+        asked > allowed && plain.length > 0 ? allowed / plain.length : n.beat;
+      const out = [0];
+      for (let p = 1; p <= count; p++)
+        out.push(
+          Math.max(
+            p === 1
+              ? n.start
+              : rest.has(p)
+                ? Math.max(step, n.quietBeat)
+                : isGap.has(p)
+                  ? Math.max(step, beat)
+                  : step,
+            1e-6,
+          ),
+        );
+      return out;
+    };
     // Where the room meets: each moment's row, where a following device waits for the room's cue.
     const meets = rows.flatMap((row, i) =>
       row.kind === "pick" ? [Math.min(at[i] as number, count)] : [],
     );
-    const knotsOf = (holds: ReadonlyMap<number, number>) => {
+    const knotsOf = (
+      rises: readonly number[],
+      holds: ReadonlyMap<number, number>,
+    ) => {
       const r = [...rises];
       // A stop is taken back from the keystrokes since the room last met, so the board still
       // reaches the next moment's row when every other screen does: at most TAKE_MOST of them.
@@ -429,88 +584,115 @@ export class Timeline {
         : resume.caption === null
           ? uFirstOf(us, ps, resume.pos)
           : uLastOf(us, ps, resume.pos);
-    const from = resume === null ? 0 : (resume.from ?? resume.pos);
 
-    let { us, ps } = knotsOf(NO_HOLDS);
-    // The TV stands still FREEZE on a wrong state (still.ts), for a moment play crosses, before
-    // the end zone. A phone's numbers have no freeze.
-    const holds = new Map<number, number>();
-    if (n.freeze > 0 && count > 0) {
-      const zone = zoneOf(us, ps);
+    // The board rests only for a silence that is told. One that cannot be (the line before it is
+    // still being read) goes back to a plain beat with its stamp, and the play is laid out again
+    // without its rest. The TV's stand is the same: the board stops only under a moment that is
+    // up while it stops, so a moment not told in this play never freezes the board.
+    const untold = new Set<number>();
+    const unheld = new Set<number>();
+    let us: number[] = [0];
+    let ps: number[] = [0];
+    let holds = new Map<number, number>();
+    let zone = 0;
+    let resumedAt = 0;
+    let captions: Caption[] = [];
+    let moments: Moment[] = [];
+    let order: number[] = [];
+    for (let pass = 0; ; pass++) {
+      const rises = risesOf(quiet);
+      ({ us, ps } = knotsOf(rises, NO_HOLDS));
+      // The TV stands still FREEZE on a wrong state (still.ts), for a moment play crosses, before
+      // the end zone. A phone's numbers have no freeze.
+      holds = new Map<number, number>();
+      const heldFor = new Map<number, number>();
+      if (n.freeze > 0 && count > 0) {
+        const before = zoneOf(us, ps);
+        rows.forEach((row, i) => {
+          const l = lives[i];
+          if (row.kind !== "pick" || i === finish || !l || unheld.has(i))
+            return;
+          const p = stillAt(row.pick.pick, log);
+          if (p === null || p > count) return;
+          if (l.open < from - 1e-9 || p < (resume?.pos ?? 0) - 1e-9) return;
+          if (uFirstOf(us, ps, p) + n.freeze * s > before + 1e-9) return;
+          holds.set(p, n.freeze * s);
+          heldFor.set(p, i);
+        });
+        if (holds.size > 0) ({ us, ps } = knotsOf(rises, holds));
+      }
+      zone = zoneOf(us, ps);
+      resumedAt = startOf(us, ps);
+      const landed = uFirstOf(us, ps, count);
+
+      // Every pick row, with the time its line needs and where it is due.
+      const stands = new Map([...heldFor].map(([p, row]) => [row, p]));
+      captions = [];
+      moments = [];
+      const dues: Due[] = [];
+      /** Said picks that opened before a play built again: told only if they were waiting. */
+      const early: Due[] = [];
+      let up: (Due & { natural: number }) | null = null;
       rows.forEach((row, i) => {
-        const l = lives[i];
-        if (row.kind !== "pick" || i === finish || !l) return;
-        const p = stillAt(row.pick.pick, log);
-        if (p === null || p > count) return;
-        if (l.open < from - 1e-9 || p < (resume?.pos ?? 0) - 1e-9) return;
-        if (uFirstOf(us, ps, p) + n.freeze * s > zone + 1e-9) return;
-        holds.set(p, n.freeze * s);
-      });
-      if (holds.size > 0) ({ us, ps } = knotsOf(holds));
-    }
-    this.us = us;
-    this.ps = ps;
-    this.stills = [...holds.keys()].map((p) => [
-      uFirstOf(us, ps, p),
-      uLastOf(us, ps, p),
-    ]);
-    this.zone = zoneOf(us, ps);
-    const uEnd = us[us.length - 1] ?? 0;
-    const resumedAt = startOf(us, ps);
-    this.resumedAt = resumedAt;
-    this.from = from;
-
-    const instant = clamp(n.stand, n.standMin, n.standMax);
-    /** The caption up when the play was rebuilt: where it opened in this play, and where it
-     * opens now that it keeps its age. */
-    let up: Up | null = null;
-    const waiting: { index: number; natural: number }[] = [];
-    const captions: Caption[] = [];
-    const moments: Moment[] = [];
-    rows.forEach((row, i) => {
-      if (row.kind !== "pick") return;
-      const l = lives[i] as Live;
-      const close = Math.min(at[i] as number, count);
-      const last = i === finish;
-      let open = last ? close : Math.min(l.open, close);
-      let uOpen = uFirstOf(us, ps, open);
-      const uClose = uFirstOf(us, ps, close);
-      const mend = !last && l.mend !== null ? Math.min(l.mend, count) : null;
-      // A beat is one line at its own moment (live.ts makes it an instant) and stands shorter.
-      let read = isBeat(row.pick.pick) ? n.beatStand : instant;
-      if (uOpen < uClose - 1e-9 || mend !== null) {
-        let through = (uClose - uOpen) / s + n.resolve;
-        if (through > n.standMax) {
-          // Too long to stand: open partway, so it goes RESOLVE after its event.
-          uOpen = uClose - (n.standMax - n.resolve) * s;
-          open = posOf(us, ps, uOpen);
-          through = n.standMax;
+        if (row.kind !== "pick") return;
+        const l = lives[i] as Live;
+        const pick = row.pick.pick;
+        const close = Math.min(at[i] as number, count);
+        const last = i === finish;
+        const beat = isBeat(pick);
+        const rests = l.quiet && quiet.get(l.open + 1) === i;
+        let open = last ? close : Math.min(l.open, close);
+        // A silence told as a beat opens as the quiet begins, on the plain beat, so its line
+        // says the rest the board takes.
+        if (!last && beat && pick.kind === "silence" && close >= 2)
+          open = close - 1;
+        let uOpen = uFirstOf(us, ps, open);
+        const uClose = uFirstOf(us, ps, close);
+        const mend = !last && l.mend !== null ? Math.min(l.mend, count) : null;
+        const said = isSaid(row.pick);
+        const need = said
+          ? readTime(
+              wordsOf(
+                n.says === "line"
+                  ? (row.pick.lead ?? row.pick.text)
+                  : row.pick.text,
+              ),
+              n,
+            )
+          : n.standMin;
+        // A stretch stands until RESOLVE after its event, or its mend while that fits.
+        let until = uOpen;
+        let stretch = false;
+        if (!last && !beat && (uOpen < uClose - 1e-9 || mend !== null)) {
+          stretch = true;
+          let through = (uClose - uOpen) / s + n.resolve;
+          if (through > n.standMax && !rests) {
+            // Too long to stand: open partway, so it goes RESOLVE after its event.
+            uOpen = uClose - (n.standMax - n.resolve) * s;
+            open = posOf(us, ps, uOpen);
+            through = n.standMax;
+          }
+          if (mend !== null)
+            through = Math.min(
+              n.standMax,
+              (uFirstOf(us, ps, mend) - uOpen) / s + n.resolve,
+            );
+          until = uOpen + through * s;
         }
-        if (mend !== null)
-          through = (uFirstOf(us, ps, mend) - uOpen) / s + n.resolve;
-        read = clamp(Math.max(instant, through), n.standMin, n.standMax);
-      }
-      const said = isSaid(row.pick);
-      const index = captions.length;
-      const mark = said ? resume?.caption : undefined;
-      let live: boolean;
-      if (mark && mark.index === index) {
-        // The caption up when the play was rebuilt keeps its age in wall seconds.
-        const age = mark.gone
-          ? Math.max(mark.age, read + n.fade + 1e-6)
-          : mark.age;
-        up = { natural: uOpen, at: resumedAt - age * s };
-        uOpen = up.at;
-        live = true;
-      } else {
-        const fits =
-          posOf(us, ps, uOpen) >= from - 1e-9 &&
-          (last || uOpen + (read + n.fade) * s <= this.zone + 1e-9);
-        live = fits && uOpen >= resumedAt - 1e-9;
-        // Opened before the rebuild, after the caption up: it may still be waiting for it.
-        if (said && fits && !live) waiting.push({ index, natural: uOpen });
-      }
-      if (said)
+        const read = Math.max(need, (until - uOpen) / s);
+        const rewound = posOf(us, ps, uOpen) < from - 1e-9;
+        if (!said) {
+          const fits = !rewound && uOpen + (read + n.fade) * s <= zone + 1e-9;
+          moments.push({
+            row: i,
+            open,
+            at: uOpen,
+            light: read * s,
+            live: (last ? !rewound : fits) && uOpen >= resumedAt - 1e-9,
+          });
+          return;
+        }
+        const index = captions.length;
         captions.push({
           row: i,
           pos: close,
@@ -519,75 +701,126 @@ export class Timeline {
           at: uOpen,
           read,
           light: read * s,
-          live,
+          live: false,
         });
-      else moments.push({ row: i, open, at: uOpen, light: read * s, live });
-    });
-
-    // A play built again keeps what waited behind the caption up waiting.
-    // (Set inside the loop above, which narrowing does not see.)
-    const held = up as Up | null;
-    if (held !== null)
-      for (const w of waiting)
-        if (w.natural > held.natural + 1e-9) {
-          const c = captions[w.index] as Caption;
-          c.live = true;
-          c.at = Math.max(c.at, held.at);
+        const due: Due = {
+          index,
+          row: i,
+          open,
+          at: uOpen,
+          need,
+          until,
+          latest: (stretch ? until - n.resolve * s : uOpen) + n.waitMost * s,
+          by: stands.has(i) ? uFirstOf(us, ps, stands.get(i) as number) : null,
+          stretch,
+          finish: last,
+          full: last || !beat,
+          toGo: pick.kind === "ten-to-go",
+          fixed: false,
+          end: uOpen + read * s,
+        };
+        const mark = resume?.caption;
+        if (mark && mark.index === index) {
+          // The caption up when the play was rebuilt keeps its age in wall seconds.
+          const age = mark.gone
+            ? Math.max(mark.age, read + n.fade + 1e-6)
+            : mark.age;
+          const shown = resumedAt - age * s;
+          up = {
+            ...due,
+            natural: uOpen,
+            at: shown,
+            fixed: true,
+            end: shown + read * s,
+          };
+          return;
         }
+        if (rewound || untold.has(i)) return;
+        if (uOpen >= resumedAt - 1e-9) dues.push(due);
+        else early.push(due);
+      });
+      // A play built again keeps what waited behind the caption up waiting.
+      // (Set inside the loop above, which narrowing does not see.)
+      const held = up as (Due & { natural: number }) | null;
+      if (held !== null)
+        for (const d of early) if (d.at > held.natural + 1e-9) dues.push(d);
 
-    // One at a time: a moment due while another stands takes its place, once that one has stood
-    // STAND_MIN. Until then it waits, the board keeping pace; a wait that would carry it into the
-    // end zone drops it.
-    const due = captions
-      .map((_, k) => k)
-      .filter((k) => (captions[k] as Caption).live)
-      .sort(
-        (a, b) =>
-          (captions[a] as Caption).at - (captions[b] as Caption).at ||
-          (captions[a] as Caption).row - (captions[b] as Caption).row,
-      );
-    const order: number[] = [];
-    for (const k of due) {
-      const c = captions[k] as Caption;
-      const prev = order.length > 0 ? captions[order.at(-1) as number] : null;
-      if (prev && c.at < prev.at + prev.light - 1e-9) {
-        const free = prev.at + Math.min(prev.light, n.standMin * s);
-        if (c.at < free - 1e-9) {
-          if (
-            c.row !== finish &&
-            free + (c.read + n.fade) * s > this.zone + 1e-9
-          ) {
-            c.live = false;
-            continue;
-          }
-          c.at = free;
-        }
-        prev.light = Math.max(0, c.at - prev.at);
+      const told = plan(dues, held, {
+        zone: zone - n.fade * s,
+        landed,
+        floor: resume === null ? null : resumedAt,
+        pos: (u) => posOf(us, ps, u),
+        speed: s,
+        waitMost: n.waitMost,
+      });
+      for (const d of told) {
+        const c = captions[d.index] as Caption;
+        c.live = true;
+        c.at = d.at;
+        c.open = d.open;
+        c.light = Math.max(0, d.end - d.at);
+        if (!d.fixed) c.read = c.light / s;
       }
-      order.push(k);
+      order = told.map((d) => d.index);
+      const missed = [...quiet].filter(
+        ([, row]) => !told.some((d) => d.row === row),
+      );
+      /** Whether the row's moment is up from play second `a` through `b`. */
+      const up_ = (row: number, a: number, b: number): boolean =>
+        [...captions, ...moments].some(
+          (c) =>
+            c.row === row &&
+            c.live &&
+            c.at <= a + 1e-9 &&
+            c.at + c.light >= b - 1e-9,
+        );
+      const stale = [...heldFor].filter(
+        ([p, row]) => !up_(row, uFirstOf(us, ps, p), uLastOf(us, ps, p)),
+      );
+      if ((missed.length === 0 && stale.length === 0) || pass > 2 * rows.length)
+        break;
+      for (const [p, row] of missed) {
+        quiet.delete(p);
+        untold.add(row);
+      }
+      for (const [, row] of stale) unheld.add(row);
     }
+    this.us = us;
+    this.ps = ps;
+    this.stills = [...holds.keys()].map((p) => [
+      uFirstOf(us, ps, p),
+      uLastOf(us, ps, p),
+    ]);
+    this.zone = zone;
+    this.resumedAt = resumedAt;
     this.order = order;
+    const uEnd = us[us.length - 1] ?? 0;
 
-    const told = new Set(
-      captions
-        .filter((c) => c.live && (lives[c.row] as Live).quiet)
-        .map((c) => c.pos),
-    );
+    // A silence its line tells wears no stamp, and the clock counts the one the board rests for.
+    // A play built again stamps no gap it has passed, save the stamp that was up.
+    const toldRows = new Set(captions.filter((c) => c.live).map((c) => c.row));
+    const tells = (lines: ReadonlyMap<number, number>, p: number): boolean => {
+      const row = lines.get(p);
+      return row !== undefined && toldRows.has(row);
+    };
     const beats: Beat[] = gaps.map((p) => {
       const u0 = uLastOf(us, ps, p - 1);
+      const rests = tells(quiet, p);
+      const passed = resume !== null && p <= resume.pos + 1e-9;
       return {
         u0,
         u1: uFirstOf(us, ps, p),
         seconds: (ts[p - 1] as number) - (ts[p - 2] as number),
         pos: p,
         shownAt: u0,
-        told: told.has(p),
+        told: rests || tells(quietBeats, p) || passed,
+        counted: rests,
       };
     });
     const sm = resume?.stamp;
     if (sm && beats[sm.index]) {
       const b = beats[sm.index] as Beat;
-      beats[sm.index] = { ...b, shownAt: resumedAt - sm.age * s };
+      beats[sm.index] = { ...b, shownAt: resumedAt - sm.age * s, told: false };
     }
 
     const arrivals: number[] = [];
@@ -614,6 +847,18 @@ export class Timeline {
   /** The board's position at play second `u`. */
   pos(u: number): number {
     return posOf(this.us, this.ps, u);
+  }
+
+  /** The solve clock at position `pos`, for the room's time pill. Through a silence the board
+   * rests for it runs with the line's own count (live.ts `quietShare`), so the two land together
+   * and stand still for the rest of the quiet. */
+  clock(log: PlayLog, pos: number): number {
+    const b = this.beats.find(
+      (x) => x.counted && pos > x.pos - 1 && pos < x.pos,
+    );
+    return b === undefined
+      ? log.toSeconds(pos)
+      : log.toSeconds(b.pos - 1) + b.seconds * quietShare(pos - (b.pos - 1));
   }
 
   /** Whether the board stands still at `u` (the TV's freeze). */

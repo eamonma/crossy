@@ -22,6 +22,8 @@ function room(
   kind: string,
   at: number,
   before = at - 40,
+  /** The moment at `before`: its words, and whether it is a one-line beat. */
+  lead: { words?: number; beat?: boolean } = {},
 ): { rows: LogRow[]; log: ReturnType<typeof buildPlayLog> } {
   const events: Keystroke[] = [];
   for (let k = 0; k < COUNT; k++)
@@ -87,9 +89,14 @@ function room(
     text: "a moment",
     clues: [],
   });
+  const led = make("traded", before);
   const picks = [
     make("first-letter", 0),
-    make("traded", before),
+    {
+      ...led,
+      pick: { ...led.pick, ...(lead.beat ? { tier: "beat" as const } : {}) },
+      text: Array.from({ length: lead.words ?? 2 }, () => "word").join(" "),
+    },
     make(kind, at, cells, at - 6),
     ...(at + 60 < COUNT - 1 ? [make("traded", at + 60)] : []),
     make("last-square", COUNT - 1),
@@ -192,5 +199,39 @@ describe("the TV stands still on a wrong state; a phone never does (2.8)", () =>
   it("nothing stops the board in the end zone", () => {
     const b = room("written-over", COUNT - 10, COUNT - 60);
     expect(stills(new Timeline(b.rows, b.log, TV_NUMBERS))).toEqual([]);
+  });
+
+  it("the board never stands still for a moment that is not up: one crowded out of the play takes no stand", () => {
+    // A 13-word caption opens ten keystrokes before: the wrong letter cannot be told behind it.
+    const b = room("wrong-letter", 200, 190, { words: 13 });
+    const tl = new Timeline(b.rows, b.log, TV_NUMBERS);
+    const own = tl.captions.find(
+      (c) => c.row === rowOf(b.rows, "wrong-letter"),
+    )!;
+    expect(own.live).toBe(false);
+    expect(stills(tl)).toEqual([]);
+    for (let k = 2; k <= COUNT; k++)
+      expect(tl.uFirst(k) - tl.uFirst(k - 1)).toBeCloseTo(tl.step, 9);
+  });
+
+  it("a beat never moves a moment's line past the stand the TV takes for it: the beat gives way", () => {
+    // A 3-word beat lands twelve keystrokes before, with 1.6 s to read. Letting the wrong letter
+    // open partway behind it would open it after its own stand, 1.4 s in.
+    const b = room("wrong-letter", 200, 188, { words: 3, beat: true });
+    const tl = new Timeline(b.rows, b.log, TV_NUMBERS);
+    const beat = tl.captions.find((c) => c.row === rowOf(b.rows, "traded"))!;
+    const own = tl.captions.find(
+      (c) => c.row === rowOf(b.rows, "wrong-letter"),
+    )!;
+    expect(beat.live).toBe(false);
+    expect(own.live).toBe(true);
+    const spans = stills(tl);
+    expect(spans).toHaveLength(1);
+    expect(tl.caption(spans[0]![0] + 0.1)?.row).toBe(own.row);
+    // A phone has no stand to keep, so there the beat is read and the moment opens after it.
+    const phone = new Timeline(b.rows, b.log, numbersFor(true));
+    expect(
+      phone.captions.find((c) => c.row === rowOf(b.rows, "traded"))!.live,
+    ).toBe(true);
   });
 });
