@@ -308,6 +308,9 @@ export interface RenderedPick {
   readonly parts: readonly SentencePart[];
   readonly text: string;
   readonly clues: readonly ClueRef[];
+  /** The first sentence as rendered: the one line a phone's strip says in play, and the words
+   * the clock times its reading by (ENDGAME-SURFACE.md 2.8). Absent, the whole text. */
+  readonly lead?: string;
 }
 
 type Formatted =
@@ -388,6 +391,7 @@ export function renderPick(
   if (wire.sentences.length === 0) return null;
   const clues: ClueRef[] = [];
   let parts: SentencePart[] = [];
+  let lead = "";
 
   for (const [index, wireSentence] of wire.sentences.entries()) {
     const known = Object.hasOwn(SENTENCES, wireSentence.key)
@@ -427,6 +431,7 @@ export function renderPick(
       };
     });
 
+    if (index === 0) lead = plain(sentenceParts);
     // Sentences join through a catalog key, so a language that sets no space between
     // sentences can say so.
     parts =
@@ -443,13 +448,12 @@ export function renderPick(
   }
 
   const paragraph = merged(parts);
-  return {
-    pick: wire,
-    parts: paragraph,
-    text: paragraph.map((p) => ("text" in p ? p.text : p.name)).join(""),
-    clues,
-  };
+  return { pick: wire, parts: paragraph, text: plain(paragraph), clues, lead };
 }
+
+/** The pieces as plain text, each person by name. */
+const plain = (parts: readonly SentencePart[]): string =>
+  parts.map((p) => ("text" in p ? p.text : p.name)).join("");
 
 /** The picks this build can say, in the order sent: the list's items, where a pick with no words
  * has nothing to show. The play keeps every pick (`playPicks`). */

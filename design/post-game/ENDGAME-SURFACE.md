@@ -4,11 +4,11 @@ status: normative
 
 # The endgame's surface (how it looks and moves)
 
-Status: plan of record. Date: 2026-12-14, revising 2026-12-12 and 2026-12-10. Companion to
-`ENDGAME.md`, which holds what is told: the rulings, the terms, the picking rule, the
-sentences, the wire and the build order. This file holds what a device does with it: the
-play's clock and controls, accessibility, the stage, the word view and the layouts. Terms in
-bold in `ENDGAME.md` section 4 mean the same here.
+Status: plan of record. Date: 2026-12-16, revising 2026-12-14, 2026-12-12 and 2026-12-10.
+Companion to `ENDGAME.md`, which holds what is told: the rulings, the terms, the picking
+rule, the sentences, the wire and the build order. This file holds what a device does with
+it: the play's clock and controls, accessibility, the stage, the word view and the layouts.
+Terms in bold in `ENDGAME.md` section 4 mean the same here.
 
 **Open questions for the owner.** Each is shipped as described below until the owner rules.
 
@@ -32,6 +32,11 @@ bold in `ENDGAME.md` section 4 mean the same here.
    on, with no switch; a go ends after 20 s of quiet; the speed remembered on the device
    (iOS; the web starts at 1× every load); the Paper and Story slider values (section 7);
    Story at rest under Reduce Motion.
+7. **Reading a line.** The numbers of 2026-12-16 (READ_LEAD, WAIT_MOST, QUIET_COUNT,
+   STAND_MAX at 4.5 s, QUIET_BEAT at 1.8 s; 2.8 rules 5, 6, 12, 24 and 25) were set from
+   measurements in the simulator (7.1) and are not yet seen on a device. Two choices in
+   them are the owner's to keep or change: a line that cannot be read whole is not told in
+   that play, and ten to go is told inside the end zone.
 
 **Scope.** On 2026-12-12 the owner chose a redesign of the endgame from an iOS prototype
 (`proto/ios-endgame-look`, throwaway) to ship on iOS to the TestFlight group, and pinned web
@@ -109,7 +114,8 @@ otherwise, 2.8 holds.
    the finished board holds until it has been read. Nothing else the device chooses slows
    the board or speeds it up.
 2. **Silence is stamped, never waited out.** A long gap takes a short beat and says how
-   long it was.
+   long it was. A silence a moment tells rests the board for the reading of its line
+   instead (2.8, rule 12).
 3. **Sentences ride over the board.** A pick's sentence arrives as a caption on the frame
    its moment is reached, and its squares stay outlined while it is read. The board keeps
    moving. Two captions can be up at once; a third waits (2.3).
@@ -178,19 +184,19 @@ ordinary play. A replay of one moment starts at it (2.8, rule 1). The wire carri
    time does not scale, so a change of speed rebuilds the play, which moves collisions,
    and goes on from the same position, keeping both captions' ages and halves.
 
-**iOS** plays items 3 to 5 by the shared replay rules 1 to 3 and 8 since 2026-12-16, with
-the numbers of 7.3: a moment opens as play crosses its start going forward (its own
-position, or where its stretch starts when it is told live), stands STAND or its own play
-and RESOLVE, held between STAND_MIN and STAND_MAX, and never by its words. One stands at a
-time: the next takes its place once it has stood STAND_MIN, waiting until then while the
-board keeps pace. Nothing a moment does stops or slows the board; a picked silence is told
-in its own beat of QUIET_BEAT, unstamped. No moment but the finish stands in the end zone,
-the last END_KEYS keystrokes or the last END_ZONE wall seconds; the finished board then
-holds END_HOLD for the finish alone and waits for no earlier moment. Play tells only what
-lies ahead of where it began, and the person's play at rest on a moment's row starts at
-its lead-in (`playFromSeconds`), the one place iOS reads it. The follower's play never
-leads in. READ_RATE, LIGHT_MIN, OPEN_STEP, HOLD_CAP, SLOT_GAP and END_MIN are not iOS's
-any more (`EndgameClock.swift`, `EndgameLive.swift`).
+**iOS** plays items 3 to 5 by the shared rules of 2.8 since 2026-12-16, with the numbers
+of 7.3: a moment opens as play crosses its start going forward (its own position, or where
+its stretch starts when it is told live) and stands its line's reading time, READ_LEAD and
+its words at READ_RATE between STAND_MIN and STAND_MAX, or its own play and RESOLVE if
+longer. One stands at a time and each is read whole: the next waits for it, at most
+WAIT_MOST after its own event, while the board keeps pace, or is not told. Nothing a moment
+does stops or slows the board; a picked silence rests it QUIET_BEAT, unstamped. No moment
+but the finish and ten to go stands in the end zone, the last END_KEYS keystrokes or the
+last END_ZONE wall seconds; the finished board then holds END_HOLD for the finish alone and
+waits for no earlier moment. Play tells only what lies ahead of where it began, and the
+person's play at rest on a moment's row starts at its lead-in (`playFromSeconds`), the one
+place iOS reads it. The follower's play never leads in. LIGHT_MIN, OPEN_STEP, HOLD_CAP,
+SLOT_GAP and END_MIN are not iOS's any more (`EndgameClock.swift`, `EndgameLive.swift`).
 
 The arithmetic of the keystrokes alone: 41 keystrokes play in 12 s; the real games' median
 of 372 in about 50 s with beats and START; 1,871 reach the ceiling at 75 s, and at most
@@ -312,7 +318,8 @@ the margin's text column to the trailing edge (`EndgameStripView`):
   to the ones the server sent; the outline grows square by square for a run, follows the
   wipe of a write-over and then traces each square back in as it is put right. Every other
   kind is told at its own moment. A stretch too long to tell within STAND_MAX is told at
-  its end.
+  its end. The line holds still while it counts: it is sized and placed for the sentence
+  as sent and its digits are of one width (2.8, rule 24).
 - **Motion.** In on a fade over ARRIVE, out on a dissolve over FADE, never moving.
 - **The stamp** stands at the band's far end, beside the line when both fit at the line's
   own size, and gives way when they do not. A told silence wears none: its line says it.
@@ -339,7 +346,8 @@ This replaces the 2026-12-10 rule that pressing and holding pauses.
   and with Shift. **Android** has the hold on the board during play only, with no tick.
 - **What scales.** Play seconds: keystrokes, beats, glides, the time left and a word's
   replay. Not reading: a caption's read time and fade, and the stamp, stay in wall
-  seconds.
+  seconds. So faster play, and a hold, tell fewer lines, each for its whole reading time
+  (2.8, rule 25).
 
 ### 2.7 A tap on the board
 
@@ -393,19 +401,29 @@ numbers are in 7.1.
 3. **The end zone** is the last END_KEYS keystrokes or the last END_PLAY play seconds,
    whichever is longer. No moment but the finish opens or stands in it. A moment that cannot
    be gone before the zone starts is not shown in play; it keeps its row in the log, and at
-   rest it is there as ever.
+   rest it is there as ever. **Ten to go is the one exception.** It is the end's own
+   countdown, always the last ten squares (`ENDGAME.md` section 5.8), so it is told inside
+   the zone when its line can be read before the last letter lands, and it is gone by then.
 4. **The finished board holds END_HOLD** after the last keystroke lands, for the finish
    alone. It never waits for an earlier moment's sentence.
 
 **How long a moment stands.**
 
-5. **The screen sets it, not the word count.** An instant stands the screen's STAND. A
-   moment told while it happens stands until RESOLVE after its event, or STAND if that is
-   longer. Either way at least STAND_MIN and at most STAND_MAX, in wall seconds.
-6. **One at a time.** A moment due while another stands takes its place once that one has
-   stood STAND_MIN; until then it waits while the board keeps moving, and a wait that would carry
-   it into the end zone drops it from the play (its row stays). The board never slows or holds
-   for a moment (the party TV's stand, rule 15, is the one exception).
+5. **Its words set it.** A line stands its reading time: READ_LEAD to find it (its
+   arrival, and the eye's trip down from the board), then its words at READ_RATE, held
+   between STAND_MIN and STAND_MAX, in wall seconds, whatever its tier. The words are the
+   runs of non-space characters of what the screen says: a phone's one line, a desktop's
+   whole caption. A moment told while it happens also stands until RESOLVE after its
+   event. Until 2026-12-16 the screen set it (STAND, and BEAT_STAND for a beat); the
+   decision record in 7.1 has what that measured.
+6. **One at a time, each read whole.** A line is never cut short of its reading time. A
+   moment due while another is being read waits for it, the board moving on, and opens as
+   that one goes, at most WAIT_MOST after its own event. For a moment told while it happens
+   the event is the end of its stretch, so it opens partway into the stretch instead. Past
+   that it is not told in this play and keeps its row: a one-line beat gives way to a full
+   moment, wholly, never shown and cut; of two of a tier the later gives way; and a wait
+   that would carry a moment into the end zone drops it. The board never slows or holds for
+   a moment (the party TV's stand, rule 15, is the one exception).
 
 **What shows.**
 
@@ -430,8 +448,13 @@ numbers are in 7.1.
 11. **Its count ticks up** as the squares land, and a span it states counts with the solve
     clock, never past what was sent. Until the event is over it says its first sentence
     alone; then it says what was sent.
-12. **A silence is told while the board is quiet.** Its beat is QUIET_BEAT, the moment opens
-    as the quiet begins, its span counts the quiet as it passes, and no stamp says it twice.
+12. **A silence is told while the board is quiet.** The board rests QUIET_BEAT, about the
+    time its line takes to read, and the moment opens as the quiet begins. Its span counts
+    the quiet in the first QUIET_COUNT of the rest, easing out, then stands still on the
+    whole of it until the letter that breaks the quiet lands; the room's time pill runs
+    with it. No stamp says it twice. The board rests only for a silence that is told: one
+    that is not (crowded out, rewound past, in the end zone) takes the plain beat and its
+    stamp, so the board never rests with nothing to say why.
 13. **A repair is shown being repaired.** A writing over or a check stands, while that fits,
     until every square it broke stands right again; each square traces back in as it is put
     right, and a sentence about the repair waits for it.
@@ -448,6 +471,8 @@ together on the party TV tells its moments big on the TV; the phones in hand gla
     zone. The TV takes the stop back from the keystrokes since the last moment's row, at most
     TAKE_MOST of them, so it still reaches every moment's row when the phones do and no phone
     waits on it. Where those keystrokes are too few, what is left is a lag the next cue absorbs.
+    The board stops only under a moment that is up as it stops: one not told in this play
+    (rule 6) takes no stand, and a beat never moves a moment's line past its stand.
 16. **The TV's veil** follows rule 8, with the stand as a stop: while its board moves, the outline
     is the highlight and nothing is veiled; standing still on a wrong state, or at rest on a
     moment, the rest of the board steps back. Why: a moment comes every few seconds, and a veil
@@ -471,17 +496,32 @@ together on the party TV tells its moments big on the TV; the phones in hand gla
 is one short line: its sentences are its one-line short form.
 
 21. **A beat is told at its own moment**, whatever its kind: never live, never opening
-    partway into a stretch, never tracing a repair. It stands BEAT_STAND, on every screen,
-    in the place a full moment would take: the phone's strip, the desktop's caption room.
+    partway into a stretch, never tracing a repair. It stands its line's reading time, as
+    any line does (rule 5), in the place a full moment would take: the phone's strip, the
+    desktop's caption room. A beat is short because its line is short, not by a number of
+    its own. One beat opens before its row: a silence told as a beat opens as its quiet
+    begins, so its line says the rest the board is taking, and that gap wears no stamp.
 22. **A beat never stops or slows anything.** A silence told as a beat keeps the plain
-    "+M:SS" beat and stamp, not QUIET_BEAT. Rules 1 to 6 hold for a beat as for any
-    moment: it plays only when play crosses it, it opens in no end zone, and one moment
-    stands at a time.
+    beat, not QUIET_BEAT, and a beat never delays a full moment's line: where the two
+    cannot both be read, the beat is the one not told (rule 6). Rules 1 to 6 hold for a
+    beat as for any moment: it plays only when play crosses it, it opens in no end zone
+    (ten to go aside), and one moment stands at a time.
 23. **A full moment keeps today's treatment.** A pick without a `tier`, or with one a
     device does not know, is full.
 
-**The web.** `clock.ts` (the timeline), `live.ts` (where a moment opens, its count, its
-mend), `captionFit.ts` (the strip and the desktop room), `player.ts` (`play(true)` for the
+**Reading a line** (2026-12-16, after the replay on a phone; the record is in 7.1).
+
+24. **A line that counts holds still.** While a moment is told as it happens only its
+    figures change. The line is sized and placed for the sentence as sent, and its digits
+    are of one width, so nothing beside a figure moves and the type never steps mid-count.
+25. **Speed never shortens reading.** Reading is in wall seconds at every speed and under a
+    hold. Faster play leaves less room between moments, so by rule 6 it tells fewer lines,
+    each one whole; slower play tells them all. A change of speed keeps the line up and its
+    age. The quiet's rest is play time, so it shortens with speed while its line does not.
+
+**The web.** `clock.ts` (the timeline; `readTime` and `plan` are rules 5 and 6), `live.ts`
+(where a moment opens, its count, its mend, the quiet's `quietShare`), `captionFit.ts` (the
+strip and the desktop room), `player.ts` (`play(true)` for the
 person's press, `toldText`, `spotlight`'s veil, `traces`). On a desktop one caption has the
 whole caption room, headline over deck, the page under it giving way as before; arrow keys
 step the moments when the room opens, since the board's quiet focus (`data-quiet-focus`)
@@ -810,41 +850,46 @@ Every platform plays this clock (`EndgameClock.swift`, `apps/web/src/endgame/clo
 `crossy.store.endgame.Clock`, `Player`): one keystroke rate a play; a long gap is a stamped
 beat; a caption reads in wall seconds; two captions can be up at once; a third caption's
 wait is the one automatic stop. Values are `EndgameClockNumbers.ios`, the web's `NUMBERS`
-and `ClockNumbers.ANDROID`, the same on all three except where marked.
+and `ClockNumbers.ANDROID`, the same on all three except where marked. The reading numbers
+(READ_LEAD, WAIT_MOST and QUIET_COUNT, with STAND_MAX and QUIET_BEAT as changed) are iOS's
+and the web's since 2026-12-16. **Android** still stands a moment STAND (2 s) and a beat
+BEAT_STAND (1.6 s), between 1.6 and 3.5 s, with a QUIET_BEAT of 1.4 s, until it takes rules
+5, 6, 12, 21, 24 and 25 of 2.8.
 
-| Name       | Value                            | Meaning                                                                                                                       |
-| ---------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| KEY_RATE   | 8 /s                             | keystrokes a play second, the rate a play aims for                                                                            |
-| PLAY_FLOOR | 12 s                             | the least the keystrokes play                                                                                                 |
-| PLAY_CEIL  | 75 s                             | the most the keystrokes play                                                                                                  |
-| START      | 0.3 s                            | from pressing play to the first keystroke                                                                                     |
-| GAP        | 45 s                             | a solve-clock gap that becomes a beat with a "+M:SS" stamp                                                                    |
-| BEAT       | 0.4 s                            | a beat's play                                                                                                                 |
-| BEAT_SHARE | 10%                              | all beats together, as a share of the keystrokes' play                                                                        |
-| ROW_GLIDE  | 0.18 s                           | a row's arrival under the line, ease-out                                                                                      |
-| READ_RATE  | 2.8                              | words a wall second a caption is read at (not on the web, 2.8)                                                                |
-| LIGHT_MIN  | 2 s                              | the shortest read (not on the web, 2.8)                                                                                       |
-| ARRIVE     | 0.22 s                           | a caption's arrival, and the page giving way under it                                                                         |
-| FADE       | 0.3 s                            | a caption's dissolve after its read time                                                                                      |
-| STAMP      | 1.2 s                            | how long a "+M:SS" stamp stays                                                                                                |
-| PRESS      | 0.12 s                           | the stamp landing                                                                                                             |
-| OPEN_STEP  | 0.75 s                           | the slowest a keystroke plays while a third caption waits (named for the opening, where the rule began) (not on the web, 2.8) |
-| HOLD_CAP   | 0.5 s                            | the most a third caption holds the board once the keystrokes have slowed (wall) (not on the web, 2.8)                         |
-| SLOT_GAP   | 10 pt                            | between the two halves of the caption room (not on the web, 2.8)                                                              |
-| RIT_KEYS   | 6                                | the keystrokes the ending's ritardando slows (not on the web)                                                                 |
-| RIT_STEP   | 0.5 s                            | the last keystroke's step, where the ritardando ends (not on the web)                                                         |
-| END_MIN    | 1 s                              | the least the finished board holds once the last keystroke lands (wall; not on the web)                                       |
-| STAND      | 2 s phone, 3 s desktop (the web) | how long an instant stands on this screen (wall; 2.8)                                                                         |
-| BEAT_STAND | 1.6 s                            | how long a beat stands, on every screen (wall; 2.8, rule 21)                                                                  |
-| STAND_MIN  | 1.6 s                            | the least any moment stands (wall; 2.8)                                                                                       |
-| STAND_MAX  | 3.5 s                            | the most any moment stands (wall; 2.8)                                                                                        |
-| RESOLVE    | 1.2 s                            | a moment told while it happens stands this long past its event (wall; 2.8)                                                    |
-| QUIET_BEAT | 1.4 s                            | a told silence's beat (2.8)                                                                                                   |
-| END_KEYS   | 12                               | the end zone in keystrokes, or END_PLAY, whichever is longer (2.8)                                                            |
-| END_PLAY   | 4 s                              | the end zone in play seconds (2.8)                                                                                            |
-| END_HOLD   | 2.5 s                            | the finished board's hold for the finish alone (wall; 2.8)                                                                    |
-| FREEZE     | 0.6 s, the party TV only         | how long the TV's board stands still on a wrong state (wall; 2.8 rule 15); 0 on every phone and desktop                       |
-| TAKE_MOST  | 50%                              | the most of the keystrokes since the last moment's row that a stand takes its time back from (2.8 rule 15)                    |
+| Name        | Value                    | Meaning                                                                                                                       |
+| ----------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| KEY_RATE    | 8 /s                     | keystrokes a play second, the rate a play aims for                                                                            |
+| PLAY_FLOOR  | 12 s                     | the least the keystrokes play                                                                                                 |
+| PLAY_CEIL   | 75 s                     | the most the keystrokes play                                                                                                  |
+| START       | 0.3 s                    | from pressing play to the first keystroke                                                                                     |
+| GAP         | 45 s                     | a solve-clock gap that becomes a beat with a "+M:SS" stamp                                                                    |
+| BEAT        | 0.4 s                    | a beat's play                                                                                                                 |
+| BEAT_SHARE  | 10%                      | all beats together, as a share of the keystrokes' play                                                                        |
+| ROW_GLIDE   | 0.18 s                   | a row's arrival under the line, ease-out                                                                                      |
+| READ_RATE   | 2.8                      | words a wall second a line is read at (2.8, rule 5)                                                                           |
+| LIGHT_MIN   | 2 s                      | the shortest read (Android only; iOS and the web read by 2.8)                                                                 |
+| ARRIVE      | 0.22 s                   | a caption's arrival, and the page giving way under it                                                                         |
+| FADE        | 0.3 s                    | a caption's dissolve after its read time                                                                                      |
+| STAMP       | 1.2 s                    | how long a "+M:SS" stamp stays                                                                                                |
+| PRESS       | 0.12 s                   | the stamp landing                                                                                                             |
+| OPEN_STEP   | 0.75 s                   | the slowest a keystroke plays while a third caption waits (named for the opening, where the rule began) (not on the web, 2.8) |
+| HOLD_CAP    | 0.5 s                    | the most a third caption holds the board once the keystrokes have slowed (wall) (not on the web, 2.8)                         |
+| SLOT_GAP    | 10 pt                    | between the two halves of the caption room (not on the web, 2.8)                                                              |
+| RIT_KEYS    | 6                        | the keystrokes the ending's ritardando slows (not on the web)                                                                 |
+| RIT_STEP    | 0.5 s                    | the last keystroke's step, where the ritardando ends (not on the web)                                                         |
+| END_MIN     | 1 s                      | the least the finished board holds once the last keystroke lands (wall; not on the web)                                       |
+| READ_LEAD   | 0.5 s                    | the time to find a line before reading it: its arrival, and the eye's trip down from the board (wall; 2.8, rule 5)            |
+| STAND_MIN   | 1.6 s                    | the least a line's reading time (wall; 2.8)                                                                                   |
+| STAND_MAX   | 4.5 s                    | the most a line's reading time, and the longest stretch told whole (wall; 2.8)                                                |
+| WAIT_MOST   | 1 s                      | the most a line waits, after its event, for the line before it to be read (wall; 2.8, rule 6)                                 |
+| RESOLVE     | 1.2 s                    | a moment told while it happens stands this long past its event (wall; 2.8)                                                    |
+| QUIET_BEAT  | 1.8 s                    | the board's rest for a told silence, about its line's reading time (play; 2.8, rule 12)                                       |
+| QUIET_COUNT | 60%                      | the share of that rest in which the silence's span counts up and lands (2.8, rule 12)                                         |
+| END_KEYS    | 12                       | the end zone in keystrokes, or END_PLAY, whichever is longer (2.8)                                                            |
+| END_PLAY    | 4 s                      | the end zone in play seconds (2.8)                                                                                            |
+| END_HOLD    | 2.5 s                    | the finished board's hold for the finish alone (wall; 2.8)                                                                    |
+| FREEZE      | 0.6 s, the party TV only | how long the TV's board stands still on a wrong state (wall; 2.8 rule 15); 0 on every phone and desktop                       |
+| TAKE_MOST   | 50%                      | the most of the keystrokes since the last moment's row that a stand takes its time back from (2.8 rule 15)                    |
 
 **The web** shows one moment at a time since 2026-12-16 (2.8, rule 6); the two rules below
 are iOS's and the record of how the web played before.
@@ -931,6 +976,62 @@ spend on screen together. Each cell is median, p90, max.
   captions, 6 of three, 4 of four or more. Two at a time covers the 20 whole. Under B+A, 33
   of the 46 show paired and 7 still cut a read.
 
+#### Decision record: reading a line (2026-12-16)
+
+The replay on a phone, with real rooms, the day the one-line strip and the two tiers
+landed: lines went by unread, and the silence's beat read as a hitch. Measured before
+anything was changed, on eight seeded rooms (six dailies of 268 to 609 keystrokes with 3 to
+5 people, two minis; the fixture simulator's keystrokes through the real picker), on iOS's
+clock as it was and as it is. A line's reading time is READ_LEAD and its words at
+READ_RATE, 1.6 to 4.5 s. "Short" is a line that stood less than that. The finish is left
+out: it stays up at rest.
+
+| At 1x, 50 moments                         | Before               | After |
+| ----------------------------------------- | -------------------- | ----- |
+| Lines told                                | 48                   | 47    |
+| Lines short of their reading time         | 28, 25 of them beats | 0     |
+| The most a line fell short                | 2.1 s                | 0     |
+| The fastest a line had to be read         | 5.6 words a second   | 2.4   |
+| Lines of 7 words or more: time up, median | 1.6 s                | 3.4 s |
+| Moments not told in play                  | 2                    | 3     |
+| The eight plays together                  | 399 s                | 401 s |
+
+| At 2x                             | Before | After |
+| --------------------------------- | ------ | ----- |
+| Lines told                        | 40     | 38    |
+| Lines short of their reading time | 22     | 0     |
+| Moments not told in play          | 10     | 12    |
+
+What it showed, by cause:
+
+- **A beat stood 1.6 s whatever it said.** More than half of all lines were short, and all
+  but three were beats: the first line of every replay, eight words, had 1.6 s. Beats are
+  most of a version 3 play, so this was most of it. A full moment at an instant had 2.4 s
+  for up to nine words.
+- **The next moment could take the strip after 1.6 s.** Rare at 1x on these rooms, since
+  the picker spaces moments 2 s apart, and common at speed.
+- **A line that counted moved.** Its width changed with each figure and its type could step
+  a size mid-count.
+- **The silence.** The board rested 1.4 s while the span raced linearly to its figure,
+  which then stood 1.2 s and could be taken by the next moment 0.2 s after the rest. A
+  silence that was not told still rested the board, with a stamp. A silence told as a beat
+  said its line after the board had moved on, beside a stamp saying the same.
+- **Not the cause:** the keystroke rate, which was left alone, and the strip's type, 15 to
+  17 pt semibold in full ink.
+
+What was chosen: the reading time by words for every line (rule 5), with READ_RATE the
+2.8 the captions were read at before the strip; no line cut short, a wait of at most
+WAIT_MOST, and past that the line is not told (rule 6); the silence's rest lengthened to
+its line's reading time with the count landing early (rule 12); and the still line (rule
+24). Not chosen: holding or slowing the board for a line, which the phone never does;
+cutting a line short for the next, which is what went unread; and merging two lines into
+one, which would have a device compose a sentence.
+
+The cost: moments near the end are told less often, since a line must be read whole before
+the end zone (a nine-word line has to open 7.7 s before the last letter), and faster play
+tells fewer lines. On a desktop and the TV, where a caption's words are all its sentences,
+most captions stand close to STAND_MAX.
+
 ### 7.2 iOS: Story's sheet
 
 Story opens and closes as a native sheet (`EndgameStoryMotion.swift`, device review
@@ -953,23 +1054,29 @@ dimming are read off the sheet's place each frame, so they share its timing.
 
 ### 7.3 iOS: the replay rules' numbers
 
-Since 2026-12-16 (`EndgameClockNumbers.ios`, `EndgameStrip`). Provisional, not yet seen on
-a device. The pace numbers of 7.1 (KEY_RATE to BEAT_SHARE, ROW_GLIDE, ARRIVE, FADE, STAMP,
-PRESS, RIT_KEYS, RIT_STEP) stand.
+Since 2026-12-16 (`EndgameClockNumbers.ios`, `EndgameStrip`, `EndgameLive.quietCount`).
+Provisional. The pace numbers of 7.1 (KEY_RATE to BEAT_SHARE, ROW_GLIDE, ARRIVE, FADE,
+STAMP, PRESS, RIT_KEYS, RIT_STEP) stand. The reading numbers were set the same day from a
+replay on a phone and measured in the simulator, not yet seen on a device.
 
-| Name       | Value         | Meaning                                                                     |
-| ---------- | ------------- | --------------------------------------------------------------------------- |
-| STAND      | 2.4 s         | how long a moment told at an instant stands (wall)                          |
-| BEAT_STAND | 1.6 s         | how long a beat stands (wall)                                               |
-| STAND_MIN  | 1.6 s         | the least a moment stands before the next takes its place (wall)            |
-| STAND_MAX  | 3.5 s         | the most a moment stands; a longer stretch is told at its end (wall)        |
-| RESOLVE    | 1.2 s         | how long a moment told live stands once its stretch is over (wall)          |
-| QUIET_BEAT | 1.4 s         | a picked silence's beat, told while the board is quiet (play)               |
-| END_KEYS   | 12            | the end zone's keystrokes                                                   |
-| END_ZONE   | 4 s           | the end zone's wall seconds before the last letter; the longer of the two   |
-| END_HOLD   | 2.5 s         | the finished board's hold for the finish alone (wall)                       |
-| STRIP      | 44 pt         | the running line, where the strip and the stamp stand                       |
-| STRIP_TYPE | 17, 16, 15 pt | the strip's steps; two lines at 15 the last resort; at most 1.15× text size |
+| Name        | Value         | Meaning                                                                     |
+| ----------- | ------------- | --------------------------------------------------------------------------- |
+| READ_LEAD   | 0.5 s         | the time to find a line before reading it (wall)                            |
+| READ_RATE   | 2.8           | the words a wall second a line is read at                                   |
+| STAND_MIN   | 1.6 s         | the least a line's reading time (wall)                                      |
+| STAND_MAX   | 4.5 s         | the most a line's reading time; a longer stretch is told at its end (wall)  |
+| RESOLVE     | 1.2 s         | how long a moment told live stands once its stretch is over (wall)          |
+| WAIT_MOST   | 1 s           | the most a line waits, after its event, for the one before it (wall)        |
+| QUIET_BEAT  | 1.8 s         | the board's rest for a picked silence that is told (play)                   |
+| QUIET_COUNT | 60%           | the share of that rest in which the silence's span counts up and lands      |
+| END_KEYS    | 12            | the end zone's keystrokes                                                   |
+| END_ZONE    | 4 s           | the end zone's wall seconds before the last letter; the longer of the two   |
+| END_HOLD    | 2.5 s         | the finished board's hold for the finish alone (wall)                       |
+| STRIP       | 44 pt         | the running line, where the strip and the stamp stand                       |
+| STRIP_TYPE  | 17, 16, 15 pt | the strip's steps; two lines at 15 the last resort; at most 1.15× text size |
+
+A line of 3 words stands 1.6 s, 6 words 2.6 s, 8 words 3.4 s, 9 words 3.7 s and 12 or more
+4.5 s.
 
 ## 8. Type
 

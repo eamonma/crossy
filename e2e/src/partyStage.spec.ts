@@ -107,9 +107,9 @@ async function showOnTv(page: Page, code: string): Promise<void> {
 const tvRoot = (page: Page) => page.locator(".tv").first();
 
 /** Every screen in the room hears one more moment than the server picked: a wrong letter in
- * `cell`, put right at keystroke `fix`, named for `clue`. The server picks two moments on a 5 by
- * 5 (the opening and the finish); the staging needs a wrong state to stand still on. Every device
- * gets the same picks, so they agree on every row. */
+ * `cell`, put right at keystroke `fix`, named for `clue`. The server picks three moments on a 5
+ * by 5 (the opening, ten to go and the finish); the staging needs a wrong state to stand still
+ * on. Every device gets the same picks, so they agree on every row. */
 async function withWrongLetter(
   page: Page,
   gameId: string,

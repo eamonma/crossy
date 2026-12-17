@@ -228,13 +228,15 @@ test("on by default: a browser that never asked gets the endgame through a live 
   // One row per finished word, less the two the finish names: the last keystroke finished
   // 9 Across and 5 Down together, and the finish takes them in.
   await expect(rows(a, "word")).toHaveCount(8);
-  // The opening and the finish, in the server's words through the web's catalog. The
-  // opening is B's wrong Q, the game's first letter, and says one sentence: no first word.
-  await expect(rows(a, "pick")).toHaveCount(2);
+  // The opening, ten to go and the finish, in the server's words through the web's catalog.
+  // The opening is B's wrong Q, the game's first letter, and says one sentence: no first word.
+  // Ten to go is the last ten squares on every grid that has more.
+  await expect(rows(a, "pick")).toHaveCount(3);
   await expect(rows(a, "pick").first()).toContainText(
     "placed the first square in 1 Across.",
   );
   await expect(rows(a, "pick").first()).not.toContainText("The first word");
+  await expect(rows(a, "pick").nth(1)).toContainText("10 to go.");
   await expect(rows(a, "pick").last()).toContainText(
     "finishing 9 Across and 5 Down.",
   );
@@ -834,7 +836,8 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
   await open(c, lateToken);
   await expect(endgame(c)).toBeVisible();
   await expect(endgame(c)).toHaveAttribute("data-form", "list");
-  await expect(c.locator(".ec-moment")).toHaveCount(3);
+  // The opening, ten to go and the finish, then the finished board.
+  await expect(c.locator(".ec-moment")).toHaveCount(4);
   expect(answers.get("picks")).toBe(200);
   expect(answers.get("keystrokes")).toBe(403);
   // No play control, no log, and a board with letters and no owner tint.

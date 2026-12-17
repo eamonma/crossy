@@ -22,6 +22,9 @@ struct EndgameSentenceView: View {
     var stacked = true
     /// The deck's size where it is stacked: two steps under the headline, at the reader's scale.
     var deckSize: CGFloat?
+    /// Digits of one width, for a line whose count ticks: nothing beside a figure moves as it
+    /// changes. Run-on setting only.
+    var tabular = false
 
     /// How many characters the first sentence runs to.
     private var leadCount: Int {
@@ -112,7 +115,7 @@ struct EndgameSentenceView: View {
                 // Run on at one size: headline and what follows, the last two words bound.
                 let lead = cut.deck.isEmpty ? EndgameType.unwidowed(cut.lead) : cut.lead
                 Text("\(run(lead, leading: true, size: size))\(run(EndgameType.unwidowed(cut.deck), leading: false, size: size))")
-                    .font(.system(size: size))
+                    .font(tabular ? .system(size: size).monospacedDigit() : .system(size: size))
                     .tracking(EndgameType.tracking(size))
                     .lineSpacing(EndgameType.leading(size, .paragraph))
                     .fixedSize(horizontal: false, vertical: true)
@@ -158,9 +161,14 @@ struct EndgameBalance: Layout {
 /// on past the band rather than be cut, so a line is never clipped. A
 /// stamp stands at the band's far end, beside the line when there is room for both at the line's
 /// own size, else it gives way. The line comes in on a fade over ARRIVE and dissolves in place.
+///
+/// A line that counts while its moment happens holds still: it is sized and placed for the
+/// sentence as sent, its digits are of one width, and only the figures change.
 struct EndgameStripView: View {
     /// The moment up as told now (`EndgameLive.told`), first sentence only; nil for none.
     let line: RenderedPick?
+    /// The same sentence as it was sent, what the line is sized for. Nil sizes it for itself.
+    var sent: RenderedPick?
     let people: EndgamePeople
     /// The reader's text size, capped at `EndgameStrip.most`.
     let scale: CGFloat
@@ -175,12 +183,23 @@ struct EndgameStripView: View {
     let life: Double
     let press: Double
 
-    private func text(_ pick: RenderedPick, _ size: CGFloat, lines: Int = 1) -> some View {
+    private func words(_ pick: RenderedPick, _ size: CGFloat, lines: Int) -> some View {
         EndgameSentenceView(
-            pick: pick, people: people, size: size * scale, ink: ink, stacked: false
+            pick: pick, people: people, size: size * scale, ink: ink, stacked: false, tabular: true
         )
         .lineLimit(lines > 0 ? lines : nil)
-        .opacity(EndgamePaperPage.shown(age: age, out: out, arrive: arrive))
+    }
+
+    /// The line at one size: the sentence as sent holds its room, unseen, and the line as told
+    /// now is set on it from the leading edge.
+    private func text(_ pick: RenderedPick, _ size: CGFloat, lines: Int = 1) -> some View {
+        words(sent ?? pick, size, lines: lines)
+            .hidden()
+            .overlay(alignment: .topLeading) {
+                words(pick, size, lines: lines)
+                    .fixedSize(horizontal: lines > 0, vertical: true)
+            }
+            .opacity(EndgamePaperPage.shown(age: age, out: out, arrive: arrive))
     }
 
     @ViewBuilder

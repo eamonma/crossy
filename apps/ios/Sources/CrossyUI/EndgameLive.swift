@@ -11,7 +11,8 @@
 //   written-over   opens on the first write-over, closes when every square is right again; the
 //                  outline follows the wipe, then traces each square back in as it is put right.
 //   silence        opens as the board goes quiet, closes on the letter that breaks the quiet; the
-//                  span runs with the quiet.
+//                  span lands in the first QUIET_COUNT of the rest, easing out, then stands
+//                  still until the letter lands.
 //   no-placement   opens on the last placement before the drought, closes on the next; the span
 //                  and the letters typed tick.
 //   any other      an instant at its own position: no stretch.
@@ -30,6 +31,17 @@ public enum EndgameLive {
             self.open = open
             self.close = close
         }
+    }
+
+    /// QUIET_COUNT: the share of a silence's rest in which its span counts up and lands. For
+    /// what is left of the rest the figure stands still, so it can be read while the board is
+    /// quiet.
+    public static let quietCount = 0.6
+
+    /// How much of a silence has been counted `f` of the way through its rest: ease-out, whole
+    /// from QUIET_COUNT on. The line's span and the room's clock both read it.
+    static func quietShare(_ f: Double) -> Double {
+        EndgameClock.easeOut(min(1, max(0, f) / quietCount))
     }
 
     /// The moment's own position: the keystrokes landed once its `atSeconds` has passed.
@@ -130,6 +142,10 @@ public enum EndgameLive {
         var count: Int?
         var span: Double? = elapsed
         switch pick.kind {
+        case "silence":
+            // The quiet is counted ahead of the rest, so its figure lands and stands still.
+            let whole = max(0, log.toSeconds(s.close) - log.toSeconds(s.open))
+            span = whole * quietShare((here - s.open) / max(1e-9, s.close - s.open))
         case "run":
             count = pick.cells.filter { placed($0, by: landed, log) }.count
         case "written-over":

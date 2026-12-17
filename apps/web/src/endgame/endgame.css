@@ -602,9 +602,11 @@
   padding: 6px 0;
   animation: ec-in 220ms ease-out both;
 }
+/* Digits of one width: a count ticking up in the line moves nothing beside it. */
 .ec-strip-line .pw-headline {
   display: block;
   font-size: calc(var(--text-body) * var(--strip-step, 1));
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -640,6 +642,7 @@
 }
 .ec-strip-measure .pw-headline {
   font-size: calc(var(--text-body) * 1.0625);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .ec-times {

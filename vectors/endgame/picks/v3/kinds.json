@@ -94,8 +94,7 @@
       "min": 999
     },
     "toGo": {
-      "squares": 2,
-      "share": 0
+      "squares": 2
     },
     "finish": {
       "twoHandsSeconds": 1,
@@ -299,8 +298,8 @@
       ]
     },
     {
-      "name": "ten to go steps out of the end zone to the last placement before it, and states what was left there",
-      "intent": "The same log with an end zone of 4 keystrokes: keystrokes 8 to 11 belong to the finish. Ten to go would land on keystroke 9, inside it, so it moves to the last placement before the zone, keystroke 7 (square 7 at 7, the 8th placement), and its count is the squares left there: 12 less 8 is 4. Its lead-in starts at 5.",
+      "name": "ten to go is the last TO_GO squares, inside the end zone too",
+      "intent": "The same log with an end zone of 4 keystrokes: keystrokes 8 to 11 belong to the finish. Ten to go lands on keystroke 9, inside it, and stays there: it is the placement after which TO_GO squares are left, always, and the one pick beside the finish that the end zone holds. Its count is TO_GO, 2, never what was left at some earlier placement. Its lead-in starts at 7, the finish's at 9.",
       "given": {
         "numbers": {
           "endZone": {
@@ -466,11 +465,11 @@
           "slot": "togo",
           "kind": "ten-to-go",
           "tier": "beat",
-          "atSeconds": 7,
-          "fromSeconds": 7,
-          "playFromSeconds": 5,
-          "cells": [7],
-          "count": 4
+          "atSeconds": 9,
+          "fromSeconds": 9,
+          "playFromSeconds": 7,
+          "cells": [9],
+          "count": 2
         },
         {
           "slot": "finish",
