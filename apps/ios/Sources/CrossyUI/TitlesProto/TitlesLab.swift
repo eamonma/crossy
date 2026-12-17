@@ -6,7 +6,8 @@
 // Open it with the link crossy://debug?titlesLab=1 (=0, or Close the lab, goes back), or the
 // launch argument -titlesLab. For stills, launch arguments set each choice and hide the button:
 //   -titlesDirection curtain|cards|bow  -titlesRoom <key>  -titlesSurface log|party|rooms|share
-//   -titlesViewer <userId>  -titlesStill  -titlesAt <seconds>  -titlesClean  -appearance dark
+//   -titlesViewer <userId>  -titlesStill 1  -titlesAt <seconds>  -titlesDelay <seconds>
+//   -titlesClean 1  -appearance dark (a flag takes a value, or it swallows the next argument)
 
 import CrossyDesign
 import SwiftUI
@@ -105,7 +106,7 @@ public struct TitlesLab: View {
         case .party:
             TitlesProtoParty(
                 room: room, direction: direction, ground: ground, still: still, viewer: viewer,
-                frozenAt: frozenAt)
+                frozenAt: frozenAt, delay: UserDefaults.standard.double(forKey: "titlesDelay"))
         case .rooms:
             TitlesProtoRooms(
                 room: room,

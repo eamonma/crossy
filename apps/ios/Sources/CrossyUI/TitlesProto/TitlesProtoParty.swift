@@ -27,6 +27,8 @@ struct TitlesProtoParty: View {
     let viewer: String
     /// Hold the reel at this second (for stills); nil plays it from the view's start.
     var frozenAt: Double? = nil
+    /// Wall seconds the reel waits before it starts (for recordings on a slow launch).
+    var delay: Double = 0
 
     @State private var start = Date()
 
@@ -57,7 +59,8 @@ struct TitlesProtoParty: View {
             } else {
                 TimelineView(.animation(minimumInterval: 1 / 30)) { context in
                     let loop = TitlesProtoReel.length(slots) + Self.opening + Self.rest
-                    frame(t: context.date.timeIntervalSince(start).truncatingRemainder(dividingBy: max(loop, 1)))
+                    let since = context.date.timeIntervalSince(start) - delay
+                    frame(t: since < 0 ? -1 : since.truncatingRemainder(dividingBy: max(loop, 1)))
                 }
             }
         }
@@ -116,7 +119,7 @@ struct TitlesProtoParty: View {
 
     /// The finish's glow: the owner's colour at the phone's edges, rising and falling once.
     private func glow(_ me: TitlesProto.Person, t: Double) -> some View {
-        let x = min(max(t / Self.glow, 0), 1)
+        let x = t < 0 ? 1 : min(max(t / Self.glow, 0), 1)
         let strength = x < 1 ? sin(x * .pi) : 0
         return RoundedRectangle(cornerRadius: 54, style: .continuous)
             .strokeBorder(ground.color(me), lineWidth: 26)
@@ -133,8 +136,10 @@ struct TitlesProtoParty: View {
         case .curtain:
             // The house lights go down for the credits and the board waits under the closing card.
             let closing = card?.kind == .room
-            TitlesProtoBoard(room: room, ground: ground, wash: closing ? .mosaic : .owners)
-                .opacity(up == nil ? 1 : closing ? 0.5 : 0.28)
+            TitlesProtoBoard(
+                room: room, ground: ground, wash: closing ? .mosaic : .owners, letters: !closing
+            )
+            .opacity(up == nil ? 1 : closing ? 0.4 : 0.28)
                 .overlay {
                     if let card, closing {
                         VStack(spacing: 6) {
@@ -306,11 +311,13 @@ struct TitlesProtoParty: View {
     private func flood(_ me: TitlesProto.Person) -> some View {
         let card = cards.first { isMine($0) && $0.kind == .credit }
         return ZStack {
-            LinearGradient(
-                colors: [ground.color(me), ground.color(me).opacity(0.82)], startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            ground.color(me)
+                .overlay(
+                    LinearGradient(
+                        colors: [.white.opacity(0.14), .clear, .black.opacity(0.12)],
+                        startPoint: .top, endPoint: .bottom)
+                )
+                .ignoresSafeArea()
             yourBow(card, onColor: true)
         }
     }

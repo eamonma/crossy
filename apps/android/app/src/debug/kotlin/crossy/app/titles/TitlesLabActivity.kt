@@ -70,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -347,7 +348,7 @@ fun TopBar(room: TitledRoom, p: Palette) = Row(
 
 /** The room's bar: the reaction key and the transport, as Android's endgame floats them. */
 @Composable
-fun Bar(label: String, p: Palette, modifier: Modifier = Modifier) = Row(
+fun Bar(label: String, p: Palette, modifier: Modifier = Modifier, symbol: String = "❚❚") = Row(
     modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Box(Modifier.size(52.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(p.cell), contentAlignment = Alignment.Center) {
@@ -360,7 +361,7 @@ fun Bar(label: String, p: Palette, modifier: Modifier = Modifier) = Row(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), color = p.ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text("❚❚", color = p.ink, fontSize = 14.sp)
+        Text(symbol, color = p.ink, fontSize = 14.sp)
     }
 }
 
@@ -392,7 +393,7 @@ fun LogEnd(room: TitledRoom, direction: Direction, p: Palette, still: Boolean, v
                 Text(d, color = p.quiet, fontSize = 13.sp)
             }
         }
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f).clipToBounds()) {
             val scroll = rememberScrollState()
             LaunchedEffect(direction) { if (direction != Direction.BOW) scroll.scrollTo(scroll.maxValue) }
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
@@ -411,7 +412,7 @@ fun LogEnd(room: TitledRoom, direction: Direction, p: Palette, still: Boolean, v
                 }
                 Spacer(Modifier.height(96.dp))
             }
-            Bar(Copy.endgame.log.finished, p, Modifier.align(Alignment.BottomCenter))
+            Bar(Copy.endgame.log.finished, p, Modifier.align(Alignment.BottomCenter), symbol = "▶")
         }
     }
 }
@@ -443,7 +444,7 @@ fun CurtainBlock(cards: List<ProtoCard>, p: Palette) = Column(
     cards.filter { it.kind != ProtoCard.Kind.ROOM }.forEach { c -> CurtainCredit(c, p, 1f) }
     cards.firstOrNull { it.kind == ProtoCard.Kind.ROOM }?.let { r ->
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 18.dp)) {
-            Text(r.name, color = p.ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+            Text(r.name, color = p.ink, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, lineHeight = 38.sp)
             Text(r.detail, color = p.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
         }
     }
@@ -589,10 +590,10 @@ fun Party(room: TitledRoom, direction: Direction, p: Palette, still: Boolean, vi
                 when (direction) {
                     Direction.CURTAIN -> {
                         val closing = card?.kind == ProtoCard.Kind.ROOM
-                        val a by animateFloatAsState(if (up == null) 1f else if (closing) 0.5f else 0.28f, tween(if (still) 150 else 600), label = "house")
-                        TitlesBoard(room, p, Modifier.alpha(a), wash = if (closing) Wash.MOSAIC else Wash.OWNERS)
+                        val a by animateFloatAsState(if (up == null) 1f else if (closing) 0.4f else 0.28f, tween(if (still) 150 else 600), label = "house")
+                        TitlesBoard(room, p, Modifier.alpha(a), wash = if (closing) Wash.MOSAIC else Wash.OWNERS, letters = !closing)
                         if (closing && card != null) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                            Text(card.name, color = p.ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+                            Text(card.name, color = p.ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, lineHeight = 36.sp)
                             Text(card.detail, color = p.quiet, fontSize = 15.sp, textAlign = TextAlign.Center)
                         }
                     }
