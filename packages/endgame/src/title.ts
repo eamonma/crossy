@@ -47,10 +47,14 @@ export interface BrokeQuietCredit extends CreditBase {
   readonly followed: number | null;
 }
 
-/** `count` squares whose wrong letter someone else typed, put right by this person. */
+/**
+ * `count` squares whose wrong letter someone else typed, put right by this person. `clue` is the
+ * word that holds every one of them, across before down, or null when no one word does.
+ */
 export interface FixedCredit extends CreditBase {
   readonly kind: "fixed";
   readonly count: number;
+  readonly clue: ClueRef | null;
 }
 
 /** One go over `count` finished squares someone else placed, all back `backSeconds` later. */
@@ -107,10 +111,15 @@ export interface InARowCredit extends CreditBase {
   readonly count: number;
 }
 
-/** The last square of `region` to go in. `cells` are its squares, that one first. */
+/**
+ * The last square of `region` to go in, when the region held out: `left` squares of the grid
+ * were still to go after it, HOLDOUT_SHARE of the grid or fewer. `cells` are its squares, that
+ * one first.
+ */
 export interface ClosedRegionCredit extends CreditBase {
   readonly kind: "closed-region";
   readonly region: Region;
+  readonly left: number;
 }
 
 /** The first placement in `clue`. */

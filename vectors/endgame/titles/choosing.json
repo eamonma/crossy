@@ -107,10 +107,12 @@
     "inARowMin": 5,
     "fixMin": 2,
     "wroteOverMin": 2,
+    "bigShare": 0.3,
     "region": {
       "minSide": 99,
       "minSquares": 4,
-      "share": 0.5
+      "share": 0.5,
+      "holdoutShare": 0.1
     },
     "hands": {
       "people": 3,
@@ -587,7 +589,11 @@
             "kind": "fixed",
             "atSeconds": 8,
             "cells": [0, 1, 2],
-            "count": 3
+            "count": 3,
+            "clue": {
+              "number": 1,
+              "direction": "across"
+            }
           },
           {
             "userId": "u2",
@@ -859,7 +865,11 @@
             "kind": "fixed",
             "atSeconds": 6,
             "cells": [2, 3],
-            "count": 2
+            "count": 2,
+            "clue": {
+              "number": 1,
+              "direction": "across"
+            }
           },
           {
             "userId": "u1",

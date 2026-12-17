@@ -391,8 +391,8 @@
     }
   },
   {
-    "name": "a row stored with titles carries them beside the picks, their lines read with the stored window",
-    "intent": "From titles (ENDGAME.md section 5.9) a room's row stores its titles beside its picks, once, as structured facts. The body carries them as `titles`, each credit with its line and detail chosen on read (`titlesBody`), so wording can improve without re-crediting. A detail that states a window uses the row's stored window, here 45. A row stored before titles has none, and the body has no `titles` field at all: the other cases of this file.",
+    "name": "a row stored with titles carries them beside the picks, each a name and a detail chosen on read",
+    "intent": "From titles (ENDGAME.md section 5.9) a room's row stores its titles beside its picks, once, as structured facts. The body carries them as `titles`, each credit with its name and detail chosen on read (`titlesBody`), so wording can improve without re-crediting. The name is the kind's pool at FNV-1a of `broke-quiet:8`, index 2 of 3 (titles/lines.json). A row stored before titles has none, and the body has no `titles` field at all: the other cases of this file.",
     "given": {
       "stored": {
         "pickerVersion": 3,
@@ -430,7 +430,11 @@
             "kind": "broke-quiet",
             "atSeconds": 60,
             "cells": [8],
-            "line": {
+            "name": {
+              "key": "name.brokeQuiet.c",
+              "args": {}
+            },
+            "detail": {
               "key": "credit.brokeQuiet",
               "args": {
                 "clue": {
@@ -441,17 +445,6 @@
                 },
                 "span": {
                   "duration": 46
-                }
-              }
-            },
-            "detail": {
-              "key": "credit.followed",
-              "args": {
-                "count": {
-                  "count": 7
-                },
-                "window": {
-                  "duration": 45
                 }
               }
             }

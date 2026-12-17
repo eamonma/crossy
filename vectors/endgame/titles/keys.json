@@ -1,5 +1,5 @@
 {
-  "purpose": "The keys of the endgame's titles (design/post-game/ENDGAME.md section 5.9; PROTOCOL.md section 12, the `titles` of GET /games/{id}/picks). A title travels as a line and, for most, a detail, each a key and typed values, exactly as a pick's sentences do (sentence-keys.json): the server chooses the key, and a device looks it up in its copy catalog under `prefix` and formats the values. `titlesBody` (packages/endgame) emits only these keys with exactly these arguments, and copy/endgame.yaml holds a message for each with the same argument names (packages/copy/src/titleKeys.test.ts). The wire sends the key without the prefix. A key in use is never renamed or removed. The value types are sentence-keys.json's, and one more, `region`: `{ \"region\": \"<name>\" }`, one of the nine names below, which the device passes to the message's select as it is. A region-taking message is a select on `region` whose branches are whole lines, one per name, and an `other` a device never shows. The wording is the catalog's and is not here.",
+  "purpose": "The keys of the endgame's titles (design/post-game/ENDGAME.md section 5.9; PROTOCOL.md section 12, the `titles` of GET /games/{id}/picks). Every title travels as a name and a detail, each a key and typed values, exactly as a pick's sentences do (sentence-keys.json): the server chooses the key, and a device looks it up in its copy catalog under `prefix` and formats the values. A name is playful and a detail is the counted fact under it. A credit's or a shared credit's name is one of its kind's pool in `names`, chosen by the server; a room title's name is its own key. `titlesBody` (packages/endgame) emits only these keys with exactly these arguments, and copy/endgame.yaml holds a message for each with the same argument names (packages/copy/src/titleKeys.test.ts). The wire sends the key without the prefix. A key in use is never renamed or removed, and a pool in use never changes length. The value types are sentence-keys.json's, and two more. `region`: `{ \"region\": \"<name>\" }`, one of the nine names below, which the device passes to the message's select as it is; a region-taking message is a select on `region` whose branches are whole lines, one per name, and an `other` a device never shows. `numeral`: `{ \"numeral\": n }`, a whole number written out for prose: the device writes 0 to 9 as the word `endgame.numeral` gives for it (its select case is d and the digit, `d3`) and 10 up as digits, and passes the result as a string. It selects nothing; a message with a `numeral` also takes the same number as a `count`, which selects the plural and is not printed. The wording is the catalog's and is not here.",
   "prefix": "endgame.title",
   "valueTypes": [
     "user",
@@ -8,7 +8,8 @@
     "time",
     "count",
     "number",
-    "region"
+    "region",
+    "numeral"
   ],
   "regions": [
     "northwest",
@@ -21,18 +22,265 @@
     "south",
     "southeast"
   ],
+  "names": {
+    "run": ["name.run.a", "name.run.b", "name.run.c"],
+    "broke-quiet": [
+      "name.brokeQuiet.a",
+      "name.brokeQuiet.b",
+      "name.brokeQuiet.c"
+    ],
+    "fixed": ["name.fixed.a", "name.fixed.b", "name.fixed.c"],
+    "wrote-over": ["name.wroteOver.a", "name.wroteOver.b", "name.wroteOver.c"],
+    "called-check": [
+      "name.calledCheck.a",
+      "name.calledCheck.b",
+      "name.calledCheck.c"
+    ],
+    "first-back": ["name.firstBack.a", "name.firstBack.b", "name.firstBack.c"],
+    "last-square": [
+      "name.lastSquare.a",
+      "name.lastSquare.b",
+      "name.lastSquare.c"
+    ],
+    "opened-region": ["name.openedRegion.a", "name.openedRegion.b"],
+    "took-region": ["name.tookRegion.a", "name.tookRegion.b"],
+    "whole-word": ["name.wholeWord.a", "name.wholeWord.b", "name.wholeWord.c"],
+    "in-a-row": ["name.inARow.a", "name.inARow.b", "name.inARow.c"],
+    "closed-region": ["name.closedRegion.a", "name.closedRegion.b"],
+    "started-word": [
+      "name.startedWord.a",
+      "name.startedWord.b",
+      "name.startedWord.c"
+    ],
+    "squares-in": ["name.squaresIn.a", "name.squaresIn.b"],
+    "hands": ["name.hands.a", "name.hands.b", "name.hands.c"],
+    "back-and-forth": [
+      "name.backAndForth.a",
+      "name.backAndForth.b",
+      "name.backAndForth.c"
+    ],
+    "tug-of-war": ["name.tugOfWar.a", "name.tugOfWar.b", "name.tugOfWar.c"],
+    "last-two": ["name.lastTwo.a", "name.lastTwo.b"]
+  },
   "keys": [
     {
-      "key": "credit.run",
+      "key": "name.run.a",
+      "args": {}
+    },
+    {
+      "key": "name.run.b",
+      "args": {}
+    },
+    {
+      "key": "name.run.c",
+      "args": {}
+    },
+    {
+      "key": "name.brokeQuiet.a",
+      "args": {}
+    },
+    {
+      "key": "name.brokeQuiet.b",
+      "args": {}
+    },
+    {
+      "key": "name.brokeQuiet.c",
+      "args": {}
+    },
+    {
+      "key": "name.fixed.a",
+      "args": {}
+    },
+    {
+      "key": "name.fixed.b",
+      "args": {}
+    },
+    {
+      "key": "name.fixed.c",
+      "args": {}
+    },
+    {
+      "key": "name.wroteOver.a",
+      "args": {}
+    },
+    {
+      "key": "name.wroteOver.b",
+      "args": {}
+    },
+    {
+      "key": "name.wroteOver.c",
+      "args": {}
+    },
+    {
+      "key": "name.calledCheck.a",
+      "args": {}
+    },
+    {
+      "key": "name.calledCheck.b",
+      "args": {}
+    },
+    {
+      "key": "name.calledCheck.c",
+      "args": {}
+    },
+    {
+      "key": "name.firstBack.a",
+      "args": {}
+    },
+    {
+      "key": "name.firstBack.b",
+      "args": {}
+    },
+    {
+      "key": "name.firstBack.c",
+      "args": {}
+    },
+    {
+      "key": "name.lastSquare.a",
+      "args": {}
+    },
+    {
+      "key": "name.lastSquare.b",
+      "args": {}
+    },
+    {
+      "key": "name.lastSquare.c",
+      "args": {}
+    },
+    {
+      "key": "name.openedRegion.a",
       "args": {
-        "count": "count"
+        "region": "region"
       }
     },
     {
-      "key": "credit.runDetail",
+      "key": "name.openedRegion.b",
       "args": {
-        "span": "duration",
-        "time": "time"
+        "region": "region"
+      }
+    },
+    {
+      "key": "name.tookRegion.a",
+      "args": {
+        "region": "region"
+      }
+    },
+    {
+      "key": "name.tookRegion.b",
+      "args": {
+        "region": "region"
+      }
+    },
+    {
+      "key": "name.wholeWord.a",
+      "args": {}
+    },
+    {
+      "key": "name.wholeWord.b",
+      "args": {}
+    },
+    {
+      "key": "name.wholeWord.c",
+      "args": {}
+    },
+    {
+      "key": "name.inARow.a",
+      "args": {}
+    },
+    {
+      "key": "name.inARow.b",
+      "args": {}
+    },
+    {
+      "key": "name.inARow.c",
+      "args": {}
+    },
+    {
+      "key": "name.closedRegion.a",
+      "args": {
+        "region": "region"
+      }
+    },
+    {
+      "key": "name.closedRegion.b",
+      "args": {
+        "region": "region"
+      }
+    },
+    {
+      "key": "name.startedWord.a",
+      "args": {}
+    },
+    {
+      "key": "name.startedWord.b",
+      "args": {}
+    },
+    {
+      "key": "name.startedWord.c",
+      "args": {}
+    },
+    {
+      "key": "name.squaresIn.a",
+      "args": {
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "name.squaresIn.b",
+      "args": {
+        "clue": "clue"
+      }
+    },
+    {
+      "key": "name.hands.a",
+      "args": {}
+    },
+    {
+      "key": "name.hands.b",
+      "args": {}
+    },
+    {
+      "key": "name.hands.c",
+      "args": {}
+    },
+    {
+      "key": "name.backAndForth.a",
+      "args": {}
+    },
+    {
+      "key": "name.backAndForth.b",
+      "args": {}
+    },
+    {
+      "key": "name.backAndForth.c",
+      "args": {}
+    },
+    {
+      "key": "name.tugOfWar.a",
+      "args": {}
+    },
+    {
+      "key": "name.tugOfWar.b",
+      "args": {}
+    },
+    {
+      "key": "name.tugOfWar.c",
+      "args": {}
+    },
+    {
+      "key": "name.lastTwo.a",
+      "args": {}
+    },
+    {
+      "key": "name.lastTwo.b",
+      "args": {}
+    },
+    {
+      "key": "credit.run",
+      "args": {
+        "count": "count",
+        "amount": "numeral",
+        "span": "duration"
       }
     },
     {
@@ -50,39 +298,34 @@
       }
     },
     {
-      "key": "credit.followed",
+      "key": "credit.fixed",
       "args": {
         "count": "count",
-        "window": "duration"
+        "amount": "numeral"
       }
     },
     {
-      "key": "credit.fixed",
+      "key": "credit.fixedIn",
       "args": {
-        "count": "count"
+        "count": "count",
+        "amount": "numeral",
+        "clue": "clue"
       }
     },
     {
       "key": "credit.wroteOver",
       "args": {
-        "count": "count"
-      }
-    },
-    {
-      "key": "credit.wroteOverBack",
-      "args": {
+        "count": "count",
+        "amount": "numeral",
         "span": "duration"
       }
     },
     {
       "key": "credit.calledCheck",
-      "args": {}
-    },
-    {
-      "key": "credit.calledCheckDetail",
       "args": {
         "time": "time",
-        "count": "count"
+        "count": "count",
+        "amount": "numeral"
       }
     },
     {
@@ -93,13 +336,8 @@
     },
     {
       "key": "credit.lastSquare",
-      "args": {}
-    },
-    {
-      "key": "credit.lastSquareDetail",
       "args": {
-        "clue": "clue",
-        "time": "time"
+        "clue": "clue"
       }
     },
     {
@@ -111,56 +349,46 @@
     {
       "key": "credit.openedRegion",
       "args": {
-        "clue": "clue",
-        "region": "region"
+        "clue": "clue"
       }
     },
     {
       "key": "credit.tookRegion",
       "args": {
-        "region": "region"
-      }
-    },
-    {
-      "key": "credit.tookRegionDetail",
-      "args": {
-        "count": "count"
+        "count": "count",
+        "amount": "numeral"
       }
     },
     {
       "key": "credit.wholeWord",
       "args": {
-        "clue": "clue"
-      }
-    },
-    {
-      "key": "credit.wholeWordDetail",
-      "args": {
         "count": "count",
-        "time": "time"
+        "amount": "numeral",
+        "clue": "clue"
       }
     },
     {
       "key": "credit.inARow",
       "args": {
-        "count": "count"
+        "count": "count",
+        "amount": "numeral"
       }
     },
     {
       "key": "credit.closedRegion",
       "args": {
-        "region": "region"
+        "count": "count",
+        "amount": "numeral"
       }
+    },
+    {
+      "key": "credit.closedRegionLast",
+      "args": {}
     },
     {
       "key": "credit.startedWord",
       "args": {
-        "clue": "clue"
-      }
-    },
-    {
-      "key": "credit.startedWordDetail",
-      "args": {
+        "clue": "clue",
         "time": "time"
       }
     },
@@ -168,25 +396,30 @@
       "key": "credit.squaresIn",
       "args": {
         "count": "count",
-        "clue": "clue"
+        "amount": "numeral"
       }
     },
     {
       "key": "shared.hands",
       "args": {
         "count": "count",
+        "amount": "numeral",
         "clue": "clue"
       }
     },
     {
       "key": "shared.backAndForth",
       "args": {
+        "count": "count",
+        "amount": "numeral",
         "clue": "clue"
       }
     },
     {
       "key": "shared.tugOfWar",
       "args": {
+        "count": "count",
+        "amount": "numeral",
         "clue": "clue"
       }
     },
@@ -223,7 +456,8 @@
     {
       "key": "room.everybodyInDetail",
       "args": {
-        "count": "count"
+        "count": "count",
+        "amount": "numeral"
       }
     },
     {

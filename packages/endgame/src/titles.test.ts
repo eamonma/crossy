@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import type { SolveEvent } from "@crossy/engine";
 import {
   TITLE_KEYS,
+  TITLE_NAMES,
   TITLE_NUMBERS,
   TITLES_VERSION,
   titles,
@@ -63,7 +64,7 @@ interface TitlesFile {
 interface LinesCase {
   readonly name: string;
   readonly intent: string;
-  readonly given: { readonly windowSeconds: number; readonly titles: Titles };
+  readonly given: { readonly titles: Titles };
   readonly then: TitlesView;
 }
 
@@ -71,6 +72,7 @@ interface KeysFile {
   readonly prefix: string;
   readonly valueTypes: readonly string[];
   readonly regions: readonly string[];
+  readonly names: Readonly<Record<string, readonly string[]>>;
   readonly keys: readonly {
     readonly key: string;
     readonly args: Readonly<Record<string, string>>;
@@ -143,7 +145,7 @@ const lines = read<LinesCase[]>("lines.json");
 describe("vectors/endgame/titles/lines.json", () => {
   for (const c of lines) {
     it(c.name, () => {
-      expect(titlesBody(c.given.titles, c.given.windowSeconds)).toEqual(c.then);
+      expect(titlesBody(c.given.titles)).toEqual(c.then);
     });
   }
 });
@@ -202,7 +204,7 @@ describe("the titles vectors together", () => {
       const typed = new Set(
         c.given.events.map((e) => e.value).filter((v) => v !== null),
       );
-      const out = titlesBody(run(file, c), 60);
+      const out = titlesBody(run(file, c));
       for (const s of stringsIn(out)) expect(typed.has(s), c.name).toBe(false);
     }
   });
@@ -218,13 +220,11 @@ describe("every title line is a listed key with exactly its arguments (vectors/e
   const typeOf = (value: object): string => Object.keys(value)[0]!;
   const said: TitleLine[] = [
     ...lines.flatMap((c) => {
-      const v = titlesBody(c.given.titles, c.given.windowSeconds);
+      const v = titlesBody(c.given.titles);
       return [
-        ...v.credits.flatMap((t) => [t.line, ...(t.detail ? [t.detail] : [])]),
-        ...v.shared.map((t) => t.line),
-        ...(v.room
-          ? [v.room.line, ...(v.room.detail ? [v.room.detail] : [])]
-          : []),
+        ...v.credits.flatMap((t) => [t.name, t.detail]),
+        ...v.shared.flatMap((t) => [t.name, t.detail]),
+        ...(v.room ? [v.room.name, v.room.detail] : []),
       ];
     }),
   ];
@@ -232,6 +232,23 @@ describe("every title line is a listed key with exactly its arguments (vectors/e
   it("the package's list is the vector's", () => {
     expect(keys.prefix).toBe("endgame.title");
     expect(TITLE_KEYS).toEqual(keys.keys);
+  });
+
+  it("the package's name pools are the vector's, each name a listed key, a kind's names alike", () => {
+    expect(TITLE_NAMES).toEqual(keys.names);
+    for (const [kind, pool] of Object.entries(keys.names)) {
+      expect(pool.length, kind).toBeGreaterThan(0);
+      for (const k of pool) {
+        expect(byKey.has(k), k).toBe(true);
+        expect(k.startsWith("name."), k).toBe(true);
+        expect(byKey.get(k), k).toEqual(byKey.get(pool[0]!));
+      }
+    }
+    const named = Object.values(keys.names).flat();
+    expect(new Set(named).size).toBe(named.length);
+    expect(keys.keys.filter((k) => k.key.startsWith("name.")).length).toBe(
+      named.length,
+    );
   });
 
   it("says every listed key at least once across lines.json", () => {
@@ -267,7 +284,8 @@ describe("the shipped titles (ENDGAME.md section 5.9)", () => {
       inARowMin: 5,
       fixMin: 3,
       wroteOverMin: 4,
-      region: { minSide: 9, minSquares: 12, share: 0.6 },
+      bigShare: 0.3,
+      region: { minSide: 9, minSquares: 12, share: 0.6, holdoutShare: 0.1 },
       hands: { people: 3, squares: 5, pairSwitches: 3 },
       sharedMax: 2,
       room: {

@@ -71,6 +71,6 @@ export function picksBody(stored: StoredPicks): PicksBody {
     })),
     ...(stored.titles === undefined
       ? {}
-      : { titles: titlesBody(stored.titles, stored.windowSeconds) }),
+      : { titles: titlesBody(stored.titles) }),
   };
 }

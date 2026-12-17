@@ -1,9 +1,10 @@
 // The titles (design/post-game/ENDGAME.md section 5.9; vectors/endgame/titles). Who did what,
-// in plain words, chosen once for a room beside its picks.
+// chosen once for a room beside its picks, as kinds and facts; titles-body.ts gives each a
+// playful name and the counted fact under it.
 //
-// The rulings: credits for acts, a room title when one is earned, pair credits from a moment, no
-// role nouns. Everyone who placed a square gets one title, the single most telling thing they
-// did in this game: an act, or failing one, a word or a region that is theirs. Never a rank and
+// The rulings: credits for acts, a room title when one is earned, pair credits from a moment.
+// Everyone who placed a square gets one title, the single most telling thing they did in this
+// game: an act, or failing one, a word or a region that is theirs. Never a rank and
 // never a "most": a person is measured only against the bar of their own act. No two people
 // take one kind in a game, so when two earn it, it goes to the one it is strongest for, and the
 // other takes their next. Someone who placed nothing gets a bow.
@@ -13,9 +14,11 @@
 // 1. Each person's candidates, at most one a kind: their acts (a run, the placement that broke
 //    a quiet, fixes, a go of writing over, the check they called, first back after a break,
 //    the last square) and their marks (a region their word opened, a region they took, a word
-//    all theirs, a word they started, their squares in a word).
+//    all theirs, placements in a row, a region that held out closed, a word they started,
+//    their squares in a word).
 // 2. A person's list: acts by strength over their own bar, a tie in kind order; then marks in
-//    kind order. A solver alone has no last square, region, word started or squares in a word.
+//    kind order. For a big contributor a region they took goes ahead of a run and fixed. A
+//    solver alone has no last square, region, run in a row, word started or squares in a word.
 // 3. Kinds go out by deferred acceptance (Gale and Shapley): each person asks for the next
 //    kind on their list, a kind keeps the person it is strongest for (then the earlier act,
 //    then whoever placed first), and whoever it lets go asks for their next. The result does
@@ -264,6 +267,10 @@ export function titles(
     }
     for (const [userId, { cells, at }] of fixed) {
       if (cells.length < numbers.fixMin) continue;
+      const holding = best(
+        words.filter((w) => cells.every((c) => w.cells.includes(c))),
+        (a, b) => clueOrder(clueOf(a), clueOf(b)),
+      );
       offer(
         {
           userId,
@@ -271,6 +278,7 @@ export function titles(
           atSeconds: seconds(at),
           cells,
           count: cells.length,
+          clue: holding === undefined ? null : clueOf(holding),
         },
         cells.length / numbers.fixMin,
       );
@@ -523,19 +531,28 @@ export function titles(
       );
     }
 
-    // Closed a region: its last square to go in, the largest region, then the earliest.
+    // Closed a region: its last square to go in, when the region held out (HOLDOUT_SHARE of the
+    // grid or fewer still to go after it); the largest region, then the earliest.
     if (regions) {
-      const closed: { region: Region; last: Key; cells: number[] }[] = [];
+      const closed: {
+        region: Region;
+        last: Key;
+        cells: number[];
+        left: number;
+      }[] = [];
       for (const region of REGIONS) {
         if ((regionSize.get(region) ?? 0) < numbers.region.minSquares) continue;
         const inIt = placements.filter((p) => regionOf(p.cell) === region);
         const last = inIt[inIt.length - 1];
         if (last === undefined || inIt.length < (regionSize.get(region) ?? 0))
           continue;
+        const left = solution.size - (placements.indexOf(last) + 1);
+        if (left > numbers.region.holdoutShare * solution.size + 1e-9) continue;
         closed.push({
           region,
           last,
           cells: [last.cell, ...inIt.slice(0, -1).map((p) => p.cell)],
+          left,
         });
       }
       for (const u of placers) {
@@ -554,6 +571,7 @@ export function titles(
             atSeconds: seconds(top.last.t),
             cells: top.cells,
             region: top.region,
+            left: top.left,
           },
           regionSize.get(top.region) ?? 0,
         );
@@ -621,7 +639,9 @@ export function titles(
     }
   }
 
-  // ---- Each person's list, then deferred acceptance.
+  // ---- Each person's list, then deferred acceptance. For a big contributor, BIG_SHARE of the
+  // grid's squares or more, a region they took goes ahead of a run and fixed: a count says less
+  // about them than the part of the grid that was theirs.
   const lists = new Map<string, Candidate[]>();
   for (const u of placers) {
     const mine = candidates.get(u)!;
@@ -633,7 +653,22 @@ export function titles(
           ACTS.indexOf(a.credit.kind) - ACTS.indexOf(b.credit.kind),
       );
     const marks = MARKS.map((k) => mine.get(k)).filter((c) => c !== undefined);
-    lists.set(u, [...acts, ...marks]);
+    const list = [...acts, ...marks];
+    const took = mine.get("took-region");
+    const placed = placements.filter((p) => p.userId === u).length;
+    if (
+      took !== undefined &&
+      placed >= numbers.bigShare * solution.size - 1e-9
+    ) {
+      const count = list.findIndex(
+        (c) => c.credit.kind === "run" || c.credit.kind === "fixed",
+      );
+      if (count !== -1) {
+        list.splice(list.indexOf(took), 1);
+        list.splice(count, 0, took);
+      }
+    }
+    lists.set(u, list);
   }
   /** Whether `a` (by `ua`) keeps a kind over `b` (by `ub`). */
   const keeps = (

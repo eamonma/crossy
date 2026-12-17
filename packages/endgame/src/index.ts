@@ -10,7 +10,7 @@
 //                                           -> every pick of version 1, structured
 //   sentences(pick, windowSeconds)          -> [{ key, args }]
 //   titles(inputs, pickerNumbers, numbers)  -> a room's titles, structured (section 5.9)
-//   titlesBody(titles, windowSeconds)       -> the titles' lines and details
+//   titlesBody(titles)                      -> the titles' names and details
 //   picksBody(stored)                       -> the picks route's body from a stored row
 export { playLog } from "./play-log";
 export type {
@@ -35,7 +35,7 @@ export {
 export type { PickerNumbers, TitleNumbers } from "./numbers";
 export { titles } from "./titles";
 export type { TitleInputs } from "./titles";
-export { TITLE_KEYS, titlesBody } from "./titles-body";
+export { TITLE_KEYS, TITLE_NAMES, titlesBody } from "./titles-body";
 export type {
   CreditView,
   RoomView,

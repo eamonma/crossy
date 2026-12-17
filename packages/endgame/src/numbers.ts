@@ -326,6 +326,11 @@ export interface TitleNumbers {
   readonly fixMin: number;
   /** WROTE_OVER_MIN: distinct finished squares in one go of writing over, for wrote over. */
   readonly wroteOverMin: number;
+  /**
+   * BIG_SHARE: of the grid's squares, placed by one person, from which a region they took goes
+   * ahead of a run and fixed in their list.
+   */
+  readonly bigShare: number;
   readonly region: {
     /** REGION_SIDE: rows and columns a grid needs before it has regions. */
     readonly minSide: number;
@@ -333,6 +338,11 @@ export interface TitleNumbers {
     readonly minSquares: number;
     /** REGION_SHARE: of a region's squares, placed by one person, to take it. */
     readonly share: number;
+    /**
+     * HOLDOUT_SHARE: of the grid's squares, at most this many still to go when a region's last
+     * square went in, for closing it to count.
+     */
+    readonly holdoutShare: number;
   };
   readonly hands: {
     /** HANDS_PEOPLE: owners of one word for the hands. */
@@ -364,7 +374,8 @@ export const TITLE_NUMBERS: TitleNumbers = {
   inARowMin: 5,
   fixMin: 3,
   wroteOverMin: 4,
-  region: { minSide: 9, minSquares: 12, share: 0.6 },
+  bigShare: 0.3,
+  region: { minSide: 9, minSquares: 12, share: 0.6, holdoutShare: 0.1 },
   hands: { people: 3, squares: 5, pairSwitches: 3 },
   sharedMax: 2,
   room: {

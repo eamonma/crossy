@@ -1,9 +1,8 @@
 [
   {
     "name": "every kind of credit, every shared credit, and the bows, in the order stored",
-    "intent": "One line per kind and, where it has one, its detail. A run says its count, and its span and time below. Broke the quiet takes brokeQuiet after a silence and brokeDrought after a stretch with no new square; its detail is what followed, with the stored window, and none when `followed` is null. Fixed, opened a region, the squares in a word, in a row and closing a region have no detail. Wrote over states when they were back. Called the check states when, and how many squares it marked. First back states its wall-clock gap, and what followed when there is a count. The last square states its word and time, or, when the grid was full first, how long after (1914.2 less fullSeconds; here null, so its word and time). Took a region and opened a region send the region by name. Every shared credit sends its line only. The bows are sent as stored. The room title back in, 5 rounded seconds, uses backIn with the squares as a number and the seconds as the count; its detail states the exact span.",
+    "intent": "Each credit and shared credit is a name and a detail; a room title is a name and a detail too. A name is its kind's pool member at FNV-1a of `<kind>:<cells>` modulo the pool's length (the next cases). Names of opened, took and closed a region take the region; a name of squares in a word takes its clue; the rest take nothing. Details: a run states its squares and span; broke the quiet takes brokeQuiet after a silence and brokeDrought after a stretch with no new square, with its word and the gap, and never what followed; fixed with no one word is `fixed`; wrote over states its squares and when they were back; called the check states when and how many squares it marked; first back states its wall-clock gap; the last square states its word (here `fullSeconds` is null); opened a region states its word; took a region its squares; a whole word its squares and word; in a row its squares; closed a region the squares left in the grid after it (12); a word started its word and when; squares in a word its squares. Every count a sentence prints goes as `count`, which selects the plural, and the same number as `amount`, a numeral. Shared credits state their word and count, the last two nothing. The bows are sent as stored. Back in, 5 rounded seconds, takes backIn with the squares as a number and the seconds as the count; its detail states the exact span.",
     "given": {
-      "windowSeconds": 60,
       "titles": {
         "credits": [
           {
@@ -45,7 +44,8 @@
             "kind": "fixed",
             "atSeconds": 100,
             "cells": [6, 7],
-            "count": 6
+            "count": 6,
+            "clue": null
           },
           {
             "userId": "u5",
@@ -152,7 +152,8 @@
             "kind": "closed-region",
             "atSeconds": 195,
             "cells": [25, 26],
-            "region": "middle"
+            "region": "middle",
+            "left": 12
           }
         ],
         "shared": [
@@ -214,22 +215,21 @@
           "kind": "run",
           "atSeconds": 64,
           "cells": [0, 1],
-          "line": {
+          "name": {
+            "key": "name.run.b",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.run",
             "args": {
               "count": {
                 "count": 11
-              }
-            }
-          },
-          "detail": {
-            "key": "credit.runDetail",
-            "args": {
+              },
+              "amount": {
+                "numeral": 11
+              },
               "span": {
                 "duration": 29.4
-              },
-              "time": {
-                "time": 64
               }
             }
           }
@@ -239,7 +239,11 @@
           "kind": "broke-quiet",
           "atSeconds": 90,
           "cells": [4],
-          "line": {
+          "name": {
+            "key": "name.brokeQuiet.a",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.brokeQuiet",
             "args": {
               "clue": {
@@ -252,17 +256,6 @@
                 "duration": 134.2
               }
             }
-          },
-          "detail": {
-            "key": "credit.followed",
-            "args": {
-              "count": {
-                "count": 6
-              },
-              "window": {
-                "duration": 60
-              }
-            }
           }
         },
         {
@@ -270,7 +263,11 @@
           "kind": "broke-quiet",
           "atSeconds": 95,
           "cells": [5],
-          "line": {
+          "name": {
+            "key": "name.brokeQuiet.b",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.brokeDrought",
             "args": {
               "clue": {
@@ -283,40 +280,47 @@
                 "duration": 80
               }
             }
-          },
-          "detail": null
+          }
         },
         {
           "userId": "u4",
           "kind": "fixed",
           "atSeconds": 100,
           "cells": [6, 7],
-          "line": {
+          "name": {
+            "key": "name.fixed.a",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.fixed",
             "args": {
               "count": {
                 "count": 6
+              },
+              "amount": {
+                "numeral": 6
               }
             }
-          },
-          "detail": null
+          }
         },
         {
           "userId": "u5",
           "kind": "wrote-over",
           "atSeconds": 110,
           "cells": [8, 9],
-          "line": {
+          "name": {
+            "key": "name.wroteOver.a",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.wroteOver",
             "args": {
               "count": {
                 "count": 7
-              }
-            }
-          },
-          "detail": {
-            "key": "credit.wroteOverBack",
-            "args": {
+              },
+              "amount": {
+                "numeral": 7
+              },
               "span": {
                 "duration": 4.9
               }
@@ -328,18 +332,21 @@
           "kind": "called-check",
           "atSeconds": 120,
           "cells": [10],
-          "line": {
-            "key": "credit.calledCheck",
+          "name": {
+            "key": "name.calledCheck.a",
             "args": {}
           },
           "detail": {
-            "key": "credit.calledCheckDetail",
+            "key": "credit.calledCheck",
             "args": {
               "time": {
                 "time": 120
               },
               "count": {
                 "count": 3
+              },
+              "amount": {
+                "numeral": 3
               }
             }
           }
@@ -349,22 +356,15 @@
           "kind": "first-back",
           "atSeconds": 130,
           "cells": [11],
-          "line": {
+          "name": {
+            "key": "name.firstBack.c",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.firstBack",
             "args": {
               "span": {
                 "duration": 74448
-              }
-            }
-          },
-          "detail": {
-            "key": "credit.followed",
-            "args": {
-              "count": {
-                "count": 12
-              },
-              "window": {
-                "duration": 60
               }
             }
           }
@@ -374,36 +374,36 @@
           "kind": "first-back",
           "atSeconds": 131,
           "cells": [12],
-          "line": {
+          "name": {
+            "key": "name.firstBack.a",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.firstBack",
             "args": {
               "span": {
                 "duration": 2000
               }
             }
-          },
-          "detail": null
+          }
         },
         {
           "userId": "u9",
           "kind": "last-square",
           "atSeconds": 1914.2,
           "cells": [13],
-          "line": {
-            "key": "credit.lastSquare",
+          "name": {
+            "key": "name.lastSquare.c",
             "args": {}
           },
           "detail": {
-            "key": "credit.lastSquareDetail",
+            "key": "credit.lastSquare",
             "args": {
               "clue": {
                 "clue": {
                   "number": 49,
                   "direction": "across"
                 }
-              },
-              "time": {
-                "time": 1914.2
               }
             }
           }
@@ -413,7 +413,15 @@
           "kind": "opened-region",
           "atSeconds": 140,
           "cells": [14, 15],
-          "line": {
+          "name": {
+            "key": "name.openedRegion.a",
+            "args": {
+              "region": {
+                "region": "southwest"
+              }
+            }
+          },
+          "detail": {
             "key": "credit.openedRegion",
             "args": {
               "clue": {
@@ -421,21 +429,17 @@
                   "number": 9,
                   "direction": "down"
                 }
-              },
-              "region": {
-                "region": "southwest"
               }
             }
-          },
-          "detail": null
+          }
         },
         {
           "userId": "v2",
           "kind": "took-region",
           "atSeconds": 150,
           "cells": [16, 17],
-          "line": {
-            "key": "credit.tookRegion",
+          "name": {
+            "key": "name.tookRegion.a",
             "args": {
               "region": {
                 "region": "southeast"
@@ -443,10 +447,13 @@
             }
           },
           "detail": {
-            "key": "credit.tookRegionDetail",
+            "key": "credit.tookRegion",
             "args": {
               "count": {
                 "count": 18
+              },
+              "amount": {
+                "numeral": 18
               }
             }
           }
@@ -456,25 +463,24 @@
           "kind": "whole-word",
           "atSeconds": 160,
           "cells": [18, 19],
-          "line": {
+          "name": {
+            "key": "name.wholeWord.c",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.wholeWord",
             "args": {
+              "count": {
+                "count": 9
+              },
+              "amount": {
+                "numeral": 9
+              },
               "clue": {
                 "clue": {
                   "number": 21,
                   "direction": "across"
                 }
-              }
-            }
-          },
-          "detail": {
-            "key": "credit.wholeWordDetail",
-            "args": {
-              "count": {
-                "count": 9
-              },
-              "time": {
-                "time": 160
               }
             }
           }
@@ -484,7 +490,11 @@
           "kind": "started-word",
           "atSeconds": 170,
           "cells": [20, 21],
-          "line": {
+          "name": {
+            "key": "name.startedWord.b",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.startedWord",
             "args": {
               "clue": {
@@ -492,12 +502,7 @@
                   "number": 17,
                   "direction": "across"
                 }
-              }
-            }
-          },
-          "detail": {
-            "key": "credit.startedWordDetail",
-            "args": {
+              },
               "time": {
                 "time": 170
               }
@@ -509,12 +514,9 @@
           "kind": "squares-in",
           "atSeconds": 180,
           "cells": [22],
-          "line": {
-            "key": "credit.squaresIn",
+          "name": {
+            "key": "name.squaresIn.b",
             "args": {
-              "count": {
-                "count": 1
-              },
               "clue": {
                 "clue": {
                   "number": 3,
@@ -523,37 +525,63 @@
               }
             }
           },
-          "detail": null
+          "detail": {
+            "key": "credit.squaresIn",
+            "args": {
+              "count": {
+                "count": 1
+              },
+              "amount": {
+                "numeral": 1
+              }
+            }
+          }
         },
         {
           "userId": "v6",
           "kind": "in-a-row",
           "atSeconds": 190,
           "cells": [23, 24],
-          "line": {
+          "name": {
+            "key": "name.inARow.c",
+            "args": {}
+          },
+          "detail": {
             "key": "credit.inARow",
             "args": {
               "count": {
                 "count": 9
+              },
+              "amount": {
+                "numeral": 9
               }
             }
-          },
-          "detail": null
+          }
         },
         {
           "userId": "v7",
           "kind": "closed-region",
           "atSeconds": 195,
           "cells": [25, 26],
-          "line": {
-            "key": "credit.closedRegion",
+          "name": {
+            "key": "name.closedRegion.b",
             "args": {
               "region": {
                 "region": "middle"
               }
             }
           },
-          "detail": null
+          "detail": {
+            "key": "credit.closedRegion",
+            "args": {
+              "count": {
+                "count": 12
+              },
+              "amount": {
+                "numeral": 12
+              }
+            }
+          }
         }
       ],
       "shared": [
@@ -562,11 +590,18 @@
           "userIds": ["u1", "u2", "u3", "u4", "u5"],
           "atSeconds": 200,
           "cells": [0, 1, 2],
-          "line": {
+          "name": {
+            "key": "name.hands.b",
+            "args": {}
+          },
+          "detail": {
             "key": "shared.hands",
             "args": {
               "count": {
                 "count": 5
+              },
+              "amount": {
+                "numeral": 5
               },
               "clue": {
                 "clue": {
@@ -582,9 +617,19 @@
           "userIds": ["u1", "u2"],
           "atSeconds": 210,
           "cells": [3, 4],
-          "line": {
+          "name": {
+            "key": "name.backAndForth.c",
+            "args": {}
+          },
+          "detail": {
             "key": "shared.backAndForth",
             "args": {
+              "count": {
+                "count": 3
+              },
+              "amount": {
+                "numeral": 3
+              },
               "clue": {
                 "clue": {
                   "number": 12,
@@ -599,9 +644,19 @@
           "userIds": ["u2", "u3"],
           "atSeconds": 220,
           "cells": [5],
-          "line": {
+          "name": {
+            "key": "name.tugOfWar.b",
+            "args": {}
+          },
+          "detail": {
             "key": "shared.tugOfWar",
             "args": {
+              "count": {
+                "count": 4
+              },
+              "amount": {
+                "numeral": 4
+              },
               "clue": {
                 "clue": {
                   "number": 14,
@@ -616,7 +671,11 @@
           "userIds": ["u3", "u9"],
           "atSeconds": 1914.2,
           "cells": [13, 12],
-          "line": {
+          "name": {
+            "key": "name.lastTwo.b",
+            "args": {}
+          },
+          "detail": {
             "key": "shared.lastTwo",
             "args": {}
           }
@@ -627,7 +686,7 @@
         "kind": "back-in",
         "atSeconds": 300,
         "cells": [8, 9],
-        "line": {
+        "name": {
           "key": "room.backIn",
           "args": {
             "squares": {
@@ -656,7 +715,6 @@
     "name": "the last square after a full grid says how long after",
     "intent": "A last square whose credit carries `fullSeconds` states the span from the full grid to the last square, in whole milliseconds: 1914.2 less 1840.5 is 73.7. No shared credit, no bow, and back in under a second: 0 rounded seconds take backAtOnce, with the squares as its count.",
     "given": {
-      "windowSeconds": 60,
       "titles": {
         "credits": [
           {
@@ -690,8 +748,8 @@
           "kind": "last-square",
           "atSeconds": 1914.2,
           "cells": [13],
-          "line": {
-            "key": "credit.lastSquare",
+          "name": {
+            "key": "name.lastSquare.c",
             "args": {}
           },
           "detail": {
@@ -710,7 +768,7 @@
         "kind": "back-in",
         "atSeconds": 8.8,
         "cells": [0, 1, 2],
-        "line": {
+        "name": {
           "key": "room.backAtOnce",
           "args": {
             "count": {
@@ -736,7 +794,6 @@
     "name": "everybody in",
     "intent": "Everybody in names its word, and its detail counts the people.",
     "given": {
-      "windowSeconds": 60,
       "titles": {
         "credits": [],
         "shared": [],
@@ -761,7 +818,7 @@
         "kind": "everybody-in",
         "atSeconds": 400,
         "cells": [1, 2],
-        "line": {
+        "name": {
           "key": "room.everybodyIn",
           "args": {
             "clue": {
@@ -777,6 +834,9 @@
           "args": {
             "count": {
               "count": 4
+            },
+            "amount": {
+              "numeral": 4
             }
           }
         }
@@ -787,7 +847,6 @@
     "name": "the intermission in hours",
     "intent": "A stored unit of hours takes `intermission`, with the exact wall-clock gap in its detail.",
     "given": {
-      "windowSeconds": 60,
       "titles": {
         "credits": [],
         "shared": [],
@@ -810,7 +869,7 @@
         "kind": "intermission",
         "atSeconds": 14,
         "cells": [8],
-        "line": {
+        "name": {
           "key": "room.intermission",
           "args": {
             "count": {
@@ -833,7 +892,6 @@
     "name": "the intermission in days",
     "intent": "A stored unit of days takes `intermissionDays`.",
     "given": {
-      "windowSeconds": 60,
       "titles": {
         "credits": [],
         "shared": [],
@@ -856,7 +914,7 @@
         "kind": "intermission",
         "atSeconds": 14,
         "cells": [8],
-        "line": {
+        "name": {
           "key": "room.intermissionDays",
           "args": {
             "count": {
@@ -879,7 +937,6 @@
     "name": "the hunt",
     "intent": "The hunt's line counts whole minutes; its detail gives when the grid was full and when it was done.",
     "given": {
-      "windowSeconds": 60,
       "titles": {
         "credits": [],
         "shared": [],
@@ -902,7 +959,7 @@
         "kind": "hunt",
         "atSeconds": 2059,
         "cells": [15, 40],
-        "line": {
+        "name": {
           "key": "room.hunt",
           "args": {
             "count": {
@@ -922,6 +979,1881 @@
           }
         }
       }
+    }
+  },
+  {
+    "name": "fixed squares all in one word name it; a region closed with the grid's last square says so",
+    "intent": "A fixed credit whose `clue` is set takes fixedIn with that word. A closed region with `left` 0 takes closedRegionLast, which says nothing more.",
+    "given": {
+      "titles": {
+        "credits": [
+          {
+            "userId": "u1",
+            "kind": "fixed",
+            "atSeconds": 40,
+            "cells": [3, 4, 5],
+            "count": 3,
+            "clue": {
+              "number": 23,
+              "direction": "down"
+            }
+          },
+          {
+            "userId": "u2",
+            "kind": "closed-region",
+            "atSeconds": 90,
+            "cells": [30, 31],
+            "region": "east",
+            "left": 0
+          }
+        ],
+        "shared": [],
+        "bows": [],
+        "room": null
+      }
+    },
+    "then": {
+      "credits": [
+        {
+          "userId": "u1",
+          "kind": "fixed",
+          "atSeconds": 40,
+          "cells": [3, 4, 5],
+          "name": {
+            "key": "name.fixed.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.fixedIn",
+            "args": {
+              "count": {
+                "count": 3
+              },
+              "amount": {
+                "numeral": 3
+              },
+              "clue": {
+                "clue": {
+                  "number": 23,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "u2",
+          "kind": "closed-region",
+          "atSeconds": 90,
+          "cells": [30, 31],
+          "name": {
+            "key": "name.closedRegion.b",
+            "args": {
+              "region": {
+                "region": "east"
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.closedRegionLast",
+            "args": {}
+          }
+        }
+      ],
+      "shared": [],
+      "bows": [],
+      "room": null
+    }
+  },
+  {
+    "name": "every pool's name a, by the squares of the title",
+    "intent": "The name of a credit or a shared credit is its kind's pool (keys.json `names`) at index FNV-1a (32-bit; offset basis 2166136261, prime 16777619, over the UTF-16 code units) of the kind, a colon and the title's squares joined by commas, modulo the pool's length: `run:4,5` for a run on squares 4 and 5. Each title here sits on squares that land on index 0, the pool's name a. A room's names change with its squares, never with a read.",
+    "given": {
+      "titles": {
+        "credits": [
+          {
+            "userId": "p1",
+            "kind": "run",
+            "atSeconds": 11,
+            "cells": [7, 8],
+            "count": 8,
+            "spanSeconds": 21.5
+          },
+          {
+            "userId": "p2",
+            "kind": "broke-quiet",
+            "atSeconds": 12,
+            "cells": [3, 4],
+            "quiet": "silence",
+            "gapSeconds": 150,
+            "clue": {
+              "number": 7,
+              "direction": "across"
+            },
+            "followed": 4
+          },
+          {
+            "userId": "p3",
+            "kind": "fixed",
+            "atSeconds": 13,
+            "cells": [1, 2],
+            "count": 4,
+            "clue": null
+          },
+          {
+            "userId": "p4",
+            "kind": "wrote-over",
+            "atSeconds": 14,
+            "cells": [5, 6],
+            "count": 5,
+            "backSeconds": 3.2
+          },
+          {
+            "userId": "p5",
+            "kind": "called-check",
+            "atSeconds": 15,
+            "cells": [8, 9],
+            "marked": 2
+          },
+          {
+            "userId": "p6",
+            "kind": "first-back",
+            "atSeconds": 16,
+            "cells": [10, 11],
+            "gapSeconds": 50400,
+            "followed": null
+          },
+          {
+            "userId": "p7",
+            "kind": "last-square",
+            "atSeconds": 17,
+            "cells": [1, 2],
+            "clue": {
+              "number": 30,
+              "direction": "down"
+            },
+            "fullSeconds": null
+          },
+          {
+            "userId": "p8",
+            "kind": "opened-region",
+            "atSeconds": 18,
+            "cells": [0, 1],
+            "clue": {
+              "number": 1,
+              "direction": "across"
+            },
+            "region": "southeast"
+          },
+          {
+            "userId": "p9",
+            "kind": "took-region",
+            "atSeconds": 19,
+            "cells": [0, 1],
+            "region": "west",
+            "count": 14
+          },
+          {
+            "userId": "p10",
+            "kind": "whole-word",
+            "atSeconds": 20,
+            "cells": [0, 1],
+            "clue": {
+              "number": 20,
+              "direction": "across"
+            },
+            "count": 7
+          },
+          {
+            "userId": "p11",
+            "kind": "in-a-row",
+            "atSeconds": 21,
+            "cells": [9, 10],
+            "count": 6
+          },
+          {
+            "userId": "p12",
+            "kind": "closed-region",
+            "atSeconds": 22,
+            "cells": [9, 10],
+            "region": "northwest",
+            "left": 9
+          },
+          {
+            "userId": "p13",
+            "kind": "started-word",
+            "atSeconds": 23,
+            "cells": [7, 8],
+            "clue": {
+              "number": 12,
+              "direction": "down"
+            }
+          },
+          {
+            "userId": "p14",
+            "kind": "squares-in",
+            "atSeconds": 24,
+            "cells": [0, 1],
+            "clue": {
+              "number": 5,
+              "direction": "down"
+            },
+            "count": 3
+          }
+        ],
+        "shared": [
+          {
+            "kind": "hands",
+            "userIds": ["p1", "p2", "p3"],
+            "atSeconds": 115,
+            "cells": [1, 2],
+            "clue": {
+              "number": 18,
+              "direction": "across"
+            },
+            "count": 3
+          },
+          {
+            "kind": "back-and-forth",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 116,
+            "cells": [1, 2],
+            "clue": {
+              "number": 12,
+              "direction": "down"
+            },
+            "count": 4
+          },
+          {
+            "kind": "tug-of-war",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 117,
+            "cells": [3, 4],
+            "clue": {
+              "number": 14,
+              "direction": "down"
+            },
+            "count": 6
+          },
+          {
+            "kind": "last-two",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 118,
+            "cells": [9, 10]
+          }
+        ],
+        "bows": [],
+        "room": null
+      }
+    },
+    "then": {
+      "credits": [
+        {
+          "userId": "p1",
+          "kind": "run",
+          "atSeconds": 11,
+          "cells": [7, 8],
+          "name": {
+            "key": "name.run.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.run",
+            "args": {
+              "count": {
+                "count": 8
+              },
+              "amount": {
+                "numeral": 8
+              },
+              "span": {
+                "duration": 21.5
+              }
+            }
+          }
+        },
+        {
+          "userId": "p2",
+          "kind": "broke-quiet",
+          "atSeconds": 12,
+          "cells": [3, 4],
+          "name": {
+            "key": "name.brokeQuiet.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.brokeQuiet",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 7,
+                  "direction": "across"
+                }
+              },
+              "span": {
+                "duration": 150
+              }
+            }
+          }
+        },
+        {
+          "userId": "p3",
+          "kind": "fixed",
+          "atSeconds": 13,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.fixed.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.fixed",
+            "args": {
+              "count": {
+                "count": 4
+              },
+              "amount": {
+                "numeral": 4
+              }
+            }
+          }
+        },
+        {
+          "userId": "p4",
+          "kind": "wrote-over",
+          "atSeconds": 14,
+          "cells": [5, 6],
+          "name": {
+            "key": "name.wroteOver.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.wroteOver",
+            "args": {
+              "count": {
+                "count": 5
+              },
+              "amount": {
+                "numeral": 5
+              },
+              "span": {
+                "duration": 3.2
+              }
+            }
+          }
+        },
+        {
+          "userId": "p5",
+          "kind": "called-check",
+          "atSeconds": 15,
+          "cells": [8, 9],
+          "name": {
+            "key": "name.calledCheck.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.calledCheck",
+            "args": {
+              "time": {
+                "time": 15
+              },
+              "count": {
+                "count": 2
+              },
+              "amount": {
+                "numeral": 2
+              }
+            }
+          }
+        },
+        {
+          "userId": "p6",
+          "kind": "first-back",
+          "atSeconds": 16,
+          "cells": [10, 11],
+          "name": {
+            "key": "name.firstBack.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.firstBack",
+            "args": {
+              "span": {
+                "duration": 50400
+              }
+            }
+          }
+        },
+        {
+          "userId": "p7",
+          "kind": "last-square",
+          "atSeconds": 17,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.lastSquare.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.lastSquare",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 30,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p8",
+          "kind": "opened-region",
+          "atSeconds": 18,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.openedRegion.a",
+            "args": {
+              "region": {
+                "region": "southeast"
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.openedRegion",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 1,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p9",
+          "kind": "took-region",
+          "atSeconds": 19,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.tookRegion.a",
+            "args": {
+              "region": {
+                "region": "west"
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.tookRegion",
+            "args": {
+              "count": {
+                "count": 14
+              },
+              "amount": {
+                "numeral": 14
+              }
+            }
+          }
+        },
+        {
+          "userId": "p10",
+          "kind": "whole-word",
+          "atSeconds": 20,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.wholeWord.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.wholeWord",
+            "args": {
+              "count": {
+                "count": 7
+              },
+              "amount": {
+                "numeral": 7
+              },
+              "clue": {
+                "clue": {
+                  "number": 20,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p11",
+          "kind": "in-a-row",
+          "atSeconds": 21,
+          "cells": [9, 10],
+          "name": {
+            "key": "name.inARow.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.inARow",
+            "args": {
+              "count": {
+                "count": 6
+              },
+              "amount": {
+                "numeral": 6
+              }
+            }
+          }
+        },
+        {
+          "userId": "p12",
+          "kind": "closed-region",
+          "atSeconds": 22,
+          "cells": [9, 10],
+          "name": {
+            "key": "name.closedRegion.a",
+            "args": {
+              "region": {
+                "region": "northwest"
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.closedRegion",
+            "args": {
+              "count": {
+                "count": 9
+              },
+              "amount": {
+                "numeral": 9
+              }
+            }
+          }
+        },
+        {
+          "userId": "p13",
+          "kind": "started-word",
+          "atSeconds": 23,
+          "cells": [7, 8],
+          "name": {
+            "key": "name.startedWord.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.startedWord",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 12,
+                  "direction": "down"
+                }
+              },
+              "time": {
+                "time": 23
+              }
+            }
+          }
+        },
+        {
+          "userId": "p14",
+          "kind": "squares-in",
+          "atSeconds": 24,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.squaresIn.a",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 5,
+                  "direction": "down"
+                }
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.squaresIn",
+            "args": {
+              "count": {
+                "count": 3
+              },
+              "amount": {
+                "numeral": 3
+              }
+            }
+          }
+        }
+      ],
+      "shared": [
+        {
+          "kind": "hands",
+          "userIds": ["p1", "p2", "p3"],
+          "atSeconds": 115,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.hands.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.hands",
+            "args": {
+              "count": {
+                "count": 3
+              },
+              "amount": {
+                "numeral": 3
+              },
+              "clue": {
+                "clue": {
+                  "number": 18,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "back-and-forth",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 116,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.backAndForth.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.backAndForth",
+            "args": {
+              "count": {
+                "count": 4
+              },
+              "amount": {
+                "numeral": 4
+              },
+              "clue": {
+                "clue": {
+                  "number": 12,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "tug-of-war",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 117,
+          "cells": [3, 4],
+          "name": {
+            "key": "name.tugOfWar.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.tugOfWar",
+            "args": {
+              "count": {
+                "count": 6
+              },
+              "amount": {
+                "numeral": 6
+              },
+              "clue": {
+                "clue": {
+                  "number": 14,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "last-two",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 118,
+          "cells": [9, 10],
+          "name": {
+            "key": "name.lastTwo.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.lastTwo",
+            "args": {}
+          }
+        }
+      ],
+      "bows": [],
+      "room": null
+    }
+  },
+  {
+    "name": "every pool's name b, by the squares of the title",
+    "intent": "The name of a credit or a shared credit is its kind's pool (keys.json `names`) at index FNV-1a (32-bit; offset basis 2166136261, prime 16777619, over the UTF-16 code units) of the kind, a colon and the title's squares joined by commas, modulo the pool's length: `run:4,5` for a run on squares 4 and 5. Each title here sits on squares that land on index 1, the pool's name b. A room's names change with its squares, never with a read.",
+    "given": {
+      "titles": {
+        "credits": [
+          {
+            "userId": "p1",
+            "kind": "run",
+            "atSeconds": 11,
+            "cells": [0, 1],
+            "count": 8,
+            "spanSeconds": 21.5
+          },
+          {
+            "userId": "p2",
+            "kind": "broke-quiet",
+            "atSeconds": 12,
+            "cells": [0, 1],
+            "quiet": "silence",
+            "gapSeconds": 150,
+            "clue": {
+              "number": 7,
+              "direction": "across"
+            },
+            "followed": 4
+          },
+          {
+            "userId": "p3",
+            "kind": "fixed",
+            "atSeconds": 13,
+            "cells": [0, 1],
+            "count": 4,
+            "clue": null
+          },
+          {
+            "userId": "p4",
+            "kind": "wrote-over",
+            "atSeconds": 14,
+            "cells": [1, 2],
+            "count": 5,
+            "backSeconds": 3.2
+          },
+          {
+            "userId": "p5",
+            "kind": "called-check",
+            "atSeconds": 15,
+            "cells": [5, 6],
+            "marked": 2
+          },
+          {
+            "userId": "p6",
+            "kind": "first-back",
+            "atSeconds": 16,
+            "cells": [0, 1],
+            "gapSeconds": 50400,
+            "followed": null
+          },
+          {
+            "userId": "p7",
+            "kind": "last-square",
+            "atSeconds": 17,
+            "cells": [3, 4],
+            "clue": {
+              "number": 30,
+              "direction": "down"
+            },
+            "fullSeconds": null
+          },
+          {
+            "userId": "p8",
+            "kind": "opened-region",
+            "atSeconds": 18,
+            "cells": [9, 10],
+            "clue": {
+              "number": 1,
+              "direction": "across"
+            },
+            "region": "southeast"
+          },
+          {
+            "userId": "p9",
+            "kind": "took-region",
+            "atSeconds": 19,
+            "cells": [9, 10],
+            "region": "west",
+            "count": 14
+          },
+          {
+            "userId": "p10",
+            "kind": "whole-word",
+            "atSeconds": 20,
+            "cells": [1, 2],
+            "clue": {
+              "number": 20,
+              "direction": "across"
+            },
+            "count": 7
+          },
+          {
+            "userId": "p11",
+            "kind": "in-a-row",
+            "atSeconds": 21,
+            "cells": [1, 2],
+            "count": 6
+          },
+          {
+            "userId": "p12",
+            "kind": "closed-region",
+            "atSeconds": 22,
+            "cells": [0, 1],
+            "region": "northwest",
+            "left": 9
+          },
+          {
+            "userId": "p13",
+            "kind": "started-word",
+            "atSeconds": 23,
+            "cells": [1, 2],
+            "clue": {
+              "number": 12,
+              "direction": "down"
+            }
+          },
+          {
+            "userId": "p14",
+            "kind": "squares-in",
+            "atSeconds": 24,
+            "cells": [9, 10],
+            "clue": {
+              "number": 5,
+              "direction": "down"
+            },
+            "count": 3
+          }
+        ],
+        "shared": [
+          {
+            "kind": "hands",
+            "userIds": ["p1", "p2", "p3"],
+            "atSeconds": 115,
+            "cells": [0, 1],
+            "clue": {
+              "number": 18,
+              "direction": "across"
+            },
+            "count": 3
+          },
+          {
+            "kind": "back-and-forth",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 116,
+            "cells": [9, 10],
+            "clue": {
+              "number": 12,
+              "direction": "down"
+            },
+            "count": 4
+          },
+          {
+            "kind": "tug-of-war",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 117,
+            "cells": [0, 1],
+            "clue": {
+              "number": 14,
+              "direction": "down"
+            },
+            "count": 6
+          },
+          {
+            "kind": "last-two",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 118,
+            "cells": [0, 1]
+          }
+        ],
+        "bows": [],
+        "room": null
+      }
+    },
+    "then": {
+      "credits": [
+        {
+          "userId": "p1",
+          "kind": "run",
+          "atSeconds": 11,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.run.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.run",
+            "args": {
+              "count": {
+                "count": 8
+              },
+              "amount": {
+                "numeral": 8
+              },
+              "span": {
+                "duration": 21.5
+              }
+            }
+          }
+        },
+        {
+          "userId": "p2",
+          "kind": "broke-quiet",
+          "atSeconds": 12,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.brokeQuiet.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.brokeQuiet",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 7,
+                  "direction": "across"
+                }
+              },
+              "span": {
+                "duration": 150
+              }
+            }
+          }
+        },
+        {
+          "userId": "p3",
+          "kind": "fixed",
+          "atSeconds": 13,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.fixed.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.fixed",
+            "args": {
+              "count": {
+                "count": 4
+              },
+              "amount": {
+                "numeral": 4
+              }
+            }
+          }
+        },
+        {
+          "userId": "p4",
+          "kind": "wrote-over",
+          "atSeconds": 14,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.wroteOver.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.wroteOver",
+            "args": {
+              "count": {
+                "count": 5
+              },
+              "amount": {
+                "numeral": 5
+              },
+              "span": {
+                "duration": 3.2
+              }
+            }
+          }
+        },
+        {
+          "userId": "p5",
+          "kind": "called-check",
+          "atSeconds": 15,
+          "cells": [5, 6],
+          "name": {
+            "key": "name.calledCheck.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.calledCheck",
+            "args": {
+              "time": {
+                "time": 15
+              },
+              "count": {
+                "count": 2
+              },
+              "amount": {
+                "numeral": 2
+              }
+            }
+          }
+        },
+        {
+          "userId": "p6",
+          "kind": "first-back",
+          "atSeconds": 16,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.firstBack.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.firstBack",
+            "args": {
+              "span": {
+                "duration": 50400
+              }
+            }
+          }
+        },
+        {
+          "userId": "p7",
+          "kind": "last-square",
+          "atSeconds": 17,
+          "cells": [3, 4],
+          "name": {
+            "key": "name.lastSquare.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.lastSquare",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 30,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p8",
+          "kind": "opened-region",
+          "atSeconds": 18,
+          "cells": [9, 10],
+          "name": {
+            "key": "name.openedRegion.b",
+            "args": {
+              "region": {
+                "region": "southeast"
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.openedRegion",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 1,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p9",
+          "kind": "took-region",
+          "atSeconds": 19,
+          "cells": [9, 10],
+          "name": {
+            "key": "name.tookRegion.b",
+            "args": {
+              "region": {
+                "region": "west"
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.tookRegion",
+            "args": {
+              "count": {
+                "count": 14
+              },
+              "amount": {
+                "numeral": 14
+              }
+            }
+          }
+        },
+        {
+          "userId": "p10",
+          "kind": "whole-word",
+          "atSeconds": 20,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.wholeWord.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.wholeWord",
+            "args": {
+              "count": {
+                "count": 7
+              },
+              "amount": {
+                "numeral": 7
+              },
+              "clue": {
+                "clue": {
+                  "number": 20,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p11",
+          "kind": "in-a-row",
+          "atSeconds": 21,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.inARow.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.inARow",
+            "args": {
+              "count": {
+                "count": 6
+              },
+              "amount": {
+                "numeral": 6
+              }
+            }
+          }
+        },
+        {
+          "userId": "p12",
+          "kind": "closed-region",
+          "atSeconds": 22,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.closedRegion.b",
+            "args": {
+              "region": {
+                "region": "northwest"
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.closedRegion",
+            "args": {
+              "count": {
+                "count": 9
+              },
+              "amount": {
+                "numeral": 9
+              }
+            }
+          }
+        },
+        {
+          "userId": "p13",
+          "kind": "started-word",
+          "atSeconds": 23,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.startedWord.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.startedWord",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 12,
+                  "direction": "down"
+                }
+              },
+              "time": {
+                "time": 23
+              }
+            }
+          }
+        },
+        {
+          "userId": "p14",
+          "kind": "squares-in",
+          "atSeconds": 24,
+          "cells": [9, 10],
+          "name": {
+            "key": "name.squaresIn.b",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 5,
+                  "direction": "down"
+                }
+              }
+            }
+          },
+          "detail": {
+            "key": "credit.squaresIn",
+            "args": {
+              "count": {
+                "count": 3
+              },
+              "amount": {
+                "numeral": 3
+              }
+            }
+          }
+        }
+      ],
+      "shared": [
+        {
+          "kind": "hands",
+          "userIds": ["p1", "p2", "p3"],
+          "atSeconds": 115,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.hands.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.hands",
+            "args": {
+              "count": {
+                "count": 3
+              },
+              "amount": {
+                "numeral": 3
+              },
+              "clue": {
+                "clue": {
+                  "number": 18,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "back-and-forth",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 116,
+          "cells": [9, 10],
+          "name": {
+            "key": "name.backAndForth.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.backAndForth",
+            "args": {
+              "count": {
+                "count": 4
+              },
+              "amount": {
+                "numeral": 4
+              },
+              "clue": {
+                "clue": {
+                  "number": 12,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "tug-of-war",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 117,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.tugOfWar.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.tugOfWar",
+            "args": {
+              "count": {
+                "count": 6
+              },
+              "amount": {
+                "numeral": 6
+              },
+              "clue": {
+                "clue": {
+                  "number": 14,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "last-two",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 118,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.lastTwo.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.lastTwo",
+            "args": {}
+          }
+        }
+      ],
+      "bows": [],
+      "room": null
+    }
+  },
+  {
+    "name": "every pool's name c, by the squares of the title",
+    "intent": "The name of a credit or a shared credit is its kind's pool (keys.json `names`) at index FNV-1a (32-bit; offset basis 2166136261, prime 16777619, over the UTF-16 code units) of the kind, a colon and the title's squares joined by commas, modulo the pool's length: `run:4,5` for a run on squares 4 and 5. Each title here sits on squares that land on index 2, the pool's name c. A room's names change with its squares, never with a read.",
+    "given": {
+      "titles": {
+        "credits": [
+          {
+            "userId": "p1",
+            "kind": "run",
+            "atSeconds": 11,
+            "cells": [8, 9],
+            "count": 8,
+            "spanSeconds": 21.5
+          },
+          {
+            "userId": "p2",
+            "kind": "broke-quiet",
+            "atSeconds": 12,
+            "cells": [1, 2],
+            "quiet": "silence",
+            "gapSeconds": 150,
+            "clue": {
+              "number": 7,
+              "direction": "across"
+            },
+            "followed": 4
+          },
+          {
+            "userId": "p3",
+            "kind": "fixed",
+            "atSeconds": 13,
+            "cells": [7, 8],
+            "count": 4,
+            "clue": null
+          },
+          {
+            "userId": "p4",
+            "kind": "wrote-over",
+            "atSeconds": 14,
+            "cells": [0, 1],
+            "count": 5,
+            "backSeconds": 3.2
+          },
+          {
+            "userId": "p5",
+            "kind": "called-check",
+            "atSeconds": 15,
+            "cells": [0, 1],
+            "marked": 2
+          },
+          {
+            "userId": "p6",
+            "kind": "first-back",
+            "atSeconds": 16,
+            "cells": [1, 2],
+            "gapSeconds": 50400,
+            "followed": null
+          },
+          {
+            "userId": "p7",
+            "kind": "last-square",
+            "atSeconds": 17,
+            "cells": [0, 1],
+            "clue": {
+              "number": 30,
+              "direction": "down"
+            },
+            "fullSeconds": null
+          },
+          {
+            "userId": "p8",
+            "kind": "whole-word",
+            "atSeconds": 18,
+            "cells": [3, 4],
+            "clue": {
+              "number": 20,
+              "direction": "across"
+            },
+            "count": 7
+          },
+          {
+            "userId": "p9",
+            "kind": "in-a-row",
+            "atSeconds": 19,
+            "cells": [0, 1],
+            "count": 6
+          },
+          {
+            "userId": "p10",
+            "kind": "started-word",
+            "atSeconds": 20,
+            "cells": [0, 1],
+            "clue": {
+              "number": 12,
+              "direction": "down"
+            }
+          }
+        ],
+        "shared": [
+          {
+            "kind": "hands",
+            "userIds": ["p1", "p2", "p3"],
+            "atSeconds": 111,
+            "cells": [3, 4],
+            "clue": {
+              "number": 18,
+              "direction": "across"
+            },
+            "count": 3
+          },
+          {
+            "kind": "back-and-forth",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 112,
+            "cells": [0, 1],
+            "clue": {
+              "number": 12,
+              "direction": "down"
+            },
+            "count": 4
+          },
+          {
+            "kind": "tug-of-war",
+            "userIds": ["p1", "p2"],
+            "atSeconds": 113,
+            "cells": [1, 2],
+            "clue": {
+              "number": 14,
+              "direction": "down"
+            },
+            "count": 6
+          }
+        ],
+        "bows": [],
+        "room": null
+      }
+    },
+    "then": {
+      "credits": [
+        {
+          "userId": "p1",
+          "kind": "run",
+          "atSeconds": 11,
+          "cells": [8, 9],
+          "name": {
+            "key": "name.run.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.run",
+            "args": {
+              "count": {
+                "count": 8
+              },
+              "amount": {
+                "numeral": 8
+              },
+              "span": {
+                "duration": 21.5
+              }
+            }
+          }
+        },
+        {
+          "userId": "p2",
+          "kind": "broke-quiet",
+          "atSeconds": 12,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.brokeQuiet.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.brokeQuiet",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 7,
+                  "direction": "across"
+                }
+              },
+              "span": {
+                "duration": 150
+              }
+            }
+          }
+        },
+        {
+          "userId": "p3",
+          "kind": "fixed",
+          "atSeconds": 13,
+          "cells": [7, 8],
+          "name": {
+            "key": "name.fixed.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.fixed",
+            "args": {
+              "count": {
+                "count": 4
+              },
+              "amount": {
+                "numeral": 4
+              }
+            }
+          }
+        },
+        {
+          "userId": "p4",
+          "kind": "wrote-over",
+          "atSeconds": 14,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.wroteOver.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.wroteOver",
+            "args": {
+              "count": {
+                "count": 5
+              },
+              "amount": {
+                "numeral": 5
+              },
+              "span": {
+                "duration": 3.2
+              }
+            }
+          }
+        },
+        {
+          "userId": "p5",
+          "kind": "called-check",
+          "atSeconds": 15,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.calledCheck.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.calledCheck",
+            "args": {
+              "time": {
+                "time": 15
+              },
+              "count": {
+                "count": 2
+              },
+              "amount": {
+                "numeral": 2
+              }
+            }
+          }
+        },
+        {
+          "userId": "p6",
+          "kind": "first-back",
+          "atSeconds": 16,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.firstBack.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.firstBack",
+            "args": {
+              "span": {
+                "duration": 50400
+              }
+            }
+          }
+        },
+        {
+          "userId": "p7",
+          "kind": "last-square",
+          "atSeconds": 17,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.lastSquare.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.lastSquare",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 30,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p8",
+          "kind": "whole-word",
+          "atSeconds": 18,
+          "cells": [3, 4],
+          "name": {
+            "key": "name.wholeWord.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.wholeWord",
+            "args": {
+              "count": {
+                "count": 7
+              },
+              "amount": {
+                "numeral": 7
+              },
+              "clue": {
+                "clue": {
+                  "number": 20,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "p9",
+          "kind": "in-a-row",
+          "atSeconds": 19,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.inARow.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.inARow",
+            "args": {
+              "count": {
+                "count": 6
+              },
+              "amount": {
+                "numeral": 6
+              }
+            }
+          }
+        },
+        {
+          "userId": "p10",
+          "kind": "started-word",
+          "atSeconds": 20,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.startedWord.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.startedWord",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 12,
+                  "direction": "down"
+                }
+              },
+              "time": {
+                "time": 20
+              }
+            }
+          }
+        }
+      ],
+      "shared": [
+        {
+          "kind": "hands",
+          "userIds": ["p1", "p2", "p3"],
+          "atSeconds": 111,
+          "cells": [3, 4],
+          "name": {
+            "key": "name.hands.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.hands",
+            "args": {
+              "count": {
+                "count": 3
+              },
+              "amount": {
+                "numeral": 3
+              },
+              "clue": {
+                "clue": {
+                  "number": 18,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "back-and-forth",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 112,
+          "cells": [0, 1],
+          "name": {
+            "key": "name.backAndForth.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.backAndForth",
+            "args": {
+              "count": {
+                "count": 4
+              },
+              "amount": {
+                "numeral": 4
+              },
+              "clue": {
+                "clue": {
+                  "number": 12,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        },
+        {
+          "kind": "tug-of-war",
+          "userIds": ["p1", "p2"],
+          "atSeconds": 113,
+          "cells": [1, 2],
+          "name": {
+            "key": "name.tugOfWar.c",
+            "args": {}
+          },
+          "detail": {
+            "key": "shared.tugOfWar",
+            "args": {
+              "count": {
+                "count": 6
+              },
+              "amount": {
+                "numeral": 6
+              },
+              "clue": {
+                "clue": {
+                  "number": 14,
+                  "direction": "down"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "bows": [],
+      "room": null
+    }
+  },
+  {
+    "name": "the last square on another square can take another name",
+    "intent": "Two rooms whose last squares are square 0 and square 1: `last-square:0` and `last-square:1` land on different names of the pool, so a group that plays every night is not called the same thing every night. The detail is the same.",
+    "given": {
+      "titles": {
+        "credits": [
+          {
+            "userId": "u1",
+            "kind": "last-square",
+            "atSeconds": 500,
+            "cells": [0],
+            "clue": {
+              "number": 49,
+              "direction": "across"
+            },
+            "fullSeconds": null
+          }
+        ],
+        "shared": [],
+        "bows": [],
+        "room": null
+      }
+    },
+    "then": {
+      "credits": [
+        {
+          "userId": "u1",
+          "kind": "last-square",
+          "atSeconds": 500,
+          "cells": [0],
+          "name": {
+            "key": "name.lastSquare.a",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.lastSquare",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 49,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "shared": [],
+      "bows": [],
+      "room": null
+    }
+  },
+  {
+    "name": "the last square on another square can take another name, the other room",
+    "intent": "Two rooms whose last squares are square 0 and square 1: `last-square:0` and `last-square:1` land on different names of the pool, so a group that plays every night is not called the same thing every night. The detail is the same.",
+    "given": {
+      "titles": {
+        "credits": [
+          {
+            "userId": "u1",
+            "kind": "last-square",
+            "atSeconds": 500,
+            "cells": [1],
+            "clue": {
+              "number": 49,
+              "direction": "across"
+            },
+            "fullSeconds": null
+          }
+        ],
+        "shared": [],
+        "bows": [],
+        "room": null
+      }
+    },
+    "then": {
+      "credits": [
+        {
+          "userId": "u1",
+          "kind": "last-square",
+          "atSeconds": 500,
+          "cells": [1],
+          "name": {
+            "key": "name.lastSquare.b",
+            "args": {}
+          },
+          "detail": {
+            "key": "credit.lastSquare",
+            "args": {
+              "clue": {
+                "clue": {
+                  "number": 49,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "shared": [],
+      "bows": [],
+      "room": null
     }
   }
 ]

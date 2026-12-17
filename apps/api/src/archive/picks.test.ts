@@ -192,6 +192,9 @@ async function completedGame(): Promise<{
  *   enough to be a whole word or a word started (WORD_MIN 4), so host's title is their squares
  *   in a word: 2 in 1 Down, at their last there (6). In time order: host, then mate. Nobody is
  *   left for a bow, two people share no word long enough to share, and no room title holds.
+ *   Each title is a name and a detail; a name is its kind's pool at FNV-1a of `<kind>:<cells>`
+ *   (vectors/endgame/titles/lines.json): `squares-in:0,2` is the second of two, Resident of,
+ *   and `last-square:3` the first of three, The closer.
  */
 function referenceBody(hostId: string, mateId: string): string {
   const across1 = `{"clue":{"number":1,"direction":"across"}}`;
@@ -213,10 +216,11 @@ function referenceBody(hostId: string, mateId: string): string {
     `],"short":{"key":"finish.beat","args":{"user":{"user":"${mateId}"}}}}` +
     `],"titles":{"credits":[` +
     `{"userId":"${hostId}","kind":"squares-in","atSeconds":6,"cells":[0,2],` +
-    `"line":{"key":"credit.squaresIn","args":{"count":{"count":2},"clue":${down1}}},"detail":null},` +
+    `"name":{"key":"name.squaresIn.b","args":{"clue":${down1}}},` +
+    `"detail":{"key":"credit.squaresIn","args":{"count":{"count":2},"amount":{"numeral":2}}}},` +
     `{"userId":"${mateId}","kind":"last-square","atSeconds":12.5,"cells":[3],` +
-    `"line":{"key":"credit.lastSquare","args":{}},` +
-    `"detail":{"key":"credit.lastSquareDetail","args":{"clue":${across3},"time":{"time":12.5}}}}` +
+    `"name":{"key":"name.lastSquare.a","args":{}},` +
+    `"detail":{"key":"credit.lastSquare","args":{"clue":${across3}}}}` +
     `],"shared":[],"bows":[],"room":null}}`
   );
 }
@@ -382,6 +386,7 @@ function expectValue(
       break;
     case "count":
     case "number":
+    case "numeral":
       expect(Number.isInteger(inner)).toBe(true);
       expect(inner as number).toBeGreaterThanOrEqual(0);
       break;
@@ -395,7 +400,7 @@ function expectValue(
 
 /**
  * Hold the titles to the wire of ENDGAME.md section 5.9: credits, shared credits, bows and the
- * room title, exactly these fields, every line and detail a listed title key with exactly its
+ * room title, exactly these fields, every name and detail a listed title key with exactly its
  * arguments and their types.
  */
 function expectTypedTitles(
@@ -415,29 +420,30 @@ function expectTypedTitles(
       "cells",
       "detail",
       "kind",
-      "line",
+      "name",
       "userId",
     ]);
     expect(people).toContain(c.userId);
     expect(CREDIT_KINDS).toContain(c.kind);
-    lines.push(c.line, ...(c.detail === null ? [] : [c.detail]));
+    lines.push(c.name, c.detail);
   }
   for (const s of titlesView.shared) {
     expect(Object.keys(s).sort()).toEqual([
       "atSeconds",
       "cells",
+      "detail",
       "kind",
-      "line",
+      "name",
       "userIds",
     ]);
     for (const u of s.userIds) expect(people).toContain(u);
     expect(SHARED_KINDS).toContain(s.kind);
-    lines.push(s.line);
+    lines.push(s.name, s.detail);
   }
   for (const b of titlesView.bows) expect(people).toContain(b);
   if (titlesView.room !== null) {
     expect(ROOM_KINDS).toContain(titlesView.room.kind);
-    lines.push(titlesView.room.line, titlesView.room.detail);
+    lines.push(titlesView.room.name, titlesView.room.detail);
   }
   for (const l of lines) {
     expect(Object.keys(l).sort()).toEqual(["args", "key"]);
