@@ -13,4 +13,29 @@
     <string name="rooms_section_ended">Ended</string>
     <!-- Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more. -->
     <string name="rooms_card_more_members">+%1$,d</string>
+    <!-- How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it. -->
+    <string name="rooms_sidebar_age_now">now</string>
+    <!-- How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows. -->
+    <string name="rooms_sidebar_age_minutes">%1$,dm</string>
+    <!-- How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows. -->
+    <string name="rooms_sidebar_age_hours">%1$,dh</string>
+    <!-- How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows. -->
+    <string name="rooms_sidebar_age_days">%1$,dd</string>
+    <!-- Rooms finished in the last seven days. -->
+    <string name="rooms_section_recent">Recently solved</string>
+    <!-- Heading for the compact list after the recent rooms. -->
+    <string name="rooms_section_archive">Earlier solves</string>
+    <!-- The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them. -->
+    <plurals name="rooms_section_ended_count">
+        <item quantity="one">%1$,d ended room</item>
+        <item quantity="other">%1$,d ended rooms</item>
+    </plurals>
+    <!-- Button on a recently solved room's card. Opens the finished room to watch its replay from the start. -->
+    <string name="rooms_card_replay">Watch replay</string>
+    <!-- Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS and Android the button reads Copied for about two seconds afterwards, so keep it short. -->
+    <string name="rooms_card_copy_invite">Copy invite</string>
+    <!-- Time since the solve, such as 14m ago. -->
+    <string name="rooms_card_finished">Solved %1$s</string>
+    <!-- Short relative time with a unit, such as 14m. -->
+    <string name="rooms_card_ago">%1$s ago</string>
 </resources>

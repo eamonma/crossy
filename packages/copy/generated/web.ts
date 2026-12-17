@@ -4402,7 +4402,7 @@ export const rooms = {
     archive: "Earlier solves",
     /**
      * {count, plural, one {# ended room} other {# ended rooms}}
-     * Note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home and in the web sidebar. It opens to list them.
+     * Note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them.
      */
     endedCount: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
@@ -4483,7 +4483,7 @@ export const rooms = {
     replay: "Watch replay",
     /**
      * Copy invite
-     * Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short.
+     * Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS and Android the button reads Copied for about two seconds afterwards, so keep it short.
      */
     copyInvite: "Copy invite",
     /**

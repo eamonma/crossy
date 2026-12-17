@@ -1,18 +1,18 @@
 # The remote: once a game is solved and a TV shows the room, any member can play, pause, step or
 # scrub the room's replay and every screen follows. On web it is a band at the head of the
 # finished room, saying the room's state in words, and the room menu's Show on a TV, where a member
-# types the code a TV shows to put the room on it. On iOS, Show on a TV is a row in the room's
-# share menu that opens a sheet: a camera that scans the TV's QR code, with the code's six
+# types the code a TV shows to put the room on it. On iOS and Android, Show on a TV is a row in the
+# room's share menu that opens a sheet: a camera that scans the TV's QR code, with the code's six
 # squares under it. The sheet closes once the code is accepted, and the room's TVs are listed in
 # the share menu with Disconnect; the band is web's alone.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
-# Read from other surfaces: a list's separators are common.list. On iOS, the line under the squares
-# and the camera's refusal are join.typeInstead and join.scanDenied with join.openSettings, the
-# camera prompt join.scanPermission.
+# Read from other surfaces: a list's separators are common.list. On iOS and Android, the line under
+# the squares and the camera's refusal are join.typeInstead and join.scanDenied with
+# join.openSettings; the iOS camera prompt is join.scanPermission.
 surface: remote
-platforms: [web, ios]
+platforms: [web, ios, android]
 banned:
   sync: Say follow, or with the room. Nobody syncs a TV.
 messages:
@@ -149,6 +149,9 @@ messages:
       ios:
         text: Open Crossy on the TV, then scan the code it shows or type it.
         why: The iPhone has a camera over the field, so scanning comes first and typing is the fallback.
+      android:
+        text: Open Crossy on the TV, then scan the code it shows or type it.
+        why: The phone has a camera over the field, so scanning comes first and typing is the fallback.
   remote.tv.connect:
     text: Show the room
     note: Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends.
@@ -194,7 +197,7 @@ messages:
     note: Spoken name of a TV's Disconnect button. name is the member who put the room on it, or You for the person reading it.
   remote.tv.disconnectYoursLabel:
     text: Disconnect the TV you showed the room on
-    platforms: [ios]
+    platforms: [ios, android]
     note: Spoken name of the Disconnect button beside a TV the person reading it put the room on. remote.tv.disconnectLabel is the same for a TV someone else put it on.
   remote.tv.you:
     text: you

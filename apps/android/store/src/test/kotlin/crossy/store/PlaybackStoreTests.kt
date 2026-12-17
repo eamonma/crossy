@@ -6,6 +6,8 @@
 
 package crossy.store
 
+import kotlinx.coroutines.launch
+
 import crossy.protocol.Board
 import crossy.protocol.Cell
 import crossy.protocol.CellSetMessage
@@ -156,5 +158,28 @@ class PlaybackStoreTests {
         val store = GameStore()
         store.movePlayback(MovePlaybackMessage.touch(fp, 0, PlaybackState.PLAYING, PlaybackVia.PRESS, "t1"))
         assertTrue(store.outbox.isEmpty())
+    }
+
+    @Test
+    fun aFollowerHearsEveryNoticeScreenCountAndSnapshot_PROTOCOL9a() {
+        val store = GameStore()
+        val heard = ArrayList<PartyFrame>()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)
+        val job = scope.launch { store.partyFrames.collect { heard += it } }
+        store.receive(welcome(playback = room(3), screens = 1))
+        store.receive(notice(5))
+        // An older notice is still the follower's to order: the fold reads `rev` itself.
+        store.receive(notice(4))
+        store.receive(ServerMessage.Screens(ScreensMessage(2)))
+        job.cancel()
+        assertEquals(
+            listOf(
+                PartyFrame.Snapshot(room(3), 1),
+                PartyFrame.Notice((notice(5) as ServerMessage.Playback).message),
+                PartyFrame.Notice((notice(4) as ServerMessage.Playback).message),
+                PartyFrame.Screens(2),
+            ),
+            heard,
+        )
     }
 }

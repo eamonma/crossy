@@ -106,6 +106,10 @@ class StageState(private val log: PlayLog?) {
     var strong by mutableStateOf(false)
         private set
 
+    /** The rest of the board dims around the lit squares: at rest, and for a word replaying alone.
+     *  While the replay plays the outline is the highlight (ENDGAME-SURFACE.md section 2.8, rule 8). */
+    var veiled by mutableStateOf(true)
+
     /** At rest the pick dots show; anywhere else they do not. */
     var atRest by mutableStateOf(true)
 
@@ -348,9 +352,11 @@ fun EndgameBoard(
         // The light: every other square veiled by the ground, then an ink outline around the lit
         // squares taken together. Blocks keep their full weight.
         if (lit.isNotEmpty()) {
-            for (c in 0 until cols * rows) {
-                if (c in geometry.blocks || c in lit) continue
-                drawRect(veil, Offset((c % cols) * cell, (c / cols) * cell), Size(cell, cell))
+            if (stage.veiled || stage.strong) {
+                for (c in 0 until cols * rows) {
+                    if (c in geometry.blocks || c in lit) continue
+                    drawRect(veil, Offset((c % cols) * cell, (c / cols) * cell), Size(cell, cell))
+                }
             }
             val stroke = Stage.LIT_STROKE * s
             // Each open edge is a band inside its lit square, so corners meet cleanly and nothing

@@ -22,27 +22,6 @@ class PlayerTests {
     private fun player(b: ClockRooms.Built) = Player(b.log, b.rows).also { it.layout(b.centres) }
 
     @Test
-    fun aPairsFrameCarriesBothCaptions_andLightsBothRows_andAChangeOfSpeedKeepsThem() {
-        val p = player(pair)
-        val runs = runs(pair, p.timeline)
-        p.play(0.0)
-        val t = runs[1].at + 0.5
-        val f = p.frame(t)
-        assertEquals(runs[1].row, f.caption?.row)
-        assertEquals(runs[0].row, f.partner?.row)
-        assertEquals(runs[0].row, f.litAlso)
-        assertEquals(runs[1].row, f.lit)
-        p.choose(2.0, t)
-        val g = p.frame(t)
-        assertEquals(runs[0].row, g.partner?.row)
-        close(f.partner!!.age, g.partner!!.age)
-        assertEquals(f.partner?.slot, g.partner?.slot)
-        assertEquals(f.caption?.slot, g.caption?.slot)
-        val h = p.frame(t + (runs[0].read - f.partner!!.age) + 0.05)
-        assertEquals(-1, h.litAlso, "past the partner's read its squares go out")
-    }
-
-    @Test
     fun aloneAFrameHasNoPartner_andTheCaptionTakesTheTopHalf() {
         val b = synthetic(372, 3.0, picksAt = listOf(150))
         val p = player(b)
@@ -56,23 +35,6 @@ class PlayerTests {
     }
 
     @Test
-    fun aBusyFinishRestsInItsOwnHalf() {
-        val p = player(busyFinish)
-        val finish = p.timeline.captions.last()
-        val slot = p.timeline.slots.last()
-        assertEquals(1, slot, "beside the run, the other half")
-        p.play(0.0)
-        val end = p.timeline.total
-        p.settle(end + 0.01)
-        val rest = p.frame(end + 1)
-        assertEquals(finish.row, rest.caption?.row)
-        assertEquals(slot, rest.caption?.slot)
-        assertNull(rest.partner)
-        assertFalse(rest.playing)
-        assertTrue(p.atRestOnFinish(end + 1))
-    }
-
-    @Test
     fun aHeldBoardPlaysAtTwiceTheChosenSpeed_neverPastFour() {
         val p = player(pair)
         p.play(0.0)
@@ -83,29 +45,6 @@ class PlayerTests {
         p.choose(3.0, 2.0)
         p.boost(true, 2.0)
         close(4.0, p.rate)
-    }
-
-    @Test
-    fun aPlayBuiltAgainMidPair_keepsBothCaptionsAgesAndHalves() {
-        val p = player(pair)
-        val runs = runs(pair, p.timeline)
-        p.play(0.0)
-        val t = runs[1].at + 0.7
-        val before = p.frame(t)
-        val again = player(pair)
-        again.resume(p, t)
-        val f = again.frame(t)
-        assertTrue(f.playing)
-        close(before.pos, f.pos)
-        assertEquals(before.caption?.row, f.caption?.row)
-        close(before.caption!!.age, f.caption!!.age)
-        assertEquals(before.caption?.slot, f.caption?.slot)
-        assertEquals(before.partner?.row, f.partner?.row)
-        close(before.partner!!.age, f.partner!!.age)
-        assertEquals(before.partner?.slot, f.partner?.slot)
-        val later = t + 1.3
-        assertEquals(p.frame(later).litAlso, again.frame(later).litAlso)
-        assertEquals(p.frame(later).lit, again.frame(later).lit)
     }
 
     @Test

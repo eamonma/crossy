@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -108,6 +109,9 @@ import crossy.store.endgame.KeyCommand
 import crossy.store.endgame.LogRect
 import crossy.store.endgame.LogRow
 import crossy.store.endgame.LogTarget
+import crossy.store.endgame.OpeningSlot
+import crossy.protocol.Direction
+import crossy.store.endgame.arrive
 import crossy.store.endgame.PlayLog
 import crossy.store.endgame.Player
 import crossy.store.endgame.PlayerHandle
@@ -182,6 +186,8 @@ internal class PlayController(
     val stage: StageState,
     val numbers: ClockNumbers,
     runUp: Double,
+    // How the room was opened; Watch replay presses play once the log first stands.
+    private val arrival: OpeningSlot? = null,
     private val onReplayFinish: (Int) -> Unit = {},
 ) {
     val endRow = rows.size - 1
@@ -238,7 +244,12 @@ internal class PlayController(
             laidOut = true
             val old = takingOver
             takingOver = null
-            if (old != null) player.resume(old.player, now()) else player.land(endRow)
+            if (old != null) {
+                player.resume(old.player, now())
+            } else {
+                player.land(endRow)
+                arrival?.take()?.let { player.arrive(it, now()) }
+            }
             refresh(motion = StageMotion.INSTANT)
         }
     }
@@ -303,9 +314,14 @@ internal class PlayController(
             else -> StageMotion.FADE
         }
         stage.show(f.pos, how, nanos)
-        // During play a caption's row is lit for its read time, and its partner's beside it; at rest
-        // the row on the line.
-        stage.light((litCells(rows.getOrNull(f.lit)) + litCells(rows.getOrNull(f.litAlso))).distinct())
+        // During play the moment up is lit while it stands, its outline growing with a stretch told
+        // live (Live.cells); at rest the row on the line. No veil while playing.
+        stage.veiled = !f.playing
+        val litRow = rows.getOrNull(f.lit)
+        stage.light(
+            if (f.playing && litRow is LogRow.Pick) crossy.store.endgame.Live.cells(litRow.pick.pick, log, f.pos)
+            else litCells(litRow),
+        )
         stage.atRest = player.atRestOnFinish(t)
         if (!running && player.motion !is Player.Motion.Dragging) describe()
     }
@@ -486,6 +502,8 @@ internal fun PlayBay(
     playable: Int,
     onStepTick: () -> Unit,
     modifier: Modifier = Modifier,
+    // The phone remote, with a TV in the room: the word's Show on TV and Close.
+    follower: RoomFollower? = null,
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -551,6 +569,8 @@ internal fun PlayBay(
                 .graphicsLayer { alpha = if (detail == null) 1f else 0f }
                 .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
         ) {
+            // The phone strip: the moment up, one line under the board (section 2.8, rule 7).
+            CaptionStrip(controller, ink)
             PlayHead(
                 controller, ground, playable,
                 onToggle = { if (controller.detail == null) controller.toggle() },
@@ -577,6 +597,13 @@ internal fun PlayBay(
                 backLabel = Copy.endgame.word.back,
                 onClose = { controller.closeDetail() },
                 modifier = Modifier.fillMaxSize(),
+                tvControl = follower?.wordControl(detail.clue.tvWord()),
+                onTv = {
+                    val f = follower
+                    if (f != null) {
+                        if (f.wordControl(detail.clue.tvWord()) == WordControl.CLOSE) f.closeShown() else f.show(detail.clue.tvWord())
+                    }
+                },
             )
         }
     }
@@ -844,7 +871,8 @@ private fun PlayLogView(
                 },
         )
         val roomDp = with(density) { (roomFootPx - roomTopPx).coerceAtLeast(0f).toDp().value.toDouble() }
-        CaptionRoomView(controller, drawn, roomDp, roomTopPx, constraints.maxWidth, people, ink)
+        // The moment is told in the strip under the board (CaptionStrip); the room above the line
+        // stays empty.
         // The line: fixed marks at the edges of the visible page.
         val tick = tokens.ink.toColor().copy(alpha = 0.55f)
         Box(
@@ -1103,5 +1131,59 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
                     .weight(1f),
             )
         }
+    }
+}
+
+/** A clue as the room's shown word. */
+internal fun crossy.protocol.ClueRef.tvWord(): crossy.party.PlaybackWord =
+    crossy.party.PlaybackWord(if (direction == Direction.ACROSS) crossy.party.WordDirection.Across else crossy.party.WordDirection.Down, number)
+
+/** The strip's type steps: one line at 17, 16 or 15 sp, two lines at 15 only when nothing else fits. */
+private val StripSteps = listOf(17, 16, 15)
+
+/** The moment's first sentence, what the strip says. */
+internal fun firstSentence(text: String): String {
+    val t = text.trim()
+    for (i in 0 until t.length - 1) {
+        if ((t[i] == '.' || t[i] == '!' || t[i] == '?') && t[i + 1].isWhitespace()) return t.substring(0, i + 1)
+    }
+    return t
+}
+
+/**
+ * The phone strip (ENDGAME-SURFACE.md section 2.8, rule 7): the moment up as one line in a band under
+ * the board, never half the screen. It fits the width at 17, 16 or 15 sp, or takes two lines at 15
+ * with a long name giving way to an ellipsis; it never clips. The page under it does not clear or
+ * dim. Empty, it keeps its height, so nothing below it moves.
+ */
+@Composable
+private fun CaptionStrip(controller: PlayController, ink: androidx.compose.ui.graphics.Color) {
+    val up = controller.frame.caption
+    val text = up?.let { (controller.rows.getOrNull(it.row) as? LogRow.Pick)?.pick?.text }?.let(::firstSentence)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .padding(horizontal = 16.dp)
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (text == null) return@BoxWithConstraints
+        val width = constraints.maxWidth
+        val fit = StripSteps.firstOrNull { size ->
+            val m = measurer.measure(text, androidx.compose.ui.text.TextStyle(fontSize = size.sp), maxLines = 1, constraints = androidx.compose.ui.unit.Constraints(maxWidth = width))
+            !m.hasVisualOverflow
+        }
+        val shown = CaptionRoom.shown(up.age, up.opacity, controller.numbers.arrive).toFloat()
+        Text(
+            text,
+            color = ink,
+            fontSize = (fit ?: 15).sp,
+            lineHeight = ((fit ?: 15) * 1.15f).sp,
+            maxLines = if (fit != null) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = shown },
+        )
     }
 }

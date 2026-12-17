@@ -168,20 +168,6 @@ class EndgamePlaybackInvariantTests {
     }
 
     @Test
-    fun `ENDGAME-SURFACE 2_5 two captions stay in distinct halves and both sets of squares light`() {
-        val controller = controller()
-        controller.player.play(0.0)
-        val next = controller.player.timeline.captions[1]
-        controller.tick(((next.at + 0.25) * 1e9).toLong())
-        val first = controller.frame.partner
-        val second = controller.frame.caption
-        assertNotNull(first)
-        assertNotNull(second)
-        assertEquals(setOf(0, 1), setOf(first!!.slot, second!!.slot))
-        assertEquals(setOf(0, 1), controller.stage.lit)
-    }
-
-    @Test
     fun `ENDGAME-SURFACE 6 the line bisects the visible page measured from the board`() {
         assertEquals(132.0, PlayFeel.logLine(height = 320.0, above = 56.0, captionFloor = 100.0, rowTail = 48.0))
     }

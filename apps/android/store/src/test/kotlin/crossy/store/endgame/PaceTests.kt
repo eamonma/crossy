@@ -36,7 +36,7 @@ class PaceTests {
         for (key in EndgameRooms.keys) {
             val tl = timeline(room(key))
             for (c in tl.captions) {
-                assertTrue(c.read >= ClockRooms.n.lightMin, key)
+                assertTrue(c.read >= ClockRooms.n.standMin - 1e-9, key)
                 assertEquals(c.row, tl.caption(c.at + c.light * 0.99)?.row, key)
             }
         }
@@ -47,7 +47,7 @@ class PaceTests {
     fun four_silenceIsRunThroughNeverWaitedOut() {
         val tl = timeline(room("four"))
         assertTrue(tl.beats.isNotEmpty())
-        for (beat in tl.beats) assertTrue(beat.u1 - beat.u0 <= ClockRooms.n.beat + 1e-9)
+        for (beat in tl.beats) assertTrue(beat.u1 - beat.u0 <= maxOf(ClockRooms.n.beat, ClockRooms.n.quietBeat) + 1e-9)
     }
 
     /** 2.2.6: a whole play of a typical game lands around a minute. */

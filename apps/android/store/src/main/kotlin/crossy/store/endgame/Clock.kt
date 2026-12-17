@@ -88,6 +88,22 @@ data class ClockNumbers(
     /** HOLD_CAP: the most a collision holds the board once the keystrokes before it have slowed, in
      *  wall seconds. Past it the older read is cut short. */
     val holdCap: Double,
+    /** STAND: how long a moment told at an instant stands, in wall seconds (section 2.8, rule 5). */
+    val stand: Double = 2.4,
+    /** STAND_MIN: the least a moment stands before the next takes its place, in wall seconds. */
+    val standMin: Double = 1.6,
+    /** STAND_MAX: the most a moment stands; a longer stretch is told at its end, in wall seconds. */
+    val standMax: Double = 3.5,
+    /** RESOLVE: how long a moment told live stands once its stretch is over, in wall seconds. */
+    val resolve: Double = 1.2,
+    /** QUIET_BEAT: a picked silence's beat, told while the board is quiet, in play seconds. */
+    val quietBeat: Double = 1.4,
+    /** END_KEYS: the end zone's keystrokes. */
+    val zoneKeys: Int = 12,
+    /** END_ZONE: the end zone's wall seconds before the last letter; the longer of the two. */
+    val zone: Double = 4.0,
+    /** END_HOLD: the finished board's hold for the finish alone, in wall seconds. */
+    val endHold: Double = 2.5,
 ) {
     companion object {
         /** iOS's, which the owner approved on the phone (section 7.1). READ_RATE 2.8 was already
@@ -123,6 +139,17 @@ object Clock {
     }
 
     /** Ease-out cubic over 0 to 1: a row's glide, and the curve a caption arrives on. */
+    /** How long a moment stands, in wall seconds, and whether it is told live (section 2.8, rule 5).
+     *  [liveSpan] is the wall seconds its stretch plays, null for a moment at an instant. A stretch is
+     *  told live when it and RESOLVE fit in STAND_MAX, standing at least STAND_MIN; otherwise it is
+     *  told at its end, as an instant. An instant stands STAND. Never set by the sentence's words. */
+    fun standTime(liveSpan: Double?, n: ClockNumbers = ClockNumbers.ANDROID): Pair<Double, Boolean> {
+        if (liveSpan == null || liveSpan + n.resolve > n.standMax + 1e-9) {
+            return n.stand.coerceIn(n.standMin, n.standMax) to false
+        }
+        return maxOf(n.standMin, liveSpan + n.resolve) to true
+    }
+
     fun easeOut(x: Double): Double {
         val inv = 1 - x.coerceIn(0.0, 1.0)
         return 1 - inv * inv * inv
@@ -141,6 +168,12 @@ data class Caption(
     val read: Double,
     /** Its read time in this timeline's play seconds: `read * speed`. */
     val light: Double,
+    /** The position it opens at: its own, or where its stretch opens when it is told live. */
+    val open: Double = pos,
+    /** Told while it happens (section 2.8, rule 10). */
+    val live: Boolean = false,
+    /** The finish, which alone stands in the end zone. */
+    val finish: Boolean = false,
 )
 
 /** A long gap, played as one beat. */
@@ -153,6 +186,8 @@ data class Beat(
     val pos: Double,
     /** The play second its stamp appears: `u0`, or earlier on a play resumed mid-stamp. */
     val shownAt: Double,
+    /** A picked silence told in this beat: the caption says it, so no stamp does (rule 12). */
+    val told: Boolean = false,
 )
 
 /** A collision: the board held still from `u0` to `u1` for the caption on `row`. */
@@ -200,13 +235,18 @@ data class Resume(
     val stamp: Mark?,
     /** The caption before `caption`, beside it or gone. */
     val partner: Mark? = null,
-    /** Wall seconds the board has stood still for the caption still to come: what it has had of
-     *  HOLD_CAP. */
+    /** Wall seconds the finished board has held, on a play built again on it. */
     val held: Double = 0.0,
+    /** The position the play was started from: what it tells is what lies ahead of it. */
+    val from: Double = 0.0,
 ) {
     data class Mark(
         val index: Int,
         val age: Double,
+        /** Its stand, in wall seconds, and where it opened and whether live, as it was told. */
+        val read: Double = 0.0,
+        val open: Double = 0.0,
+        val live: Boolean = false,
         /** A caption that has been read and has gone stays gone, whatever its read time on the new
          *  timeline (a name can lengthen it). */
         val gone: Boolean = false,
@@ -222,6 +262,7 @@ class Timeline(
     val numbers: ClockNumbers = ClockNumbers.ANDROID,
     speed: Double = 1.0,
     resume: Resume? = null,
+    from: Double = 0.0,
 ) {
     /** Play seconds a wall second. */
     val speed: Double = maxOf(1e-6, speed)
@@ -263,6 +304,13 @@ class Timeline(
     /** Play seconds from the top to the frame the last keystroke lands. */
     val landed: Double get() = uFirst(ps.last())
 
+    /** The position the play was started from (section 2.8, rule 1). */
+    val from: Double
+
+    /** The play second the end zone begins: the last END_KEYS keystrokes or the last END_ZONE wall
+     *  seconds, whichever is longer (rule 3). */
+    val endZone: Double
+
     init {
         val n = numbers
         val s = this.speed
@@ -271,19 +319,38 @@ class Timeline(
         val ts = DoubleArray(count) { log.timeOf(it) }
         keyPlay = if (count == 0) 0.0 else (count / n.keyRate).coerceIn(n.floor, n.ceil)
         step = if (count == 0) 0.0 else keyPlay / count
+        // What play crosses going forward: what lies past where it was started. A play built again
+        // keeps its start, so it tells what the play it goes on from would.
+        val start = resume?.from ?: from
+        this.from = start
+
+        // Picked silences told in their own beat: before position p, the quiet from keystroke p - 1
+        // to keystroke p, when play will cross it and outside the end zone.
+        val quiet = HashSet<Int>()
+        rows.forEachIndexed { i, row ->
+            if (row !is LogRow.Pick || row.pick.pick.kind != "silence") return@forEachIndexed
+            val p = Math.round(minOf(at[i], count.toDouble())).toInt()
+            if (p >= 2 && p <= count - n.zoneKeys && p - 1 > start + 1e-9) quiet += p
+        }
 
         // Gaps that earn a beat: before position p, from keystroke p - 1 to keystroke p.
         val gaps = if (count < 2) emptyList() else (2..count).filter { ts[it - 1] - ts[it - 2] >= n.gap }
-        val asked = gaps.size * n.beat
+        val shared = gaps.filter { it !in quiet }
+        val asked = shared.size * n.beat
         val allowed = n.beatShare * keyPlay
-        val beat = if (asked > allowed && gaps.isNotEmpty()) allowed / gaps.size else n.beat
+        val beat = if (asked > allowed && shared.isNotEmpty()) allowed / shared.size else n.beat
         val isGap = gaps.toHashSet()
 
         val us = arrayListOf(0.0)
         val ps = arrayListOf(0.0)
         var u = 0.0
         for (p in 1..count) {
-            var rise = if (p == 1) n.start else if (p in isGap) maxOf(step, beat) else step
+            var rise = when {
+                p == 1 -> n.start
+                p in quiet -> maxOf(step, n.quietBeat)
+                p in isGap -> maxOf(step, beat)
+                else -> step
+            }
             // The ritardando: the last RIT_KEYS keystrokes slow, quadratically, to RIT_STEP.
             val j = p - (count - n.ritKeys)
             if (p > 1 && j >= 1 && n.ritKeys > 0) {
@@ -295,175 +362,121 @@ class Timeline(
             us += u
             ps += p.toDouble()
         }
+        val landedAt = us.last()
+        val endZone = if (count == 0) 0.0 else minOf(uFirst(us, ps, maxOf(0, count - n.zoneKeys).toDouble()), landedAt - n.zone * s)
+        this.endZone = endZone
+        val resumedAt = resume?.let { uFirst(us, ps, it.pos) } ?: 0.0
 
-        // Captions in log order, up to two at once. One due while another is read appears beside
-        // it, on time. A third waits for the older of the two: the keystrokes between it and the
-        // newer slow first, then the board holds on the keystroke before its own (or, on the last
-        // one's keystroke, just after it), at most HOLD_CAP; past that the older read is cut short.
-        val captions = ArrayList<Caption>()
-        val holds = ArrayList<Hold>()
-        val collisions = ArrayList<Collision>()
-        // Each caption's read end, in play seconds.
-        val ends = ArrayList<Double>()
-        var lastPos = Double.NEGATIVE_INFINITY
-        var resumedAt = 0.0
-        // Wall seconds a hold under way had held when the play was resumed: it keeps only what is
-        // left of HOLD_CAP.
-        var heldBefore = 0.0
-        var carried: Pair<Int, Double>? = null
-        if (resume != null && resume.caption == null) {
-            resumedAt = uFirst(us, ps, resume.pos)
-            lastPos = resume.pos
-        }
-        var index = -1
+        // The moments play crosses, each standing for the screen's time (rules 1, 3, 5, 10).
+        var told = ArrayList<Caption>()
         rows.forEachIndexed { i, row ->
-            if (row !is LogRow.Pick) return@forEachIndexed
-            index += 1
+            // A pick this build cannot say has no caption: its row arrives with its position and
+            // lights its squares at rest, and it is never told in play.
+            if (row !is LogRow.Pick || !row.pick.said) return@forEachIndexed
+            val pick = row.pick.pick
             val p = minOf(at[i], count.toDouble())
-            val read = Clock.readTime(row.pick.text, n)
-            val light = read * s
+            val finish = pick.slot == "finish"
             val mark = resume?.caption
-            if (resume != null && mark != null && mark.index == index) {
-                // The caption up when the play was resumed: it keeps its age in wall seconds, and
-                // nothing later holds the board anywhere it has already passed.
-                resumedAt = uLast(us, ps, resume.pos)
-                val age = if (mark.gone) maxOf(mark.age, read + n.fade + 1e-6) else mark.age
-                val shown = resumedAt - age * s
-                captions += Caption(i, p, shown, read, light)
-                ends += shown + light
-                // The caption before it keeps its age too, beside it or gone.
-                val m = resume.partner
-                if (m != null && m.index == index - 1 && index > 0) {
-                    val c = captions[index - 1]
-                    val a = if (m.gone) maxOf(m.age, c.read + n.fade + 1e-6) else m.age
-                    val before = resumedAt - a * s
-                    captions[index - 1] = c.copy(at = before)
-                    ends[index - 1] = before + c.light
-                }
-                heldBefore = resume.held
-                lastPos = maxOf(p, resume.pos)
+            if (mark != null && mark.index == i) {
+                // The caption up when the play was built again: as it was told, with its age.
+                told += Caption(i, p, resumedAt - mark.age * s, mark.read, mark.read * s, mark.open, mark.live, finish)
                 return@forEachIndexed
             }
-            var arrive = uFirst(us, ps, p)
-            // The read this caption waits for: the older of the two before it.
-            val due = if (ends.size >= 2) ends[ends.size - 2] else Double.NEGATIVE_INFINITY
-            if (heldBefore > 0) carried = i to heldBefore
-            val last = ends.lastOrNull()
-            if (arrive < due - 1e-9) {
-                val hp = maxOf(lastPos, p - 1)
-                val cap = maxOf(0.0, n.holdCap - heldBefore) * s
-                var wanted: Double
-                var slowed = 0.0
-                var held = 0.0
-                var cut = 0.0
-                if (hp < p - 1e-9) {
-                    var hold = due - arrive
-                    wanted = hold
-                    // The board reads under way: the keystrokes since the newer caption take the
-                    // wait first, slow to quick, none past OPEN_STEP.
-                    val newer = captions.lastOrNull()
-                    if (newer != null) {
-                        slowed = stretch(us, ps, newer.pos, lastPos, p, hold, n.openStep)
-                        hold -= slowed
+            var open = p
+            var live = false
+            var read = if (finish) n.endHold else Clock.standTime(null, n).first
+            if (!finish) {
+                Live.span(pick, log)?.let { span ->
+                    // Told live from where the stretch opens; a stretch that runs on past its own
+                    // moment (a repair) and cannot be told whole is told live from that moment.
+                    val c = minOf(span.close, count.toDouble())
+                    for (o in listOf(minOf(span.open, p), p)) {
+                        if (o >= c - 1e-9) continue
+                        val wall = (uFirst(us, ps, c) - uFirst(us, ps, o)) / s
+                        val stood = Clock.standTime(wall, n)
+                        read = stood.first
+                        if (stood.second) {
+                            open = o
+                            live = true
+                            break
+                        }
                     }
-                    if (hold > cap) {
-                        cut = hold - cap
-                        hold = cap
-                    }
-                    if (hold > 1e-9) {
-                        val from = insertFlat(us, ps, hp, hold)
-                        holds += Hold(from, from + hold, i)
-                        held = hold
-                    }
-                    arrive = uFirst(us, ps, p)
-                } else {
-                    val from = uLast(us, ps, hp)
-                    var hold = due - from
-                    wanted = maxOf(0.0, hold)
-                    if (hold > cap) {
-                        cut = hold - cap
-                        hold = cap
-                    }
-                    if (hold > 1e-9) {
-                        insertFlat(us, ps, hp, hold)
-                        holds += Hold(from, from + hold, i)
-                        held = hold
-                    }
-                    arrive = due - cut
                 }
-                collisions += Collision(i, wanted, slowed, held, cut, paired = false)
-            } else if (last != null && arrive < last - 1e-9) {
-                // Beside the one being read, on time.
-                collisions += Collision(i, last - arrive, 0.0, 0.0, 0.0, paired = true)
             }
-            heldBefore = 0.0
-            captions += Caption(i, p, arrive, read, light)
-            ends += arrive + light
-            lastPos = maxOf(lastPos, p)
+            // The rewind: only a moment whose start lies ahead plays.
+            if (open <= start + 1e-9) return@forEachIndexed
+            val shown = uFirst(us, ps, open)
+            // The end belongs to the finish.
+            if (!finish && shown + read * s > endZone + 1e-9) return@forEachIndexed
+            told += Caption(i, p, shown, read, read * s, open, live, finish)
         }
-
-        // Each caption's half for its whole life: the top, unless the one before it is still up as
-        // it appears, then the other. A play built again keeps the halves it had.
-        val kept = HashMap<Int, Int>()
-        resume?.caption?.let { m ->
-            kept[m.index] = m.slot
-            resume.partner?.let { kept[it.index] = it.slot }
+        // One at a time: a moment opening while another stands takes its place, once that one has
+        // stood STAND_MIN. Until then it waits, the board keeping pace, and if the wait would carry
+        // it into the end zone it is not told (rule 6).
+        told.sortWith(compareBy<Caption>({ it.at }, { it.row }))
+        if (resume != null) {
+            val mark = resume.caption
+            val up = mark?.let { m -> told.firstOrNull { it.row == m.index } }
+            told = if (mark != null && up != null) {
+                // Built again: the moment up is told as it was; what opened after it may wait for it.
+                val since = uFirst(us, ps, mark.open)
+                ArrayList(listOf(up) + told.filter { it.row != mark.index && (it.at > since + 1e-9 || (abs(it.at - since) <= 1e-9 && it.row > mark.index)) })
+            } else {
+                ArrayList(told.filter { it.at > resumedAt + 1e-9 })
+            }
         }
-        val slots = ArrayList<Int>(captions.size)
-        captions.forEachIndexed { i, c ->
-            val k = kept[i]
-            when {
-                k != null -> slots += k
-                i == 0 -> slots += 0
-                else -> {
-                    val before = captions[i - 1]
-                    val up = c.at < before.at + before.light + n.fade * s - 1e-9
-                    slots += if (up) 1 - slots[i - 1] else 0
+        val strip = ArrayList<Caption>()
+        for (c0 in told) {
+            var c = c0
+            val last = strip.lastOrNull()
+            if (last != null && c.at < last.at + last.light - 1e-9) {
+                val free = last.at + minOf(last.light, n.standMin * s)
+                if (c.at < free) {
+                    if (!c.finish && free + c.light > endZone + 1e-9) continue
+                    c = c.copy(at = free)
                 }
+                val light = maxOf(0.0, c.at - last.at)
+                strip[strip.size - 1] = last.copy(read = light / s, light = light)
+            }
+            strip += c
+        }
+        val captions = strip
+
+        // The end: the finished board holds END_HOLD for the finish alone (rule 4). A play built
+        // again on the finished board keeps only what is left.
+        if (count > 0) {
+            val held = resume?.let { if (it.pos >= count - 1e-9) it.held else 0.0 } ?: 0.0
+            val holdTo = landedAt + maxOf(0.0, n.endHold - held) * s
+            if (holdTo > landedAt + 1e-9) {
+                us += holdTo
+                ps += count.toDouble()
             }
         }
 
-        // The end: the finished board holds, its last words lit under the finish, until the
-        // captions up have been read and one beside the finish has faded, and never less than
-        // END_MIN. A play built again on the finished board keeps only what is left.
-        val landedAt = us.last()
-        val onFinish = resume?.let { it.pos >= count - 1e-9 } ?: false
-        var readBy = ends.lastOrNull() ?: Double.NEGATIVE_INFINITY
-        if (ends.size >= 2) readBy = maxOf(readBy, ends[ends.size - 2] + n.fade * s)
-        val endHold = maxOf(readBy - landedAt, if (onFinish) 0.0 else n.endMin * s)
-        if (count > 0 && endHold > 1e-9) {
-            us += landedAt + endHold
-            ps += count.toDouble()
-        }
-
-        // Beats, read off the final knots.
+        // Beats, read off the final knots. A silence told in its beat wears no stamp (rule 12).
+        val quietTold = captions.filter { it.live && Math.round(it.pos).toInt() in quiet }.map { Math.round(it.pos).toInt() }.toSet()
         val beats = gaps.map { p ->
             val u0 = uLast(us, ps, (p - 1).toDouble())
-            Beat(u0, uFirst(us, ps, p.toDouble()), ts[p - 1] - ts[p - 2], p.toDouble(), u0)
+            Beat(u0, uFirst(us, ps, p.toDouble()), ts[p - 1] - ts[p - 2], p.toDouble(), u0, p in quietTold)
         }.toMutableList()
         resume?.stamp?.let { mark ->
             if (mark.index in beats.indices) beats[mark.index] = beats[mark.index].copy(shownAt = resumedAt - mark.age * s)
         }
 
-        // Each row arrives when its position is reached; a pick when its caption appears.
+        // Each row arrives as the board reaches its position.
         val arrivals = DoubleArray(rows.size)
-        var c = 0
-        rows.forEachIndexed { i, row ->
-            var a = uFirst(us, ps, minOf(at[i], count.toDouble()))
-            if (row is LogRow.Pick && c < captions.size && captions[c].row == i) {
-                a = captions[c].at
-                c += 1
-            }
+        rows.indices.forEach { i ->
+            val a = uFirst(us, ps, minOf(at[i], count.toDouble()))
             arrivals[i] = maxOf(a, if (i == 0) 0.0 else arrivals[i - 1])
         }
 
         this.us = us.toDoubleArray()
         this.ps = ps.toDoubleArray()
         this.captions = captions
-        this.holds = holds
-        this.collisions = collisions
-        this.slots = slots
-        this.carried = carried
+        this.holds = emptyList()
+        this.collisions = emptyList()
+        this.slots = List(captions.size) { 0 }
+        this.carried = null
         this.beats = beats
         this.arrivals = arrivals
         this.resumedAt = resumedAt
@@ -503,11 +516,7 @@ class Timeline(
 
     /** The caption up beside the newest at `u`: the one before it, while it is read or fading out.
      *  Null when the newest is alone. */
-    fun partner(u: Double): CaptionUp? {
-        val i = captions.indexOfLast { it.at <= u + 1e-9 }
-        if (i <= 0) return null
-        return up(i - 1, u, last = false)
-    }
+    fun partner(@Suppress("UNUSED_PARAMETER") u: Double): CaptionUp? = null
 
     private fun up(i: Int, u: Double, last: Boolean): CaptionUp? {
         val c = captions[i]
@@ -537,7 +546,7 @@ class Timeline(
     /** The stamp up at `u`, for STAMP wall seconds from its beat. */
     fun stamp(u: Double): StampUp? {
         val i = beats.indexOfLast { it.shownAt <= u + 1e-9 }
-        if (i < 0) return null
+        if (i < 0 || beats[i].told) return null
         val age = maxOf(0.0, u - beats[i].shownAt) / speed
         return if (age < numbers.stamp) StampUp(i, beats[i].seconds, age) else null
     }
@@ -545,22 +554,18 @@ class Timeline(
     /** Where the play stands at `u`, to go on from on another timeline. */
     fun state(u: Double): Resume {
         val up = caption(u)
-        val beside = partner(u)
         val last = captions.indexOfLast { it.at <= u + 1e-9 }
-        fun mark(i: Int, gone: Boolean) = Resume.Mark(i, maxOf(0.0, u - captions[i].at) / speed, gone, slots[i])
-        val caption = if (last >= 0) mark(last, up?.index != last) else null
-        val partner = if (last > 0) mark(last - 1, beside == null) else null
-        val stamp = stamp(u)?.let { Resume.Mark(it.index, it.age) }
-        // What the caption still to come has had of HOLD_CAP: its hold, under way or over, and what
-        // it had held on the play this one was built from.
-        var held = 0.0
-        val next = last + 1
-        if (next in captions.indices) {
-            val row = captions[next].row
-            holds.firstOrNull { it.row == row && it.u0 <= u + 1e-12 }?.let { held += (minOf(u, it.u1) - it.u0) / speed }
-            carried?.let { if (it.first == row) held += it.second }
+        // A mark names its caption by row, so a timeline built again finds it among its own.
+        val caption = if (last >= 0) {
+            val c = captions[last]
+            Resume.Mark(c.row, maxOf(0.0, u - c.at) / speed, c.read, c.open, c.live, up?.index != last, slots[last])
+        } else {
+            null
         }
-        return Resume(pos(u), caption, stamp, partner, held)
+        val stamp = stamp(u)?.let { Resume.Mark(it.index, it.age) }
+        // What the finished board has held already, so a play built again on it keeps only the rest.
+        val held = if (u > landed + 1e-12) (u - landed) / speed else 0.0
+        return Resume(pos(u), caption, stamp, null, held, from)
     }
 
     private companion object {

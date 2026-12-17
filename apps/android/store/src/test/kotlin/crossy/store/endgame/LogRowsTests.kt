@@ -179,14 +179,12 @@ class LogRowsTests {
     }
 
     @Test
-    fun anUnsaidPickPlaysAsAMomentItsSquaresLitForTheShortestReadAndNoCaptionText() {
+    fun anUnsaidPickKeepsItsRowButIsNeverToldInPlay() {
         val unknown = pick(4.0, cells = listOf(1, 2), kind = "cameo", sentences = arrayOf(WireSentence("cameo.lookedOn", emptyMap())))
         val rows = logRows(log, response.rows, renderPicks(listOf(unknown), { it }, PlainCatalog), words)
         val tl = Timeline(rows, log)
-        val caption = tl.captions.single()
-        assertEquals(0, caption.row)
-        assertEquals(ClockNumbers.ANDROID.lightMin, caption.read)
-        assertEquals(listOf(0), tl.litRows(caption.at + 0.01))
+        assertTrue(rows[0] is LogRow.Pick, "its row stands")
+        assertTrue(tl.captions.isEmpty(), "no caption in play")
     }
 
     @Test

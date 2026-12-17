@@ -1,13 +1,13 @@
 // The camera half of the join panel (AAD-2, the app-target twin of iOS's CameraScan.swift): the
 // permission verdict and the live preview live here, because CameraX and PreviewView are platform
 // pieces, not :ui's (the same layering that keeps WebViewTurnstileMinter in :app). :ui's
-// JoinCodeScreen takes a JoinScanState verdict and a scanner slot and renders the chrome; this file
+// the camera sheet (CodeSheet) takes a CodeCamera and a scanner slot and renders the chrome; this file
 // resolves the verdict and fills the slot.
 //
 // Two pieces:
-//   - rememberJoinScanState(): resolves whether scanning can happen — a camera exists and the person
-//     allowed it (asking once when the question was never put) — mapped to JoinScanState. A device
-//     with no camera, or a refusal, resolves DENIED and the panel stands on its typed path.
+//   - rememberCodeCamera(): the camera sheet's CodeCamera, which says whether scanning can happen (a
+//     camera exists and the person allowed it, asking once when the question was never put) and
+//     opens this app's settings page. A device with no camera, or a refusal, leaves the squares.
 //   - CameraScanView(): one back-camera preview filling the viewport, an ImageAnalysis reading QR
 //     off each frame's luminance plane. Payloads are throttled (the same code lingering in frame
 //     emits at most once a second) and delivered on the main thread; JoinCodeScreen's ingest owns
@@ -23,6 +23,9 @@ package crossy.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.graphics.ImageFormat
 import android.os.Handler
@@ -55,41 +58,48 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
-import crossy.ui.JoinScanState
+import crossy.ui.CodeCamera
+import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.Executors
 
 private fun cameraGranted(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
 /**
- * Resolve whether the join panel can scan right now (iOS CameraScanAuthority.resolve, as Compose
- * state). A device with no camera resolves DENIED at once. Otherwise: LIVE if the person already
- * allowed it, else PROBING while the one permission prompt is out, settling to LIVE or DENIED on the
- * answer. Asked once per entry; a refusal is honest and final for this screen (the field still
- * stands beneath it).
+ * The camera for the camera sheet (CodeCamera, the iOS CameraScan twin). [CodeCamera.authority]
+ * says whether scanning can happen: a device with no camera says no at once; otherwise yes if the
+ * person already allowed it, else the one permission prompt is put and its answer awaited. A refusal
+ * is honest and final for this sheet (the squares still stand). [CodeCamera.openSettings] opens this
+ * app's page in the system settings, where the camera can be turned back on.
  */
 @Composable
-fun rememberJoinScanState(): JoinScanState {
+fun rememberCodeCamera(): CodeCamera {
     val context = LocalContext.current
-    val hasCamera = remember {
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+    val answer = remember { arrayOfNulls<CompletableDeferred<Boolean>>(1) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        answer[0]?.complete(granted)
     }
-    var state by remember {
-        mutableStateOf(
-            when {
-                !hasCamera -> JoinScanState.DENIED
-                cameraGranted(context) -> JoinScanState.LIVE
-                else -> JoinScanState.PROBING
+    return remember(context) {
+        CodeCamera(
+            authority = {
+                when {
+                    !context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) -> false
+                    cameraGranted(context) -> true
+                    else -> {
+                        val asked = CompletableDeferred<Boolean>()
+                        answer[0] = asked
+                        launcher.launch(Manifest.permission.CAMERA)
+                        asked.await()
+                    }
+                }
+            },
+            openSettings = {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(intent) }
             },
         )
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        state = if (granted) JoinScanState.LIVE else JoinScanState.DENIED
-    }
-    LaunchedEffect(Unit) {
-        if (hasCamera && !cameraGranted(context)) launcher.launch(Manifest.permission.CAMERA)
-    }
-    return state
 }
 
 /**
