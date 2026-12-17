@@ -95,3 +95,9 @@ export function sayTitle(line: TitleLine): string | null {
   }
   return (node as (a: Record<string, string | number>) => string)(args);
 }
+
+/** The reveal's closing line: the room's for a shared solve, the solver's alone. */
+export function sayClosing(solo: boolean): string {
+  const closing = Copy.endgame.reveal.closing;
+  return solo ? closing.solo : closing.room;
+}

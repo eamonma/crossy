@@ -250,6 +250,36 @@ describe("buildSequence: one title's reveal, the same for everyone (ENDGAME-SURF
   });
 });
 
+describe("the closing line comes from the catalog (endgame.reveal.closing)", () => {
+  it("closes a room on its own line, naming everyone", () => {
+    const closing = seqOf(ROOM).cards.at(-1)!;
+    expect(closing.kind).toBe("closing");
+    expect(closing.title).toBe("We solved it.");
+    expect(closing.userIds).toEqual(MEMBERS);
+  });
+
+  it("closes a solo on the solver's line", () => {
+    const solo = buildSequence({
+      titles: {
+        credits: [
+          credit("june", 9, "The closer", "You filled the last square."),
+        ],
+        shared: [],
+        bows: [],
+        room: null,
+      },
+      members: ["june"],
+      nameOf: () => "June",
+      say,
+      beat: TIMING.beat,
+    });
+    const closing = solo.cards.at(-1)!;
+    expect(solo.cards.map((c) => c.kind)).toEqual(["reveal", "closing"]);
+    expect(closing.title).toBe("You solved it.");
+    expect(solo.restAt).toBeGreaterThan(closing.end);
+  });
+});
+
 describe("solo flips it: the name is never in doubt, so the title is the reveal", () => {
   const SOLO: WireTitles = {
     credits: [

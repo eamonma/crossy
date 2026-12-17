@@ -10,12 +10,14 @@
 // Titles run in replay order, the order their moments happened in the game (ENDGAME.md 5.9). At
 // one moment a shared credit goes first: its first square went in before the last, so the last
 // square's title lands last, as the climax. After the titles, the room title as the end card, the
-// bows (a name and a colour, no title, no suspense), and one line naming everyone; then the
-// board rests with every title beside its squares (Place cards).
+// bows (a name and a colour, no title, no suspense), and the closing line naming everyone (alone,
+// the solver's own line; endgame.reveal.closing); then the board rests with every title beside its
+// squares (Place cards).
 //
 // The scene's screens all read one clock. Next moves that clock to the next step, so every screen
 // moves at once, whoever pressed.
 import { readTime, TV_NUMBERS } from "../../endgame/clock";
+import { sayClosing } from "../titles/say";
 import type {
   TitleLine,
   WireCredit,
@@ -129,12 +131,15 @@ export function buildSequence({
   nameOf,
   say,
   beat,
+  closing = sayClosing,
 }: {
   titles: WireTitles;
   members: readonly string[];
   nameOf: (userId: string) => string;
   say: (line: TitleLine) => string | null;
   beat: number;
+  /** The closing line, from the catalog: the room's, or the solver's alone. */
+  closing?: (solo: boolean) => string;
 }): Sequence {
   const solo = members.length === 1;
   const cards: Card[] = [];
@@ -219,19 +224,20 @@ export function buildSequence({
     );
   }
 
-  if (!solo)
-    push(
-      {
-        kind: "closing",
-        userIds: members,
-        cells: [],
-        title: null,
-        deed: null,
-        atSeconds: null,
-        shared: false,
-      },
-      readFor(members.map(nameOf).join(" ")) + 0.6,
-    );
+  // The closing line: a room's names everyone under it; a solo's is the line alone.
+  const last = closing(solo);
+  push(
+    {
+      kind: "closing",
+      userIds: members,
+      cells: [],
+      title: last,
+      deed: null,
+      atSeconds: null,
+      shared: false,
+    },
+    readFor(solo ? last : [last, ...members.map(nameOf)].join(" ")) + 0.6,
+  );
 
   return { cards, restAt: round(t), solo, beat };
 }

@@ -3,7 +3,7 @@
 // `titles`). Written before say.ts. INV-6: the values are regions, clues, spans and counts.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { sayTitle } from "./say";
+import { sayClosing, sayTitle } from "./say";
 
 describe("sayTitle reads a title line from the catalog", () => {
   it("passes a region to the name's select", () => {
@@ -128,5 +128,12 @@ describe("title durations and solve moments", () => {
     ).toBe(
       "We filled the grid 31 minutes in. We got the last letter right 34 minutes in.",
     );
+  });
+});
+
+describe("the reveal's closing line", () => {
+  it("closes a shared solve with the room's line and a solo with the solver's", () => {
+    expect(sayClosing(false)).toBe("We solved it.");
+    expect(sayClosing(true)).toBe("You solved it.");
   });
 });

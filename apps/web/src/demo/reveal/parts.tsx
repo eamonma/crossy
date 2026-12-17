@@ -270,9 +270,9 @@ export function endWords(
       lead: PROTO_LEAD.bows,
     };
   return {
-    title: Copy.completion.solved({ company: "together" }),
+    title: card.title,
     deed: formatDuration(ctx.room.finishSeconds),
-    name: <Names ctx={ctx} ids={card.userIds} />,
+    name: ctx.seq.solo ? null : <Names ctx={ctx} ids={card.userIds} />,
     lead: null,
   };
 }
