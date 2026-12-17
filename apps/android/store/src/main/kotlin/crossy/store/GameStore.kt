@@ -349,6 +349,16 @@ class GameStore(
     )
     val reactions: SharedFlow<ReactionEvent> = _reactions.asSharedFlow()
 
+    // The room's playback frames for a follower (PROTOCOL.md §9a; iOS PartyLine): every `playback`
+    // notice as it came (the fold orders them by `rev`), every `screens` count, and every snapshot's
+    // playback and count. Never sequenced, never replayed to a late listener; a listener reads
+    // [render] for where the room stands when it starts.
+    private val _partyFrames = MutableSharedFlow<PartyFrame>(
+        extraBufferCapacity = 64,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    val partyFrames: SharedFlow<PartyFrame> = _partyFrames.asSharedFlow()
+
     /** Outbound frames awaiting the transport pump, in send order. Transitions append
      * synchronously, so the vector suite reads `then.send` deterministically; `run` drains to the
      * transport in the same order. Not part of the render model: it is outbound, not view state. */
@@ -790,10 +800,14 @@ class GameStore(
                 // Ordered by `rev` alone (PROTOCOL.md §7, §9a): apply iff past `lastRev`, whatever
                 // the sequenced state is doing. A jump is not a gap and never asks for a sync.
                 val notice = message.message
+                _partyFrames.tryEmit(PartyFrame.Notice(notice))
                 if (notice.rev <= (playback?.rev ?: 0)) return
                 playback = notice.playback
             }
-            is ServerMessage.Screens -> screens = message.message.count
+            is ServerMessage.Screens -> {
+                screens = message.message.count
+                _partyFrames.tryEmit(PartyFrame.Screens(screens))
+            }
             is ServerMessage.Kicked -> {
                 // Followed by close 1008; the transport surfaces the closure. Nothing to reconcile
                 // (the notice carries no seq), so hand it to the composition root and return.
@@ -905,6 +919,7 @@ class GameStore(
         // recovers a restarted actor whose `rev` starts over.
         playback = board.playback
         screens = board.screens
+        _partyFrames.tryEmit(PartyFrame.Snapshot(playback, screens))
         // A snapshot never replays a proposal or ballot, and it already shows whether one landed, so
         // an intent still in flight is moot (the web store's rule): release the controls.
         pendingVoteCommandId = null
@@ -982,4 +997,16 @@ class GameStore(
         outboxQueue.addLast(frame)
         outboxWake?.trySend(Unit)
     }
+}
+
+/** One frame of the room's playback, for a follower (iOS PartyFrame). */
+sealed interface PartyFrame {
+    /** A snapshot: the room's playback (null when none) and its screen count. */
+    data class Snapshot(val playback: RoomPlayback?, val screens: Int) : PartyFrame
+
+    /** A `playback` notice, exactly as it came. */
+    data class Notice(val notice: crossy.protocol.PlaybackMessage) : PartyFrame
+
+    /** A `screens` count. */
+    data class Screens(val count: Int) : PartyFrame
 }

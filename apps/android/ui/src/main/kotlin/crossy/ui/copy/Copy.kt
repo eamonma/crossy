@@ -1376,6 +1376,129 @@ object Copy {
              */
             fun stamp(time: String, name: String): String = CopyRuntime.string(R.string.endgame_word_stamp, time, name)
         }
+
+        object remote {
+            /**
+             * TV
+             * Note: Spoken label of the TV button in the endgame's bar, where the speed sits without a TV. It opens a menu that holds Watching together and the playback speed. Its spoken value is endgame.remote.tvState or endgame.remote.alone. Not visible.
+             */
+            val tv: String get() = CopyRuntime.string(R.string.endgame_remote_tv)
+
+            /**
+             * Watching together
+             * Note: Switch in the TV menu. On, this phone follows the TV and its play, pause and arrows move the replay for everyone in the room. Off, the replay on this phone is the person's own and moves nobody else. It turns on when a TV is paired to the room.
+             */
+            val watching: String get() = CopyRuntime.string(R.string.endgame_remote_watching)
+
+            /**
+             * {state, select, playing {The TV is playing at {time}} other {The TV is paused at {time}}}
+             * Note: Line at the top of the TV menu, and the spoken value of the TV button, while no word is up on the TV (then the line is endgame.remote.showing, youreShowing or onTv). state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+             */
+            fun tvState(state: String, time: String): String = when (state) {
+                "playing" -> CopyRuntime.string(R.string.endgame_remote_tv_state__playing, state, time)
+                else -> CopyRuntime.string(R.string.endgame_remote_tv_state__other, state, time)
+            }
+
+            /**
+             * The TV plays on without you
+             * Note: Line at the top of the TV menu while Watching together is off, and the spoken value of the TV button then. This phone's replay is the person's own; the TV and everyone else follow the room.
+             */
+            val alone: String get() = CopyRuntime.string(R.string.endgame_remote_alone)
+
+            /**
+             * {verb, select, played {{name} pressed play} paused {{name} paused} other {{name} moved the replay}}
+             * Note: Shown for a moment in place of the bar's buttons when someone else moves the room's replay, and spoken politely. verb is played (they pressed play), paused (they paused) or moved (they stepped or dragged it somewhere). name is that person's display name. A tap on it goes through to the button beneath.
+             */
+            fun moved(verb: String, name: String): String = when (verb) {
+                "played" -> CopyRuntime.string(R.string.endgame_remote_moved__played, verb, name)
+                "paused" -> CopyRuntime.string(R.string.endgame_remote_moved__paused, verb, name)
+                else -> CopyRuntime.string(R.string.endgame_remote_moved__other, verb, name)
+            }
+
+            /**
+             * Back to the room
+             * Note: The left half of the bar after the person stepped out of the room's replay by looking around the log on their own. It takes this phone back to where the TV is.
+             */
+            val back: String get() = CopyRuntime.string(R.string.endgame_remote_back)
+
+            /**
+             * The TV is at {time}
+             * Note: Small line under Back to the room. time is where the room's replay stands on the solve clock, as clock digits like 6:41.
+             */
+            fun tvAt(time: String): String = CopyRuntime.string(R.string.endgame_remote_tv_at, time)
+
+            /**
+             * Play from here
+             * Note: The right half of the bar after the person stepped out. It plays the room's replay for everyone from where this phone stands. The line endgame.remote.forEveryone sits under it.
+             */
+            val playHere: String get() = CopyRuntime.string(R.string.endgame_remote_play_here)
+
+            /**
+             * for everyone
+             * Note: Small line under Play from here, lower case on purpose. It reads on from the words above it.
+             */
+            val forEveryone: String get() = CopyRuntime.string(R.string.endgame_remote_for_everyone)
+
+            /**
+             * Play from here for everyone
+             * Note: Spoken label of Play from here. Also the bar's one button when this phone's replay differs from the room's, with endgame.remote.outOfDate under it.
+             */
+            val playHereSpoken: String get() = CopyRuntime.string(R.string.endgame_remote_play_here_spoken)
+
+            /**
+             * This replay differs from the room’s
+             * Note: Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay.
+             */
+            val outOfDate: String get() = CopyRuntime.string(R.string.endgame_remote_out_of_date)
+
+            /**
+             * Show on TV
+             * Note: Button at the top of a word's view while a TV is paired to the room. It pauses the room's replay where it stands and opens this word on the TV for everyone, until someone closes it or presses play.
+             */
+            val showOnTv: String get() = CopyRuntime.string(R.string.endgame_remote_show_on_tv)
+
+            /**
+             * Show {label} on the TV
+             * Note: Spoken label of Show on TV. label is the word's spoken name, like 17 Across (solve.clueName).
+             */
+            fun showOnTvSpoken(label: String): String = CopyRuntime.string(R.string.endgame_remote_show_on_tv_spoken, label)
+
+            /**
+             * Close
+             * Note: The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line.
+             */
+            val closeOnTv: String get() = CopyRuntime.string(R.string.endgame_remote_close_on_tv)
+
+            /**
+             * Close {label} on the TV
+             * Note: Spoken label of Close on the TV. label is the word's spoken name, like 17 Across (solve.clueName).
+             */
+            fun closeOnTvSpoken(label: String): String = CopyRuntime.string(R.string.endgame_remote_close_on_tv_spoken, label)
+
+            /**
+             * {name} is showing {label}
+             * Note: Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. Also the line at the top of the TV menu and the TV button's spoken value then, in place of endgame.remote.tvState. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+             */
+            fun showing(name: String, label: String): String = CopyRuntime.string(R.string.endgame_remote_showing, name, label)
+
+            /**
+             * You’re showing {label}
+             * Note: The same line while the word up on the TV is the one this person showed. label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view.
+             */
+            fun youreShowing(label: String): String = CopyRuntime.string(R.string.endgame_remote_youre_showing, label)
+
+            /**
+             * {label} is on the TV
+             * Note: The same line when the member who showed the word has no name this phone knows. label is the word's spoken name, like 17 Across (solve.clueName).
+             */
+            fun onTv(label: String): String = CopyRuntime.string(R.string.endgame_remote_on_tv, label)
+
+            /**
+             * Opens the word
+             * Note: Spoken hint on the line endgame.remote.showing or endgame.remote.youreShowing. A tap opens the word that is up on the TV, on this phone only.
+             */
+            val openShown: String get() = CopyRuntime.string(R.string.endgame_remote_open_shown)
+        }
     }
 
     object join {
@@ -1387,7 +1510,7 @@ object Copy {
 
         /**
          * or type the code
-         * Note: Line with the camera view, which scans a room's QR code (on iOS, also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; on iOS the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
+         * Note: Line with the camera view, which scans a room's QR code (also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
          */
         val typeInstead: String get() = CopyRuntime.string(R.string.join_type_instead)
 
@@ -1399,15 +1522,21 @@ object Copy {
 
         /**
          * Invite code or link
-         * Note: Label of the field for the room's invite code. A pasted invite link works too. On Android it floats over the field; on iOS the field is a row of eight squares and this is its spoken label.
+         * Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
          */
         val field: String get() = CopyRuntime.string(R.string.join_field)
 
         /**
          * The camera's off for Crossy. Type the code, or turn it on in Settings.
-         * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and, on iOS, in Show on a TV. Settings is the phone's own settings app, not Crossy's. On iOS, Open Settings (join.openSettings) follows it.
+         * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and in Show on a TV. Settings is the phone's own settings app, not Crossy's. Open Settings (join.openSettings) follows it.
          */
         val scanDenied: String get() = CopyRuntime.string(R.string.join_scan_denied)
+
+        /**
+         * Open Settings
+         * Note: Button under join.scanDenied, in Join a room and Show on a TV. It opens the phone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple and Android give that app.
+         */
+        val openSettings: String get() = CopyRuntime.string(R.string.join_open_settings)
 
         /**
          * Join
@@ -1417,7 +1546,7 @@ object Copy {
 
         /**
          * Joining…
-         * Note: Shown while the join is under way. On Android it is the Join button's label; on iOS it is the line under the code's squares, which send themselves once the last is filled.
+         * Note: Shown while the join is under way, as the line under the code's squares, which send themselves once the last is filled.
          */
         val joining: String get() = CopyRuntime.string(R.string.join_joining)
 
@@ -1478,6 +1607,118 @@ object Copy {
          * Note: Spoken label of a puzzle's New game button, naming the puzzle it starts. title is the puzzle's name.
          */
         fun startLabel(title: String): String = CopyRuntime.string(R.string.puzzles_start_label, title)
+    }
+
+    object remote {
+        /**
+         * Someone
+         * Note: Stands in for a member's name in the band's second line when the room no longer lists them.
+         */
+        val someone: String get() = CopyRuntime.string(R.string.remote_someone)
+
+        object tv {
+            /**
+             * Show on a TV
+             * Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
+             */
+            val show: String get() = CopyRuntime.string(R.string.remote_tv_show)
+
+            /**
+             * Code on the TV
+             * Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
+             */
+            val codeLabel: String get() = CopyRuntime.string(R.string.remote_tv_code_label)
+
+            /**
+             * Open Crossy on the TV, then scan the code it shows or type it.
+             * Note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+             */
+            val codeHint: String get() = CopyRuntime.string(R.string.remote_tv_code_hint)
+
+            /**
+             * Show the room
+             * Note: Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends.
+             */
+            val connect: String get() = CopyRuntime.string(R.string.remote_tv_connect)
+
+            /**
+             * Connecting…
+             * Note: Shown while the code is on its way. On web it is the code's button; on iOS it is the line under the squares.
+             */
+            val connecting: String get() = CopyRuntime.string(R.string.remote_tv_connecting)
+
+            /**
+             * The TV will show the room in a moment.
+             * Note: Shown after a code was accepted, until the TV appears in the list. On iOS it is the line under the squares for a moment, then, once the sheet has closed itself, a short notice at the top of the room.
+             */
+            val connected: String get() = CopyRuntime.string(R.string.remote_tv_connected)
+
+            /**
+             * Type the six characters the TV shows.
+             * Note: Error under the code field when what was typed cannot be a TV's code (the wrong length, or a character codes never use).
+             */
+            val malformed: String get() = CopyRuntime.string(R.string.remote_tv_malformed)
+
+            /**
+             * That code didn't work. Check the TV and try again.
+             * Note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
+             */
+            val invalid: String get() = CopyRuntime.string(R.string.remote_tv_invalid)
+
+            /**
+             * {max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}
+             * Note: Error under the code field when the room has as many TVs as it may. max is that limit (4 today).
+             */
+            fun limit(max: Int): String = CopyRuntime.plural(R.plurals.remote_tv_limit, max, max)
+
+            /**
+             * Too many tries. Wait a few minutes, then try again.
+             * Note: Error under the code field after too many codes in a short time.
+             */
+            val rateLimited: String get() = CopyRuntime.string(R.string.remote_tv_rate_limited)
+
+            /**
+             * Couldn't reach the TV. Try again.
+             * Note: Error under the code field when the request failed for any other reason (no connection, a server error).
+             */
+            val failed: String get() = CopyRuntime.string(R.string.remote_tv_failed)
+
+            /**
+             * TV
+             * Note: A connected TV in the room menu. TVs have no names of their own.
+             */
+            val listName: String get() = CopyRuntime.string(R.string.remote_tv_list_name)
+
+            /**
+             * Shown by {name}
+             * Note: Under a connected TV in the room menu, naming the member who put the room on it. name is their display name.
+             */
+            fun pairedBy(name: String): String = CopyRuntime.string(R.string.remote_tv_paired_by, name)
+
+            /**
+             * Shown by you
+             * Note: Under a connected TV in the room menu, when the person reading it put the room on that TV.
+             */
+            val pairedByYou: String get() = CopyRuntime.string(R.string.remote_tv_paired_by_you)
+
+            /**
+             * Disconnect
+             * Note: Button beside a connected TV in the room menu. Takes the room off that TV. Any member may.
+             */
+            val disconnect: String get() = CopyRuntime.string(R.string.remote_tv_disconnect)
+
+            /**
+             * Disconnect the TV {name} shows the room on
+             * Note: Spoken name of a TV's Disconnect button. name is the member who put the room on it, or You for the person reading it.
+             */
+            fun disconnectLabel(name: String): String = CopyRuntime.string(R.string.remote_tv_disconnect_label, name)
+
+            /**
+             * Disconnect the TV you showed the room on
+             * Note: Spoken name of the Disconnect button beside a TV the person reading it put the room on. remote.tv.disconnectLabel is the same for a TV someone else put it on.
+             */
+            val disconnectYoursLabel: String get() = CopyRuntime.string(R.string.remote_tv_disconnect_yours_label)
+        }
     }
 
     object room {
@@ -1832,6 +2073,24 @@ object Copy {
              * Note: Never a shelf on web, where ended rooms fold into the N ended rooms disclosure; there it is only a word the command menu's search matches for a host-ended room. On Android it still labels the rooms a host ended before the puzzle was solved, in capitals by styling; write it in sentence case.
              */
             val ended: String get() = CopyRuntime.string(R.string.rooms_section_ended)
+
+            /**
+             * Recently solved
+             * Note: Rooms finished in the last seven days.
+             */
+            val recent: String get() = CopyRuntime.string(R.string.rooms_section_recent)
+
+            /**
+             * Earlier solves
+             * Note: Heading for the compact list after the recent rooms.
+             */
+            val archive: String get() = CopyRuntime.string(R.string.rooms_section_archive)
+
+            /**
+             * {count, plural, one {# ended room} other {# ended rooms}}
+             * Note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them.
+             */
+            fun endedCount(count: Int): String = CopyRuntime.plural(R.plurals.rooms_section_ended_count, count, count)
         }
 
         object card {
@@ -1840,6 +2099,58 @@ object Copy {
              * Note: Shown after the row of dots on a room's card, one dot per person, when more people are in the room than there are dots. count is how many more.
              */
             fun moreMembers(count: Int): String = CopyRuntime.string(R.string.rooms_card_more_members, count)
+
+            /**
+             * Watch replay
+             * Note: Button on a recently solved room's card. Opens the finished room to watch its replay from the start.
+             */
+            val replay: String get() = CopyRuntime.string(R.string.rooms_card_replay)
+
+            /**
+             * Copy invite
+             * Note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS and Android the button reads Copied for about two seconds afterwards, so keep it short.
+             */
+            val copyInvite: String get() = CopyRuntime.string(R.string.rooms_card_copy_invite)
+
+            /**
+             * Solved {time}
+             * Note: Time since the solve, such as 14m ago.
+             */
+            fun finished(time: String): String = CopyRuntime.string(R.string.rooms_card_finished, time)
+
+            /**
+             * {time} ago
+             * Note: Short relative time with a unit, such as 14m.
+             */
+            fun ago(time: String): String = CopyRuntime.string(R.string.rooms_card_ago, time)
+        }
+
+        object sidebar {
+            object age {
+                /**
+                 * now
+                 * Note: How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it.
+                 */
+                val now: String get() = CopyRuntime.string(R.string.rooms_sidebar_age_now)
+
+                /**
+                 * {minutes}m
+                 * Note: How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows.
+                 */
+                fun minutes(minutes: Int): String = CopyRuntime.string(R.string.rooms_sidebar_age_minutes, minutes)
+
+                /**
+                 * {hours}h
+                 * Note: How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows.
+                 */
+                fun hours(hours: Int): String = CopyRuntime.string(R.string.rooms_sidebar_age_hours, hours)
+
+                /**
+                 * {days}d
+                 * Note: How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows.
+                 */
+                fun days(days: Int): String = CopyRuntime.string(R.string.rooms_sidebar_age_days, days)
+            }
         }
     }
 

@@ -27,5 +27,10 @@
             android:name=".WireLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The local stack's door (StackSeedActivity): signs in with a token the stack minted. -->
+        <activity
+            android:name=".StackSeedActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>

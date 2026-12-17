@@ -265,4 +265,45 @@
     <string name="endgame_word_row_same">No letter changed.</string>
     <!-- A small stamp that rides over the playhead on the tape while a word's letters play back. time is when the current go began, on the solve clock, as clock digits like 6:10. name is the person who typed in it, a display name. When the person has no name the device shows time alone and does not use this. -->
     <string name="endgame_word_stamp">%1$s · %2$s</string>
+    <!-- Spoken label of the TV button in the endgame's bar, where the speed sits without a TV. It opens a menu that holds Watching together and the playback speed. Its spoken value is endgame.remote.tvState or endgame.remote.alone. Not visible. -->
+    <string name="endgame_remote_tv">TV</string>
+    <!-- Switch in the TV menu. On, this phone follows the TV and its play, pause and arrows move the replay for everyone in the room. Off, the replay on this phone is the person's own and moves nobody else. It turns on when a TV is paired to the room. -->
+    <string name="endgame_remote_watching">Watching together</string>
+    <!-- Line at the top of the TV menu, and the spoken value of the TV button, while no word is up on the TV (then the line is endgame.remote.showing, youreShowing or onTv). state is playing or paused. time is where the room's replay stands on the solve clock, as clock digits like 6:41. -->
+    <string name="endgame_remote_tv_state__playing">The TV is playing at %2$s</string>
+    <string name="endgame_remote_tv_state__other">The TV is paused at %2$s</string>
+    <!-- Line at the top of the TV menu while Watching together is off, and the spoken value of the TV button then. This phone's replay is the person's own; the TV and everyone else follow the room. -->
+    <string name="endgame_remote_alone">The TV plays on without you</string>
+    <!-- Shown for a moment in place of the bar's buttons when someone else moves the room's replay, and spoken politely. verb is played (they pressed play), paused (they paused) or moved (they stepped or dragged it somewhere). name is that person's display name. A tap on it goes through to the button beneath. -->
+    <string name="endgame_remote_moved__played">%2$s pressed play</string>
+    <string name="endgame_remote_moved__paused">%2$s paused</string>
+    <string name="endgame_remote_moved__other">%2$s moved the replay</string>
+    <!-- The left half of the bar after the person stepped out of the room's replay by looking around the log on their own. It takes this phone back to where the TV is. -->
+    <string name="endgame_remote_back">Back to the room</string>
+    <!-- Small line under Back to the room. time is where the room's replay stands on the solve clock, as clock digits like 6:41. -->
+    <string name="endgame_remote_tv_at">The TV is at %1$s</string>
+    <!-- The right half of the bar after the person stepped out. It plays the room's replay for everyone from where this phone stands. The line endgame.remote.forEveryone sits under it. -->
+    <string name="endgame_remote_play_here">Play from here</string>
+    <!-- Small line under Play from here, lower case on purpose. It reads on from the words above it. -->
+    <string name="endgame_remote_for_everyone">for everyone</string>
+    <!-- Spoken label of Play from here. Also the bar's one button when this phone's replay differs from the room's, with endgame.remote.outOfDate under it. -->
+    <string name="endgame_remote_play_here_spoken">Play from here for everyone</string>
+    <!-- Small line in the bar when this phone's replay is built differently from the one the room is playing, so it cannot follow the TV. The one way back is Play from here for everyone, which moves the room onto this phone's replay. -->
+    <string name="endgame_remote_out_of_date">This replay differs from the room’s</string>
+    <!-- Button at the top of a word's view while a TV is paired to the room. It pauses the room's replay where it stands and opens this word on the TV for everyone, until someone closes it or presses play. -->
+    <string name="endgame_remote_show_on_tv">Show on TV</string>
+    <!-- Spoken label of Show on TV. label is the word's spoken name, like 17 Across (solve.clueName). -->
+    <string name="endgame_remote_show_on_tv_spoken">Show %1$s on the TV</string>
+    <!-- The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line. -->
+    <string name="endgame_remote_close_on_tv">Close</string>
+    <!-- Spoken label of Close on the TV. label is the word's spoken name, like 17 Across (solve.clueName). -->
+    <string name="endgame_remote_close_on_tv_spoken">Close %1$s on the TV</string>
+    <!-- Line over the endgame's bar while another member has a word up on the room's TV, and spoken politely when it goes up. Also the line at the top of the TV menu and the TV button's spoken value then, in place of endgame.remote.tvState. name is that person's display name; label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view. -->
+    <string name="endgame_remote_showing">%1$s is showing %2$s</string>
+    <!-- The same line while the word up on the TV is the one this person showed. label is the word's spoken name, like 17 Across (solve.clueName). A tap opens that word's view. -->
+    <string name="endgame_remote_youre_showing">You’re showing %1$s</string>
+    <!-- The same line when the member who showed the word has no name this phone knows. label is the word's spoken name, like 17 Across (solve.clueName). -->
+    <string name="endgame_remote_on_tv">%1$s is on the TV</string>
+    <!-- Spoken hint on the line endgame.remote.showing or endgame.remote.youreShowing. A tap opens the word that is up on the TV, on this phone only. -->
+    <string name="endgame_remote_open_shown">Opens the word</string>
 </resources>

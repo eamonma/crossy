@@ -75,3 +75,50 @@ fun orderedByActivity(games: List<GameSummary>): List<GameSummary> =
             .thenByDescending { it.createdAt }
             .thenByDescending { it.gameId },
     )
+
+/** The Rooms home's shelves (iOS HomeShelves, web homeShelves): live rooms lead; solves of the last
+ *  seven days stand on a rail, newest solve first, at most [RecentCap]; older solves fold into a
+ *  compact list; ended rooms gather behind one disclosure. A room with an unreadable completion time
+ *  sorts as oldest. Pure. */
+data class HomeShelves(
+    val live: List<GameSummary>,
+    val recent: List<GameSummary>,
+    val archive: List<GameSummary>,
+    val ended: List<GameSummary>,
+)
+
+/** At most this many recent solves stand on the rail. */
+internal const val RecentCap = 4
+
+private const val RecentWindowSeconds = 7L * 86_400L
+
+fun homeShelves(games: List<GameSummary>, now: java.time.Instant): HomeShelves {
+    val groups = partitionRooms(games)
+    val solved = groups.solved
+        .map { it to (instant(it.completedAt) ?: java.time.Instant.MIN) }
+        .sortedByDescending { it.second }
+    val cutoff = now.minusSeconds(RecentWindowSeconds)
+    val recent = solved.take(RecentCap).takeWhile { it.second >= cutoff }.map { it.first }
+    val archive = solved.drop(recent.size).map { it.first }
+    return HomeShelves(groups.live, recent, archive, groups.ended)
+}
+
+/** The featured wall's split of the live rooms: up to [FeaturedCount] cells, or one row of two when
+ *  the recent rail follows (iOS FeaturedWall.split). The rest fall to compact rows. */
+fun <T> featuredSplit(live: List<T>, hasRecent: Boolean): Pair<List<T>, List<T>> {
+    val limit = if (hasRecent) 2 else FeaturedCount
+    return live.take(limit) to live.drop(limit)
+}
+
+/** The link Copy invite copies, null where the card offers none (iOS RoomCardModel.inviteLink). It
+ *  stands on a live room you are alone in: a room still waiting for its people, whether or not you
+ *  have started typing. A solved or ended room invites no one (INV-4), and an older server that sends
+ *  no code leaves nothing to share (PROTOCOL.md §14). */
+fun GameSummary.inviteLink(host: String): String? {
+    if (isTerminal || memberCount != 1) return null
+    return ShareInvite.url(host, inviteCode)
+}
+
+/** An ISO 8601 instant off the wire, or null when it does not parse. */
+internal fun instant(value: String?): java.time.Instant? =
+    value?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }

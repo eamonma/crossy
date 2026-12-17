@@ -34,17 +34,17 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module      | ring             | imports          | iOS twin         | JVM-pure |
-| ----------- | ---------------- | ---------------- | ---------------- | -------- |
-| `:engine`   | domain           | nothing          | `CrossyEngine`   | yes      |
-| `:protocol` | domain edge      | kotlinx.ser      | `CrossyProtocol` | yes      |
-| `:store`    | application      | engine, protocol | `CrossyStore`    | yes      |
-| `:api`      | adapter          | protocol         | `CrossyAPI`      | yes      |
-| `:session`  | adapter          | store, protocol  | `CrossySession`  | yes      |
-| `:design`   | adapter          | nothing          | `CrossyDesign`   | yes      |
-| `:party`    | domain           | nothing          | none yet         | yes      |
-| `:ui`       | adapter          | store, design    | `CrossyUI`       | no       |
-| `:app`      | composition root | everything       | app target       | no       |
+| module      | ring             | imports              | iOS twin         | JVM-pure |
+| ----------- | ---------------- | -------------------- | ---------------- | -------- |
+| `:engine`   | domain           | nothing              | `CrossyEngine`   | yes      |
+| `:protocol` | domain edge      | kotlinx.ser          | `CrossyProtocol` | yes      |
+| `:store`    | application      | engine, protocol     | `CrossyStore`    | yes      |
+| `:api`      | adapter          | protocol             | `CrossyAPI`      | yes      |
+| `:session`  | adapter          | store, protocol      | `CrossySession`  | yes      |
+| `:design`   | adapter          | nothing              | `CrossyDesign`   | yes      |
+| `:party`    | domain           | nothing              | none yet         | yes      |
+| `:ui`       | adapter          | store, design, party | `CrossyUI`       | no       |
+| `:app`      | composition root | everything           | app target       | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
@@ -53,8 +53,9 @@ engine vector family executes against `:engine`.
 `:party` carries `follow`, the follower's fold over the room's playback, green on every
 case of `vectors/party/follow.json`, the shown word's included. Like `:engine` it declares
 no main dependency (a guard test reads its build file), so it keeps plain twins of the
-playback shapes it reads instead of importing `:protocol`'s serializable ones. Nothing
-wires it into an app yet.
+playback shapes it reads instead of importing `:protocol`'s serializable ones. `:ui`'s
+`RoomFollower` wires it into the endgame: it maps the store's playback frames and the player's
+touches onto the fold, and the fold's effects onto the player and the wire.
 
 `:protocol` decodes `movePlayback`, `playback`, `screens`, `board.playback` and
 `board.screens`, and the member's screen-seat REST shapes with the pairing-code reader

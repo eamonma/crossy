@@ -1,10 +1,10 @@
-// The endgame ships dark (ROADMAP Phase 18, Wave 18.6): a finished room shows today's post-game
-// (the Analysis door, the mosaic, the solved line) unless this device has opted in. The app has no
-// flag service, so this is the web's smallest local one (apps/web src/endgame/optIn.ts) on the app's
-// own links:
+// Every finished room opens the endgame, as on iOS and the web. A device can opt out and draw the
+// older post-game (the Analysis door, the mosaic, the solved line) instead. The app has no flag
+// service, so this is the web's smallest local one (apps/web src/endgame/optIn.ts) on the app's own
+// links:
 //
-//   crossy://endgame?endgame=1   opt this device in, and remember it
-//   crossy://endgame?endgame=0   opt it out again
+//   crossy://endgame?endgame=0   opt this device out, and remember it
+//   crossy://endgame?endgame=1   opt it back in
 //
 // The parameter is honoured on any crossy:// link the app receives (an invite link carrying it works
 // too); crossy://endgame is registered only so the toggle needs no other route. The flag lives in the
@@ -21,18 +21,21 @@ import androidx.compose.ui.platform.LocalContext
 import crossy.protocol.KeystrokesResponse
 import crossy.protocol.RouteResult
 import crossy.protocol.WirePick
+import crossy.store.endgame.OpeningSlot
+import crossy.store.endgame.RoomOpening
 import crossy.ui.EndgameHost
 import java.net.URI
 
 /** Where the flag is kept. The app's is SharedPreferences; tests pass their own. */
 interface EndgameFlagBackend {
-    fun read(): Boolean
+    /** The stored choice, or null when this device never made one. */
+    fun read(): Boolean?
     fun write(on: Boolean)
 }
 
 class EndgameOptIn(private val backend: EndgameFlagBackend) {
-    /** Whether this device has opted in. */
-    val enabled: Boolean get() = backend.read()
+    /** Whether this device draws the endgame: on unless it opted out. */
+    val enabled: Boolean get() = backend.read() ?: true
 
     /** Apply a link's `endgame` parameter, if it carries one. */
     fun applyLink(url: String) {
@@ -59,7 +62,7 @@ class EndgameOptIn(private val backend: EndgameFlagBackend) {
 class SharedPrefsEndgameFlag(context: Context) : EndgameFlagBackend {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    override fun read(): Boolean = prefs.getBoolean(KEY, false)
+    override fun read(): Boolean? = if (prefs.contains(KEY)) prefs.getBoolean(KEY, true) else null
 
     override fun write(on: Boolean) {
         prefs.edit().putBoolean(KEY, on).apply()
@@ -83,12 +86,18 @@ class EndgameReads(
     val picks: suspend (String) -> RouteResult<List<WirePick>>,
 )
 
-/** The room's endgame, or null for today's post-game: the device has not opted in, or there is no
- *  game behind the room (the demo room). */
-fun endgameHostFor(optedIn: Boolean, gameId: String?, reads: EndgameReads): EndgameHost? {
+/** The room's endgame, or null for the older post-game: the device opted out, or there is no game
+ *  behind the room (the demo room). */
+fun endgameHostFor(
+    optedIn: Boolean,
+    gameId: String?,
+    reads: EndgameReads,
+    opening: RoomOpening = RoomOpening.ROOM,
+): EndgameHost? {
     if (!optedIn || gameId == null) return null
     return EndgameHost(
         keystrokes = { reads.keystrokes(gameId) },
         picks = { reads.picks(gameId) },
+        opening = OpeningSlot(opening),
     )
 }

@@ -110,6 +110,9 @@ internal fun WordDetail(
     backLabel: String,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    // Show on TV, or Close while this word is up, beside the word's name; null with no TV.
+    tvControl: WordControl? = null,
+    onTv: () -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -186,6 +189,10 @@ internal fun WordDetail(
         // The head: the clue's name, its text on one line, and a time.
         Row(verticalAlignment = Alignment.Bottom) {
             Text(label, color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            if (tvControl != null) {
+                Spacer(Modifier.width(10.dp))
+                TvWordAction(tvControl, label, ground, onTv)
+            }
             Spacer(Modifier.weight(1f))
             Text(
                 when {
@@ -370,5 +377,37 @@ internal fun PillControl(glyph: Glyph, label: String, ground: GridGround, filled
             Spacer(Modifier.width(8.dp))
             Text(label, color = mark, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
+    }
+}
+
+/** Show on TV beside a word's name, Close while that word is up on the room's TVs (iOS #611). */
+@Composable
+internal fun TvWordAction(control: WordControl, label: String, ground: GridGround, onClick: () -> Unit) {
+    val spoken = if (control == WordControl.SHOW) Copy.endgame.remote.showOnTvSpoken(label = label) else Copy.endgame.remote.closeOnTvSpoken(label = label)
+    CardAction(
+        ground = ground,
+        onClick = onClick,
+        modifier = Modifier.semantics { contentDescription = spoken },
+        icon = { TvGlyph(Modifier.size(14.dp)) },
+    ) {
+        Text(if (control == WordControl.SHOW) Copy.endgame.remote.showOnTv else Copy.endgame.remote.closeOnTv)
+    }
+}
+
+/** A screen on its stand, the TV glyph the core icon set lacks, in the content colour. */
+@Composable
+internal fun TvGlyph(modifier: Modifier = Modifier) {
+    val tint = androidx.compose.material3.LocalContentColor.current
+    androidx.compose.foundation.Canvas(modifier.clearAndSetSemantics {}) {
+        val u = size.minDimension
+        val w = u * 0.12f
+        drawRoundRect(
+            tint,
+            topLeft = androidx.compose.ui.geometry.Offset(u * 0.08f, u * 0.14f),
+            size = androidx.compose.ui.geometry.Size(u * 0.84f, u * 0.58f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(u * 0.1f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(w),
+        )
+        drawLine(tint, androidx.compose.ui.geometry.Offset(u * 0.32f, u * 0.88f), androidx.compose.ui.geometry.Offset(u * 0.68f, u * 0.88f), strokeWidth = w)
     }
 }

@@ -36,6 +36,8 @@ tasks.withType<Test>().configureEach {
 dependencies {
     implementation(project(":store"))
     implementation(project(":design"))
+    // The follower's fold over the room's playback (RoomFollower), when a TV is in the room.
+    implementation(project(":party"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

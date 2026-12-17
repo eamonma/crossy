@@ -117,22 +117,22 @@ messages:
     note: Spoken label of the check mark beside a solved room in the sidebar.
   rooms.sidebar.age.now:
     text: now
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago a room was made, in the narrow column beside its name in the sidebar, when it was under a minute ago. Lowercase, like the abbreviations beside it.
   rooms.sidebar.age.minutes:
     text: "{minutes}m"
     args: { minutes: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago a room was made, in minutes, in the narrow column beside its name in the sidebar. m abbreviates minutes; keep it as short as your language allows.
   rooms.sidebar.age.hours:
     text: "{hours}h"
     args: { hours: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago a room was made, in hours, in the narrow column beside its name in the sidebar. h abbreviates hours; keep it as short as your language allows.
   rooms.sidebar.age.days:
     text: "{days}d"
     args: { days: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago a room was made, in days, in the narrow column beside its name in the sidebar. d abbreviates days; keep it as short as your language allows.
   rooms.sidebar.age.weeks:
     text: "{weeks}w"
@@ -156,34 +156,34 @@ messages:
     note: Heading for live rooms.
   rooms.section.recent:
     text: Recently solved
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Rooms finished in the last seven days.
   rooms.section.archive:
     text: Earlier solves
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Heading for the compact list after the recent rooms.
   rooms.section.endedCount:
     text: "{count, plural, one {# ended room} other {# ended rooms}}"
     args: { count: number }
-    platforms: [web, ios]
-    note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home and in the web sidebar. It opens to list them.
+    platforms: [web, ios, android]
+    note: The one place rooms a host ended before the puzzle was solved live, a quiet disclosure under the solved rooms on the home, in the web sidebar and on Android's Rooms. It opens to list them.
   rooms.card.replay:
     text: Watch replay
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Button on a recently solved room's card. Opens the finished room to watch its replay from the start.
   rooms.card.copyInvite:
     text: Copy invite
-    platforms: [web, ios]
-    note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS the button reads Copied for about two seconds afterwards, so keep it short.
+    platforms: [web, ios, android]
+    note: Button on the card of a live room still waiting for people to join. Copies the room's invite link. On iOS and Android the button reads Copied for about two seconds afterwards, so keep it short.
   rooms.card.finished:
     text: Solved {time}
     args: { time: string }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Time since the solve, such as 14m ago.
   rooms.card.ago:
     text: "{time} ago"
     args: { time: string }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Short relative time with a unit, such as 14m.
   rooms.joinCode:
     text: Join with code

@@ -1,7 +1,9 @@
 // The rooms list (iOS RoomsScreen): the caller's games, most-recently-active first. The few most
 // recent live rooms lead as a featured wall (a 2x2 grid of large FeaturedRoomCard silhouettes, iOS
-// featuredCount = 4), the rest fall to compact PuzzleCards, then a quiet "Solved" section and an
-// "Ended" section gather the terminal rooms. Pull to refresh, and cursor pagination loads the next
+// featuredCount = 4, one row of two when the recent rail follows), the rest fall to compact
+// PuzzleCards, then the solves of the last week stand on a rail with Watch replay, older solves fold
+// into "Earlier solves", and ended rooms wait behind an "N ended rooms" disclosure. Your own puck at
+// the top opens Settings. Pull to refresh, and cursor pagination loads the next
 // page when the last raw card scrolls into view. The first load draws the shelves' own cards in
 // their loading form, in the shape the list had last visit (docs/design/loading.md). A pure function
 // of the loaded list plus its loading/refreshing/error state and that remembered shape; the
@@ -23,6 +25,15 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as rowItems
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.layout
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -67,14 +78,22 @@ fun RoomsListScreen(
     // The developer doors this build may show (DevAffordances): the demo room button is a debug
     // build's alone, and the default keeps it out.
     dev: DevAffordances = DevAffordances.None,
+    // Watch replay on a recent solve: the room, its replay playing from the top.
+    onReplay: (GameSummary) -> Unit = onOpen,
+    // The host invite links are built against, and the clipboard write Copy invite asks of the root.
+    inviteHost: String = "crossy.ing",
+    onCopyInvite: (String) -> Unit = {},
+    // You, at the top of Rooms; a tap opens Settings. Null draws no puck (previews, tests).
+    self: SelfPuck? = null,
+    onOpenSettings: () -> Unit = {},
 ) {
     // The shelf grammar (Home.tsx GamesList): live rooms lead, then solved, then host-ended, each
     // gathered off the ONE activity-ordered list by the pure helper. The featured slice leads the
     // live rooms; the rest and the terminal shelves stay compact. Partitioned at render time, never a
     // second paging list, so appended pages stay stable (§12).
-    val shelves = partitionRooms(games)
-    val featured = shelves.live.take(FeaturedCount)
-    val restLive = shelves.live.drop(FeaturedCount)
+    val shelves = homeShelves(games, java.time.Instant.now())
+    val (featured, restLive) = featuredSplit(shelves.live, hasRecent = shelves.recent.isNotEmpty())
+    var endedOpen by rememberSaveable { mutableStateOf(false) }
     // The load-more trigger keys off the LAST raw appended card (not the visually last, which the
     // featured slice and the terminal sections reorder), so paging fires once per page (iOS roomTap).
     val lastId = games.lastOrNull()?.gameId
@@ -95,13 +114,16 @@ fun RoomsListScreen(
                 ) {
                     fullSpan("header") {
                         Column {
-                            Text(
-                                Copy.shell.nav.rooms,
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    Copy.shell.nav.rooms,
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp),
+                                )
+                                if (self != null) SelfAvatarButton(self, ground, onOpenSettings)
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -142,25 +164,61 @@ fun RoomsListScreen(
                             // live room sits in the first cell at the same size as a full 2x2, never
                             // ballooning to a lone full-width hero.
                             items(featured, key = { it.gameId }) { game ->
-                                FeaturedRoomCard(game, ground, onOpen = { onOpen(game) })
+                                FeaturedRoomCard(
+                                    game, ground, onOpen = { onOpen(game) },
+                                    inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
+                                )
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
                             fullSpanItems(restLive) { game ->
-                                PuzzleCard(game, ground, onOpen = { onOpen(game) })
+                                PuzzleCard(
+                                    game, ground, onOpen = { onOpen(game) },
+                                    inviteLink = game.inviteLink(inviteHost), onCopyInvite = onCopyInvite,
+                                )
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
-                            if (shelves.solved.isNotEmpty()) {
-                                fullSpan("section-solved") { SectionHeader(Copy.rooms.section.solved) }
-                                fullSpanItems(shelves.solved) { game ->
+                            if (shelves.recent.isNotEmpty()) {
+                                fullSpan("section-recent") {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ShelfHeading(Copy.rooms.section.recent)
+                                        // The rail runs to the screen's edges, its first card on the
+                                        // column's margin.
+                                        LazyRow(
+                                            modifier = Modifier.fillMaxWidth().layout { m, c ->
+                                                val bleed = 16.dp.roundToPx()
+                                                val p = m.measure(c.copy(maxWidth = c.maxWidth + bleed * 2))
+                                                layout(c.maxWidth, p.height) { p.place(-bleed, 0) }
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 16.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            rowItems(shelves.recent, key = { it.gameId }) { game ->
+                                                RecentRoomCard(game, ground, onOpen = { onOpen(game) }, onReplay = { onReplay(game) })
+                                                LoadMoreOnLast(game.gameId, lastId, onLoadMore)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (shelves.archive.isNotEmpty()) {
+                                fullSpan("section-archive") { SectionHeader(Copy.rooms.section.archive) }
+                                fullSpanItems(shelves.archive) { game ->
                                     PuzzleCard(game, ground, onOpen = { onOpen(game) })
                                     LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                                 }
                             }
                             if (shelves.ended.isNotEmpty()) {
-                                fullSpan("section-ended") { SectionHeader(Copy.rooms.section.ended) }
-                                fullSpanItems(shelves.ended) { game ->
-                                    PuzzleCard(game, ground, onOpen = { onOpen(game) })
-                                    LoadMoreOnLast(game.gameId, lastId, onLoadMore)
+                                fullSpan("section-ended") {
+                                    EndedDisclosure(shelves.ended.size, ground, endedOpen) { endedOpen = !endedOpen }
+                                }
+                                if (endedOpen) {
+                                    fullSpanItems(shelves.ended) { game ->
+                                        PuzzleCard(game, ground, onOpen = { onOpen(game) })
+                                    }
+                                }
+                                // Paging must not wait on a closed fold.
+                                shelves.ended.lastOrNull()?.let { last ->
+                                    fullSpan("ended-pager") { LoadMoreOnLast(last.gameId, lastId, onLoadMore) }
                                 }
                             }
                         }
@@ -177,7 +235,7 @@ fun RoomsListScreen(
  *  region's one label; a plan of zero draws no card, only the label, since the empty state lands. */
 private fun LazyGridScope.loadingShelf(plan: RoomShelfCounts, ground: GridGround) {
     val label = Copy.rooms.loading
-    if (plan.total == 0) {
+    if (plan.live + plan.solved == 0) {
         fullSpan("loading") { Box(Modifier.fillMaxWidth().height(1.dp).loadingRegion(label)) }
         return
     }
@@ -186,13 +244,10 @@ private fun LazyGridScope.loadingShelf(plan: RoomShelfCounts, ground: GridGround
     items(featured, key = { "loading-featured-$it" }) { FeaturedRoomCardLoading(ground, region(it)) }
     loadingRows("live", compact, ground, first = featured, ::region)
     if (plan.solved > 0) {
-        fullSpan("loading-section-solved") { SectionHeader(Copy.rooms.section.solved) }
+        fullSpan("loading-section-solved") { SectionHeader(Copy.rooms.section.archive) }
         loadingRows("solved", plan.solved, ground, first = plan.live, ::region)
     }
-    if (plan.ended > 0) {
-        fullSpan("loading-section-ended") { SectionHeader(Copy.rooms.section.ended) }
-        loadingRows("ended", plan.ended, ground, first = plan.live + plan.solved, ::region)
-    }
+    // Ended rooms load folded, as they land: no cards to stand in for.
 }
 
 /** [count] compact loading cards, each spanning the row; [first] is the shelf-wide index of the

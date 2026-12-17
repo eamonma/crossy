@@ -19,6 +19,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -96,10 +102,16 @@ fun ShareSheet(
     onSystemShare: () -> Unit,
     onCopyLink: () -> Unit,
     onDismiss: () -> Unit,
+    // The room's TVs (PROTOCOL.md §12b), or null where none can be shown (the demo room): each TV the
+    // room is on with Disconnect, then Show on a TV, which opens the camera sheet.
+    screens: ScreensModel? = null,
+    onShowOnTv: () -> Unit = {},
 ) {
     val tokens = ground.tokens
     val sheetState = rememberModalBottomSheetState()
     var showQr by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(screens) { screens?.refresh() }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -146,6 +158,13 @@ fun ShareSheet(
                             }
                         }
                     }
+                    if (screens != null) {
+                        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = tokens.gridLine.toColor())
+                        for (row in screens.rows) {
+                            ScreenRowItem(row, ground) { scope.launch { screens.disconnect(row.seatId) } }
+                        }
+                        ShareRowItem(Copy.remote.tv.show, ground, bold = false) { onDismiss(); onShowOnTv() }
+                    }
                 }
             }
         }
@@ -155,7 +174,11 @@ fun ShareSheet(
 /** One share row: a calm full-width tap target, ink title, no invented color (the roster owns the
  *  only color, ID-8). Text-only by choice, so the sheet pulls in no icon pack and reads as paper. */
 @Composable
-private fun ShareRowItem(row: ShareRow, ground: GridGround, onClick: () -> Unit) {
+private fun ShareRowItem(row: ShareRow, ground: GridGround, onClick: () -> Unit) =
+    ShareRowItem(row.title, ground, bold = row == ShareRow.COPY_LINK, onClick)
+
+@Composable
+private fun ShareRowItem(title: String, ground: GridGround, bold: Boolean, onClick: () -> Unit) {
     val tokens = ground.tokens
     Box(
         modifier = Modifier
@@ -165,11 +188,37 @@ private fun ShareRowItem(row: ShareRow, ground: GridGround, onClick: () -> Unit)
             .padding(horizontal = 4.dp, vertical = 16.dp),
     ) {
         Text(
-            text = row.title,
+            text = title,
             fontSize = 17.sp,
-            fontWeight = if (row == ShareRow.COPY_LINK) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
             color = tokens.ink.toColor(),
         )
+    }
+}
+
+/** A TV the room is on: "TV" over who put the room on it, and Disconnect, which any member may use. */
+@Composable
+private fun ScreenRowItem(row: ScreenRow, ground: GridGround, onDisconnect: () -> Unit) {
+    val tokens = ground.tokens
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            Text(row.title, fontSize = 17.sp, color = tokens.ink.toColor())
+            Text(row.byline, fontSize = 13.sp, color = tokens.number.toColor())
+        }
+        Box(
+            Modifier
+                .defaultMinSize(minHeight = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDisconnect)
+                .semantics { contentDescription = row.disconnectLabel }
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(Copy.remote.tv.disconnect, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = tokens.ink.toColor())
+        }
     }
 }
 

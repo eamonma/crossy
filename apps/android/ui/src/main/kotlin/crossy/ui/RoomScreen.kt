@@ -902,6 +902,19 @@ fun RoomScreen(
                     )
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                opening = endgame?.opening,
+                // The phone remote for the room's shared replay, once this member is known.
+                remote = render.selfUserId?.let { me ->
+                    remember(store, me) {
+                        EndgameRemote(
+                            me = me,
+                            frames = store.partyFrames,
+                            now = { crossy.store.PartyFrame.Snapshot(store.render.value.playback, store.render.value.screens) },
+                            send = store::movePlayback,
+                            nameOf = { id -> store.render.value.participants.firstOrNull { it.userId == id }?.displayName },
+                        )
+                    }
+                },
                 onReplayFinish = { cell ->
                     FinishWakeChooser.wake(true, cell, reduceMotion, geometry.cols, geometry.blocks)?.let {
                         showWake(BoardWakeRun(it.block, it.gaze, WakeKind.FINISH, reactionNow()))

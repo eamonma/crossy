@@ -12,6 +12,7 @@ package crossy.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -49,6 +50,8 @@ fun PuzzleCard(
     ground: GridGround,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit = {},
+    inviteLink: String? = null,
+    onCopyInvite: (String) -> Unit = {},
 ) {
     CompactRoomFrame(modifier, onOpen) {
         // A terminal room (solved or host-ended) dims its silhouette, the smallest honest
@@ -80,9 +83,9 @@ fun PuzzleCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            // People are the only color on the card (iOS RoomCard): the creator's dot carries
-            // the one honest roster color, the rest stay quiet, a +N speaks the overflow.
-            MemberDotsRow(game.memberCount, game.createdBy, ground, Modifier.padding(top = 2.dp))
+            // People are the only color on the card (iOS RoomCard): each one's puck, then the
+            // room's age, or Copy invite on a live room you are alone in.
+            Box(Modifier.padding(top = 2.dp)) { CardFooter(game, ground, inviteLink, onCopyInvite) }
         }
     }
 }
@@ -134,6 +137,8 @@ fun FeaturedRoomCard(
     ground: GridGround,
     modifier: Modifier = Modifier,
     onOpen: () -> Unit = {},
+    inviteLink: String? = null,
+    onCopyInvite: (String) -> Unit = {},
 ) {
     FeaturedRoomFrame(modifier, onOpen) {
         // A square face fits the common 15x15 exactly and centers an oblong grid (the silhouette
@@ -151,7 +156,7 @@ fun FeaturedRoomCard(
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        MemberDotsRow(game.memberCount, game.createdBy, ground)
+        CardFooter(game, ground, inviteLink, onCopyInvite)
     }
 }
 
@@ -277,6 +282,11 @@ private fun MemberDotsFrame(modifier: Modifier, content: @Composable RowScope.()
 }
 
 private val MemberDotSize = 8.dp
+
+/** The room's silhouette at [modifier]'s size, hidden from the reader (the recent card's face). */
+@Composable
+internal fun RoomSilhouette(game: GameSummary, ground: GridGround, modifier: Modifier) =
+    Silhouette(game.puzzle.mask, game.puzzle.rows, game.puzzle.cols, ground, modifier.clearAndSetSemantics {})
 
 /** The black-square silhouette from the mask (`#` block, `.` playable). A geometry-only render, so
  *  INV-6 holds structurally: there is no value to draw. Rows/cols bound the draw when the mask is
