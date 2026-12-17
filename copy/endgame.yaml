@@ -42,6 +42,8 @@ banned:
   rank: People are never ranked or compared (ENDGAME.md section 2, ruling 2).
   cell: Say square, the solver's word.
   slot: The picker's word, never shown or spoken. Say what happened.
+  most: A title ranks nobody. Name what the person did, never where they stand (ENDGAME.md section 5.9).
+  best: A title ranks nobody. Name what the person did, never where they stand (ENDGAME.md section 5.9).
 messages:
   # The opening: the first letter typed in the game, right or wrong. Its one sentence.
 
@@ -356,6 +358,156 @@ messages:
     text: "{count, plural, one {# to go.} other {# to go.}}"
     args: { count: number }
     note: A beat as the solve turns into its last stretch. count is the squares still to solve, usually 10.
+
+  # Titles (design/post-game/ENDGAME.md section 5.9): after the last square, each person's one
+  # credit, the credits two or more people share, and one line for the room when something earns
+  # it. The server chooses the keys; vectors/endgame/titles/keys.json lists them and outranks this
+  # file (packages/copy/src/titleKeys.test.ts). A credit is a line, set beside the person's name
+  # and colour, then for most a detail under it. Lines are titles: plain words, sentence case, no
+  # full stop. Details are sentences. A room title is a title for the whole game and takes title
+  # case. No title ranks or compares people, and none is a role noun.
+
+  endgame.title.credit.run:
+    text: "{count, plural, one {Run of #} other {Run of #}}"
+    args: { count: number }
+    note: A person's credit, beside their name, for a run of squares they solved in quick succession on their own. count is how many squares, like Run of 11.
+  endgame.title.credit.runDetail:
+    text: In {span}, at {time}.
+    args: { span: string, time: string }
+    note: Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04.
+  endgame.title.credit.brokeQuiet:
+    text: Broke open {clue} after {span} of quiet
+    args: { clue: string, span: string }
+    note: A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
+  endgame.title.credit.brokeDrought:
+    text: Broke open {clue} after {span} without a square
+    args: { clue: string, span: string }
+    note: The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
+  endgame.title.credit.followed:
+    text: "{count, plural, one {# square followed within {window}.} other {# squares followed within {window}.}}"
+    args: { count: number, window: string }
+    note: Under Broke open 23 Down after 2:14 of quiet, or First back after 20:40:48. count is the squares anyone solved in the stretch right after; window is how long that stretch is, as clock digits like 1:00.
+  endgame.title.credit.fixed:
+    text: "{count, plural, one {Fixed # wrong square} other {Fixed # wrong squares}}"
+    args: { count: number }
+    note: A person's credit for putting the right letter where someone else's wrong letter stood. count is how many squares, 3 or more. It never says whose letters they were.
+  endgame.title.credit.wroteOver:
+    text: "{count, plural, one {Wrote over #} other {Wrote over #}}"
+    args: { count: number }
+    note: A teasing credit. The person typed over squares someone else had already solved, in one go. count is how many squares, like Wrote over 7.
+  endgame.title.credit.wroteOverBack:
+    text: All back {span} later.
+    args: { span: string }
+    note: Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04.
+  endgame.title.credit.calledCheck:
+    text: Called the check
+    note: A person's credit for calling the vote that checked the grid, or for checking it alone.
+  endgame.title.credit.calledCheckDetail:
+    text: "{count, plural, one {At {time}, with # square marked.} other {At {time}, with # squares marked.}}"
+    args: { time: string, count: number }
+    note: Under Called the check. time is when the check ran, as clock digits like 18:35; count is the wrong squares it marked.
+  endgame.title.credit.firstBack:
+    text: First back after {span}
+    args: { span: string }
+    note: A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
+  endgame.title.credit.lastSquare:
+    text: Last square
+    note: A person's credit for solving the square that finished the puzzle.
+  endgame.title.credit.lastSquareDetail:
+    text: In {clue}, at {time}.
+    args: { clue: string, time: string }
+    note: Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54.
+  endgame.title.credit.lastSquareFound:
+    text: "{span} after the grid was full."
+    args: { span: string }
+    note: Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
+  endgame.title.credit.openedRegion:
+    text: "{region, select, northwest {{clue} opened the northwest} north {{clue} opened the top} northeast {{clue} opened the northeast} west {{clue} opened the left side} middle {{clue} opened the middle} east {{clue} opened the right side} southwest {{clue} opened the southwest} south {{clue} opened the bottom} southeast {{clue} opened the southeast} other {{clue} opened a corner}}"
+    args: { clue: string, region: string }
+    note: A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns.
+  endgame.title.credit.tookRegion:
+    text: "{region, select, northwest {Took the northwest} north {Took the top} northeast {Took the northeast} west {Took the left side} middle {Took the middle} east {Took the right side} southwest {Took the southwest} south {Took the bottom} southeast {Took the southeast} other {Took a stretch of the grid}}"
+    args: { region: string }
+    note: A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which.
+  endgame.title.credit.tookRegionDetail:
+    text: "{count, plural, one {# square there.} other {# squares there.}}"
+    args: { count: number }
+    note: Under Took the southeast. count is the squares this person solved in that part.
+  endgame.title.credit.wholeWord:
+    text: All of {clue}
+    args: { clue: string }
+    note: A person's credit when they solved every square of a word. clue is the word, like 21 Across.
+  endgame.title.credit.wholeWordDetail:
+    text: "{count, plural, one {# square, all in by {time}.} other {# squares, all in by {time}.}}"
+    args: { count: number, time: string }
+    note: Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04.
+  endgame.title.credit.startedWord:
+    text: Started {clue}
+    args: { clue: string }
+    note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
+  endgame.title.credit.startedWordDetail:
+    text: The first square in it, at {time}.
+    args: { time: string }
+    note: Under Started 17 Across. time is when, as clock digits like 4:10.
+  endgame.title.credit.squaresIn:
+    text: "{count, plural, one {# square in {clue}} other {# squares in {clue}}}"
+    args: { count: number, clue: string }
+    note: A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down.
+  endgame.title.shared.hands:
+    text: "{count, plural, one {# hand in {clue}} other {# hands in {clue}}}"
+    args: { count: number, clue: string }
+    note: A credit several people share, shown with all their names. count is how many people solved squares in the word; clue is the word, like 18 Across. Hands means people, as in all hands.
+  endgame.title.shared.backAndForth:
+    text: Back and forth in {clue}
+    args: { clue: string }
+    note: A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word.
+  endgame.title.shared.tugOfWar:
+    text: Tug of war in {clue}
+    args: { clue: string }
+    note: A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down.
+  endgame.title.shared.lastTwo:
+    text: The last two squares, within a second
+    note: A credit two people share, when they solved the last two squares almost at once.
+  endgame.title.room.backIn:
+    text: "{count, plural, one {{squares} Back in # Second} other {{squares} Back in # Seconds}}"
+    args: { squares: number, count: number }
+    note: The room's title, over the finished board, when someone typed over several solved squares and the room had them all back within seconds. squares is how many squares, 5 or more; count is the seconds, rounded. Title case, like the title of an episode.
+  endgame.title.room.backAtOnce:
+    text: "{count, plural, one {# Back in Under a Second} other {# Back in Under a Second}}"
+    args: { count: number }
+    note: The same title when every square was back in under a second. count is how many squares.
+  endgame.title.room.backInDetail:
+    text: "{count, plural, one {# finished square wiped and put back within {span}.} other {# finished squares wiped and all put back within {span}.}}"
+    args: { count: number, span: string }
+    note: Under 7 Back in 5 Seconds. count is the squares; span is exactly how long they took to be right again, as clock digits like 0:04.
+  endgame.title.room.everybodyIn:
+    text: Everybody in {clue}
+    args: { clue: string }
+    note: The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across.
+  endgame.title.room.everybodyInDetail:
+    text: "{count, plural, one {All # of you solved a square in it.} other {All # of you solved a square in it.}}"
+    args: { count: number }
+    note: Under Everybody in 49 Across. count is how many people, 3 or more.
+  endgame.title.room.intermission:
+    text: "{count, plural, one {The #-Hour Intermission} other {The #-Hour Intermission}}"
+    args: { count: number }
+    note: The room's title when the room stopped for hours and came back to finish. count is the whole hours away, 6 or more.
+  endgame.title.room.intermissionDays:
+    text: "{count, plural, one {The #-Day Intermission} other {The #-Day Intermission}}"
+    args: { count: number }
+    note: The same title when the room was away for two days or more. count is the whole days.
+  endgame.title.room.intermissionDetail:
+    text: Away for {span}.
+    args: { span: string }
+    note: Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48.
+  endgame.title.room.hunt:
+    text: "{count, plural, one {The #-Minute Hunt} other {The #-Minute Hunt}}"
+    args: { count: number }
+    note: The room's title when every square had a letter, some were wrong, and finding them took minutes. count is the whole minutes from the full grid to the finish.
+  endgame.title.room.huntDetail:
+    text: Full at {full}, done at {done}.
+    args: { full: string, done: string }
+    note: Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02.
 
   # The surface's own words (design/post-game/ENDGAME-SURFACE.md). The server sends none of
   # these, so they sit outside endgame.pick, where only the keys of

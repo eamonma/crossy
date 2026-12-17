@@ -564,6 +564,278 @@
 			<string>%1$lld to go.</string>
 		</dict>
 	</dict>
+	<!-- A person's credit, beside their name, for a run of squares they solved in quick succession on their own. count is how many squares, like Run of 11. -->
+	<key>endgame.title.credit.run</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Run of %1$lld</string>
+			<key>other</key>
+			<string>Run of %1$lld</string>
+		</dict>
+	</dict>
+	<!-- Under Broke open 23 Down after 2:14 of quiet, or First back after 20:40:48. count is the squares anyone solved in the stretch right after; window is how long that stretch is, as clock digits like 1:00. -->
+	<key>endgame.title.credit.followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square followed within %2$@.</string>
+			<key>other</key>
+			<string>%1$lld squares followed within %2$@.</string>
+		</dict>
+	</dict>
+	<!-- A person's credit for putting the right letter where someone else's wrong letter stood. count is how many squares, 3 or more. It never says whose letters they were. -->
+	<key>endgame.title.credit.fixed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Fixed %1$lld wrong square</string>
+			<key>other</key>
+			<string>Fixed %1$lld wrong squares</string>
+		</dict>
+	</dict>
+	<!-- A teasing credit. The person typed over squares someone else had already solved, in one go. count is how many squares, like Wrote over 7. -->
+	<key>endgame.title.credit.wroteOver</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Wrote over %1$lld</string>
+			<key>other</key>
+			<string>Wrote over %1$lld</string>
+		</dict>
+	</dict>
+	<!-- Under Called the check. time is when the check ran, as clock digits like 18:35; count is the wrong squares it marked. -->
+	<key>endgame.title.credit.calledCheckDetail</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>At %1$@, with %2$lld square marked.</string>
+			<key>other</key>
+			<string>At %1$@, with %2$lld squares marked.</string>
+		</dict>
+	</dict>
+	<!-- Under Took the southeast. count is the squares this person solved in that part. -->
+	<key>endgame.title.credit.tookRegionDetail</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square there.</string>
+			<key>other</key>
+			<string>%1$lld squares there.</string>
+		</dict>
+	</dict>
+	<!-- Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04. -->
+	<key>endgame.title.credit.wholeWordDetail</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square, all in by %2$@.</string>
+			<key>other</key>
+			<string>%1$lld squares, all in by %2$@.</string>
+		</dict>
+	</dict>
+	<!-- A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down. -->
+	<key>endgame.title.credit.squaresIn</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square in %2$@</string>
+			<key>other</key>
+			<string>%1$lld squares in %2$@</string>
+		</dict>
+	</dict>
+	<!-- A credit several people share, shown with all their names. count is how many people solved squares in the word; clue is the word, like 18 Across. Hands means people, as in all hands. -->
+	<key>endgame.title.shared.hands</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld hand in %2$@</string>
+			<key>other</key>
+			<string>%1$lld hands in %2$@</string>
+		</dict>
+	</dict>
+	<!-- The room's title, over the finished board, when someone typed over several solved squares and the room had them all back within seconds. squares is how many squares, 5 or more; count is the seconds, rounded. Title case, like the title of an episode. -->
+	<key>endgame.title.room.backIn</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Back in %2$lld Second</string>
+			<key>other</key>
+			<string>%1$lld Back in %2$lld Seconds</string>
+		</dict>
+	</dict>
+	<!-- The same title when every square was back in under a second. count is how many squares. -->
+	<key>endgame.title.room.backAtOnce</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld Back in Under a Second</string>
+			<key>other</key>
+			<string>%1$lld Back in Under a Second</string>
+		</dict>
+	</dict>
+	<!-- Under 7 Back in 5 Seconds. count is the squares; span is exactly how long they took to be right again, as clock digits like 0:04. -->
+	<key>endgame.title.room.backInDetail</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld finished square wiped and put back within %2$@.</string>
+			<key>other</key>
+			<string>%1$lld finished squares wiped and all put back within %2$@.</string>
+		</dict>
+	</dict>
+	<!-- Under Everybody in 49 Across. count is how many people, 3 or more. -->
+	<key>endgame.title.room.everybodyInDetail</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>All %1$lld of you solved a square in it.</string>
+			<key>other</key>
+			<string>All %1$lld of you solved a square in it.</string>
+		</dict>
+	</dict>
+	<!-- The room's title when the room stopped for hours and came back to finish. count is the whole hours away, 6 or more. -->
+	<key>endgame.title.room.intermission</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>The %1$lld-Hour Intermission</string>
+			<key>other</key>
+			<string>The %1$lld-Hour Intermission</string>
+		</dict>
+	</dict>
+	<!-- The same title when the room was away for two days or more. count is the whole days. -->
+	<key>endgame.title.room.intermissionDays</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>The %1$lld-Day Intermission</string>
+			<key>other</key>
+			<string>The %1$lld-Day Intermission</string>
+		</dict>
+	</dict>
+	<!-- The room's title when every square had a letter, some were wrong, and finding them took minutes. count is the whole minutes from the full grid to the finish. -->
+	<key>endgame.title.room.hunt</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>The %1$lld-Minute Hunt</string>
+			<key>other</key>
+			<string>The %1$lld-Minute Hunt</string>
+		</dict>
+	</dict>
 	<!-- The minutes of a skipped stretch, inside endgame.play.cut. count is whole minutes, 1 to 29. Left out when there are none, as in Skipped 50 seconds of quiet. -->
 	<key>endgame.play.cutMinutes</key>
 	<dict>

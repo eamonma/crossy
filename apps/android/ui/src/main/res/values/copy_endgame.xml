@@ -242,6 +242,144 @@
         <item quantity="one">%1$,d to go.</item>
         <item quantity="other">%1$,d to go.</item>
     </plurals>
+    <!-- A person's credit, beside their name, for a run of squares they solved in quick succession on their own. count is how many squares, like Run of 11. -->
+    <plurals name="endgame_title_credit_run">
+        <item quantity="one">Run of %1$,d</item>
+        <item quantity="other">Run of %1$,d</item>
+    </plurals>
+    <!-- Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04. -->
+    <string name="endgame_title_credit_run_detail">In %1$s, at %2$s.</string>
+    <!-- A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14. -->
+    <string name="endgame_title_credit_broke_quiet">Broke open %1$s after %2$s of quiet</string>
+    <!-- The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40. -->
+    <string name="endgame_title_credit_broke_drought">Broke open %1$s after %2$s without a square</string>
+    <!-- Under Broke open 23 Down after 2:14 of quiet, or First back after 20:40:48. count is the squares anyone solved in the stretch right after; window is how long that stretch is, as clock digits like 1:00. -->
+    <plurals name="endgame_title_credit_followed">
+        <item quantity="one">%1$,d square followed within %2$s.</item>
+        <item quantity="other">%1$,d squares followed within %2$s.</item>
+    </plurals>
+    <!-- A person's credit for putting the right letter where someone else's wrong letter stood. count is how many squares, 3 or more. It never says whose letters they were. -->
+    <plurals name="endgame_title_credit_fixed">
+        <item quantity="one">Fixed %1$,d wrong square</item>
+        <item quantity="other">Fixed %1$,d wrong squares</item>
+    </plurals>
+    <!-- A teasing credit. The person typed over squares someone else had already solved, in one go. count is how many squares, like Wrote over 7. -->
+    <plurals name="endgame_title_credit_wrote_over">
+        <item quantity="one">Wrote over %1$,d</item>
+        <item quantity="other">Wrote over %1$,d</item>
+    </plurals>
+    <!-- Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04. -->
+    <string name="endgame_title_credit_wrote_over_back">All back %1$s later.</string>
+    <!-- A person's credit for calling the vote that checked the grid, or for checking it alone. -->
+    <string name="endgame_title_credit_called_check">Called the check</string>
+    <!-- Under Called the check. time is when the check ran, as clock digits like 18:35; count is the wrong squares it marked. -->
+    <plurals name="endgame_title_credit_called_check_detail">
+        <item quantity="one">At %1$s, with %2$,d square marked.</item>
+        <item quantity="other">At %1$s, with %2$,d squares marked.</item>
+    </plurals>
+    <!-- A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48. -->
+    <string name="endgame_title_credit_first_back">First back after %1$s</string>
+    <!-- A person's credit for solving the square that finished the puzzle. -->
+    <string name="endgame_title_credit_last_square">Last square</string>
+    <!-- Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54. -->
+    <string name="endgame_title_credit_last_square_detail">In %1$s, at %2$s.</string>
+    <!-- Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10. -->
+    <string name="endgame_title_credit_last_square_found">%1$s after the grid was full.</string>
+    <!-- A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns. -->
+    <string name="endgame_title_credit_opened_region__northwest">%1$s opened the northwest</string>
+    <string name="endgame_title_credit_opened_region__north">%1$s opened the top</string>
+    <string name="endgame_title_credit_opened_region__northeast">%1$s opened the northeast</string>
+    <string name="endgame_title_credit_opened_region__west">%1$s opened the left side</string>
+    <string name="endgame_title_credit_opened_region__middle">%1$s opened the middle</string>
+    <string name="endgame_title_credit_opened_region__east">%1$s opened the right side</string>
+    <string name="endgame_title_credit_opened_region__southwest">%1$s opened the southwest</string>
+    <string name="endgame_title_credit_opened_region__south">%1$s opened the bottom</string>
+    <string name="endgame_title_credit_opened_region__southeast">%1$s opened the southeast</string>
+    <string name="endgame_title_credit_opened_region__other">%1$s opened a corner</string>
+    <!-- A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which. -->
+    <string name="endgame_title_credit_took_region__northwest">Took the northwest</string>
+    <string name="endgame_title_credit_took_region__north">Took the top</string>
+    <string name="endgame_title_credit_took_region__northeast">Took the northeast</string>
+    <string name="endgame_title_credit_took_region__west">Took the left side</string>
+    <string name="endgame_title_credit_took_region__middle">Took the middle</string>
+    <string name="endgame_title_credit_took_region__east">Took the right side</string>
+    <string name="endgame_title_credit_took_region__southwest">Took the southwest</string>
+    <string name="endgame_title_credit_took_region__south">Took the bottom</string>
+    <string name="endgame_title_credit_took_region__southeast">Took the southeast</string>
+    <string name="endgame_title_credit_took_region__other">Took a stretch of the grid</string>
+    <!-- Under Took the southeast. count is the squares this person solved in that part. -->
+    <plurals name="endgame_title_credit_took_region_detail">
+        <item quantity="one">%1$,d square there.</item>
+        <item quantity="other">%1$,d squares there.</item>
+    </plurals>
+    <!-- A person's credit when they solved every square of a word. clue is the word, like 21 Across. -->
+    <string name="endgame_title_credit_whole_word">All of %1$s</string>
+    <!-- Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04. -->
+    <plurals name="endgame_title_credit_whole_word_detail">
+        <item quantity="one">%1$,d square, all in by %2$s.</item>
+        <item quantity="other">%1$,d squares, all in by %2$s.</item>
+    </plurals>
+    <!-- A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across. -->
+    <string name="endgame_title_credit_started_word">Started %1$s</string>
+    <!-- Under Started 17 Across. time is when, as clock digits like 4:10. -->
+    <string name="endgame_title_credit_started_word_detail">The first square in it, at %1$s.</string>
+    <!-- A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down. -->
+    <plurals name="endgame_title_credit_squares_in">
+        <item quantity="one">%1$,d square in %2$s</item>
+        <item quantity="other">%1$,d squares in %2$s</item>
+    </plurals>
+    <!-- A credit several people share, shown with all their names. count is how many people solved squares in the word; clue is the word, like 18 Across. Hands means people, as in all hands. -->
+    <plurals name="endgame_title_shared_hands">
+        <item quantity="one">%1$,d hand in %2$s</item>
+        <item quantity="other">%1$,d hands in %2$s</item>
+    </plurals>
+    <!-- A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word. -->
+    <string name="endgame_title_shared_back_and_forth">Back and forth in %1$s</string>
+    <!-- A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down. -->
+    <string name="endgame_title_shared_tug_of_war">Tug of war in %1$s</string>
+    <!-- A credit two people share, when they solved the last two squares almost at once. -->
+    <string name="endgame_title_shared_last_two">The last two squares, within a second</string>
+    <!-- The room's title, over the finished board, when someone typed over several solved squares and the room had them all back within seconds. squares is how many squares, 5 or more; count is the seconds, rounded. Title case, like the title of an episode. -->
+    <plurals name="endgame_title_room_back_in">
+        <item quantity="one">%1$,d Back in %2$,d Second</item>
+        <item quantity="other">%1$,d Back in %2$,d Seconds</item>
+    </plurals>
+    <!-- The same title when every square was back in under a second. count is how many squares. -->
+    <plurals name="endgame_title_room_back_at_once">
+        <item quantity="one">%1$,d Back in Under a Second</item>
+        <item quantity="other">%1$,d Back in Under a Second</item>
+    </plurals>
+    <!-- Under 7 Back in 5 Seconds. count is the squares; span is exactly how long they took to be right again, as clock digits like 0:04. -->
+    <plurals name="endgame_title_room_back_in_detail">
+        <item quantity="one">%1$,d finished square wiped and put back within %2$s.</item>
+        <item quantity="other">%1$,d finished squares wiped and all put back within %2$s.</item>
+    </plurals>
+    <!-- The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across. -->
+    <string name="endgame_title_room_everybody_in">Everybody in %1$s</string>
+    <!-- Under Everybody in 49 Across. count is how many people, 3 or more. -->
+    <plurals name="endgame_title_room_everybody_in_detail">
+        <item quantity="one">All %1$,d of you solved a square in it.</item>
+        <item quantity="other">All %1$,d of you solved a square in it.</item>
+    </plurals>
+    <!-- The room's title when the room stopped for hours and came back to finish. count is the whole hours away, 6 or more. -->
+    <plurals name="endgame_title_room_intermission">
+        <item quantity="one">The %1$,d-Hour Intermission</item>
+        <item quantity="other">The %1$,d-Hour Intermission</item>
+    </plurals>
+    <!-- The same title when the room was away for two days or more. count is the whole days. -->
+    <plurals name="endgame_title_room_intermission_days">
+        <item quantity="one">The %1$,d-Day Intermission</item>
+        <item quantity="other">The %1$,d-Day Intermission</item>
+    </plurals>
+    <!-- Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48. -->
+    <string name="endgame_title_room_intermission_detail">Away for %1$s.</string>
+    <!-- The room's title when every square had a letter, some were wrong, and finding them took minutes. count is the whole minutes from the full grid to the finish. -->
+    <plurals name="endgame_title_room_hunt">
+        <item quantity="one">The %1$,d-Minute Hunt</item>
+        <item quantity="other">The %1$,d-Minute Hunt</item>
+    </plurals>
+    <!-- Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02. -->
+    <string name="endgame_title_room_hunt_detail">Full at %1$s, done at %2$s.</string>
     <!-- Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. -->
     <string name="endgame_sentence_join">%1$s %2$s</string>
     <!-- Spoken label of the round play button above the log. It plays the whole solve back on the board. Not visible. -->

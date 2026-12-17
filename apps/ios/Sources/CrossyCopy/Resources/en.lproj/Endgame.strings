@@ -114,6 +114,84 @@
 /* A beat when a single letter completed two long words at once, an across and a down. first and second are the words, like 23 Across and 9 Down. It names nobody. */
 "endgame.pick.twoAtOnce.words" = "One letter finished %1$@ and %2$@.";
 
+/* Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04. */
+"endgame.title.credit.runDetail" = "In %1$@, at %2$@.";
+
+/* A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14. */
+"endgame.title.credit.brokeQuiet" = "Broke open %1$@ after %2$@ of quiet";
+
+/* The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40. */
+"endgame.title.credit.brokeDrought" = "Broke open %1$@ after %2$@ without a square";
+
+/* Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04. */
+"endgame.title.credit.wroteOverBack" = "All back %1$@ later.";
+
+/* A person's credit for calling the vote that checked the grid, or for checking it alone. */
+"endgame.title.credit.calledCheck" = "Called the check";
+
+/* A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48. */
+"endgame.title.credit.firstBack" = "First back after %1$@";
+
+/* A person's credit for solving the square that finished the puzzle. */
+"endgame.title.credit.lastSquare" = "Last square";
+
+/* Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54. */
+"endgame.title.credit.lastSquareDetail" = "In %1$@, at %2$@.";
+
+/* Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10. */
+"endgame.title.credit.lastSquareFound" = "%1$@ after the grid was full.";
+
+/* A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns. */
+"endgame.title.credit.openedRegion#northwest" = "%1$@ opened the northwest";
+"endgame.title.credit.openedRegion#north" = "%1$@ opened the top";
+"endgame.title.credit.openedRegion#northeast" = "%1$@ opened the northeast";
+"endgame.title.credit.openedRegion#west" = "%1$@ opened the left side";
+"endgame.title.credit.openedRegion#middle" = "%1$@ opened the middle";
+"endgame.title.credit.openedRegion#east" = "%1$@ opened the right side";
+"endgame.title.credit.openedRegion#southwest" = "%1$@ opened the southwest";
+"endgame.title.credit.openedRegion#south" = "%1$@ opened the bottom";
+"endgame.title.credit.openedRegion#southeast" = "%1$@ opened the southeast";
+"endgame.title.credit.openedRegion#other" = "%1$@ opened a corner";
+
+/* A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which. */
+"endgame.title.credit.tookRegion#northwest" = "Took the northwest";
+"endgame.title.credit.tookRegion#north" = "Took the top";
+"endgame.title.credit.tookRegion#northeast" = "Took the northeast";
+"endgame.title.credit.tookRegion#west" = "Took the left side";
+"endgame.title.credit.tookRegion#middle" = "Took the middle";
+"endgame.title.credit.tookRegion#east" = "Took the right side";
+"endgame.title.credit.tookRegion#southwest" = "Took the southwest";
+"endgame.title.credit.tookRegion#south" = "Took the bottom";
+"endgame.title.credit.tookRegion#southeast" = "Took the southeast";
+"endgame.title.credit.tookRegion#other" = "Took a stretch of the grid";
+
+/* A person's credit when they solved every square of a word. clue is the word, like 21 Across. */
+"endgame.title.credit.wholeWord" = "All of %1$@";
+
+/* A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across. */
+"endgame.title.credit.startedWord" = "Started %1$@";
+
+/* Under Started 17 Across. time is when, as clock digits like 4:10. */
+"endgame.title.credit.startedWordDetail" = "The first square in it, at %1$@.";
+
+/* A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word. */
+"endgame.title.shared.backAndForth" = "Back and forth in %1$@";
+
+/* A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down. */
+"endgame.title.shared.tugOfWar" = "Tug of war in %1$@";
+
+/* A credit two people share, when they solved the last two squares almost at once. */
+"endgame.title.shared.lastTwo" = "The last two squares, within a second";
+
+/* The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across. */
+"endgame.title.room.everybodyIn" = "Everybody in %1$@";
+
+/* Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48. */
+"endgame.title.room.intermissionDetail" = "Away for %1$@.";
+
+/* Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02. */
+"endgame.title.room.huntDetail" = "Full at %1$@, done at %2$@.";
+
 /* Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. */
 "endgame.sentenceJoin" = "%1$@ %2$@";
 

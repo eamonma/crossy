@@ -1251,6 +1251,252 @@ object Copy {
             }
         }
 
+        object title {
+            object credit {
+                /**
+                 * {count, plural, one {Run of #} other {Run of #}}
+                 * Note: A person's credit, beside their name, for a run of squares they solved in quick succession on their own. count is how many squares, like Run of 11.
+                 */
+                fun run(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_credit_run, count, count)
+
+                /**
+                 * In {span}, at {time}.
+                 * Note: Under Run of 11. span is how long the run took, as clock digits like 0:29; time is when it ended on the solve clock, like 12:04.
+                 */
+                fun runDetail(span: String, time: String): String = CopyRuntime.string(R.string.endgame_title_credit_run_detail, span, time)
+
+                /**
+                 * Broke open {clue} after {span} of quiet
+                 * Note: A person's credit for the square that ended a long stretch when nobody typed. clue is the word that square is in, like 23 Down; span is how long the quiet lasted, as clock digits like 2:14.
+                 */
+                fun brokeQuiet(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_title_credit_broke_quiet, clue, span)
+
+                /**
+                 * Broke open {clue} after {span} without a square
+                 * Note: The same credit when people kept typing but no square was solved, then this person solved one. clue is its word; span is how long no square went in, as clock digits like 3:40.
+                 */
+                fun brokeDrought(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_title_credit_broke_drought, clue, span)
+
+                /**
+                 * {count, plural, one {# square followed within {window}.} other {# squares followed within {window}.}}
+                 * Note: Under Broke open 23 Down after 2:14 of quiet, or First back after 20:40:48. count is the squares anyone solved in the stretch right after; window is how long that stretch is, as clock digits like 1:00.
+                 */
+                fun followed(count: Int, window: String): String = CopyRuntime.plural(R.plurals.endgame_title_credit_followed, count, count, window)
+
+                /**
+                 * {count, plural, one {Fixed # wrong square} other {Fixed # wrong squares}}
+                 * Note: A person's credit for putting the right letter where someone else's wrong letter stood. count is how many squares, 3 or more. It never says whose letters they were.
+                 */
+                fun fixed(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_credit_fixed, count, count)
+
+                /**
+                 * {count, plural, one {Wrote over #} other {Wrote over #}}
+                 * Note: A teasing credit. The person typed over squares someone else had already solved, in one go. count is how many squares, like Wrote over 7.
+                 */
+                fun wroteOver(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_credit_wrote_over, count, count)
+
+                /**
+                 * All back {span} later.
+                 * Note: Under Wrote over 7. span is how long until every one of those squares was right again, as clock digits like 0:04.
+                 */
+                fun wroteOverBack(span: String): String = CopyRuntime.string(R.string.endgame_title_credit_wrote_over_back, span)
+
+                /**
+                 * Called the check
+                 * Note: A person's credit for calling the vote that checked the grid, or for checking it alone.
+                 */
+                val calledCheck: String get() = CopyRuntime.string(R.string.endgame_title_credit_called_check)
+
+                /**
+                 * {count, plural, one {At {time}, with # square marked.} other {At {time}, with # squares marked.}}
+                 * Note: Under Called the check. time is when the check ran, as clock digits like 18:35; count is the wrong squares it marked.
+                 */
+                fun calledCheckDetail(time: String, count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_credit_called_check_detail, count, time, count)
+
+                /**
+                 * First back after {span}
+                 * Note: A person's credit for typing first when the room came back after a long break. span is how long the room was away, as clock digits like 20:40:48.
+                 */
+                fun firstBack(span: String): String = CopyRuntime.string(R.string.endgame_title_credit_first_back, span)
+
+                /**
+                 * Last square
+                 * Note: A person's credit for solving the square that finished the puzzle.
+                 */
+                val lastSquare: String get() = CopyRuntime.string(R.string.endgame_title_credit_last_square)
+
+                /**
+                 * In {clue}, at {time}.
+                 * Note: Under Last square. clue is the word the last square is in, like 49 Across; time is when, as clock digits like 31:54.
+                 */
+                fun lastSquareDetail(clue: String, time: String): String = CopyRuntime.string(R.string.endgame_title_credit_last_square_detail, clue, time)
+
+                /**
+                 * {span} after the grid was full.
+                 * Note: Under Last square, in place of its word and time, when every square had a letter but some were wrong and finding them took a while. span is how long, as clock digits like 1:10.
+                 */
+                fun lastSquareFound(span: String): String = CopyRuntime.string(R.string.endgame_title_credit_last_square_found, span)
+
+                /**
+                 * {region, select, northwest {{clue} opened the northwest} north {{clue} opened the top} northeast {{clue} opened the northeast} west {{clue} opened the left side} middle {{clue} opened the middle} east {{clue} opened the right side} southwest {{clue} opened the southwest} south {{clue} opened the bottom} southeast {{clue} opened the southeast} other {{clue} opened a corner}}
+                 * Note: A person's credit when they solved every square of a word and it was the first word finished in its part of the grid. clue is the word, like 9 Down. region names the part of the grid, one of nine, a third of the rows by a third of the columns.
+                 */
+                fun openedRegion(clue: String, region: String): String = when (region) {
+                    "northwest" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__northwest, clue, region)
+                    "north" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__north, clue, region)
+                    "northeast" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__northeast, clue, region)
+                    "west" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__west, clue, region)
+                    "middle" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__middle, clue, region)
+                    "east" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__east, clue, region)
+                    "southwest" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__southwest, clue, region)
+                    "south" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__south, clue, region)
+                    "southeast" -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__southeast, clue, region)
+                    else -> CopyRuntime.string(R.string.endgame_title_credit_opened_region__other, clue, region)
+                }
+
+                /**
+                 * {region, select, northwest {Took the northwest} north {Took the top} northeast {Took the northeast} west {Took the left side} middle {Took the middle} east {Took the right side} southwest {Took the southwest} south {Took the bottom} southeast {Took the southeast} other {Took a stretch of the grid}}
+                 * Note: A person's credit when they solved most of the squares in one part of the grid, a third of the rows by a third of the columns. region names which.
+                 */
+                fun tookRegion(region: String): String = when (region) {
+                    "northwest" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__northwest)
+                    "north" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__north)
+                    "northeast" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__northeast)
+                    "west" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__west)
+                    "middle" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__middle)
+                    "east" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__east)
+                    "southwest" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__southwest)
+                    "south" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__south)
+                    "southeast" -> CopyRuntime.string(R.string.endgame_title_credit_took_region__southeast)
+                    else -> CopyRuntime.string(R.string.endgame_title_credit_took_region__other)
+                }
+
+                /**
+                 * {count, plural, one {# square there.} other {# squares there.}}
+                 * Note: Under Took the southeast. count is the squares this person solved in that part.
+                 */
+                fun tookRegionDetail(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_credit_took_region_detail, count, count)
+
+                /**
+                 * All of {clue}
+                 * Note: A person's credit when they solved every square of a word. clue is the word, like 21 Across.
+                 */
+                fun wholeWord(clue: String): String = CopyRuntime.string(R.string.endgame_title_credit_whole_word, clue)
+
+                /**
+                 * {count, plural, one {# square, all in by {time}.} other {# squares, all in by {time}.}}
+                 * Note: Under All of 21 Across. count is the word's length in squares; time is when its last square went in, as clock digits like 12:04.
+                 */
+                fun wholeWordDetail(count: Int, time: String): String = CopyRuntime.plural(R.plurals.endgame_title_credit_whole_word_detail, count, count, time)
+
+                /**
+                 * Started {clue}
+                 * Note: A person's credit when they solved the first square of a word that others went on to finish. clue is the word, like 17 Across.
+                 */
+                fun startedWord(clue: String): String = CopyRuntime.string(R.string.endgame_title_credit_started_word, clue)
+
+                /**
+                 * The first square in it, at {time}.
+                 * Note: Under Started 17 Across. time is when, as clock digits like 4:10.
+                 */
+                fun startedWordDetail(time: String): String = CopyRuntime.string(R.string.endgame_title_credit_started_word_detail, time)
+
+                /**
+                 * {count, plural, one {# square in {clue}} other {# squares in {clue}}}
+                 * Note: A person's credit for the word they solved the most of their own squares in. count is those squares; clue is the word, like 3 Down.
+                 */
+                fun squaresIn(count: Int, clue: String): String = CopyRuntime.plural(R.plurals.endgame_title_credit_squares_in, count, count, clue)
+            }
+
+            object shared {
+                /**
+                 * {count, plural, one {# hand in {clue}} other {# hands in {clue}}}
+                 * Note: A credit several people share, shown with all their names. count is how many people solved squares in the word; clue is the word, like 18 Across. Hands means people, as in all hands.
+                 */
+                fun hands(count: Int, clue: String): String = CopyRuntime.plural(R.plurals.endgame_title_shared_hands, count, count, clue)
+
+                /**
+                 * Back and forth in {clue}
+                 * Note: A credit two people share in a room of two, when the squares of one word went back and forth between them. clue is the word.
+                 */
+                fun backAndForth(clue: String): String = CopyRuntime.string(R.string.endgame_title_shared_back_and_forth, clue)
+
+                /**
+                 * Tug of war in {clue}
+                 * Note: A credit two people share, when they took turns writing one square over each other. clue is the word that square is in, like 14 Down.
+                 */
+                fun tugOfWar(clue: String): String = CopyRuntime.string(R.string.endgame_title_shared_tug_of_war, clue)
+
+                /**
+                 * The last two squares, within a second
+                 * Note: A credit two people share, when they solved the last two squares almost at once.
+                 */
+                val lastTwo: String get() = CopyRuntime.string(R.string.endgame_title_shared_last_two)
+            }
+
+            object room {
+                /**
+                 * {count, plural, one {{squares} Back in # Second} other {{squares} Back in # Seconds}}
+                 * Note: The room's title, over the finished board, when someone typed over several solved squares and the room had them all back within seconds. squares is how many squares, 5 or more; count is the seconds, rounded. Title case, like the title of an episode.
+                 */
+                fun backIn(squares: Int, count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_room_back_in, count, squares, count)
+
+                /**
+                 * {count, plural, one {# Back in Under a Second} other {# Back in Under a Second}}
+                 * Note: The same title when every square was back in under a second. count is how many squares.
+                 */
+                fun backAtOnce(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_room_back_at_once, count, count)
+
+                /**
+                 * {count, plural, one {# finished square wiped and put back within {span}.} other {# finished squares wiped and all put back within {span}.}}
+                 * Note: Under 7 Back in 5 Seconds. count is the squares; span is exactly how long they took to be right again, as clock digits like 0:04.
+                 */
+                fun backInDetail(count: Int, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_room_back_in_detail, count, count, span)
+
+                /**
+                 * Everybody in {clue}
+                 * Note: The room's title when every person who solved a square solved one in the same word. clue is the word, like 49 Across.
+                 */
+                fun everybodyIn(clue: String): String = CopyRuntime.string(R.string.endgame_title_room_everybody_in, clue)
+
+                /**
+                 * {count, plural, one {All # of you solved a square in it.} other {All # of you solved a square in it.}}
+                 * Note: Under Everybody in 49 Across. count is how many people, 3 or more.
+                 */
+                fun everybodyInDetail(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_room_everybody_in_detail, count, count)
+
+                /**
+                 * {count, plural, one {The #-Hour Intermission} other {The #-Hour Intermission}}
+                 * Note: The room's title when the room stopped for hours and came back to finish. count is the whole hours away, 6 or more.
+                 */
+                fun intermission(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_room_intermission, count, count)
+
+                /**
+                 * {count, plural, one {The #-Day Intermission} other {The #-Day Intermission}}
+                 * Note: The same title when the room was away for two days or more. count is the whole days.
+                 */
+                fun intermissionDays(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_room_intermission_days, count, count)
+
+                /**
+                 * Away for {span}.
+                 * Note: Under The 20-Hour Intermission. span is exactly how long, as clock digits like 20:40:48.
+                 */
+                fun intermissionDetail(span: String): String = CopyRuntime.string(R.string.endgame_title_room_intermission_detail, span)
+
+                /**
+                 * {count, plural, one {The #-Minute Hunt} other {The #-Minute Hunt}}
+                 * Note: The room's title when every square had a letter, some were wrong, and finding them took minutes. count is the whole minutes from the full grid to the finish.
+                 */
+                fun hunt(count: Int): String = CopyRuntime.plural(R.plurals.endgame_title_room_hunt, count, count)
+
+                /**
+                 * Full at {full}, done at {done}.
+                 * Note: Under The 3-Minute Hunt. full is when every square first held a letter and done is when the puzzle was finished, each as clock digits like 31:02.
+                 */
+                fun huntDetail(full: String, done: String): String = CopyRuntime.string(R.string.endgame_title_room_hunt_detail, full, done)
+            }
+        }
+
         /**
          * {before} {after}
          * Note: Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space.
