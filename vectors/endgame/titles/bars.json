@@ -1,0 +1,453 @@
+{
+  "purpose": "The titles' bars (design/post-game/ENDGAME.md section 5.9): for each kind, the measure a candidate must reach to play, and the ladder that gives a moment its rarity. Fixed numbers, computed offline from real solves, never live; a room's titles are chosen once. `bar` null: the floor alone decides (no dial, or the kind is rarer than its target). `rate`: the share of the table's rooms at or over the bar, a qualifying moment's rarity unless the ladder makes it rarer. `cuts`: [share, value], the smallest measure that at most that share of rooms reached; a moment's rarity is the smallest share whose value it reaches, under `rate`. `buckets` names the table each room size and grid size reads: solo, pair or group (three placers or more) by mini (50 squares or fewer), midi (51 to 140) or daily. packages/endgame holds TITLE_BARS to this file.",
+  "provenance": {
+    "taken": "2026-12-18",
+    "population": "32 completed shared dailies on production (21 with three placers or more, 11 with two), read only and de-identified, measured with the rules of kinds.json. One room is about three points of rate.",
+    "roomsPerBucket": {
+      "group/daily": 21,
+      "pair/daily": 11,
+      "pair/midi": "under 5",
+      "pair/mini": "under 5",
+      "solo/mini": 49
+    },
+    "pooled": "No bucket has the thirty rooms or so a table of its own needs, so every bucket reads the one pooled table of all 32 shared dailies until it has rooms of its own. The solo minis are 3 by 3 test rooms.",
+    "targets": "22% of rooms for the commonest shapes, 18% and 15% for the rest. The bar is the measure whose share of rooms is nearest the target, never over 34%. A kind fewer rooms than its target reach has no bar and fires at its natural rate. Each kind's target is in `targets`; null is a kind with no dial.",
+    "bunchingFloor": "Measured with minKeyGapSeconds at 0.05. The floor moves the sprinter and the headliner only; every other kind's row is the same at any floor.",
+    "rounding": "Bars and cuts are rounded down to three places, never up, so the room that set a value still reaches it. The rounded table chooses the same titles as the unrounded one in every room measured.",
+    "cautions": [
+      "Minis and midis read this table of dailies, and squares a minute do not carry across grid sizes: of the 21 production minis of 20 squares or more, 20 clear the blitz's bar here. The blitz plays in dailies only (its floor in kinds.json) until minis and midis have tables of their own.",
+      "The bunching floor sits under real typing. Of the 3854 gaps of 2.5 seconds or less between one person's consecutive placements in these rooms, 1.1% are under 10 ms, 0.3% are 10 to 25 ms and 27.8% are 50 to 200 ms. With the floor at 0.2 seconds the headliner never fired and the sprinter cleared its floor in 12.5% of rooms; at 0.05 the sprinter's bar is 9 (19% of rooms) and the headliner fires at its natural 19%."
+    ]
+  },
+  "targets": {
+    "sprinter": 0.22,
+    "headliner": 0.22,
+    "ice-breaker": 0.22,
+    "can-opener": 0.22,
+    "saboteur": 0.18,
+    "proofreader": 0.22,
+    "referee": 0.18,
+    "house-sitter": 0.18,
+    "bloodhound": 0.18,
+    "closer": 0.18,
+    "safecracker": 0.18,
+    "cavalry": 0.18,
+    "seesaw": 0.18,
+    "pillow-fight": 0.18,
+    "jinx": 0.18,
+    "potluck": 0.22,
+    "hinge": 0.18,
+    "dominoes": 0.18,
+    "all-hands": 0.22,
+    "hunt": 0.18,
+    "second-wind": 0.22,
+    "slow-cooker": 0.15,
+    "blitz": 0.15,
+    "rush-hour": 0.18,
+    "wave": 0.18,
+    "slow-burn": 0.15,
+    "full-house": null,
+    "veto": null
+  },
+  "tables": {
+    "shared-dailies-2026-12-18": {
+      "rooms": 32,
+      "kinds": {
+        "sprinter": {
+          "bar": 9,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 9],
+            [0.25, 9],
+            [0.2, 9],
+            [0.15, 13],
+            [0.12, 14],
+            [0.1, 14],
+            [0.07, 14],
+            [0.05, 18]
+          ]
+        },
+        "headliner": {
+          "bar": null,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 7.347],
+            [0.25, 7.347],
+            [0.2, 7.347],
+            [0.15, 9.568],
+            [0.12, 10.796],
+            [0.1, 10.796],
+            [0.07, 12.42],
+            [0.05, 13.831]
+          ]
+        },
+        "ice-breaker": {
+          "bar": 335.296,
+          "rate": 0.21875,
+          "cuts": [
+            [0.33, 259.911],
+            [0.25, 292.035],
+            [0.2, 344.124],
+            [0.15, 391.628],
+            [0.12, 394.232],
+            [0.1, 394.232],
+            [0.07, 461.166],
+            [0.05, 487.499]
+          ]
+        },
+        "can-opener": {
+          "bar": 23,
+          "rate": 0.21875,
+          "cuts": [
+            [0.33, 22],
+            [0.25, 22],
+            [0.2, 24],
+            [0.15, 30],
+            [0.12, 33],
+            [0.1, 33],
+            [0.07, 34],
+            [0.05, 49]
+          ]
+        },
+        "saboteur": {
+          "bar": 4.791,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 4.562],
+            [0.25, 4.562],
+            [0.2, 4.791],
+            [0.15, 4.871],
+            [0.12, 5],
+            [0.1, 5],
+            [0.07, 6]
+          ]
+        },
+        "proofreader": {
+          "bar": 5,
+          "rate": 0.25,
+          "cuts": [
+            [0.33, 4],
+            [0.25, 5],
+            [0.2, 6],
+            [0.15, 6]
+          ]
+        },
+        "referee": {
+          "bar": 11,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 5],
+            [0.25, 5],
+            [0.2, 11],
+            [0.15, 23],
+            [0.12, 23],
+            [0.1, 23],
+            [0.07, 26],
+            [0.05, 33]
+          ]
+        },
+        "house-sitter": {
+          "bar": null,
+          "rate": 0.125,
+          "cuts": [
+            [0.33, 15],
+            [0.25, 15],
+            [0.2, 15],
+            [0.15, 15],
+            [0.12, 18],
+            [0.1, 18],
+            [0.07, 20],
+            [0.05, 63]
+          ]
+        },
+        "bloodhound": {
+          "bar": 103.291,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 72.097],
+            [0.25, 72.097],
+            [0.2, 103.291],
+            [0.15, 162.092],
+            [0.12, 228.696],
+            [0.1, 228.696],
+            [0.07, 341.095],
+            [0.05, 989.86]
+          ]
+        },
+        "closer": {
+          "bar": null,
+          "rate": 0.0625,
+          "cuts": [
+            [0.33, 26.234],
+            [0.25, 26.234],
+            [0.2, 26.234],
+            [0.15, 26.234],
+            [0.12, 26.234],
+            [0.1, 26.234],
+            [0.07, 26.234],
+            [0.05, 29.84]
+          ]
+        },
+        "safecracker": {
+          "bar": 6,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 4],
+            [0.25, 4],
+            [0.2, 6],
+            [0.15, 12],
+            [0.12, 15],
+            [0.1, 15],
+            [0.07, 17],
+            [0.05, 25]
+          ]
+        },
+        "cavalry": {
+          "bar": 27,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 16],
+            [0.25, 24],
+            [0.2, 27],
+            [0.15, 41],
+            [0.12, 44],
+            [0.1, 44],
+            [0.07, 65],
+            [0.05, 69]
+          ]
+        },
+        "seesaw": {
+          "bar": 3,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 3],
+            [0.15, 4],
+            [0.12, 4],
+            [0.1, 4]
+          ]
+        },
+        "pillow-fight": {
+          "bar": 3,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 3],
+            [0.15, 4],
+            [0.12, 4],
+            [0.1, 4],
+            [0.07, 4],
+            [0.05, 7]
+          ]
+        },
+        "jinx": {
+          "bar": 872,
+          "rate": 0.15625,
+          "cuts": [
+            [0.33, 791],
+            [0.25, 821],
+            [0.2, 872],
+            [0.15, 895],
+            [0.12, 910],
+            [0.1, 910],
+            [0.07, 953],
+            [0.05, 997]
+          ]
+        },
+        "potluck": {
+          "bar": null,
+          "rate": 0.125,
+          "cuts": [
+            [0.33, 3.389],
+            [0.25, 3.389],
+            [0.2, 3.389],
+            [0.15, 3.389],
+            [0.12, 3.63],
+            [0.1, 3.63],
+            [0.07, 3.748],
+            [0.05, 4.308]
+          ]
+        },
+        "hinge": {
+          "bar": 16,
+          "rate": 0.15625,
+          "cuts": [
+            [0.33, 15],
+            [0.25, 16],
+            [0.2, 16],
+            [0.15, 18],
+            [0.12, 18],
+            [0.1, 18],
+            [0.07, 18],
+            [0.05, 20]
+          ]
+        },
+        "dominoes": {
+          "bar": 6,
+          "rate": 0.21875,
+          "cuts": [
+            [0.33, 6],
+            [0.25, 6],
+            [0.2, 7],
+            [0.15, 7],
+            [0.12, 7],
+            [0.1, 7],
+            [0.07, 7],
+            [0.05, 8]
+          ]
+        },
+        "all-hands": {
+          "bar": null,
+          "rate": 0.0625,
+          "cuts": [
+            [0.33, 3.637],
+            [0.25, 3.637],
+            [0.2, 3.637],
+            [0.15, 3.637],
+            [0.12, 3.637],
+            [0.1, 3.637],
+            [0.07, 3.637],
+            [0.05, 3.738]
+          ]
+        },
+        "hunt": {
+          "bar": 519.97,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 258.298],
+            [0.25, 408.046],
+            [0.2, 519.97],
+            [0.15, 768.164],
+            [0.12, 806.989],
+            [0.1, 806.989],
+            [0.07, 1217.509],
+            [0.05, 2674.24]
+          ]
+        },
+        "second-wind": {
+          "bar": null,
+          "rate": 0.09375,
+          "cuts": [
+            [0.33, 8.144],
+            [0.25, 8.144],
+            [0.2, 8.144],
+            [0.15, 8.144],
+            [0.12, 8.144],
+            [0.1, 8.144],
+            [0.07, 9.54],
+            [0.05, 77.977]
+          ]
+        },
+        "slow-cooker": {
+          "bar": 4,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 4],
+            [0.15, 7],
+            [0.12, 7],
+            [0.1, 7],
+            [0.07, 9],
+            [0.05, 9]
+          ]
+        },
+        "blitz": {
+          "bar": 13.67,
+          "rate": 0.15625,
+          "cuts": [
+            [0.33, 10.768],
+            [0.25, 11.702],
+            [0.2, 12.818],
+            [0.15, 14.92],
+            [0.12, 17.233],
+            [0.1, 17.233],
+            [0.07, 19.741],
+            [0.05, 29.911]
+          ]
+        },
+        "rush-hour": {
+          "bar": 27,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 21],
+            [0.25, 23],
+            [0.2, 27],
+            [0.15, 43],
+            [0.12, 44],
+            [0.1, 44],
+            [0.07, 71],
+            [0.05, 79]
+          ]
+        },
+        "wave": {
+          "bar": null,
+          "rate": 0.0625,
+          "cuts": [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 3],
+            [0.15, 3],
+            [0.12, 3],
+            [0.1, 3],
+            [0.07, 3]
+          ]
+        },
+        "slow-burn": {
+          "bar": 69.469,
+          "rate": 0.15625,
+          "cuts": [
+            [0.33, 48.479],
+            [0.25, 48.79],
+            [0.2, 63.336],
+            [0.15, 73.59],
+            [0.12, 93.86],
+            [0.1, 93.86],
+            [0.07, 105.598],
+            [0.05, 145.88]
+          ]
+        },
+        "full-house": {
+          "bar": null,
+          "rate": 0.1875,
+          "cuts": [
+            [0.33, 6],
+            [0.25, 6],
+            [0.2, 6],
+            [0.15, 7],
+            [0.12, 7],
+            [0.1, 7],
+            [0.07, 7],
+            [0.05, 8]
+          ]
+        },
+        "veto": {
+          "bar": null,
+          "rate": 0.0625,
+          "cuts": [
+            [0.33, 1],
+            [0.25, 1],
+            [0.2, 1],
+            [0.15, 1],
+            [0.12, 1],
+            [0.1, 1],
+            [0.07, 1]
+          ]
+        }
+      }
+    }
+  },
+  "buckets": {
+    "solo/mini": "shared-dailies-2026-12-18",
+    "solo/midi": "shared-dailies-2026-12-18",
+    "solo/daily": "shared-dailies-2026-12-18",
+    "pair/mini": "shared-dailies-2026-12-18",
+    "pair/midi": "shared-dailies-2026-12-18",
+    "pair/daily": "shared-dailies-2026-12-18",
+    "group/mini": "shared-dailies-2026-12-18",
+    "group/midi": "shared-dailies-2026-12-18",
+    "group/daily": "shared-dailies-2026-12-18"
+  }
+}
