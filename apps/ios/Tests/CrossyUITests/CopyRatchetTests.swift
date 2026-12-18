@@ -253,6 +253,10 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/EndgameAccess.swift",
         "Sources/CrossyUI/EndgameWordDetail.swift",
         "Sources/CrossyUI/EndgameStage.swift",
+        // The titles reveal: its words are copy/endgame.yaml's endgame.title and endgame.reveal.
+        "Sources/CrossyUI/EndgameTitleWords.swift",
+        "Sources/CrossyUI/EndgameTitlesReveal.swift",
+        "Sources/CrossyUI/EndgameTitlesStage.swift",
         // The remote (Room/): its words are copy/endgame.yaml's endgame.remote.
         "Sources/CrossyUI/Room/RoomFollower.swift",
         "Sources/CrossyUI/Room/RoomRemote.swift",

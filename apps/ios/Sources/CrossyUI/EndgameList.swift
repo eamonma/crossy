@@ -165,6 +165,8 @@ struct EndgameListForm: View {
         }
         // The room's clue list opens on the word open here (EndgameRoomClock.swift).
         .preference(key: EndgameOpenWordKey.self, value: detail?.word.clue)
+        // The finished board at rest, where the titles' earned squares stand glazed.
+        .preference(key: EndgameBoardAtRestKey.self, value: detail == nil && (chosen ?? list.end) == list.end)
         .onChange(of: command) { _, next in
             if let next { run(next.action) }
         }
