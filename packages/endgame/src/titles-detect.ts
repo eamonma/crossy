@@ -151,7 +151,7 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
     let silence = 0;
     for (let i = a.i + 1; i <= b.i; i++)
       silence = Math.max(silence, keys[i]!.t - keys[i - 1]!.t);
-    if (silence >= ms(300)) continue;
+    if (silence >= ms(floor("ice-breaker", "pauseSeconds"))) continue;
     if (quiet >= ms(floor("ice-breaker", "quietSeconds")))
       out.push({
         kind: "ice-breaker",

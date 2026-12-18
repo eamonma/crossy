@@ -23,7 +23,7 @@
       "kind": "ice-breaker",
       "family": "feat",
       "story": "quiet",
-      "floor": { "quietSeconds": 60 },
+      "floor": { "quietSeconds": 60, "pauseSeconds": 300 },
       "measure": "seconds of the dry spell"
     },
     {
@@ -32,6 +32,7 @@
       "story": "quiet",
       "floor": {
         "quietSeconds": 45,
+        "pauseSeconds": 300,
         "followed": 5,
         "followedWithinSeconds": 60
       },

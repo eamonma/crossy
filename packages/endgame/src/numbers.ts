@@ -370,13 +370,18 @@ export const TITLE_KINDS: readonly TitleKindRow[] = [
     kind: "ice-breaker",
     family: "feat",
     story: "quiet",
-    floor: { quietSeconds: 60 },
+    floor: { quietSeconds: 60, pauseSeconds: 300 },
   },
   {
     kind: "can-opener",
     family: "feat",
     story: "quiet",
-    floor: { quietSeconds: 45, followed: 5, followedWithinSeconds: 60 },
+    floor: {
+      quietSeconds: 45,
+      pauseSeconds: 300,
+      followed: 5,
+      followedWithinSeconds: 60,
+    },
   },
   {
     kind: "saboteur",
