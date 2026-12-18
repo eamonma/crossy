@@ -9,6 +9,10 @@
 //   pickMoments(events, solution, words, checks, votes, numbers)
 //                                           -> every pick of version 1, structured
 //   sentences(pick, windowSeconds)          -> [{ key, args }]
+//   titles(inputs, bars)                    -> a room's titles, structured (section 5.9)
+//   titleRoom(inputs), chooseTitles(room, bars)
+//                                           -> the candidates, and which of them play
+//   titlesBody(titles)                      -> the titles' names and lines
 //   picksBody(stored)                       -> the picks route's body from a stored row
 export { playLog } from "./play-log";
 export type {
@@ -24,8 +28,44 @@ export { pickMomentsV2 } from "./pick-moments";
 export type { CheckRow, VoteRow } from "./pick-moments";
 export { picksBody } from "./picks-body";
 export type { PicksBody, PickView, StoredPicks } from "./picks-body";
-export { PICKER_NUMBERS, PICKER_VERSION } from "./numbers";
-export type { PickerNumbers } from "./numbers";
+export {
+  PICKER_NUMBERS,
+  PICKER_VERSION,
+  TITLE_BARS,
+  TITLE_KINDS,
+  TITLE_RULES,
+  TITLES_VERSION,
+} from "./numbers";
+export type {
+  PickerNumbers,
+  TitleBar,
+  TitleBars,
+  TitleKindRow,
+  TitleRules,
+} from "./numbers";
+export {
+  chooseTitles,
+  titleBucket,
+  titleQualifies,
+  titleRoom,
+  titles,
+} from "./titles";
+export type { TitleInputs, TitleRoom } from "./titles";
+export { TITLE_KEYS, TITLE_KIND_KEYS, titlesBody } from "./titles-body";
+export type {
+  TitleLine,
+  TitlesView,
+  TitleValue,
+  TitleView,
+} from "./titles-body";
+export type {
+  Title,
+  TitleCandidate,
+  TitleFacts,
+  TitleFamily,
+  TitleKind,
+  Titles,
+} from "./title";
 export { SENTENCE_KEYS, sentences, shortLine } from "./sentences";
 export type {
   Sentence,

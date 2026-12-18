@@ -11,12 +11,20 @@
 import type { EndgamePick, PickKind, PickSlot, PickTier } from "./pick";
 import { sentences, shortLine } from "./sentences";
 import type { Sentence } from "./sentences";
+import type { Titles } from "./title";
+import { titlesBody } from "./titles-body";
+import type { TitlesView } from "./titles-body";
 
 /** What `game_picks` holds for a room: `picker_version`, and `picks` as `{ windowSeconds, picks }`. */
 export interface StoredPicks {
   readonly pickerVersion: number;
   readonly windowSeconds: number;
   readonly picks: readonly EndgamePick[];
+  /**
+   * The room's titles (section 5.9), stored beside its picks once. A row stored before titles
+   * has none, and its body has no `titles`.
+   */
+  readonly titles?: Titles;
 }
 
 /**
@@ -43,6 +51,8 @@ export interface PickView {
 export interface PicksBody {
   readonly pickerVersion: number;
   readonly picks: PickView[];
+  /** Additive (PROTOCOL.md section 14): absent for a room stored before titles. */
+  readonly titles?: TitlesView;
 }
 
 /** The body of GET /games/{id}/picks for a room's stored picks. */
@@ -59,5 +69,8 @@ export function picksBody(stored: StoredPicks): PicksBody {
       sentences: sentences(pick, stored.windowSeconds),
       short: shortLine(pick, stored.windowSeconds),
     })),
+    ...(stored.titles === undefined
+      ? {}
+      : { titles: titlesBody(stored.titles) }),
   };
 }
