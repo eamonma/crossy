@@ -1013,6 +1013,26 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       ["silence", "run"],
     ),
     room(
+      "five",
+      "Five people, one sitting: the titles reveal's daily",
+      "Friday five",
+      {
+        seed: 5505,
+        solved: MOSAIC_15_FOUR,
+        players: [
+          P("Mara", 48, 0.22, 0.3, [0.2, 0.2]),
+          P("Ivo", 58, 0.3, 0.5, [0.25, 0.8]),
+          P("Sena", 52, 0.16, 0.2, [0.8, 0.25]),
+          P("Dario", 64, 0.26, 0.4, [0.8, 0.8]),
+          P("Lux", 60, 0.2, 0.3, [0.5, 0.5], { joinAfter: 120 }),
+        ],
+        pauses: [{ atFill: 0.62, seconds: 180 }],
+        eraseRate: 0.25,
+        fixRate: 0.2,
+      },
+      ["silence", "run"],
+    ),
+    room(
       "solo",
       "One person, the 5 by 5 starter with real clues",
       "Warm-up",
