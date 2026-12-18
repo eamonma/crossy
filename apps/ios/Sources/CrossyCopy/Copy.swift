@@ -961,6 +961,434 @@ public enum Copy {
             }
         }
 
+        public enum title {
+            public enum sprinter {
+                /// The sprinter
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved squares one after another in a quick burst, across more than one answer. The catalogue alternate is The whirlwind.
+                public static var name: String { CopyTable.string("endgame.title.sprinter.name", "Endgame") }
+
+                /// {count, plural, one {For {amount} square in {span}.} other {For {amount} squares in {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The sprinter: how many squares the burst held, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.sprinter.line", "Endgame", count, amount, span)
+                }
+            }
+
+            public enum headliner {
+                /// The headliner
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved every square of one of the grid's longest answers, alone and fast. The catalogue alternate is The showstopper.
+                public static var name: String { CopyTable.string("endgame.title.headliner.name", "Endgame") }
+
+                /// {count, plural, one {For the one square of {clue}, in {span}.} other {For all {amount} squares of {clue}, in {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The headliner: every square of one long answer, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). clue is a word, like 17 Across. span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, clue: String, span: String) -> String {
+                    CopyTable.format("endgame.title.headliner.line", "Endgame", count, amount, clue, span)
+                }
+            }
+
+            public enum iceBreaker {
+                /// The ice breaker
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a long stretch with no new right square, while people kept typing. The catalogue alternate is The jump start.
+                public static var name: String { CopyTable.string("endgame.title.iceBreaker.name", "Endgame") }
+
+                /// For the right letter in {clue} that ended {span} without one.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The ice breaker. clue is a word, like 17 Across. span is how long the room went without a new right square. span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(clue: String, span: String) -> String {
+                    CopyTable.format("endgame.title.iceBreaker.line", "Endgame", clue, span)
+                }
+            }
+
+            public enum canOpener {
+                /// The can opener
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a dry spell, after which the room solved many squares in a minute. The catalogue alternate is The corkscrew.
+                public static var name: String { CopyTable.string("endgame.title.canOpener.name", "Endgame") }
+
+                /// {count, plural, one {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.} other {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The can opener. clue is a word, like 17 Across. span is how long the room went without a new right square. The count is the squares anyone solved in the minute after. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(clue: String, span: String, count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.canOpener.line", "Endgame", clue, span, count, amount)
+                }
+            }
+
+            public enum saboteur {
+                /// The saboteur
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin.
+                public static var name: String { CopyTable.string("endgame.title.saboteur.name", "Endgame") }
+
+                /// {count, plural, one {For wiping {amount} square we’d already solved. We had it back in {span}.} other {For wiping {amount} squares we’d already solved. We had them back in {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.saboteur.line", "Endgame", count, amount, span)
+                }
+            }
+
+            public enum proofreader {
+                /// The proofreader
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person put right, in one pass, wrong letters someone else had left standing. Never says whose they were. The catalogue alternate is The red pen.
+                public static var name: String { CopyTable.string("endgame.title.proofreader.name", "Endgame") }
+
+                /// {count, plural, one {For putting {amount} wrong letter right.} other {For putting {amount} wrong letters right in one pass.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.proofreader.line", "Endgame", count, amount)
+                }
+            }
+
+            public enum referee {
+                /// The referee
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person called a check the room agreed to, and it caught wrong squares. The catalogue alternate is The inspector.
+                public static var name: String { CopyTable.string("endgame.title.referee.name", "Endgame") }
+
+                /// {count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(time: String, count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.referee.line", "Endgame", time, count, amount)
+                }
+            }
+
+            public enum houseSitter {
+                /// The house sitter
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person typed a whole sitting alone in a shared room. The catalogue alternate is The night watch.
+                public static var name: String { CopyTable.string("endgame.title.houseSitter.name", "Endgame") }
+
+                /// {count, plural, one {For {amount} square, alone, while everyone else was away.} other {For {amount} squares, alone, while everyone else was away.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The house sitter: the squares this person solved in a sitting nobody else typed in. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.houseSitter.line", "Endgame", count, amount)
+                }
+            }
+
+            public enum bloodhound {
+                /// The bloodhound
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with something wrong in it, and this person put all of it right. The catalogue alternate is The lost and found.
+                public static var name: String { CopyTable.string("endgame.title.bloodhound.name", "Endgame") }
+
+                /// {count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.bloodhound.line", "Endgame", count, amount, span)
+                }
+            }
+
+            public enum closer {
+                /// The closer
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word.
+                public static var name: String { CopyTable.string("endgame.title.closer.name", "Endgame") }
+
+                /// For the very last square, in {clue}. It held out for {span}.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(clue: String, span: String) -> String {
+                    CopyTable.format("endgame.title.closer.line", "Endgame", clue, span)
+                }
+            }
+
+            public enum safecracker {
+                /// The safecracker
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith.
+                public static var name: String { CopyTable.string("endgame.title.safecracker.name", "Endgame") }
+
+                /// {count, plural, one {For one square in {clue}, cracked on try number {amount}.} other {For one square in {clue}, cracked on try number {amount}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The safecracker. clue is a word, like 17 Across. The count is the tries. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.safecracker.line", "Endgame", count, amount, clue)
+                }
+            }
+
+            public enum cavalry {
+                /// The cavalry
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person turned up after half the grid was in and solved a real share of the rest. The catalogue alternate is The late show.
+                public static var name: String { CopyTable.string("endgame.title.cavalry.name", "Endgame") }
+
+                /// {count, plural, one {For turning up {time} and solving {amount} square.} other {For turning up {time} and solving {amount} squares.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The cavalry. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(time: String, count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.cavalry.line", "Endgame", time, count, amount)
+                }
+            }
+
+            public enum seesaw {
+                /// The seesaw
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people took turns along one answer. Both names land together. The catalogue alternate is The duet.
+                public static var name: String { CopyTable.string("endgame.title.seesaw.name", "Endgame") }
+
+                /// {count, plural, one {For {clue}, passed back and forth {amount} time.} other {For {clue}, passed back and forth {amount} times.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, two names together. clue is a word, like 17 Across. The count is the handoffs along it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.seesaw.line", "Endgame", count, amount, clue)
+                }
+
+                /// For taking turns on every square of {clue}.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, when the two handed off at every square. clue is a word, like 17 Across.
+                public static func lineEvery(clue: String) -> String {
+                    CopyTable.format("endgame.title.seesaw.lineEvery", "Endgame", clue)
+                }
+            }
+
+            public enum pillowFight {
+                /// The pillow fight
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people wrote the same square in turn. Both names land together. The catalogue alternate is The tug of war.
+                public static var name: String { CopyTable.string("endgame.title.pillowFight.name", "Endgame") }
+
+                /// {count, plural, one {For one square in {clue}, written {amount} time between them.} other {For one square in {clue}, written {amount} times between them.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The pillow fight, two names together. clue is a word, like 17 Across. The count is the writes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.pillowFight.line", "Endgame", count, amount, clue)
+                }
+            }
+
+            public enum jinx {
+                /// The jinx
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people typed the same right letter in the same square within a second. Both names land together. The catalogue alternate is The echo.
+                public static var name: String { CopyTable.string("endgame.title.jinx.name", "Endgame") }
+
+                /// For the same square in {clue}, the same letter, inside a second.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The jinx, two names together. clue is a word, like 17 Across. Never says which letter.
+                public static func line(clue: String) -> String {
+                    CopyTable.format("endgame.title.jinx.line", "Endgame", clue)
+                }
+            }
+
+            public enum potluck {
+                /// The potluck
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Three or more people put letters in one answer. Everyone in it is named together. The catalogue alternate is The dinner party.
+                public static var name: String { CopyTable.string("endgame.title.potluck.name", "Endgame") }
+
+                /// {count, plural, one {For {clue}, with letters from {amount} of them.} other {For {clue}, with letters from all {amount} of them.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, everyone in it named. clue is a word, like 17 Across. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(count: Int, amount: String, clue: String) -> String {
+                    CopyTable.format("endgame.title.potluck.line", "Endgame", count, amount, clue)
+                }
+
+                /// For {clue}, one letter from each of them.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, when every square was a different person's. clue is a word, like 17 Across.
+                public static func lineOneEach(clue: String) -> String {
+                    CopyTable.format("endgame.title.potluck.lineOneEach", "Endgame", clue)
+                }
+            }
+
+            public enum hinge {
+                /// The hinge
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One letter finished an Across and a Down at once. The catalogue alternate is The two for one.
+                public static var name: String { CopyTable.string("endgame.title.hinge.name", "Endgame") }
+
+                /// For one letter that finished {clue} and {other} at once.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hinge. clue is the Across and other the Down, like 17 Across and 4 Down.
+                public static func line(clue: String, other: String) -> String {
+                    CopyTable.format("endgame.title.hinge.line", "Endgame", clue, other)
+                }
+            }
+
+            public enum dominoes {
+                /// The dominoes
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Answers finished one after another in a few seconds. Whoever finished them is named together. The catalogue alternate is The chain reaction.
+                public static var name: String { CopyTable.string("endgame.title.dominoes.name", "Endgame") }
+
+                /// {count, plural, one {For {amount} answer finished in {span}.} other {For {amount} answers finished in {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The dominoes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.dominoes.line", "Endgame", count, amount, span)
+                }
+            }
+
+            public enum allHands {
+                /// All hands
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Every person who solved a square put a letter in one answer. Names the whole room. The catalogue alternate is The barn raising.
+                public static var name: String { CopyTable.string("endgame.title.allHands.name", "Endgame") }
+
+                /// Every one of us put a letter in {clue}.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under All hands, the whole room's. clue is a word, like 17 Across.
+                public static func line(clue: String) -> String {
+                    CopyTable.format("endgame.title.allHands.line", "Endgame", clue)
+                }
+            }
+
+            public enum hunt {
+                /// The hunt
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with squares wrong, and more than one person put them right. Names the whole room. The catalogue alternate is The needle in the haystack.
+                public static var name: String { CopyTable.string("endgame.title.hunt.name", "Endgame") }
+
+                /// {count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.hunt.line", "Endgame", count, amount, span)
+                }
+            }
+
+            public enum secondWind {
+                /// The second wind
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel.
+                public static var name: String { CopyTable.string("endgame.title.secondWind.name", "Endgame") }
+
+                /// We came back {span} later and finished it.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(span: String) -> String {
+                    CopyTable.format("endgame.title.secondWind.line", "Endgame", span)
+                }
+
+                /// You came back {span} later and finished it.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
+                public static func lineSolo(span: String) -> String {
+                    CopyTable.format("endgame.title.secondWind.lineSolo", "Endgame", span)
+                }
+            }
+
+            public enum slowCooker {
+                /// The slow cooker
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The puzzle took many sittings. Names the whole room. The catalogue alternate is The saga.
+                public static var name: String { CopyTable.string("endgame.title.slowCooker.name", "Endgame") }
+
+                /// {count, plural, one {We sat down {amount} time over {span}.} other {We sat down {amount} times over {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, the whole room's. The count is the sittings; span is the first keystroke to the last, like three days. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.slowCooker.line", "Endgame", count, amount, span)
+                }
+
+                /// {count, plural, one {You sat down {amount} time over {span}.} other {You sat down {amount} times over {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, for a solver alone. The count is the sittings; span is the first keystroke to the last. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func lineSolo(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.slowCooker.lineSolo", "Endgame", count, amount, span)
+                }
+            }
+
+            public enum blitz {
+                /// The blitz
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The whole grid went fast. Names the whole room. The catalogue alternate is The express.
+                public static var name: String { CopyTable.string("endgame.title.blitz.name", "Endgame") }
+
+                /// All {squares} squares in {span}.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The blitz, the whole room's. squares is the grid's squares, as digits. span is the time spent solving, breaks left out. span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(squares: Int, span: String) -> String {
+                    CopyTable.format("endgame.title.blitz.line", "Endgame", squares, span)
+                }
+            }
+
+            public enum rushHour {
+                /// The rush hour
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room's busiest minute, three or more people in it. Names the whole room. The catalogue alternate is The stampede.
+                public static var name: String { CopyTable.string("endgame.title.rushHour.name", "Endgame") }
+
+                /// {count, plural, one {{squares} squares in one minute, from {amount} of us.} other {{squares} squares in one minute, from {amount} of us.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The rush hour, the whole room's. squares is the squares solved in that minute, as digits. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(squares: Int, count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.rushHour.line", "Endgame", squares, count, amount)
+                }
+            }
+
+            public enum wave {
+                /// The wave
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Squares in a row, each from a different person. Names everyone in it, or the room. The catalogue alternate is The round robin.
+                public static var name: String { CopyTable.string("endgame.title.wave.name", "Endgame") }
+
+                /// {count, plural, one {A square each from {amount} of us, one after another, in {span}.} other {A square each from {amount} of us, one after another, in {span}.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The wave. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(count: Int, amount: String, span: String) -> String {
+                    CopyTable.format("endgame.title.wave.line", "Endgame", count, amount, span)
+                }
+            }
+
+            public enum slowBurn {
+                /// The slow burn
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One long sitting. Names the whole room. The catalogue alternate is The long game.
+                public static var name: String { CopyTable.string("endgame.title.slowBurn.name", "Endgame") }
+
+                /// One sitting, {span}.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow burn, the whole room's. span is the longest sitting, like two hours. span is a duration in rounded prose, like two minutes or under a second.
+                public static func line(span: String) -> String {
+                    CopyTable.format("endgame.title.slowBurn.line", "Endgame", span)
+                }
+            }
+
+            public enum fullHouse {
+                /// The full house
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Six or more people solved squares. Names the whole room. The catalogue alternate is The whole gang.
+                public static var name: String { CopyTable.string("endgame.title.fullHouse.name", "Endgame") }
+
+                /// {count, plural, one {All {amount} of us solved this one.} other {All {amount} of us solved this one.}}
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The full house, the whole room's. The count is the people who solved a square. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                public static func line(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.title.fullHouse.line", "Endgame", count, amount)
+                }
+            }
+
+            public enum veto {
+                /// The veto
+                /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks.
+                public static var name: String { CopyTable.string("endgame.title.veto.name", "Endgame") }
+
+                /// A check was called {time}. We voted no and finished it anyway.
+                /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in.
+                public static func line(time: String) -> String {
+                    CopyTable.format("endgame.title.veto.line", "Endgame", time)
+                }
+            }
+        }
+
+        /// {digit, select, d0 {zero} d1 {one} d2 {two} d3 {three} d4 {four} d5 {five} d6 {six} d7 {seven} d8 {eight} d9 {nine} other {{digit}}}
+        /// Note: A number under ten written as a word, set inside the line under a title, like For putting six wrong letters right in one pass. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown.
+        public static func numeral(digit: String) -> String {
+            switch digit {
+            case "d0": return CopyTable.string("endgame.numeral#d0", "Endgame")
+            case "d1": return CopyTable.string("endgame.numeral#d1", "Endgame")
+            case "d2": return CopyTable.string("endgame.numeral#d2", "Endgame")
+            case "d3": return CopyTable.string("endgame.numeral#d3", "Endgame")
+            case "d4": return CopyTable.string("endgame.numeral#d4", "Endgame")
+            case "d5": return CopyTable.string("endgame.numeral#d5", "Endgame")
+            case "d6": return CopyTable.string("endgame.numeral#d6", "Endgame")
+            case "d7": return CopyTable.string("endgame.numeral#d7", "Endgame")
+            case "d8": return CopyTable.string("endgame.numeral#d8", "Endgame")
+            case "d9": return CopyTable.string("endgame.numeral#d9", "Endgame")
+            default: return CopyTable.format("endgame.numeral#other", "Endgame", digit)
+            }
+        }
+
+        public enum reveal {
+            public enum closing {
+                /// We solved it.
+                /// Note: Closing line for a shared solve.
+                public static var room: String { CopyTable.string("endgame.reveal.closing.room", "Endgame") }
+
+                /// You solved it.
+                /// Note: Closing line for a solo solve.
+                public static var solo: String { CopyTable.string("endgame.reveal.closing.solo", "Endgame") }
+            }
+
+            /// {span} in
+            /// Note: A moment measured from the start of the solve, like four minutes in.
+            public static func moment(span: String) -> String {
+                CopyTable.format("endgame.reveal.moment", "Endgame", span)
+            }
+
+            public enum duration {
+                /// under a second
+                /// Note: A title span shorter than one second, including zero.
+                public static var underSecond: String { CopyTable.string("endgame.reveal.duration.underSecond", "Endgame") }
+
+                /// {count, plural, one {{amount} second} other {{amount} seconds}}
+                /// Note: Rounded seconds in a title. count picks the plural and amount spells out numbers under ten.
+                public static func second(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.reveal.duration.second", "Endgame", count, amount)
+                }
+
+                /// {count, plural, one {{amount} minute} other {{amount} minutes}}
+                /// Note: Rounded minutes in a title. count picks the plural and amount spells out numbers under ten.
+                public static func minute(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.reveal.duration.minute", "Endgame", count, amount)
+                }
+
+                /// {count, plural, one {{amount} hour} other {{amount} hours}}
+                /// Note: Rounded hours in a title. count picks the plural and amount spells out numbers under ten.
+                public static func hour(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.reveal.duration.hour", "Endgame", count, amount)
+                }
+
+                /// {count, plural, one {{amount} day} other {{amount} days}}
+                /// Note: Rounded days in a title. count picks the plural and amount spells out numbers under ten.
+                public static func day(count: Int, amount: String) -> String {
+                    CopyTable.format("endgame.reveal.duration.day", "Endgame", count, amount)
+                }
+            }
+        }
+
         /// {before} {after}
         /// Note: Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space.
         public static func sentenceJoin(before: String, after: String) -> String {
