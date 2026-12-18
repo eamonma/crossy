@@ -825,7 +825,7 @@ across a break; breaks and sittings are wall clock.
 | `hunt`         | room   | the bloodhound's moment, put right by more than one person                                                                                                         | seconds                                   | finish   |
 | `second-wind`  | room   | a break of six hours or more leading into the last sitting, a placement on each side                                                                               | hours                                     | sittings |
 | `slow-cooker`  | room   | three sittings or more                                                                                                                                             | sittings                                  | sittings |
-| `blitz`        | room   | every grid: its squares over the minutes of play                                                                                                                   | squares a minute                          | speed    |
+| `blitz`        | room   | a daily's grid (141 squares or more): its squares over the minutes of play                                                                                         | squares a minute                          | speed    |
 | `rush-hour`    | room   | the most placements in any 60 s that three or more people shared, fifteen or more                                                                                  | placements                                | speed    |
 | `wave`         | room   | consecutive placements each by a different person inside 10 s, four or more (three in a room of three); names the room when it is everyone                         | people                                    |          |
 | `slow-burn`    | room   | the longest sitting, 45 minutes or more                                                                                                                            | minutes                                   |          |
@@ -837,11 +837,16 @@ fewer than 20 squares earns nothing (a test room or a toy), and neither does an 
 one.
 
 **Bunched keystrokes earn no speed.** Keystrokes are stamped by the server, so a client that
-sends a burst at once looks like fast hands: one production room showed 14 squares in two
-seconds. Two of one person's placements less than 0.2 s apart (`minKeyGapSeconds`) were sent
-together, not typed. Such a pair never joins a sprinter's burst, and a headliner's answer
-holding one earns nothing. The jinx keeps its second (it is two people, never one client's
-burst), and the room's speed kinds count placements, not one person's.
+sends a burst at once looks like fast hands. Two of one person's placements less than 0.05 s
+apart (`minKeyGapSeconds`) were sent together, not typed. Such a pair never joins a
+sprinter's burst, and a headliner's answer holding one earns nothing. The jinx keeps its
+second (it is two people, never one client's burst), and the room's speed kinds count
+placements, not one person's.
+
+The floor sits under real typing. Of 3,854 gaps between one person's consecutive placements
+in the shared dailies, 1.1% were under 10 ms and 0.3% 10 to 25 ms, while 27.8% fell between
+50 and 200 ms; typing peaks at 100 to 200 ms. An earlier floor of 0.2 s silenced the
+headliner in every room and cut the sprinter from 47% of rooms to 12.5%.
 
 **Bars are percentiles, frozen.** For one bucket and one kind, take every real room's best
 moment of the kind. The bar is the value whose share of rooms is nearest the kind's target,
@@ -857,13 +862,16 @@ version when you do.
 A bucket is a room size (one placer, two, or three or more) by a grid size (50 squares or
 fewer, 51 to 140, or more). **Provenance:** the shipped table is the pooled table of all 32
 completed shared dailies on production, 2026-12-18 (21 groups, 11 pairs), read only and
-de-identified by an offline measurement of these rules. No bucket has the thirty rooms or so a table of its
-own needs, so every bucket reads the pooled table until it does; solo rooms, minis and midis
-have no production rooms worth a table. The recorded run used targets of 22.5, 18 and 15%.
-Three kinds changed rule before the final run and take the final run's bar: the referee
-(11 wrong squares), the ice breaker (six minutes, once a dry spell holding a pause stopped
-counting) and the saboteur (4 squares, once its measure took in how quickly the squares came
-back). One room is about three points of rate: read the rates that way.
+de-identified, measured with these rules and the bunching floor at 0.05 s. Bars and cuts are
+rounded down to three places, so the room that set a value still reaches it. No bucket has
+the thirty rooms or so a table of its own needs, so every bucket reads the pooled table until
+it does. Solo rooms, minis and midis have too few production rooms for tables of their own,
+so for now **minis and midis read the shared dailies' table**. One room is about three points
+of rate: read the rates that way.
+
+**The blitz plays in dailies only.** Squares a minute do not carry across grid sizes: 20 of
+the 21 production minis of 20 squares or more clear the dailies' blitz bar. Until minis and
+midis have tables of their own, the blitz's floor is a daily's grid, 141 squares or more.
 
 **Choosing up to five.**
 
@@ -885,7 +893,8 @@ back). One room is about three points of rate: read the rates that way.
 
 Measured on production with bars set this way, a typical group daily earned three titles
 (mean 3.1, none earned zero) and a pair daily two, and no kind cleared its bar in more than
-a third of group dailies; on the one pooled table, the 32 shared dailies averaged three.
+a third of group dailies; on the one pooled table with the bunching floor at 0.05 s, the 32
+shared dailies averaged three (2.97).
 
 **The reveal** (rulings 43 and 44). Each title is its name, then its line (the deed, its
 squares lifting), a beat, then the name of who it is: nothing before the name says who.
