@@ -30,7 +30,20 @@ class EndgameRoutesTests : MockServerTest() {
         assertTrue(keystrokes is RouteResult.Ok)
         assertEquals(1, (keystrokes as RouteResult.Ok).data.events.size)
         val read = routes.picks("g1")
-        assertEquals(listOf("last-square"), (read as RouteResult.Ok).data.map { it.kind })
+        assertEquals(listOf("last-square"), (read as RouteResult.Ok).data.picks.map { it.kind })
+        // A room stored before titles has none.
+        assertEquals(null, read.data.titles)
+    }
+
+    @Test
+    fun theTitlesRideThePicksBody() = runBlocking {
+        val titles = """"titles":{"reveal":[{"kind":"closer","userIds":["u1"],"atSeconds":1,"cells":[0],""" +
+            """"name":{"key":"closer.name","args":{}},""" +
+            """"line":{"key":"closer.line","args":{"clue":{"clue":{"number":1,"direction":"across"}},"span":{"duration":30}}}}]}"""
+        server.enqueue(jsonResponse(200, picks.dropLast(1) + "," + titles + "}"))
+        val read = EndgameRoutes(client(), sleep = noWait).picks("g1")
+        assertEquals(listOf("closer"), (read as RouteResult.Ok).data.titles!!.reveal.map { it.kind })
+        assertEquals(listOf("last-square"), read.data.picks.map { it.kind })
     }
 
     @Test

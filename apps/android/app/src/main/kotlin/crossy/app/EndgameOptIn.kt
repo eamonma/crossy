@@ -20,7 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import crossy.protocol.KeystrokesResponse
 import crossy.protocol.RouteResult
-import crossy.protocol.WirePick
+import crossy.protocol.PicksResponse
 import crossy.store.endgame.OpeningSlot
 import crossy.store.endgame.RoomOpening
 import crossy.ui.EndgameHost
@@ -83,8 +83,55 @@ fun rememberEndgameOptIn(): EndgameOptIn {
 /** The two reads by game id, closed over the REST client by the composition root. */
 class EndgameReads(
     val keystrokes: suspend (String) -> RouteResult<KeystrokesResponse>,
-    val picks: suspend (String) -> RouteResult<List<WirePick>>,
+    val picks: suspend (String) -> RouteResult<PicksResponse>,
 )
+
+/** The rooms whose titles this device has played (ENDGAME.md section 5.9): each plays once here, live
+ *  or the next time the room is opened, and after that the board only keeps its glaze. */
+interface TitlesLedger {
+    fun played(gameId: String): Boolean
+    fun markPlayed(gameId: String)
+}
+
+/** The ledger as a list, newest last, keeping the [most] recent rooms. */
+open class MemoryTitlesLedger(private val most: Int = MOST) : TitlesLedger {
+    protected var ids: List<String> = emptyList()
+
+    override fun played(gameId: String): Boolean = gameId in ids
+
+    override fun markPlayed(gameId: String) {
+        ids = (ids - gameId + gameId).takeLast(most)
+    }
+
+    companion object {
+        const val MOST = 400
+    }
+}
+
+/** The app's ledger, in its private preferences beside the endgame's flag. */
+class SharedPrefsTitlesLedger(context: Context) : MemoryTitlesLedger() {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    init {
+        ids = prefs.getString(KEY, null)?.split(' ')?.filter { it.isNotEmpty() }.orEmpty()
+    }
+
+    override fun markPlayed(gameId: String) {
+        super.markPlayed(gameId)
+        prefs.edit().putString(KEY, ids.joinToString(" ")).apply()
+    }
+
+    private companion object {
+        const val PREFS = "crossy.endgame"
+        const val KEY = "titlesPlayed"
+    }
+}
+
+@Composable
+fun rememberTitlesLedger(): TitlesLedger {
+    val context = LocalContext.current
+    return remember(context) { SharedPrefsTitlesLedger(context) }
+}
 
 /** The room's endgame, or null for the older post-game: the device opted out, or there is no game
  *  behind the room (the demo room). */
@@ -93,11 +140,14 @@ fun endgameHostFor(
     gameId: String?,
     reads: EndgameReads,
     opening: RoomOpening = RoomOpening.ROOM,
+    titles: TitlesLedger = MemoryTitlesLedger(),
 ): EndgameHost? {
     if (!optedIn || gameId == null) return null
     return EndgameHost(
         keystrokes = { reads.keystrokes(gameId) },
         picks = { reads.picks(gameId) },
         opening = OpeningSlot(opening),
+        titlesPlayed = { titles.played(gameId) },
+        markTitlesPlayed = { titles.markPlayed(gameId) },
     )
 }

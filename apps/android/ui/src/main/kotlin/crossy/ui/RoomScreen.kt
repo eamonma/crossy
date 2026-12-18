@@ -61,12 +61,17 @@ import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.GameStatus
 import crossy.protocol.Role
+import crossy.protocol.RouteResult
+import crossy.protocol.WireTitles
 import crossy.store.BoardNavigation
 import crossy.store.GameStore
 import crossy.store.RenderModel
 import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
+import crossy.store.endgame.Reveal
+import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.endgameData
+import crossy.store.endgame.picksOnly
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -571,19 +576,36 @@ fun RoomScreen(
     // another (ENDGAME.md section 3).
     val postGame = PostGameSurface.of(roomStatus, endgame)
     var endgameState by remember(puzzle) { mutableStateOf<EndgameData>(EndgameData.Loading) }
+    // The room's titles ride the picks (ENDGAME.md section 5.9); none for a room stored before them.
+    var endgameTitles by remember(puzzle) { mutableStateOf<WireTitles?>(null) }
     LaunchedEffect(postGame) {
         val host = endgame ?: return@LaunchedEffect
         if (postGame != PostGameSurface.ENDGAME) return@LaunchedEffect
         coroutineScope {
             val keystrokes = async { host.keystrokes() }
             val picks = async { host.picks() }
-            endgameState = endgameData(keystrokes.await(), picks.await())
+            val answer = picks.await()
+            endgameState = endgameData(keystrokes.await(), answer.picksOnly())
+            endgameTitles = (answer as? RouteResult.Ok)?.data?.titles
         }
     }
     // The roster as the endgame reads it: names and wire colours, so a presence change rebuilds
     // nothing under a play in progress.
     val endgameRoster = remember(render.participants) {
         render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
+    }
+    // How this phone stages the titles, decided once as they arrive: alone in the room, at the finish
+    // or later, with a TV paired or not. None once this device has played them, nor when the room was
+    // opened to watch its replay.
+    val revealScene = remember(endgameTitles) {
+        val titles = endgameTitles
+        if (titles == null || titles.reveal.isEmpty() || endgame == null || endgame.titlesPlayed() ||
+            endgame.opening.asked == RoomOpening.REPLAY
+        ) {
+            null
+        } else {
+            Reveal.scene(solo = endgameRoster.size <= 1, live = celebrationFired, screens = render.screens)
+        }
     }
 
     LaunchedEffect(roomStatus, render.sync) {
@@ -919,6 +941,16 @@ fun RoomScreen(
                     FinishWakeChooser.wake(true, cell, reduceMotion, geometry.cols, geometry.blocks)?.let {
                         showWake(BoardWakeRun(it.block, it.gaze, WakeKind.FINISH, reactionNow()))
                     }
+                },
+                titles = endgameTitles?.let { titles ->
+                    TitlesStaging(
+                        titles = titles,
+                        scene = revealScene,
+                        live = celebrationFired,
+                        me = render.selfUserId,
+                        solveSeconds = (endgameState as? EndgameData.Play)?.keystrokes?.durationSeconds,
+                        onStart = { endgame?.markTitlesPlayed?.invoke() },
+                    )
                 },
                 bloomBoard = { boardModifier ->
                     Box(boardModifier) {
