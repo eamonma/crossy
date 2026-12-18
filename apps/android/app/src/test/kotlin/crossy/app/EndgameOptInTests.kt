@@ -83,4 +83,32 @@ class EndgameOptInTests {
         assertNotNull(host)
         assertEquals(RouteResult.Absent, runBlocking { host!!.keystrokes() })
     }
+
+    /** The titles play once on a device (ENDGAME.md section 5.9): live, or the next time someone opens
+     *  the room; after that the board only keeps its glaze. */
+    @Test
+    fun aRoomsTitlesArePlayedOncePerDevice() {
+        val routes = EndgameReads(keystrokes = { RouteResult.Absent }, picks = { RouteResult.Absent })
+        val ledger = MemoryTitlesLedger()
+        val one = endgameHostFor(optedIn = true, gameId = "g-1", reads = routes, titles = ledger)!!
+        val two = endgameHostFor(optedIn = true, gameId = "g-2", reads = routes, titles = ledger)!!
+        assertFalse(one.titlesPlayed())
+        one.markTitlesPlayed()
+        assertTrue(one.titlesPlayed())
+        assertFalse(two.titlesPlayed())
+        // A second visit to the same room on this device reads it played.
+        assertTrue(endgameHostFor(optedIn = true, gameId = "g-1", reads = routes, titles = ledger)!!.titlesPlayed())
+    }
+
+    @Test
+    fun theLedgerKeepsTheMostRecentRooms() {
+        val ledger = MemoryTitlesLedger(most = 3)
+        for (id in listOf("a", "b", "c", "d")) ledger.markPlayed(id)
+        assertFalse(ledger.played("a"))
+        assertTrue(listOf("b", "c", "d").all(ledger::played))
+        ledger.markPlayed("b")
+        ledger.markPlayed("e")
+        assertTrue(ledger.played("b"))
+        assertFalse(ledger.played("c"))
+    }
 }

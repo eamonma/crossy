@@ -26,6 +26,9 @@ fun Player.arrive(opening: RoomOpening, t: Double): Boolean {
 /** The opening, for the endgame's one read: what the route asked, then [RoomOpening.ROOM] after, so a
  *  second look (a rebuild, reduced motion turned off) never plays the replay again. */
 class OpeningSlot(private var opening: RoomOpening) {
+    /** What the route asked, whether or not the play has taken it. */
+    val asked: RoomOpening = opening
+
     fun take(): RoomOpening {
         val now = opening
         opening = RoomOpening.ROOM

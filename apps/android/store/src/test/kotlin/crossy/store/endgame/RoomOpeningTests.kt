@@ -49,4 +49,13 @@ class RoomOpeningTests {
         assertEquals(RoomOpening.REPLAY, slot.take())
         assertEquals(RoomOpening.ROOM, slot.take(), "a second look never plays the replay again")
     }
+
+    @Test
+    fun whatTheRouteAskedStaysReadableAfterThePlayTakesIt() {
+        // Watch replay asks for the replay, so the room's titles wait for a plain visit.
+        val slot = OpeningSlot(RoomOpening.REPLAY)
+        slot.take()
+        assertEquals(RoomOpening.REPLAY, slot.asked)
+        assertEquals(RoomOpening.ROOM, OpeningSlot(RoomOpening.ROOM).asked)
+    }
 }
