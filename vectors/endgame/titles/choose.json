@@ -754,7 +754,7 @@
       "intent": "A solver alone plays two. The hinge and the blitz (0.15 each, the earlier first) outrank the sprinter (0.2).",
       "given": {
         "placers": ["u1"],
-        "squares": 25,
+        "squares": 189,
         "bars": {
           "tables": {
             "t": {
@@ -831,10 +831,10 @@
             "id": "c2",
             "kind": "blitz",
             "userIds": [],
-            "atSeconds": 50,
+            "atSeconds": 756,
             "cells": [],
             "measure": 15,
-            "facts": { "squares": 25, "spanSeconds": 100 }
+            "facts": { "squares": 189, "spanSeconds": 756 }
           },
           {
             "id": "c3",

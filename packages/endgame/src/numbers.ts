@@ -338,7 +338,7 @@ export interface TitleRules {
 
 export const TITLE_RULES: TitleRules = {
   minSquares: 20,
-  minKeyGapSeconds: 0.2,
+  minKeyGapSeconds: 0.05,
   caps: { alone: 2, pair: 3, group: 4, crowd: 5, crowdFrom: 6 },
 };
 
@@ -476,7 +476,7 @@ export const TITLE_KINDS: readonly TitleKindRow[] = [
     story: "sittings",
     floor: { sittings: 3 },
   },
-  { kind: "blitz", family: "room", story: "speed", floor: {} },
+  { kind: "blitz", family: "room", story: "speed", floor: { squares: 141 } },
   {
     kind: "rush-hour",
     family: "room",
@@ -521,8 +521,9 @@ export interface TitleBars {
 }
 
 /**
- * The shipped bars: 32 shared dailies on production, pooled, 2026-12-18 (bars.json's
- * provenance). Every bucket reads the one table until it has rooms enough of its own.
+ * The shipped bars: 32 shared dailies on production, pooled, measured 2026-12-18 with the
+ * bunching floor at 0.05 s (bars.json's provenance). Every bucket reads the one table until it
+ * has rooms enough of its own; the blitz's floor keeps it to dailies meanwhile.
  */
 export const TITLE_BARS: TitleBars = {
   tables: {
@@ -531,43 +532,44 @@ export const TITLE_BARS: TitleBars = {
       kinds: {
         sprinter: {
           bar: 9,
-          rate: 0.21875,
+          rate: 0.1875,
           cuts: [
             [0.33, 9],
             [0.25, 9],
-            [0.2, 13],
+            [0.2, 9],
             [0.15, 13],
             [0.12, 14],
             [0.1, 14],
-            [0.07, 18],
+            [0.07, 14],
+            [0.05, 18],
           ],
         },
         headliner: {
           bar: null,
-          rate: 0.21875,
+          rate: 0.1875,
           cuts: [
-            [0.33, 7.348],
-            [0.25, 7.348],
-            [0.2, 9.293],
-            [0.15, 10.797],
-            [0.12, 12.42],
-            [0.1, 12.42],
-            [0.07, 13.479],
+            [0.33, 7.347],
+            [0.25, 7.347],
+            [0.2, 7.347],
+            [0.15, 9.568],
+            [0.12, 10.796],
+            [0.1, 10.796],
+            [0.07, 12.42],
             [0.05, 13.831],
           ],
         },
         "ice-breaker": {
-          bar: 360,
-          rate: 0.15625,
+          bar: 335.296,
+          rate: 0.21875,
           cuts: [
-            [0.33, 394.232],
-            [0.25, 533.189],
-            [0.2, 641.215],
-            [0.15, 997.768],
-            [0.12, 1480.394],
-            [0.1, 1480.394],
-            [0.07, 1733.961],
-            [0.05, 1765.441],
+            [0.33, 259.911],
+            [0.25, 292.035],
+            [0.2, 344.124],
+            [0.15, 391.628],
+            [0.12, 394.232],
+            [0.1, 394.232],
+            [0.07, 461.166],
+            [0.05, 487.499],
           ],
         },
         "can-opener": {
@@ -585,13 +587,13 @@ export const TITLE_BARS: TitleBars = {
           ],
         },
         saboteur: {
-          bar: 4,
-          rate: 0.15625,
+          bar: 4.791,
+          rate: 0.1875,
           cuts: [
-            [0.33, 5],
-            [0.25, 5],
-            [0.2, 5],
-            [0.15, 5],
+            [0.33, 4.562],
+            [0.25, 4.562],
+            [0.2, 4.791],
+            [0.15, 4.871],
             [0.12, 5],
             [0.1, 5],
             [0.07, 6],
@@ -735,13 +737,13 @@ export const TITLE_BARS: TitleBars = {
           bar: null,
           rate: 0.125,
           cuts: [
-            [0.33, 3.39],
-            [0.25, 3.39],
-            [0.2, 3.39],
-            [0.15, 3.39],
+            [0.33, 3.389],
+            [0.25, 3.389],
+            [0.2, 3.389],
+            [0.15, 3.389],
             [0.12, 3.63],
             [0.1, 3.63],
-            [0.07, 3.749],
+            [0.07, 3.748],
             [0.05, 4.308],
           ],
         },
@@ -777,13 +779,13 @@ export const TITLE_BARS: TitleBars = {
           bar: null,
           rate: 0.0625,
           cuts: [
-            [0.33, 3.638],
-            [0.25, 3.638],
-            [0.2, 3.638],
-            [0.15, 3.638],
-            [0.12, 3.638],
-            [0.1, 3.638],
-            [0.07, 3.638],
+            [0.33, 3.637],
+            [0.25, 3.637],
+            [0.2, 3.637],
+            [0.15, 3.637],
+            [0.12, 3.637],
+            [0.1, 3.637],
+            [0.07, 3.637],
             [0.05, 3.738],
           ],
         },
@@ -805,12 +807,12 @@ export const TITLE_BARS: TitleBars = {
           bar: null,
           rate: 0.09375,
           cuts: [
-            [0.33, 8.145],
-            [0.25, 8.145],
-            [0.2, 8.145],
-            [0.15, 8.145],
-            [0.12, 8.145],
-            [0.1, 8.145],
+            [0.33, 8.144],
+            [0.25, 8.144],
+            [0.2, 8.144],
+            [0.15, 8.144],
+            [0.12, 8.144],
+            [0.1, 8.144],
             [0.07, 9.54],
             [0.05, 77.977],
           ],
@@ -833,14 +835,14 @@ export const TITLE_BARS: TitleBars = {
           bar: 13.67,
           rate: 0.15625,
           cuts: [
-            [0.33, 10.769],
+            [0.33, 10.768],
             [0.25, 11.702],
             [0.2, 12.818],
             [0.15, 14.92],
             [0.12, 17.233],
             [0.1, 17.233],
-            [0.07, 19.742],
-            [0.05, 29.912],
+            [0.07, 19.741],
+            [0.05, 29.911],
           ],
         },
         "rush-hour": {
@@ -871,16 +873,16 @@ export const TITLE_BARS: TitleBars = {
           ],
         },
         "slow-burn": {
-          bar: 69.47,
+          bar: 69.469,
           rate: 0.15625,
           cuts: [
             [0.33, 48.479],
-            [0.25, 48.791],
-            [0.2, 63.337],
-            [0.15, 73.591],
+            [0.25, 48.79],
+            [0.2, 63.336],
+            [0.15, 73.59],
             [0.12, 93.86],
             [0.1, 93.86],
-            [0.07, 105.599],
+            [0.07, 105.598],
             [0.05, 145.88],
           ],
         },
