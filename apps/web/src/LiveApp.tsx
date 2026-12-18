@@ -95,6 +95,8 @@ import { Endgame } from "./endgame/Endgame";
 import { PartyRemote } from "./party/remote/PartyRemote";
 import { endgameOptedOut } from "./endgame/optOut";
 import { useEndgameData } from "./endgame/useEndgameData";
+import { useTvInRoom } from "./party/remote/useTvInRoom";
+import { useRoomTitles } from "./endgame/titles/useRoomTitles";
 import {
   useDelayedFlag,
   RECONNECT_OVERLAY_GRACE_MS,
@@ -518,6 +520,12 @@ export function LiveApp({
         : mintShareLink(shareApi, bearer, gameId),
     [shareApi, bearer, gameId],
   );
+  // The party projector plays the titles reveal big, as a paired TV does; it reads the titles with
+  // the member's bearer once the room is solved.
+  const projectorTitles = useRoomTitles(
+    party && shareApi !== null ? { apiBase: shareApi, gameId, bearer } : null,
+    party && state.phase === "ready" ? state.ready.connection.store : null,
+  );
 
   if (state.phase === "loading") {
     return <LoadingGameShell inShell={inShell} />;
@@ -623,6 +631,7 @@ export function LiveApp({
         code={state.ready.code}
         name={state.ready.name}
         solvedShareLink={solvedShareLink}
+        titles={projectorTitles}
         // Leaving party mode drops ?party=1 and lands back on the interactive game, the exit
         // side of the same toggle the sidebar menu opens.
         onExit={() =>
@@ -1384,6 +1393,8 @@ function LiveGame({
     source: analysisSource,
     enabled: showEndgame,
   });
+  // A TV showing the room stages the titles; this page stays quiet (endgame/titles/scene.ts).
+  const tvInRoom = useTvInRoom(store);
   // The endgame's clock in the toolbar's time pill: the solve time of the moment its board
   // shows, or null for the room's own final time. Read only while the endgame is drawn.
   const [endgameClock, setEndgameClock] = useState<number | null>(null);
@@ -1630,6 +1641,9 @@ function LiveGame({
             cursor={selection.cell}
             onClock={setEndgameClock}
             head={<PartyRemote store={store} selfId={ready.selfId} />}
+            gameId={gameId}
+            selfId={ready.selfId}
+            tvInRoom={tvInRoom}
             handover={
               bloomOnCompletion
                 ? {

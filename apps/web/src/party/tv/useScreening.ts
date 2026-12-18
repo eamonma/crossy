@@ -24,10 +24,13 @@ import type {
   ScreenSnapshot,
 } from "../follower/screen";
 import type { Fetch } from "./seatApi";
+import type { WireTitle } from "../../endgame/titles/reader";
 
 export interface TvScreening {
   readonly player: ScreenPlayer;
   readonly follower: Follower;
+  /** The room's titles, in playing order (ENDGAME.md 5.9); none for a room without them. */
+  readonly titles?: readonly WireTitle[];
 }
 
 export interface ScreeningSource {
@@ -96,7 +99,7 @@ export function useScreening({
       reduceMotion: reduced,
       timing: TV_TIMING,
     });
-    setScreening({ player, follower });
+    setScreening({ player, follower, titles: play.titles ?? [] });
     return () => {
       follower.dispose();
       player.stop();

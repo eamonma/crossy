@@ -54,6 +54,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The clue list's own rows: arrows, Home and End move, Escape closes, while focus is in it.",
   },
+  "endgame/titles/TitlesReveal.tsx": {
+    widget:
+      "The titles reveal's stage while it plays: Escape steps out of it, on this page only.",
+  },
   "endgame/EndgameBar.tsx": {
     widget: "The Story scrubber, a slider: its arrows step it.",
   },

@@ -11,6 +11,8 @@ import type { Puzzle } from "../../domain/types";
 import { StageBoard } from "../../endgame/StageBoard";
 import type { StageBoardApi } from "../../endgame/StageBoard";
 import type { BloomPhase } from "../../endgame/bloom";
+import { GlazedRest } from "../../endgame/titles/GlazedRest";
+import type { RestGlaze } from "../../endgame/titles/GlazedRest";
 
 const CELL = 36;
 const NO_DOTS: ReadonlySet<number> = new Set();
@@ -26,6 +28,7 @@ export function FinishBoard({
   writers,
   colorOf,
   bloom,
+  glaze = null,
 }: {
   puzzle: Puzzle;
   letters: ReadonlyMap<number, string>;
@@ -33,6 +36,8 @@ export function FinishBoard({
   writers: ReadonlyMap<number, string>;
   colorOf: (userId: string | null) => string;
   bloom: BloomPhase;
+  /** The titles' earned squares, glazed at rest once the reveal is over (endgame/titles). */
+  glaze?: RestGlaze | null;
 }) {
   const api = useRef<StageBoardApi>(null);
   const label = Copy.solve.grid.name({ cols: puzzle.cols, rows: puzzle.rows });
@@ -93,6 +98,7 @@ export function FinishBoard({
         interactive={false}
         label={label}
       />
+      <GlazedRest puzzle={puzzle} glaze={glaze} />
       {bloom !== "gone" && (
         <svg
           className="tv-overlay tv-bloom"

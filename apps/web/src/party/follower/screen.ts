@@ -17,6 +17,7 @@ import { buildPlayLog } from "../../endgame/playLog";
 import type { PlayLog } from "../../endgame/playLog";
 import { fetchKeystrokes, fetchPicks } from "../../endgame/wire";
 import type { KeystrokesResponse, WirePick } from "../../endgame/wire";
+import type { WireTitle } from "../../endgame/titles/reader";
 import { WEB_TIMING } from "./follower";
 import type { FollowerTiming } from "./follower";
 import { followerLogOf } from "./followerLog";
@@ -42,10 +43,12 @@ export const STILL_HANDLE: PlayerHandle = {
   subscribe: () => () => {},
 };
 
-/** The play as the TV reads it: the keystrokes and the picks. */
+/** The play as the TV reads it: the keystrokes, the picks and the room's titles. */
 export interface ScreenPlay {
   readonly keystrokes: KeystrokesResponse;
   readonly picks: readonly WirePick[];
+  /** In playing order; empty for a room with none. Absent in a play built before titles. */
+  readonly titles?: readonly WireTitle[];
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -76,7 +79,8 @@ export async function readScreenPlay(
   if (keystrokes.status !== "ok") return null;
   return {
     keystrokes: keystrokes.data,
-    picks: picks.status === "ok" ? picks.data : [],
+    picks: picks.status === "ok" ? picks.data.picks : [],
+    titles: picks.status === "ok" ? picks.data.titles : [],
   };
 }
 

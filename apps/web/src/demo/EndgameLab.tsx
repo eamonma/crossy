@@ -12,18 +12,30 @@
 //                                                 (endgameProse.ts), for the clue list
 //   names=longest                                 every person a moment names is the room's
 //                                                 longest name: the worst case for a line
+//   titles=1                                      the room's titles (titlesFixture.ts), and the
+//                                                 reveal: scene=live (the finish seen on this
+//                                                 page), quiet (a TV in the room) or later (the
+//                                                 default: opened afterwards, alone); self=<n>
+//                                                 is whose page it is, by roster place
+//   screen=tv                                     the party TV on the room instead, seeing the
+//                                                 last square land (tvLabStore.ts)
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's reactions are inert here: there is no session to send them to.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
+import type { SolveHandover } from "../endgame/Endgame";
 import type { EndgameData, WirePick } from "../endgame/wire";
+import { PartyTv } from "../party/tv/PartyTv";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
 import { formatDuration } from "../ui/gameTime";
 import { GameToolbar } from "../ui/GameToolbar";
 import { endgameFixture } from "./endgameFixtures";
+import type { EndgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
+import { fixtureTitles } from "./titlesFixture";
+import { tvLabStore } from "./tvLabStore";
 
 const INERT_REACTIONS: UseReactions = {
   entries: [],
@@ -48,21 +60,50 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   }, [roomName, prose]);
   const as = params.get("as") ?? "member";
   const longest = params.get("names") === "longest";
+  const withTitles = params.get("titles") === "1";
+  const scene = params.get("scene") ?? "later";
+  const titles = useMemo(
+    () => (withTitles ? fixtureTitles(fixture) : []),
+    [withTitles, fixture],
+  );
   const data = useMemo<EndgameData>(() => {
     const picks = longest
       ? longestNames(fixture.picks, fixture.members)
       : fixture.picks;
-    if (as === "late") return { kind: "list", picks };
+    if (as === "late") return { kind: "list", picks, titles };
     if (as === "nobody") return { kind: "rest" };
     if (as === "loading") return { kind: "loading" };
     return {
       kind: "play",
       keystrokes: fixture.keystrokes,
       picks,
+      titles,
     };
-  }, [as, fixture, longest]);
+  }, [as, fixture, longest, titles]);
+  const selfAt = Number.parseInt(params.get("self") ?? "0", 10);
+  const selfId = fixture.members[selfAt]?.userId ?? null;
+  // The lab plays the reveal on every load: it forgets that this page has seen it.
+  const gameId = `lab-${roomName}`;
+  useState(() => {
+    try {
+      window.localStorage.removeItem(`crossy.titles.seen.${gameId}`);
+    } catch {
+      // Nothing to forget.
+    }
+    return null;
+  });
+  const handover = useMemo(
+    () =>
+      withTitles && (scene === "live" || scene === "quiet")
+        ? LAB_HANDOVER
+        : undefined,
+    [withTitles, scene],
+  );
   const [clock, setClock] = useState<number | null>(null);
   const heldTime = Number.parseInt(params.get("time") ?? "", 10);
+
+  if (params.get("screen") === "tv")
+    return <TvLab fixture={fixture} titles={titles} />;
 
   return (
     <div className="h-dvh md:p-4 flex flex-col overflow-hidden bg-background">
@@ -90,6 +131,10 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           clue={fixture.puzzle.acrossClues[0]}
           cursor={null}
           onClock={setClock}
+          handover={handover}
+          gameId={gameId}
+          selfId={selfId}
+          tvInRoom={scene === "quiet"}
         />
       </div>
     </div>
@@ -119,4 +164,46 @@ function longestNames(
       ),
     })),
   }));
+}
+
+/** The finish as the lab stands it in: no solve to hand over, and a bloom that settles on the
+ * party TV's beat (0.35 s up, 2.4 s held) without drawing. */
+function LabBloom({ onSettled }: { onSettled: (settled: boolean) => void }) {
+  useEffect(() => {
+    const id = window.setTimeout(() => onSettled(true), 2750);
+    return () => window.clearTimeout(id);
+  }, [onSettled]);
+  return null;
+}
+
+const LAB_HANDOVER: SolveHandover = {
+  grid: null,
+  rail: null,
+  dock: null,
+  keyboard: null,
+  bloom: (onSettled) => <LabBloom onSettled={onSettled} />,
+};
+
+/** The party TV on the lab's room: it opens one square short, then sees the last land. */
+function TvLab({
+  fixture,
+  titles,
+}: {
+  fixture: EndgameFixture;
+  titles: ReturnType<typeof fixtureTitles>;
+}) {
+  const [lab] = useState(() => tvLabStore(fixture));
+  useEffect(() => {
+    const id = window.setTimeout(() => lab.finish(), 800);
+    return () => window.clearTimeout(id);
+  }, [lab]);
+  return (
+    <PartyTv
+      store={lab.store}
+      puzzle={fixture.puzzle}
+      code={null}
+      name={fixture.name}
+      titles={titles}
+    />
+  );
 }

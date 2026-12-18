@@ -50,6 +50,12 @@ async function open(
   extra = "",
   room: CreatedGame = game,
 ): Promise<void> {
+  // A finished room's first visit on a device plays its titles over the page, and a touch, click
+  // or wheel steps out of them. These tests are about the room underneath, so the titles count
+  // as already seen.
+  await page.addInitScript((id: string) => {
+    window.localStorage.setItem(`crossy.titles.seen.${id}`, "1");
+  }, room.gameId);
   await page.goto(
     `${harness.webUrl}/game/${room.gameId}` +
       `?api=${encodeURIComponent(harness.apiUrl)}` +
