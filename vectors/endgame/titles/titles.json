@@ -2,8 +2,8 @@
   "purpose": "Whole rooms through `titles` (design/post-game/ENDGAME.md section 5.9) with the shipped bars (bars.json): `then` is the stored titles, `solo` and the reveal in playing order, rarest last. Each case's intent lists every candidate of every kind, written by hand.",
   "cases": [
     {
-      "name": "alone: a burst and a quick grid, the two a solver alone can hear",
-      "intent": "u1 places squares 0 to 9 a second apart, then the rest three seconds apart, finishing at 54 seconds. Candidates: a sprinter of 10 (rarity 0.21875: its ladder's next cut is 13); the hinge of 9 Across and 5 Down (10 squares, under the bar of 16); the dominoes of 2, 3 and 4 Down, 9 Across and 5 Down (5 answers, under 6); and the blitz, 25 squares in 54 seconds, 27.8 a minute (rarity 0.07: over the 0.07 cut of 19.742, under the 0.05 cut of 29.912). Nothing else: no quiet, no wrong letter, one sitting, one person. Alone plays two: the blitz and the sprinter, the rarer last.",
+      "name": "alone: a burst plays, and a quick mini hears no blitz",
+      "intent": "u1 places squares 0 to 9 a second apart, then the rest three seconds apart, finishing at 54 seconds. Candidates: a sprinter of 10 (rarity 0.1875: its ladder's next cut is 13); the hinge of 9 Across and 5 Down (10 squares, under the bar of 16); and the dominoes of 2, 3 and 4 Down, 9 Across and 5 Down (5 answers, under 6). 25 squares in 54 seconds is 27.8 a minute, but a mini earns no blitz. Nothing else: no quiet, no wrong letter, one sitting, one person. Alone could play two; only the sprinter earned a place.",
       "given": {
         "grid": { "rows": 5, "cols": 5 },
         "solution": [
@@ -85,20 +85,13 @@
             "atSeconds": 9,
             "cells": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
             "facts": { "count": 10, "spanSeconds": 9 }
-          },
-          {
-            "kind": "blitz",
-            "userIds": [],
-            "atSeconds": 54,
-            "cells": [],
-            "facts": { "squares": 25, "spanSeconds": 54 }
           }
         ]
       }
     },
     {
       "name": "a pair: a jinx at the start and a bloodhound at the finish",
-      "intent": "u2 types u1's first letter again a tenth of a second later: a jinx, 900, rarity 0.15 (over the 0.15 cut of 895, under the 0.12 cut of 910). u2's wrong letter fills the grid at 72 seconds and u1 puts it right at 192, the finish: a bloodhound of 120 seconds, rarity 0.1875. Under their bars: the hinge of 9 Across and 5 Down (10), the dominoes of 8 Across and 1 to 3 Down (4) and the blitz (25 squares in 192 seconds, 7.8 a minute). No sprinter (three seconds apart), no seesaw (two handoffs along each down answer, and 5 Down took 180 seconds), no proofreader (one square), no closer (the finish is a hunt). A pair plays up to three; both play, and both people are named.",
+      "intent": "u2 types u1's first letter again a tenth of a second later: a jinx, 900, rarity 0.15 (over the 0.15 cut of 895, under the 0.12 cut of 910). u2's wrong letter fills the grid at 72 seconds and u1 puts it right at 192, the finish: a bloodhound of 120 seconds, rarity 0.1875. Under their bars: the hinge of 9 Across and 5 Down (10) and the dominoes of 8 Across and 1 to 3 Down (4). A mini earns no blitz. No sprinter (three seconds apart), no seesaw (two handoffs along each down answer, and 5 Down took 180 seconds), no proofreader (one square), no closer (the finish is a hunt). A pair plays up to three; both play, and both people are named.",
       "given": {
         "grid": { "rows": 5, "cols": 5 },
         "solution": [
@@ -197,8 +190,8 @@
       }
     },
     {
-      "name": "a group: all hands, a wave whose squares are already lifted, and the blitz",
-      "intent": "Four people put the first four letters of 1 Across in a row, a second apart, and u1 the fifth: all hands (everyone in one answer, 4.86, rarity 0.05) and a wave of four (the floor, rarity 0.0625). u2 places the other 20 squares three seconds apart, finishing at 64 seconds: a blitz of 23.4 a minute (rarity 0.07). Under their bars: a rush hour of 23 squares in the first minute (the bar is 27), the hinge of 9 Across and 5 Down (10) and the dominoes of 2 to 4 Down, 9 Across and 5 Down (5). All hands plays first in rank; the wave's four squares are all lifted by it, so it does not play; the blitz does. A room of four plays up to four. Room moments name nobody, so nobody is singled out.",
+      "name": "a group: all hands, and a wave whose squares are already lifted",
+      "intent": "Four people put the first four letters of 1 Across in a row, a second apart, and u1 the fifth: all hands (everyone in one answer, 4.86, rarity 0.05) and a wave of four (the floor, rarity 0.0625). u2 places the other 20 squares three seconds apart, finishing at 64 seconds: 23.4 a minute, but a mini earns no blitz. Under their bars: a rush hour of 23 squares in the first minute (the bar is 27), the hinge of 9 Across and 5 Down (10) and the dominoes of 2 to 4 Down, 9 Across and 5 Down (5). All hands plays first in rank; the wave's four squares are all lifted by it, so it does not play. A room of four could play four; it earned one. Room moments name nobody, so nobody is singled out.",
       "given": {
         "grid": { "rows": 5, "cols": 5 },
         "solution": [
@@ -274,13 +267,6 @@
       "then": {
         "solo": false,
         "reveal": [
-          {
-            "kind": "blitz",
-            "userIds": [],
-            "atSeconds": 64,
-            "cells": [],
-            "facts": { "squares": 25, "spanSeconds": 64 }
-          },
           {
             "kind": "all-hands",
             "userIds": [],

@@ -1,8 +1,8 @@
 {
-  "purpose": "The titles' catalogue (design/post-game/ENDGAME.md section 5.9), version 2: every kind that can play in the reveal, its family, its story and its floor. A floor is the least that makes the line worth saying; a moment under it is no candidate. Whether a candidate plays is then up to its bar (bars.json) and the selection. `story` groups kinds that tell one moment: a room hears one of a group. Seconds are seconds. `minSquares`: a grid with fewer playable squares earns nothing. `minKeyGapSeconds`: two of one person's placements closer than this were sent together, not typed, so they never join a sprinter's burst and a headliner's answer holding them earns nothing. `caps`: the most titles a room plays, by the people who placed a square. `deferred`: the kinds too rare to count on, kept for the hidden achievements to come and never in the reveal. packages/endgame holds TITLE_KINDS to this file.",
+  "purpose": "The titles' catalogue (design/post-game/ENDGAME.md section 5.9), version 2: every kind that can play in the reveal, its family, its story and its floor. A floor is the least that makes the line worth saying; a moment under it is no candidate. Whether a candidate plays is then up to its bar (bars.json) and the selection. `story` groups kinds that tell one moment: a room hears one of a group. Seconds are seconds. `minSquares`: a grid with fewer playable squares earns nothing. `minKeyGapSeconds`: two of one person's placements closer than this were sent together, not typed, so they never join a sprinter's burst and a headliner's answer holding them earns nothing. The blitz's `squares` floor keeps it to dailies: squares a minute do not carry across grid sizes, and minis and midis read the dailies' bars until they have their own. `caps`: the most titles a room plays, by the people who placed a square. `deferred`: the kinds too rare to count on, kept for the hidden achievements to come and never in the reveal. packages/endgame holds TITLE_KINDS to this file.",
   "version": 2,
   "minSquares": 20,
-  "minKeyGapSeconds": 0.2,
+  "minKeyGapSeconds": 0.05,
   "caps": { "alone": 2, "pair": 3, "group": 4, "crowd": 5, "crowdFrom": 6 },
   "kinds": [
     {
@@ -173,7 +173,7 @@
       "kind": "blitz",
       "family": "room",
       "story": "speed",
-      "floor": {},
+      "floor": { "squares": 141 },
       "measure": "squares a minute of play over the whole grid"
     },
     {
