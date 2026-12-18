@@ -346,7 +346,7 @@ final class RealRoom {
         let gameId = gameId
         return EndgameSource(
             keystrokes: { await Self.answer { try await api.gameKeystrokes(gameId) } },
-            picks: { await Self.answer { try await api.gamePicks(gameId) } })
+            picks: { await Self.answer { try await api.gamePicks(gameId) } }, gameId: gameId)
     }
 
     private static func answer(_ read: () async throws -> Data) async -> EndgameAnswer {

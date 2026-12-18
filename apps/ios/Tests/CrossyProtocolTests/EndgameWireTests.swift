@@ -164,4 +164,71 @@ final class EndgameWireTests: XCTestCase {
                 ])))
         XCTAssertEqual(picks[0].sentences[0].args["count"], .object(["count": .bool(true)]))
     }
+
+    // MARK: - Titles (ENDGAME.md section 5.9, the `titles` of section 7.2)
+
+    private func title(_ over: [String: Any] = [:]) -> [String: Any] {
+        var base: [String: Any] = [
+            "kind": "sprinter", "userIds": ["u1"], "atSeconds": 724.1, "cells": [40, 41, 42],
+            "name": ["key": "sprinter.name", "args": [:]],
+            "line": [
+                "key": "sprinter.line",
+                "args": ["count": ["count": 11], "amount": ["numeral": 11], "span": ["duration": 29.4]],
+            ],
+        ]
+        for (k, v) in over { base[k] = v }
+        return base
+    }
+
+    func test_readsTheTitlesBesideThePicks_inTheOrderSent() throws {
+        let room = title([
+            "kind": "rush-hour", "userIds": [], "cells": [],
+            "name": ["key": "rushHour.name", "args": [:]],
+        ])
+        let body = try XCTUnwrap(
+            EndgameWire.readPicksBody(
+                data(["pickerVersion": 3, "picks": [pick()], "titles": ["reveal": [title(), room]]])))
+        XCTAssertEqual(body.picks.count, 1)
+        XCTAssertEqual(body.titles.map(\.kind), ["sprinter", "rush-hour"])
+        XCTAssertEqual(body.titles[0].userIds, ["u1"])
+        XCTAssertEqual(body.titles[0].atSeconds, 724.1)
+        XCTAssertEqual(body.titles[0].cells, [40, 41, 42])
+        XCTAssertEqual(body.titles[0].name, EndgameSentence(key: "sprinter.name", args: [:]))
+        XCTAssertEqual(body.titles[0].line.key, "sprinter.line")
+        XCTAssertEqual(body.titles[0].line.args["amount"], .object(["numeral": .number(11)]))
+        XCTAssertEqual(body.titles[1].userIds, [], "a moment that is the whole room's names nobody")
+    }
+
+    func test_aBodyWithoutTitlesReadsNone_andItsPicksAsEver() throws {
+        let plain = try XCTUnwrap(EndgameWire.readPicksBody(data(["pickerVersion": 3, "picks": [pick()]])))
+        XCTAssertEqual(plain.titles, [])
+        XCTAssertEqual(plain.picks, EndgameWire.readPicks(data(["pickerVersion": 3, "picks": [pick()]])))
+        for odd: Any in ["soon", NSNull(), ["reveal": "soon"], ["credits": [title()]]] {
+            let body = try XCTUnwrap(
+                EndgameWire.readPicksBody(data(["pickerVersion": 3, "picks": [pick()], "titles": odd])))
+            XCTAssertEqual(body.titles, [], "\(odd)")
+            XCTAssertEqual(body.picks, plain.picks)
+        }
+        XCTAssertNil(EndgameWire.readPicksBody(data(["titles": ["reveal": [title()]]])), "no picks, no body")
+    }
+
+    func test_aTitleNotOfTheContractsShapeIsDropped_andTheRestStand() throws {
+        var noName = title()
+        noName["name"] = nil
+        let bad: [[String: Any]] = [
+            title(["kind": 3]),
+            title(["userIds": ["u1", 2]]),
+            title(["userIds": "u1"]),
+            title(["atSeconds": -1]),
+            title(["atSeconds": "late"]),
+            title(["cells": [1.5]]),
+            title(["cells": [true]]),
+            title(["line": ["key": "sprinter.line"]]),
+            noName,
+        ]
+        let body = try XCTUnwrap(
+            EndgameWire.readPicksBody(
+                data(["picks": [], "titles": ["reveal": [title(["kind": "first"])] + bad + [title(["kind": "last"])]]])))
+        XCTAssertEqual(body.titles.map(\.kind), ["first", "last"])
+    }
 }

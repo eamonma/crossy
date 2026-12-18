@@ -15,6 +15,11 @@
 //                              board with the clue list, no endgame
 //    -demoEndgameAnswer later  the keystrokes answer 403 (a later joiner: the list)
 //    -demoEndgameAnswer none   neither route answers (the finished board at rest)
+//    -demoEndgame five         the titles reveal's five-person daily; with -i2dComplete it
+//                              plays after the live finish, with -demoParty tv the phone stays
+//                              quiet for a TV, with -demoParty none it is the phone's own stage
+//    -demoEndgameTitles none   the room as one stored before titles: no reveal
+//    -endgameTitlesAt 12.5     hold the reveal's clock at 12.5 s (stills)
 //    -demoEndgameScript word:40@8,react:2@9
 //                              the endgame's intents on a timer, in the lab's -endgameScript
 //                              grammar (EndgameCommand.scripted): open a word, hold the
@@ -94,7 +99,9 @@ extension DemoFixture {
     /// The two reads, answering from the fixture as the server's JSON would.
     static func endgameSource(_ fixture: EndgameFixture, answer: String?) -> EndgameSource {
         let keystrokes = keystrokesJSON(fixture.keystrokes)
-        let picks = picksJSON(fixture.picks)
+        // -demoEndgameTitles none: the room as one stored before titles.
+        let untitled = ProcessInfo.processInfo.arguments.contains("-demoEndgameTitles")
+        let picks = picksJSON(fixture.picks, titles: untitled ? [] : fixture.titles)
         return EndgameSource(
             keystrokes: {
                 try? await Task.sleep(for: .milliseconds(250))
@@ -129,7 +136,7 @@ extension DemoFixture {
         return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
     }
 
-    private static func picksJSON(_ picks: [EndgamePick]) -> Data {
+    private static func picksJSON(_ picks: [EndgamePick], titles: [EndgameTitle]) -> Data {
         func value(_ json: EndgameJSON) -> Any {
             switch json {
             case .string(let s): return s
@@ -140,16 +147,29 @@ extension DemoFixture {
             case .object(let o): return o.mapValues(value)
             }
         }
-        let body: [String: Any] = [
+        func sentence(_ s: EndgameSentence) -> [String: Any] {
+            ["key": s.key, "args": s.args.mapValues(value)]
+        }
+        var body: [String: Any] = [
             "pickerVersion": 0,
             "picks": picks.map { p -> [String: Any] in
                 [
                     "slot": p.slot, "kind": p.kind, "atSeconds": p.atSeconds,
                     "playFromSeconds": p.playFromSeconds, "cells": p.cells,
-                    "sentences": p.sentences.map { ["key": $0.key, "args": $0.args.mapValues(value)] },
+                    "sentences": p.sentences.map(sentence),
                 ]
             },
         ]
+        if !titles.isEmpty {
+            body["titles"] = [
+                "reveal": titles.map { t -> [String: Any] in
+                    [
+                        "kind": t.kind, "userIds": t.userIds, "atSeconds": t.atSeconds,
+                        "cells": t.cells, "name": sentence(t.name), "line": sentence(t.line),
+                    ]
+                }
+            ]
+        }
         return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
     }
 }

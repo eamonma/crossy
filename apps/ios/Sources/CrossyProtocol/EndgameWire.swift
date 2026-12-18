@@ -139,6 +139,47 @@ public struct EndgamePick: Sendable, Equatable {
     }
 }
 
+/// One title (ENDGAME.md section 5.9): a moment and the people in it, said as a name over a line.
+/// Shape only: whether this build can say its name and line is judged where they are said
+/// (CrossyUI EndgameTitleWords), and no word is ever chosen from `kind`.
+public struct EndgameTitle: Sendable, Equatable {
+    /// Information for drawing and accessibility. Never used to choose words.
+    public let kind: String
+    /// Whom it names; empty for a moment that is the whole room's.
+    public let userIds: [String]
+    /// Its moment on the solve clock.
+    public let atSeconds: Double
+    /// The squares it is about, in the order they went in.
+    public let cells: [Int]
+    /// A key under `endgame.title` with typed values, as a pick's sentences are.
+    public let name: EndgameSentence
+    public let line: EndgameSentence
+
+    public init(
+        kind: String, userIds: [String], atSeconds: Double, cells: [Int], name: EndgameSentence,
+        line: EndgameSentence
+    ) {
+        self.kind = kind
+        self.userIds = userIds
+        self.atSeconds = atSeconds
+        self.cells = cells
+        self.name = name
+        self.line = line
+    }
+}
+
+/// GET /games/{id}/picks whole: the picks, and the titles beside them (additive, PROTOCOL.md section
+/// 14): none for a room stored before titles, in the order sent, the rarest last.
+public struct EndgamePicksBody: Sendable, Equatable {
+    public let picks: [EndgamePick]
+    public let titles: [EndgameTitle]
+
+    public init(picks: [EndgamePick], titles: [EndgameTitle]) {
+        self.picks = picks
+        self.titles = titles
+    }
+}
+
 public enum EndgameWire {
     /// The keystrokes body, or nil when it is not the contract's shape. Whole or nothing.
     public static func readKeystrokes(_ data: Data) -> EndgameKeystrokes? {
@@ -195,6 +236,19 @@ public enum EndgameWire {
         return raw.compactMap(pick)
     }
 
+    /// The picks and the titles, or nil when the body carries no list of picks. A body without
+    /// `titles`, or whose `titles` is not `{ reveal: [...] }`, has none. A title not of the
+    /// contract's shape is dropped and the rest stand, in the order sent.
+    public static func readPicksBody(_ data: Data) -> EndgamePicksBody? {
+        guard case .object(let body)? = parse(data), case .array(let raw)? = body["picks"]
+        else { return nil }
+        var titles: [EndgameTitle] = []
+        if case .object(let t)? = body["titles"], case .array(let reveal)? = t["reveal"] {
+            titles = reveal.compactMap(title)
+        }
+        return EndgamePicksBody(picks: raw.compactMap(pick), titles: titles)
+    }
+
     /// A clue value as the wire spells it: `{number, direction}`.
     public static func clue(_ json: EndgameJSON?) -> EndgameClue? {
         guard case .object(let c)? = json, let number = index(c["number"]),
@@ -231,6 +285,29 @@ public enum EndgameWire {
         return EndgamePick(
             slot: slot, kind: kind, atSeconds: at, playFromSeconds: from, cells: cells,
             sentences: sentences, tier: tier, short: p["short"].flatMap(sentence))
+    }
+
+    private static func title(_ json: EndgameJSON) -> EndgameTitle? {
+        guard case .object(let t) = json,
+            case .string(let kind)? = t["kind"],
+            case .array(let rawIds)? = t["userIds"],
+            let at = seconds(t["atSeconds"]),
+            case .array(let rawCells)? = t["cells"],
+            let name = t["name"].flatMap(sentence),
+            let line = t["line"].flatMap(sentence)
+        else { return nil }
+        var userIds: [String] = []
+        for id in rawIds {
+            guard case .string(let userId) = id else { return nil }
+            userIds.append(userId)
+        }
+        var cells: [Int] = []
+        for c in rawCells {
+            guard let cell = index(c) else { return nil }
+            cells.append(cell)
+        }
+        return EndgameTitle(
+            kind: kind, userIds: userIds, atSeconds: at, cells: cells, name: name, line: line)
     }
 
     /// A sentence as the wire spells it: `{key, args}`.

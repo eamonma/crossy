@@ -240,6 +240,11 @@ struct EndgamePaperForm: View {
                     wordOpen: detail != nil, clock: f.clock, placed: f.placed,
                     total: model.placedTotal))
             .preference(key: EndgameOpenWordKey.self, value: detail?.word.clue)
+            // The finished board at rest, where the titles' earned squares stand glazed.
+            .preference(
+                key: EndgameBoardAtRestKey.self,
+                value: !f.playing && detail == nil && sheet == nil
+                    && f.pos >= (player.positions.last ?? 0) - 1e-6)
             // The room reads in one order: the board, the head (or Story), the bar, the log.
             .accessibilityElement(children: .contain)
             .onChange(of: f.finished) { _, finished in

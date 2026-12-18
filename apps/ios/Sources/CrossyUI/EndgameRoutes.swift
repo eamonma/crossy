@@ -79,23 +79,50 @@ public enum EndgameData: Sendable, Equatable {
     }
 }
 
+/// What the two reads add up to, with the titles the picks route carried (ENDGAME.md section 5.9):
+/// none for a room stored before titles, or when the picks did not arrive.
+public struct EndgameLoad: Sendable, Equatable {
+    public let data: EndgameData
+    public let titles: [EndgameTitle]
+
+    public init(data: EndgameData, titles: [EndgameTitle] = []) {
+        self.data = data
+        self.titles = titles
+    }
+}
+
 /// The two reads, injected by the composition root. Each returns one attempt's answer.
 public struct EndgameSource: Sendable {
     public let keystrokes: @Sendable () async -> EndgameAnswer
     public let picks: @Sendable () async -> EndgameAnswer
+    /// The room, for what this device remembers of it (its titles' reveal, seen once). Nil where
+    /// nothing is remembered (labs, demos): the reveal plays every time.
+    public let gameId: String?
 
     public init(
         keystrokes: @escaping @Sendable () async -> EndgameAnswer,
-        picks: @escaping @Sendable () async -> EndgameAnswer
+        picks: @escaping @Sendable () async -> EndgameAnswer, gameId: String? = nil
     ) {
         self.keystrokes = keystrokes
         self.picks = picks
+        self.gameId = gameId
     }
 
     /// Both routes, read together, added up.
-    public func load() async -> EndgameData {
+    public func load() async -> EndgameData { await loadTitled().data }
+
+    /// Both routes, read together, added up, and the titles beside the picks.
+    public func loadTitled() async -> EndgameLoad {
         async let k = EndgameRoute.read(fetch: keystrokes, parse: EndgameWire.readKeystrokes)
-        async let p = EndgameRoute.read(fetch: picks, parse: EndgameWire.readPicks)
-        return EndgameData.from(keystrokes: await k, picks: await p)
+        async let p = EndgameRoute.read(fetch: picks, parse: EndgameWire.readPicksBody)
+        let body = await p
+        let picks: EndgameRoute<[EndgamePick]> =
+            switch body {
+            case .ok(let b): .ok(b.picks)
+            case .forbidden: .forbidden
+            case .absent: .absent
+            }
+        let titles: [EndgameTitle] = if case .ok(let b) = body { b.titles } else { [] }
+        return EndgameLoad(data: EndgameData.from(keystrokes: await k, picks: picks), titles: titles)
     }
 }

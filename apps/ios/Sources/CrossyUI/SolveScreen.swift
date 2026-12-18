@@ -125,6 +125,8 @@ public struct SolveScreen: View {
     @State private var shareCard = ShareCardModel()
     /// What the endgame's two reads added up to; loading until both answer.
     @State private var endgameData: EndgameData = .loading
+    /// The titles the picks route carried (ENDGAME.md section 5.9); none before titles.
+    @State private var endgameTitles: [EndgameTitle] = []
     @State private var endgameLoading = false
     /// The endgame room's clue list, a sheet from the bar (18.5.4), and the word it asks the
     /// endgame to open.
@@ -842,7 +844,11 @@ public struct SolveScreen: View {
     private func loadEndgame() {
         guard postGame.showsEndgame, let endgame, !endgameLoading else { return }
         endgameLoading = true
-        Task { @MainActor in endgameData = await endgame.load() }
+        Task { @MainActor in
+            let load = await endgame.loadTitled()
+            endgameTitles = load.titles
+            endgameData = load.data
+        }
     }
 
     /// The endgame over the room: the stage in the board's own frame, the record in the space
@@ -870,7 +876,10 @@ public struct SolveScreen: View {
                 fan: $fan, isEnabled: !voteCardStanding, cursor: model.selection.cell,
                 send: { emoji, cell in fireReaction(emoji, cell: cell) }),
             // Watch replay's arrival: the replay plays from the top, once.
-            takeOpening: { chrome.takeOpening() })
+            takeOpening: { chrome.takeOpening() },
+            // The titles reveal: after a live finish it meets the TV's; later it plays once a room.
+            titles: endgameTitles, liveFinishAt: completion.celebrationFiredAt,
+            titlesGameId: endgame?.gameId)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
         .onPreferenceChange(EndgameOpenWordKey.self) { word in
