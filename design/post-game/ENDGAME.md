@@ -857,7 +857,7 @@ version when you do.
 A bucket is a room size (one placer, two, or three or more) by a grid size (50 squares or
 fewer, 51 to 140, or more). **Provenance:** the shipped table is the pooled table of all 32
 completed shared dailies on production, 2026-12-18 (21 groups, 11 pairs), read only and
-de-identified by the catalogue harness. No bucket has the thirty rooms or so a table of its
+de-identified by an offline measurement of these rules. No bucket has the thirty rooms or so a table of its
 own needs, so every bucket reads the pooled table until it does; solo rooms, minis and midis
 have no production rooms worth a table. The recorded run used targets of 22.5, 18 and 15%.
 Three kinds changed rule before the final run and take the final run's bar: the referee
