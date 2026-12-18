@@ -658,8 +658,10 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
       facts: { sittings: log.sittings, wallSeconds: secs(end.wall) },
     });
 
-  // The blitz: squares a minute of play over the whole grid. No floor but the grid's size.
-  if (log.lengthMs > 0)
+  // The blitz: squares a minute of play over the whole grid, a daily's only. Squares a minute do
+  // not carry across grid sizes, and minis and midis read the dailies' bars until they have their
+  // own.
+  if (log.lengthMs > 0 && N >= floor("blitz", "squares"))
     out.push({
       kind: "blitz",
       userIds: [],
