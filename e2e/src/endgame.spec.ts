@@ -50,6 +50,12 @@ async function open(
   extra = "",
   room: CreatedGame = game,
 ): Promise<void> {
+  // A finished room's first visit on a device plays its titles over the page, and a touch, click
+  // or wheel steps out of them. These tests are about the room underneath, so the titles count
+  // as already seen.
+  await page.addInitScript((id: string) => {
+    window.localStorage.setItem(`crossy.titles.seen.${id}`, "1");
+  }, room.gameId);
   await page.goto(
     `${harness.webUrl}/game/${room.gameId}` +
       `?api=${encodeURIComponent(harness.apiUrl)}` +
@@ -442,11 +448,6 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
     hasTouch: true,
     isMobile: true,
   });
-  // A finished room's first visit on a device plays its titles over the page, and a touch steps
-  // out of them. This test is about the log's gesture, so the titles count as already seen.
-  await context.addInitScript((id: string) => {
-    window.localStorage.setItem(`crossy.titles.seen.${id}`, "1");
-  }, game.gameId);
   const a = await context.newPage();
   await open(a, game.hostToken);
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
