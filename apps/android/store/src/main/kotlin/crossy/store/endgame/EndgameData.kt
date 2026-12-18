@@ -5,6 +5,7 @@
 package crossy.store.endgame
 
 import crossy.protocol.KeystrokesResponse
+import crossy.protocol.PicksResponse
 import crossy.protocol.RouteResult
 import crossy.protocol.WirePick
 
@@ -38,6 +39,14 @@ fun endgameData(
     }
     if (picks is RouteResult.Ok) return EndgameData.List(picks.data)
     return EndgameData.Rest
+}
+
+/** The picks route's answer with its titles set aside: the endgame's forms read the picks alone, and
+ *  a room's titles never change which form it draws. */
+fun RouteResult<PicksResponse>.picksOnly(): RouteResult<kotlin.collections.List<WirePick>> = when (this) {
+    is RouteResult.Ok -> RouteResult.Ok(data.picks)
+    RouteResult.Forbidden -> RouteResult.Forbidden
+    RouteResult.Absent -> RouteResult.Absent
 }
 
 /** What the bay draws (ENDGAME-SURFACE.md sections 2 and 3). */

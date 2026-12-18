@@ -64,8 +64,8 @@ import crossy.protocol.ClientPuzzle
 import crossy.protocol.ClueRef
 import crossy.protocol.Direction
 import crossy.protocol.KeystrokesResponse
+import crossy.protocol.PicksResponse
 import crossy.protocol.RouteResult
-import crossy.protocol.WirePick
 import crossy.store.endgame.EndgameData
 import crossy.store.endgame.EndgameForm
 import crossy.store.endgame.GridWord
@@ -91,6 +91,7 @@ import crossy.store.endgame.wordUnderLine
 import crossy.store.endgame.wordsInOrder
 import crossy.store.endgame.OpeningSlot
 import crossy.store.endgame.RoomOpening
+import crossy.store.endgame.Reveal
 import crossy.ui.copy.Copy
 import kotlin.math.min
 
@@ -98,9 +99,13 @@ import kotlin.math.min
  *  client). A room gets one only when the device opted in to the endgame. */
 class EndgameHost(
     val keystrokes: suspend () -> RouteResult<KeystrokesResponse>,
-    val picks: suspend () -> RouteResult<List<WirePick>>,
+    /** The picks, and the room's titles when it has them. */
+    val picks: suspend () -> RouteResult<PicksResponse>,
     // How the room was opened (Watch replay plays from the top), taken once by the play.
     val opening: OpeningSlot = OpeningSlot(RoomOpening.ROOM),
+    /** Whether this device has played the room's titles; each plays once a device. */
+    val titlesPlayed: () -> Boolean = { false },
+    val markTitlesPlayed: () -> Unit = {},
 )
 
 /** The room's shared replay for the phone remote (PROTOCOL.md §9a): who this member is, the store's
@@ -177,6 +182,7 @@ fun EndgameRoom(
     onReplayFinish: (Int) -> Unit = {},
     opening: OpeningSlot? = null,
     remote: EndgameRemote? = null,
+    titles: TitlesStaging? = null,
 ) {
     var follower by remember(puzzle) { mutableStateOf<RoomFollower?>(null) }
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
@@ -209,6 +215,10 @@ fun EndgameRoom(
     var clueRequest by remember(puzzle) { mutableStateOf<GridWord?>(null) }
     var openClue by remember(puzzle) { mutableStateOf<ClueRef?>(null) }
     var reactionCell by remember(puzzle) { mutableStateOf<Int?>(null) }
+    // The titles (ENDGAME.md section 5.9): played once over the settled board, then kept glazed on it.
+    val members = remember(roster) { roster.map { it.userId } }
+    val reveal = rememberTitlesReveal(titles, members, settled)
+    val restGlaze = if (reveal.over) reveal.rest else emptyList()
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val frame = EndgameFrame.of(maxWidth, maxHeight, geometry.cols, geometry.rows)
@@ -235,6 +245,8 @@ fun EndgameRoom(
                 opening = opening,
                 remote = remote,
                 onFollower = { follower = it },
+                letters = letters,
+                restGlaze = restGlaze,
             )
         } else {
             ListForm(
@@ -245,6 +257,8 @@ fun EndgameRoom(
                 onClueHandled = { clueRequest = null },
                 onOpenClueChanged = { openClue = it },
                 onReactionCellChanged = { reactionCell = it },
+                restGlaze = restGlaze,
+                reduceMotion = reduceMotion,
             )
         }
         Box(boardModifier, content = boardOverlay)
@@ -272,6 +286,12 @@ fun EndgameRoom(
                 reduceMotion = reduceMotion,
                 solidCapsule = true,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 4.dp),
+            )
+        }
+        if (settled) {
+            TitlesRevealLayer(
+                reveal, frame, maxWidth, geometry, ground, people, letters, reduceMotion,
+                owners = { cell -> log?.ownerOf(cell) },
             )
         }
     }
@@ -308,6 +328,8 @@ private fun PlayForm(
     opening: OpeningSlot?,
     remote: EndgameRemote?,
     onFollower: (RoomFollower?) -> Unit,
+    letters: Map<Int, String>,
+    restGlaze: List<Reveal.RestTile>,
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -398,6 +420,7 @@ private fun PlayForm(
         dots = dots,
         description = controller.boardLabel,
     )
+    RestGlazeOver(restGlaze, stage, log, geometry, letters, people, boardModifier, animate = true)
     // With a TV in the room, the play is the room's remote (RoomFollower over the follow fold).
     val scope = rememberCoroutineScope()
     val view = androidx.compose.ui.platform.LocalView.current
@@ -522,6 +545,8 @@ private fun ListForm(
     onClueHandled: () -> Unit,
     onOpenClueChanged: (ClueRef?) -> Unit,
     onReactionCellChanged: (Int?) -> Unit,
+    restGlaze: List<Reveal.RestTile>,
+    reduceMotion: Boolean,
 ) {
     val stage = remember(log) { StageState(log) }
     val announce = rememberAnnouncer()
@@ -620,6 +645,7 @@ private fun ListForm(
         dots = dots,
         description = label,
     )
+    RestGlazeOver(restGlaze, stage, log, geometry, letters, people, boardModifier, animate = !reduceMotion)
     Box(bayModifier) {
         val open = detail
         if (open == null) {
@@ -666,5 +692,26 @@ private fun ListForm(
         } else {
             words[wordKey(open.clue)]?.let { FinishedClueDetail(it, ground, ::closeDetail) }
         }
+    }
+}
+
+/** The earned squares, glazed, while the board shows the finished grid: not while play or a step
+ *  stands earlier in the log, and not under an open word. */
+@Composable
+private fun RestGlazeOver(
+    rest: List<Reveal.RestTile>,
+    stage: StageState,
+    log: PlayLog?,
+    geometry: GridGeometry,
+    letters: Map<Int, String>,
+    people: EndgamePeople,
+    boardModifier: Modifier,
+    animate: Boolean,
+) {
+    if (rest.isEmpty()) return
+    val finished = stage.override == null && !stage.strong && (log == null || stage.pos >= log.count - 1e-9)
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (finished) 1f else 0f, tween(if (animate) 200 else 0))
+    BoxWithConstraints(boardModifier.graphicsLayer { alpha = shown }) {
+        RestGlaze(rest, geometry, maxWidth / geometry.cols, letters, people, Modifier.fillMaxSize())
     }
 }

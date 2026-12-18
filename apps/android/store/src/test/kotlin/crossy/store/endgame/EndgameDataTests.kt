@@ -56,4 +56,17 @@ class EndgameDataTests {
         assertEquals(EndgameForm.REST, EndgameForm.of(EndgameData.Rest, reducedMotion = false))
         assertEquals(EndgameForm.REST, EndgameForm.of(EndgameData.Loading, reducedMotion = true))
     }
+
+    /** A room's titles change nothing about which form it draws: a room without them, or with them,
+     *  reads its picks the same (ENDGAME.md section 5.9). */
+    @Test
+    fun theTitlesNeverChangeTheForm() {
+        val withTitles = crossy.protocol.PicksResponse(picks, crossy.protocol.WireTitles(emptyList()))
+        val without = crossy.protocol.PicksResponse(picks, null)
+        assertEquals(RouteResult.Ok(picks), RouteResult.Ok(withTitles).picksOnly())
+        assertEquals(RouteResult.Ok(picks), RouteResult.Ok(without).picksOnly())
+        assertEquals(RouteResult.Forbidden, (RouteResult.Forbidden as RouteResult<crossy.protocol.PicksResponse>).picksOnly())
+        assertEquals(RouteResult.Absent, (RouteResult.Absent as RouteResult<crossy.protocol.PicksResponse>).picksOnly())
+        assertEquals(endgameData(RouteResult.Ok(log), RouteResult.Ok(picks)), endgameData(RouteResult.Ok(log), RouteResult.Ok(withTitles).picksOnly()))
+    }
 }

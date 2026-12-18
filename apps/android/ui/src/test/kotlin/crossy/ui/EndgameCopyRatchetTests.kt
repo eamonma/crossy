@@ -5,6 +5,7 @@
 package crossy.ui
 
 import crossy.store.endgame.PickSentences
+import crossy.store.endgame.TitleWords
 import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -12,11 +13,13 @@ import org.junit.jupiter.api.Test
 class EndgameCopyRatchetTests {
     private val files = listOf(
         "EndgameBoard.kt", "EndgameCopy.kt", "EndgameMoments.kt", "EndgameParts.kt",
-        "EndgamePlay.kt", "EndgameRoom.kt", "EndgameWord.kt",
+        "EndgamePlay.kt", "EndgameRoom.kt", "EndgameWord.kt", "EndgameTitles.kt", "EndgameReveal.kt",
     )
 
-    /** Data, not wording: the sentence keys and their argument names, and the wire's two axes. */
-    private val data = PickSentences.KEYS.keys + PickSentences.KEYS.values.flatMap { it.keys } + setOf("across", "down")
+    /** Data, not wording: the sentence and title keys and their argument names, the wire's two axes,
+     *  and endgame.numeral's select codes. */
+    private val data = PickSentences.KEYS.keys + PickSentences.KEYS.values.flatMap { it.keys } + setOf("across", "down") +
+        TitleWords.KEYS.keys + TitleWords.KEYS.values.flatMap { it.keys } + (0..9).map { "d$it" }
 
     @Test
     fun theEndgameSourcesHoldNoWording_copyCatalog() {

@@ -1351,6 +1351,7 @@ private fun RoomHost(
     // The endgame: on unless this device opted out, read at room entry like the settings above. Off,
     // the room gets no EndgameHost and draws the older post-game; the demo room never gets one.
     val endgameOptIn = rememberEndgameOptIn()
+    val titlesLedger = rememberTitlesLedger()
     val endgame = remember(gameId, session) {
         val routes = EndgameRoutes(session.api)
         endgameHostFor(
@@ -1358,6 +1359,7 @@ private fun RoomHost(
             gameId = gameId,
             reads = EndgameReads(keystrokes = { routes.keystrokes(it) }, picks = { routes.picks(it) }),
             opening = opening,
+            titles = titlesLedger,
         )
     }
     // The store is born, then seeded with the tapped card's facts BEFORE the socket dials, so the

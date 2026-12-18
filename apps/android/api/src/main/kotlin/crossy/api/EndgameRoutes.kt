@@ -14,7 +14,7 @@ package crossy.api
 import crossy.protocol.EndgameWire
 import crossy.protocol.KeystrokesResponse
 import crossy.protocol.RouteResult
-import crossy.protocol.WirePick
+import crossy.protocol.PicksResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -25,8 +25,9 @@ public class EndgameRoutes(
     public suspend fun keystrokes(gameId: String): RouteResult<KeystrokesResponse> =
         read({ client.endgameKeystrokesBody(gameId) }, EndgameWire::readKeystrokes)
 
-    public suspend fun picks(gameId: String): RouteResult<List<WirePick>> =
-        read({ client.endgamePicksBody(gameId) }, EndgameWire::readPicks)
+    /** The picks and, for a room that has them, its titles (ENDGAME.md section 5.9). */
+    public suspend fun picks(gameId: String): RouteResult<PicksResponse> =
+        read({ client.endgamePicksBody(gameId) }, EndgameWire::readPicksResponse)
 
     private suspend fun <T> read(fetch: suspend () -> String, parse: (String) -> T?): RouteResult<T> {
         repeat(TRIES) { attempt ->
