@@ -19,13 +19,11 @@ play's length allows. It adds nine kinds, spacing, an end zone and caps, and eve
 the wire gains its tier and a one-line short form. Sections 5.1 to 5.7 still define the
 candidates it chooses from; versions 1 and 2 are kept as their record.
 
-Titles (2026-12-16, section 5.9) return, recomputed from the log as the owner allowed in
-ruling 5: each person's one credit for the most telling thing they did, credits people
-share, and one line for the room when something earns it. Since 2026-12-17 (ruling 39) each
-is a playful name over the counted fact. They are chosen once with the
-picks and ride the picks route as an additive field. The engine, the wire and the copy are
-built; the owner approves the voice on a sheet of realistic rooms before any of it merges,
-and the clients follow.
+Titles (section 5.9) return, recomputed from the log as the owner allowed in ruling 5.
+Version 2 (2026-12-18, rulings 40 to 47) plays up to five moments after the last square,
+the rarest last, each a fun name over a counted fact, from a catalogue of kinds whose bars
+were set on real solves. They are chosen once with the picks and ride the picks route as an
+additive field. The engine, the wire and the copy are built; the clients follow.
 
 This document and `ENDGAME-SURFACE.md` split along the design's own seam. **The server
 decides what is told; a device decides how it looks and moves.** This file holds what is
@@ -171,6 +169,20 @@ is their mechanics.
     playful names are wanted ("The closer", "Mayor of the southeast"). The fact stays,
     true and counted, as the small line under the name.
 
+**Owner rulings, 2026-12-18 (titles version 2).** "Let's implement": the measured catalogue
+replaces the first titles. Recorded, not reopened. Section 5.9 is their mechanics. Ruling 40
+overturns 34 and 36, and the bow of 37; 38's room title has no counterpart (section 11,
+question 11).
+
+40. No title for everyone: "everyone gets a title can be dropped". Nobody is padded in.
+41. Kinds too rare to count on become hidden achievements later, not now.
+42. Names are fun and whimsical over a counted fact, and the lines talk like a human.
+43. Up to five titles.
+44. The reveal is the title, the deed, a beat, then the name: "no guessing" before it.
+45. Never compare or rank people.
+46. Time reads in rounded prose.
+47. The closing line is "We solved it."
+
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
 14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
@@ -192,6 +204,14 @@ is their mechanics.
 19. The sentences about written-over squares count distinct squares, and the second
     agrees with the first: "It" after one square, "They" after more (6.3). Settled in
     Wave 18.2.
+20. Fixed names (titles, 2026-12-18): one name a kind, no pools. Each kind's alternate is
+    kept in its copy note, to swap in. Not yet ruled; its vectors are `keys.json`'s `kinds`
+    and `lines.json`.
+21. Don't leave one out (titles, 2026-12-18): when the titles name everyone but one person
+    and that person earned any kind, the lowest pick gives way to their best; in a pair, a
+    title naming both outranks a title naming one. Someone who earned nothing stays out
+    (5.9, step 5). Not yet ruled; its vectors are `choose.json`'s four "don't leave one out"
+    cases, and it flips off by dropping step 5.
 
 ## 3. The content
 
@@ -219,7 +239,7 @@ and the one source of "what mattered" from now on (section 9).
 included.
 
 **Deliberately absent.** Any ranking or comparison of people (R1). Titles, until section
-5.9, which brings them back as credits for acts that rank nobody. The stat
+5.9, which brings them back as moments that rank nobody. The stat
 trio, the legend and its isolation, the momentum ribbon and its captions. A scrubber
 separate from the log. A speed control, until the owner added one on iOS on 2026-12-12
 (the web followed). A short cut of only the picks. A line that
@@ -761,195 +781,201 @@ a pick stored by an earlier version has none and is full.
 
 ### 5.9 Titles
 
-Rulings 33 to 39. `vectors/endgame/titles/` pins them; `packages/endgame/src/titles.ts` is
-the code, `titles-body.ts` the words.
+Rulings 40 to 47 and defaults 20 and 21. `vectors/endgame/titles/` pins them;
+`packages/endgame/src/titles.ts` is the selection, `titles-detect.ts` the kinds,
+`titles-log.ts` the replay they share and `titles-body.ts` the words. This is version 2
+(`TITLES_VERSION`). Version 1, a title for everyone, never reached a deployed database.
 
-A title gives one person a playful name for what they did in this game, over the fact it counts. Three layers,
-chosen once for a room with its picks:
+A title is a moment and the people in it: a fun name over a counted fact. After the last
+square the reveal plays up to five, the rarest last, then the curtain call and the closing
+line, "We solved it." Nobody is padded in: a room that earned two hears two, and a room
+that earned none hears none.
 
-- **A credit** for each person who placed a square: their one title, beside their name.
-- **Shared credits**, a moment two or more people made together, with all their names.
-- **A room title**, one line over the finished board, when something earns it.
+**Four families.** A **feat** is one person's award; its line is a citation that starts
+with For. A **moment for two** names both people, landing together at the same size. A
+**grid-shaped** moment is something only this grid could show, and names everyone in it. A
+**room** moment is the whole room's: it names nobody, and the cast stands at the beat.
 
-Everyone else in the room at the finish gets a **bow**: their name and colour, no words.
+**The kinds.** 28 can play in the reveal. `kinds.json` holds each one's floor, the least
+that makes its line worth saying, and its story; a candidate under its floor does not exist.
+Short windows are measured on the solve clock with a seam at every sitting, so none reaches
+across a break; breaks and sittings are wall clock.
 
-**Acts and marks.** A person's candidates are acts, things they did at a moment with a bar
-to clear, and marks, the words and regions that are theirs. A person has at most one
-candidate of each kind: their best of it.
+| Kind           | Family | A candidate (its floor)                                                                                                                                            | Measure, larger is rarer                  | Story    |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | -------- |
+| `sprinter`     | feat   | one person's placements, each within 2.5 s of their last, eight or more, not all in one answer                                                                     | placements                                |          |
+| `headliner`    | feat   | every square of an answer of 7 or more among the grid's six longest, one person, first to last inside 30 s                                                         | length, less one a 3 s                    |          |
+| `ice-breaker`  | feat   | the placement that ended 60 s or more of one sitting with no new right square; not if five silent minutes lie inside, nor if the game's last keystroke ends it     | seconds                                   | quiet    |
+| `can-opener`   | feat   | the same from 45 s, then five or more placements by anyone in the next 60 s                                                                                        | placements after                          | quiet    |
+| `saboteur`     | feat   | one go (keystrokes within 5 s) typing over or erasing three or more right squares someone else placed                                                              | squares, plus 0.9 for coming back at once | wipe     |
+| `proofreader`  | feat   | one pass (fixes within 20 s) putting right three or more wrong letters someone else left standing 30 s; erasing one and typing the right letter within 10 s counts | squares                                   |          |
+| `referee`      | feat   | an accepted check called by this person (the vote's proposer), with a wrong square standing, in a room of two or more                                              | wrong squares standing                    | check    |
+| `house-sitter` | feat   | a sitting with one typist, ten placements or more, in a shared game of two sittings or more                                                                        | placements                                | sittings |
+| `bloodhound`   | feat   | the grid full with a wrong square 60 s or more before the finish, and one person typed the last right letter in every wrong square                                 | seconds                                   | finish   |
+| `closer`       | feat   | the last square, one to go for 20 s or more, no hunt, in a room of two or more                                                                                     | seconds                                   | finish   |
+| `safecracker`  | feat   | one square written four times or more by one person inside 90 s, nobody else touching it, the last its placement                                                   | tries                                     |          |
+| `cavalry`      | feat   | a first keystroke after half the squares were placed, then eight placements or more                                                                                | placements                                |          |
+| `seesaw`       | pair   | an answer of four or more placed by exactly two people inside 90 s, three handoffs or more in the order its squares went in                                        | handoffs                                  |          |
+| `pillow-fight` | pair   | one square, two people's letters alternating, each within 60 s, three switches or more; two right letters in a row are no switch                                   | switches                                  |          |
+| `jinx`         | pair   | a placement, and another person's same right letter in the square within a second                                                                                  | 1000 less the gap in ms                   |          |
+| `potluck`      | grid   | an answer placed by three or more people inside 90 s, when not every placer is in it                                                                               | people, plus 0.9 for speed                | hands    |
+| `hinge`        | grid   | one keystroke finishing an Across and a Down of five or more each                                                                                                  | squares in the two                        |          |
+| `dominoes`     | grid   | four or more answers finished inside one 10 s window, the earliest window that holds the most                                                                      | answers                                   |          |
+| `all-hands`    | room   | the potluck when every placer is in it, three or more                                                                                                              | people, plus 0.9 for speed                | hands    |
+| `hunt`         | room   | the bloodhound's moment, put right by more than one person                                                                                                         | seconds                                   | finish   |
+| `second-wind`  | room   | a break of six hours or more leading into the last sitting, a placement on each side                                                                               | hours                                     | sittings |
+| `slow-cooker`  | room   | three sittings or more                                                                                                                                             | sittings                                  | sittings |
+| `blitz`        | room   | every grid: its squares over the minutes of play                                                                                                                   | squares a minute                          | speed    |
+| `rush-hour`    | room   | the most placements in any 60 s that three or more people shared, fifteen or more                                                                                  | placements                                | speed    |
+| `wave`         | room   | consecutive placements each by a different person inside 10 s, four or more (three in a room of three); names the room when it is everyone                         | people                                    |          |
+| `slow-burn`    | room   | the longest sitting, 45 minutes or more                                                                                                                            | minutes                                   |          |
+| `full-house`   | room   | six or more placers                                                                                                                                                | people                                    |          |
+| `veto`         | room   | a check vote closed failed; it names nobody, the caller included                                                                                                   | 1                                         | check    |
 
-| Kind            | Act or mark | A candidate                                                                                                                                                             | Strength                 |
-| --------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `run`           | act         | 5.2's run, qualifying                                                                                                                                                   | 5.8's run strength       |
-| `broke-quiet`   | act         | 5.2's stall, qualifying, whose breaking keystroke is a placement; the person who placed it                                                                              | the stall's strength     |
-| `fixed`         | act         | the squares where they typed the right letter over someone else's wrong one, or after erasing it themselves; FIX_MIN or more; the word holding all of them, if one does | squares over FIX_MIN     |
-| `wrote-over`    | act         | 5.2's go over finished squares, WROTE_OVER_MIN distinct squares or more                                                                                                 | squares over the minimum |
-| `called-check`  | act         | an accepted check they called (5.2's check: the vote's proposer)                                                                                                        | 1                        |
-| `first-back`    | act         | typed first after a break between sittings; the longest                                                                                                                 | 1                        |
-| `last-square`   | act         | placed the last square; never alone                                                                                                                                     | 1                        |
-| `opened-region` | mark        | every square of the first word finished in a region, WORD_MIN squares or more                                                                                           | its length               |
-| `took-region`   | mark        | REGION_SHARE of a region's squares or more, in a region of REGION_MIN squares or more                                                                                   | their squares there      |
-| `whole-word`    | mark        | every square of a word, WORD_MIN or more; the longest                                                                                                                   | its length               |
-| `in-a-row`      | mark        | IN_A_ROW_MIN placements or more one after another, nobody else's between                                                                                                | their count              |
-| `closed-region` | mark        | the last square of a region to go in, when the region held out: HOLDOUT_SHARE of the grid or fewer still to go after it                                                 | the region's squares     |
-| `started-word`  | mark        | the first placement in a word of WORD_MIN squares or more; the longest                                                                                                  | its length               |
-| `squares-in`    | mark        | the word holding the largest number of their squares, then the longer, then the earlier                                                                                 | their squares in it      |
+The bloodhound, the hunt and the closer all tell the finish; a room hears one. A grid of
+fewer than 20 squares earns nothing (a test room or a toy), and neither does an unfinished
+one.
 
-Regions: the grid cut in thirds both ways, nine regions named northwest, north, northeast,
-west, middle, east, southwest, south and southeast. A region holds out when its last square
-goes in with HOLDOUT_SHARE of the grid's squares or fewer still to go; closing one that
-finished earlier is incidental, as finishing a word is (no sentence credits that), and
-credits nobody. A word is in the region of its middle
-square, the one at index floor((length - 1) / 2). A grid has regions from REGION_SIDE rows and
-columns. A solver alone has no last square, region, run of placements in a row, word started
-or squares in a word: each would say only that they solved it.
+**Bunched keystrokes earn no speed.** Keystrokes are stamped by the server, so a client that
+sends a burst at once looks like fast hands: one production room showed 14 squares in two
+seconds. Two of one person's placements less than 0.2 s apart (`minKeyGapSeconds`) were sent
+together, not typed. Such a pair never joins a sprinter's burst, and a headliner's answer
+holding one earns nothing. The jinx keeps its second (it is two people, never one client's
+burst), and the room's speed kinds count placements, not one person's.
 
-**One each.** A person's list is their acts, strongest over their own bar first (a tie in
-the table's order), then their marks in the table's order. For a big contributor, who placed
-BIG_SHARE of the grid's squares or more, a region they took goes ahead of a run and fixed: a
-count says less about them than the part of the grid that was theirs. Kinds go out by deferred
-acceptance: each person asks for the next kind on their list; a kind keeps whoever it is
-strongest for, then the earlier act, then whoever placed a square first; and a person it
-lets go asks for their next. The answer does not depend on who asks first. Nobody is
-shown why a kind went where it did, and no title holds a comparison. A person whose list
-runs out gets a bow, so a crowded room has many marks.
+**Bars are percentiles, frozen.** For one bucket and one kind, take every real room's best
+moment of the kind. The bar is the value whose share of rooms is nearest the kind's target,
+never over a third: 22% for the commonest shapes, 18% and 15% for the rest. A kind that
+fewer rooms than its target ever reach keeps its floor and fires at its natural rate; a
+kind with no dial (the full house, the veto) has no bar. The same table gives each moment
+its **rarity**: the smallest share of rooms whose best it reaches, from the kind's own
+rate down its ladder of cuts. Bars are computed offline and shipped as fixed numbers,
+`TITLE_BARS` in `numbers.ts`, held to `vectors/endgame/titles/bars.json`. A room's titles
+are chosen once and never move; recompute when the population has grown, and raise the
+version when you do.
 
-**Shared credits.** In this order, up to SHARED_MAX, then listed in time order:
+A bucket is a room size (one placer, two, or three or more) by a grid size (50 squares or
+fewer, 51 to 140, or more). **Provenance:** the shipped table is the pooled table of all 32
+completed shared dailies on production, 2026-12-18 (21 groups, 11 pairs), read only and
+de-identified by the catalogue harness. No bucket has the thirty rooms or so a table of its
+own needs, so every bucket reads the pooled table until it does; solo rooms, minis and midis
+have no production rooms worth a table. The recorded run used targets of 22.5, 18 and 15%.
+Three kinds changed rule before the final run and take the final run's bar: the referee
+(11 wrong squares), the ice breaker (six minutes, once a dry spell holding a pause stopped
+counting) and the saboteur (4 squares, once its measure took in how quickly the squares came
+back). One room is about three points of rate: read the rates that way.
 
-1. `hands`: in a room of three or more, a word of HANDS_SQUARES or more whose owners number
-   HANDS_PEOPLE or more and at least half the people who placed a square: the most owners,
-   then the longest, then the first finished. In a room of two, `back-and-forth`: a word of
-   HANDS_SQUARES or more owned by both, its owner changing PAIR_SWITCHES times or more along
-   it. Either way its squares went in within the picker's HANDS_WINDOW: a moment, not a
-   tally.
-2. `tug-of-war`: 5.2's traded square, qualifying; its two people.
-3. `last-two`: the finish's two hands (5.8): the last two placements, two people's, within
-   TWO_HANDS.
+**Choosing up to five.**
 
-**The room title.** The first that holds, in this order, or none:
+1. Keep each candidate that reaches its kind's bar in the room's bucket.
+2. Rank by rarity, rarest first. A tie goes to the earlier moment, then the catalogue's
+   order.
+3. Take from the top under four guards: no kind twice; no story twice; no card more than
+   half of whose squares are already lifted; and in a room of three or more, no card that
+   names only people already named. A pair may hear a name twice.
+4. Stop at the cap: two alone, three for a pair, four for three to five people, five for
+   six or more. A room that earned fewer gets fewer.
+5. **Don't leave one out** (default 21). When the picks name every placer but one, and that
+   person has a candidate over its bar, their best takes the place of the lowest pick whose
+   people are all named without it, or of the lowest pick when none is; with a place free it
+   is added. Their best is the first in rank whose kind and story the remaining picks do not
+   already hold; in a pair, a title naming both comes before a title naming one. Someone who
+   earned nothing stays out.
+6. Play them rarest last; a tie in rarity plays the earlier first.
 
-1. `intermission`: the longest break, INTERMISSION_HOURS or more of wall clock, in whole
-   hours, or in whole days from DAY_HOURS.
-2. `back-in`: a go over BACK_MIN finished squares or more, all right again within
-   BACK_SECONDS: the largest. Its seconds are rounded; under one second it says so.
-3. `hunt`: the grid full with a wrong square, finished HUNT_SECONDS or more later, in whole
-   minutes.
-4. `everybody-in`: a word every person who placed a square placed a square of, its squares
-   within HANDS_WINDOW: the longest, then the first finished.
+Measured on production with bars set this way, a typical group daily earned three titles
+(mean 3.1, none earned zero) and a pair daily two, and no kind cleared its bar in more than
+a third of group dailies; on the one pooled table, the 32 shared dailies averaged three.
 
-**The voice: a name over a fact** (ruling 39). Every title is a **name** and a **detail**.
-The name is playful and set large: a role or a nickname ("The closer", "The saboteur"), in
-sentence case, no full stop, one to four words where it can. The detail is the counted fact
-under it, set small, a sentence. The grammar is the post-game ladder's (`TITLES.md`): "The
-saboteur" over "Overwrote 7 correct squares". The rules the names keep:
+**The reveal** (rulings 43 and 44). Each title is its name, then its line (the deed, its
+squares lifting), a beat, then the name of who it is: nothing before the name says who.
+Alone the name is never in doubt, so the reveal flips: the line, then the title. After the
+last title, the curtain call, then "We solved it." ("You solved it." alone).
 
-- **Titles count, they don't interpret.** Whimsy lives in the name; the fact stays true and
-  sits under it. No name tells a story the log cannot show ("saved the day", "carried the
-  team"), and no detail interprets.
-- **No ranking.** No "most", no "best", no "MVP", nothing that compares people (the catalog
-  bans both words). Rooms may be compared; people never.
-- **Specific to this game.** A name may be generic to its kind only when its detail is
-  specific: a word, a region, a count with context. Where a fact has a place, the name
-  carries it ("Mayor of the southeast", "Regular at 3 Down") and the detail refers back
-  ("Solved 18 squares there.").
-- **INV-6.** No answer letters in a name and no puns on a solution word: a name is a key,
-  and its only values are a region or a clue.
-- **Kind, not cruel.** Gentle teasing is fine ("The saboteur", "The plot twist"); nothing
-  that would sting someone who played badly. No gendered word.
-- A room title is its own name, in title case, over a detail; it already reads as a title.
+**The voice: a name over a line** (ruling 42). The name is the kind's one fixed name
+(default 20), set large: "The sprinter", "The hunt". The line is the counted fact, said the
+way a person would say it aloud: a feat's starts with For ("For 14 squares in 28 seconds."),
+a room's speaks as we ("We came back two days later and finished it."), and alone a room's
+line takes you for we. The rules the lines keep:
 
-**Pools.** Each credit and shared kind has a small pool of names, two or three, so a group
-that plays every night is not called the same thing every night. The server picks one by the
-title's own squares: the pool at FNV-1a (32-bit, over the UTF-16 code units) of
-`<kind>:<cells>`, the kind and the squares joined by commas, modulo the pool's length. Pure
-(no clock, no randomness), stable on every read of a room, and different between rooms. A
-pool's length is fixed once it ships, since it picks the name; a new name is a new pool, in a
-reviewed vector change. `vectors/endgame/titles/keys.json` lists the pools under `names`.
+- **Count, never interpret.** Whimsy lives in the name; the line stays true. No line tells a
+  story the log cannot show.
+- **Never compare or rank people** (ruling 45). No "most", no "best", nothing that sets one
+  person against another. A title names what someone did in this game.
+- **Kind, not cruel.** The saboteur, the safecracker, the referee and the cavalry each end on
+  something that came out fine, and none says whose letters were wrong.
+- **INV-6.** No answer letters in a name or a line: a line's only values are a clue, a
+  duration, a time on the solve clock and whole numbers.
 
-**Numbers in a detail.** Write zero through nine as words from `endgame.numeral` and
-use digits from ten up. A printed count travels twice, as `count` to pick the plural
-and as `amount`, a `numeral` to print. Room headings keep their digits and server counts.
+Numbers under ten in a line are words: a count a line prints travels twice, as `count`,
+which picks the plural, and as `amount`, a `numeral` to print. A `duration` and a `time` read
+in rounded prose (ruling 46) by `vectors/endgame/titles/durations.json`: below one second
+"under a second"; round to the nearest whole unit, ties up; move to minutes at 60 rounded
+seconds, hours at 60 rounded minutes and days at 48 rounded hours, rounding from the
+original seconds each time. A duration reads "four minutes"; a moment reads "four minutes
+in". The play log keeps the clock digits of 6.2.
 
-For titles, render `duration` and `time` in prose by `vectors/endgame/titles/durations.json`.
-Below one second say "under a second". Round to the nearest whole unit, ties up.
-Move to minutes at 60 rounded seconds, hours at 60 rounded minutes and days at
-48 rounded hours. Round directly from the original seconds each time. A duration
-reads "four minutes". A moment on the solve clock reads "four minutes in".
-The play log keeps the clock digits of 6.2.
+| Kind           | Name             | Line, read aloud                                                                                              |
+| -------------- | ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `sprinter`     | The sprinter     | For 14 squares in 28 seconds.                                                                                 |
+| `headliner`    | The headliner    | For all 15 squares of 17 Across, in 12 seconds.                                                               |
+| `ice-breaker`  | The ice breaker  | For the right letter in 37 Across that ended three minutes without one.                                       |
+| `can-opener`   | The can opener   | For the right letter in 12 Across after one minute without one. Then 24 more followed inside a minute.        |
+| `saboteur`     | The saboteur     | For wiping 10 squares we’d already solved. We had them back in nine seconds.                                  |
+| `proofreader`  | The proofreader  | For putting six wrong letters right in one pass.                                                              |
+| `referee`      | The referee      | For calling a check 19 minutes in. It caught three wrong squares.                                             |
+| `house-sitter` | The house sitter | For 31 squares, alone, while everyone else was away.                                                          |
+| `bloodhound`   | The bloodhound   | For finding the one wrong square in a full grid. It took three minutes.                                       |
+| `closer`       | The closer       | For the very last square, in 14 Across. It held out for two minutes.                                          |
+| `safecracker`  | The safecracker  | For one square in 14 Down, cracked on try number five.                                                        |
+| `cavalry`      | The cavalry      | For turning up 12 minutes in and solving 23 squares.                                                          |
+| `seesaw`       | The seesaw       | For 37 Down, passed back and forth four times. (Every square: For taking turns on every square of 31 Across.) |
+| `pillow-fight` | The pillow fight | For one square in 14 Down, written four times between them.                                                   |
+| `jinx`         | The jinx         | For the same square in 5 Down, the same letter, inside a second.                                              |
+| `potluck`      | The potluck      | For 23 Down, with letters from all three of them. (One each: For 23 Across, one letter from each of them.)    |
+| `hinge`        | The hinge        | For one letter that finished 17 Across and 4 Down at once.                                                    |
+| `dominoes`     | The dominoes     | For five answers finished in eight seconds.                                                                   |
+| `all-hands`    | All hands        | Every one of us put a letter in 18 Across.                                                                    |
+| `hunt`         | The hunt         | The grid was full and four squares were wrong. We found them in two minutes.                                  |
+| `second-wind`  | The second wind  | We came back 44 hours later and finished it.                                                                  |
+| `slow-cooker`  | The slow cooker  | We sat down five times over three days.                                                                       |
+| `blitz`        | The blitz        | All 186 squares in nine minutes.                                                                              |
+| `rush-hour`    | The rush hour    | 43 squares in one minute, from four of us.                                                                    |
+| `wave`         | The wave         | A square each from four of us, one after another, in three seconds.                                           |
+| `slow-burn`    | The slow burn    | One sitting, 52 minutes.                                                                                      |
+| `full-house`   | The full house   | All eight of us solved this one.                                                                              |
+| `veto`         | The veto         | A check was called 19 minutes in. We voted no and finished it anyway.                                         |
 
-| Kind                | Names (the pool)                                   | Detail                                                                                                 |
-| ------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `run`               | The sprinter, The express, The whirlwind           | They flew through 11 squares in 29 seconds.                                                            |
-| `broke-quiet`       | The ice breaker, The alarm clock, The wake-up call | Nobody typed for two minutes. Then they got a letter right in 23 Down.                                 |
-| (no placement)      | the same                                           | We kept typing for four minutes without solving a square. Then they found the right letter in 23 Down. |
-| `fixed`             | The proofreader, The red pen, The copy editor      | They fixed three wrong letters in 23 Down.                                                             |
-| (in no one word)    | the same                                           | They fixed six wrong letters.                                                                          |
-| `wrote-over`        | The saboteur, The eraser, The plot twist           | They changed seven squares we’d already solved. We got them all back in four seconds.                  |
-| `called-check`      | The referee, The auditor, The fact-checker         | They asked for a check 19 minutes in. It caught three wrong squares.                                   |
-| `first-back`        | The early bird, The homecoming, The doorbell       | After 21 hours away, they were the first to type again.                                                |
-| `last-square`       | The closer, The last word, The full stop           | They got the very last square. It was in 23 Down.                                                      |
-| (after a full grid) | the same                                           | The grid was full. They got the last square right one minute later.                                    |
-| `opened-region`     | Pioneer of the southwest, Scout of the southwest   | They solved 9 Down on their own. It was the first word to fall there.                                  |
-| `took-region`       | Mayor of the southeast, Sheriff of the southeast   | They solved 18 squares there.                                                                          |
-| `whole-word`        | The soloist, The lone wolf, The solo act           | All nine squares in 21 Across were theirs.                                                             |
-| `in-a-row`          | The hot hand, The monologue, The one-person show   | For nine squares in a row, it was all them.                                                            |
-| `closed-region`     | Sweeper of the middle, Last call in the middle     | They got the last square there. That left 12 squares to go.                                            |
-| (the last square)   | the same                                           | Their last square there finished the whole puzzle.                                                     |
-| `started-word`      | The spark, The opening act, The instigator         | They got 17 Across started four minutes in with the first correct letter.                              |
-| `squares-in`        | Regular at 3 Down, Resident of 3 Down              | They got four of its squares right.                                                                    |
-| `hands`             | The huddle, All hands, The group project           | A team of five solved 18 Across.                                                                       |
-| `back-and-forth`    | The duet, The relay, The three-legged race         | You two made three handoffs along 12 Down.                                                             |
-| `tug-of-war`        | The tug of war, The standoff, The pillow fight     | You two traded the same square in 14 Down four times.                                                  |
-| `last-two`          | The photo finish, The dead heat                    | You got the last two squares within a second of each other.                                            |
-| `back-in`           | 7 Squares Back in 4 Seconds                        | Those squares went from right to wrong and back in four seconds.                                       |
-| `everybody-in`      | Everyone Met at 49 Across                          | All four of you put a letter in that one.                                                              |
-| `intermission`      | The 20-Hour Intermission                           | We took a break for 21 hours.                                                                          |
-| `hunt`              | The 3-Minute Hunt                                  | We filled the grid 31 minutes in. We got the last letter right 34 minutes in.                          |
+Each name's note in `copy/endgame.yaml` carries the catalogue's alternate (The whirlwind, The
+showstopper, and so on), to swap in on a ruling, never to rotate.
 
-A region in a name reads as the northwest, the north end, the northeast, the west side, the
-middle, the east side, the southwest, the south end or the southeast. A credit about fixing
-wrong letters counts only letters someone else typed, and never names whose they were (6.1).
-
-**Numbers.** `TITLE_NUMBERS` beside `TITLES_VERSION` (1) in `numbers.ts`, held to this
-table by a unit test. The acts the picks also have read the picker's numbers (5.7).
-
-| Name               | Value | Meaning                                                                |
-| ------------------ | ----- | ---------------------------------------------------------------------- |
-| WORD_MIN           | 4     | squares in a word for a whole word, a word started, a region opened    |
-| IN_A_ROW_MIN       | 5     | placements in a row                                                    |
-| FIX_MIN            | 3     | someone else's wrong squares put right                                 |
-| WROTE_OVER_MIN     | 4     | finished squares in one go of writing over                             |
-| BIG_SHARE          | 30%   | of the grid's squares, from which a region taken goes ahead of a count |
-| REGION_SIDE        | 9     | rows and columns before a grid has regions                             |
-| REGION_MIN         | 12    | squares in a region for taking or closing it                           |
-| REGION_SHARE       | 60%   | of a region's squares, to take it                                      |
-| HOLDOUT_SHARE      | 10%   | of the grid's squares, at most, still to go when a region closes       |
-| HANDS_PEOPLE       | 3     | owners of one word for the hands                                       |
-| HANDS_SQUARES      | 5     | squares in a word for the hands or a back and forth                    |
-| PAIR_SWITCHES      | 3     | changes of owner along a word, for a back and forth                    |
-| SHARED_MAX         | 2     | shared credits a game                                                  |
-| BACK_MIN           | 5     | squares in a wipe, for back in                                         |
-| BACK_SECONDS       | 10 s  | all of them back within this                                           |
-| HUNT_SECONDS       | 120 s | from the full grid to the finish, for the hunt                         |
-| INTERMISSION_HOURS | 6     | a break this long is the intermission                                  |
-| DAY_HOURS          | 48    | from here the intermission counts days                                 |
+**Kept for the hidden achievements** (ruling 41). Twelve kinds fire too rarely for the
+reveal to count on (at most one of the 32 shared dailies), or are a condition of the whole
+game with no moment to replay. They are not built. Each has its rule in `kinds.json`'s
+`deferred`: the worrywart (a check that found nothing), the steady hand (twenty placements
+and not one wrong letter), the relay (a long answer, half each), the alley-oop (one letter,
+then the rest from another), the handshake (crossing answers finished together), the photo
+finish (the last two squares, two people, a second apart), the mirror (opposite squares a
+second apart), the boomerang (started and finished in one answer), the bullseye (the last
+square the dead centre), the avalanche (the last fifth at twice the pace), ships in the night
+(never two of us at once) and the clean sheet (not one wrong letter). They return as a
+collection, kept and found later, never padding the reveal.
 
 **Stored and served.** The titles are computed with the picks on a room's first read and
-stored beside them in `game_picks.picks`, with `TITLES_VERSION`, as kinds and facts (8). The
-words, each title's name and detail, are chosen on read by `titlesBody`, as for sentences. A row stored before titles has
-none, and is served without them; deleting the row re-picks the room, titles and all. The
-bows are the members at completion (7.3's comparison): someone who joined after the finish
-was not there.
+stored beside them in `game_picks.picks`, with `TITLES_VERSION`, as kinds and facts:
+`{ solo, reveal }`, the reveal in playing order. Each title's name and line are chosen on
+read by `titlesBody`, as for sentences. A row stored before titles has none, and is served
+without them; so is a row whose titles another version stored. Deleting the row re-picks
+the room, titles and all.
 
-**INV-6.** A title names a word by its clue, a region by name, and otherwise carries user
-ids, squares, seconds and whole numbers, exactly as a pick does: no letter, by type. A word's
-letters reach a device only by the keystrokes route, to the members who hold them by right.
+**INV-6.** A title names a word by its clue, and otherwise carries user ids, squares,
+seconds and whole numbers, exactly as a pick does: no letter, by type.
 
-**Where it shows** (ruling 38; the clients are a later phase): the TV rolls the credits
-after the last square, the room title first, one credit at a time in time order, then the
-shared credits and the bows; a phone closes the log with the same rows. The public share
-card carries the room title only. The Rooms screen's recently solved cards carry the room
-title too, which a list path cannot compute: it will need the stored room title read without
-the log.
+**Where it shows** (the clients are a later phase): the TV plays the reveal after the last
+square; a phone closes the log with the same titles; later, each person sees it alone the
+next time they open the room. Version 1 had a room title for the public share card and the
+Rooms screen's recently solved cards; version 2 has none, so what those cards carry is open
+(section 11, question 11).
 
 ## 6. Sentences
 
@@ -1296,26 +1322,21 @@ GET /games/{id}/picks            member, completed game only
     }
   ],
   "titles": {
-    "credits": [
+    "reveal": [
       {
-        "userId": "…", "kind": "run", "atSeconds": 724.1, "cells": [40, 41, 42],
-        "name": { "key": "name.run.a", "args": {} },
-        "detail": { "key": "credit.run",
-                    "args": { "count": { "count": 11 }, "amount": { "numeral": 11 },
-                              "span": { "duration": 29.4 } } }
-      }
-    ],
-    "shared": [
+        "kind": "sprinter", "userIds": ["…"], "atSeconds": 724.1, "cells": [40, 41, 42],
+        "name": { "key": "sprinter.name", "args": {} },
+        "line": { "key": "sprinter.line",
+                  "args": { "count": { "count": 11 }, "amount": { "numeral": 11 },
+                            "span": { "duration": 29.4 } } }
+      },
       {
-        "kind": "hands", "userIds": ["…", "…", "…"], "atSeconds": 901, "cells": [3, 18, 33],
-        "name": { "key": "name.hands.a", "args": {} },
-        "detail": { "key": "shared.hands",
-                    "args": { "count": { "count": 3 }, "amount": { "numeral": 3 },
-                              "clue": { "clue": { "number": 3, "direction": "down" } } } }
+        "kind": "potluck", "userIds": ["…", "…", "…"], "atSeconds": 901, "cells": [3, 18, 33],
+        "name": { "key": "potluck.name", "args": {} },
+        "line": { "key": "potluck.lineOneEach",
+                  "args": { "clue": { "clue": { "number": 3, "direction": "down" } } } }
       }
-    ],
-    "bows": ["…"],
-    "room": null
+    ]
   }
 }
 ```
@@ -1342,18 +1363,16 @@ GET /games/{id}/picks            member, completed game only
   for no room, version 1's included; it stays in the catalog and in every device's table
   until no shipped build reads it (6.3).
 - **`titles`** (5.9, additive, PROTOCOL.md section 14): absent for a room stored before
-  titles. `credits`, one a person, in time order: `userId`, `kind`, `atSeconds`, `cells`,
-  `name` and `detail`, each a sentence of the same shape as a pick's, a key under
-  `endgame.title.` with typed values. The value types are 6.2's and two more: `region`,
-  `{ "region": "southeast" }`, one of nine names, which a device passes to the message's
-  select as it is; and `numeral`, `{ "numeral": 3 }`, a whole number the device writes out
-  (0 to 9 as the word `endgame.numeral` gives, 10 up as digits) and passes as a string.
-  `shared`: `kind`, `userIds`, `atSeconds`, `cells`, `name` and `detail`. `bows`: the user
-  ids of people at the finish with no title. `room`: `kind`, `atSeconds`, `cells`, `name`
-  and `detail`, or null. A device reads titles as it reads picks: it chooses no words
-  from `kind`, and drops a title whose key, value type or argument it does not know.
-  `vectors/endgame/titles/keys.json` lists every server title key. For `duration` and
-  `time`, use the prose rule in 5.9 and `vectors/endgame/titles/durations.json`.
+  titles. `reveal`: up to five titles in playing order, the rarest last, each `kind`,
+  `userIds` (empty for a moment that is the whole room's), `atSeconds`, `cells`, `name` and
+  `line`, each a sentence of the same shape as a pick's, a key under `endgame.title.` with
+  typed values. The value types are 6.2's and one more: `numeral`, `{ "numeral": 3 }`, a
+  whole number the device writes out (0 to 9 as the word `endgame.numeral` gives, 10 up as
+  digits) and passes as a string. A device plays them in the order sent and reads titles as
+  it reads picks: it chooses no words from `kind`, and drops a title whose key, value type or
+  argument it does not know. `vectors/endgame/titles/keys.json` lists every server title key.
+  For `duration` and `time`, use the prose rule in 5.9 and
+  `vectors/endgame/titles/durations.json`.
 - No letters, no formatted text, no numbers outside `args` but `pickerVersion`, each
   pick's two times and its `cells`, and each title's time and `cells`. The window travels as a value where a sentence uses
   it. The structured pick's facts and its `fromSeconds` stay on the server (section 8):
@@ -1424,8 +1443,8 @@ pickMomentsV2(events, solution, words, checks, votes, numbers)
                                                  -> picks      // version 2, for its vectors
 sentences(pick, windowSeconds)                   -> [{ key, args }]
 shortLine(pick, windowSeconds)                   -> { key, args }   // version 3
-titles(inputs, pickerNumbers, titleNumbers)      -> titles     // structured; 5.9
-titlesBody(titles)                               -> the titles' names and details
+titles(inputs, bars)                             -> titles     // structured; 5.9
+titlesBody(titles)                               -> the titles' names and lines
 picksBody(stored)                                -> the picks route's body; 18.4
 ```
 
@@ -1500,11 +1519,10 @@ tune, for a function with one implementation, would only make tuning expensive. 
 - `sentences.json`: stored picks in, sentences out, every key at least once, and no
   wrong-letter value that is the typist.
 - `sentence-keys.json`: the keys with their argument names and types (6.5).
-- `titles/` (5.9): each credit kind's trigger (`credits.json`), choosing each person's one
-  title and the bow (`choosing.json`), shared credits (`shared.json`), the room title
-  (`room.json`) and a solver alone (`solo.json`), each file with its own picker and title
-  numbers; the names and details from stored titles (`lines.json`); and the title keys and
-  name pools (`keys.json`), which `packages/copy` holds the catalog to.
+- `titles/` (5.9): the catalogue (`kinds.json`) and the bars (`bars.json`) the package ships;
+  each kind firing and just missing its bar (`detect.json`); the selection (`choose.json`);
+  whole rooms (`titles.json`); the names and lines from stored titles (`lines.json`); and the
+  title keys (`keys.json`), which `packages/copy` holds the catalog to.
 - The shipped defaults are one constants table beside `PICKER_VERSION`, held to section
   5.7 by an ordinary unit test.
 
@@ -1737,3 +1755,9 @@ About the rest. Each has its default in the text, applied in version 1.
     opened the word; taking tap-to-skip from another variant forced the choice. **Answered
     by the owner on 2026-12-13**: tap-to-skip was "undefined behavior", and a tap on the
     board opens the word, play running or not (`ENDGAME-SURFACE.md` section 2.4).
+11. **What the share card and the Rooms card carry, now that titles have no room title.**
+    Version 1's room title was the one title the public share card and the Rooms screen's
+    recently solved cards were to carry (ruling 38). Version 2 has none. Options: carry
+    nothing; carry the reveal's rarest room moment when it has one (it names nobody, so it
+    keeps the share card's rule of no personal title); or carry the rarest title of any
+    family. Default until ruled: nothing, since neither card is built.
