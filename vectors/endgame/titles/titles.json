@@ -1,0 +1,355 @@
+{
+  "purpose": "Whole rooms through `titles` (design/post-game/ENDGAME.md section 5.9) with the shipped bars (bars.json): `then` is the stored titles, `solo` and the reveal in playing order, rarest last. Each case's intent lists every candidate of every kind, written by hand.",
+  "cases": [
+    {
+      "name": "alone: a burst and a quick grid, the two a solver alone can hear",
+      "intent": "u1 places squares 0 to 9 a second apart, then the rest three seconds apart, finishing at 54 seconds. Candidates: a sprinter of 10 (rarity 0.21875: its ladder's next cut is 13); the hinge of 9 Across and 5 Down (10 squares, under the bar of 16); the dominoes of 2, 3 and 4 Down, 9 Across and 5 Down (5 answers, under 6); and the blitz, 25 squares in 54 seconds, 27.8 a minute (rarity 0.07: over the 0.07 cut of 19.742, under the 0.05 cut of 29.912). Nothing else: no quiet, no wrong letter, one sitting, one person. Alone plays two: the blitz and the sprinter, the rarer last.",
+      "given": {
+        "grid": { "rows": 5, "cols": 5 },
+        "solution": [
+          [0, "A"],
+          [1, "A"],
+          [2, "A"],
+          [3, "A"],
+          [4, "A"],
+          [5, "A"],
+          [6, "A"],
+          [7, "A"],
+          [8, "A"],
+          [9, "A"],
+          [10, "A"],
+          [11, "A"],
+          [12, "A"],
+          [13, "A"],
+          [14, "A"],
+          [15, "A"],
+          [16, "A"],
+          [17, "A"],
+          [18, "A"],
+          [19, "A"],
+          [20, "A"],
+          [21, "A"],
+          [22, "A"],
+          [23, "A"],
+          [24, "A"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4] },
+          { "number": 6, "direction": "across", "cells": [5, 6, 7, 8, 9] },
+          { "number": 7, "direction": "across", "cells": [10, 11, 12, 13, 14] },
+          { "number": 8, "direction": "across", "cells": [15, 16, 17, 18, 19] },
+          { "number": 9, "direction": "across", "cells": [20, 21, 22, 23, 24] },
+          { "number": 1, "direction": "down", "cells": [0, 5, 10, 15, 20] },
+          { "number": 2, "direction": "down", "cells": [1, 6, 11, 16, 21] },
+          { "number": 3, "direction": "down", "cells": [2, 7, 12, 17, 22] },
+          { "number": 4, "direction": "down", "cells": [3, 8, 13, 18, 23] },
+          { "number": 5, "direction": "down", "cells": [4, 9, 14, 19, 24] }
+        ],
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u1", "value": "A", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "A", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u1", "value": "A", "at": 3000 },
+          { "seq": 5, "cell": 4, "userId": "u1", "value": "A", "at": 4000 },
+          { "seq": 6, "cell": 5, "userId": "u1", "value": "A", "at": 5000 },
+          { "seq": 7, "cell": 6, "userId": "u1", "value": "A", "at": 6000 },
+          { "seq": 8, "cell": 7, "userId": "u1", "value": "A", "at": 7000 },
+          { "seq": 9, "cell": 8, "userId": "u1", "value": "A", "at": 8000 },
+          { "seq": 10, "cell": 9, "userId": "u1", "value": "A", "at": 9000 },
+          { "seq": 11, "cell": 10, "userId": "u1", "value": "A", "at": 12000 },
+          { "seq": 12, "cell": 11, "userId": "u1", "value": "A", "at": 15000 },
+          { "seq": 13, "cell": 12, "userId": "u1", "value": "A", "at": 18000 },
+          { "seq": 14, "cell": 13, "userId": "u1", "value": "A", "at": 21000 },
+          { "seq": 15, "cell": 14, "userId": "u1", "value": "A", "at": 24000 },
+          { "seq": 16, "cell": 15, "userId": "u1", "value": "A", "at": 27000 },
+          { "seq": 17, "cell": 16, "userId": "u1", "value": "A", "at": 30000 },
+          { "seq": 18, "cell": 17, "userId": "u1", "value": "A", "at": 33000 },
+          { "seq": 19, "cell": 18, "userId": "u1", "value": "A", "at": 36000 },
+          { "seq": 20, "cell": 19, "userId": "u1", "value": "A", "at": 39000 },
+          { "seq": 21, "cell": 20, "userId": "u1", "value": "A", "at": 42000 },
+          { "seq": 22, "cell": 21, "userId": "u1", "value": "A", "at": 45000 },
+          { "seq": 23, "cell": 22, "userId": "u1", "value": "A", "at": 48000 },
+          { "seq": 24, "cell": 23, "userId": "u1", "value": "A", "at": 51000 },
+          { "seq": 25, "cell": 24, "userId": "u1", "value": "A", "at": 54000 }
+        ],
+        "checks": [],
+        "votes": [],
+        "members": ["u1"]
+      },
+      "then": {
+        "solo": true,
+        "reveal": [
+          {
+            "kind": "sprinter",
+            "userIds": ["u1"],
+            "atSeconds": 9,
+            "cells": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "facts": { "count": 10, "spanSeconds": 9 }
+          },
+          {
+            "kind": "blitz",
+            "userIds": [],
+            "atSeconds": 54,
+            "cells": [],
+            "facts": { "squares": 25, "spanSeconds": 54 }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pair: a jinx at the start and a bloodhound at the finish",
+      "intent": "u2 types u1's first letter again a tenth of a second later: a jinx, 900, rarity 0.15 (over the 0.15 cut of 895, under the 0.12 cut of 910). u2's wrong letter fills the grid at 72 seconds and u1 puts it right at 192, the finish: a bloodhound of 120 seconds, rarity 0.1875. Under their bars: the hinge of 9 Across and 5 Down (10), the dominoes of 8 Across and 1 to 3 Down (4) and the blitz (25 squares in 192 seconds, 7.8 a minute). No sprinter (three seconds apart), no seesaw (two handoffs along each down answer, and 5 Down took 180 seconds), no proofreader (one square), no closer (the finish is a hunt). A pair plays up to three; both play, and both people are named.",
+      "given": {
+        "grid": { "rows": 5, "cols": 5 },
+        "solution": [
+          [0, "A"],
+          [1, "A"],
+          [2, "A"],
+          [3, "A"],
+          [4, "A"],
+          [5, "A"],
+          [6, "A"],
+          [7, "A"],
+          [8, "A"],
+          [9, "A"],
+          [10, "A"],
+          [11, "A"],
+          [12, "A"],
+          [13, "A"],
+          [14, "A"],
+          [15, "A"],
+          [16, "A"],
+          [17, "A"],
+          [18, "A"],
+          [19, "A"],
+          [20, "A"],
+          [21, "A"],
+          [22, "A"],
+          [23, "A"],
+          [24, "A"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4] },
+          { "number": 6, "direction": "across", "cells": [5, 6, 7, 8, 9] },
+          { "number": 7, "direction": "across", "cells": [10, 11, 12, 13, 14] },
+          { "number": 8, "direction": "across", "cells": [15, 16, 17, 18, 19] },
+          { "number": 9, "direction": "across", "cells": [20, 21, 22, 23, 24] },
+          { "number": 1, "direction": "down", "cells": [0, 5, 10, 15, 20] },
+          { "number": 2, "direction": "down", "cells": [1, 6, 11, 16, 21] },
+          { "number": 3, "direction": "down", "cells": [2, 7, 12, 17, 22] },
+          { "number": 4, "direction": "down", "cells": [3, 8, 13, 18, 23] },
+          { "number": 5, "direction": "down", "cells": [4, 9, 14, 19, 24] }
+        ],
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 0, "userId": "u2", "value": "A", "at": 100 },
+          { "seq": 3, "cell": 1, "userId": "u1", "value": "A", "at": 3000 },
+          { "seq": 4, "cell": 2, "userId": "u1", "value": "A", "at": 6000 },
+          { "seq": 5, "cell": 3, "userId": "u1", "value": "A", "at": 9000 },
+          { "seq": 6, "cell": 4, "userId": "u1", "value": "A", "at": 12000 },
+          { "seq": 7, "cell": 5, "userId": "u1", "value": "A", "at": 15000 },
+          { "seq": 8, "cell": 6, "userId": "u1", "value": "A", "at": 18000 },
+          { "seq": 9, "cell": 7, "userId": "u1", "value": "A", "at": 21000 },
+          { "seq": 10, "cell": 8, "userId": "u1", "value": "A", "at": 24000 },
+          { "seq": 11, "cell": 9, "userId": "u1", "value": "A", "at": 27000 },
+          { "seq": 12, "cell": 10, "userId": "u2", "value": "A", "at": 30000 },
+          { "seq": 13, "cell": 11, "userId": "u2", "value": "A", "at": 33000 },
+          { "seq": 14, "cell": 12, "userId": "u2", "value": "A", "at": 36000 },
+          { "seq": 15, "cell": 13, "userId": "u2", "value": "A", "at": 39000 },
+          { "seq": 16, "cell": 14, "userId": "u2", "value": "A", "at": 42000 },
+          { "seq": 17, "cell": 15, "userId": "u2", "value": "A", "at": 45000 },
+          { "seq": 18, "cell": 16, "userId": "u2", "value": "A", "at": 48000 },
+          { "seq": 19, "cell": 17, "userId": "u2", "value": "A", "at": 51000 },
+          { "seq": 20, "cell": 18, "userId": "u2", "value": "A", "at": 54000 },
+          { "seq": 21, "cell": 19, "userId": "u2", "value": "A", "at": 57000 },
+          { "seq": 22, "cell": 20, "userId": "u1", "value": "A", "at": 60000 },
+          { "seq": 23, "cell": 21, "userId": "u1", "value": "A", "at": 63000 },
+          { "seq": 24, "cell": 22, "userId": "u1", "value": "A", "at": 66000 },
+          { "seq": 25, "cell": 23, "userId": "u1", "value": "A", "at": 69000 },
+          { "seq": 26, "cell": 24, "userId": "u2", "value": "B", "at": 72000 },
+          { "seq": 27, "cell": 24, "userId": "u1", "value": "A", "at": 192000 }
+        ],
+        "checks": [],
+        "votes": [],
+        "members": ["u1", "u2"]
+      },
+      "then": {
+        "solo": false,
+        "reveal": [
+          {
+            "kind": "bloodhound",
+            "userIds": ["u1"],
+            "atSeconds": 192,
+            "cells": [24],
+            "facts": { "wrong": 1, "huntSeconds": 120 }
+          },
+          {
+            "kind": "jinx",
+            "userIds": ["u1", "u2"],
+            "atSeconds": 0.1,
+            "cells": [0],
+            "facts": {
+              "clue": { "number": 1, "direction": "across" },
+              "gapSeconds": 0.1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a group: all hands, a wave whose squares are already lifted, and the blitz",
+      "intent": "Four people put the first four letters of 1 Across in a row, a second apart, and u1 the fifth: all hands (everyone in one answer, 4.86, rarity 0.05) and a wave of four (the floor, rarity 0.0625). u2 places the other 20 squares three seconds apart, finishing at 64 seconds: a blitz of 23.4 a minute (rarity 0.07). Under their bars: a rush hour of 23 squares in the first minute (the bar is 27), the hinge of 9 Across and 5 Down (10) and the dominoes of 2 to 4 Down, 9 Across and 5 Down (5). All hands plays first in rank; the wave's four squares are all lifted by it, so it does not play; the blitz does. A room of four plays up to four. Room moments name nobody, so nobody is singled out.",
+      "given": {
+        "grid": { "rows": 5, "cols": 5 },
+        "solution": [
+          [0, "A"],
+          [1, "A"],
+          [2, "A"],
+          [3, "A"],
+          [4, "A"],
+          [5, "A"],
+          [6, "A"],
+          [7, "A"],
+          [8, "A"],
+          [9, "A"],
+          [10, "A"],
+          [11, "A"],
+          [12, "A"],
+          [13, "A"],
+          [14, "A"],
+          [15, "A"],
+          [16, "A"],
+          [17, "A"],
+          [18, "A"],
+          [19, "A"],
+          [20, "A"],
+          [21, "A"],
+          [22, "A"],
+          [23, "A"],
+          [24, "A"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4] },
+          { "number": 6, "direction": "across", "cells": [5, 6, 7, 8, 9] },
+          { "number": 7, "direction": "across", "cells": [10, 11, 12, 13, 14] },
+          { "number": 8, "direction": "across", "cells": [15, 16, 17, 18, 19] },
+          { "number": 9, "direction": "across", "cells": [20, 21, 22, 23, 24] },
+          { "number": 1, "direction": "down", "cells": [0, 5, 10, 15, 20] },
+          { "number": 2, "direction": "down", "cells": [1, 6, 11, 16, 21] },
+          { "number": 3, "direction": "down", "cells": [2, 7, 12, 17, 22] },
+          { "number": 4, "direction": "down", "cells": [3, 8, 13, 18, 23] },
+          { "number": 5, "direction": "down", "cells": [4, 9, 14, 19, 24] }
+        ],
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u2", "value": "A", "at": 1000 },
+          { "seq": 3, "cell": 2, "userId": "u3", "value": "A", "at": 2000 },
+          { "seq": 4, "cell": 3, "userId": "u4", "value": "A", "at": 3000 },
+          { "seq": 5, "cell": 4, "userId": "u1", "value": "A", "at": 4000 },
+          { "seq": 6, "cell": 5, "userId": "u2", "value": "A", "at": 7000 },
+          { "seq": 7, "cell": 6, "userId": "u2", "value": "A", "at": 10000 },
+          { "seq": 8, "cell": 7, "userId": "u2", "value": "A", "at": 13000 },
+          { "seq": 9, "cell": 8, "userId": "u2", "value": "A", "at": 16000 },
+          { "seq": 10, "cell": 9, "userId": "u2", "value": "A", "at": 19000 },
+          { "seq": 11, "cell": 10, "userId": "u2", "value": "A", "at": 22000 },
+          { "seq": 12, "cell": 11, "userId": "u2", "value": "A", "at": 25000 },
+          { "seq": 13, "cell": 12, "userId": "u2", "value": "A", "at": 28000 },
+          { "seq": 14, "cell": 13, "userId": "u2", "value": "A", "at": 31000 },
+          { "seq": 15, "cell": 14, "userId": "u2", "value": "A", "at": 34000 },
+          { "seq": 16, "cell": 15, "userId": "u2", "value": "A", "at": 37000 },
+          { "seq": 17, "cell": 16, "userId": "u2", "value": "A", "at": 40000 },
+          { "seq": 18, "cell": 17, "userId": "u2", "value": "A", "at": 43000 },
+          { "seq": 19, "cell": 18, "userId": "u2", "value": "A", "at": 46000 },
+          { "seq": 20, "cell": 19, "userId": "u2", "value": "A", "at": 49000 },
+          { "seq": 21, "cell": 20, "userId": "u2", "value": "A", "at": 52000 },
+          { "seq": 22, "cell": 21, "userId": "u2", "value": "A", "at": 55000 },
+          { "seq": 23, "cell": 22, "userId": "u2", "value": "A", "at": 58000 },
+          { "seq": 24, "cell": 23, "userId": "u2", "value": "A", "at": 61000 },
+          { "seq": 25, "cell": 24, "userId": "u2", "value": "A", "at": 64000 }
+        ],
+        "checks": [],
+        "votes": [],
+        "members": ["u1", "u2", "u3", "u4"]
+      },
+      "then": {
+        "solo": false,
+        "reveal": [
+          {
+            "kind": "blitz",
+            "userIds": [],
+            "atSeconds": 64,
+            "cells": [],
+            "facts": { "squares": 25, "spanSeconds": 64 }
+          },
+          {
+            "kind": "all-hands",
+            "userIds": [],
+            "atSeconds": 4,
+            "cells": [0, 1, 2, 3, 4],
+            "facts": {
+              "clue": { "number": 1, "direction": "across" },
+              "people": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a grid under 20 squares earns nothing",
+      "intent": "A 4 by 4 grid: no titles, whatever happened in it.",
+      "given": {
+        "grid": { "rows": 4, "cols": 4 },
+        "solution": [
+          [0, "A"],
+          [1, "A"],
+          [2, "A"],
+          [3, "A"],
+          [4, "A"],
+          [5, "A"],
+          [6, "A"],
+          [7, "A"],
+          [8, "A"],
+          [9, "A"],
+          [10, "A"],
+          [11, "A"],
+          [12, "A"],
+          [13, "A"],
+          [14, "A"],
+          [15, "A"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3] },
+          { "number": 5, "direction": "across", "cells": [4, 5, 6, 7] },
+          { "number": 6, "direction": "across", "cells": [8, 9, 10, 11] },
+          { "number": 7, "direction": "across", "cells": [12, 13, 14, 15] },
+          { "number": 1, "direction": "down", "cells": [0, 4, 8, 12] },
+          { "number": 2, "direction": "down", "cells": [1, 5, 9, 13] },
+          { "number": 3, "direction": "down", "cells": [2, 6, 10, 14] },
+          { "number": 4, "direction": "down", "cells": [3, 7, 11, 15] }
+        ],
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 1, "userId": "u2", "value": "A", "at": 500 },
+          { "seq": 3, "cell": 2, "userId": "u1", "value": "A", "at": 1000 },
+          { "seq": 4, "cell": 3, "userId": "u2", "value": "A", "at": 1500 },
+          { "seq": 5, "cell": 4, "userId": "u1", "value": "A", "at": 2000 },
+          { "seq": 6, "cell": 5, "userId": "u2", "value": "A", "at": 2500 },
+          { "seq": 7, "cell": 6, "userId": "u1", "value": "A", "at": 3000 },
+          { "seq": 8, "cell": 7, "userId": "u2", "value": "A", "at": 3500 },
+          { "seq": 9, "cell": 8, "userId": "u1", "value": "A", "at": 4000 },
+          { "seq": 10, "cell": 9, "userId": "u2", "value": "A", "at": 4500 },
+          { "seq": 11, "cell": 10, "userId": "u1", "value": "A", "at": 5000 },
+          { "seq": 12, "cell": 11, "userId": "u2", "value": "A", "at": 5500 },
+          { "seq": 13, "cell": 12, "userId": "u1", "value": "A", "at": 6000 },
+          { "seq": 14, "cell": 13, "userId": "u2", "value": "A", "at": 6500 },
+          { "seq": 15, "cell": 14, "userId": "u1", "value": "A", "at": 7000 },
+          { "seq": 16, "cell": 15, "userId": "u2", "value": "A", "at": 7500 }
+        ],
+        "checks": [],
+        "votes": [],
+        "members": ["u1", "u2"]
+      },
+      "then": { "solo": false, "reveal": [] }
+    }
+  ]
+}

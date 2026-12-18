@@ -20,11 +20,11 @@ Status: six files and the `picks/` and `titles/` folders, each written before th
   and the caps. `picks/v2/` is frozen: it pins `pickMomentsV2` (version 1 from Wave 18.4;
   version 2 moved the opening to the first letter), whose candidates version 3 reads. Its
   reader is `packages/endgame/src/pick-moments.test.ts`.
-- `titles/` pins `titles` and `titlesBody` (`design/post-game/ENDGAME.md` section 5.9): each
-  person's one credit, the credits people share, the bows and the room title, then the
-  name and the detail each is said with, keys and typed values. `titles/keys.json` is the contract with every
-  device's copy catalog, as `sentence-keys.json` is for the picks, and
-  `packages/copy/src/titleKeys.test.ts` reads it. Its reader is
+- `titles/` pins the titles (`design/post-game/ENDGAME.md` section 5.9): the catalogue of
+  kinds and their floors, the bars set from real solves, each kind's rule, the selection, whole
+  rooms, and the name and the line each title is said with, keys and typed values.
+  `titles/keys.json` is the contract with every device's copy catalog, as `sentence-keys.json`
+  is for the picks, and `packages/copy/src/titleKeys.test.ts` reads it. Its reader is
   `packages/endgame/src/titles.test.ts`.
 - `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
   their fingerprint, built from the two route bodies alone. It is written ahead of its
@@ -398,13 +398,14 @@ vectors/
       v2/choosing.json    standing clear, APART, ordering, time order, the cap
       stored.json         a stored row to the wire: its version, its window, tier and short
     titles/
-      credits.json        each kind of credit: what triggers it, and what does not
-      choosing.json       one title a person, a contested kind, ties, bows
-      shared.json         hands, a back and forth, tug of war, the last two, the cap
-      room.json           the room title: each kind, its order, and none
-      solo.json           a solver alone
+      kinds.json          the catalogue: each kind's family, story and floor; the shared rules
+      bars.json           each kind's bar and rarity ladder, the table each bucket reads
+      detect.json         each kind: a room where it fires, one where it just misses
+      choose.json         the selection over candidates, with small bars of its own
+      titles.json         whole rooms with the shipped bars
       lines.json          stored titles to the wire: every key and its values
       keys.json           the title keys with their argument names and value types
+      durations.json      a duration and a time said in prose
 ```
 
 The three projection files and `log-rows.json` are bare arrays of cases, UTF-8, prettier-formatted, in the
@@ -476,37 +477,41 @@ the window states the row's.
 ## Titles (`titles/`)
 
 ```
-titles(inputs, pickerNumbers, numbers) -> { credits, shared, bows, room }   // structured
-titlesBody(titles)                     -> the same, each with its name and detail
+titleRoom(inputs)            -> { placers, squares, candidates }   // every moment over its floor
+chooseTitles(room, bars)     -> the titles that play, rarest last
+titles(inputs, bars)         -> { solo, reveal }                    // structured, stored
+titlesBody(titles)           -> { reveal }, each with its name and line
 ```
 
-ENDGAME.md section 5.9 and its rulings 33 to 38 are the law; these files are its mechanics.
-`credits`, `choosing`, `shared`, `room` and `solo` are one object each,
-`{ pickerNumbers, numbers, cases }`: the picker's numbers (as `picks/v3/`, every rule off and
-every moment cheap) and the title numbers, both overridable per case and merged deeply, so
-a retune of the shipped tables touches no vector.
+ENDGAME.md section 5.9 is the law; these files are its mechanics, version 2.
 
-- `cases[].given`: `grid` (`{ rows, cols }`, squares numbered row by row), `events`,
-  `solution`, `words`, `checks` and `votes` as in `picks/`, and `members`, the room at the
-  finish in the order a device lists it.
-- `then`: the structured titles: credits in time order, ties in the order people placed
-  their first square; shared credits in time order; bows in the members' order; the room
-  title or null.
+- `kinds.json` is the catalogue: each kind that can play in the reveal, with its family, its
+  story and its floor, the rules every kind shares (the smallest grid, the minimum gap between
+  one person's keystrokes, the caps), and the kinds deferred to the hidden achievements.
+  `TITLE_KINDS` and `TITLE_RULES` are held to it.
+- `bars.json` is the shipped table, with its provenance: each kind's bar, its rate and its
+  rarity ladder, and the table each bucket (a room size by a grid size) reads. `TITLE_BARS` is
+  held to it.
+- `detect.json`: a room per case (`given` as in `picks/`: `grid`, `events`, `solution`, `words`,
+  `checks`, `votes`, `members`), the kinds it is about, and `then.candidates`, every candidate
+  of those kinds, with `then.qualifies` against the shipped bars. Every reveal kind fires in one
+  case and just misses its bar (or its floor) in another. A 5 by 5 grid serves most cases (1, 6,
+  7, 8 and 9 Across are its rows, 1 to 5 Down its columns); a headliner needs a 3 by 8, the
+  cavalry an 8 by 8, a hinge over its bar a cross of three answers.
+- `choose.json`: candidates with ids, the placers, the grid's size and a small bars table; `then`
+  is the reveal by id in playing order.
+- `titles.json`: whole rooms through `titles` with the shipped bars; each intent lists every
+  candidate of every kind.
 
-A 4 by 4 grid serves most cases (1, 5, 6 and 7 Across are its rows, 1 to 4 Down its
-columns); the region cases use a 6 by 6 grid in nine 2 by 2 regions. Every `then` was
-written by hand from section 5.9 before the function existed, and the `intent` of each case
-walks it. None needed correcting when first run. The voice pass (2026-12-17) added a fixed
-credit's word, the holdout a closed region needs and its squares left, and BIG_SHARE; those
-cases, and the fields added to earlier ones, were derived by the same rules ahead of the code.
+Every `then` was written by hand from the rules before the code existed. The generator that
+wrote the event logs is not kept: the logs are the vector.
 
 `lines.json` is a bare array of cases: `given.titles` is stored titles, and `then` is the
-`titles` of the picks route's body: every title a name and a detail. Between them its cases
-say every key of `keys.json` at least once, every name of every pool included. A name is its
-kind's pool at FNV-1a (32-bit, over the UTF-16 code units) of `<kind>:<cells>`, modulo the
-pool's length; the expected names were computed outside the package. `keys.json` is one
-object, the shape of `sentence-keys.json`, with two more value types, `region` with the nine
-region names and `numeral`, and `names`, each kind's pool of name keys in order.
+`titles` of the picks route's body: every title a name and a line. Between them its cases say
+every live key of `keys.json` at least once. `keys.json` is one object, the shape of
+`sentence-keys.json`, with `kinds`, each kind's name key and line keys, and the value type
+`numeral`. The keys of the first titles stay listed, marked `retired`, while device labs still
+read them; the server sends none.
 
 ## Why a separate family, not under `v1/`
 

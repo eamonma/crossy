@@ -391,32 +391,27 @@
     }
   },
   {
-    "name": "a row stored with titles carries them beside the picks, each a name and a detail chosen on read",
-    "intent": "From titles (ENDGAME.md section 5.9) a room's row stores its titles beside its picks, once, as structured facts. The body carries them as `titles`, each credit with its name and detail chosen on read (`titlesBody`), so wording can improve without re-crediting. The name is the kind's pool at FNV-1a of `broke-quiet:8`, index 2 of 3 (titles/lines.json). A row stored before titles has none, and the body has no `titles` field at all: the other cases of this file.",
+    "name": "a row stored with titles carries them beside the picks, each a name and a line chosen on read",
+    "intent": "From titles (ENDGAME.md section 5.9) a room's row stores its titles beside its picks, once, as structured facts: whether one person solved it alone, and the reveal in playing order. The body carries them as `titles`, each with its kind's one name and its line chosen on read (`titlesBody`, titles/lines.json), so wording can improve without re-choosing. A row stored before titles has none, and the body has no `titles` field at all: the other cases of this file.",
     "given": {
       "stored": {
         "pickerVersion": 3,
         "windowSeconds": 45,
         "picks": [],
         "titles": {
-          "credits": [
+          "solo": false,
+          "reveal": [
             {
-              "userId": "u1",
-              "kind": "broke-quiet",
+              "kind": "ice-breaker",
+              "userIds": ["u1"],
               "atSeconds": 60,
               "cells": [8],
-              "quiet": "silence",
-              "gapSeconds": 46,
-              "clue": {
-                "number": 6,
-                "direction": "across"
-              },
-              "followed": 7
+              "facts": {
+                "clue": { "number": 6, "direction": "across" },
+                "quietSeconds": 406
+              }
             }
-          ],
-          "shared": [],
-          "bows": ["u2"],
-          "room": null
+          ]
         }
       }
     },
@@ -424,35 +419,22 @@
       "pickerVersion": 3,
       "picks": [],
       "titles": {
-        "credits": [
+        "reveal": [
           {
-            "userId": "u1",
-            "kind": "broke-quiet",
+            "kind": "ice-breaker",
+            "userIds": ["u1"],
             "atSeconds": 60,
             "cells": [8],
-            "name": {
-              "key": "name.brokeQuiet.c",
-              "args": {}
-            },
-            "detail": {
-              "key": "credit.brokeQuiet",
+            "name": { "key": "iceBreaker.name", "args": {} },
+            "line": {
+              "key": "iceBreaker.line",
               "args": {
-                "clue": {
-                  "clue": {
-                    "number": 6,
-                    "direction": "across"
-                  }
-                },
-                "span": {
-                  "duration": 46
-                }
+                "clue": { "clue": { "number": 6, "direction": "across" } },
+                "span": { "duration": 406 }
               }
             }
           }
-        ],
-        "shared": [],
-        "bows": ["u2"],
-        "room": null
+        ]
       }
     }
   }
