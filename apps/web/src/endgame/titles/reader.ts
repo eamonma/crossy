@@ -261,7 +261,11 @@ export function sayLine(line: TitleLine): string | null {
 }
 
 function readLine(raw: unknown): TitleLine | null {
-  if (!isObject(raw) || typeof raw["key"] !== "string" || !isObject(raw["args"]))
+  if (
+    !isObject(raw) ||
+    typeof raw["key"] !== "string" ||
+    !isObject(raw["args"])
+  )
     return null;
   return { key: raw["key"], args: raw["args"] };
 }
