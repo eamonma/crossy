@@ -10,6 +10,7 @@
 // or shipped off by one edit here (ENDGAME.md section 11, questions 3 and 4).
 
 import { BURST_WINDOW_MS } from "@crossy/engine";
+import type { TitleFamily, TitleKind } from "./title";
 
 /**
  * Which rule chose a room's picks. It is stored beside them (`game_picks.picker_version`) and
@@ -310,77 +311,613 @@ export const PICKER_NUMBERS: PickerNumbers = {
 /**
  * Which rule chose a room's titles (ENDGAME.md section 5.9). Stored beside them in `game_picks`
  * and never sent: a device reads a title the same whatever chose it. A retune raises it; a room's
- * titles, like its picks, are chosen once and kept.
+ * titles, like its picks, are chosen once and kept. 2 is the catalogue of section 5.9: kinds by
+ * family, bars set from real solves, up to five played rarest last.
  */
-export const TITLES_VERSION = 1;
+export const TITLES_VERSION = 2;
 
-/** The numbers the titles read beyond the picker's: section 5.9's table. */
-export interface TitleNumbers {
-  /** WORD_MIN: squares in a word for a whole word, a word started or a region opened. */
-  readonly wordMin: number;
-  /** IN_A_ROW_MIN: placements one after another, nobody else's between, for in a row. */
-  readonly inARowMin: number;
-  /** FIX_MIN: someone else's wrong squares put right, for fixed. */
-  readonly fixMin: number;
-  /** WROTE_OVER_MIN: distinct finished squares in one go of writing over, for wrote over. */
-  readonly wroteOverMin: number;
+/** The rules every kind shares (vectors/endgame/titles/kinds.json). */
+export interface TitleRules {
+  /** A grid with fewer playable squares earns nothing: a test room or a toy. */
+  readonly minSquares: number;
   /**
-   * BIG_SHARE: of the grid's squares, placed by one person, from which a region they took goes
-   * ahead of a run and fixed in their list.
+   * Two of one person's placements closer than this were sent together, not typed: they never
+   * join a sprinter's burst, and a headliner's answer holding them earns nothing.
    */
-  readonly bigShare: number;
-  readonly region: {
-    /** REGION_SIDE: rows and columns a grid needs before it has regions. */
-    readonly minSide: number;
-    /** REGION_MIN: squares a region needs to be taken. */
-    readonly minSquares: number;
-    /** REGION_SHARE: of a region's squares, placed by one person, to take it. */
-    readonly share: number;
-    /**
-     * HOLDOUT_SHARE: of the grid's squares, at most this many still to go when a region's last
-     * square went in, for closing it to count.
-     */
-    readonly holdoutShare: number;
-  };
-  readonly hands: {
-    /** HANDS_PEOPLE: owners of one word for the hands. */
-    readonly people: number;
-    /** HANDS_SQUARES: squares in a word for the hands or a back and forth. */
-    readonly squares: number;
-    /** PAIR_SWITCHES: changes of owner along a word, for a back and forth in a room of two. */
-    readonly pairSwitches: number;
-  };
-  /** SHARED_MAX: shared credits a game. */
-  readonly sharedMax: number;
-  readonly room: {
-    /** BACK_MIN: distinct squares in a wipe for back in. */
-    readonly backMin: number;
-    /** BACK_SECONDS: all of them back within this, for back in. */
-    readonly backSeconds: number;
-    /** HUNT_SECONDS: from a full grid with a wrong square to the finish, for the hunt. */
-    readonly huntSeconds: number;
-    /** INTERMISSION_HOURS: a break this long or longer is the intermission. */
-    readonly intermissionHours: number;
-    /** DAY_HOURS: from this long the intermission is counted in days. */
-    readonly dayHours: number;
+  readonly minKeyGapSeconds: number;
+  /** The most titles a room plays, by the people who placed a square. */
+  readonly caps: {
+    readonly alone: number;
+    readonly pair: number;
+    readonly group: number;
+    readonly crowd: number;
+    /** Placers from which a room is a crowd. */
+    readonly crowdFrom: number;
   };
 }
 
-/** The shipped title numbers: section 5.9's table. */
-export const TITLE_NUMBERS: TitleNumbers = {
-  wordMin: 4,
-  inARowMin: 5,
-  fixMin: 3,
-  wroteOverMin: 4,
-  bigShare: 0.3,
-  region: { minSide: 9, minSquares: 12, share: 0.6, holdoutShare: 0.1 },
-  hands: { people: 3, squares: 5, pairSwitches: 3 },
-  sharedMax: 2,
-  room: {
-    backMin: 5,
-    backSeconds: 10,
-    huntSeconds: 120,
-    intermissionHours: 6,
-    dayHours: 48,
+export const TITLE_RULES: TitleRules = {
+  minSquares: 20,
+  minKeyGapSeconds: 0.2,
+  caps: { alone: 2, pair: 3, group: 4, crowd: 5, crowdFrom: 6 },
+};
+
+/** One kind of the catalogue: its family, the story it tells and its floor (kinds.json). */
+export interface TitleKindRow {
+  readonly kind: TitleKind;
+  readonly family: TitleFamily;
+  /** Kinds that tell one moment share a story, and a room hears one of them. */
+  readonly story: string | null;
+  /** The least that makes the line worth saying. Seconds are seconds. */
+  readonly floor: Readonly<Record<string, number>>;
+}
+
+/** The kinds that can play in the reveal, in the catalogue's order. */
+export const TITLE_KINDS: readonly TitleKindRow[] = [
+  {
+    kind: "sprinter",
+    family: "feat",
+    story: null,
+    floor: { count: 8, joinSeconds: 2.5 },
+  },
+  {
+    kind: "headliner",
+    family: "feat",
+    story: null,
+    floor: { length: 7, amongLongest: 6, withinSeconds: 30 },
+  },
+  {
+    kind: "ice-breaker",
+    family: "feat",
+    story: "quiet",
+    floor: { quietSeconds: 60 },
+  },
+  {
+    kind: "can-opener",
+    family: "feat",
+    story: "quiet",
+    floor: { quietSeconds: 45, followed: 5, followedWithinSeconds: 60 },
+  },
+  {
+    kind: "saboteur",
+    family: "feat",
+    story: "wipe",
+    floor: { count: 3, joinSeconds: 5 },
+  },
+  {
+    kind: "proofreader",
+    family: "feat",
+    story: null,
+    floor: {
+      count: 3,
+      joinSeconds: 20,
+      stoodSeconds: 30,
+      eraseThenTypeSeconds: 10,
+    },
+  },
+  { kind: "referee", family: "feat", story: "check", floor: { marked: 1 } },
+  {
+    kind: "house-sitter",
+    family: "feat",
+    story: "sittings",
+    floor: { count: 10 },
+  },
+  {
+    kind: "bloodhound",
+    family: "feat",
+    story: "finish",
+    floor: { huntSeconds: 60 },
+  },
+  {
+    kind: "closer",
+    family: "feat",
+    story: "finish",
+    floor: { heldSeconds: 20 },
+  },
+  {
+    kind: "safecracker",
+    family: "feat",
+    story: null,
+    floor: { tries: 4, withinSeconds: 90 },
+  },
+  {
+    kind: "cavalry",
+    family: "feat",
+    story: null,
+    floor: { afterShare: 0.5, count: 8 },
+  },
+  {
+    kind: "seesaw",
+    family: "pair",
+    story: null,
+    floor: { length: 4, handoffs: 3, withinSeconds: 90 },
+  },
+  {
+    kind: "pillow-fight",
+    family: "pair",
+    story: null,
+    floor: { switches: 3, joinSeconds: 60 },
+  },
+  { kind: "jinx", family: "pair", story: null, floor: { withinSeconds: 1 } },
+  {
+    kind: "potluck",
+    family: "grid",
+    story: "hands",
+    floor: { people: 3, withinSeconds: 90 },
+  },
+  { kind: "hinge", family: "grid", story: null, floor: { length: 5 } },
+  {
+    kind: "dominoes",
+    family: "grid",
+    story: null,
+    floor: { answers: 4, windowSeconds: 10 },
+  },
+  {
+    kind: "all-hands",
+    family: "room",
+    story: "hands",
+    floor: { people: 3, withinSeconds: 90 },
+  },
+  { kind: "hunt", family: "room", story: "finish", floor: { huntSeconds: 60 } },
+  {
+    kind: "second-wind",
+    family: "room",
+    story: "sittings",
+    floor: { breakHours: 6 },
+  },
+  {
+    kind: "slow-cooker",
+    family: "room",
+    story: "sittings",
+    floor: { sittings: 3 },
+  },
+  { kind: "blitz", family: "room", story: "speed", floor: {} },
+  {
+    kind: "rush-hour",
+    family: "room",
+    story: "speed",
+    floor: { count: 15, people: 3, windowSeconds: 60 },
+  },
+  {
+    kind: "wave",
+    family: "room",
+    story: null,
+    floor: { people: 4, peopleInRoomOfThree: 3, withinSeconds: 10 },
+  },
+  { kind: "slow-burn", family: "room", story: null, floor: { minutes: 45 } },
+  { kind: "full-house", family: "room", story: null, floor: { people: 6 } },
+  { kind: "veto", family: "room", story: "check", floor: {} },
+];
+
+/**
+ * One kind's bar in a table (vectors/endgame/titles/bars.json). `bar` null: the floor alone
+ * decides. `rate`: the share of the table's rooms at or over the bar, a qualifying moment's rarity
+ * unless `cuts` makes it rarer. `cuts`: [share, the smallest measure that at most that share of
+ * rooms reached].
+ */
+export interface TitleBar {
+  readonly bar: number | null;
+  readonly rate: number;
+  readonly cuts: readonly (readonly [number, number])[];
+}
+
+/** The bars: tables of real solves, and the table each bucket reads (`<room>/<grid>`). */
+export interface TitleBars {
+  readonly tables: Readonly<
+    Record<
+      string,
+      {
+        readonly rooms: number;
+        readonly kinds: Readonly<Record<string, TitleBar>>;
+      }
+    >
+  >;
+  readonly buckets: Readonly<Record<string, string>>;
+}
+
+/**
+ * The shipped bars: 32 shared dailies on production, pooled, 2026-12-18 (bars.json's
+ * provenance). Every bucket reads the one table until it has rooms enough of its own.
+ */
+export const TITLE_BARS: TitleBars = {
+  tables: {
+    "shared-dailies-2026-12-18": {
+      rooms: 32,
+      kinds: {
+        sprinter: {
+          bar: 9,
+          rate: 0.21875,
+          cuts: [
+            [0.33, 9],
+            [0.25, 9],
+            [0.2, 13],
+            [0.15, 13],
+            [0.12, 14],
+            [0.1, 14],
+            [0.07, 18],
+          ],
+        },
+        headliner: {
+          bar: null,
+          rate: 0.21875,
+          cuts: [
+            [0.33, 7.348],
+            [0.25, 7.348],
+            [0.2, 9.293],
+            [0.15, 10.797],
+            [0.12, 12.42],
+            [0.1, 12.42],
+            [0.07, 13.479],
+            [0.05, 13.831],
+          ],
+        },
+        "ice-breaker": {
+          bar: 360,
+          rate: 0.15625,
+          cuts: [
+            [0.33, 394.232],
+            [0.25, 533.189],
+            [0.2, 641.215],
+            [0.15, 997.768],
+            [0.12, 1480.394],
+            [0.1, 1480.394],
+            [0.07, 1733.961],
+            [0.05, 1765.441],
+          ],
+        },
+        "can-opener": {
+          bar: 23,
+          rate: 0.21875,
+          cuts: [
+            [0.33, 22],
+            [0.25, 22],
+            [0.2, 24],
+            [0.15, 30],
+            [0.12, 33],
+            [0.1, 33],
+            [0.07, 34],
+            [0.05, 49],
+          ],
+        },
+        saboteur: {
+          bar: 4,
+          rate: 0.15625,
+          cuts: [
+            [0.33, 5],
+            [0.25, 5],
+            [0.2, 5],
+            [0.15, 5],
+            [0.12, 5],
+            [0.1, 5],
+            [0.07, 6],
+          ],
+        },
+        proofreader: {
+          bar: 5,
+          rate: 0.25,
+          cuts: [
+            [0.33, 4],
+            [0.25, 5],
+            [0.2, 6],
+            [0.15, 6],
+          ],
+        },
+        referee: {
+          bar: 11,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 5],
+            [0.25, 5],
+            [0.2, 11],
+            [0.15, 23],
+            [0.12, 23],
+            [0.1, 23],
+            [0.07, 26],
+            [0.05, 33],
+          ],
+        },
+        "house-sitter": {
+          bar: null,
+          rate: 0.125,
+          cuts: [
+            [0.33, 15],
+            [0.25, 15],
+            [0.2, 15],
+            [0.15, 15],
+            [0.12, 18],
+            [0.1, 18],
+            [0.07, 20],
+            [0.05, 63],
+          ],
+        },
+        bloodhound: {
+          bar: 103.291,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 72.097],
+            [0.25, 72.097],
+            [0.2, 103.291],
+            [0.15, 162.092],
+            [0.12, 228.696],
+            [0.1, 228.696],
+            [0.07, 341.095],
+            [0.05, 989.86],
+          ],
+        },
+        closer: {
+          bar: null,
+          rate: 0.0625,
+          cuts: [
+            [0.33, 26.234],
+            [0.25, 26.234],
+            [0.2, 26.234],
+            [0.15, 26.234],
+            [0.12, 26.234],
+            [0.1, 26.234],
+            [0.07, 26.234],
+            [0.05, 29.84],
+          ],
+        },
+        safecracker: {
+          bar: 6,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 4],
+            [0.25, 4],
+            [0.2, 6],
+            [0.15, 12],
+            [0.12, 15],
+            [0.1, 15],
+            [0.07, 17],
+            [0.05, 25],
+          ],
+        },
+        cavalry: {
+          bar: 27,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 16],
+            [0.25, 24],
+            [0.2, 27],
+            [0.15, 41],
+            [0.12, 44],
+            [0.1, 44],
+            [0.07, 65],
+            [0.05, 69],
+          ],
+        },
+        seesaw: {
+          bar: 3,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 3],
+            [0.15, 4],
+            [0.12, 4],
+            [0.1, 4],
+          ],
+        },
+        "pillow-fight": {
+          bar: 3,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 3],
+            [0.15, 4],
+            [0.12, 4],
+            [0.1, 4],
+            [0.07, 4],
+            [0.05, 7],
+          ],
+        },
+        jinx: {
+          bar: 872,
+          rate: 0.15625,
+          cuts: [
+            [0.33, 791],
+            [0.25, 821],
+            [0.2, 872],
+            [0.15, 895],
+            [0.12, 910],
+            [0.1, 910],
+            [0.07, 953],
+            [0.05, 997],
+          ],
+        },
+        potluck: {
+          bar: null,
+          rate: 0.125,
+          cuts: [
+            [0.33, 3.39],
+            [0.25, 3.39],
+            [0.2, 3.39],
+            [0.15, 3.39],
+            [0.12, 3.63],
+            [0.1, 3.63],
+            [0.07, 3.749],
+            [0.05, 4.308],
+          ],
+        },
+        hinge: {
+          bar: 16,
+          rate: 0.15625,
+          cuts: [
+            [0.33, 15],
+            [0.25, 16],
+            [0.2, 16],
+            [0.15, 18],
+            [0.12, 18],
+            [0.1, 18],
+            [0.07, 18],
+            [0.05, 20],
+          ],
+        },
+        dominoes: {
+          bar: 6,
+          rate: 0.21875,
+          cuts: [
+            [0.33, 6],
+            [0.25, 6],
+            [0.2, 7],
+            [0.15, 7],
+            [0.12, 7],
+            [0.1, 7],
+            [0.07, 7],
+            [0.05, 8],
+          ],
+        },
+        "all-hands": {
+          bar: null,
+          rate: 0.0625,
+          cuts: [
+            [0.33, 3.638],
+            [0.25, 3.638],
+            [0.2, 3.638],
+            [0.15, 3.638],
+            [0.12, 3.638],
+            [0.1, 3.638],
+            [0.07, 3.638],
+            [0.05, 3.738],
+          ],
+        },
+        hunt: {
+          bar: 519.97,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 258.298],
+            [0.25, 408.046],
+            [0.2, 519.97],
+            [0.15, 768.164],
+            [0.12, 806.989],
+            [0.1, 806.989],
+            [0.07, 1217.509],
+            [0.05, 2674.24],
+          ],
+        },
+        "second-wind": {
+          bar: null,
+          rate: 0.09375,
+          cuts: [
+            [0.33, 8.145],
+            [0.25, 8.145],
+            [0.2, 8.145],
+            [0.15, 8.145],
+            [0.12, 8.145],
+            [0.1, 8.145],
+            [0.07, 9.54],
+            [0.05, 77.977],
+          ],
+        },
+        "slow-cooker": {
+          bar: 4,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 4],
+            [0.15, 7],
+            [0.12, 7],
+            [0.1, 7],
+            [0.07, 9],
+            [0.05, 9],
+          ],
+        },
+        blitz: {
+          bar: 13.67,
+          rate: 0.15625,
+          cuts: [
+            [0.33, 10.769],
+            [0.25, 11.702],
+            [0.2, 12.818],
+            [0.15, 14.92],
+            [0.12, 17.233],
+            [0.1, 17.233],
+            [0.07, 19.742],
+            [0.05, 29.912],
+          ],
+        },
+        "rush-hour": {
+          bar: 27,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 21],
+            [0.25, 23],
+            [0.2, 27],
+            [0.15, 43],
+            [0.12, 44],
+            [0.1, 44],
+            [0.07, 71],
+            [0.05, 79],
+          ],
+        },
+        wave: {
+          bar: null,
+          rate: 0.0625,
+          cuts: [
+            [0.33, 3],
+            [0.25, 3],
+            [0.2, 3],
+            [0.15, 3],
+            [0.12, 3],
+            [0.1, 3],
+            [0.07, 3],
+          ],
+        },
+        "slow-burn": {
+          bar: 69.47,
+          rate: 0.15625,
+          cuts: [
+            [0.33, 48.479],
+            [0.25, 48.791],
+            [0.2, 63.337],
+            [0.15, 73.591],
+            [0.12, 93.86],
+            [0.1, 93.86],
+            [0.07, 105.599],
+            [0.05, 145.88],
+          ],
+        },
+        "full-house": {
+          bar: null,
+          rate: 0.1875,
+          cuts: [
+            [0.33, 6],
+            [0.25, 6],
+            [0.2, 6],
+            [0.15, 7],
+            [0.12, 7],
+            [0.1, 7],
+            [0.07, 7],
+            [0.05, 8],
+          ],
+        },
+        veto: {
+          bar: null,
+          rate: 0.0625,
+          cuts: [
+            [0.33, 1],
+            [0.25, 1],
+            [0.2, 1],
+            [0.15, 1],
+            [0.12, 1],
+            [0.1, 1],
+            [0.07, 1],
+          ],
+        },
+      },
+    },
+  },
+  buckets: {
+    "solo/mini": "shared-dailies-2026-12-18",
+    "solo/midi": "shared-dailies-2026-12-18",
+    "solo/daily": "shared-dailies-2026-12-18",
+    "pair/mini": "shared-dailies-2026-12-18",
+    "pair/midi": "shared-dailies-2026-12-18",
+    "pair/daily": "shared-dailies-2026-12-18",
+    "group/mini": "shared-dailies-2026-12-18",
+    "group/midi": "shared-dailies-2026-12-18",
+    "group/daily": "shared-dailies-2026-12-18",
   },
 };

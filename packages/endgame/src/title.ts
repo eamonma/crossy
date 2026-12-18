@@ -1,237 +1,152 @@
-// The structured titles (design/post-game/ENDGAME.md section 5.9). A room's titles are chosen
-// once, beside its picks, and stored as kinds and facts; the words are chosen on read
-// (`titlesBody`), so wording can improve without re-crediting a room.
+// The structured titles (design/post-game/ENDGAME.md section 5.9), version 2. A room's titles are
+// chosen once, beside its picks, and stored as kinds and facts; the words are chosen on read
+// (`titlesBody`), so wording can improve without re-choosing a room.
 //
-// Three layers. A credit is one person's single most telling act, or failing an act, their
-// best word or region. A shared credit is a moment two or more people made together. The room
-// title is one line for the whole game, when something earns it. Everyone who placed nothing,
-// and anyone left without a kind, gets a bow: their name and colour, no words.
+// A title is a moment and the people in it: a kind, who it names (nobody, for a moment that is the
+// whole room's), when it landed on the solve clock, the squares it lifts, and the counted facts its
+// line reads. Up to five play, the rarest last. Nobody is ranked or compared, and no title is
+// padding: a room that earned none hears none.
 //
-// INV-6: no field here can hold a letter. A title names a word by its clue, a region by name,
-// and otherwise holds user ids, squares, seconds and whole numbers.
+// INV-6: no field here can hold a letter. A title names a word by its clue, and otherwise holds
+// user ids, squares, seconds, whole numbers and booleans.
 
 import type { ClueRef } from "./play-log";
 
-/** The grid in nine regions, rows and columns each cut in thirds. */
-export type Region =
-  | "northwest"
-  | "north"
-  | "northeast"
-  | "west"
-  | "middle"
-  | "east"
-  | "southwest"
-  | "south"
-  | "southeast";
+/** The kinds that can play in the reveal, in the catalogue's order (vectors kinds.json). */
+export type TitleKind =
+  | "sprinter"
+  | "headliner"
+  | "ice-breaker"
+  | "can-opener"
+  | "saboteur"
+  | "proofreader"
+  | "referee"
+  | "house-sitter"
+  | "bloodhound"
+  | "closer"
+  | "safecracker"
+  | "cavalry"
+  | "seesaw"
+  | "pillow-fight"
+  | "jinx"
+  | "potluck"
+  | "hinge"
+  | "dominoes"
+  | "all-hands"
+  | "hunt"
+  | "second-wind"
+  | "slow-cooker"
+  | "blitz"
+  | "rush-hour"
+  | "wave"
+  | "slow-burn"
+  | "full-house"
+  | "veto";
 
-/** What every credit carries: who, when on the solve clock, and the squares to light. */
-interface CreditBase {
-  readonly userId: string;
-  readonly atSeconds: number;
-  readonly cells: readonly number[];
+/** One person's award, a moment two people made, something only the grid could show, the room's. */
+export type TitleFamily = "feat" | "pair" | "grid" | "room";
+
+/** What each kind counts: the facts its line reads. Seconds are unrounded `ms / 1000`. */
+export interface TitleFacts {
+  /** One person's placements, each joined to the last: `count` of them over `spanSeconds`. */
+  readonly sprinter: { readonly count: number; readonly spanSeconds: number };
+  /** Every square of one of the grid's longest answers, alone. */
+  readonly headliner: {
+    readonly clue: ClueRef;
+    readonly count: number;
+    readonly spanSeconds: number;
+  };
+  /** The placement, in `clue`, that ended `quietSeconds` without a new right square. */
+  readonly "ice-breaker": {
+    readonly clue: ClueRef;
+    readonly quietSeconds: number;
+  };
+  /** The same, with `followed` placements by anyone in the minute after. */
+  readonly "can-opener": {
+    readonly clue: ClueRef;
+    readonly quietSeconds: number;
+    readonly followed: number;
+  };
+  /** `count` of someone else's right squares wiped in one go, all back `backSeconds` later. */
+  readonly saboteur: { readonly count: number; readonly backSeconds: number };
+  /** `count` wrong letters someone else left standing, put right in one pass. */
+  readonly proofreader: { readonly count: number };
+  /** An accepted check this person called; `marked` wrong squares standing when it ran. */
+  readonly referee: { readonly marked: number };
+  /** `count` placements in a sitting this person typed alone, in a shared room. */
+  readonly "house-sitter": { readonly count: number };
+  /** A full grid with `wrong` squares wrong, all put right by this person, `huntSeconds` later. */
+  readonly bloodhound: { readonly wrong: number; readonly huntSeconds: number };
+  /** The last square, in `clue`, after one to go for `heldSeconds`. */
+  readonly closer: { readonly clue: ClueRef; readonly heldSeconds: number };
+  /** One square in `clue`, right on try number `tries`. */
+  readonly safecracker: { readonly clue: ClueRef; readonly tries: number };
+  /** `count` placements after a first keystroke at `arrivedSeconds`, past half the grid. */
+  readonly cavalry: { readonly count: number; readonly arrivedSeconds: number };
+  /** Two people along `clue`, `handoffs` times; `every`: one between every two squares. */
+  readonly seesaw: {
+    readonly clue: ClueRef;
+    readonly handoffs: number;
+    readonly every: boolean;
+  };
+  /** One square in `clue`, written `writes` times by two people in turn. */
+  readonly "pillow-fight": { readonly clue: ClueRef; readonly writes: number };
+  /** A square in `clue` placed, and the same right letter typed by another `gapSeconds` later. */
+  readonly jinx: { readonly clue: ClueRef; readonly gapSeconds: number };
+  /** `people` people put letters in `clue`; `oneEach`: every square a different person's. */
+  readonly potluck: {
+    readonly clue: ClueRef;
+    readonly people: number;
+    readonly oneEach: boolean;
+  };
+  /** One letter that finished the across `clue` and the down `other` together. */
+  readonly hinge: { readonly clue: ClueRef; readonly other: ClueRef };
+  /** `answers` answers finished inside `spanSeconds`. */
+  readonly dominoes: { readonly answers: number; readonly spanSeconds: number };
+  /** Every one of the `people` who placed a square put a letter in `clue`. */
+  readonly "all-hands": { readonly clue: ClueRef; readonly people: number };
+  /** A full grid with `wrong` squares wrong, put right by more than one person. */
+  readonly hunt: { readonly wrong: number; readonly huntSeconds: number };
+  /** A break of `gapSeconds` of wall clock, leading into the last sitting. */
+  readonly "second-wind": { readonly gapSeconds: number };
+  /** `sittings` sittings over `wallSeconds` of wall clock. */
+  readonly "slow-cooker": {
+    readonly sittings: number;
+    readonly wallSeconds: number;
+  };
+  /** All `squares` squares in `spanSeconds` of play. */
+  readonly blitz: { readonly squares: number; readonly spanSeconds: number };
+  /** `squares` placements in one minute, from `people` people. */
+  readonly "rush-hour": { readonly squares: number; readonly people: number };
+  /** Placements in a row from `people` different people, inside `spanSeconds`. */
+  readonly wave: { readonly people: number; readonly spanSeconds: number };
+  /** The longest sitting, `spanSeconds` of wall clock. */
+  readonly "slow-burn": { readonly spanSeconds: number };
+  /** `people` people placed a square. */
+  readonly "full-house": { readonly people: number };
+  /** A check was voted down. */
+  readonly veto: Readonly<Record<string, never>>;
 }
 
-/** A run of placements (5.2's run): `count` squares in `spanSeconds`. */
-export interface RunCredit extends CreditBase {
-  readonly kind: "run";
-  readonly count: number;
-  readonly spanSeconds: number;
-}
-
-/** The placement that ended a qualifying stall (5.2), in `clue`. */
-export interface BrokeQuietCredit extends CreditBase {
-  readonly kind: "broke-quiet";
-  readonly quiet: "silence" | "no-placement";
-  readonly gapSeconds: number;
-  readonly clue: ClueRef;
-  readonly followed: number | null;
-}
+/** One title, stored. `userIds` is empty for a moment that is the whole room's. */
+export type Title = {
+  [K in TitleKind]: {
+    readonly kind: K;
+    readonly userIds: readonly string[];
+    readonly atSeconds: number;
+    readonly cells: readonly number[];
+    readonly facts: TitleFacts[K];
+  };
+}[TitleKind];
 
 /**
- * `count` squares whose wrong letter someone else typed, put right by this person. `clue` is the
- * word that holds every one of them, across before down, or null when no one word does.
+ * A moment over its kind's floor, before any bar: a title and its `measure`, what the kind's bar
+ * is set on. Larger is rarer within a kind.
  */
-export interface FixedCredit extends CreditBase {
-  readonly kind: "fixed";
-  readonly count: number;
-  readonly clue: ClueRef | null;
-}
+export type TitleCandidate = Title & { readonly measure: number };
 
-/** One go over `count` finished squares someone else placed, all back `backSeconds` later. */
-export interface WroteOverCredit extends CreditBase {
-  readonly kind: "wrote-over";
-  readonly count: number;
-  readonly backSeconds: number;
-}
-
-/** Called the vote that led to an accepted check, or ran it; it marked `marked` squares. */
-export interface CalledCheckCredit extends CreditBase {
-  readonly kind: "called-check";
-  readonly marked: number;
-}
-
-/** Typed first after a break between sittings, `gapSeconds` of wall clock. */
-export interface FirstBackCredit extends CreditBase {
-  readonly kind: "first-back";
-  readonly gapSeconds: number;
-  readonly followed: number | null;
-}
-
-/** Placed the last square, in `clue`. `fullSeconds` is when the grid was first full, wrong. */
-export interface LastSquareCredit extends CreditBase {
-  readonly kind: "last-square";
-  readonly clue: ClueRef;
-  readonly fullSeconds: number | null;
-}
-
-/** Every square of `clue`, the first word finished in `region`. */
-export interface OpenedRegionCredit extends CreditBase {
-  readonly kind: "opened-region";
-  readonly clue: ClueRef;
-  readonly region: Region;
-}
-
-/** `count` of `region`'s squares, at least REGION_SHARE of them. */
-export interface TookRegionCredit extends CreditBase {
-  readonly kind: "took-region";
-  readonly region: Region;
-  readonly count: number;
-}
-
-/** Every square of `clue`, `count` squares. */
-export interface WholeWordCredit extends CreditBase {
-  readonly kind: "whole-word";
-  readonly clue: ClueRef;
-  readonly count: number;
-}
-
-/** `count` placements one after another, nobody else's between. */
-export interface InARowCredit extends CreditBase {
-  readonly kind: "in-a-row";
-  readonly count: number;
-}
-
-/**
- * The last square of `region` to go in, when the region held out: `left` squares of the grid
- * were still to go after it, HOLDOUT_SHARE of the grid or fewer. `cells` are its squares, that
- * one first.
- */
-export interface ClosedRegionCredit extends CreditBase {
-  readonly kind: "closed-region";
-  readonly region: Region;
-  readonly left: number;
-}
-
-/** The first placement in `clue`. */
-export interface StartedWordCredit extends CreditBase {
-  readonly kind: "started-word";
-  readonly clue: ClueRef;
-}
-
-/** `count` of the squares of `clue`. */
-export interface SquaresInCredit extends CreditBase {
-  readonly kind: "squares-in";
-  readonly clue: ClueRef;
-  readonly count: number;
-}
-
-/** One person's title. Kinds are append-only. */
-export type Credit =
-  | RunCredit
-  | BrokeQuietCredit
-  | FixedCredit
-  | WroteOverCredit
-  | CalledCheckCredit
-  | FirstBackCredit
-  | LastSquareCredit
-  | OpenedRegionCredit
-  | TookRegionCredit
-  | WholeWordCredit
-  | InARowCredit
-  | ClosedRegionCredit
-  | StartedWordCredit
-  | SquaresInCredit;
-
-export type CreditKind = Credit["kind"];
-
-interface SharedBase {
-  readonly userIds: readonly string[];
-  readonly atSeconds: number;
-  readonly cells: readonly number[];
-}
-
-/** `count` people placed squares in `clue`. `userIds` in word order. */
-export interface HandsCredit extends SharedBase {
-  readonly kind: "hands";
-  readonly clue: ClueRef;
-  readonly count: number;
-}
-
-/** In a room of two, the owner of `clue` changed `count` times along it. */
-export interface BackAndForthCredit extends SharedBase {
-  readonly kind: "back-and-forth";
-  readonly clue: ClueRef;
-  readonly count: number;
-}
-
-/** Two people wrote one square in turn, `count` switches (5.2's traded). */
-export interface TugOfWarCredit extends SharedBase {
-  readonly kind: "tug-of-war";
-  readonly clue: ClueRef;
-  readonly count: number;
-}
-
-/** The last two squares, two people's, within TWO_HANDS. The square before the last first. */
-export interface LastTwoCredit extends SharedBase {
-  readonly kind: "last-two";
-}
-
-export type SharedCredit =
-  HandsCredit | BackAndForthCredit | TugOfWarCredit | LastTwoCredit;
-
-interface RoomBase {
-  readonly atSeconds: number;
-  readonly cells: readonly number[];
-}
-
-/** `count` finished squares wiped and all back `backSeconds` later; `seconds` rounded, 0 under 1. */
-export interface BackInTitle extends RoomBase {
-  readonly kind: "back-in";
-  readonly count: number;
-  readonly seconds: number;
-  readonly backSeconds: number;
-}
-
-/** Every person who placed a square placed one in `clue`; `count` people. */
-export interface EverybodyInTitle extends RoomBase {
-  readonly kind: "everybody-in";
-  readonly clue: ClueRef;
-  readonly count: number;
-}
-
-/** A break of `gapSeconds` wall clock, `count` whole hours or days. */
-export interface IntermissionTitle extends RoomBase {
-  readonly kind: "intermission";
-  readonly unit: "hours" | "days";
-  readonly count: number;
-  readonly gapSeconds: number;
-}
-
-/** Full with a wrong square at `fullSeconds`, finished `huntSeconds` later: `count` minutes. */
-export interface HuntTitle extends RoomBase {
-  readonly kind: "hunt";
-  readonly count: number;
-  readonly fullSeconds: number;
-  readonly huntSeconds: number;
-}
-
-export type RoomTitle =
-  BackInTitle | EverybodyInTitle | IntermissionTitle | HuntTitle;
-
-/** A room's titles: credits in time order, shared credits in time order, bows, the room's line. */
+/** A room's titles: whether one person solved it alone, and the reveal in playing order. */
 export interface Titles {
-  readonly credits: readonly Credit[];
-  readonly shared: readonly SharedCredit[];
-  readonly bows: readonly string[];
-  readonly room: RoomTitle | null;
+  readonly solo: boolean;
+  readonly reveal: readonly Title[];
 }
