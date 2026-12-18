@@ -8,6 +8,12 @@
 // who. Every title gets the same steps (ENDGAME-SURFACE.md rule 19). Solo flips it: the name is
 // never in doubt, so the title is the reveal, and it stays big.
 //
+// Titles play in the order the server sends them, the rarest last (ENDGAME.md 5.9, version 2). A
+// moment that is the whole room's names nobody: no screen takes a colour or a buzz, its squares take
+// no one's colour, and at its landing the whole cast stands. After the titles, the closing line
+// naming everyone (alone, the solver's own line), then the rest. Version 2 has no room title and no
+// bows; their card kinds stay for the stagings that still draw them, and nothing here builds one.
+//
 // The anvil: the title falls big from above, overshoots a little and stops dead, and the board
 // flinches once. It holds still at least a second, then settles into the caption band as the
 // deed's squares light. Under Reduce Motion it is simply there, big, and crossfades into the band.
@@ -43,7 +49,8 @@ object Anvil {
 
     data class Card(
         val kind: CardKind,
-        /** Whom it names: one person, a shared credit's people, the bows, everyone. */
+        /** Whom it names: one person, two or more together, nobody for the room's moment, everyone
+         *  for the closing line. */
         val userIds: List<String>,
         val cells: List<Int>,
         /** The award's name, the room title or the closing line; null for the bows. */
@@ -60,28 +67,9 @@ object Anvil {
 
     data class Sequence(val cards: List<Card>, val restAt: Double, val solo: Boolean, val beat: Double)
 
-    data class Titled(
-        val userIds: List<String>,
-        val cells: List<Int>,
-        val atSeconds: Double,
-        val shared: Boolean,
-        val name: Sentence,
-        val detail: Sentence,
-    )
-
-    /** In replay order: by moment; at one moment the shared credit first, then the room's member
-     * order (ENDGAME.md 5.9). Never by a count. */
-    fun replayOrder(titles: Titles, members: List<String>): List<Titled> {
-        fun seat(id: String?) = id?.let { members.indexOf(it) }?.takeIf { it >= 0 } ?: members.size
-        val all = titles.credits.map { Titled(listOf(it.userId), it.cells, it.atSeconds, false, it.name, it.detail) } +
-            titles.shared.map { Titled(it.userIds, it.cells, it.atSeconds, true, it.name, it.detail) }
-        return all.withIndex().sortedWith(
-            compareBy<IndexedValue<Titled>> { it.value.atSeconds }
-                .thenBy { if (it.value.shared) 0 else 1 }
-                .thenBy { seat(it.value.userIds.firstOrNull()) }
-                .thenBy { it.index },
-        ).map { it.value }
-    }
+    /** Whom a reveal lands on: its people, or for the room's moment, which names nobody, the whole
+     *  cast (the web's NameOf). */
+    fun named(card: Card, members: List<String>): List<String> = card.userIds.ifEmpty { members }
 
     /** The prototype's own words, not in the catalog. */
     const val BOWS_LEAD = "Also in the room"
@@ -112,24 +100,15 @@ object Anvil {
             t += GAP
         }
 
-        for (title in replayOrder(room.titles, members)) {
+        for (title in room.titles.reveal) {
             val name = say(title.name)
-            val deed = say(title.detail)
+            val deed = say(title.line)
             val steps = if (solo) {
                 listOf(Step.DEED to readFor(deed), Step.BEAT to beat, Step.TITLE to max(NAME, readFor(name)))
             } else {
                 listOf(Step.TITLE to readFor(name), Step.DEED to readFor(deed), Step.BEAT to beat, Step.NAME to NAME)
             }
-            push(CardKind.REVEAL, title.userIds, title.cells, name, deed, title.atSeconds, title.shared, steps)
-        }
-        room.titles.room?.let { r ->
-            val name = say(r.name)
-            val deed = say(r.detail)
-            push(CardKind.ROOM, emptyList(), r.cells, name, deed, r.atSeconds, false, null, readFor("${name ?: ""} ${deed ?: ""}"))
-        }
-        if (room.titles.bows.isNotEmpty()) {
-            val bows = room.titles.bows.sortedBy { members.indexOf(it) }
-            push(CardKind.BOWS, bows, emptyList(), null, null, null, false, null, readFor((listOf(BOWS_LEAD) + bows.map(nameOf)).joinToString(" ")))
+            push(CardKind.REVEAL, title.userIds, title.cells, name, deed, title.atSeconds, title.userIds.size > 1, steps)
         }
         val last = closing(solo)
         push(
@@ -312,7 +291,9 @@ object Anvil {
             val card = pos.card
             when {
                 (pos.phase != Phase.CARD && pos.phase != Phase.GAP) || card == null -> 0.0
-                card.kind == CardKind.REVEAL -> if (id in card.userIds) (if (seq.solo) l.title else l.name) else 0.0
+                // The room's moment names nobody, so the whole cast lights at its landing.
+                card.kind == CardKind.REVEAL ->
+                    if (card.userIds.isEmpty() || id in card.userIds) (if (seq.solo) l.title else l.name) else 0.0
                 id in card.userIds -> l.name
                 card.kind == CardKind.ROOM -> 0.35 * l.title
                 else -> 0.0
@@ -361,7 +342,9 @@ object Anvil {
                 val k = if (reduced) 1.0 else easeOut(pos.since / 0.9)
                 val titled = mutableMapOf<Int, String>()
                 for (c in seq.cards) if (c.kind == CardKind.REVEAL) for (cell in c.cells) {
-                    titled[cell] = writer(cell)?.takeIf { it in c.userIds } ?: c.userIds.first()
+                    // The room's moment names nobody, so its squares rest in no one's colour.
+                    val who = writer(cell)?.takeIf { it in c.userIds } ?: c.userIds.firstOrNull()
+                    if (who != null) titled[cell] = who else titled.remove(cell)
                 }
                 // Under Glaze the earned squares are glazed tiles, so the board under them stays plain.
                 val glaze = tiles == Tiles.GLAZE

@@ -5,8 +5,9 @@
 // The title is Anvil's, step for step; only the deed's squares change. They lift out of the board
 // as plain unglazed porcelain (bisque) with the deed, in the replay's order, and hang colourless
 // through the beat. At the name the glaze runs over them in the person's colour, in the flood's
-// order, and each drops back flush, all within 600 ms of the name. A shared title glazes in equal
-// diagonal bands of every person's colour; a room title lifts in bisque and glazes no one. At rest
+// order, and each drops back flush, all within 600 ms of the name. A title for two or more glazes in
+// equal diagonal bands of every person's colour; the room's moment, which names nobody, lifts in
+// bisque and glazes in no one's colour. At rest
 // exactly the earned squares stay glazed. Under Reduce Motion nothing lifts or drops: the squares
 // crossfade to bisque, then to glaze at the name.
 
@@ -20,6 +21,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TitlesGlazeTest {
+    init {
+        // The rooms' reader drops a title the catalog cannot say, so it reads the catalog.
+        TitlesEnglish.install()
+    }
+
     private val rooms = TitlesFixtures.read(File("src/debug/assets/titles-proto/rooms.json").readText())
     private val groups = rooms.filter { it.people.size > 1 }
     private val solo = rooms.first { it.key == "solo-daily" }
@@ -145,7 +151,7 @@ class TitlesGlazeTest {
 
     @Test
     fun aSharedTitleGlazesInEqualDiagonalBandsOfEveryPersonsColour() {
-        val shared = groups.filter { it.titles.shared.isNotEmpty() }
+        val shared = groups.filter { r -> r.titles.reveal.any { it.userIds.size > 1 } }
         assertFalse(shared.isEmpty())
         for (room in shared) {
             val seq = seqOf(room)
@@ -168,27 +174,27 @@ class TitlesGlazeTest {
     }
 
     @Test
-    fun aRoomTitleLiftsInBisqueAndGlazesNobody() {
-        val withRoom = rooms.filter { it.titles.room != null }
-        assertFalse(withRoom.isEmpty())
-        for (room in withRoom) {
+    fun theRoomsMomentLiftsInBisqueAndGlazesInNoOnesColour() {
+        val withMoment = groups.filter { r -> r.titles.reveal.any { it.userIds.isEmpty() && it.cells.isNotEmpty() } }
+        assertFalse(withMoment.isEmpty())
+        for (room in withMoment) {
             val seq = seqOf(room)
-            val card = seq.cards.first { it.kind == Anvil.CardKind.ROOM }
-            val mid = tiles(seq, (card.start + card.end) / 2)
+            val card = seq.reveals().first { it.userIds.isEmpty() }
+            val mid = tiles(seq, card.step(Anvil.Step.BEAT)!!.let { (it.start + it.end) / 2 })
             assertEquals(card.cells.toSet().sorted(), mid.map { it.cell }.sorted(), room.key)
             assertTrue(mid.any { it.lift > 0 }, room.key)
+            var seen = 0
             var t = card.start
             while (t < card.end) {
                 for (x in tiles(seq, t)) {
-                    assertEquals(0.0, x.glaze, room.key)
                     assertEquals(emptyList<String>(), x.who, room.key)
+                    seen++
                 }
                 t += 0.1
             }
+            assertTrue(seen > 0)
         }
     }
-
-    // Reduce Motion
 
     @Test
     fun underReduceMotionNothingLiftsOrDrops_theSquaresCrossfadeToBisqueThenGlaze() {

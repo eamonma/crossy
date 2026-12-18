@@ -1,7 +1,8 @@
 // PROTOTYPE, debug builds only: the titles lab. The endgame's titles on Android in three directions
 // (Curtain call, Place cards, Take a bow) across four surfaces (the end of the log, the phone in
-// party mode while the TV runs the finale, the Rooms card, the share card), fed by the realistic
-// rooms run through the titles engine (assets titles-proto/rooms.json). The twin of the iOS lab.
+// party mode while the TV runs the finale, the Rooms card, the share card), fed by the web
+// prototype's sample rooms and their version 2 reveals (assets titles-proto/rooms.json). The twin of
+// the iOS lab.
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.titles.TitlesLabActivity \
 //       --es direction curtain|cards|bow --es room five-quick --es surface log|party|rooms|share \
@@ -117,7 +118,11 @@ private object ProtoText {
     const val ON_THE_TV = "On the TV · Credits"
 }
 
-/** One card of the bill, with its words said. */
+/**
+ * One card of the bill, with its words said. Version 2 builds credits and shared cards only (a
+ * shared card naming nobody is the room's moment); the room and bows kinds stay for the stagings
+ * that still draw them.
+ */
 data class ProtoCard(
     val id: Int,
     val kind: Kind,
@@ -131,38 +136,27 @@ data class ProtoCard(
     val said: String get() = (people.map { it.name } + name + detail).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
-fun TitledRoom.cards(direction: Direction): List<ProtoCard> {
-    val roomAt = if (direction == Direction.CARDS) Bill.RoomAt.FIRST else Bill.RoomAt.LAST
-    return Bill.cards(titles, roomAt).mapIndexedNotNull { i, card ->
-        when (card) {
-            Bill.Card.Room -> titles.room?.let { r ->
-                val n = TitleWords.say(r.name) ?: return@let null
-                val d = TitleWords.say(r.detail) ?: return@let null
-                ProtoCard(i, ProtoCard.Kind.ROOM, people, n, d, r.cells, r.atSeconds)
-            }
-            is Bill.Card.Person -> titles.credits[card.index].let { c ->
-                val who = person(c.userId) ?: return@let null
-                val n = TitleWords.say(c.name) ?: return@let null
-                val d = TitleWords.say(c.detail) ?: return@let null
-                ProtoCard(i, ProtoCard.Kind.CREDIT, listOf(who), n, d, c.cells, c.atSeconds)
-            }
-            is Bill.Card.Together -> titles.shared[card.index].let { s ->
-                val who = s.userIds.mapNotNull { person(it) }
-                if (who.size != s.userIds.size) return@let null
-                val n = TitleWords.say(s.name) ?: return@let null
-                val d = TitleWords.say(s.detail) ?: return@let null
-                ProtoCard(i, ProtoCard.Kind.SHARED, who, n, d, s.cells, s.atSeconds)
-            }
-            Bill.Card.Bows -> titles.bows.mapNotNull { person(it) }.takeIf { it.isNotEmpty() }
-                ?.let { ProtoCard(i, ProtoCard.Kind.BOWS, it, "", "", emptyList(), null) }
+/** The bill, said: the titles this build can say, in the server's order, the same for every direction. */
+@Suppress("UNUSED_PARAMETER")
+fun TitledRoom.cards(direction: Direction): List<ProtoCard> =
+    Bill.cards(titles).mapIndexedNotNull { i, card ->
+        val (k, kind) = when (card) {
+            is Bill.Card.Person -> card.index to ProtoCard.Kind.CREDIT
+            is Bill.Card.Together -> card.index to ProtoCard.Kind.SHARED
         }
+        val t = titles.reveal[k]
+        val who = t.userIds.mapNotNull { person(it) }
+        if (who.size != t.userIds.size) return@mapIndexedNotNull null
+        val n = TitleWords.say(t.name) ?: return@mapIndexedNotNull null
+        val d = TitleWords.say(t.line) ?: return@mapIndexedNotNull null
+        ProtoCard(i, kind, who, n, d, t.cells, t.atSeconds)
     }
-}
 
+/** The room's moment said, when there is one: what the share card and the Rooms card carry. */
 val TitledRoom.roomTitle: Pair<String, String>?
-    get() = titles.room?.let { r ->
-        val n = TitleWords.say(r.name) ?: return@let null
-        val d = TitleWords.say(r.detail) ?: return@let null
+    get() = Bill.roomMoment(titles)?.let { i ->
+        val n = TitleWords.say(titles.reveal[i].name) ?: return@let null
+        val d = TitleWords.say(titles.reveal[i].line) ?: return@let null
         n to d
     }
 
@@ -223,7 +217,7 @@ private fun TitlesLab(rooms: List<TitledRoom>, start: Choice, frozenAt: Double?,
             when (choice.surface) {
                 Surface.LOG -> LogEnd(room, choice.direction, p, choice.still, viewer)
                 Surface.PARTY -> Party(room, choice.direction, p, choice.still, viewer, frozenAt)
-                Surface.ROOMS -> RoomsRail(room, rooms.first { it.titles.room == null && it.key != room.key }, choice.direction, p)
+                Surface.ROOMS -> RoomsRail(room, rooms.first { it.roomTitle == null && it.key != room.key }, choice.direction, p)
                 Surface.SHARE -> ShareSurface(room, choice.direction, p)
                 Surface.ANVIL -> {
                     // Solo plays the solo daily; every other scene a room of several.
@@ -453,7 +447,7 @@ fun LogEnd(room: TitledRoom, direction: Direction, p: Palette, still: Boolean, v
                     Direction.CARDS -> people.forEach { c ->
                         val on = c.id == chosen?.id
                         Box(Modifier.alpha(if (on) 1f else 0.5f).clickable { chosen = c }) {
-                            MarginRow(c.at?.let(::clock) ?: "", marker = if (on) p.of(c.people.first()) else null) { CreditText(c, p, 22) }
+                            MarginRow(c.at?.let(::clock) ?: "", marker = if (on) c.people.firstOrNull()?.let { p.of(it) } ?: p.ink else null) { CreditText(c, p, 22) }
                         }
                     }
                     Direction.BOW -> BowPager(room, cards, p)
@@ -545,7 +539,7 @@ fun PinOn(room: TitledRoom, c: ProtoCard, p: Palette, still: Boolean, label: Boo
             Row(
                 Modifier.offset { IntOffset((x - half).coerceIn(0f, box.width - 2 * half).toInt(), y.toInt()) }
                     .alpha(appear).shadow(6.dp, CircleShape).clip(CircleShape).background(p.cell)
-                    .border(1.5.dp, p.of(c.people.first()).copy(alpha = 0.7f), CircleShape)
+                    .border(1.5.dp, (c.people.firstOrNull()?.let { p.of(it) } ?: p.ink).copy(alpha = 0.7f), CircleShape)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -654,7 +648,7 @@ fun Party(room: TitledRoom, direction: Direction, p: Palette, still: Boolean, vi
                     }
                     Direction.BOW -> when (card?.kind) {
                         ProtoCard.Kind.CREDIT -> TitlesBoard(room, p, wash = Wash.PERSON, person = card.people.first().userId)
-                        ProtoCard.Kind.SHARED -> TitlesBoard(room, p, wash = Wash.PLAIN, lit = card.cells.toSet(), litColor = p.of(card.people.first()), dim = 0.3f)
+                        ProtoCard.Kind.SHARED -> TitlesBoard(room, p, wash = Wash.PLAIN, lit = card.cells.toSet(), litColor = card.people.firstOrNull()?.let { p.of(it) }, dim = 0.3f)
                         ProtoCard.Kind.ROOM -> TitlesBoard(room, p, wash = Wash.MOSAIC)
                         else -> TitlesBoard(room, p, Modifier.alpha(if (up == null) 1f else 0.6f), wash = Wash.PLAIN)
                     }

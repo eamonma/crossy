@@ -1,6 +1,6 @@
-// PROTOTYPE, debug builds only. The endgame's titles (design/post-game/ENDGAME.md section 5.9) on
-// Android, for review: the wire's `titles` body read into plain values, the order the credits run
-// in, how long each one stands, and each line said from the generated catalog. The twin of the
+// PROTOTYPE, debug builds only. The endgame's titles (design/post-game/ENDGAME.md section 5.9,
+// version 2) on Android, for review: the wire's `titles` body read into plain values, the order they
+// play in, how long each one stands, and each name and line said from the generated catalog. The twin of the
 // iOS prototype (apps/ios/Sources/CrossyUI/TitlesProto). Nothing here is wired to a server, and the
 // release build carries none of it.
 
@@ -25,40 +25,22 @@ import kotlinx.serialization.json.jsonPrimitive
 /** A catalog key under endgame.title with its typed values, as the wire sends a line. */
 data class Sentence(val key: String, val args: Map<String, JsonElement>)
 
-data class Credit(
-    val userId: String,
+/**
+ * One title: its kind's name over the counted fact said aloud, the people it names (none for a
+ * moment that is the whole room's), its moment and the squares it lifts.
+ */
+data class Title(
     /** For drawing only; never chooses words. */
-    val kind: String,
-    val atSeconds: Double,
-    val cells: List<Int>,
-    val name: Sentence,
-    val detail: Sentence,
-)
-
-data class Shared(
     val kind: String,
     val userIds: List<String>,
     val atSeconds: Double,
     val cells: List<Int>,
     val name: Sentence,
-    val detail: Sentence,
+    val line: Sentence,
 )
 
-data class RoomTitle(
-    val kind: String,
-    val atSeconds: Double,
-    val cells: List<Int>,
-    val name: Sentence,
-    val detail: Sentence,
-)
-
-data class Titles(
-    val credits: List<Credit>,
-    val shared: List<Shared>,
-    /** People at the finish with no title: a name and a colour, no words. */
-    val bows: List<String>,
-    val room: RoomTitle?,
-)
+/** Up to five titles in playing order, the rarest last. */
+data class Titles(val reveal: List<Title>)
 
 data class Person(val userId: String, val name: String, val color: IdentityColor)
 
@@ -87,34 +69,25 @@ data class TitledRoom(
 }
 
 /**
- * The order the credits run in. Rooms may be compared, people never (ENDGAME-SURFACE.md rule 19):
- * the people's credits run in the order their acts happened, as the wire sends them, never by a
- * count; then what two or more made together, in the same order; then the bows. The room title
- * opens or closes the bill, by direction.
+ * The order the titles play in: the server's, the rarest last (ENDGAME.md 5.9). Rooms may be
+ * compared, people never (ENDGAME-SURFACE.md rule 19), so nothing here re-sorts them by moment,
+ * person or count. A title naming one person is a credit; naming two or more, or nobody (the
+ * room's moment), a shared card. There are no bows and no room title in version 2.
  */
 object Bill {
-    enum class RoomAt { FIRST, LAST }
-
     sealed interface Card {
-        data object Room : Card
         data class Person(val index: Int) : Card
         data class Together(val index: Int) : Card
-        data object Bows : Card
     }
 
-    fun cards(titles: Titles, roomAt: RoomAt): List<Card> {
-        // A stable sort on the moment: two acts at one moment keep the order the server sent.
-        val credits = titles.credits.indices.sortedBy { titles.credits[it].atSeconds }.map { Card.Person(it) }
-        val shared = titles.shared.indices.sortedBy { titles.shared[it].atSeconds }.map { Card.Together(it) }
-        val out = mutableListOf<Card>()
-        out += credits
-        out += shared
-        if (titles.bows.isNotEmpty()) out += Card.Bows
-        if (titles.room != null) {
-            if (roomAt == RoomAt.FIRST) out.add(0, Card.Room) else out += Card.Room
-        }
-        return out
-    }
+    fun cards(titles: Titles): List<Card> =
+        titles.reveal.mapIndexed { i, t -> if (t.userIds.size == 1) Card.Person(i) else Card.Together(i) }
+
+    /**
+     * What the share card and the Rooms card carry until the owner rules on it (ENDGAME.md section
+     * 11, question 11): the rarest title that names nobody, or none.
+     */
+    fun roomMoment(titles: Titles): Int? = titles.reveal.indexOfLast { it.userIds.isEmpty() }.takeIf { it >= 0 }
 }
 
 /**
@@ -155,46 +128,34 @@ object Reel {
     fun length(slots: List<Slot>): Double = slots.lastOrNull()?.end ?: 0.0
 }
 
-/** The wire's `titles` body read into [Titles]. A title this build cannot read is dropped. */
+/**
+ * The wire's `titles` body (ENDGAME.md section 7.2, version 2) read into [Titles]:
+ * `{ reveal: [{ kind, userIds, atSeconds, cells, name, line }] }`. A device reads titles as it reads
+ * picks: a title this build cannot read, or whose key, value type or argument it does not know, is
+ * dropped and the rest stand, in the order sent.
+ */
 object TitlesWire {
-    fun read(body: JsonElement?): Titles? {
+    /** [says] is whether this build can say a name or a line; the catalog's, by default. */
+    fun read(body: JsonElement?, says: (Sentence) -> Boolean = { TitleWords.say(it) != null }): Titles? {
         val b = body as? JsonObject ?: return null
-        val rawCredits = b["credits"] as? JsonArray ?: return null
-        val credits = rawCredits.mapNotNull { raw ->
-            val c = raw as? JsonObject ?: return@mapNotNull null
-            Credit(
-                userId = string(c["userId"]) ?: return@mapNotNull null,
-                kind = string(c["kind"]) ?: return@mapNotNull null,
-                atSeconds = number(c["atSeconds"]) ?: return@mapNotNull null,
-                cells = cells(c["cells"]) ?: return@mapNotNull null,
-                name = sentence(c["name"]) ?: return@mapNotNull null,
-                detail = sentence(c["detail"]) ?: return@mapNotNull null,
+        val raw = b["reveal"] as? JsonArray ?: return null
+        val reveal = raw.mapNotNull { r ->
+            val t = r as? JsonObject ?: return@mapNotNull null
+            val ids = t["userIds"] as? JsonArray ?: return@mapNotNull null
+            val users = ids.mapNotNull { string(it) }
+            if (users.size != ids.size) return@mapNotNull null
+            val name = sentence(t["name"])?.takeIf(says) ?: return@mapNotNull null
+            val line = sentence(t["line"])?.takeIf(says) ?: return@mapNotNull null
+            Title(
+                kind = string(t["kind"]) ?: return@mapNotNull null,
+                userIds = users,
+                atSeconds = number(t["atSeconds"]) ?: return@mapNotNull null,
+                cells = cells(t["cells"]) ?: return@mapNotNull null,
+                name = name,
+                line = line,
             )
         }
-        val shared = (b["shared"] as? JsonArray).orEmpty().mapNotNull { raw ->
-            val s = raw as? JsonObject ?: return@mapNotNull null
-            val ids = (s["userIds"] as? JsonArray)?.mapNotNull { string(it) } ?: return@mapNotNull null
-            if (ids.size < 2) return@mapNotNull null
-            Shared(
-                kind = string(s["kind"]) ?: return@mapNotNull null,
-                userIds = ids,
-                atSeconds = number(s["atSeconds"]) ?: return@mapNotNull null,
-                cells = cells(s["cells"]) ?: return@mapNotNull null,
-                name = sentence(s["name"]) ?: return@mapNotNull null,
-                detail = sentence(s["detail"]) ?: return@mapNotNull null,
-            )
-        }
-        val bows = (b["bows"] as? JsonArray).orEmpty().mapNotNull { string(it) }
-        val room = (b["room"] as? JsonObject)?.let { r ->
-            RoomTitle(
-                kind = string(r["kind"]) ?: return@let null,
-                atSeconds = number(r["atSeconds"]) ?: return@let null,
-                cells = cells(r["cells"]) ?: return@let null,
-                name = sentence(r["name"]) ?: return@let null,
-                detail = sentence(r["detail"]) ?: return@let null,
-            )
-        }
-        return Titles(credits, shared, bows, room)
+        return Titles(reveal)
     }
 
     private fun string(e: JsonElement?): String? =
@@ -217,7 +178,11 @@ object TitlesWire {
     }
 }
 
-/** The realistic rooms of the titles voice sheet, from the debug asset titles-proto/rooms.json. */
+/**
+ * The web prototype's sample rooms (apps/web/src/demo/titles/rooms.json), from the debug asset
+ * titles-proto/rooms.json: the titles voice sheet's seeded simulations, each with the same
+ * hand-written version 2 reveal, beside what a device holds.
+ */
 object TitlesFixtures {
     private val roster = IdentityRoster.colors.associateBy { it.name }
 
@@ -251,112 +216,88 @@ object TitlesFixtures {
 }
 
 /**
- * A title's name and detail, said from the generated catalog (copy/endgame.yaml, endgame.title).
- * The server chose the words; this looks the key up and formats each value by its type, with the
- * two value types titles add: a region, passed to the message's select as it is, and a numeral,
- * written out from endgame.numeral under ten and as digits from ten. Spans and moments read in rounded
- * prose (endgame.reveal.duration, endgame.reveal.moment), rounded by
- * vectors/endgame/titles/durations.json. A key, value type or argument this build does not know says
- * nothing (null). One row per key of vectors/endgame/titles/keys.json.
+ * A title's name and line, said from the generated catalog (copy/endgame.yaml, endgame.title,
+ * version 2). The server chose the words; this looks the key up and formats each value by its
+ * type, with the one value type titles add: a numeral, written out from endgame.numeral under ten
+ * and as digits from ten. Spans and moments read in rounded prose (endgame.reveal.duration,
+ * endgame.reveal.moment), rounded by vectors/endgame/titles/durations.json. A key, value type or
+ * argument this build does not know says nothing (null). One row per key in use in
+ * vectors/endgame/titles/keys.json; the first titles' retired keys are not read.
  */
 object TitleWords {
-    enum class V { COUNT, NUMBER, NUMERAL, REGION, CLUE, DURATION, TIME, USER }
+    enum class V { COUNT, NUMBER, NUMERAL, CLUE, DURATION, TIME, USER }
 
     class Arg(val text: String, val int: Int = 0)
 
     class Line(val types: Map<String, V>, val format: (Map<String, Arg>) -> String)
 
-    private val regions = setOf(
-        "northwest", "north", "northeast", "west", "middle", "east", "southwest", "south", "southeast",
-    )
-
-
     val table: Map<String, Line> = mapOf(
-        "name.run.a" to Line(emptyMap()) { Copy.endgame.title.name.run.a },
-        "name.run.b" to Line(emptyMap()) { Copy.endgame.title.name.run.b },
-        "name.run.c" to Line(emptyMap()) { Copy.endgame.title.name.run.c },
-        "name.brokeQuiet.a" to Line(emptyMap()) { Copy.endgame.title.name.brokeQuiet.a },
-        "name.brokeQuiet.b" to Line(emptyMap()) { Copy.endgame.title.name.brokeQuiet.b },
-        "name.brokeQuiet.c" to Line(emptyMap()) { Copy.endgame.title.name.brokeQuiet.c },
-        "name.fixed.a" to Line(emptyMap()) { Copy.endgame.title.name.fixed.a },
-        "name.fixed.b" to Line(emptyMap()) { Copy.endgame.title.name.fixed.b },
-        "name.fixed.c" to Line(emptyMap()) { Copy.endgame.title.name.fixed.c },
-        "name.wroteOver.a" to Line(emptyMap()) { Copy.endgame.title.name.wroteOver.a },
-        "name.wroteOver.b" to Line(emptyMap()) { Copy.endgame.title.name.wroteOver.b },
-        "name.wroteOver.c" to Line(emptyMap()) { Copy.endgame.title.name.wroteOver.c },
-        "name.calledCheck.a" to Line(emptyMap()) { Copy.endgame.title.name.calledCheck.a },
-        "name.calledCheck.b" to Line(emptyMap()) { Copy.endgame.title.name.calledCheck.b },
-        "name.calledCheck.c" to Line(emptyMap()) { Copy.endgame.title.name.calledCheck.c },
-        "name.firstBack.a" to Line(emptyMap()) { Copy.endgame.title.name.firstBack.a },
-        "name.firstBack.b" to Line(emptyMap()) { Copy.endgame.title.name.firstBack.b },
-        "name.firstBack.c" to Line(emptyMap()) { Copy.endgame.title.name.firstBack.c },
-        "name.lastSquare.a" to Line(emptyMap()) { Copy.endgame.title.name.lastSquare.a },
-        "name.lastSquare.b" to Line(emptyMap()) { Copy.endgame.title.name.lastSquare.b },
-        "name.lastSquare.c" to Line(emptyMap()) { Copy.endgame.title.name.lastSquare.c },
-        "name.openedRegion.a" to Line(mapOf("region" to V.REGION)) { Copy.endgame.title.name.openedRegion.a(it.getValue("region").text) },
-        "name.openedRegion.b" to Line(mapOf("region" to V.REGION)) { Copy.endgame.title.name.openedRegion.b(it.getValue("region").text) },
-        "name.tookRegion.a" to Line(mapOf("region" to V.REGION)) { Copy.endgame.title.name.tookRegion.a(it.getValue("region").text) },
-        "name.tookRegion.b" to Line(mapOf("region" to V.REGION)) { Copy.endgame.title.name.tookRegion.b(it.getValue("region").text) },
-        "name.wholeWord.a" to Line(emptyMap()) { Copy.endgame.title.name.wholeWord.a },
-        "name.wholeWord.b" to Line(emptyMap()) { Copy.endgame.title.name.wholeWord.b },
-        "name.wholeWord.c" to Line(emptyMap()) { Copy.endgame.title.name.wholeWord.c },
-        "name.inARow.a" to Line(emptyMap()) { Copy.endgame.title.name.inARow.a },
-        "name.inARow.b" to Line(emptyMap()) { Copy.endgame.title.name.inARow.b },
-        "name.inARow.c" to Line(emptyMap()) { Copy.endgame.title.name.inARow.c },
-        "name.closedRegion.a" to Line(mapOf("region" to V.REGION)) { Copy.endgame.title.name.closedRegion.a(it.getValue("region").text) },
-        "name.closedRegion.b" to Line(mapOf("region" to V.REGION)) { Copy.endgame.title.name.closedRegion.b(it.getValue("region").text) },
-        "name.startedWord.a" to Line(emptyMap()) { Copy.endgame.title.name.startedWord.a },
-        "name.startedWord.b" to Line(emptyMap()) { Copy.endgame.title.name.startedWord.b },
-        "name.startedWord.c" to Line(emptyMap()) { Copy.endgame.title.name.startedWord.c },
-        "name.squaresIn.a" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.name.squaresIn.a(it.getValue("clue").text) },
-        "name.squaresIn.b" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.name.squaresIn.b(it.getValue("clue").text) },
-        "name.hands.a" to Line(emptyMap()) { Copy.endgame.title.name.hands.a },
-        "name.hands.b" to Line(emptyMap()) { Copy.endgame.title.name.hands.b },
-        "name.hands.c" to Line(emptyMap()) { Copy.endgame.title.name.hands.c },
-        "name.backAndForth.a" to Line(emptyMap()) { Copy.endgame.title.name.backAndForth.a },
-        "name.backAndForth.b" to Line(emptyMap()) { Copy.endgame.title.name.backAndForth.b },
-        "name.backAndForth.c" to Line(emptyMap()) { Copy.endgame.title.name.backAndForth.c },
-        "name.tugOfWar.a" to Line(emptyMap()) { Copy.endgame.title.name.tugOfWar.a },
-        "name.tugOfWar.b" to Line(emptyMap()) { Copy.endgame.title.name.tugOfWar.b },
-        "name.tugOfWar.c" to Line(emptyMap()) { Copy.endgame.title.name.tugOfWar.c },
-        "name.lastTwo.a" to Line(emptyMap()) { Copy.endgame.title.name.lastTwo.a },
-        "name.lastTwo.b" to Line(emptyMap()) { Copy.endgame.title.name.lastTwo.b },
-        "credit.run" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.credit.run(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
-        "credit.brokeQuiet" to Line(mapOf("clue" to V.CLUE, "span" to V.DURATION)) { Copy.endgame.title.credit.brokeQuiet(it.getValue("clue").text, it.getValue("span").text) },
-        "credit.brokeDrought" to Line(mapOf("clue" to V.CLUE, "span" to V.DURATION)) { Copy.endgame.title.credit.brokeDrought(it.getValue("clue").text, it.getValue("span").text) },
-        "credit.fixed" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.credit.fixed(it.getValue("count").int, it.getValue("amount").text) },
-        "credit.fixedIn" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.credit.fixedIn(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
-        "credit.wroteOver" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.credit.wroteOver(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
-        "credit.calledCheck" to Line(mapOf("time" to V.TIME, "count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.credit.calledCheck(it.getValue("time").text, it.getValue("count").int, it.getValue("amount").text) },
-        "credit.firstBack" to Line(mapOf("span" to V.DURATION)) { Copy.endgame.title.credit.firstBack(it.getValue("span").text) },
-        "credit.lastSquare" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.credit.lastSquare(it.getValue("clue").text) },
-        "credit.lastSquareFound" to Line(mapOf("span" to V.DURATION)) { Copy.endgame.title.credit.lastSquareFound(it.getValue("span").text) },
-        "credit.openedRegion" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.credit.openedRegion(it.getValue("clue").text) },
-        "credit.tookRegion" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.credit.tookRegion(it.getValue("count").int, it.getValue("amount").text) },
-        "credit.wholeWord" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.credit.wholeWord(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
-        "credit.inARow" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.credit.inARow(it.getValue("count").int, it.getValue("amount").text) },
-        "credit.closedRegion" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.credit.closedRegion(it.getValue("count").int, it.getValue("amount").text) },
-        "credit.closedRegionLast" to Line(emptyMap()) { Copy.endgame.title.credit.closedRegionLast },
-        "credit.startedWord" to Line(mapOf("clue" to V.CLUE, "time" to V.TIME)) { Copy.endgame.title.credit.startedWord(it.getValue("clue").text, it.getValue("time").text) },
-        "credit.squaresIn" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.credit.squaresIn(it.getValue("count").int, it.getValue("amount").text) },
-        "shared.hands" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.shared.hands(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
-        "shared.backAndForth" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.shared.backAndForth(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
-        "shared.tugOfWar" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.shared.tugOfWar(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
-        "shared.lastTwo" to Line(emptyMap()) { Copy.endgame.title.shared.lastTwo },
-        "room.backIn" to Line(mapOf("squares" to V.NUMBER, "count" to V.COUNT)) { Copy.endgame.title.room.backIn(it.getValue("squares").int, it.getValue("count").int) },
-        "room.backAtOnce" to Line(mapOf("count" to V.COUNT)) { Copy.endgame.title.room.backAtOnce(it.getValue("count").int) },
-        "room.backInDetail" to Line(mapOf("count" to V.COUNT, "span" to V.DURATION)) { Copy.endgame.title.room.backInDetail(it.getValue("count").int, it.getValue("span").text) },
-        "room.everybodyIn" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.room.everybodyIn(it.getValue("clue").text) },
-        "room.everybodyInDetail" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.room.everybodyInDetail(it.getValue("count").int, it.getValue("amount").text) },
-        "room.intermission" to Line(mapOf("count" to V.COUNT)) { Copy.endgame.title.room.intermission(it.getValue("count").int) },
-        "room.intermissionDays" to Line(mapOf("count" to V.COUNT)) { Copy.endgame.title.room.intermissionDays(it.getValue("count").int) },
-        "room.intermissionDetail" to Line(mapOf("span" to V.DURATION)) { Copy.endgame.title.room.intermissionDetail(it.getValue("span").text) },
-        "room.hunt" to Line(mapOf("count" to V.COUNT)) { Copy.endgame.title.room.hunt(it.getValue("count").int) },
-        "room.huntDetail" to Line(mapOf("full" to V.TIME, "done" to V.TIME)) { Copy.endgame.title.room.huntDetail(it.getValue("full").text, it.getValue("done").text) },
+        "sprinter.name" to Line(emptyMap()) { Copy.endgame.title.sprinter.name },
+        "sprinter.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.sprinter.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "headliner.name" to Line(emptyMap()) { Copy.endgame.title.headliner.name },
+        "headliner.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE, "span" to V.DURATION)) { Copy.endgame.title.headliner.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text, it.getValue("span").text) },
+        "iceBreaker.name" to Line(emptyMap()) { Copy.endgame.title.iceBreaker.name },
+        "iceBreaker.line" to Line(mapOf("clue" to V.CLUE, "span" to V.DURATION)) { Copy.endgame.title.iceBreaker.line(it.getValue("clue").text, it.getValue("span").text) },
+        "canOpener.name" to Line(emptyMap()) { Copy.endgame.title.canOpener.name },
+        "canOpener.line" to Line(mapOf("clue" to V.CLUE, "span" to V.DURATION, "count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.canOpener.line(it.getValue("clue").text, it.getValue("span").text, it.getValue("count").int, it.getValue("amount").text) },
+        "saboteur.name" to Line(emptyMap()) { Copy.endgame.title.saboteur.name },
+        "saboteur.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.saboteur.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "proofreader.name" to Line(emptyMap()) { Copy.endgame.title.proofreader.name },
+        "proofreader.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.proofreader.line(it.getValue("count").int, it.getValue("amount").text) },
+        "referee.name" to Line(emptyMap()) { Copy.endgame.title.referee.name },
+        "referee.line" to Line(mapOf("time" to V.TIME, "count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.referee.line(it.getValue("time").text, it.getValue("count").int, it.getValue("amount").text) },
+        "houseSitter.name" to Line(emptyMap()) { Copy.endgame.title.houseSitter.name },
+        "houseSitter.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.houseSitter.line(it.getValue("count").int, it.getValue("amount").text) },
+        "bloodhound.name" to Line(emptyMap()) { Copy.endgame.title.bloodhound.name },
+        "bloodhound.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.bloodhound.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "closer.name" to Line(emptyMap()) { Copy.endgame.title.closer.name },
+        "closer.line" to Line(mapOf("clue" to V.CLUE, "span" to V.DURATION)) { Copy.endgame.title.closer.line(it.getValue("clue").text, it.getValue("span").text) },
+        "safecracker.name" to Line(emptyMap()) { Copy.endgame.title.safecracker.name },
+        "safecracker.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.safecracker.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
+        "cavalry.name" to Line(emptyMap()) { Copy.endgame.title.cavalry.name },
+        "cavalry.line" to Line(mapOf("time" to V.TIME, "count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.cavalry.line(it.getValue("time").text, it.getValue("count").int, it.getValue("amount").text) },
+        "seesaw.name" to Line(emptyMap()) { Copy.endgame.title.seesaw.name },
+        "seesaw.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.seesaw.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
+        "seesaw.lineEvery" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.seesaw.lineEvery(it.getValue("clue").text) },
+        "pillowFight.name" to Line(emptyMap()) { Copy.endgame.title.pillowFight.name },
+        "pillowFight.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.pillowFight.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
+        "jinx.name" to Line(emptyMap()) { Copy.endgame.title.jinx.name },
+        "jinx.line" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.jinx.line(it.getValue("clue").text) },
+        "potluck.name" to Line(emptyMap()) { Copy.endgame.title.potluck.name },
+        "potluck.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "clue" to V.CLUE)) { Copy.endgame.title.potluck.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("clue").text) },
+        "potluck.lineOneEach" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.potluck.lineOneEach(it.getValue("clue").text) },
+        "hinge.name" to Line(emptyMap()) { Copy.endgame.title.hinge.name },
+        "hinge.line" to Line(mapOf("clue" to V.CLUE, "other" to V.CLUE)) { Copy.endgame.title.hinge.line(it.getValue("clue").text, it.getValue("other").text) },
+        "dominoes.name" to Line(emptyMap()) { Copy.endgame.title.dominoes.name },
+        "dominoes.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.dominoes.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "allHands.name" to Line(emptyMap()) { Copy.endgame.title.allHands.name },
+        "allHands.line" to Line(mapOf("clue" to V.CLUE)) { Copy.endgame.title.allHands.line(it.getValue("clue").text) },
+        "hunt.name" to Line(emptyMap()) { Copy.endgame.title.hunt.name },
+        "hunt.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.hunt.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "secondWind.name" to Line(emptyMap()) { Copy.endgame.title.secondWind.name },
+        "secondWind.line" to Line(mapOf("span" to V.DURATION)) { Copy.endgame.title.secondWind.line(it.getValue("span").text) },
+        "secondWind.lineSolo" to Line(mapOf("span" to V.DURATION)) { Copy.endgame.title.secondWind.lineSolo(it.getValue("span").text) },
+        "slowCooker.name" to Line(emptyMap()) { Copy.endgame.title.slowCooker.name },
+        "slowCooker.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.slowCooker.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "slowCooker.lineSolo" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.slowCooker.lineSolo(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "blitz.name" to Line(emptyMap()) { Copy.endgame.title.blitz.name },
+        "blitz.line" to Line(mapOf("squares" to V.NUMBER, "span" to V.DURATION)) { Copy.endgame.title.blitz.line(it.getValue("squares").int, it.getValue("span").text) },
+        "rushHour.name" to Line(emptyMap()) { Copy.endgame.title.rushHour.name },
+        "rushHour.line" to Line(mapOf("squares" to V.NUMBER, "count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.rushHour.line(it.getValue("squares").int, it.getValue("count").int, it.getValue("amount").text) },
+        "wave.name" to Line(emptyMap()) { Copy.endgame.title.wave.name },
+        "wave.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL, "span" to V.DURATION)) { Copy.endgame.title.wave.line(it.getValue("count").int, it.getValue("amount").text, it.getValue("span").text) },
+        "slowBurn.name" to Line(emptyMap()) { Copy.endgame.title.slowBurn.name },
+        "slowBurn.line" to Line(mapOf("span" to V.DURATION)) { Copy.endgame.title.slowBurn.line(it.getValue("span").text) },
+        "fullHouse.name" to Line(emptyMap()) { Copy.endgame.title.fullHouse.name },
+        "fullHouse.line" to Line(mapOf("count" to V.COUNT, "amount" to V.NUMERAL)) { Copy.endgame.title.fullHouse.line(it.getValue("count").int, it.getValue("amount").text) },
+        "veto.name" to Line(emptyMap()) { Copy.endgame.title.veto.name },
+        "veto.line" to Line(mapOf("time" to V.TIME)) { Copy.endgame.title.veto.line(it.getValue("time").text) },
     )
 
     fun say(s: Sentence): String? {
         val line = table[s.key] ?: return null
+        // An argument this build does not know is as unsayable as a key it does not know.
+        if (s.args.keys.any { it !in line.types }) return null
         val args = mutableMapOf<String, Arg>()
         for ((name, type) in line.types) args[name] = format(s.args[name], type) ?: return null
         return line.format(args)
@@ -423,8 +364,6 @@ object TitleWords {
                 whole(p)?.let { Arg(it.toString(), it) }
             type == V.NUMERAL && tag == "numeral" ->
                 whole(p)?.let { Arg(numeral(it), it) }
-            type == V.REGION && tag == "region" ->
-                p?.takeIf { it.isString && it.content in regions }?.let { Arg(it.content) }
             type == V.CLUE && tag == "clue" -> {
                 val c = value as? JsonObject ?: return null
                 val n = whole(c["number"] as? JsonPrimitive) ?: return null

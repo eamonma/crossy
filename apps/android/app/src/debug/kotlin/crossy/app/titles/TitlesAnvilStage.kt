@@ -316,9 +316,13 @@ private fun TitleAt(
     style = TITLE.copy(color = color),
 )
 
-/** The name on the squares that earned it: above them, or under them near the top edge. */
+/** The name on the squares that earned it: above them, or under them near the top edge. For the
+ *  room's moment, the whole cast, in no one colour's ring. */
 @Composable
 private fun NameTag(ctx: AnvilCtx, card: Anvil.Card, cell: Dp) {
+    val named = Anvil.named(card, ctx.room.people.map { it.userId })
+    // A whole cast needs a wider line than one or two names.
+    val w = if (named.size > 2) 320.dp else 180.dp
     val cols = ctx.room.cols
     val rows = card.cells.map { it / cols }
     val cx = card.cells.map { (it % cols) + 0.5f }.average().toFloat()
@@ -326,15 +330,15 @@ private fun NameTag(ctx: AnvilCtx, card: Anvil.Card, cell: Dp) {
     val below = top < 2.5
     val k = ctx.lines.name.toFloat()
     val boardW = cell * cols
-    val x = (cell * cx).coerceIn(70.dp, boardW - 70.dp)
+    val x = (cell * cx).coerceIn(w / 2 - 20.dp, boardW - w / 2 + 20.dp)
     val y = if (below) cell * (rows.max() + 1) + 4.dp else cell * top - 40.dp
-    Box(Modifier.offset(x = x - 90.dp, y = y).width(180.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.offset(x = x - w / 2, y = y).width(w), contentAlignment = Alignment.Center) {
         Box(
             Modifier.graphicsLayer { alpha = k; scaleX = 0.92f + 0.08f * k; scaleY = 0.92f + 0.08f * k }
                 .shadow(8.dp, CircleShape).clip(CircleShape).background(ctx.p.canvas)
                 .border(2.dp, ctx.color(card.userIds.firstOrNull()), CircleShape)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
-        ) { Names(ctx, card.userIds, 18) }
+        ) { Names(ctx, named, 18) }
     }
 }
 

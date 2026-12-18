@@ -24,6 +24,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TitlesAnvilTest {
+    init {
+        // The rooms' reader drops a title the catalog cannot say, so it reads the catalog.
+        TitlesEnglish.install()
+    }
+
     private val rooms = TitlesFixtures.read(File("src/debug/assets/titles-proto/rooms.json").readText())
     private val groups = rooms.filter { it.people.size > 1 }
     private val five = rooms.first { it.key == "five-quick" }
@@ -74,23 +79,66 @@ class TitlesAnvilTest {
     }
 
     @Test
-    fun inv19_titlesRunInReplayOrderASharedCreditFirstAtOneMoment() {
-        for (room in groups) {
-            Anvil.replayOrder(room.titles, room.people.map { it.userId }).zipWithNext { a, b ->
-                assertTrue(a.atSeconds <= b.atSeconds, room.key)
-                if (a.atSeconds == b.atSeconds && !a.shared) assertFalse(b.shared, room.key)
-            }
+    fun inv19_titlesPlayInTheServersOrder_theRarestLast_neverResorted() {
+        for (room in rooms) {
+            val reveals = seqOf(room).reveals()
+            assertEquals(room.titles.reveal.map { it.name.key }, reveals.map { it.title }, room.key)
+            assertEquals(room.titles.reveal.map { it.userIds }, reveals.map { it.userIds }, room.key)
+            assertEquals(room.titles.reveal.map { it.userIds.size > 1 }, reveals.map { it.shared }, room.key)
         }
     }
 
     @Test
-    fun theRoomClosesOnTheRoomsLineNamingEveryone() {
+    fun theRoomClosesOnTheRoomsLineNamingEveryone_noRoomTitleAndNoBows() {
         val seq = seqOf(five)
+        assertEquals(listOf(Anvil.CardKind.CLOSING), seq.cards.dropWhile { it.kind == Anvil.CardKind.REVEAL }.map { it.kind })
         val last = seq.cards.last()
-        assertEquals(Anvil.CardKind.CLOSING, last.kind)
         assertEquals("closing.room", last.title)
         assertEquals(five.people.map { it.userId }, last.userIds)
         assertTrue(seq.restAt > last.end)
+    }
+
+    @Test
+    fun aRoomThatEarnedNoTitleClosesOnEveryoneWithNothingBefore() {
+        val empty = five.copy(titles = Titles(emptyList()))
+        assertEquals(listOf(Anvil.CardKind.CLOSING), seqOf(empty).cards.map { it.kind })
+    }
+
+    // The room's moment: it names nobody
+
+    private val roomMoments: List<Triple<TitledRoom, Anvil.Sequence, Anvil.Card>>
+        get() = groups.flatMap { room ->
+            val seq = seqOf(room, 1.0)
+            seq.reveals().filter { it.userIds.isEmpty() }.map { Triple(room, seq, it) }
+        }
+
+    @Test
+    fun inv19_theRoomsMomentGetsTheSameStepsAndNamesNobody() {
+        assertFalse(roomMoments.isEmpty())
+        for ((room, _, card) in roomMoments) {
+            assertEquals(listOf(Anvil.Step.TITLE, Anvil.Step.DEED, Anvil.Step.BEAT, Anvil.Step.NAME), card.steps.map { it.step }, room.key)
+            assertFalse(card.shared, room.key)
+        }
+    }
+
+    @Test
+    fun theRoomsMomentBuzzesNobodyAndWashesNoScreen_theWholeCastStandsAtItsLanding() {
+        for ((room, seq, card) in roomMoments) {
+            val beat = card.step(Anvil.Step.BEAT)!!.let { (it.start + it.end) / 2 }
+            val landed = card.step(Anvil.Step.NAME)!!.start + 1
+            for (p in room.people) for (scene in listOf(Anvil.Scene.TV, Anvil.Scene.REMOTE)) {
+                assertFalse(Anvil.view(scene, seq, beat, p.userId).buzz, room.key)
+                assertFalse(Anvil.view(scene, seq, landed, p.userId).mine, room.key)
+            }
+            for (reduced in listOf(false, true)) {
+                val face = Anvil.faceLight(seq, Anvil.position(seq, landed), landed, reduced)
+                for (p in room.people) assertEquals(1.0, face(p.userId), 1e-6, room.key)
+            }
+            assertEquals(room.people.map { it.userId }, Anvil.named(card, room.people.map { it.userId }))
+            // Its squares light no one's colour.
+            val light = Anvil.light(seq, room, Anvil.position(seq, landed), landed, false, 0.84)
+            for (cell in card.cells) assertNull(light(cell).who, room.key)
+        }
     }
 
     @Test
@@ -169,26 +217,28 @@ class TitlesAnvilTest {
 
     @Test
     fun nobodysColourShowsBeforeTheName_onTheBoardTheFacesOrTheScreen() {
-        val seq = seqOf(five)
         val leaks = mutableListOf<String>()
-        for (reduced in listOf(false, true)) for (card in seq.reveals()) {
-            val name = card.step(Anvil.Step.NAME)!!.start
-            var t = card.start - 0.2
-            while (t < name) {
-                val pos = Anvil.position(seq, t)
-                if (pos.card == card) {
-                    val light = Anvil.light(seq, five, pos, t, reduced, 0.84)
-                    for (cell in 0 until five.rows * five.cols) {
-                        val l = light(cell)
-                        if (l.who != null || l.tint != 0.0) leaks += "cell $cell at $t"
+        for (room in groups) {
+            val seq = seqOf(room)
+            for (reduced in listOf(false, true)) for (card in seq.reveals()) {
+                val name = card.step(Anvil.Step.NAME)!!.start
+                var t = card.start - 0.2
+                while (t < name) {
+                    val pos = Anvil.position(seq, t)
+                    if (pos.card == card) {
+                        val light = Anvil.light(seq, room, pos, t, reduced, 0.84)
+                        for (cell in 0 until room.rows * room.cols) {
+                            val l = light(cell)
+                            if (l.who != null || l.tint != 0.0) leaks += "${room.key} cell $cell at $t"
+                        }
+                        val face = Anvil.faceLight(seq, pos, t, reduced)
+                        for (p in room.people) {
+                            if (face(p.userId) != 0.0) leaks += "${p.name}'s face at $t"
+                            if (Anvil.view(Anvil.Scene.REMOTE, seq, t, p.userId).mine) leaks += "${p.name}'s screen at $t"
+                        }
                     }
-                    val face = Anvil.faceLight(seq, pos, t, reduced)
-                    for (p in five.people) {
-                        if (face(p.userId) != 0.0) leaks += "${p.name}'s face at $t"
-                        if (Anvil.view(Anvil.Scene.REMOTE, seq, t, p.userId).mine) leaks += "${p.name}'s screen at $t"
-                    }
+                    t += 0.05
                 }
-                t += 0.05
             }
         }
         assertEquals(emptyList<String>(), leaks)
