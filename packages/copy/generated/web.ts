@@ -1884,6 +1884,608 @@ export const endgame = {
       },
     },
   },
+  title: {
+    sprinter: {
+      /**
+       * The sprinter
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved squares one after another in a quick burst, across more than one answer. The catalogue alternate is The whirlwind.
+       */
+      name: "The sprinter",
+      /**
+       * {count, plural, one {For {amount} square in {span}.} other {For {amount} squares in {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The sprinter: how many squares the burst held, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For " + args.amount + " square in " + args.span + ".";
+          default:
+            return "For " + args.amount + " squares in " + args.span + ".";
+        }
+      },
+    },
+    headliner: {
+      /**
+       * The headliner
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved every square of one of the grid's longest answers, alone and fast. The catalogue alternate is The showstopper.
+       */
+      name: "The headliner",
+      /**
+       * {count, plural, one {For the one square of {clue}, in {span}.} other {For all {amount} squares of {clue}, in {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The headliner: every square of one long answer, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). clue is a word, like 17 Across. span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; clue: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For the one square of " + args.clue + ", in " + args.span + ".";
+          default:
+            return "For all " + args.amount + " squares of " + args.clue + ", in " + args.span + ".";
+        }
+      },
+    },
+    iceBreaker: {
+      /**
+       * The ice breaker
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a long stretch with no new right square, while people kept typing. The catalogue alternate is The jump start.
+       */
+      name: "The ice breaker",
+      /**
+       * For the right letter in {clue} that ended {span} without one.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The ice breaker. clue is a word, like 17 Across. span is how long the room went without a new right square. span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { clue: string; span: string }): string => "For the right letter in " + args.clue + " that ended " + args.span + " without one.",
+    },
+    canOpener: {
+      /**
+       * The can opener
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a dry spell, after which the room solved many squares in a minute. The catalogue alternate is The corkscrew.
+       */
+      name: "The can opener",
+      /**
+       * {count, plural, one {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.} other {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The can opener. clue is a word, like 17 Across. span is how long the room went without a new right square. The count is the squares anyone solved in the minute after. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { clue: string; span: string; count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For the right letter in " + args.clue + " after " + args.span + " without one. Then " + args.amount + " more followed inside a minute.";
+          default:
+            return "For the right letter in " + args.clue + " after " + args.span + " without one. Then " + args.amount + " more followed inside a minute.";
+        }
+      },
+    },
+    saboteur: {
+      /**
+       * The saboteur
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin.
+       */
+      name: "The saboteur",
+      /**
+       * {count, plural, one {For wiping {amount} square we’d already solved. We had it back in {span}.} other {For wiping {amount} squares we’d already solved. We had them back in {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For wiping " + args.amount + " square we’d already solved. We had it back in " + args.span + ".";
+          default:
+            return "For wiping " + args.amount + " squares we’d already solved. We had them back in " + args.span + ".";
+        }
+      },
+    },
+    proofreader: {
+      /**
+       * The proofreader
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person put right, in one pass, wrong letters someone else had left standing. Never says whose they were. The catalogue alternate is The red pen.
+       */
+      name: "The proofreader",
+      /**
+       * {count, plural, one {For putting {amount} wrong letter right.} other {For putting {amount} wrong letters right in one pass.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For putting " + args.amount + " wrong letter right.";
+          default:
+            return "For putting " + args.amount + " wrong letters right in one pass.";
+        }
+      },
+    },
+    referee: {
+      /**
+       * The referee
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person called a check the room agreed to, and it caught wrong squares. The catalogue alternate is The inspector.
+       */
+      name: "The referee",
+      /**
+       * {count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { time: string; count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For calling a check " + args.time + ". It caught " + args.amount + " wrong square.";
+          default:
+            return "For calling a check " + args.time + ". It caught " + args.amount + " wrong squares.";
+        }
+      },
+    },
+    houseSitter: {
+      /**
+       * The house sitter
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person typed a whole sitting alone in a shared room. The catalogue alternate is The night watch.
+       */
+      name: "The house sitter",
+      /**
+       * {count, plural, one {For {amount} square, alone, while everyone else was away.} other {For {amount} squares, alone, while everyone else was away.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The house sitter: the squares this person solved in a sitting nobody else typed in. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For " + args.amount + " square, alone, while everyone else was away.";
+          default:
+            return "For " + args.amount + " squares, alone, while everyone else was away.";
+        }
+      },
+    },
+    bloodhound: {
+      /**
+       * The bloodhound
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with something wrong in it, and this person put all of it right. The catalogue alternate is The lost and found.
+       */
+      name: "The bloodhound",
+      /**
+       * {count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For finding the one wrong square in a full grid. It took " + args.span + ".";
+          default:
+            return "For finding all " + args.amount + " wrong squares in a full grid. It took " + args.span + ".";
+        }
+      },
+    },
+    closer: {
+      /**
+       * The closer
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word.
+       */
+      name: "The closer",
+      /**
+       * For the very last square, in {clue}. It held out for {span}.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { clue: string; span: string }): string => "For the very last square, in " + args.clue + ". It held out for " + args.span + ".",
+    },
+    safecracker: {
+      /**
+       * The safecracker
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith.
+       */
+      name: "The safecracker",
+      /**
+       * {count, plural, one {For one square in {clue}, cracked on try number {amount}.} other {For one square in {clue}, cracked on try number {amount}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The safecracker. clue is a word, like 17 Across. The count is the tries. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { count: number; amount: string; clue: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For one square in " + args.clue + ", cracked on try number " + args.amount + ".";
+          default:
+            return "For one square in " + args.clue + ", cracked on try number " + args.amount + ".";
+        }
+      },
+    },
+    cavalry: {
+      /**
+       * The cavalry
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person turned up after half the grid was in and solved a real share of the rest. The catalogue alternate is The late show.
+       */
+      name: "The cavalry",
+      /**
+       * {count, plural, one {For turning up {time} and solving {amount} square.} other {For turning up {time} and solving {amount} squares.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The cavalry. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { time: string; count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For turning up " + args.time + " and solving " + args.amount + " square.";
+          default:
+            return "For turning up " + args.time + " and solving " + args.amount + " squares.";
+        }
+      },
+    },
+    seesaw: {
+      /**
+       * The seesaw
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people took turns along one answer. Both names land together. The catalogue alternate is The duet.
+       */
+      name: "The seesaw",
+      /**
+       * {count, plural, one {For {clue}, passed back and forth {amount} time.} other {For {clue}, passed back and forth {amount} times.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, two names together. clue is a word, like 17 Across. The count is the handoffs along it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { count: number; amount: string; clue: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For " + args.clue + ", passed back and forth " + args.amount + " time.";
+          default:
+            return "For " + args.clue + ", passed back and forth " + args.amount + " times.";
+        }
+      },
+      /**
+       * For taking turns on every square of {clue}.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, when the two handed off at every square. clue is a word, like 17 Across.
+       */
+      lineEvery: (args: { clue: string }): string => "For taking turns on every square of " + args.clue + ".",
+    },
+    pillowFight: {
+      /**
+       * The pillow fight
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people wrote the same square in turn. Both names land together. The catalogue alternate is The tug of war.
+       */
+      name: "The pillow fight",
+      /**
+       * {count, plural, one {For one square in {clue}, written {amount} time between them.} other {For one square in {clue}, written {amount} times between them.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The pillow fight, two names together. clue is a word, like 17 Across. The count is the writes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { count: number; amount: string; clue: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For one square in " + args.clue + ", written " + args.amount + " time between them.";
+          default:
+            return "For one square in " + args.clue + ", written " + args.amount + " times between them.";
+        }
+      },
+    },
+    jinx: {
+      /**
+       * The jinx
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people typed the same right letter in the same square within a second. Both names land together. The catalogue alternate is The echo.
+       */
+      name: "The jinx",
+      /**
+       * For the same square in {clue}, the same letter, inside a second.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The jinx, two names together. clue is a word, like 17 Across. Never says which letter.
+       */
+      line: (args: { clue: string }): string => "For the same square in " + args.clue + ", the same letter, inside a second.",
+    },
+    potluck: {
+      /**
+       * The potluck
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Three or more people put letters in one answer. Everyone in it is named together. The catalogue alternate is The dinner party.
+       */
+      name: "The potluck",
+      /**
+       * {count, plural, one {For {clue}, with letters from {amount} of them.} other {For {clue}, with letters from all {amount} of them.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, everyone in it named. clue is a word, like 17 Across. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { count: number; amount: string; clue: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For " + args.clue + ", with letters from " + args.amount + " of them.";
+          default:
+            return "For " + args.clue + ", with letters from all " + args.amount + " of them.";
+        }
+      },
+      /**
+       * For {clue}, one letter from each of them.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, when every square was a different person's. clue is a word, like 17 Across.
+       */
+      lineOneEach: (args: { clue: string }): string => "For " + args.clue + ", one letter from each of them.",
+    },
+    hinge: {
+      /**
+       * The hinge
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One letter finished an Across and a Down at once. The catalogue alternate is The two for one.
+       */
+      name: "The hinge",
+      /**
+       * For one letter that finished {clue} and {other} at once.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hinge. clue is the Across and other the Down, like 17 Across and 4 Down.
+       */
+      line: (args: { clue: string; other: string }): string => "For one letter that finished " + args.clue + " and " + args.other + " at once.",
+    },
+    dominoes: {
+      /**
+       * The dominoes
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Answers finished one after another in a few seconds. Whoever finished them is named together. The catalogue alternate is The chain reaction.
+       */
+      name: "The dominoes",
+      /**
+       * {count, plural, one {For {amount} answer finished in {span}.} other {For {amount} answers finished in {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The dominoes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "For " + args.amount + " answer finished in " + args.span + ".";
+          default:
+            return "For " + args.amount + " answers finished in " + args.span + ".";
+        }
+      },
+    },
+    allHands: {
+      /**
+       * All hands
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Every person who solved a square put a letter in one answer. Names the whole room. The catalogue alternate is The barn raising.
+       */
+      name: "All hands",
+      /**
+       * Every one of us put a letter in {clue}.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under All hands, the whole room's. clue is a word, like 17 Across.
+       */
+      line: (args: { clue: string }): string => "Every one of us put a letter in " + args.clue + ".",
+    },
+    hunt: {
+      /**
+       * The hunt
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with squares wrong, and more than one person put them right. Names the whole room. The catalogue alternate is The needle in the haystack.
+       */
+      name: "The hunt",
+      /**
+       * {count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "The grid was full and one square was wrong. We found it in " + args.span + ".";
+          default:
+            return "The grid was full and " + args.amount + " squares were wrong. We found them in " + args.span + ".";
+        }
+      },
+    },
+    secondWind: {
+      /**
+       * The second wind
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel.
+       */
+      name: "The second wind",
+      /**
+       * We came back {span} later and finished it.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { span: string }): string => "We came back " + args.span + " later and finished it.",
+      /**
+       * You came back {span} later and finished it.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
+       */
+      lineSolo: (args: { span: string }): string => "You came back " + args.span + " later and finished it.",
+    },
+    slowCooker: {
+      /**
+       * The slow cooker
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The puzzle took many sittings. Names the whole room. The catalogue alternate is The saga.
+       */
+      name: "The slow cooker",
+      /**
+       * {count, plural, one {We sat down {amount} time over {span}.} other {We sat down {amount} times over {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, the whole room's. The count is the sittings; span is the first keystroke to the last, like three days. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "We sat down " + args.amount + " time over " + args.span + ".";
+          default:
+            return "We sat down " + args.amount + " times over " + args.span + ".";
+        }
+      },
+      /**
+       * {count, plural, one {You sat down {amount} time over {span}.} other {You sat down {amount} times over {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, for a solver alone. The count is the sittings; span is the first keystroke to the last. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      lineSolo: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "You sat down " + args.amount + " time over " + args.span + ".";
+          default:
+            return "You sat down " + args.amount + " times over " + args.span + ".";
+        }
+      },
+    },
+    blitz: {
+      /**
+       * The blitz
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The whole grid went fast. Names the whole room. The catalogue alternate is The express.
+       */
+      name: "The blitz",
+      /**
+       * All {squares} squares in {span}.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The blitz, the whole room's. squares is the grid's squares, as digits. span is the time spent solving, breaks left out. span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { squares: number; span: string }): string => "All " + integer.format(args.squares) + " squares in " + args.span + ".",
+    },
+    rushHour: {
+      /**
+       * The rush hour
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room's busiest minute, three or more people in it. Names the whole room. The catalogue alternate is The stampede.
+       */
+      name: "The rush hour",
+      /**
+       * {count, plural, one {{squares} squares in one minute, from {amount} of us.} other {{squares} squares in one minute, from {amount} of us.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The rush hour, the whole room's. squares is the squares solved in that minute, as digits. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { squares: number; count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.squares) + " squares in one minute, from " + args.amount + " of us.";
+          default:
+            return integer.format(args.squares) + " squares in one minute, from " + args.amount + " of us.";
+        }
+      },
+    },
+    wave: {
+      /**
+       * The wave
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Squares in a row, each from a different person. Names everyone in it, or the room. The catalogue alternate is The round robin.
+       */
+      name: "The wave",
+      /**
+       * {count, plural, one {A square each from {amount} of us, one after another, in {span}.} other {A square each from {amount} of us, one after another, in {span}.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The wave. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { count: number; amount: string; span: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "A square each from " + args.amount + " of us, one after another, in " + args.span + ".";
+          default:
+            return "A square each from " + args.amount + " of us, one after another, in " + args.span + ".";
+        }
+      },
+    },
+    slowBurn: {
+      /**
+       * The slow burn
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One long sitting. Names the whole room. The catalogue alternate is The long game.
+       */
+      name: "The slow burn",
+      /**
+       * One sitting, {span}.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow burn, the whole room's. span is the longest sitting, like two hours. span is a duration in rounded prose, like two minutes or under a second.
+       */
+      line: (args: { span: string }): string => "One sitting, " + args.span + ".",
+    },
+    fullHouse: {
+      /**
+       * The full house
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Six or more people solved squares. Names the whole room. The catalogue alternate is The whole gang.
+       */
+      name: "The full house",
+      /**
+       * {count, plural, one {All {amount} of us solved this one.} other {All {amount} of us solved this one.}}
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The full house, the whole room's. The count is the people who solved a square. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+       */
+      line: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "All " + args.amount + " of us solved this one.";
+          default:
+            return "All " + args.amount + " of us solved this one.";
+        }
+      },
+    },
+    veto: {
+      /**
+       * The veto
+       * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks.
+       */
+      name: "The veto",
+      /**
+       * A check was called {time}. We voted no and finished it anyway.
+       * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in.
+       */
+      line: (args: { time: string }): string => "A check was called " + args.time + ". We voted no and finished it anyway.",
+    },
+  },
+  /**
+   * {digit, select, d0 {zero} d1 {one} d2 {two} d3 {three} d4 {four} d5 {five} d6 {six} d7 {seven} d8 {eight} d9 {nine} other {{digit}}}
+   * Note: A number under ten written as a word, set inside the line under a title, like For putting six wrong letters right in one pass. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown.
+   */
+  numeral: (args: { digit: string }): string => {
+    switch (args.digit) {
+      case "d0":
+        return "zero";
+      case "d1":
+        return "one";
+      case "d2":
+        return "two";
+      case "d3":
+        return "three";
+      case "d4":
+        return "four";
+      case "d5":
+        return "five";
+      case "d6":
+        return "six";
+      case "d7":
+        return "seven";
+      case "d8":
+        return "eight";
+      case "d9":
+        return "nine";
+      default:
+        return args.digit;
+    }
+  },
+  reveal: {
+    closing: {
+      /**
+       * We solved it.
+       * Note: Closing line for a shared solve.
+       */
+      room: "We solved it.",
+      /**
+       * You solved it.
+       * Note: Closing line for a solo solve.
+       */
+      solo: "You solved it.",
+    },
+    /**
+     * {span} in
+     * Note: A moment measured from the start of the solve, like four minutes in.
+     */
+    moment: (args: { span: string }): string => args.span + " in",
+    duration: {
+      /**
+       * under a second
+       * Note: A title span shorter than one second, including zero.
+       */
+      underSecond: "under a second",
+      /**
+       * {count, plural, one {{amount} second} other {{amount} seconds}}
+       * Note: Rounded seconds in a title. count picks the plural and amount spells out numbers under ten.
+       */
+      second: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.amount + " second";
+          default:
+            return args.amount + " seconds";
+        }
+      },
+      /**
+       * {count, plural, one {{amount} minute} other {{amount} minutes}}
+       * Note: Rounded minutes in a title. count picks the plural and amount spells out numbers under ten.
+       */
+      minute: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.amount + " minute";
+          default:
+            return args.amount + " minutes";
+        }
+      },
+      /**
+       * {count, plural, one {{amount} hour} other {{amount} hours}}
+       * Note: Rounded hours in a title. count picks the plural and amount spells out numbers under ten.
+       */
+      hour: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.amount + " hour";
+          default:
+            return args.amount + " hours";
+        }
+      },
+      /**
+       * {count, plural, one {{amount} day} other {{amount} days}}
+       * Note: Rounded days in a title. count picks the plural and amount spells out numbers under ten.
+       */
+      day: (args: { count: number; amount: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return args.amount + " day";
+          default:
+            return args.amount + " days";
+        }
+      },
+    },
+  },
   /**
    * {before} {after}
    * Note: Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space.

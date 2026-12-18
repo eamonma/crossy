@@ -128,6 +128,8 @@ describe("pick sentences: the catalog holds every key of vectors/endgame/sentenc
         "cell",
         "fastest",
         "helped",
+        "most",
+        "best",
         "rank",
         "saved",
         "slot",
