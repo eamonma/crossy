@@ -1,7 +1,7 @@
 // The endgame's two reads (design/post-game/ENDGAME.md section 7; PROTOCOL.md section 12):
 // GET /games/{id}/keystrokes, the play log with every letter anyone typed, and
-// GET /games/{id}/picks, the few moments worth a sentence, letter-free. The server decides what
-// is told; this file only checks the shape of the answer. Twin of apps/web src/endgame/wire.ts.
+// GET /games/{id}/picks, the few moments worth a sentence, letter-free, and the room's titles
+// (section 5.9). The server decides what is told; this file only checks the shape of the answer. Twin of apps/web src/endgame/wire.ts.
 //
 // The readers are strict and hand-written rather than @Serializable: a keystroke log is refused
 // whole when any part of it is unreadable (it cannot be played in order), while a pick this build
@@ -58,6 +58,9 @@ public sealed interface WireValue {
     public data class Time(val seconds: Double) : WireValue
     public data class Count(val value: Int) : WireValue
     public data class Number(val value: Int) : WireValue
+    /** A whole number a title's line prints (ENDGAME.md section 7.2): the device writes 0 to 9 out
+     *  as words and 10 up as digits. Titles only; no pick sentence declares one. */
+    public data class Numeral(val value: Int) : WireValue
     public data object Unreadable : WireValue
 }
 
@@ -79,6 +82,28 @@ public data class WirePick(
     val cells: List<Int>,
     val sentences: List<WireSentence>,
 )
+
+/** One title (ENDGAME.md section 5.9): a moment and the people in it, said as a name over a line. */
+public data class WireTitle(
+    /** For drawing only. Never used to choose words. */
+    val kind: String,
+    /** Whom it names; empty for a moment that is the whole room's. */
+    val userIds: List<String>,
+    /** Its moment on the solve clock. */
+    val atSeconds: Double,
+    /** The squares it lifts, in the order sent; may be empty. */
+    val cells: List<Int>,
+    /** A key under `endgame.title` without the prefix, and its typed values. */
+    val name: WireSentence,
+    val line: WireSentence,
+)
+
+/** The room's titles: up to five, in playing order, the rarest last. */
+public data class WireTitles(val reveal: List<WireTitle>)
+
+/** `GET /games/{id}/picks` whole: the picks, and the titles when the room has them. [titles] is null
+ *  for a room stored before titles, or a `titles` this build cannot read as a body. */
+public data class PicksResponse(val picks: List<WirePick>, val titles: WireTitles?)
 
 /** One route's answer. [Forbidden] is the server's 403, an ordinary answer for a person who joined
  *  after the game completed. [Absent] is everything else that is not a usable body: a 404 past its
@@ -125,10 +150,35 @@ public object EndgameWire {
 
     /** The picks, in the order sent, or null when the body carries no list. A pick this build
      *  cannot read is dropped and the rest stand: a pick is dropped whole, never a game's picks. */
-    public fun readPicks(body: String): List<WirePick>? {
+    public fun readPicks(body: String): List<WirePick>? = readPicksResponse(body)?.picks
+
+    /** The picks and the titles, or null when the body carries no list of picks. Titles are
+     *  additive: a body without them, or with a `titles` that is not the contract's shape, reads its
+     *  picks exactly as [readPicks] does. A title this build cannot read is dropped and the rest
+     *  stand, in the order sent. */
+    public fun readPicksResponse(body: String): PicksResponse? {
         val root = parse(body) as? JsonObject ?: return null
         val list = root["picks"] as? JsonArray ?: return null
-        return list.mapNotNull { pick(it) }
+        val reveal = ((root["titles"] as? JsonObject)?.get("reveal") as? JsonArray)?.mapNotNull { title(it) }
+        return PicksResponse(list.mapNotNull { pick(it) }, reveal?.let { WireTitles(it) })
+    }
+
+    private fun title(raw: JsonElement): WireTitle? {
+        val t = raw as? JsonObject ?: return null
+        val kind = string(t["kind"]) ?: return null
+        val userIds = (t["userIds"] as? JsonArray ?: return null).map { string(it) ?: return null }
+        val at = seconds(t["atSeconds"]) ?: return null
+        val cells = (t["cells"] as? JsonArray ?: return null).map { index(it) ?: return null }
+        val name = sentence(t["name"]) ?: return null
+        val line = sentence(t["line"]) ?: return null
+        return WireTitle(kind, userIds, at, cells, name, line)
+    }
+
+    private fun sentence(raw: JsonElement?): WireSentence? {
+        val obj = raw as? JsonObject ?: return null
+        val key = string(obj["key"]) ?: return null
+        val args = obj["args"] as? JsonObject ?: return null
+        return WireSentence(key, args.mapValues { (_, v) -> value(v) })
     }
 
     private fun pick(raw: JsonElement): WirePick? {
@@ -138,12 +188,7 @@ public object EndgameWire {
         val at = seconds(p["atSeconds"]) ?: return null
         val playFrom = seconds(p["playFromSeconds"]) ?: return null
         val cells = (p["cells"] as? JsonArray ?: return null).map { index(it) ?: return null }
-        val sentences = (p["sentences"] as? JsonArray ?: return null).map { s ->
-            val obj = s as? JsonObject ?: return null
-            val key = string(obj["key"]) ?: return null
-            val args = obj["args"] as? JsonObject ?: return null
-            WireSentence(key, args.mapValues { (_, v) -> value(v) })
-        }
+        val sentences = (p["sentences"] as? JsonArray ?: return null).map { sentence(it) ?: return null }
         return WirePick(slot, kind, at, playFrom, cells, sentences)
     }
 
@@ -158,6 +203,7 @@ public object EndgameWire {
             "time" -> seconds(member)?.let { WireValue.Time(it) }
             "count" -> whole(member)?.let { WireValue.Count(it) }
             "number" -> whole(member)?.let { WireValue.Number(it) }
+            "numeral" -> whole(member)?.let { WireValue.Numeral(it) }
             else -> null
         } ?: WireValue.Unreadable
     }
