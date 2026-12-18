@@ -1,0 +1,272 @@
+/* The titles reveal (endgame/titles). One stage, laid out in its own units: --u is a 120th of a
+   wide stage and a 40th of a tall one, so it is one picture on a TV, a laptop or a phone. It reads
+   the board's own paint tokens and the ground it sits on (--eg-ground), so it is the page's board
+   in light or dark and the TV's moonlit board on the TV. Only transform and opacity move. */
+
+.tr-stage {
+  --tr-ink: var(--color-text);
+  --tr-muted: var(--tv-muted, var(--color-text-muted));
+  --tr-ground: var(--eg-ground, var(--color-panel));
+  /* The porcelain's own ink: the letter on a tile, dark on bisque and glaze alike. */
+  --tr-tile-ink: #17161a;
+
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  overflow: hidden;
+  background: var(--tr-ground);
+  color: var(--tr-ink);
+  container: tr-stage / size;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+.tr-stage[data-form="tv"] {
+  position: fixed;
+}
+
+.tr-frame {
+  --u: min(100cqw / 120, 100cqh / 66);
+  position: absolute;
+  inset: 0;
+}
+@container tr-stage (aspect-ratio < 0.85) {
+  .tr-frame {
+    --u: min(100cqw / 40, 100cqh / 70);
+  }
+}
+
+/* This screen's owner, named: the ground takes their colour. */
+.tr-mine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 55%,
+    color-mix(in oklch, var(--who) 36%, transparent),
+    color-mix(in oklch, var(--who) 12%, transparent) 72%
+  );
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--who);
+}
+
+/* The board's area: everything above the band. The board fits it, centred. */
+.tr-area {
+  position: absolute;
+  left: calc(var(--u) * 4);
+  right: calc(var(--u) * 4);
+  top: calc(var(--u) * 3);
+  bottom: calc(var(--u) * 17);
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+@container tr-stage (aspect-ratio < 0.85) {
+  .tr-area {
+    left: calc(var(--u) * 2);
+    right: calc(var(--u) * 2);
+    top: calc(var(--u) * 6);
+    bottom: calc(var(--u) * 26);
+  }
+}
+.tr-box {
+  position: relative;
+  aspect-ratio: var(--aspect);
+  width: min(100cqw, 100cqh * var(--aspect));
+}
+.tr-layer {
+  position: absolute;
+  inset: 0;
+}
+.tr-board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tr-cell {
+  fill: var(--cell-default);
+  stroke: var(--stroke);
+  stroke-width: 0.017;
+}
+.tr-block {
+  fill: var(--cell-block);
+}
+.tr-edge {
+  fill: none;
+  stroke: var(--board-frame);
+  stroke-width: 0.05;
+}
+.tr-veil {
+  fill: var(--tr-ground);
+}
+.tr-letter {
+  fill: var(--letter);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  text-anchor: middle;
+}
+.tr-num {
+  fill: var(--clue-number);
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+.tr-tile-letter {
+  fill: var(--tr-tile-ink);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  text-anchor: middle;
+}
+.tr-tile-num {
+  fill: var(--tr-tile-ink);
+  opacity: 0.55;
+  font-family: var(--font-sans);
+}
+
+/* The name, landing on the squares in the person's colour. */
+.tr-tag {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - var(--u) * 0.8))
+    scale(calc(0.92 + 0.08 * var(--k)));
+  transform-origin: 50% 100%;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.4);
+  border-radius: calc(var(--u) * 3);
+  background: var(--tr-ground);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.22) var(--who),
+    0 calc(var(--u) * 0.6) calc(var(--u) * 2.4) rgb(0 0 0 / 0.35);
+  font-size: calc(var(--u) * 3.6);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.tr-tag[data-below] {
+  transform: translate(-50%, calc(var(--u) * 0.8))
+    scale(calc(0.92 + 0.08 * var(--k)));
+  transform-origin: 50% 0;
+}
+.tr-sep {
+  color: var(--tr-muted);
+}
+
+/* Under the big title the board steps further back. */
+.tr-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--tr-ground);
+  pointer-events: none;
+}
+
+/* The caption band: the title, its line, and names where a moment has no squares to land on. */
+.tr-band {
+  position: absolute;
+  left: calc(var(--u) * 6);
+  right: calc(var(--u) * 6);
+  bottom: calc(var(--u) * 2.5);
+  height: calc(var(--u) * 13.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  text-align: center;
+}
+@container tr-stage (aspect-ratio < 0.85) {
+  .tr-band {
+    left: calc(var(--u) * 2.5);
+    right: calc(var(--u) * 2.5);
+    bottom: calc(var(--u) * 5);
+    height: calc(var(--u) * 19);
+  }
+}
+.tr-title {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.tr-title[data-big] {
+  z-index: 2;
+}
+.tr-title-text {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 4.4);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  transform-origin: 50% 50%;
+}
+.tr-title-clone {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+}
+.tr-deed {
+  max-width: calc(var(--u) * 92);
+  font-size: calc(var(--u) * 2.2);
+  line-height: 1.3;
+  color: var(--tr-muted);
+  text-wrap: balance;
+}
+.tr-names {
+  font-size: calc(var(--u) * 2.8);
+  font-weight: 600;
+}
+@container tr-stage (aspect-ratio < 0.85) {
+  .tr-title-text {
+    font-size: calc(var(--u) * 4.8);
+  }
+  .tr-deed {
+    font-size: calc(var(--u) * 2.4);
+  }
+  .tr-tag {
+    font-size: calc(var(--u) * 3.2);
+  }
+}
+
+/* A phone in a room with a TV: its owner's colour at their name, over the page, for a moment. */
+.tr-quiet {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  container: tr-stage / size;
+}
+.tr-quiet .tr-mine {
+  --u: min(100cqw / 40, 100cqh / 70);
+}
+.tr-quiet-card {
+  --u: min(100cqw / 40, 100cqh / 70);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  border-radius: calc(var(--u) * 2);
+  background: var(--eg-ground, var(--color-panel));
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.25) var(--who),
+    0 calc(var(--u) * 1) calc(var(--u) * 4) rgb(0 0 0 / 0.25);
+  text-align: center;
+}
+.tr-quiet-name {
+  font-size: calc(var(--u) * 4.6);
+  font-weight: 700;
+  color: var(--who);
+}
+.tr-quiet-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 3.6);
+  color: var(--color-text);
+}
+
+/* The board at rest: its earned squares glazed, over the room's own board (GlazedRest.tsx). */
+.tr-rest {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  --tr-tile-ink: #17161a;
+}

@@ -19,7 +19,7 @@
 // fades out over HANDOVER_MS while the column fades in. Opacity only, so Reduce Motion keeps it,
 // shorter; nothing slides or scales. Today's completion drawing starts as the solve lifts and
 // lifts off the endgame's board at its settle beat (bloom.ts). A room opened finished has neither.
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Clue, Puzzle } from "../domain/types";
@@ -36,6 +36,7 @@ import { useMaybeEngine, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
 import type { SolveHandover } from "./roomBits";
 import { StageBoard } from "./StageBoard";
+import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
 import { useEndgameKeys } from "./useEndgameKeys";
 import type { WirePick } from "./wire";
 
@@ -144,6 +145,7 @@ export function EndgameRoom({
   solve,
   cursor,
   initialClue,
+  overlay,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -153,8 +155,11 @@ export function EndgameRoom({
   solve: SolveHandover | undefined;
   cursor: number | null;
   initialClue: Clue | undefined;
+  /** Over the whole room: the titles reveal, while it plays (titles/TitlesReveal.tsx). */
+  overlay?: ReactNode;
 }) {
   const engine = useMaybeEngine();
+  const glaze = useRestGlaze();
   const { options } = useRoomBits();
   const desktop = useDesktop();
   const handover = useHandover(solve !== undefined, form !== "loading");
@@ -213,12 +218,15 @@ export function EndgameRoom({
             {engine ? (
               <EndgameBoard cursor={cursor} />
             ) : form === "list" && picks !== null ? (
-              <ListBoard
-                puzzle={puzzle}
-                letters={letters}
-                picks={picks}
-                chosen={chosen}
-              />
+              <div className="relative">
+                <ListBoard
+                  puzzle={puzzle}
+                  letters={letters}
+                  picks={picks}
+                  chosen={chosen}
+                />
+                {chosen === -1 && <GlazedRest puzzle={puzzle} glaze={glaze} />}
+              </div>
             ) : (
               <div className="board-wrap relative">
                 <StageBoard
@@ -233,6 +241,7 @@ export function EndgameRoom({
                     rows: puzzle.rows,
                   })}
                 />
+                <GlazedRest puzzle={puzzle} glaze={glaze} />
               </div>
             )}
             {showBloom && (
@@ -295,6 +304,7 @@ export function EndgameRoom({
         </div>
       )}
       {engine && <Keys engine={engine} />}
+      {overlay}
     </div>
   );
 }

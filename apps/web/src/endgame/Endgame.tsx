@@ -11,12 +11,14 @@
 //
 // Nothing the solve placed moves (EndgameRoom.tsx). The device decides no moment and chooses no
 // sentence. It looks up, formats, draws and paces.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { Copy } from "@crossy/copy/web";
 import { ReplayWakeMount } from "../crosstopher/WakeMount";
 import type { Clue, Puzzle } from "../domain/types";
 import type { ResolvedReactionSet } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
+import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { useTheme } from "../ui/useTheme";
 import { EndgameRoom } from "./EndgameRoom";
 import type { EndgameForm } from "./roomBits";
@@ -30,6 +32,10 @@ import { RoomContext } from "./roomBits";
 import type { RoomBits, SolveHandover } from "./roomBits";
 import type { EndgameData } from "./wire";
 import { QuietContext, createQuietSlot } from "./pageQuiet";
+import { RestGlazeContext } from "./titles/GlazedRest";
+import type { RestGlaze } from "./titles/GlazedRest";
+import { sayTitles } from "./titles/reader";
+import { TitlesReveal } from "./titles/TitlesReveal";
 import { WordActionContext, createWordActionSlot } from "./wordAction";
 
 export type { SolveHandover };
@@ -56,6 +62,12 @@ export interface EndgameProps {
   onClock?: ((seconds: number | null) => void) | undefined;
   /** Drawn at the head of the room, inside the player's context (the room's replay remote). */
   head?: ReactNode;
+  /** The room, so a reveal played here is not played again on this device. */
+  gameId?: string | undefined;
+  /** The member reading the room: their buzz and their colour at their own name. */
+  selfId?: string | null | undefined;
+  /** A TV is showing the room: it stages the titles, and this page stays quiet. */
+  tvInRoom?: boolean | undefined;
 }
 
 export function Endgame(props: EndgameProps) {
@@ -137,34 +149,88 @@ export function Endgame(props: EndgameProps) {
   const form: EndgameForm =
     data.kind === "play" ? "play" : data.kind === "list" ? "list" : data.kind;
 
+  // The titles (ENDGAME.md 5.9): the reveal after the last square, then the board resting with
+  // the earned squares glazed. A room with none, or an old one, is exactly as it was.
+  const wireTitles =
+    data.kind === "play" || data.kind === "list" ? data.titles : undefined;
+  const titles = useMemo(() => sayTitles(wireTitles ?? []), [wireTitles]);
+  const keystrokes = play?.keystrokes ?? null;
+  const writers = useMemo(() => {
+    if (keystrokes === null) return null;
+    const out = new Map<number, string>();
+    for (const ev of keystrokes.events)
+      if (ev.first) out.set(ev.cell, ev.userId);
+    return out;
+  }, [keystrokes]);
+  // Alone the name is never in doubt: one placer, or one member when no one's hand is known.
+  const solo =
+    writers === null ? roster.length <= 1 : new Set(writers.values()).size <= 1;
+  const cast = useMemo(() => roster.map((m) => m.userId), [roster]);
+  const nameOf = useCallback(
+    (id: string) => people.nameOf(id) ?? Copy.analysis.unknownSolver,
+    [people],
+  );
+  const reduced = useReducedMotion();
+  const [revealing, setRevealing] = useState(true);
+  const onRevealed = useCallback(() => setRevealing(false), []);
+  const restGlaze = useMemo<RestGlaze | null>(
+    () =>
+      revealing || titles.length === 0
+        ? null
+        : { titles, letters: props.letters, colorOf: people.colorOf },
+    [revealing, titles, props.letters, people],
+  );
+  const reveal = (
+    <TitlesReveal
+      titles={titles}
+      ready={data.kind !== "loading"}
+      live={handover !== undefined}
+      tvInRoom={props.tvInRoom === true}
+      gameId={props.gameId ?? null}
+      self={props.selfId ?? null}
+      solo={solo}
+      cast={cast}
+      puzzle={puzzle}
+      letters={props.letters}
+      writers={writers}
+      nameOf={nameOf}
+      colorOf={people.colorOf}
+      reduced={reduced}
+      onDone={onRevealed}
+    />
+  );
+
   return (
     <RoomContext.Provider value={bits}>
       <EngineContext.Provider value={player}>
         <WordActionContext.Provider value={wordSlot}>
           <QuietContext.Provider value={quietSlot}>
-            {props.head}
-            <EndgameRoom
-              form={form}
-              puzzle={puzzle}
-              letters={props.letters}
-              picks={data.kind === "list" ? data.picks : null}
-              solve={handover}
-              cursor={props.cursor}
-              initialClue={initialClue}
-            />
-            {/* The finish wake in the replay: every time play runs the game through to the finish,
+            <RestGlazeContext.Provider value={restGlaze}>
+              {props.head}
+              <EndgameRoom
+                form={form}
+                puzzle={puzzle}
+                letters={props.letters}
+                picks={data.kind === "list" ? data.picks : null}
+                solve={handover}
+                cursor={props.cursor}
+                initialClue={initialClue}
+                overlay={reveal}
+              />
+              {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish
             (crosstopher/replayWake.ts). A layer over the board, never in it. */}
-            {player && (
-              <ReplayWakeMount
-                replay={player}
-                count={player.log.count}
-                finalCell={
-                  player.log.events[player.log.count - 1]?.cell ?? null
-                }
-                board={puzzle}
-              />
-            )}
+              {player && (
+                <ReplayWakeMount
+                  replay={player}
+                  count={player.log.count}
+                  finalCell={
+                    player.log.events[player.log.count - 1]?.cell ?? null
+                  }
+                  board={puzzle}
+                />
+              )}
+            </RestGlazeContext.Provider>
           </QuietContext.Provider>
         </WordActionContext.Provider>
       </EngineContext.Provider>

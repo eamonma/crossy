@@ -11,6 +11,7 @@ import {
   readKeystrokes,
   isBeat,
   readPicks,
+  readPicksBody,
 } from "./wire";
 import type { KeystrokesResponse, RouteResult, WirePick } from "./wire";
 
@@ -216,7 +217,7 @@ describe("fetching", () => {
         fetch: flaky,
         sleep: noSleep,
       }),
-    ).toEqual({ status: "ok", data: [PICK] });
+    ).toEqual({ status: "ok", data: { picks: [PICK], titles: [] } });
     expect(calls).toBe(3);
 
     calls = 0;
@@ -274,36 +275,96 @@ describe("fetching", () => {
   });
 });
 
+const TITLE = {
+  kind: "sprinter",
+  userIds: ["u1"],
+  atSeconds: 16,
+  cells: [34, 35],
+  name: { key: "sprinter.name", args: {} },
+  line: {
+    key: "sprinter.line",
+    args: {
+      count: { count: 14 },
+      amount: { numeral: 14 },
+      span: { duration: 28.4 },
+    },
+  },
+};
+
+describe("the picks body carries the room's titles (ENDGAME.md 5.9, section 7.2)", () => {
+  it("reads the titles beside the picks, in the order sent", () => {
+    expect(
+      readPicksBody({
+        pickerVersion: 3,
+        picks: [PICK],
+        titles: { reveal: [TITLE] },
+      }),
+    ).toEqual({ picks: [PICK], titles: [TITLE] });
+  });
+
+  it("a room stored before titles reads as none, and its picks stand", () => {
+    expect(readPicksBody({ pickerVersion: 3, picks: [PICK] })).toEqual({
+      picks: [PICK],
+      titles: [],
+    });
+  });
+
+  it("titles that are not the contract's shape cost no pick", () => {
+    expect(
+      readPicksBody({ picks: [PICK], titles: { reveal: [{ kind: 3 }] } }),
+    ).toEqual({ picks: [PICK], titles: [] });
+    expect(readPicksBody({ titles: { reveal: [TITLE] } })).toBeNull();
+  });
+});
+
 describe("the states of ENDGAME.md section 3", () => {
   const ok = <T>(data: T): RouteResult<T> => ({ status: "ok", data });
+  const body = (picks: WirePick[], titles: unknown[] = []) => ({
+    picks,
+    titles: titles as never[],
+  });
   const forbidden = { status: "forbidden" } as const;
   const absent = { status: "absent" } as const;
 
   it("waits for both answers before it settles on a form", () => {
     expect(endgameData(null, null)).toEqual({ kind: "loading" });
     expect(endgameData(ok(LOG), null)).toEqual({ kind: "loading" });
-    expect(endgameData(null, ok([PICK]))).toEqual({ kind: "loading" });
+    expect(endgameData(null, ok(body([PICK])))).toEqual({ kind: "loading" });
   });
 
   it("both routes answer: the play", () => {
-    expect(endgameData(ok(LOG), ok([PICK]))).toEqual({
+    expect(endgameData(ok(LOG), ok(body([PICK])))).toEqual({
       kind: "play",
       keystrokes: LOG,
       picks: [PICK],
+      titles: [],
+    });
+  });
+
+  it("the titles ride with the picks, in the play and in the list", () => {
+    expect(endgameData(ok(LOG), ok(body([PICK], [TITLE])))).toMatchObject({
+      kind: "play",
+      titles: [TITLE],
+    });
+    expect(endgameData(forbidden, ok(body([PICK], [TITLE])))).toMatchObject({
+      kind: "list",
+      titles: [TITLE],
     });
   });
 
   it("INV-6: a later joiner has picks and a 403 on keystrokes, and gets the list with no play", () => {
-    expect(endgameData(forbidden, ok([PICK]))).toEqual({
+    expect(endgameData(forbidden, ok(body([PICK])))).toEqual({
       kind: "list",
       picks: [PICK],
+      titles: [],
     });
   });
 
   it("the keystrokes fail for any other reason: still the list, since the picks are theirs", () => {
-    expect(endgameData(absent, ok([PICK]))).toEqual({
+    expect(endgameData(absent, ok(body([PICK])))).toEqual({
       kind: "list",
       picks: [PICK],
+      titles: [],
     });
   });
 
@@ -318,6 +379,7 @@ describe("the states of ENDGAME.md section 3", () => {
       kind: "play",
       keystrokes: LOG,
       picks: [],
+      titles: [],
     });
   });
 });

@@ -54,6 +54,12 @@ import { connectionLine, roomTitle } from "../../ui/roomLines";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useWakeLock } from "../../ui/useWakeLock";
 import { usePartySound } from "../sound/usePartySound";
+import { sayTitles } from "../../endgame/titles/reader";
+import type { WireTitle } from "../../endgame/titles/reader";
+import { RevealStage } from "../../endgame/titles/RevealStage";
+import { sceneFor } from "../../endgame/titles/scene";
+import { useReveal } from "../../endgame/titles/useReveal";
+import "../../endgame/titles/reveal.css";
 import {
   blinksOnJoin,
   crosstopherFor,
@@ -100,6 +106,7 @@ export function PartyTv({
   screening = null,
   note = null,
   solvedShareLink,
+  titles: projectorTitles,
 }: {
   store: GameStore;
   puzzle: Puzzle;
@@ -119,6 +126,9 @@ export function PartyTv({
    * paired TV never does (a seat reaches no share link, §12b). A solved room offers that link in
    * the lobby's corner, as the share popover does. */
   solvedShareLink?: (() => Promise<string>) | undefined;
+  /** The room's titles on a member's projector, read with the member's bearer; a paired TV has
+   * them in its screening. */
+  titles?: readonly WireTitle[] | undefined;
 }) {
   // The screen is meant to stay lit for hours.
   useWakeLock(true);
@@ -310,6 +320,43 @@ export function PartyTv({
         );
   const bloom = tvBloom(finishSeenAt, now, reduced);
 
+  // The titles (ENDGAME.md 5.9): on a finish this TV saw land, it stages the reveal big, after the
+  // bloom, on the clock every phone in the room keeps from the same finish. Then the finished board
+  // rests with the earned squares glazed. A room with none rests as it always has.
+  const wireTitles: readonly WireTitle[] =
+    screening?.titles ?? projectorTitles ?? NO_TITLES;
+  const titles = useMemo(() => sayTitles(wireTitles), [wireTitles]);
+  const sawFinish = finishSeenAt !== null;
+  const scene = useMemo(
+    () =>
+      titles.length === 0
+        ? null
+        : sceneFor({
+            surface: "tv",
+            live: sawFinish,
+            tvInRoom: true,
+            seen: false,
+            solo: writerSet.size <= 1,
+          }),
+    [titles, sawFinish, writerSet],
+  );
+  const nameOrUnknown = (id: string): string =>
+    nameOf(id) ?? Copy.analysis.unknownSolver;
+  const run = useReveal({
+    titles,
+    scene,
+    startMs: finishSeenAt ?? 0,
+    solo: writerSet.size <= 1,
+    cast: here,
+    nameOf: nameOrUnknown,
+  });
+  // A member pressing play hands the screen to the screening.
+  const revealing = run !== null && !run.done && shot === null;
+  const restGlaze =
+    titles.length > 0 && (scene === null || run?.done === true)
+      ? { titles, letters: fills, colorOf }
+      : null;
+
   const proposer = store.checkVote?.by;
   const proposerName =
     people.find((p) => p.userId === proposer)?.displayName.trim() || null;
@@ -397,6 +444,7 @@ export function PartyTv({
                 writers={writers}
                 colorOf={colorOf}
                 bloom={bloom}
+                glaze={restGlaze}
               />
               {stickers}
               <LiftedWord
@@ -507,6 +555,21 @@ export function PartyTv({
 
       {shot === "end" && <Finale />}
 
+      {revealing && (
+        <RevealStage
+          seq={run.seq}
+          t={run.t}
+          reduced={reduced}
+          form="tv"
+          self={null}
+          puzzle={puzzle}
+          letters={fills}
+          writers={writers}
+          nameOf={nameOrUnknown}
+          colorOf={colorOf}
+        />
+      )}
+
       {note !== null && (
         <p className="tv-notice" aria-live="polite">
           {note}
@@ -589,6 +652,7 @@ function SolvedShare({
 }
 
 const NO_SUBSCRIBE = (): (() => void) => () => {};
+const NO_TITLES: readonly WireTitle[] = [];
 
 /** A QR of `url`: dark modules on the white plate tv.css gives it, whatever the ground. */
 function qrMarkup(url: string): string {

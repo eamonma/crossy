@@ -21,6 +21,7 @@ import { clockDigits } from "./sentences";
 import { focusStart, moveFocus } from "./boardFocus";
 import { useEngine, useFrame, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
+import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
 
 const HOLD_AFTER = 250;
 const PRESS_AFTER = 350;
@@ -52,6 +53,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
   const engine = useEngine();
   const snap = useSnap();
   const { reactions, options } = useRoomBits();
+  const glaze = useRestGlaze();
   const api = useRef<StageBoardApi>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const painted = useRef({
@@ -332,6 +334,9 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
         interactive
         label=""
       />
+      {/* The earned squares stay glazed on the finished board, and only there: play, a step
+          or a word's view shows the board as it stood. */}
+      {snap.atRestOnFinish && <GlazedRest puzzle={puzzle} glaze={glaze} />}
       {preview !== null && (
         <span
           className="er-preview"

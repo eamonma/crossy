@@ -11,6 +11,8 @@
 // completed, so a 403 there is an ordinary answer (a later joiner), never an error.
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
+import { readTitles } from "./titles/reader";
+import type { WireTitle } from "./titles/reader";
 
 export interface ClueRef {
   readonly number: number;
@@ -181,6 +183,20 @@ export function readPicks(body: unknown): WirePick[] | null {
   return picks;
 }
 
+/** The picks route's body as this build reads it: the picks, and the room's titles (ENDGAME.md
+ * section 5.9), none for a room stored before them. */
+export interface PicksBody {
+  readonly picks: readonly WirePick[];
+  readonly titles: readonly WireTitle[];
+}
+
+/** The picks and the titles, or null when the body carries no picks list. Titles this build
+ * cannot read are dropped one by one (titles/reader.ts); they never cost a pick. */
+export function readPicksBody(body: unknown): PicksBody | null {
+  const picks = readPicks(body);
+  return picks === null ? null : { picks, titles: readTitles(body) };
+}
+
 export interface FetchOptions {
   /** Injected in tests. Defaults to the authenticated seam (one 401 refresh and retry, INV-11). */
   readonly fetch?: (input: string, init?: RequestInit) => Promise<Response>;
@@ -248,8 +264,8 @@ export function fetchPicks(
   gameId: string,
   bearer: Bearer,
   options: FetchOptions = {},
-): Promise<RouteResult<WirePick[]>> {
-  return read(path(apiBase, gameId, "picks"), bearer, readPicks, options);
+): Promise<RouteResult<PicksBody>> {
+  return read(path(apiBase, gameId, "picks"), bearer, readPicksBody, options);
 }
 
 /** What the surface has to work with (ENDGAME.md section 3). */
@@ -260,10 +276,16 @@ export type EndgameData =
       readonly kind: "play";
       readonly keystrokes: KeystrokesResponse;
       readonly picks: readonly WirePick[];
+      /** The room's titles, in playing order; absent or empty for a room with none. */
+      readonly titles?: readonly WireTitle[];
     }
   /** The picks as a list on the finished board. No play and no word detail, because the
    * keystrokes are not this person's to see, or did not arrive. */
-  | { readonly kind: "list"; readonly picks: readonly WirePick[] }
+  | {
+      readonly kind: "list";
+      readonly picks: readonly WirePick[];
+      readonly titles?: readonly WireTitle[];
+    }
   /** Neither route answered: the finished board at rest, no play control, no notice. */
   | { readonly kind: "rest" };
 
@@ -275,15 +297,21 @@ export type EndgameData =
  */
 export function endgameData(
   keystrokes: RouteResult<KeystrokesResponse> | null,
-  picks: RouteResult<readonly WirePick[]> | null,
+  picks: RouteResult<PicksBody> | null,
 ): EndgameData {
   if (keystrokes === null || picks === null) return { kind: "loading" };
   if (keystrokes.status === "ok")
     return {
       kind: "play",
       keystrokes: keystrokes.data,
-      picks: picks.status === "ok" ? picks.data : [],
+      picks: picks.status === "ok" ? picks.data.picks : [],
+      titles: picks.status === "ok" ? picks.data.titles : [],
     };
-  if (picks.status === "ok") return { kind: "list", picks: picks.data };
+  if (picks.status === "ok")
+    return {
+      kind: "list",
+      picks: picks.data.picks,
+      titles: picks.data.titles,
+    };
   return { kind: "rest" };
 }
