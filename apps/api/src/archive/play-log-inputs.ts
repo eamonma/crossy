@@ -21,11 +21,12 @@ import { serverPuzzleToSolution } from "@crossy/protocol";
 import type { ServerPuzzle } from "@crossy/protocol";
 import type { Db } from "../db/client";
 
-/** The three arguments of `playLog`. */
+/** The three arguments of `playLog`, and the grid's shape, which the titles take. */
 export interface PlayLogInputs {
   readonly events: SolveEvent[];
   readonly solution: Solution;
   readonly words: Word[];
+  readonly grid: { readonly rows: number; readonly cols: number };
 }
 
 /**
@@ -92,5 +93,10 @@ export async function playLogInputs(
     })),
   ];
 
-  return { events, solution, words };
+  return {
+    events,
+    solution,
+    words,
+    grid: { rows: puzzle.rows, cols: puzzle.cols },
+  };
 }
