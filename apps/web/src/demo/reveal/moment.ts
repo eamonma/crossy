@@ -138,7 +138,8 @@ export function faceLight(
     if (pos.phase === "lead") return finish ? 1 - toStage : 0;
     if (pos.phase === "rest" || card === null) return 0;
     if (card.kind === "reveal")
-      return card.userIds.includes(id)
+      // The room's moment names nobody, so the whole cast lights at its landing.
+      return card.userIds.length === 0 || card.userIds.includes(id)
         ? seq.solo
           ? lines.title
           : lines.name

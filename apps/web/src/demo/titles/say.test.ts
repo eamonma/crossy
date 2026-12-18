@@ -1,69 +1,60 @@
 // The titles prototype's reader for a title line (`?demo=titles`): a key under `endgame.title.`
 // looked up in the copy catalog, each value formatted by its type (PROTOCOL.md section 12,
-// `titles`). Written before say.ts. INV-6: the values are regions, clues, spans and counts.
+// `titles`). Written before say.ts. INV-6: the values are clues, spans and counts.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sayClosing, sayTitle } from "./say";
 
 describe("sayTitle reads a title line from the catalog", () => {
-  it("passes a region to the name's select", () => {
-    expect(
-      sayTitle({
-        key: "name.tookRegion.a",
-        args: { region: { region: "southeast" } },
-      }),
-    ).toBe("Mayor of the southeast");
-  });
-
   it("writes a numeral under ten as a word and ten up in digits", () => {
     expect(
       sayTitle({
-        key: "credit.fixedIn",
+        key: "proofreader.line",
+        args: { count: { count: 6 }, amount: { numeral: 6 } },
+      }),
+    ).toBe("For putting six wrong letters right in one pass.");
+    expect(
+      sayTitle({
+        key: "sprinter.line",
         args: {
-          count: { count: 3 },
-          amount: { numeral: 3 },
-          clue: { clue: { number: 23, direction: "down" } },
+          count: { count: 14 },
+          amount: { numeral: 14 },
+          span: { duration: 28.4 },
         },
       }),
-    ).toBe("They fixed three wrong letters in 23 Down.");
-    expect(
-      sayTitle({
-        key: "credit.tookRegion",
-        args: { count: { count: 17 }, amount: { numeral: 17 } },
-      }),
-    ).toBe("They solved 17 squares there.");
+    ).toBe("For 14 squares in 28 seconds.");
   });
 
-  it("writes a span in words and keeps a room title's digits", () => {
+  it("writes a span in words and a clue by its number", () => {
     expect(
       sayTitle({
-        key: "credit.brokeQuiet",
+        key: "iceBreaker.line",
         args: {
           clue: { clue: { number: 48, direction: "across" } },
-          span: { duration: 92.4 },
+          span: { duration: 392.4 },
         },
       }),
     ).toBe(
-      "Nobody typed for two minutes. Then they got a letter right in 48 Across.",
+      "For the right letter in 48 Across that ended seven minutes without one.",
     );
     expect(
       sayTitle({
-        key: "room.backIn",
-        args: { squares: { number: 10 }, count: { count: 9 } },
+        key: "blitz.line",
+        args: { squares: { number: 186 }, span: { duration: 540 } },
       }),
-    ).toBe("10 Squares Back in 9 Seconds");
+    ).toBe("All 186 squares in nine minutes.");
   });
 
   it("says a name with no arguments", () => {
-    expect(sayTitle({ key: "name.lastSquare.b", args: {} })).toBe(
-      "The last word",
+    expect(sayTitle({ key: "safecracker.name", args: {} })).toBe(
+      "The safecracker",
     );
   });
 
   it("says nothing for a key or a value type this build does not know", () => {
-    expect(sayTitle({ key: "name.unheardOf.a", args: {} })).toBeNull();
+    expect(sayTitle({ key: "unheardOf.name", args: {} })).toBeNull();
     expect(
-      sayTitle({ key: "credit.lastSquare", args: { clue: { colour: 1 } } }),
+      sayTitle({ key: "closer.line", args: { clue: { colour: 1 } } }),
     ).toBeNull();
   });
 });
@@ -100,34 +91,34 @@ describe("title durations and solve moments", () => {
           : `${words[amount] ?? amount} ${unit}${amount === 1 ? "" : "s"}`;
       expect(
         sayTitle({
-          key: "room.intermissionDetail",
+          key: "secondWind.line",
           args: { span: { duration: seconds } },
         }),
-      ).toBe(`We took a break for ${span}.`);
+      ).toBe(`We came back ${span} later and finished it.`);
       expect(
         sayTitle({
-          key: "credit.calledCheck",
+          key: "referee.line",
           args: {
             time: { time: seconds },
             count: { count: 3 },
             amount: { numeral: 3 },
           },
         }),
-      ).toBe(
-        `They asked for a check ${span} in. It caught three wrong squares.`,
-      );
+      ).toBe(`For calling a check ${span} in. It caught three wrong squares.`);
     },
   );
 
-  it("keeps both moments of the hunt in order", () => {
+  it("says a moment on the solve clock in prose", () => {
     expect(
       sayTitle({
-        key: "room.huntDetail",
-        args: { full: { time: 1862 }, done: { time: 2059 } },
+        key: "cavalry.line",
+        args: {
+          time: { time: 720 },
+          count: { count: 23 },
+          amount: { numeral: 23 },
+        },
       }),
-    ).toBe(
-      "We filled the grid 31 minutes in. We got the last letter right 34 minutes in.",
-    );
+    ).toBe("For turning up 12 minutes in and solving 23 squares.");
   });
 });
 

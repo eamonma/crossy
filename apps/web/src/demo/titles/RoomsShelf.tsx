@@ -12,6 +12,7 @@ import { Face } from "../../ui/roomFaces";
 import { identityColor } from "../../ui/identityRoster";
 import { Silhouette } from "../../ui/Silhouette";
 import { useTheme } from "../../ui/useTheme";
+import { roomMoment } from "./credits";
 import type { Direction } from "./credits";
 import { titlesRooms } from "./rooms";
 import type { TitlesRoom } from "./rooms";
@@ -76,8 +77,8 @@ function RoomTitleCard({
   ago: string;
 }) {
   const dark = useTheme().theme === "dark";
-  const title =
-    room.titles.room === null ? null : sayTitle(room.titles.room.name);
+  const moment = roomMoment(room.titles);
+  const title = moment === null ? null : sayTitle(moment.name);
   const faces = (
     <span className="flex shrink-0 items-center -space-x-1">
       {room.members.slice(0, 4).map((m) => (

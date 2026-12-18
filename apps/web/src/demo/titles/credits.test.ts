@@ -1,10 +1,10 @@
 // The titles prototype's ordering and timing (`?demo=titles`). Written before credits.ts.
 //
-// The order rule: credits come in order of appearance, as a film's do: the order people first
-// placed a square, never by squares or any other count (ENDGAME-SURFACE.md 2.8 rule 19: rooms
-// may be compared, people never). The timing rule: every line on the TV stands its reading time,
-// READ_LEAD plus its words at READ_RATE, held between STAND_MIN and STAND_MAX (2.8 rule 5), and
-// nothing is cut short (rule 6).
+// The order rule: the titles play in the order the server sends them, the rarest last
+// (ENDGAME.md section 5.9), never re-sorted by who placed first, squares or any other count
+// (ENDGAME-SURFACE.md 2.8 rule 19: rooms may be compared, people never). The timing rule: every
+// line on the TV stands its reading time, READ_LEAD plus its words at READ_RATE, held between
+// STAND_MIN and STAND_MAX (2.8 rule 5), and nothing is cut short (rule 6).
 import { describe, expect, it } from "vitest";
 import { TV_NUMBERS } from "../../endgame/clock";
 import {
@@ -17,145 +17,84 @@ import {
   timeline,
   wordsOn,
 } from "./credits";
-import type { TitleLine, WireCredit, WireTitles } from "./titlesWire";
+import type { TitleLine, WireTitle, WireTitles } from "./titlesWire";
 
 const line = (key: string): TitleLine => ({ key, args: {} });
-const credit = (
-  userId: string,
+const title = (
+  kind: string,
+  userIds: readonly string[],
   atSeconds: number,
-  squares: number,
-): WireCredit => ({
-  userId,
-  kind: "took-region",
+): WireTitle => ({
+  kind,
+  userIds,
   atSeconds,
-  cells: Array.from({ length: squares }, (_, i) => i),
-  name: line(`name.${userId}`),
-  detail: line(`detail.${userId}`),
+  cells: [atSeconds % 100],
+  name: line(`${kind}.name`),
+  line: line(`${kind}.line`),
 });
 
 const MEMBERS = ["ann", "bo", "cy", "dee", "eve"];
-/** Who placed a first square, in that order: bo, then cy, then ann. */
-const ARRIVALS = ["bo", "cy", "ann"];
 
 const ROOM: WireTitles = {
-  // The biggest contributor (40 squares) acted last; the smallest (2) first.
-  credits: [credit("cy", 900, 40), credit("ann", 12, 2), credit("bo", 400, 17)],
-  shared: [
-    {
-      kind: "last-two",
-      userIds: ["cy", "bo"],
-      atSeconds: 1300,
-      cells: [3, 4],
-      name: line("name.lastTwo"),
-      detail: line("detail.lastTwo"),
-    },
-    {
-      kind: "hands",
-      userIds: ["ann", "bo", "cy"],
-      atSeconds: 600,
-      cells: [5, 6, 7, 8, 9],
-      name: line("name.hands"),
-      detail: line("detail.hands"),
-    },
+  // In playing order: the commonest first, the rarest last, whatever their moments.
+  reveal: [
+    title("sprinter", ["cy"], 900),
+    title("jinx", ["ann", "bo"], 12),
+    title("blitz", [], 1300),
+    title("proofreader", ["bo"], 400),
   ],
-  bows: ["eve", "dee"],
-  room: {
-    kind: "hunt",
-    atSeconds: 1300,
-    cells: [],
-    name: line("room.hunt"),
-    detail: line("room.huntDetail"),
-  },
 };
 
-describe("appearance: credits in order of appearance (ENDGAME-SURFACE 2.8 rule 19)", () => {
-  it("orders credits by who placed a square first, never by squares or the title's moment", () => {
-    const order = appearance(ROOM, MEMBERS, ARRIVALS).credits.map(
-      (c) => c.userIds[0],
-    );
-    expect(order).toEqual(["bo", "cy", "ann"]);
-  });
-
-  it("puts anyone missing from the arrivals after them, in the room's member order", () => {
-    const order = appearance(ROOM, MEMBERS, ["cy"]).credits.map(
-      (c) => c.userIds[0],
-    );
-    expect(order).toEqual(["cy", "ann", "bo"]);
-  });
-
-  it("orders shared credits by their moment, and bows by the room's member order", () => {
-    const a = appearance(ROOM, MEMBERS, ARRIVALS);
-    expect(a.shared.map((s) => s.name?.key)).toEqual([
-      "name.hands",
-      "name.lastTwo",
+describe("appearance: the titles in the server's order (ENDGAME.md 5.9)", () => {
+  it("keeps the order sent, never re-sorting by person, squares or moment", () => {
+    expect(appearance(ROOM).map((c) => c.name?.key)).toEqual([
+      "sprinter.name",
+      "jinx.name",
+      "blitz.name",
+      "proofreader.name",
     ]);
-    expect(a.bows.map((b) => b.userIds[0])).toEqual(["dee", "eve"]);
   });
 
-  it("gives a bow no words: a name and a colour only", () => {
-    const [bow] = appearance(ROOM, MEMBERS, ARRIVALS).bows;
-    expect(bow).toMatchObject({ kind: "bow", name: null, detail: null });
+  it("stages one person as a credit, two or more as a shared card, and the room's moment naming nobody", () => {
+    const a = appearance(ROOM);
+    expect(a.map((c) => c.kind)).toEqual([
+      "credit",
+      "shared",
+      "shared",
+      "credit",
+    ]);
+    expect(a[2]).toMatchObject({ userIds: [], detail: line("blitz.line") });
   });
 });
 
 describe("finaleCards: what each direction stages, in order", () => {
-  it("Curtain call rolls the credits, the shared credits and the bows, closes on the room title, then names everyone who stayed", () => {
-    const cards = finaleCards("curtain", ROOM, MEMBERS, ARRIVALS);
-    expect(cards.map((c) => c.kind)).toEqual([
-      "credit",
-      "credit",
-      "credit",
-      "shared",
-      "shared",
-      "bows",
-      "room",
-      "company",
-    ]);
-    expect(cards[5]?.userIds).toEqual(["dee", "eve"]);
-    expect(cards[7]).toMatchObject({ userIds: MEMBERS, name: null });
+  it("Curtain call and Place cards play every title, then name everyone who stayed", () => {
+    for (const direction of ["curtain", "cards"] as const) {
+      const cards = finaleCards(direction, ROOM, MEMBERS);
+      expect(cards.map((c) => c.kind)).toEqual([
+        "credit",
+        "shared",
+        "shared",
+        "credit",
+        "company",
+      ]);
+      expect(cards[4]).toMatchObject({ userIds: MEMBERS, name: null });
+    }
   });
 
-  it("Place cards captions the board with the room title first, then lands each card", () => {
-    const cards = finaleCards("cards", ROOM, MEMBERS, ARRIVALS);
-    expect(cards.map((c) => c.kind)).toEqual([
-      "room",
-      "credit",
-      "credit",
-      "credit",
-      "shared",
-      "shared",
-      "bows",
-      "company",
-    ]);
-  });
-
-  it("Take a bow gives everyone their own bow, then everyone together under the room title", () => {
-    const cards = finaleCards("bow", ROOM, MEMBERS, ARRIVALS);
-    expect(cards.map((c) => c.kind)).toEqual([
-      "credit",
-      "credit",
-      "credit",
-      "shared",
-      "shared",
-      "bow",
-      "bow",
-      "together",
-    ]);
-    const together = cards[cards.length - 1];
-    expect(together?.userIds).toEqual(MEMBERS);
-    expect(together?.name?.key).toBe("room.hunt");
-  });
-
-  it("leaves the room title out where none was earned, and keeps everyone together", () => {
-    const none: WireTitles = { ...ROOM, room: null, bows: [] };
-    expect(
-      finaleCards("curtain", none, MEMBERS, ARRIVALS).map((c) => c.kind),
-    ).toEqual(["credit", "credit", "credit", "shared", "shared", "company"]);
-    const bow = finaleCards("bow", none, MEMBERS, ARRIVALS);
-    expect(bow[bow.length - 1]).toMatchObject({
+  it("Take a bow ends with everyone together, under no title", () => {
+    const cards = finaleCards("bow", ROOM, MEMBERS);
+    expect(cards[cards.length - 1]).toMatchObject({
       kind: "together",
+      userIds: MEMBERS,
       name: null,
     });
+  });
+
+  it("a room that earned no title still closes on everyone", () => {
+    expect(
+      finaleCards("curtain", { reveal: [] }, MEMBERS).map((c) => c.kind),
+    ).toEqual(["company"]);
   });
 });
 

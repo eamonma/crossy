@@ -425,9 +425,10 @@ describe("1b.1.1 Glaze: the deed lifts in bisque and the name glazes it", () => 
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("rests glazed on exactly the earned squares: each in its person's colour, a shared title in all of theirs, and a room title in nobody's", () => {
-    expect(titlesRooms().some((r) => r.titles.room !== null)).toBe(true);
-    expect(titlesRooms().some((r) => r.titles.shared.length > 0)).toBe(true);
+  it("rests glazed on exactly the earned squares: each in its person's colour, a title for two or more in all of theirs, and the room's moment in nobody's", () => {
+    const reveals = titlesRooms().flatMap((r) => r.titles.reveal);
+    expect(reveals.some((t) => t.userIds.length === 0)).toBe(true);
+    expect(reveals.some((t) => t.userIds.length > 1)).toBe(true);
     for (const room of titlesRooms()) {
       const seq = seqOf(room);
       const reveals = seq.cards.filter((c) => c.kind === "reveal");
@@ -452,20 +453,25 @@ describe("1b.1.1 Glaze: the deed lifts in bisque and the name glazes it", () => 
     }
   });
 
-  it("glazes nobody on a room title's squares, while its card is up", () => {
-    for (const room of titlesRooms().filter((r) => r.titles.room !== null)) {
+  it("glazes nobody's colour on the room's moment's squares, while its card is up", () => {
+    const rooms = titlesRooms().filter((r) =>
+      r.titles.reveal.some((t) => t.userIds.length === 0 && t.cells.length > 0),
+    );
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const room of rooms) {
       const seq = seqOf(room);
-      const card = seq.cards.find((c) => c.kind === "room")!;
-      // Its squares lift in bisque like any deed's, and stay bisque.
-      const mid = tilesOf(glazeCtx(room, seq, (card.start + card.end) / 2));
-      expect(mid.map((x) => x.cell).sort((a, b) => a - b)).toEqual(
-        [...new Set(card.cells)].sort((a, b) => a - b),
-      );
+      const card = seq.cards.find(
+        (c) =>
+          c.kind === "reveal" && c.userIds.length === 0 && c.cells.length > 0,
+      )!;
+      // Its squares lift in bisque like any deed's, and take no one's colour.
+      let seen = 0;
       for (let t = card.start; t < card.end; t += 0.1)
         for (const x of tilesOf(glazeCtx(room, seq, t))) {
-          expect(x.glaze).toBe(0);
           expect(x.colors).toEqual([]);
+          seen++;
         }
+      expect(seen).toBeGreaterThan(0);
     }
   });
 

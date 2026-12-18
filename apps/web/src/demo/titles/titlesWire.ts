@@ -9,39 +9,20 @@ export interface TitleLine {
   readonly args: Readonly<Record<string, unknown>>;
 }
 
-/** One person's title: a playful name over the counted fact, and the squares it is about. */
-export interface WireCredit {
-  readonly userId: string;
-  readonly kind: string;
-  readonly atSeconds: number;
-  readonly cells: readonly number[];
-  readonly name: TitleLine;
-  readonly detail: TitleLine;
-}
-
-/** A moment two or more people made together. */
-export interface WireShared {
+/**
+ * One title: its kind's name over the counted fact said aloud, the people it names (none for a
+ * moment that is the whole room's), its moment and the squares it lifts.
+ */
+export interface WireTitle {
   readonly kind: string;
   readonly userIds: readonly string[];
   readonly atSeconds: number;
   readonly cells: readonly number[];
   readonly name: TitleLine;
-  readonly detail: TitleLine;
+  readonly line: TitleLine;
 }
 
-/** One line for the whole game, when something earned it. */
-export interface WireRoomTitle {
-  readonly kind: string;
-  readonly atSeconds: number;
-  readonly cells: readonly number[];
-  readonly name: TitleLine;
-  readonly detail: TitleLine;
-}
-
+/** Up to five titles in playing order, the rarest last. */
 export interface WireTitles {
-  readonly credits: readonly WireCredit[];
-  readonly shared: readonly WireShared[];
-  /** Members at completion with no title: their name and colour, no words. */
-  readonly bows: readonly string[];
-  readonly room: WireRoomTitle | null;
+  readonly reveal: readonly WireTitle[];
 }

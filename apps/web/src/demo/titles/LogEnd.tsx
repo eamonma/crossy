@@ -50,12 +50,9 @@ export function logCards(
   const members = room.members.map((m) => m.userId);
   const nameOf = (id: string): string =>
     room.members.find((m) => m.userId === id)?.name ?? id;
-  const cards = finaleCards(
-    direction,
-    room.titles,
-    members,
-    room.arrivals,
-  ).filter((c) => c.kind !== "company");
+  const cards = finaleCards(direction, room.titles, members).filter(
+    (c) => c.kind !== "company",
+  );
   return { cards, said: cards.map((c) => sayCard(c, nameOf)) };
 }
 

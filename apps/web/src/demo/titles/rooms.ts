@@ -1,10 +1,17 @@
-// Prototype only (`?demo=titles`). The realistic rooms the titles engine is tested on: the voice
-// sheet's seeded simulations (invented people, a five-person daily, a two-person daily, a mini,
-// a solo daily, a room where one person barely played and one placed nothing, and a room with a
-// wipe put back), run through the real engine. rooms.json is what the server would send for
-// each: GET /games/{id}/picks's body, picks and titles, exactly as `picksBody` writes it, plus
-// who wrote each standing square and the last square. It was written by a script outside the
-// app (the web may not import @crossy/endgame), from the engine on this branch.
+// Prototype only (`?demo=titles`, `?demo=reveal`). The realistic rooms the reveal plays on: the
+// voice sheet's seeded simulations (invented people, a five-person daily, a two-person daily, a
+// mini, a solo daily, a room where one person barely played and one placed nothing, and a room
+// with a wipe put back). rooms.json is what the server would send for each: GET
+// /games/{id}/picks's body, picks and titles, plus who wrote each standing square and the last
+// square. The picks were written by a script outside the app (the web may not import
+// @crossy/endgame), from the engine on this branch.
+//
+// The titles are version 2's (ENDGAME.md section 5.9), written by hand: the simulations' logs
+// were not kept, so the engine could not choose them again. Each room's reveal is a plausible
+// one, at most its cap, played rarest last: its kinds and facts come from the room's own picks
+// where they have one (Mara's burst, Dario's wipe, Bo and Ana's turns along 37 Down, everyone in
+// 55 Across), the rest are invented to the shipped bars, and each lifts the squares of its own
+// moment. What the engine chooses is pinned by vectors/endgame/titles, not by these.
 //
 // The simulation types its own placeholder letters; titles and picks never carry a letter
 // (INV-6), so the boards here show the repo puzzles' own answers: the 15 by 15 mosaic and the 5 by
@@ -26,7 +33,6 @@ interface RawRoom {
   readonly durationSeconds: number;
   readonly keystrokes: number;
   readonly lastCell: number;
-  readonly arrivals: readonly string[];
   readonly writers: readonly [number, string][];
   readonly squaresEach: Readonly<Record<string, number>>;
   readonly body: {
@@ -51,8 +57,6 @@ export interface TitlesRoom {
   /** The finish on the solve clock: the last pick's moment. */
   readonly finishSeconds: number;
   readonly lastCell: number;
-  /** Who placed a square, in the order of their first: the credits' order of appearance. */
-  readonly arrivals: readonly string[];
   readonly squaresEach: Readonly<Record<string, number>>;
 }
 
@@ -91,7 +95,6 @@ export function titlesRooms(): readonly TitlesRoom[] {
       titles: r.body.titles,
       finishSeconds: picks[picks.length - 1]?.atSeconds ?? r.durationSeconds,
       lastCell: r.lastCell,
-      arrivals: r.arrivals,
       squaresEach: r.squaresEach,
     };
   });

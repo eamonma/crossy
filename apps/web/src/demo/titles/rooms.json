@@ -360,80 +360,65 @@
         }
       ],
       "titles": {
-        "credits": [
+        "reveal": [
           {
-            "userId": "mara",
-            "kind": "took-region",
-            "atSeconds": 809.2,
-            "cells": [
-              170, 186, 201, 216, 159, 174, 189, 204, 219, 188, 203, 218, 185,
-              187, 200, 215, 202, 217
-            ],
-            "name": {
-              "key": "name.tookRegion.a",
-              "args": { "region": { "region": "south" } }
-            },
-            "detail": {
-              "key": "credit.tookRegion",
-              "args": { "count": { "count": 18 }, "amount": { "numeral": 18 } }
+            "kind": "proofreader",
+            "userIds": ["jules"],
+            "atSeconds": 1481.53,
+            "cells": [14, 29, 44, 89, 7],
+            "name": { "key": "proofreader.name", "args": {} },
+            "line": {
+              "key": "proofreader.line",
+              "args": { "count": { "count": 5 }, "amount": { "numeral": 5 } }
             }
           },
           {
-            "userId": "dario",
-            "kind": "wrote-over",
+            "kind": "sprinter",
+            "userIds": ["mara"],
+            "atSeconds": 399.921,
+            "cells": [201, 216, 159, 84, 99, 114, 129, 144, 174, 189, 204, 219],
+            "name": { "key": "sprinter.name", "args": {} },
+            "line": {
+              "key": "sprinter.line",
+              "args": {
+                "count": { "count": 12 },
+                "amount": { "numeral": 12 },
+                "span": { "duration": 29.523 }
+              }
+            }
+          },
+          {
+            "kind": "can-opener",
+            "userIds": ["sena"],
+            "atSeconds": 1208.138,
+            "cells": [110],
+            "name": { "key": "canOpener.name", "args": {} },
+            "line": {
+              "key": "canOpener.line",
+              "args": {
+                "clue": { "clue": { "number": 37, "direction": "across" } },
+                "span": { "duration": 166.606 },
+                "count": { "count": 24 },
+                "amount": { "numeral": 24 }
+              }
+            }
+          },
+          {
+            "kind": "saboteur",
+            "userIds": ["dario"],
             "atSeconds": 812.209,
             "cells": [76, 91, 106, 121, 136, 151, 166, 181, 196, 211],
-            "name": { "key": "name.wroteOver.c", "args": {} },
-            "detail": {
-              "key": "credit.wroteOver",
+            "name": { "key": "saboteur.name", "args": {} },
+            "line": {
+              "key": "saboteur.line",
               "args": {
                 "count": { "count": 10 },
                 "amount": { "numeral": 10 },
                 "span": { "duration": 9.263 }
               }
             }
-          },
-          {
-            "userId": "sena",
-            "kind": "broke-quiet",
-            "atSeconds": 1208.138,
-            "cells": [110],
-            "name": { "key": "name.brokeQuiet.b", "args": {} },
-            "detail": {
-              "key": "credit.brokeQuiet",
-              "args": {
-                "clue": { "clue": { "number": 37, "direction": "across" } },
-                "span": { "duration": 166.606 }
-              }
-            }
-          },
-          {
-            "userId": "jules",
-            "kind": "fixed",
-            "atSeconds": 1481.53,
-            "cells": [14, 29, 44, 7],
-            "name": { "key": "name.fixed.a", "args": {} },
-            "detail": {
-              "key": "credit.fixed",
-              "args": { "count": { "count": 4 }, "amount": { "numeral": 4 } }
-            }
           }
-        ],
-        "shared": [],
-        "bows": [],
-        "room": {
-          "kind": "back-in",
-          "atSeconds": 821.472,
-          "cells": [76, 91, 106, 121, 136, 151, 166, 181, 196, 211],
-          "name": {
-            "key": "room.backIn",
-            "args": { "squares": { "number": 10 }, "count": { "count": 9 } }
-          },
-          "detail": {
-            "key": "room.backInDetail",
-            "args": { "count": { "count": 10 }, "span": { "duration": 9.263 } }
-          }
-        }
+        ]
       }
     }
   },
@@ -805,58 +790,54 @@
         }
       ],
       "titles": {
-        "credits": [
+        "reveal": [
           {
-            "userId": "ana",
-            "kind": "took-region",
-            "atSeconds": 594.807,
-            "cells": [
-              185, 200, 215, 186, 216, 201, 218, 217, 219, 202, 203, 204, 157,
-              172, 187, 188, 189, 158, 173, 159, 174, 156
-            ],
-            "name": {
-              "key": "name.tookRegion.a",
-              "args": { "region": { "region": "south" } }
-            },
-            "detail": {
-              "key": "credit.tookRegion",
-              "args": { "count": { "count": 22 }, "amount": { "numeral": 22 } }
+            "kind": "can-opener",
+            "userIds": ["bo"],
+            "atSeconds": 864.651,
+            "cells": [116],
+            "name": { "key": "canOpener.name", "args": {} },
+            "line": {
+              "key": "canOpener.line",
+              "args": {
+                "clue": { "clue": { "number": 38, "direction": "across" } },
+                "span": { "duration": 107.578 },
+                "count": { "count": 30 },
+                "amount": { "numeral": 30 }
+              }
             }
           },
           {
-            "userId": "bo",
-            "kind": "broke-quiet",
-            "atSeconds": 864.651,
-            "cells": [116],
-            "name": { "key": "name.brokeQuiet.a", "args": {} },
-            "detail": {
-              "key": "credit.brokeQuiet",
-              "args": {
-                "clue": { "clue": { "number": 38, "direction": "across" } },
-                "span": { "duration": 107.578 }
-              }
-            }
-          }
-        ],
-        "shared": [
-          {
-            "kind": "back-and-forth",
+            "kind": "seesaw",
             "userIds": ["bo", "ana"],
             "atSeconds": 412.083,
             "cells": [108, 123, 138, 153, 168, 183, 198, 213],
-            "name": { "key": "name.backAndForth.b", "args": {} },
-            "detail": {
-              "key": "shared.backAndForth",
+            "name": { "key": "seesaw.name", "args": {} },
+            "line": {
+              "key": "seesaw.line",
               "args": {
                 "count": { "count": 4 },
                 "amount": { "numeral": 4 },
                 "clue": { "clue": { "number": 37, "direction": "down" } }
               }
             }
+          },
+          {
+            "kind": "bloodhound",
+            "userIds": ["bo"],
+            "atSeconds": 1362.825,
+            "cells": [46],
+            "name": { "key": "bloodhound.name", "args": {} },
+            "line": {
+              "key": "bloodhound.line",
+              "args": {
+                "count": { "count": 1 },
+                "amount": { "numeral": 1 },
+                "span": { "duration": 240 }
+              }
+            }
           }
-        ],
-        "bows": [],
-        "room": null
+        ]
       }
     }
   },
@@ -1178,72 +1159,50 @@
         }
       ],
       "titles": {
-        "credits": [
+        "reveal": [
           {
-            "userId": "gus",
-            "kind": "squares-in",
-            "atSeconds": 161.687,
-            "cells": [178, 223],
-            "name": {
-              "key": "name.squaresIn.a",
+            "kind": "sprinter",
+            "userIds": ["eli"],
+            "atSeconds": 120.4,
+            "cells": [70, 71, 72, 73, 74, 84, 85, 86, 87, 88],
+            "name": { "key": "sprinter.name", "args": {} },
+            "line": {
+              "key": "sprinter.line",
               "args": {
-                "clue": { "clue": { "number": 56, "direction": "down" } }
+                "count": { "count": 10 },
+                "amount": { "numeral": 10 },
+                "span": { "duration": 16.2 }
               }
-            },
-            "detail": {
-              "key": "credit.squaresIn",
-              "args": { "count": { "count": 2 }, "amount": { "numeral": 2 } }
             }
           },
           {
-            "userId": "noor",
-            "kind": "took-region",
-            "atSeconds": 290.125,
-            "cells": [
-              151, 166, 181, 196, 211, 165, 197, 195, 198, 182, 212, 210, 213,
-              150, 180, 183, 152, 153, 168, 154, 169
-            ],
-            "name": {
-              "key": "name.tookRegion.b",
-              "args": { "region": { "region": "southwest" } }
-            },
-            "detail": {
-              "key": "credit.tookRegion",
-              "args": { "count": { "count": 21 }, "amount": { "numeral": 21 } }
-            }
-          },
-          {
-            "userId": "eli",
-            "kind": "broke-quiet",
-            "atSeconds": 1016.204,
-            "cells": [71],
-            "name": { "key": "name.brokeQuiet.a", "args": {} },
-            "detail": {
-              "key": "credit.brokeQuiet",
+            "kind": "all-hands",
+            "userIds": [],
+            "atSeconds": 234.769,
+            "cells": [177, 178, 179],
+            "name": { "key": "allHands.name", "args": {} },
+            "line": {
+              "key": "allHands.line",
               "args": {
-                "clue": { "clue": { "number": 26, "direction": "across" } },
-                "span": { "duration": 71.29 }
+                "clue": { "clue": { "number": 55, "direction": "across" } }
+              }
+            }
+          },
+          {
+            "kind": "closer",
+            "userIds": ["noor"],
+            "atSeconds": 1233.778,
+            "cells": [45],
+            "name": { "key": "closer.name", "args": {} },
+            "line": {
+              "key": "closer.line",
+              "args": {
+                "clue": { "clue": { "number": 20, "direction": "across" } },
+                "span": { "duration": 31.4 }
               }
             }
           }
-        ],
-        "shared": [],
-        "bows": ["wren"],
-        "room": {
-          "kind": "everybody-in",
-          "atSeconds": 234.769,
-          "cells": [177, 178, 179],
-          "name": {
-            "key": "room.everybodyIn",
-            "args": {
-              "clue": { "clue": { "number": 55, "direction": "across" } }
-            }
-          },
-          "detail": {
-            "key": "room.everybodyInDetail",
-            "args": { "count": { "count": 3 }, "amount": { "numeral": 3 } }
-          }
-        }
+        ]
       }
     }
   },
@@ -1640,109 +1599,34 @@
         }
       ],
       "titles": {
-        "credits": [
+        "reveal": [
           {
-            "userId": "bea",
-            "kind": "took-region",
-            "atSeconds": 203.808,
-            "cells": [
-              160, 175, 161, 191, 206, 221, 178, 208, 193, 223, 207, 209, 192,
-              194, 179, 224, 222
-            ],
-            "name": {
-              "key": "name.tookRegion.a",
-              "args": { "region": { "region": "southeast" } }
-            },
-            "detail": {
-              "key": "credit.tookRegion",
-              "args": { "count": { "count": 17 }, "amount": { "numeral": 17 } }
-            }
-          },
-          {
-            "userId": "ari",
-            "kind": "broke-quiet",
-            "atSeconds": 1024.09,
-            "cells": [151],
-            "name": { "key": "name.brokeQuiet.a", "args": {} },
-            "detail": {
-              "key": "credit.brokeQuiet",
-              "args": {
-                "clue": { "clue": { "number": 48, "direction": "across" } },
-                "span": { "duration": 92.703 }
-              }
-            }
-          },
-          {
-            "userId": "zoe",
-            "kind": "fixed",
+            "kind": "proofreader",
+            "userIds": ["zoe"],
             "atSeconds": 1200.636,
             "cells": [
               174, 173, 36, 51, 66, 81, 96, 111, 63, 65, 68, 11, 121, 165
             ],
-            "name": { "key": "name.fixed.c", "args": {} },
-            "detail": {
-              "key": "credit.fixed",
+            "name": { "key": "proofreader.name", "args": {} },
+            "line": {
+              "key": "proofreader.line",
               "args": { "count": { "count": 14 }, "amount": { "numeral": 14 } }
             }
           },
           {
-            "userId": "dot",
-            "kind": "closed-region",
-            "atSeconds": 1237.486,
-            "cells": [
-              77, 94, 78, 109, 124, 139, 121, 108, 122, 123, 135, 138, 136, 137,
-              76, 91, 106, 105, 75, 90, 92
-            ],
-            "name": {
-              "key": "name.closedRegion.a",
-              "args": { "region": { "region": "west" } }
-            },
-            "detail": {
-              "key": "credit.closedRegion",
-              "args": { "count": { "count": 8 }, "amount": { "numeral": 8 } }
-            }
-          },
-          {
-            "userId": "cy",
-            "kind": "last-square",
-            "atSeconds": 1387.321,
-            "cells": [16],
-            "name": { "key": "name.lastSquare.b", "args": {} },
-            "detail": {
-              "key": "credit.lastSquare",
-              "args": {
-                "clue": { "clue": { "number": 14, "direction": "across" } }
-              }
-            }
-          }
-        ],
-        "shared": [
-          {
-            "kind": "hands",
-            "userIds": ["zoe", "dot", "bea"],
+            "kind": "potluck",
+            "userIds": ["bea", "ari", "dot"],
             "atSeconds": 657.297,
-            "cells": [55, 70, 85, 100, 115, 130],
-            "name": { "key": "name.hands.c", "args": {} },
-            "detail": {
-              "key": "shared.hands",
+            "cells": [90, 91, 92],
+            "name": { "key": "potluck.name", "args": {} },
+            "line": {
+              "key": "potluck.lineOneEach",
               "args": {
-                "count": { "count": 3 },
-                "amount": { "numeral": 3 },
-                "clue": { "clue": { "number": 23, "direction": "down" } }
+                "clue": { "clue": { "number": 33, "direction": "across" } }
               }
             }
-          },
-          {
-            "kind": "last-two",
-            "userIds": ["zoe", "cy"],
-            "atSeconds": 1387.321,
-            "cells": [16, 1],
-            "name": { "key": "name.lastTwo.a", "args": {} },
-            "detail": { "key": "shared.lastTwo", "args": {} }
           }
-        ],
-        "bows": [],
-        "room": null
+        ]
       }
     }
   },
@@ -2055,17 +1939,17 @@
         }
       ],
       "titles": {
-        "credits": [
+        "reveal": [
           {
-            "userId": "june",
-            "kind": "run",
+            "kind": "sprinter",
+            "userIds": ["june"],
             "atSeconds": 79.833,
             "cells": [
               160, 175, 157, 159, 156, 158, 84, 99, 114, 129, 144, 174, 189, 204
             ],
-            "name": { "key": "name.run.a", "args": {} },
-            "detail": {
-              "key": "credit.run",
+            "name": { "key": "sprinter.name", "args": {} },
+            "line": {
+              "key": "sprinter.line",
               "args": {
                 "count": { "count": 14 },
                 "amount": { "numeral": 14 },
@@ -2073,10 +1957,7 @@
               }
             }
           }
-        ],
-        "shared": [],
-        "bows": [],
-        "room": null
+        ]
       }
     }
   },
@@ -2187,81 +2068,35 @@
         }
       ],
       "titles": {
-        "credits": [
+        "reveal": [
           {
-            "userId": "teo",
-            "kind": "started-word",
-            "atSeconds": 7.771,
-            "cells": [5, 6, 7, 8, 9],
-            "name": { "key": "name.startedWord.c", "args": {} },
-            "detail": {
-              "key": "credit.startedWord",
-              "args": {
-                "clue": { "clue": { "number": 5, "direction": "across" } },
-                "time": { "time": 7.771 }
-              }
-            }
-          },
-          {
-            "userId": "rae",
-            "kind": "whole-word",
-            "atSeconds": 36.548,
-            "cells": [4, 9, 14, 19],
-            "name": { "key": "name.wholeWord.a", "args": {} },
-            "detail": {
-              "key": "credit.wholeWord",
-              "args": {
-                "count": { "count": 4 },
-                "amount": { "numeral": 4 },
-                "clue": { "clue": { "number": 4, "direction": "down" } }
-              }
-            }
-          },
-          {
-            "userId": "sol",
-            "kind": "last-square",
+            "kind": "blitz",
+            "userIds": [],
             "atSeconds": 69.423,
-            "cells": [18],
-            "name": { "key": "name.lastSquare.c", "args": {} },
-            "detail": {
-              "key": "credit.lastSquare",
+            "cells": [],
+            "name": { "key": "blitz.name", "args": {} },
+            "line": {
+              "key": "blitz.line",
               "args": {
-                "clue": { "clue": { "number": 7, "direction": "across" } }
+                "squares": { "number": 23 },
+                "span": { "duration": 69.423 }
               }
             }
-          }
-        ],
-        "shared": [
+          },
           {
-            "kind": "hands",
-            "userIds": ["rae", "teo", "sol"],
+            "kind": "all-hands",
+            "userIds": [],
             "atSeconds": 52.778,
             "cells": [2, 7, 12, 17, 22],
-            "name": { "key": "name.hands.b", "args": {} },
-            "detail": {
-              "key": "shared.hands",
+            "name": { "key": "allHands.name", "args": {} },
+            "line": {
+              "key": "allHands.line",
               "args": {
-                "count": { "count": 3 },
-                "amount": { "numeral": 3 },
                 "clue": { "clue": { "number": 2, "direction": "down" } }
               }
             }
           }
-        ],
-        "bows": [],
-        "room": {
-          "kind": "everybody-in",
-          "atSeconds": 52.778,
-          "cells": [2, 7, 12, 17, 22],
-          "name": {
-            "key": "room.everybodyIn",
-            "args": { "clue": { "clue": { "number": 2, "direction": "down" } } }
-          },
-          "detail": {
-            "key": "room.everybodyInDetail",
-            "args": { "count": { "count": 3 }, "amount": { "numeral": 3 } }
-          }
-        }
+        ]
       }
     }
   }

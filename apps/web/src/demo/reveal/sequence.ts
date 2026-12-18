@@ -7,23 +7,19 @@
 // same beat and name, whoever it is and however big (ENDGAME-SURFACE.md 2.8 rule 19). Solo flips
 // it: the name is never in doubt, so the title is the reveal.
 //
-// Titles run in replay order, the order their moments happened in the game (ENDGAME.md 5.9). At
-// one moment a shared credit goes first: its first square went in before the last, so the last
-// square's title lands last, as the climax. After the titles, the room title as the end card, the
-// bows (a name and a colour, no title, no suspense), and the closing line naming everyone (alone,
-// the solver's own line; endgame.reveal.closing); then the board rests with every title beside its
-// squares (Place cards).
+// Titles run in the order the server sends them, the rarest last (ENDGAME.md 5.9). A moment that
+// is the whole room's names nobody: no screen takes a colour or a buzz, and at its landing the
+// whole cast stands.
+// After the titles, the closing line naming everyone (alone, the solver's own line;
+// endgame.reveal.closing); then the board rests with every title beside its squares (Place
+// cards). Version 2 has no room title and no bows; their card kinds stay for the stagings that
+// still draw them, and nothing here builds one.
 //
 // The scene's screens all read one clock. Next moves that clock to the next step, so every screen
 // moves at once, whoever pressed.
 import { readTime, TV_NUMBERS } from "../../endgame/clock";
 import { sayClosing } from "../titles/say";
-import type {
-  TitleLine,
-  WireCredit,
-  WireShared,
-  WireTitles,
-} from "../titles/titlesWire";
+import type { TitleLine, WireTitles } from "../titles/titlesWire";
 
 export const TIMING = {
   /** The last square lands this long into the scene's clock. */
@@ -56,7 +52,7 @@ export type CardKind = "reveal" | "room" | "bows" | "closing";
 
 export interface Card {
   readonly kind: CardKind;
-  /** Whom it names: one person's credit, a shared credit's people, the bows, everyone. */
+  /** Whom it names: one person, two or more together, or nobody for the room's moment. */
   readonly userIds: readonly string[];
   /** The squares it is about, in the order the title lists them. */
   readonly cells: readonly number[];
@@ -86,39 +82,6 @@ export const readFor = (text: string | null): number =>
     text === null ? 0 : text.split(/\s+/).filter((w) => w !== "").length,
     TV_NUMBERS,
   );
-
-type Titled =
-  | (WireCredit & { readonly shared: false })
-  | (WireShared & { readonly shared: true });
-
-const peopleOf = (t: Titled): readonly string[] =>
-  t.shared ? t.userIds : [t.userId];
-
-/** The credits and shared credits in replay order: by their moment; at one moment the shared
- * credit first, then the room's member order. */
-export function replayOrder(
-  titles: WireTitles,
-  members: readonly string[],
-): Titled[] {
-  const seat = (id: string): number => {
-    const i = members.indexOf(id);
-    return i === -1 ? members.length : i;
-  };
-  const all: Titled[] = [
-    ...titles.credits.map((c) => ({ ...c, shared: false as const })),
-    ...titles.shared.map((s) => ({ ...s, shared: true as const })),
-  ];
-  return all
-    .map((t, i) => ({ t, i }))
-    .sort(
-      (a, b) =>
-        a.t.atSeconds - b.t.atSeconds ||
-        Number(b.t.shared) - Number(a.t.shared) ||
-        seat(peopleOf(a.t)[0] ?? "") - seat(peopleOf(b.t)[0] ?? "") ||
-        a.i - b.i,
-    )
-    .map(({ t }) => t);
-}
 
 /** The prototype's own words for the end cards, not in the catalog. */
 export const PROTO_LEAD = {
@@ -161,17 +124,19 @@ export function buildSequence({
     t += TIMING.gap;
   };
 
-  for (const title of replayOrder(titles, members)) {
+  for (const title of titles.reveal) {
     const name = say(title.name);
-    const deed = say(title.detail);
+    const deed = say(title.line);
+    // The room's moment names nobody: no screen is singled out, and the cast stands at its
+    // landing (NameOf).
     const card = {
       kind: "reveal" as const,
-      userIds: peopleOf(title),
+      userIds: title.userIds,
       cells: title.cells,
       title: name,
       deed,
       atSeconds: title.atSeconds,
-      shared: title.shared,
+      shared: title.userIds.length > 1,
     };
     push(
       card,
@@ -187,40 +152,6 @@ export function buildSequence({
             ["beat", beat],
             ["name", TIMING.name],
           ],
-    );
-  }
-
-  if (titles.room !== null) {
-    const name = say(titles.room.name);
-    const deed = say(titles.room.detail);
-    push(
-      {
-        kind: "room",
-        userIds: [],
-        cells: titles.room.cells,
-        title: name,
-        deed,
-        atSeconds: titles.room.atSeconds,
-        shared: false,
-      },
-      readFor(`${name ?? ""} ${deed ?? ""}`),
-    );
-  }
-
-  if (titles.bows.length > 0) {
-    const seat = (id: string): number => members.indexOf(id);
-    const bows = [...titles.bows].sort((a, b) => seat(a) - seat(b));
-    push(
-      {
-        kind: "bows",
-        userIds: bows,
-        cells: [],
-        title: null,
-        deed: null,
-        atSeconds: null,
-        shared: false,
-      },
-      readFor([PROTO_LEAD.bows, ...bows.map(nameOf)].join(" ")),
     );
   }
 

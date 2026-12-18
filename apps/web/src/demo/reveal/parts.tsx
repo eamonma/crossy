@@ -280,9 +280,14 @@ export function endWords(
   };
 }
 
-/** The name a reveal lands: one person, or a shared credit's people. */
+/** The name a reveal lands: one person, two or more together, or for the room's moment, which
+ * names nobody, the whole cast. */
 export function NameOf({ ctx, card }: { ctx: StageCtx; card: Card }) {
-  return <Names ctx={ctx} ids={card.userIds} />;
+  const ids =
+    card.userIds.length === 0
+      ? ctx.room.members.map((m) => m.userId)
+      : card.userIds;
+  return <Names ctx={ctx} ids={ids} />;
 }
 
 /** This screen's owner, named: the screen's ground takes their colour. */

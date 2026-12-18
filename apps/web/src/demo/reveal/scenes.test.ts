@@ -15,27 +15,24 @@ import type { Sequence } from "./sequence";
 const line = (text: string): TitleLine => ({ key: text, args: {} });
 const MEMBERS = ["ann", "bo", "cy", "dee", "eve"];
 const TITLES: WireTitles = {
-  credits: [
+  reveal: [
     {
-      userId: "bo",
-      kind: "k",
+      kind: "saboteur",
+      userIds: ["bo"],
       atSeconds: 100,
       cells: [1, 2, 3],
       name: line("The saboteur"),
-      detail: line("Wrote over seven squares."),
+      line: line("For wiping seven squares we’d solved."),
     },
     {
-      userId: "cy",
-      kind: "k",
+      kind: "closer",
+      userIds: ["cy"],
       atSeconds: 900,
       cells: [9],
       name: line("The closer"),
-      detail: line("Last square, in 23 Down."),
+      line: line("For the very last square, in 23 Down."),
     },
   ],
-  shared: [],
-  bows: [],
-  room: null,
 };
 
 const seqFor = (scene: Scene): Sequence =>

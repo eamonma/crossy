@@ -1,20 +1,15 @@
 // The reveal prototype's order and timing (`?demo=reveal`). Written before sequence.ts.
 //
-// The order rule: titles run in replay order, the order their moments happened in the game
-// (design/post-game/ENDGAME.md section 5.9), so the last square's title lands last. Never by
-// squares or any count: people are never ranked (ENDGAME-SURFACE.md 2.8 rule 19), and every
-// title gets the same reveal, step for step.
+// The order rule: titles run in the order the server sends them, the rarest last
+// (design/post-game/ENDGAME.md section 5.9). Never re-sorted by person, squares or any count:
+// people are never ranked (ENDGAME-SURFACE.md 2.8 rule 19), and every title gets the same
+// reveal, step for step. A moment that is the whole room's lands on everyone.
 //
 // The timing rule: one title is a delayed reveal. The title and the deed each stand their reading
 // time (0.5 s plus words at 2.8 a second, 1.6 to 4.5 s), a held beat (1 s; 0.4 s later and alone),
 // then the name for 1.5 s. Solo flips it: the deed, the beat, then the title.
 import { describe, expect, it } from "vitest";
-import type {
-  TitleLine,
-  WireCredit,
-  WireShared,
-  WireTitles,
-} from "../titles/titlesWire";
+import type { TitleLine, WireTitle, WireTitles } from "../titles/titlesWire";
 import {
   buildSequence,
   cuesOf,
@@ -22,7 +17,6 @@ import {
   positionAt,
   press,
   readFor,
-  replayOrder,
   sceneTime,
   SWELL,
   TIMING,
@@ -33,32 +27,19 @@ const line = (text: string): TitleLine => ({ key: text, args: {} });
 /** The test's "copy": a line's key is its words. */
 const say = (l: TitleLine): string => l.key;
 
-const credit = (
-  userId: string,
-  atSeconds: number,
-  title: string,
-  deed: string,
-  cells: readonly number[] = [1, 2],
-): WireCredit => ({
-  userId,
-  kind: "k",
-  atSeconds,
-  cells,
-  name: line(title),
-  detail: line(deed),
-});
-const shared = (
+const title = (
   userIds: readonly string[],
   atSeconds: number,
-  title: string,
+  name: string,
   deed: string,
-): WireShared => ({
-  kind: "s",
+  cells: readonly number[] = [1, 2],
+): WireTitle => ({
+  kind: "k",
   userIds,
   atSeconds,
-  cells: [3, 4],
-  name: line(title),
-  detail: line(deed),
+  cells,
+  name: line(name),
+  line: line(deed),
 });
 
 const MEMBERS = ["ann", "bo", "cy", "dee", "eve"];
@@ -72,62 +53,52 @@ const NAMES: Record<string, string> = {
 const nameOf = (id: string): string => NAMES[id] ?? id;
 
 const ROOM: WireTitles = {
-  credits: [
-    // The biggest moment comes last in the list and first in time; the closer at the finish.
-    credit("cy", 1400, "The closer", "Last square, in 23 Down."),
-    credit("ann", 120, "Mayor of the south end", "Solved 18 squares there."),
-    credit("bo", 800, "The saboteur", "Wrote over seven finished squares."),
-  ],
-  shared: [
-    // The photo finish shares the closer's moment: its first square went in before the last.
-    shared(["bo", "cy"], 1400, "The photo finish", "The last two squares."),
-    shared(
+  // In playing order, the rarest last, whatever their moments.
+  reveal: [
+    title(
+      ["ann"],
+      120,
+      "The proofreader",
+      "For putting six wrong letters right.",
+    ),
+    title(
       ["ann", "bo", "cy"],
       500,
-      "The huddle",
-      "18 Across, built by three.",
+      "The potluck",
+      "For 18 Across, one letter from each of them.",
     ),
+    title([], 1400, "The hunt", "We found them in two minutes."),
+    title(["bo"], 800, "The saboteur", "For wiping seven squares we’d solved."),
+    title(["cy"], 1400, "The closer", "For the very last square, in 23 Down."),
   ],
-  bows: ["eve", "dee"],
-  room: {
-    kind: "hunt",
-    atSeconds: 1400,
-    cells: [],
-    name: line("The 3-Minute Hunt"),
-    detail: line("Full at 31:02, done at 34:19."),
-  },
 };
 
 const seqOf = (titles: WireTitles, beat: number = TIMING.beat): Sequence =>
   buildSequence({ titles, members: MEMBERS, nameOf, say, beat });
 
-describe("replayOrder: titles in the order their moments happened (ENDGAME.md 5.9; ENDGAME-SURFACE 2.8 rule 19, no ranking)", () => {
-  it("runs credits and shared credits together by their moment, never by squares", () => {
-    const order = replayOrder(ROOM, MEMBERS).map((t) => t.name.key);
-    expect(order).toEqual([
-      "Mayor of the south end",
-      "The huddle",
+describe("the reveal plays in the server's order, the rarest last (ENDGAME.md 5.9; ENDGAME-SURFACE 2.8 rule 19, no ranking)", () => {
+  it("keeps the order sent, never re-sorting by moment, person or squares", () => {
+    expect(seqOf(ROOM).cards.map((c) => c.title)).toEqual([
+      "The proofreader",
+      "The potluck",
+      "The hunt",
       "The saboteur",
-      "The photo finish",
       "The closer",
+      "We solved it.",
     ]);
   });
 
-  it("puts a shared credit before a person's title at the same moment, so the closer lands last", () => {
-    const order = replayOrder(ROOM, MEMBERS);
-    expect(order[order.length - 1]?.name.key).toBe("The closer");
-  });
-
-  it("breaks other ties by the room's member order", () => {
-    const tied: WireTitles = {
-      ...ROOM,
-      shared: [],
-      credits: [credit("dee", 50, "D", "d"), credit("bo", 50, "B", "b")],
-    };
-    expect(replayOrder(tied, MEMBERS).map((t) => t.name.key)).toEqual([
-      "B",
-      "D",
+  it("gives a moment that is the whole room's the same reveal, naming nobody", () => {
+    const hunt = seqOf(ROOM).cards.find((c) => c.title === "The hunt")!;
+    expect(hunt.kind).toBe("reveal");
+    expect(hunt.steps.map((s) => s.step)).toEqual([
+      "title",
+      "deed",
+      "beat",
+      "name",
     ]);
+    expect(hunt.userIds).toEqual([]);
+    expect(hunt.shared).toBe(false);
   });
 });
 
@@ -162,7 +133,7 @@ describe("buildSequence: one title's reveal, the same for everyone (ENDGAME-SURF
       saboteur.steps[i]!.end - saboteur.steps[i]!.start;
     expect(len(0)).toBeCloseTo(readFor("The saboteur"), 6);
     expect(len(1)).toBeCloseTo(
-      readFor("Wrote over seven finished squares."),
+      readFor("For wiping seven squares we’d solved."),
       6,
     );
     expect(len(2)).toBeCloseTo(1, 6);
@@ -200,7 +171,7 @@ describe("buildSequence: one title's reveal, the same for everyone (ENDGAME-SURF
     expect(r.deed).not.toContain("Bo");
   });
 
-  it("ends on the room title, then the bows, then one line naming everyone, then rests", () => {
+  it("ends on one line naming everyone, then rests: no room title and no bows", () => {
     const seq = seqOf(ROOM);
     expect(seq.cards.map((c) => c.kind)).toEqual([
       "reveal",
@@ -208,17 +179,10 @@ describe("buildSequence: one title's reveal, the same for everyone (ENDGAME-SURF
       "reveal",
       "reveal",
       "reveal",
-      "room",
-      "bows",
       "closing",
     ]);
-    const bows = seq.cards[6]!;
-    // A bow: name and colour, no title, no suspense.
-    expect(bows.userIds).toEqual(["dee", "eve"]);
-    expect(bows.title).toBeNull();
-    expect(bows.steps).toEqual([]);
-    expect(seq.cards[7]!.userIds).toEqual(MEMBERS);
-    expect(seq.restAt).toBeGreaterThan(seq.cards[7]!.end);
+    expect(seq.cards[5]!.userIds).toEqual(MEMBERS);
+    expect(seq.restAt).toBeGreaterThan(seq.cards[5]!.end);
   });
 
   it("runs one card at a time, a gap between, the first after the finish's hold", () => {
@@ -231,12 +195,9 @@ describe("buildSequence: one title's reveal, the same for everyone (ENDGAME-SURF
     });
   });
 
-  it("leaves out the room title and the bows where there are none", () => {
-    const seq = seqOf({ ...ROOM, room: null, bows: [] });
-    expect(seq.cards.map((c) => c.kind).slice(-2)).toEqual([
-      "reveal",
-      "closing",
-    ]);
+  it("closes a room that earned no title on everyone, with nothing before it", () => {
+    const seq = seqOf({ reveal: [] });
+    expect(seq.cards.map((c) => c.kind)).toEqual(["closing"]);
   });
 
   it("holds a shorter beat when watched later and alone (0.4 s)", () => {
@@ -261,12 +222,7 @@ describe("the closing line comes from the catalog (endgame.reveal.closing)", () 
   it("closes a solo on the solver's line", () => {
     const solo = buildSequence({
       titles: {
-        credits: [
-          credit("june", 9, "The closer", "You filled the last square."),
-        ],
-        shared: [],
-        bows: [],
-        room: null,
+        reveal: [title(["june"], 9, "The sprinter", "For 14 squares.")],
       },
       members: ["june"],
       nameOf: () => "June",
@@ -282,12 +238,7 @@ describe("the closing line comes from the catalog (endgame.reveal.closing)", () 
 
 describe("solo flips it: the name is never in doubt, so the title is the reveal", () => {
   const SOLO: WireTitles = {
-    credits: [
-      credit("june", 1290, "The closer", "You filled the last square."),
-    ],
-    shared: [],
-    bows: [],
-    room: null,
+    reveal: [title(["june"], 79, "The sprinter", "For 14 squares.")],
   };
   const solo = buildSequence({
     titles: SOLO,
@@ -306,7 +257,7 @@ describe("solo flips it: the name is never in doubt, so the title is the reveal"
   it("gives the title at least the name's time and its reading", () => {
     const title = solo.cards[0]!.steps[2]!;
     expect(title.end - title.start).toBeCloseTo(
-      Math.max(TIMING.name, readFor("The closer")),
+      Math.max(TIMING.name, readFor("The sprinter")),
       6,
     );
   });

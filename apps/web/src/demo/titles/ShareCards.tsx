@@ -24,6 +24,7 @@ import schibsted600 from "@fontsource/schibsted-grotesk/files/schibsted-grotesk-
 import geistMono500 from "@fontsource/geist-mono/files/geist-mono-latin-500-normal.woff2?inline";
 import { CARD_WORDS } from "../../share/shareCardData";
 import { identityColor } from "../../ui/identityRoster";
+import { roomMoment } from "./credits";
 import type { Direction } from "./credits";
 import type { TitlesRoom } from "./rooms";
 import { sayTitle } from "./say";
@@ -92,10 +93,9 @@ export function shareCardSvg(
   const ownersByCell: Record<number, number> = {};
   for (const [cell, u] of room.writers)
     ownersByCell[cell] = placers.findIndex((m) => m.userId === u);
-  const roomName =
-    room.titles.room === null ? null : sayTitle(room.titles.room.name);
-  const roomDetail =
-    room.titles.room === null ? null : sayTitle(room.titles.room.detail);
+  const moment = roomMoment(room.titles);
+  const roomName = moment === null ? null : sayTitle(moment.name);
+  const roomDetail = moment === null ? null : sayTitle(moment.line);
 
   const parts: string[] = [];
   let cy = M;

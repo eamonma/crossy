@@ -5,18 +5,6 @@
 import { Copy } from "@crossy/copy/web";
 import type { TitleLine } from "./titlesWire";
 
-const REGIONS = new Set([
-  "northwest",
-  "north",
-  "northeast",
-  "west",
-  "middle",
-  "east",
-  "southwest",
-  "south",
-  "southeast",
-]);
-
 const isWhole = (x: unknown): x is number =>
   typeof x === "number" && Number.isInteger(x) && x >= 0;
 const isSeconds = (x: unknown): x is number =>
@@ -66,10 +54,6 @@ function valueOf(raw: unknown): string | number | undefined {
     case "count":
     case "number":
       return isWhole(value) ? value : undefined;
-    case "region":
-      return typeof value === "string" && REGIONS.has(value)
-        ? value
-        : undefined;
     case "numeral":
       return isWhole(value) ? numeral(value) : undefined;
     default:

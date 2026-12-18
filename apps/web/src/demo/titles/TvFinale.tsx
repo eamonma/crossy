@@ -67,7 +67,7 @@ export interface FinalePlan {
 /** The finale's plan for the one-at-a-time directions, and the closing cards of the roll. */
 export function planFor(room: TitlesRoom, direction: Direction): FinalePlan {
   const members = room.members.map((m) => m.userId);
-  const cards = finaleCards(direction, room.titles, members, room.arrivals);
+  const cards = finaleCards(direction, room.titles, members);
   const nameOf = (id: string): string =>
     room.members.find((m) => m.userId === id)?.name ?? id;
   const said = cards.map((c) => sayCard(c, nameOf));
