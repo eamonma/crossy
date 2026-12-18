@@ -157,8 +157,13 @@ const choose = read<{ cases: ChooseCase[] }>("choose.json");
 describe("vectors/endgame/titles/choose.json: the selection", () => {
   for (const c of choose.cases) {
     it(c.name, () => {
-      const byId = new Map(c.given.candidates.map((x) => [x.id, x]));
-      const candidates = c.given.candidates.map(({ id: _id, ...x }) => x);
+      /** A vector's candidate as the package's: its `id` is the vector's own label. */
+      const bare = (x: ChooseCase["given"]["candidates"][number]) =>
+        Object.fromEntries(
+          Object.entries(x).filter(([k]) => k !== "id"),
+        ) as unknown as TitleCandidate;
+      const byId = new Map(c.given.candidates.map((x) => [x.id, bare(x)]));
+      const candidates = c.given.candidates.map(bare);
       expect(
         chooseTitles(
           {
@@ -168,12 +173,7 @@ describe("vectors/endgame/titles/choose.json: the selection", () => {
           },
           c.given.bars,
         ),
-      ).toEqual(
-        c.then.map((id) => {
-          const { id: _id, ...x } = byId.get(id)!;
-          return asTitle(x);
-        }),
-      );
+      ).toEqual(c.then.map((id) => asTitle(byId.get(id)!)));
     });
   }
 });

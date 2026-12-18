@@ -216,8 +216,7 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
             atSeconds: secs(last.t),
             cells,
             measure:
-              cells.length +
-              0.9 * (1 - Math.min(back - last.t, 60000) / 60000),
+              cells.length + 0.9 * (1 - Math.min(back - last.t, 60000) / 60000),
             facts: { count: cells.length, backSeconds: secs(back - last.t) },
           });
         }
@@ -739,10 +738,7 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
     let longest = 0;
     for (let sit = 0; sit < log.sittings; sit++) {
       const inIt = keys.filter((k) => k.sitting === sit);
-      longest = Math.max(
-        longest,
-        inIt[inIt.length - 1]!.wall - inIt[0]!.wall,
-      );
+      longest = Math.max(longest, inIt[inIt.length - 1]!.wall - inIt[0]!.wall);
     }
     if (longest >= floor("slow-burn", "minutes") * 60000)
       out.push({

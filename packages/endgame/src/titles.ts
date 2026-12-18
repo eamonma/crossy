@@ -175,11 +175,7 @@ export function chooseTitles(room: TitleRoom, bars: TitleBars): Title[] {
       c.cells.filter((cell) => lifted.has(cell)).length * 2 > c.cells.length
     )
       continue;
-    if (
-      !small &&
-      c.userIds.length > 0 &&
-      c.userIds.every((u) => named.has(u))
-    )
+    if (!small && c.userIds.length > 0 && c.userIds.every((u) => named.has(u)))
       continue;
     picks.push(x);
     kinds.add(c.kind);
@@ -237,7 +233,10 @@ export function chooseTitles(room: TitleRoom, bars: TitleBars): Title[] {
 }
 
 /** A completed room's titles, chosen once with `bars` (the shipped TITLE_BARS by default). */
-export function titles(input: TitleInputs, bars: TitleBars = TITLE_BARS): Titles {
+export function titles(
+  input: TitleInputs,
+  bars: TitleBars = TITLE_BARS,
+): Titles {
   const room = titleRoom(input);
   return {
     solo: room.placers.length <= 1,

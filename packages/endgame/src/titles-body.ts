@@ -59,7 +59,10 @@ const COUNTED = { count: "count", amount: "numeral" } as const;
 
 /** Each kind's lines and their arguments, in the order keys.json lists them. */
 const LINES: Readonly<
-  Record<TitleKind, readonly (readonly [string, Readonly<Record<string, TitleType>>])[]>
+  Record<
+    TitleKind,
+    readonly (readonly [string, Readonly<Record<string, TitleType>>])[]
+  >
 > = {
   sprinter: [["line", { ...COUNTED, span: "duration" }]],
   headliner: [["line", { ...COUNTED, clue: "clue", span: "duration" }]],
@@ -169,10 +172,7 @@ const span = (n: number): TitleValue => ({ duration: n });
 const time = (n: number): TitleValue => ({ time: n });
 
 /** A title's line: its key's last part and its values, from its stored facts. */
-function lineOf(
-  t: Title,
-  solo: boolean,
-): [string, Record<string, TitleValue>] {
+function lineOf(t: Title, solo: boolean): [string, Record<string, TitleValue>] {
   switch (t.kind) {
     case "sprinter":
       return [
@@ -233,10 +233,7 @@ function lineOf(
     case "seesaw":
       return t.facts.every
         ? ["lineEvery", { clue: clue(t.facts.clue) }]
-        : [
-            "line",
-            { ...counted(t.facts.handoffs), clue: clue(t.facts.clue) },
-          ];
+        : ["line", { ...counted(t.facts.handoffs), clue: clue(t.facts.clue) }];
     case "pillow-fight":
       return ["line", { ...counted(t.facts.writes), clue: clue(t.facts.clue) }];
     case "jinx":
@@ -246,10 +243,7 @@ function lineOf(
         ? ["lineOneEach", { clue: clue(t.facts.clue) }]
         : ["line", { ...counted(t.facts.people), clue: clue(t.facts.clue) }];
     case "hinge":
-      return [
-        "line",
-        { clue: clue(t.facts.clue), other: clue(t.facts.other) },
-      ];
+      return ["line", { clue: clue(t.facts.clue), other: clue(t.facts.other) }];
     case "dominoes":
       return [
         "line",
