@@ -382,15 +382,18 @@ private struct NameTag: View {
         let below = top < 2.5
         let y = below ? CGFloat((rows.max() ?? 0) + 1) * side + 22 : top * side - 22
         let boardW = side * CGFloat(cols)
-        // The room's moment names nobody: the whole cast stands, in no one colour's ring.
-        Names(ctx: ctx, ids: TitlesAnvil.named(card, members: ctx.room.people.map(\.userId)), size: 19)
+        // The room's moment names nobody: the whole cast stands, in no one colour's ring, on a tag
+        // wide enough that it keeps clear of the board's edges.
+        let named = TitlesAnvil.named(card, members: ctx.room.people.map(\.userId))
+        let inset: CGFloat = named.count > 3 ? 150 : 70
+        Names(ctx: ctx, ids: named, size: 19)
             .padding(.horizontal, 14).padding(.vertical, 7)
             .background(ctx.canvas, in: Capsule())
             .overlay(Capsule().stroke(ctx.color(card.userIds.first), lineWidth: 2))
             .shadow(color: .black.opacity(0.25), radius: 10, y: 3)
             .scaleEffect(0.92 + 0.08 * ctx.lines.name)
             .fixedSize()
-            .position(x: min(max(cx, 70), boardW - 70), y: y)
+            .position(x: min(max(cx, inset), boardW - inset), y: y)
     }
 }
 
