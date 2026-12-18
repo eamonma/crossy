@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Titles v2: playable reveal</title>
+    <meta
+      name="claude:search"
+      content="A playable prototype of a crossword game's end-of-game titles reveal. Pick a setting, such as a room with a TV or friends together remotely, and a sample room, then watch every screen in that setting play the reveal on one clock, with Replay and Next. Dark night-sky wall of TVs, laptops and phones."
+    />
+  </head>
+  <body>
+    <!-- The reveal prototype alone, as a static page with no server: `pnpm build:reveal`
+         (src/demo/reveal/standalone.tsx). The app's own build reads index.html only. -->
+    <div id="root"></div>
+    <script type="module" src="/src/demo/reveal/standalone.tsx"></script>
+  </body>
+</html>

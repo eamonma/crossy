@@ -670,6 +670,8 @@
   left: 8px;
   bottom: 8px;
   z-index: 50;
+  /* Inside a phone's width too: the picker wraps rather than running off the screen. */
+  max-width: calc(100vw - 16px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -689,6 +691,17 @@
   border-radius: 6px;
   padding: 2px 6px;
   font: inherit;
+}
+.rv-chrome select {
+  max-width: 100%;
+}
+/* A phone on its side: a smaller picker, so it covers less of the wall. */
+@media (max-height: 500px) {
+  .rv-chrome {
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
 }
 .rv-chrome-t {
   font-family: var(--font-mono);
