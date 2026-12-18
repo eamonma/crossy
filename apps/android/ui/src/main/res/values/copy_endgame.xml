@@ -242,6 +242,186 @@
         <item quantity="one">%1$,d to go.</item>
         <item quantity="other">%1$,d to go.</item>
     </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved squares one after another in a quick burst, across more than one answer. The catalogue alternate is The whirlwind. -->
+    <string name="endgame_title_sprinter_name">The sprinter</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The sprinter: how many squares the burst held, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_sprinter_line">
+        <item quantity="one">For %2$s square in %3$s.</item>
+        <item quantity="other">For %2$s squares in %3$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved every square of one of the grid's longest answers, alone and fast. The catalogue alternate is The showstopper. -->
+    <string name="endgame_title_headliner_name">The headliner</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The headliner: every square of one long answer, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). clue is a word, like 17 Across. span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_headliner_line">
+        <item quantity="one">For the one square of %3$s, in %4$s.</item>
+        <item quantity="other">For all %2$s squares of %3$s, in %4$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a long stretch with no new right square, while people kept typing. The catalogue alternate is The jump start. -->
+    <string name="endgame_title_ice_breaker_name">The ice breaker</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The ice breaker. clue is a word, like 17 Across. span is how long the room went without a new right square. span is a duration in rounded prose, like two minutes or under a second. -->
+    <string name="endgame_title_ice_breaker_line">For the right letter in %1$s that ended %2$s without one.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a dry spell, after which the room solved many squares in a minute. The catalogue alternate is The corkscrew. -->
+    <string name="endgame_title_can_opener_name">The can opener</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The can opener. clue is a word, like 17 Across. span is how long the room went without a new right square. The count is the squares anyone solved in the minute after. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_can_opener_line">
+        <item quantity="one">For the right letter in %1$s after %2$s without one. Then %4$s more followed inside a minute.</item>
+        <item quantity="other">For the right letter in %1$s after %2$s without one. Then %4$s more followed inside a minute.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin. -->
+    <string name="endgame_title_saboteur_name">The saboteur</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_saboteur_line">
+        <item quantity="one">For wiping %2$s square we’d already solved. We had it back in %3$s.</item>
+        <item quantity="other">For wiping %2$s squares we’d already solved. We had them back in %3$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person put right, in one pass, wrong letters someone else had left standing. Never says whose they were. The catalogue alternate is The red pen. -->
+    <string name="endgame_title_proofreader_name">The proofreader</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_proofreader_line">
+        <item quantity="one">For putting %2$s wrong letter right.</item>
+        <item quantity="other">For putting %2$s wrong letters right in one pass.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person called a check the room agreed to, and it caught wrong squares. The catalogue alternate is The inspector. -->
+    <string name="endgame_title_referee_name">The referee</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_referee_line">
+        <item quantity="one">For calling a check %1$s. It caught %3$s wrong square.</item>
+        <item quantity="other">For calling a check %1$s. It caught %3$s wrong squares.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person typed a whole sitting alone in a shared room. The catalogue alternate is The night watch. -->
+    <string name="endgame_title_house_sitter_name">The house sitter</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The house sitter: the squares this person solved in a sitting nobody else typed in. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_house_sitter_line">
+        <item quantity="one">For %2$s square, alone, while everyone else was away.</item>
+        <item quantity="other">For %2$s squares, alone, while everyone else was away.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with something wrong in it, and this person put all of it right. The catalogue alternate is The lost and found. -->
+    <string name="endgame_title_bloodhound_name">The bloodhound</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_bloodhound_line">
+        <item quantity="one">For finding the one wrong square in a full grid. It took %3$s.</item>
+        <item quantity="other">For finding all %2$s wrong squares in a full grid. It took %3$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word. -->
+    <string name="endgame_title_closer_name">The closer</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second. -->
+    <string name="endgame_title_closer_line">For the very last square, in %1$s. It held out for %2$s.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith. -->
+    <string name="endgame_title_safecracker_name">The safecracker</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The safecracker. clue is a word, like 17 Across. The count is the tries. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_safecracker_line">
+        <item quantity="one">For one square in %3$s, cracked on try number %2$s.</item>
+        <item quantity="other">For one square in %3$s, cracked on try number %2$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person turned up after half the grid was in and solved a real share of the rest. The catalogue alternate is The late show. -->
+    <string name="endgame_title_cavalry_name">The cavalry</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The cavalry. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_cavalry_line">
+        <item quantity="one">For turning up %1$s and solving %3$s square.</item>
+        <item quantity="other">For turning up %1$s and solving %3$s squares.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people took turns along one answer. Both names land together. The catalogue alternate is The duet. -->
+    <string name="endgame_title_seesaw_name">The seesaw</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, two names together. clue is a word, like 17 Across. The count is the handoffs along it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_seesaw_line">
+        <item quantity="one">For %3$s, passed back and forth %2$s time.</item>
+        <item quantity="other">For %3$s, passed back and forth %2$s times.</item>
+    </plurals>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, when the two handed off at every square. clue is a word, like 17 Across. -->
+    <string name="endgame_title_seesaw_line_every">For taking turns on every square of %1$s.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people wrote the same square in turn. Both names land together. The catalogue alternate is The tug of war. -->
+    <string name="endgame_title_pillow_fight_name">The pillow fight</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The pillow fight, two names together. clue is a word, like 17 Across. The count is the writes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_pillow_fight_line">
+        <item quantity="one">For one square in %3$s, written %2$s time between them.</item>
+        <item quantity="other">For one square in %3$s, written %2$s times between them.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people typed the same right letter in the same square within a second. Both names land together. The catalogue alternate is The echo. -->
+    <string name="endgame_title_jinx_name">The jinx</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The jinx, two names together. clue is a word, like 17 Across. Never says which letter. -->
+    <string name="endgame_title_jinx_line">For the same square in %1$s, the same letter, inside a second.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Three or more people put letters in one answer. Everyone in it is named together. The catalogue alternate is The dinner party. -->
+    <string name="endgame_title_potluck_name">The potluck</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, everyone in it named. clue is a word, like 17 Across. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_potluck_line">
+        <item quantity="one">For %3$s, with letters from %2$s of them.</item>
+        <item quantity="other">For %3$s, with letters from all %2$s of them.</item>
+    </plurals>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, when every square was a different person's. clue is a word, like 17 Across. -->
+    <string name="endgame_title_potluck_line_one_each">For %1$s, one letter from each of them.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One letter finished an Across and a Down at once. The catalogue alternate is The two for one. -->
+    <string name="endgame_title_hinge_name">The hinge</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hinge. clue is the Across and other the Down, like 17 Across and 4 Down. -->
+    <string name="endgame_title_hinge_line">For one letter that finished %1$s and %2$s at once.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Answers finished one after another in a few seconds. Whoever finished them is named together. The catalogue alternate is The chain reaction. -->
+    <string name="endgame_title_dominoes_name">The dominoes</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The dominoes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_dominoes_line">
+        <item quantity="one">For %2$s answer finished in %3$s.</item>
+        <item quantity="other">For %2$s answers finished in %3$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Every person who solved a square put a letter in one answer. Names the whole room. The catalogue alternate is The barn raising. -->
+    <string name="endgame_title_all_hands_name">All hands</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under All hands, the whole room's. clue is a word, like 17 Across. -->
+    <string name="endgame_title_all_hands_line">Every one of us put a letter in %1$s.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with squares wrong, and more than one person put them right. Names the whole room. The catalogue alternate is The needle in the haystack. -->
+    <string name="endgame_title_hunt_name">The hunt</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_hunt_line">
+        <item quantity="one">The grid was full and one square was wrong. We found it in %3$s.</item>
+        <item quantity="other">The grid was full and %2$s squares were wrong. We found them in %3$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel. -->
+    <string name="endgame_title_second_wind_name">The second wind</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second. -->
+    <string name="endgame_title_second_wind_line">We came back %1$s later and finished it.</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second. -->
+    <string name="endgame_title_second_wind_line_solo">You came back %1$s later and finished it.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The puzzle took many sittings. Names the whole room. The catalogue alternate is The saga. -->
+    <string name="endgame_title_slow_cooker_name">The slow cooker</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, the whole room's. The count is the sittings; span is the first keystroke to the last, like three days. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_slow_cooker_line">
+        <item quantity="one">We sat down %2$s time over %3$s.</item>
+        <item quantity="other">We sat down %2$s times over %3$s.</item>
+    </plurals>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, for a solver alone. The count is the sittings; span is the first keystroke to the last. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_slow_cooker_line_solo">
+        <item quantity="one">You sat down %2$s time over %3$s.</item>
+        <item quantity="other">You sat down %2$s times over %3$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The whole grid went fast. Names the whole room. The catalogue alternate is The express. -->
+    <string name="endgame_title_blitz_name">The blitz</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The blitz, the whole room's. squares is the grid's squares, as digits. span is the time spent solving, breaks left out. span is a duration in rounded prose, like two minutes or under a second. -->
+    <string name="endgame_title_blitz_line">All %1$,d squares in %2$s.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room's busiest minute, three or more people in it. Names the whole room. The catalogue alternate is The stampede. -->
+    <string name="endgame_title_rush_hour_name">The rush hour</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The rush hour, the whole room's. squares is the squares solved in that minute, as digits. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_rush_hour_line">
+        <item quantity="one">%1$,d squares in one minute, from %3$s of us.</item>
+        <item quantity="other">%1$,d squares in one minute, from %3$s of us.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Squares in a row, each from a different person. Names everyone in it, or the room. The catalogue alternate is The round robin. -->
+    <string name="endgame_title_wave_name">The wave</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The wave. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+    <plurals name="endgame_title_wave_line">
+        <item quantity="one">A square each from %2$s of us, one after another, in %3$s.</item>
+        <item quantity="other">A square each from %2$s of us, one after another, in %3$s.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One long sitting. Names the whole room. The catalogue alternate is The long game. -->
+    <string name="endgame_title_slow_burn_name">The slow burn</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow burn, the whole room's. span is the longest sitting, like two hours. span is a duration in rounded prose, like two minutes or under a second. -->
+    <string name="endgame_title_slow_burn_line">One sitting, %1$s.</string>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Six or more people solved squares. Names the whole room. The catalogue alternate is The whole gang. -->
+    <string name="endgame_title_full_house_name">The full house</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The full house, the whole room's. The count is the people who solved a square. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+    <plurals name="endgame_title_full_house_line">
+        <item quantity="one">All %2$s of us solved this one.</item>
+        <item quantity="other">All %2$s of us solved this one.</item>
+    </plurals>
+    <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks. -->
+    <string name="endgame_title_veto_name">The veto</string>
+    <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in. -->
+    <string name="endgame_title_veto_line">A check was called %1$s. We voted no and finished it anyway.</string>
     <!-- A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person. -->
     <string name="endgame_title_name_run_a">The sprinter</string>
     <!-- A playful name for a person's title, shown large beside their name and colour in the credits on the TV and at the end of the log on a phone, with a small line of fact under it. Sentence case, no full stop. Gentle and fond, never a ranking: it says what kind of thing they did, not how they compared. For a run: many squares solved one after another in quick succession by this person. -->

@@ -1252,6 +1252,422 @@ object Copy {
         }
 
         object title {
+            object sprinter {
+                /**
+                 * The sprinter
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved squares one after another in a quick burst, across more than one answer. The catalogue alternate is The whirlwind.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_sprinter_name)
+
+                /**
+                 * {count, plural, one {For {amount} square in {span}.} other {For {amount} squares in {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The sprinter: how many squares the burst held, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_sprinter_line, count, count, amount, span)
+            }
+
+            object headliner {
+                /**
+                 * The headliner
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved every square of one of the grid's longest answers, alone and fast. The catalogue alternate is The showstopper.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_headliner_name)
+
+                /**
+                 * {count, plural, one {For the one square of {clue}, in {span}.} other {For all {amount} squares of {clue}, in {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The headliner: every square of one long answer, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). clue is a word, like 17 Across. span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, clue: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_headliner_line, count, count, amount, clue, span)
+            }
+
+            object iceBreaker {
+                /**
+                 * The ice breaker
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a long stretch with no new right square, while people kept typing. The catalogue alternate is The jump start.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_ice_breaker_name)
+
+                /**
+                 * For the right letter in {clue} that ended {span} without one.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The ice breaker. clue is a word, like 17 Across. span is how long the room went without a new right square. span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_title_ice_breaker_line, clue, span)
+            }
+
+            object canOpener {
+                /**
+                 * The can opener
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a dry spell, after which the room solved many squares in a minute. The catalogue alternate is The corkscrew.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_can_opener_name)
+
+                /**
+                 * {count, plural, one {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.} other {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The can opener. clue is a word, like 17 Across. span is how long the room went without a new right square. The count is the squares anyone solved in the minute after. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(clue: String, span: String, count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_can_opener_line, count, clue, span, count, amount)
+            }
+
+            object saboteur {
+                /**
+                 * The saboteur
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_saboteur_name)
+
+                /**
+                 * {count, plural, one {For wiping {amount} square we’d already solved. We had it back in {span}.} other {For wiping {amount} squares we’d already solved. We had them back in {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_saboteur_line, count, count, amount, span)
+            }
+
+            object proofreader {
+                /**
+                 * The proofreader
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person put right, in one pass, wrong letters someone else had left standing. Never says whose they were. The catalogue alternate is The red pen.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_proofreader_name)
+
+                /**
+                 * {count, plural, one {For putting {amount} wrong letter right.} other {For putting {amount} wrong letters right in one pass.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_proofreader_line, count, count, amount)
+            }
+
+            object referee {
+                /**
+                 * The referee
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person called a check the room agreed to, and it caught wrong squares. The catalogue alternate is The inspector.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_referee_name)
+
+                /**
+                 * {count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(time: String, count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_referee_line, count, time, count, amount)
+            }
+
+            object houseSitter {
+                /**
+                 * The house sitter
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person typed a whole sitting alone in a shared room. The catalogue alternate is The night watch.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_house_sitter_name)
+
+                /**
+                 * {count, plural, one {For {amount} square, alone, while everyone else was away.} other {For {amount} squares, alone, while everyone else was away.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The house sitter: the squares this person solved in a sitting nobody else typed in. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_house_sitter_line, count, count, amount)
+            }
+
+            object bloodhound {
+                /**
+                 * The bloodhound
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with something wrong in it, and this person put all of it right. The catalogue alternate is The lost and found.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_bloodhound_name)
+
+                /**
+                 * {count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_bloodhound_line, count, count, amount, span)
+            }
+
+            object closer {
+                /**
+                 * The closer
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_closer_name)
+
+                /**
+                 * For the very last square, in {clue}. It held out for {span}.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_title_closer_line, clue, span)
+            }
+
+            object safecracker {
+                /**
+                 * The safecracker
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_safecracker_name)
+
+                /**
+                 * {count, plural, one {For one square in {clue}, cracked on try number {amount}.} other {For one square in {clue}, cracked on try number {amount}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The safecracker. clue is a word, like 17 Across. The count is the tries. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(count: Int, amount: String, clue: String): String = CopyRuntime.plural(R.plurals.endgame_title_safecracker_line, count, count, amount, clue)
+            }
+
+            object cavalry {
+                /**
+                 * The cavalry
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person turned up after half the grid was in and solved a real share of the rest. The catalogue alternate is The late show.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_cavalry_name)
+
+                /**
+                 * {count, plural, one {For turning up {time} and solving {amount} square.} other {For turning up {time} and solving {amount} squares.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The cavalry. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(time: String, count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_cavalry_line, count, time, count, amount)
+            }
+
+            object seesaw {
+                /**
+                 * The seesaw
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people took turns along one answer. Both names land together. The catalogue alternate is The duet.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_seesaw_name)
+
+                /**
+                 * {count, plural, one {For {clue}, passed back and forth {amount} time.} other {For {clue}, passed back and forth {amount} times.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, two names together. clue is a word, like 17 Across. The count is the handoffs along it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(count: Int, amount: String, clue: String): String = CopyRuntime.plural(R.plurals.endgame_title_seesaw_line, count, count, amount, clue)
+
+                /**
+                 * For taking turns on every square of {clue}.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, when the two handed off at every square. clue is a word, like 17 Across.
+                 */
+                fun lineEvery(clue: String): String = CopyRuntime.string(R.string.endgame_title_seesaw_line_every, clue)
+            }
+
+            object pillowFight {
+                /**
+                 * The pillow fight
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people wrote the same square in turn. Both names land together. The catalogue alternate is The tug of war.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_pillow_fight_name)
+
+                /**
+                 * {count, plural, one {For one square in {clue}, written {amount} time between them.} other {For one square in {clue}, written {amount} times between them.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The pillow fight, two names together. clue is a word, like 17 Across. The count is the writes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(count: Int, amount: String, clue: String): String = CopyRuntime.plural(R.plurals.endgame_title_pillow_fight_line, count, count, amount, clue)
+            }
+
+            object jinx {
+                /**
+                 * The jinx
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people typed the same right letter in the same square within a second. Both names land together. The catalogue alternate is The echo.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_jinx_name)
+
+                /**
+                 * For the same square in {clue}, the same letter, inside a second.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The jinx, two names together. clue is a word, like 17 Across. Never says which letter.
+                 */
+                fun line(clue: String): String = CopyRuntime.string(R.string.endgame_title_jinx_line, clue)
+            }
+
+            object potluck {
+                /**
+                 * The potluck
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Three or more people put letters in one answer. Everyone in it is named together. The catalogue alternate is The dinner party.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_potluck_name)
+
+                /**
+                 * {count, plural, one {For {clue}, with letters from {amount} of them.} other {For {clue}, with letters from all {amount} of them.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, everyone in it named. clue is a word, like 17 Across. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(count: Int, amount: String, clue: String): String = CopyRuntime.plural(R.plurals.endgame_title_potluck_line, count, count, amount, clue)
+
+                /**
+                 * For {clue}, one letter from each of them.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, when every square was a different person's. clue is a word, like 17 Across.
+                 */
+                fun lineOneEach(clue: String): String = CopyRuntime.string(R.string.endgame_title_potluck_line_one_each, clue)
+            }
+
+            object hinge {
+                /**
+                 * The hinge
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One letter finished an Across and a Down at once. The catalogue alternate is The two for one.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_hinge_name)
+
+                /**
+                 * For one letter that finished {clue} and {other} at once.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hinge. clue is the Across and other the Down, like 17 Across and 4 Down.
+                 */
+                fun line(clue: String, other: String): String = CopyRuntime.string(R.string.endgame_title_hinge_line, clue, other)
+            }
+
+            object dominoes {
+                /**
+                 * The dominoes
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Answers finished one after another in a few seconds. Whoever finished them is named together. The catalogue alternate is The chain reaction.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_dominoes_name)
+
+                /**
+                 * {count, plural, one {For {amount} answer finished in {span}.} other {For {amount} answers finished in {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The dominoes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_dominoes_line, count, count, amount, span)
+            }
+
+            object allHands {
+                /**
+                 * All hands
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Every person who solved a square put a letter in one answer. Names the whole room. The catalogue alternate is The barn raising.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_all_hands_name)
+
+                /**
+                 * Every one of us put a letter in {clue}.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under All hands, the whole room's. clue is a word, like 17 Across.
+                 */
+                fun line(clue: String): String = CopyRuntime.string(R.string.endgame_title_all_hands_line, clue)
+            }
+
+            object hunt {
+                /**
+                 * The hunt
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with squares wrong, and more than one person put them right. Names the whole room. The catalogue alternate is The needle in the haystack.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_hunt_name)
+
+                /**
+                 * {count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_hunt_line, count, count, amount, span)
+            }
+
+            object secondWind {
+                /**
+                 * The second wind
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_second_wind_name)
+
+                /**
+                 * We came back {span} later and finished it.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(span: String): String = CopyRuntime.string(R.string.endgame_title_second_wind_line, span)
+
+                /**
+                 * You came back {span} later and finished it.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun lineSolo(span: String): String = CopyRuntime.string(R.string.endgame_title_second_wind_line_solo, span)
+            }
+
+            object slowCooker {
+                /**
+                 * The slow cooker
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The puzzle took many sittings. Names the whole room. The catalogue alternate is The saga.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_slow_cooker_name)
+
+                /**
+                 * {count, plural, one {We sat down {amount} time over {span}.} other {We sat down {amount} times over {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, the whole room's. The count is the sittings; span is the first keystroke to the last, like three days. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_slow_cooker_line, count, count, amount, span)
+
+                /**
+                 * {count, plural, one {You sat down {amount} time over {span}.} other {You sat down {amount} times over {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, for a solver alone. The count is the sittings; span is the first keystroke to the last. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun lineSolo(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_slow_cooker_line_solo, count, count, amount, span)
+            }
+
+            object blitz {
+                /**
+                 * The blitz
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The whole grid went fast. Names the whole room. The catalogue alternate is The express.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_blitz_name)
+
+                /**
+                 * All {squares} squares in {span}.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The blitz, the whole room's. squares is the grid's squares, as digits. span is the time spent solving, breaks left out. span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(squares: Int, span: String): String = CopyRuntime.string(R.string.endgame_title_blitz_line, squares, span)
+            }
+
+            object rushHour {
+                /**
+                 * The rush hour
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room's busiest minute, three or more people in it. Names the whole room. The catalogue alternate is The stampede.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_rush_hour_name)
+
+                /**
+                 * {count, plural, one {{squares} squares in one minute, from {amount} of us.} other {{squares} squares in one minute, from {amount} of us.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The rush hour, the whole room's. squares is the squares solved in that minute, as digits. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(squares: Int, count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_rush_hour_line, count, squares, count, amount)
+            }
+
+            object wave {
+                /**
+                 * The wave
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Squares in a row, each from a different person. Names everyone in it, or the room. The catalogue alternate is The round robin.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_wave_name)
+
+                /**
+                 * {count, plural, one {A square each from {amount} of us, one after another, in {span}.} other {A square each from {amount} of us, one after another, in {span}.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The wave. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_wave_line, count, count, amount, span)
+            }
+
+            object slowBurn {
+                /**
+                 * The slow burn
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One long sitting. Names the whole room. The catalogue alternate is The long game.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_slow_burn_name)
+
+                /**
+                 * One sitting, {span}.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow burn, the whole room's. span is the longest sitting, like two hours. span is a duration in rounded prose, like two minutes or under a second.
+                 */
+                fun line(span: String): String = CopyRuntime.string(R.string.endgame_title_slow_burn_line, span)
+            }
+
+            object fullHouse {
+                /**
+                 * The full house
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Six or more people solved squares. Names the whole room. The catalogue alternate is The whole gang.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_full_house_name)
+
+                /**
+                 * {count, plural, one {All {amount} of us solved this one.} other {All {amount} of us solved this one.}}
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The full house, the whole room's. The count is the people who solved a square. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
+                 */
+                fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_full_house_line, count, count, amount)
+            }
+
+            object veto {
+                /**
+                 * The veto
+                 * Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks.
+                 */
+                val name: String get() = CopyRuntime.string(R.string.endgame_title_veto_name)
+
+                /**
+                 * A check was called {time}. We voted no and finished it anyway.
+                 * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in.
+                 */
+                fun line(time: String): String = CopyRuntime.string(R.string.endgame_title_veto_line, time)
+            }
+
             object name {
                 object run {
                     /**

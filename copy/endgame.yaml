@@ -359,18 +359,292 @@ messages:
     args: { count: number }
     note: A beat as the solve turns into its last stretch. count is the squares still to solve, usually 10.
 
-  # Titles (design/post-game/ENDGAME.md section 5.9): after the last square, each person's one
-  # credit, the credits two or more people share, and one title for the room when something earns
-  # it. The server chooses the keys; vectors/endgame/titles/keys.json lists them and outranks this
-  # file (packages/copy/src/titleKeys.test.ts). Every title is a name and a detail. The name is
-  # playful and set large: a role or a nickname in sentence case, no full stop, one to four words
-  # (endgame.title.name). A kind has a small pool of names, and the server picks one, so a room
-  # that plays every night is not called the same thing every night. The detail is the counted
-  # fact under it, a sentence, set small. A detail never interprets: it says what was counted.
-  # Numbers under ten in a detail are words: a count it prints arrives twice, as count, which
-  # selects the plural and is not printed, and as amount, the number already written out
-  # (endgame.numeral). A room title is its own name and takes title case. No title ranks or
-  # compares people. Names use no gendered word.
+  # Titles (design/post-game/ENDGAME.md section 5.9): after the last square, the reveal plays up to
+  # five titles, the rarest last, then the closing line. The server chooses the keys;
+  # vectors/endgame/titles/keys.json lists them and outranks this file
+  # (packages/copy/src/titleKeys.test.ts). Every title is a name and a line. The name is the kind's
+  # one fixed name, set large, in sentence case with no full stop: fun and whimsical over a counted
+  # fact. The line is that fact, said aloud: a feat's line is a citation that starts with For, a
+  # room's line speaks as we. Numbers under ten in a line are words: a count it prints arrives
+  # twice, as count, which selects the plural and is not printed, and as amount, the number
+  # already written out (endgame.numeral). Times read in rounded prose (endgame.reveal.duration).
+  # No title ranks or compares people. Names use no gendered word. Each name's note gives the
+  # catalogue's alternate, kept to swap in, never to rotate.
+
+  endgame.title.sprinter.name:
+    text: The sprinter
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved squares one after another in a quick burst, across more than one answer. The catalogue alternate is The whirlwind."
+
+  endgame.title.sprinter.line:
+    text: "{count, plural, one {For {amount} square in {span}.} other {For {amount} squares in {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The sprinter: how many squares the burst held, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.headliner.name:
+    text: The headliner
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved every square of one of the grid's longest answers, alone and fast. The catalogue alternate is The showstopper."
+
+  endgame.title.headliner.line:
+    text: "{count, plural, one {For the one square of {clue}, in {span}.} other {For all {amount} squares of {clue}, in {span}.}}"
+    args: { count: number, amount: string, clue: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The headliner: every square of one long answer, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). clue is a word, like 17 Across. span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.iceBreaker.name:
+    text: The ice breaker
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a long stretch with no new right square, while people kept typing. The catalogue alternate is The jump start."
+
+  endgame.title.iceBreaker.line:
+    text: "For the right letter in {clue} that ended {span} without one."
+    args: { clue: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The ice breaker. clue is a word, like 17 Across. span is how long the room went without a new right square. span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.canOpener.name:
+    text: The can opener
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a dry spell, after which the room solved many squares in a minute. The catalogue alternate is The corkscrew."
+
+  endgame.title.canOpener.line:
+    text: "{count, plural, one {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.} other {For the right letter in {clue} after {span} without one. Then {amount} more followed inside a minute.}}"
+    args: { clue: string, span: string, count: number, amount: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The can opener. clue is a word, like 17 Across. span is how long the room went without a new right square. The count is the squares anyone solved in the minute after. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.saboteur.name:
+    text: The saboteur
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin."
+
+  endgame.title.saboteur.line:
+    text: "{count, plural, one {For wiping {amount} square we’d already solved. We had it back in {span}.} other {For wiping {amount} squares we’d already solved. We had them back in {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.proofreader.name:
+    text: The proofreader
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person put right, in one pass, wrong letters someone else had left standing. Never says whose they were. The catalogue alternate is The red pen."
+
+  endgame.title.proofreader.line:
+    text: "{count, plural, one {For putting {amount} wrong letter right.} other {For putting {amount} wrong letters right in one pass.}}"
+    args: { count: number, amount: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.referee.name:
+    text: The referee
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person called a check the room agreed to, and it caught wrong squares. The catalogue alternate is The inspector."
+
+  endgame.title.referee.line:
+    text: "{count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}"
+    args: { time: string, count: number, amount: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.houseSitter.name:
+    text: The house sitter
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person typed a whole sitting alone in a shared room. The catalogue alternate is The night watch."
+
+  endgame.title.houseSitter.line:
+    text: "{count, plural, one {For {amount} square, alone, while everyone else was away.} other {For {amount} squares, alone, while everyone else was away.}}"
+    args: { count: number, amount: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The house sitter: the squares this person solved in a sitting nobody else typed in. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.bloodhound.name:
+    text: The bloodhound
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with something wrong in it, and this person put all of it right. The catalogue alternate is The lost and found."
+
+  endgame.title.bloodhound.line:
+    text: "{count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.closer.name:
+    text: The closer
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word."
+
+  endgame.title.closer.line:
+    text: "For the very last square, in {clue}. It held out for {span}."
+    args: { clue: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.safecracker.name:
+    text: The safecracker
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith."
+
+  endgame.title.safecracker.line:
+    text: "{count, plural, one {For one square in {clue}, cracked on try number {amount}.} other {For one square in {clue}, cracked on try number {amount}.}}"
+    args: { count: number, amount: string, clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The safecracker. clue is a word, like 17 Across. The count is the tries. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.cavalry.name:
+    text: The cavalry
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person turned up after half the grid was in and solved a real share of the rest. The catalogue alternate is The late show."
+
+  endgame.title.cavalry.line:
+    text: "{count, plural, one {For turning up {time} and solving {amount} square.} other {For turning up {time} and solving {amount} squares.}}"
+    args: { time: string, count: number, amount: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The cavalry. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.seesaw.name:
+    text: The seesaw
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people took turns along one answer. Both names land together. The catalogue alternate is The duet."
+
+  endgame.title.seesaw.line:
+    text: "{count, plural, one {For {clue}, passed back and forth {amount} time.} other {For {clue}, passed back and forth {amount} times.}}"
+    args: { count: number, amount: string, clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, two names together. clue is a word, like 17 Across. The count is the handoffs along it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.seesaw.lineEvery:
+    text: "For taking turns on every square of {clue}."
+    args: { clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, when the two handed off at every square. clue is a word, like 17 Across."
+
+  endgame.title.pillowFight.name:
+    text: The pillow fight
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people wrote the same square in turn. Both names land together. The catalogue alternate is The tug of war."
+
+  endgame.title.pillowFight.line:
+    text: "{count, plural, one {For one square in {clue}, written {amount} time between them.} other {For one square in {clue}, written {amount} times between them.}}"
+    args: { count: number, amount: string, clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The pillow fight, two names together. clue is a word, like 17 Across. The count is the writes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.jinx.name:
+    text: The jinx
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people typed the same right letter in the same square within a second. Both names land together. The catalogue alternate is The echo."
+
+  endgame.title.jinx.line:
+    text: "For the same square in {clue}, the same letter, inside a second."
+    args: { clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The jinx, two names together. clue is a word, like 17 Across. Never says which letter."
+
+  endgame.title.potluck.name:
+    text: The potluck
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Three or more people put letters in one answer. Everyone in it is named together. The catalogue alternate is The dinner party."
+
+  endgame.title.potluck.line:
+    text: "{count, plural, one {For {clue}, with letters from {amount} of them.} other {For {clue}, with letters from all {amount} of them.}}"
+    args: { count: number, amount: string, clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, everyone in it named. clue is a word, like 17 Across. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.potluck.lineOneEach:
+    text: "For {clue}, one letter from each of them."
+    args: { clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, when every square was a different person's. clue is a word, like 17 Across."
+
+  endgame.title.hinge.name:
+    text: The hinge
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One letter finished an Across and a Down at once. The catalogue alternate is The two for one."
+
+  endgame.title.hinge.line:
+    text: "For one letter that finished {clue} and {other} at once."
+    args: { clue: string, other: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hinge. clue is the Across and other the Down, like 17 Across and 4 Down."
+
+  endgame.title.dominoes.name:
+    text: The dominoes
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Answers finished one after another in a few seconds. Whoever finished them is named together. The catalogue alternate is The chain reaction."
+
+  endgame.title.dominoes.line:
+    text: "{count, plural, one {For {amount} answer finished in {span}.} other {For {amount} answers finished in {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The dominoes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.allHands.name:
+    text: All hands
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Every person who solved a square put a letter in one answer. Names the whole room. The catalogue alternate is The barn raising."
+
+  endgame.title.allHands.line:
+    text: "Every one of us put a letter in {clue}."
+    args: { clue: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under All hands, the whole room's. clue is a word, like 17 Across."
+
+  endgame.title.hunt.name:
+    text: The hunt
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with squares wrong, and more than one person put them right. Names the whole room. The catalogue alternate is The needle in the haystack."
+
+  endgame.title.hunt.line:
+    text: "{count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.secondWind.name:
+    text: The second wind
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel."
+
+  endgame.title.secondWind.line:
+    text: "We came back {span} later and finished it."
+    args: { span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.secondWind.lineSolo:
+    text: "You came back {span} later and finished it."
+    args: { span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.slowCooker.name:
+    text: The slow cooker
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The puzzle took many sittings. Names the whole room. The catalogue alternate is The saga."
+
+  endgame.title.slowCooker.line:
+    text: "{count, plural, one {We sat down {amount} time over {span}.} other {We sat down {amount} times over {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, the whole room's. The count is the sittings; span is the first keystroke to the last, like three days. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.slowCooker.lineSolo:
+    text: "{count, plural, one {You sat down {amount} time over {span}.} other {You sat down {amount} times over {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, for a solver alone. The count is the sittings; span is the first keystroke to the last. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.blitz.name:
+    text: The blitz
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The whole grid went fast. Names the whole room. The catalogue alternate is The express."
+
+  endgame.title.blitz.line:
+    text: "All {squares} squares in {span}."
+    args: { squares: number, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The blitz, the whole room's. squares is the grid's squares, as digits. span is the time spent solving, breaks left out. span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.rushHour.name:
+    text: The rush hour
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room's busiest minute, three or more people in it. Names the whole room. The catalogue alternate is The stampede."
+
+  endgame.title.rushHour.line:
+    text: "{count, plural, one {{squares} squares in one minute, from {amount} of us.} other {{squares} squares in one minute, from {amount} of us.}}"
+    args: { squares: number, count: number, amount: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The rush hour, the whole room's. squares is the squares solved in that minute, as digits. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.wave.name:
+    text: The wave
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Squares in a row, each from a different person. Names everyone in it, or the room. The catalogue alternate is The round robin."
+
+  endgame.title.wave.line:
+    text: "{count, plural, one {A square each from {amount} of us, one after another, in {span}.} other {A square each from {amount} of us, one after another, in {span}.}}"
+    args: { count: number, amount: string, span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The wave. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.slowBurn.name:
+    text: The slow burn
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One long sitting. Names the whole room. The catalogue alternate is The long game."
+
+  endgame.title.slowBurn.line:
+    text: "One sitting, {span}."
+    args: { span: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow burn, the whole room's. span is the longest sitting, like two hours. span is a duration in rounded prose, like two minutes or under a second."
+
+  endgame.title.fullHouse.name:
+    text: The full house
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Six or more people solved squares. Names the whole room. The catalogue alternate is The whole gang."
+
+  endgame.title.fullHouse.line:
+    text: "{count, plural, one {All {amount} of us solved this one.} other {All {amount} of us solved this one.}}"
+    args: { count: number, amount: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The full house, the whole room's. The count is the people who solved a square. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
+
+  endgame.title.veto.name:
+    text: The veto
+    note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks."
+
+  endgame.title.veto.line:
+    text: "A check was called {time}. We voted no and finished it anyway."
+    args: { time: string }
+    note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in."
+
+  # The first titles (version 1), retired: the server sends none of these. They stay while the
+  # device labs that read them move to the keys above (vectors/endgame/titles/keys.json, retired).
 
   endgame.title.name.run.a:
     text: The sprinter
