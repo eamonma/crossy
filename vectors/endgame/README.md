@@ -4,7 +4,7 @@ status: normative
 
 # Endgame vectors
 
-Status: six files and the `picks/` folder, each written before the code it pins
+Status: six files and the `picks/` and `titles/` folders, each written before the code it pins
 (CLAUDE.md, PROTOCOL.md section 13).
 
 - `play-log.json` pins `playLog`, the projection behind `GET /games/{id}/keystrokes`
@@ -20,6 +20,12 @@ Status: six files and the `picks/` folder, each written before the code it pins
   and the caps. `picks/v2/` is frozen: it pins `pickMomentsV2` (version 1 from Wave 18.4;
   version 2 moved the opening to the first letter), whose candidates version 3 reads. Its
   reader is `packages/endgame/src/pick-moments.test.ts`.
+- `titles/` pins the titles (`design/post-game/ENDGAME.md` section 5.9): the catalogue of
+  kinds and their floors, the bars set from real solves, each kind's rule, the selection, whole
+  rooms, and the name and the line each title is said with, keys and typed values.
+  `titles/keys.json` is the contract with every device's copy catalog, as `sentence-keys.json`
+  is for the picks, and `packages/copy/src/titleKeys.test.ts` reads it. Its reader is
+  `packages/endgame/src/titles.test.ts`.
 - `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
   their fingerprint, built from the two route bodies alone. It is written ahead of its
   readers, the web's `logRows`, iOS's `EndgameRows` and Android's `LogRows`.
@@ -391,6 +397,15 @@ vectors/
       v2/break.json       the sitting seam, and a check across it
       v2/choosing.json    standing clear, APART, ordering, time order, the cap
       stored.json         a stored row to the wire: its version, its window, tier and short
+    titles/
+      kinds.json          the catalogue: each kind's family, story and floor; the shared rules
+      bars.json           each kind's bar and rarity ladder, the table each bucket reads
+      detect.json         each kind: a room where it fires, one where it just misses
+      choose.json         the selection over candidates, with small bars of its own
+      titles.json         whole rooms with the shipped bars
+      lines.json          stored titles to the wire: every key and its values
+      keys.json           the title keys with their argument names and value types
+      durations.json      a duration and a time said in prose
 ```
 
 The three projection files and `log-rows.json` are bare arrays of cases, UTF-8, prettier-formatted, in the
@@ -458,6 +473,44 @@ pick on the wire carries `tier` and `short`: a row stored before version 3 is fu
 its first sentence as its short form. The
 version on the wire is the row's, never the running picker's, and a sentence that states
 the window states the row's.
+
+## Titles (`titles/`)
+
+```
+titleRoom(inputs)            -> { placers, squares, candidates }   // every moment over its floor
+chooseTitles(room, bars)     -> the titles that play, rarest last
+titles(inputs, bars)         -> { solo, reveal }                    // structured, stored
+titlesBody(titles)           -> { reveal }, each with its name and line
+```
+
+ENDGAME.md section 5.9 is the law; these files are its mechanics, version 2.
+
+- `kinds.json` is the catalogue: each kind that can play in the reveal, with its family, its
+  story and its floor, the rules every kind shares (the smallest grid, the minimum gap between
+  one person's keystrokes, the caps), and the kinds deferred to the hidden achievements.
+  `TITLE_KINDS` and `TITLE_RULES` are held to it.
+- `bars.json` is the shipped table, with its provenance: each kind's bar, its rate and its
+  rarity ladder, and the table each bucket (a room size by a grid size) reads. `TITLE_BARS` is
+  held to it.
+- `detect.json`: a room per case (`given` as in `picks/`: `grid`, `events`, `solution`, `words`,
+  `checks`, `votes`, `members`), the kinds it is about, and `then.candidates`, every candidate
+  of those kinds, with `then.qualifies` against the shipped bars. Every reveal kind fires in one
+  case and just misses its bar (or its floor) in another. A 5 by 5 grid serves most cases (1, 6,
+  7, 8 and 9 Across are its rows, 1 to 5 Down its columns); a headliner needs a 3 by 8, the
+  cavalry an 8 by 8, a hinge over its bar a cross of three answers.
+- `choose.json`: candidates with ids, the placers, the grid's size and a small bars table; `then`
+  is the reveal by id in playing order.
+- `titles.json`: whole rooms through `titles` with the shipped bars; each intent lists every
+  candidate of every kind.
+
+Every `then` was written by hand from the rules before the code existed. The generator that
+wrote the event logs is not kept: the logs are the vector.
+
+`lines.json` is a bare array of cases: `given.titles` is stored titles, and `then` is the
+`titles` of the picks route's body: every title a name and a line. Between them its cases say
+every key of `keys.json` at least once. `keys.json` is one object, the shape of
+`sentence-keys.json`, with `kinds`, each kind's name key and line keys, and the value type
+`numeral`.
 
 ## Why a separate family, not under `v1/`
 

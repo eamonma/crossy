@@ -1,0 +1,27 @@
+{
+  "rule": "Use the largest unit reached at 1 second, 60 seconds, 3600 seconds or 172800 seconds. Round to nearest, ties up. Promote 60 seconds, 60 minutes and 48 hours. Below one second use underSecond with amount zero.",
+  "cases": [
+    { "seconds": 0, "unit": "underSecond", "amount": 0 },
+    { "seconds": 0.999, "unit": "underSecond", "amount": 0 },
+    { "seconds": 1, "unit": "second", "amount": 1 },
+    { "seconds": 1.5, "unit": "second", "amount": 2 },
+    { "seconds": 9.49, "unit": "second", "amount": 9 },
+    { "seconds": 9.5, "unit": "second", "amount": 10 },
+    { "seconds": 59.499, "unit": "second", "amount": 59 },
+    { "seconds": 59.5, "unit": "minute", "amount": 1 },
+    { "seconds": 60, "unit": "minute", "amount": 1 },
+    { "seconds": 89.999, "unit": "minute", "amount": 1 },
+    { "seconds": 90, "unit": "minute", "amount": 2 },
+    { "seconds": 1115, "unit": "minute", "amount": 19 },
+    { "seconds": 3569.99, "unit": "minute", "amount": 59 },
+    { "seconds": 3570, "unit": "hour", "amount": 1 },
+    { "seconds": 3600, "unit": "hour", "amount": 1 },
+    { "seconds": 5400, "unit": "hour", "amount": 2 },
+    { "seconds": 74448, "unit": "hour", "amount": 21 },
+    { "seconds": 86400, "unit": "hour", "amount": 24 },
+    { "seconds": 170999, "unit": "hour", "amount": 47 },
+    { "seconds": 171000, "unit": "day", "amount": 2 },
+    { "seconds": 172800, "unit": "day", "amount": 2 },
+    { "seconds": 216000, "unit": "day", "amount": 3 }
+  ]
+}

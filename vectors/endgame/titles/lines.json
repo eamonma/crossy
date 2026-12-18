@@ -1,0 +1,766 @@
+[
+  {
+    "name": "every kind's line in a room, in the stored order",
+    "intent": "Stored titles of every kind, not one real room: each becomes its kind's name key and its line key with typed values from its facts. A count a line prints travels twice, as count and as a numeral. The seesaw says every square when its handoffs are one between every two; the potluck says one each when every square is a different person's. Times are unrounded seconds; the device says them in prose (durations.json).",
+    "given": {
+      "titles": {
+        "solo": false,
+        "reveal": [
+          {
+            "kind": "sprinter",
+            "userIds": ["u1"],
+            "atSeconds": 16,
+            "cells": [0, 1, 2],
+            "facts": { "count": 14, "spanSeconds": 28.4 }
+          },
+          {
+            "kind": "headliner",
+            "userIds": ["u2"],
+            "atSeconds": 21,
+            "cells": [0, 1],
+            "facts": {
+              "clue": { "number": 17, "direction": "across" },
+              "count": 15,
+              "spanSeconds": 12
+            }
+          },
+          {
+            "kind": "ice-breaker",
+            "userIds": ["u1"],
+            "atSeconds": 427,
+            "cells": [10],
+            "facts": {
+              "clue": { "number": 37, "direction": "across" },
+              "quietSeconds": 191.5
+            }
+          },
+          {
+            "kind": "can-opener",
+            "userIds": ["u2"],
+            "atSeconds": 50,
+            "cells": [1],
+            "facts": {
+              "clue": { "number": 12, "direction": "across" },
+              "quietSeconds": 61,
+              "followed": 24
+            }
+          },
+          {
+            "kind": "saboteur",
+            "userIds": ["u3"],
+            "atSeconds": 48,
+            "cells": [0, 1, 2, 3],
+            "facts": { "count": 10, "backSeconds": 9 }
+          },
+          {
+            "kind": "proofreader",
+            "userIds": ["u1"],
+            "atSeconds": 58,
+            "cells": [0, 4],
+            "facts": { "count": 6 }
+          },
+          {
+            "kind": "referee",
+            "userIds": ["u2"],
+            "atSeconds": 1115,
+            "cells": [3],
+            "facts": { "marked": 3 }
+          },
+          {
+            "kind": "house-sitter",
+            "userIds": ["u3"],
+            "atSeconds": 69,
+            "cells": [10],
+            "facts": { "count": 31 }
+          },
+          {
+            "kind": "bloodhound",
+            "userIds": ["u1"],
+            "atSeconds": 182,
+            "cells": [24],
+            "facts": { "wrong": 1, "huntSeconds": 180 }
+          },
+          {
+            "kind": "closer",
+            "userIds": ["u2"],
+            "atSeconds": 99,
+            "cells": [24],
+            "facts": {
+              "clue": { "number": 14, "direction": "across" },
+              "heldSeconds": 120
+            }
+          },
+          {
+            "kind": "safecracker",
+            "userIds": ["u3"],
+            "atSeconds": 25,
+            "cells": [0],
+            "facts": {
+              "clue": { "number": 14, "direction": "down" },
+              "tries": 5
+            }
+          },
+          {
+            "kind": "cavalry",
+            "userIds": ["u1"],
+            "atSeconds": 189,
+            "cells": [32, 33],
+            "facts": { "count": 23, "arrivedSeconds": 720 }
+          },
+          {
+            "kind": "seesaw",
+            "userIds": ["u1", "u2"],
+            "atSeconds": 8,
+            "cells": [0, 1, 2, 3],
+            "facts": {
+              "clue": { "number": 37, "direction": "down" },
+              "handoffs": 4,
+              "every": false
+            }
+          },
+          {
+            "kind": "seesaw",
+            "userIds": ["u2", "u3"],
+            "atSeconds": 9,
+            "cells": [5, 6, 7],
+            "facts": {
+              "clue": { "number": 31, "direction": "across" },
+              "handoffs": 2,
+              "every": true
+            }
+          },
+          {
+            "kind": "pillow-fight",
+            "userIds": ["u1", "u3"],
+            "atSeconds": 15,
+            "cells": [0],
+            "facts": {
+              "clue": { "number": 14, "direction": "down" },
+              "writes": 4
+            }
+          },
+          {
+            "kind": "jinx",
+            "userIds": ["u2", "u1"],
+            "atSeconds": 0.1,
+            "cells": [0],
+            "facts": {
+              "clue": { "number": 5, "direction": "down" },
+              "gapSeconds": 0.1
+            }
+          },
+          {
+            "kind": "potluck",
+            "userIds": ["u1", "u2", "u3"],
+            "atSeconds": 8,
+            "cells": [0, 1, 2, 3],
+            "facts": {
+              "clue": { "number": 23, "direction": "down" },
+              "people": 3,
+              "oneEach": false
+            }
+          },
+          {
+            "kind": "potluck",
+            "userIds": ["u1", "u2", "u3"],
+            "atSeconds": 9,
+            "cells": [5, 6, 7],
+            "facts": {
+              "clue": { "number": 23, "direction": "across" },
+              "people": 3,
+              "oneEach": true
+            }
+          },
+          {
+            "kind": "hinge",
+            "userIds": ["u2"],
+            "atSeconds": 63,
+            "cells": [16, 17],
+            "facts": {
+              "clue": { "number": 17, "direction": "across" },
+              "other": { "number": 4, "direction": "down" }
+            }
+          },
+          {
+            "kind": "dominoes",
+            "userIds": ["u1", "u2"],
+            "atSeconds": 68,
+            "cells": [0, 5],
+            "facts": { "answers": 5, "spanSeconds": 8 }
+          },
+          {
+            "kind": "all-hands",
+            "userIds": [],
+            "atSeconds": 8,
+            "cells": [0, 1, 2],
+            "facts": {
+              "clue": { "number": 18, "direction": "across" },
+              "people": 4
+            }
+          },
+          {
+            "kind": "hunt",
+            "userIds": [],
+            "atSeconds": 672,
+            "cells": [23, 24],
+            "facts": { "wrong": 4, "huntSeconds": 125 }
+          },
+          {
+            "kind": "second-wind",
+            "userIds": [],
+            "atSeconds": 33,
+            "cells": [11, 12],
+            "facts": { "gapSeconds": 158400 }
+          },
+          {
+            "kind": "slow-cooker",
+            "userIds": [],
+            "atSeconds": 63,
+            "cells": [],
+            "facts": { "sittings": 5, "wallSeconds": 259200 }
+          },
+          {
+            "kind": "blitz",
+            "userIds": [],
+            "atSeconds": 540,
+            "cells": [],
+            "facts": { "squares": 186, "spanSeconds": 540 }
+          },
+          {
+            "kind": "rush-hour",
+            "userIds": [],
+            "atSeconds": 58,
+            "cells": [0, 1],
+            "facts": { "squares": 43, "people": 4 }
+          },
+          {
+            "kind": "wave",
+            "userIds": [],
+            "atSeconds": 3,
+            "cells": [0, 1, 2, 3],
+            "facts": { "people": 4, "spanSeconds": 3 }
+          },
+          {
+            "kind": "slow-burn",
+            "userIds": [],
+            "atSeconds": 3120,
+            "cells": [],
+            "facts": { "spanSeconds": 3120 }
+          },
+          {
+            "kind": "full-house",
+            "userIds": [],
+            "atSeconds": 72,
+            "cells": [],
+            "facts": { "people": 8 }
+          },
+          {
+            "kind": "veto",
+            "userIds": [],
+            "atSeconds": 1140,
+            "cells": [],
+            "facts": {}
+          }
+        ]
+      }
+    },
+    "then": {
+      "reveal": [
+        {
+          "kind": "sprinter",
+          "userIds": ["u1"],
+          "atSeconds": 16,
+          "cells": [0, 1, 2],
+          "name": { "key": "sprinter.name", "args": {} },
+          "line": {
+            "key": "sprinter.line",
+            "args": {
+              "count": { "count": 14 },
+              "amount": { "numeral": 14 },
+              "span": { "duration": 28.4 }
+            }
+          }
+        },
+        {
+          "kind": "headliner",
+          "userIds": ["u2"],
+          "atSeconds": 21,
+          "cells": [0, 1],
+          "name": { "key": "headliner.name", "args": {} },
+          "line": {
+            "key": "headliner.line",
+            "args": {
+              "count": { "count": 15 },
+              "amount": { "numeral": 15 },
+              "clue": { "clue": { "number": 17, "direction": "across" } },
+              "span": { "duration": 12 }
+            }
+          }
+        },
+        {
+          "kind": "ice-breaker",
+          "userIds": ["u1"],
+          "atSeconds": 427,
+          "cells": [10],
+          "name": { "key": "iceBreaker.name", "args": {} },
+          "line": {
+            "key": "iceBreaker.line",
+            "args": {
+              "clue": { "clue": { "number": 37, "direction": "across" } },
+              "span": { "duration": 191.5 }
+            }
+          }
+        },
+        {
+          "kind": "can-opener",
+          "userIds": ["u2"],
+          "atSeconds": 50,
+          "cells": [1],
+          "name": { "key": "canOpener.name", "args": {} },
+          "line": {
+            "key": "canOpener.line",
+            "args": {
+              "clue": { "clue": { "number": 12, "direction": "across" } },
+              "span": { "duration": 61 },
+              "count": { "count": 24 },
+              "amount": { "numeral": 24 }
+            }
+          }
+        },
+        {
+          "kind": "saboteur",
+          "userIds": ["u3"],
+          "atSeconds": 48,
+          "cells": [0, 1, 2, 3],
+          "name": { "key": "saboteur.name", "args": {} },
+          "line": {
+            "key": "saboteur.line",
+            "args": {
+              "count": { "count": 10 },
+              "amount": { "numeral": 10 },
+              "span": { "duration": 9 }
+            }
+          }
+        },
+        {
+          "kind": "proofreader",
+          "userIds": ["u1"],
+          "atSeconds": 58,
+          "cells": [0, 4],
+          "name": { "key": "proofreader.name", "args": {} },
+          "line": {
+            "key": "proofreader.line",
+            "args": { "count": { "count": 6 }, "amount": { "numeral": 6 } }
+          }
+        },
+        {
+          "kind": "referee",
+          "userIds": ["u2"],
+          "atSeconds": 1115,
+          "cells": [3],
+          "name": { "key": "referee.name", "args": {} },
+          "line": {
+            "key": "referee.line",
+            "args": {
+              "time": { "time": 1115 },
+              "count": { "count": 3 },
+              "amount": { "numeral": 3 }
+            }
+          }
+        },
+        {
+          "kind": "house-sitter",
+          "userIds": ["u3"],
+          "atSeconds": 69,
+          "cells": [10],
+          "name": { "key": "houseSitter.name", "args": {} },
+          "line": {
+            "key": "houseSitter.line",
+            "args": { "count": { "count": 31 }, "amount": { "numeral": 31 } }
+          }
+        },
+        {
+          "kind": "bloodhound",
+          "userIds": ["u1"],
+          "atSeconds": 182,
+          "cells": [24],
+          "name": { "key": "bloodhound.name", "args": {} },
+          "line": {
+            "key": "bloodhound.line",
+            "args": {
+              "count": { "count": 1 },
+              "amount": { "numeral": 1 },
+              "span": { "duration": 180 }
+            }
+          }
+        },
+        {
+          "kind": "closer",
+          "userIds": ["u2"],
+          "atSeconds": 99,
+          "cells": [24],
+          "name": { "key": "closer.name", "args": {} },
+          "line": {
+            "key": "closer.line",
+            "args": {
+              "clue": { "clue": { "number": 14, "direction": "across" } },
+              "span": { "duration": 120 }
+            }
+          }
+        },
+        {
+          "kind": "safecracker",
+          "userIds": ["u3"],
+          "atSeconds": 25,
+          "cells": [0],
+          "name": { "key": "safecracker.name", "args": {} },
+          "line": {
+            "key": "safecracker.line",
+            "args": {
+              "count": { "count": 5 },
+              "amount": { "numeral": 5 },
+              "clue": { "clue": { "number": 14, "direction": "down" } }
+            }
+          }
+        },
+        {
+          "kind": "cavalry",
+          "userIds": ["u1"],
+          "atSeconds": 189,
+          "cells": [32, 33],
+          "name": { "key": "cavalry.name", "args": {} },
+          "line": {
+            "key": "cavalry.line",
+            "args": {
+              "time": { "time": 720 },
+              "count": { "count": 23 },
+              "amount": { "numeral": 23 }
+            }
+          }
+        },
+        {
+          "kind": "seesaw",
+          "userIds": ["u1", "u2"],
+          "atSeconds": 8,
+          "cells": [0, 1, 2, 3],
+          "name": { "key": "seesaw.name", "args": {} },
+          "line": {
+            "key": "seesaw.line",
+            "args": {
+              "count": { "count": 4 },
+              "amount": { "numeral": 4 },
+              "clue": { "clue": { "number": 37, "direction": "down" } }
+            }
+          }
+        },
+        {
+          "kind": "seesaw",
+          "userIds": ["u2", "u3"],
+          "atSeconds": 9,
+          "cells": [5, 6, 7],
+          "name": { "key": "seesaw.name", "args": {} },
+          "line": {
+            "key": "seesaw.lineEvery",
+            "args": {
+              "clue": { "clue": { "number": 31, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "kind": "pillow-fight",
+          "userIds": ["u1", "u3"],
+          "atSeconds": 15,
+          "cells": [0],
+          "name": { "key": "pillowFight.name", "args": {} },
+          "line": {
+            "key": "pillowFight.line",
+            "args": {
+              "count": { "count": 4 },
+              "amount": { "numeral": 4 },
+              "clue": { "clue": { "number": 14, "direction": "down" } }
+            }
+          }
+        },
+        {
+          "kind": "jinx",
+          "userIds": ["u2", "u1"],
+          "atSeconds": 0.1,
+          "cells": [0],
+          "name": { "key": "jinx.name", "args": {} },
+          "line": {
+            "key": "jinx.line",
+            "args": { "clue": { "clue": { "number": 5, "direction": "down" } } }
+          }
+        },
+        {
+          "kind": "potluck",
+          "userIds": ["u1", "u2", "u3"],
+          "atSeconds": 8,
+          "cells": [0, 1, 2, 3],
+          "name": { "key": "potluck.name", "args": {} },
+          "line": {
+            "key": "potluck.line",
+            "args": {
+              "count": { "count": 3 },
+              "amount": { "numeral": 3 },
+              "clue": { "clue": { "number": 23, "direction": "down" } }
+            }
+          }
+        },
+        {
+          "kind": "potluck",
+          "userIds": ["u1", "u2", "u3"],
+          "atSeconds": 9,
+          "cells": [5, 6, 7],
+          "name": { "key": "potluck.name", "args": {} },
+          "line": {
+            "key": "potluck.lineOneEach",
+            "args": {
+              "clue": { "clue": { "number": 23, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "kind": "hinge",
+          "userIds": ["u2"],
+          "atSeconds": 63,
+          "cells": [16, 17],
+          "name": { "key": "hinge.name", "args": {} },
+          "line": {
+            "key": "hinge.line",
+            "args": {
+              "clue": { "clue": { "number": 17, "direction": "across" } },
+              "other": { "clue": { "number": 4, "direction": "down" } }
+            }
+          }
+        },
+        {
+          "kind": "dominoes",
+          "userIds": ["u1", "u2"],
+          "atSeconds": 68,
+          "cells": [0, 5],
+          "name": { "key": "dominoes.name", "args": {} },
+          "line": {
+            "key": "dominoes.line",
+            "args": {
+              "count": { "count": 5 },
+              "amount": { "numeral": 5 },
+              "span": { "duration": 8 }
+            }
+          }
+        },
+        {
+          "kind": "all-hands",
+          "userIds": [],
+          "atSeconds": 8,
+          "cells": [0, 1, 2],
+          "name": { "key": "allHands.name", "args": {} },
+          "line": {
+            "key": "allHands.line",
+            "args": {
+              "clue": { "clue": { "number": 18, "direction": "across" } }
+            }
+          }
+        },
+        {
+          "kind": "hunt",
+          "userIds": [],
+          "atSeconds": 672,
+          "cells": [23, 24],
+          "name": { "key": "hunt.name", "args": {} },
+          "line": {
+            "key": "hunt.line",
+            "args": {
+              "count": { "count": 4 },
+              "amount": { "numeral": 4 },
+              "span": { "duration": 125 }
+            }
+          }
+        },
+        {
+          "kind": "second-wind",
+          "userIds": [],
+          "atSeconds": 33,
+          "cells": [11, 12],
+          "name": { "key": "secondWind.name", "args": {} },
+          "line": {
+            "key": "secondWind.line",
+            "args": { "span": { "duration": 158400 } }
+          }
+        },
+        {
+          "kind": "slow-cooker",
+          "userIds": [],
+          "atSeconds": 63,
+          "cells": [],
+          "name": { "key": "slowCooker.name", "args": {} },
+          "line": {
+            "key": "slowCooker.line",
+            "args": {
+              "count": { "count": 5 },
+              "amount": { "numeral": 5 },
+              "span": { "duration": 259200 }
+            }
+          }
+        },
+        {
+          "kind": "blitz",
+          "userIds": [],
+          "atSeconds": 540,
+          "cells": [],
+          "name": { "key": "blitz.name", "args": {} },
+          "line": {
+            "key": "blitz.line",
+            "args": {
+              "squares": { "number": 186 },
+              "span": { "duration": 540 }
+            }
+          }
+        },
+        {
+          "kind": "rush-hour",
+          "userIds": [],
+          "atSeconds": 58,
+          "cells": [0, 1],
+          "name": { "key": "rushHour.name", "args": {} },
+          "line": {
+            "key": "rushHour.line",
+            "args": {
+              "squares": { "number": 43 },
+              "count": { "count": 4 },
+              "amount": { "numeral": 4 }
+            }
+          }
+        },
+        {
+          "kind": "wave",
+          "userIds": [],
+          "atSeconds": 3,
+          "cells": [0, 1, 2, 3],
+          "name": { "key": "wave.name", "args": {} },
+          "line": {
+            "key": "wave.line",
+            "args": {
+              "count": { "count": 4 },
+              "amount": { "numeral": 4 },
+              "span": { "duration": 3 }
+            }
+          }
+        },
+        {
+          "kind": "slow-burn",
+          "userIds": [],
+          "atSeconds": 3120,
+          "cells": [],
+          "name": { "key": "slowBurn.name", "args": {} },
+          "line": {
+            "key": "slowBurn.line",
+            "args": { "span": { "duration": 3120 } }
+          }
+        },
+        {
+          "kind": "full-house",
+          "userIds": [],
+          "atSeconds": 72,
+          "cells": [],
+          "name": { "key": "fullHouse.name", "args": {} },
+          "line": {
+            "key": "fullHouse.line",
+            "args": { "count": { "count": 8 }, "amount": { "numeral": 8 } }
+          }
+        },
+        {
+          "kind": "veto",
+          "userIds": [],
+          "atSeconds": 1140,
+          "cells": [],
+          "name": { "key": "veto.name", "args": {} },
+          "line": { "key": "veto.line", "args": { "time": { "time": 1140 } } }
+        }
+      ]
+    }
+  },
+  {
+    "name": "alone, the room's lines take you for we",
+    "intent": "A solver alone: the second wind and the slow cooker say you. A feat's line is the same alone.",
+    "given": {
+      "titles": {
+        "solo": true,
+        "reveal": [
+          {
+            "kind": "second-wind",
+            "userIds": [],
+            "atSeconds": 33,
+            "cells": [11, 12],
+            "facts": { "gapSeconds": 25200 }
+          },
+          {
+            "kind": "slow-cooker",
+            "userIds": [],
+            "atSeconds": 63,
+            "cells": [],
+            "facts": { "sittings": 4, "wallSeconds": 10863 }
+          },
+          {
+            "kind": "sprinter",
+            "userIds": ["u1"],
+            "atSeconds": 9,
+            "cells": [0, 1],
+            "facts": { "count": 10, "spanSeconds": 9 }
+          }
+        ]
+      }
+    },
+    "then": {
+      "reveal": [
+        {
+          "kind": "second-wind",
+          "userIds": [],
+          "atSeconds": 33,
+          "cells": [11, 12],
+          "name": { "key": "secondWind.name", "args": {} },
+          "line": {
+            "key": "secondWind.lineSolo",
+            "args": { "span": { "duration": 25200 } }
+          }
+        },
+        {
+          "kind": "slow-cooker",
+          "userIds": [],
+          "atSeconds": 63,
+          "cells": [],
+          "name": { "key": "slowCooker.name", "args": {} },
+          "line": {
+            "key": "slowCooker.lineSolo",
+            "args": {
+              "count": { "count": 4 },
+              "amount": { "numeral": 4 },
+              "span": { "duration": 10863 }
+            }
+          }
+        },
+        {
+          "kind": "sprinter",
+          "userIds": ["u1"],
+          "atSeconds": 9,
+          "cells": [0, 1],
+          "name": { "key": "sprinter.name", "args": {} },
+          "line": {
+            "key": "sprinter.line",
+            "args": {
+              "count": { "count": 10 },
+              "amount": { "numeral": 10 },
+              "span": { "duration": 9 }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "no titles",
+    "intent": "A room that earned none: an empty reveal.",
+    "given": { "titles": { "solo": false, "reveal": [] } },
+    "then": { "reveal": [] }
+  }
+]

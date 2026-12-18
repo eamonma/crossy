@@ -1,0 +1,205 @@
+{
+  "purpose": "The keys of the endgame's titles (design/post-game/ENDGAME.md section 5.9; PROTOCOL.md section 12, the `titles` of GET /games/{id}/picks). Every title travels as a name and a line, each a key and typed values, exactly as a pick's sentences do (sentence-keys.json): the server chooses the key, and a device looks it up in its copy catalog under `prefix` and formats the values. `kinds` gives each kind its one name key and the line keys it may say. `titlesBody` (packages/endgame) emits only the keys here, with exactly these arguments, and copy/endgame.yaml holds a message for every key here and no other under `prefix`, with the same argument names (packages/copy/src/titleKeys.test.ts). The wire sends the key without the prefix. A key in use is never renamed or removed. The value types are sentence-keys.json's and one more. `numeral`: `{ \"numeral\": n }`, a whole number written out for prose: the device writes 0 to 9 as the word `endgame.numeral` gives for it (its select case is d and the digit, `d3`) and 10 up as digits, and passes the result as a string. It selects nothing; a message with a `numeral` also takes the same number as a `count`, which selects the plural and is not printed. A `duration` and a `time` read in prose by durations.json. The wording is the catalog's and is not here.",
+  "prefix": "endgame.title",
+  "valueTypes": [
+    "user",
+    "clue",
+    "duration",
+    "time",
+    "count",
+    "number",
+    "numeral"
+  ],
+  "kinds": {
+    "sprinter": { "name": "sprinter.name", "lines": ["sprinter.line"] },
+    "headliner": { "name": "headliner.name", "lines": ["headliner.line"] },
+    "ice-breaker": { "name": "iceBreaker.name", "lines": ["iceBreaker.line"] },
+    "can-opener": { "name": "canOpener.name", "lines": ["canOpener.line"] },
+    "saboteur": { "name": "saboteur.name", "lines": ["saboteur.line"] },
+    "proofreader": {
+      "name": "proofreader.name",
+      "lines": ["proofreader.line"]
+    },
+    "referee": { "name": "referee.name", "lines": ["referee.line"] },
+    "house-sitter": {
+      "name": "houseSitter.name",
+      "lines": ["houseSitter.line"]
+    },
+    "bloodhound": { "name": "bloodhound.name", "lines": ["bloodhound.line"] },
+    "closer": { "name": "closer.name", "lines": ["closer.line"] },
+    "safecracker": {
+      "name": "safecracker.name",
+      "lines": ["safecracker.line"]
+    },
+    "cavalry": { "name": "cavalry.name", "lines": ["cavalry.line"] },
+    "seesaw": {
+      "name": "seesaw.name",
+      "lines": ["seesaw.line", "seesaw.lineEvery"]
+    },
+    "pillow-fight": {
+      "name": "pillowFight.name",
+      "lines": ["pillowFight.line"]
+    },
+    "jinx": { "name": "jinx.name", "lines": ["jinx.line"] },
+    "potluck": {
+      "name": "potluck.name",
+      "lines": ["potluck.line", "potluck.lineOneEach"]
+    },
+    "hinge": { "name": "hinge.name", "lines": ["hinge.line"] },
+    "dominoes": { "name": "dominoes.name", "lines": ["dominoes.line"] },
+    "all-hands": { "name": "allHands.name", "lines": ["allHands.line"] },
+    "hunt": { "name": "hunt.name", "lines": ["hunt.line"] },
+    "second-wind": {
+      "name": "secondWind.name",
+      "lines": ["secondWind.line", "secondWind.lineSolo"]
+    },
+    "slow-cooker": {
+      "name": "slowCooker.name",
+      "lines": ["slowCooker.line", "slowCooker.lineSolo"]
+    },
+    "blitz": { "name": "blitz.name", "lines": ["blitz.line"] },
+    "rush-hour": { "name": "rushHour.name", "lines": ["rushHour.line"] },
+    "wave": { "name": "wave.name", "lines": ["wave.line"] },
+    "slow-burn": { "name": "slowBurn.name", "lines": ["slowBurn.line"] },
+    "full-house": { "name": "fullHouse.name", "lines": ["fullHouse.line"] },
+    "veto": { "name": "veto.name", "lines": ["veto.line"] }
+  },
+  "keys": [
+    { "key": "sprinter.name", "args": {} },
+    {
+      "key": "sprinter.line",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    { "key": "headliner.name", "args": {} },
+    {
+      "key": "headliner.line",
+      "args": {
+        "count": "count",
+        "amount": "numeral",
+        "clue": "clue",
+        "span": "duration"
+      }
+    },
+    { "key": "iceBreaker.name", "args": {} },
+    {
+      "key": "iceBreaker.line",
+      "args": { "clue": "clue", "span": "duration" }
+    },
+    { "key": "canOpener.name", "args": {} },
+    {
+      "key": "canOpener.line",
+      "args": {
+        "clue": "clue",
+        "span": "duration",
+        "count": "count",
+        "amount": "numeral"
+      }
+    },
+    { "key": "saboteur.name", "args": {} },
+    {
+      "key": "saboteur.line",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    { "key": "proofreader.name", "args": {} },
+    {
+      "key": "proofreader.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "referee.name", "args": {} },
+    {
+      "key": "referee.line",
+      "args": { "time": "time", "count": "count", "amount": "numeral" }
+    },
+    { "key": "houseSitter.name", "args": {} },
+    {
+      "key": "houseSitter.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "bloodhound.name", "args": {} },
+    {
+      "key": "bloodhound.line",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    { "key": "closer.name", "args": {} },
+    { "key": "closer.line", "args": { "clue": "clue", "span": "duration" } },
+    { "key": "safecracker.name", "args": {} },
+    {
+      "key": "safecracker.line",
+      "args": { "count": "count", "amount": "numeral", "clue": "clue" }
+    },
+    { "key": "cavalry.name", "args": {} },
+    {
+      "key": "cavalry.line",
+      "args": { "time": "time", "count": "count", "amount": "numeral" }
+    },
+    { "key": "seesaw.name", "args": {} },
+    {
+      "key": "seesaw.line",
+      "args": { "count": "count", "amount": "numeral", "clue": "clue" }
+    },
+    { "key": "seesaw.lineEvery", "args": { "clue": "clue" } },
+    { "key": "pillowFight.name", "args": {} },
+    {
+      "key": "pillowFight.line",
+      "args": { "count": "count", "amount": "numeral", "clue": "clue" }
+    },
+    { "key": "jinx.name", "args": {} },
+    { "key": "jinx.line", "args": { "clue": "clue" } },
+    { "key": "potluck.name", "args": {} },
+    {
+      "key": "potluck.line",
+      "args": { "count": "count", "amount": "numeral", "clue": "clue" }
+    },
+    { "key": "potluck.lineOneEach", "args": { "clue": "clue" } },
+    { "key": "hinge.name", "args": {} },
+    { "key": "hinge.line", "args": { "clue": "clue", "other": "clue" } },
+    { "key": "dominoes.name", "args": {} },
+    {
+      "key": "dominoes.line",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    { "key": "allHands.name", "args": {} },
+    { "key": "allHands.line", "args": { "clue": "clue" } },
+    { "key": "hunt.name", "args": {} },
+    {
+      "key": "hunt.line",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    { "key": "secondWind.name", "args": {} },
+    { "key": "secondWind.line", "args": { "span": "duration" } },
+    { "key": "secondWind.lineSolo", "args": { "span": "duration" } },
+    { "key": "slowCooker.name", "args": {} },
+    {
+      "key": "slowCooker.line",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    {
+      "key": "slowCooker.lineSolo",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    { "key": "blitz.name", "args": {} },
+    {
+      "key": "blitz.line",
+      "args": { "squares": "number", "span": "duration" }
+    },
+    { "key": "rushHour.name", "args": {} },
+    {
+      "key": "rushHour.line",
+      "args": { "squares": "number", "count": "count", "amount": "numeral" }
+    },
+    { "key": "wave.name", "args": {} },
+    {
+      "key": "wave.line",
+      "args": { "count": "count", "amount": "numeral", "span": "duration" }
+    },
+    { "key": "slowBurn.name", "args": {} },
+    { "key": "slowBurn.line", "args": { "span": "duration" } },
+    { "key": "fullHouse.name", "args": {} },
+    {
+      "key": "fullHouse.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "veto.name", "args": {} },
+    { "key": "veto.line", "args": { "time": "time" } }
+  ]
+}

@@ -389,5 +389,53 @@
         }
       ]
     }
+  },
+  {
+    "name": "a row stored with titles carries them beside the picks, each a name and a line chosen on read",
+    "intent": "From titles (ENDGAME.md section 5.9) a room's row stores its titles beside its picks, once, as structured facts: whether one person solved it alone, and the reveal in playing order. The body carries them as `titles`, each with its kind's one name and its line chosen on read (`titlesBody`, titles/lines.json), so wording can improve without re-choosing. A row stored before titles has none, and the body has no `titles` field at all: the other cases of this file.",
+    "given": {
+      "stored": {
+        "pickerVersion": 3,
+        "windowSeconds": 45,
+        "picks": [],
+        "titles": {
+          "solo": false,
+          "reveal": [
+            {
+              "kind": "ice-breaker",
+              "userIds": ["u1"],
+              "atSeconds": 60,
+              "cells": [8],
+              "facts": {
+                "clue": { "number": 6, "direction": "across" },
+                "quietSeconds": 406
+              }
+            }
+          ]
+        }
+      }
+    },
+    "then": {
+      "pickerVersion": 3,
+      "picks": [],
+      "titles": {
+        "reveal": [
+          {
+            "kind": "ice-breaker",
+            "userIds": ["u1"],
+            "atSeconds": 60,
+            "cells": [8],
+            "name": { "key": "iceBreaker.name", "args": {} },
+            "line": {
+              "key": "iceBreaker.line",
+              "args": {
+                "clue": { "clue": { "number": 6, "direction": "across" } },
+                "span": { "duration": 406 }
+              }
+            }
+          }
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,277 @@
+{
+  "purpose": "The titles' catalogue (design/post-game/ENDGAME.md section 5.9), version 2: every kind that can play in the reveal, its family, its story and its floor. A floor is the least that makes the line worth saying; a moment under it is no candidate. Whether a candidate plays is then up to its bar (bars.json) and the selection. `story` groups kinds that tell one moment: a room hears one of a group. Seconds are seconds. `minSquares`: a grid with fewer playable squares earns nothing. `minKeyGapSeconds`: two of one person's placements closer than this were sent together, not typed, so they never join a sprinter's burst and a headliner's answer holding them earns nothing. The blitz's `squares` floor keeps it to dailies: squares a minute do not carry across grid sizes, and minis and midis read the dailies' bars until they have their own. `caps`: the most titles a room plays, by the people who placed a square. `deferred`: the kinds too rare to count on, kept for the hidden achievements to come and never in the reveal. packages/endgame holds TITLE_KINDS to this file.",
+  "version": 2,
+  "minSquares": 20,
+  "minKeyGapSeconds": 0.05,
+  "caps": { "alone": 2, "pair": 3, "group": 4, "crowd": 5, "crowdFrom": 6 },
+  "kinds": [
+    {
+      "kind": "sprinter",
+      "family": "feat",
+      "story": null,
+      "floor": { "count": 8, "joinSeconds": 2.5 },
+      "measure": "placements in the burst"
+    },
+    {
+      "kind": "headliner",
+      "family": "feat",
+      "story": null,
+      "floor": { "length": 7, "amongLongest": 6, "withinSeconds": 30 },
+      "measure": "the answer's length, less one for every 3 seconds it took"
+    },
+    {
+      "kind": "ice-breaker",
+      "family": "feat",
+      "story": "quiet",
+      "floor": { "quietSeconds": 60, "pauseSeconds": 300 },
+      "measure": "seconds of the dry spell"
+    },
+    {
+      "kind": "can-opener",
+      "family": "feat",
+      "story": "quiet",
+      "floor": {
+        "quietSeconds": 45,
+        "pauseSeconds": 300,
+        "followed": 5,
+        "followedWithinSeconds": 60
+      },
+      "measure": "placements in the minute after"
+    },
+    {
+      "kind": "saboteur",
+      "family": "feat",
+      "story": "wipe",
+      "floor": { "count": 3, "joinSeconds": 5 },
+      "measure": "squares wiped, plus 0.9 times how quickly they came back (1 at once, 0 at a minute or more)"
+    },
+    {
+      "kind": "proofreader",
+      "family": "feat",
+      "story": null,
+      "floor": {
+        "count": 3,
+        "joinSeconds": 20,
+        "stoodSeconds": 30,
+        "eraseThenTypeSeconds": 10
+      },
+      "measure": "squares put right in the pass"
+    },
+    {
+      "kind": "referee",
+      "family": "feat",
+      "story": "check",
+      "floor": { "marked": 1 },
+      "measure": "wrong squares standing when the check ran"
+    },
+    {
+      "kind": "house-sitter",
+      "family": "feat",
+      "story": "sittings",
+      "floor": { "count": 10 },
+      "measure": "squares placed in the sitting"
+    },
+    {
+      "kind": "bloodhound",
+      "family": "feat",
+      "story": "finish",
+      "floor": { "huntSeconds": 60 },
+      "measure": "seconds from the full grid to the finish"
+    },
+    {
+      "kind": "closer",
+      "family": "feat",
+      "story": "finish",
+      "floor": { "heldSeconds": 20 },
+      "measure": "seconds the last square held out"
+    },
+    {
+      "kind": "safecracker",
+      "family": "feat",
+      "story": null,
+      "floor": { "tries": 4, "withinSeconds": 90 },
+      "measure": "tries"
+    },
+    {
+      "kind": "cavalry",
+      "family": "feat",
+      "story": null,
+      "floor": { "afterShare": 0.5, "count": 8 },
+      "measure": "squares placed"
+    },
+    {
+      "kind": "seesaw",
+      "family": "pair",
+      "story": null,
+      "floor": { "length": 4, "handoffs": 3, "withinSeconds": 90 },
+      "measure": "handoffs"
+    },
+    {
+      "kind": "pillow-fight",
+      "family": "pair",
+      "story": null,
+      "floor": { "switches": 3, "joinSeconds": 60 },
+      "measure": "switches"
+    },
+    {
+      "kind": "jinx",
+      "family": "pair",
+      "story": null,
+      "floor": { "withinSeconds": 1 },
+      "measure": "1000 less the gap in milliseconds"
+    },
+    {
+      "kind": "potluck",
+      "family": "grid",
+      "story": "hands",
+      "floor": { "people": 3, "withinSeconds": 90 },
+      "measure": "people, plus 0.9 times how quickly the answer went in (1 at once, 0 at 90 seconds)"
+    },
+    {
+      "kind": "hinge",
+      "family": "grid",
+      "story": null,
+      "floor": { "length": 5 },
+      "measure": "squares in the two answers"
+    },
+    {
+      "kind": "dominoes",
+      "family": "grid",
+      "story": null,
+      "floor": { "answers": 4, "windowSeconds": 10 },
+      "measure": "answers finished in the window"
+    },
+    {
+      "kind": "all-hands",
+      "family": "room",
+      "story": "hands",
+      "floor": { "people": 3, "withinSeconds": 90 },
+      "measure": "people, plus 0.9 times how quickly the answer went in (1 at once, 0 at 90 seconds)"
+    },
+    {
+      "kind": "hunt",
+      "family": "room",
+      "story": "finish",
+      "floor": { "huntSeconds": 60 },
+      "measure": "seconds from the full grid to the finish"
+    },
+    {
+      "kind": "second-wind",
+      "family": "room",
+      "story": "sittings",
+      "floor": { "breakHours": 6 },
+      "measure": "hours of the break"
+    },
+    {
+      "kind": "slow-cooker",
+      "family": "room",
+      "story": "sittings",
+      "floor": { "sittings": 3 },
+      "measure": "sittings"
+    },
+    {
+      "kind": "blitz",
+      "family": "room",
+      "story": "speed",
+      "floor": { "squares": 141 },
+      "measure": "squares a minute of play over the whole grid"
+    },
+    {
+      "kind": "rush-hour",
+      "family": "room",
+      "story": "speed",
+      "floor": { "count": 15, "people": 3, "windowSeconds": 60 },
+      "measure": "placements in the minute"
+    },
+    {
+      "kind": "wave",
+      "family": "room",
+      "story": null,
+      "floor": { "people": 4, "peopleInRoomOfThree": 3, "withinSeconds": 10 },
+      "measure": "people in the row"
+    },
+    {
+      "kind": "slow-burn",
+      "family": "room",
+      "story": null,
+      "floor": { "minutes": 45 },
+      "measure": "minutes of the longest sitting"
+    },
+    {
+      "kind": "full-house",
+      "family": "room",
+      "story": null,
+      "floor": { "people": 6 },
+      "measure": "people who placed a square"
+    },
+    {
+      "kind": "veto",
+      "family": "room",
+      "story": "check",
+      "floor": {},
+      "measure": "1"
+    }
+  ],
+  "deferred": [
+    {
+      "kind": "worrywart",
+      "family": "feat",
+      "rule": "An accepted check with no wrong letter standing. Seen in none of 32 shared dailies."
+    },
+    {
+      "kind": "steady-hand",
+      "family": "feat",
+      "rule": "Twenty placements or more and not one wrong letter, in a shared room. A total, not a moment; seen in none."
+    },
+    {
+      "kind": "relay",
+      "family": "pair",
+      "rule": "An answer of eight squares or more, half each, one handoff, inside 30 seconds. Seen in one of 32."
+    },
+    {
+      "kind": "alley-oop",
+      "family": "pair",
+      "rule": "One letter from one person, then the rest of an answer of six or more from another, inside 20 seconds. Seen in one of 32."
+    },
+    {
+      "kind": "handshake",
+      "family": "pair",
+      "rule": "A crossing Across and Down of five or more, one person each, finished within five seconds. Seen in none."
+    },
+    {
+      "kind": "photo-finish",
+      "family": "pair",
+      "rule": "The last two squares by two people, a second or less apart, the second the last keystroke. Seen in none."
+    },
+    {
+      "kind": "mirror",
+      "family": "pair",
+      "rule": "Consecutive placements by two people a second apart on squares opposite across the centre. Seen in two of 32; a coincidence nobody saw."
+    },
+    {
+      "kind": "boomerang",
+      "family": "grid",
+      "rule": "The first placement and the last keystroke in one answer, five minutes of play apart. Seen in none."
+    },
+    {
+      "kind": "bullseye",
+      "family": "grid",
+      "rule": "The last placement is the centre of a grid with odd sides. Seen in none."
+    },
+    {
+      "kind": "avalanche",
+      "family": "room",
+      "rule": "The last fifth of the placements at twice the game's even pace or faster, 50 squares or more. Seen in one of 32."
+    },
+    {
+      "kind": "ships",
+      "family": "room",
+      "rule": "Two placers or more, two sittings or more, one typist in every sitting. Seen in none."
+    },
+    {
+      "kind": "clean-sheet",
+      "family": "room",
+      "rule": "No wrong letter typed all game, 20 squares or more. Seen in no shared daily."
+    }
+  ]
+}
