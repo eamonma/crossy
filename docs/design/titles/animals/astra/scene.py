@@ -68,6 +68,9 @@ for animal, colour in [("hedgehog", "ochre"), ("greyhound", "teal"),
     pieces = figures.build(animal, finishes["bisque"], ink, bone)
     body = [ob for ob in pieces if ob.data.materials[0] == finishes["bisque"]]
     figures.stand(pieces, finishes["bisque"])
+    tile.hide_render = False
+    still(f"{animal}-arrival", 1, 640)
+    tile.hide_render = True
     for name, material in finishes.items():
         for ob in body:
             ob.data.materials[0] = material

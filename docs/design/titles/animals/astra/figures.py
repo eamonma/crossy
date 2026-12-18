@@ -26,7 +26,7 @@ def oval(name, at, radii, angle=0, mat=None):
     return finish(obj, mat)
 
 
-def dot(x, y, r=.029):
+def nose(x, y, r):
     # Seat the ink on the actual polished surface, including the tapered snouts.
     graph = bpy.context.evaluated_depsgraph_get()
     hit, position, *_ = bpy.context.scene.ray_cast(
@@ -34,7 +34,7 @@ def dot(x, y, r=.029):
     if not hit:
         raise ValueError(f"Ink missed clay at {x}, {y}")
     z = position.z + .08*r
-    oval("Ink", (x, y, z), (r, r, .68*r), mat=ink)
+    oval("Nose", (x, y, z), (r, r, .68*r), mat=ink)
 
 
 def sweep(name, *ribs, mat=None):
@@ -80,8 +80,7 @@ def hedgehog():
           (.23,.17,.19,.18,.14), (.29,-.09,.17,.145,.14),
           (.14,-.255,.17,.12,.115), (-.01,-.285,.18,.04,.05))
     oval("Ear", (.215,.054,.307), (.066,.084,.035), -28)
-    dot(.156,-.144)
-    dot(-.006,-.281,.041)
+    nose(-.006,-.281,.041)
 
 
 def greyhound():
@@ -106,8 +105,7 @@ def greyhound():
           (.425,.20,.155,.045,.048))
     sweep("Flying ear", (.17,.27,.218,.06,.054), (.09,.305,.215,.09,.056),
           (-.012,.27,.195,.052,.035), (-.103,.32,.18,.012,.015))
-    dot(.255,.259)
-    dot(.405,.201,.033)
+    nose(.405,.201,.033)
 
 
 def cat():
@@ -116,13 +114,18 @@ def cat():
           (-.292,-.045,.09,.03,.038))
     oval("Haunch", (-.112,-.103,.12), (.18,.245,.145), -15)
     oval("Paw", (-.028,-.302,.075), (.123,.059,.078))
+    # Cock the head toward the falling cup, pivoting both ears with the cheeks.
+    from mathutils import Matrix
+    head_start = len(parts)
+    pivot = Vector((-.07, .162, .18))
+    nod = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(-14), 4, "Z") @ Matrix.Translation(-pivot)
     for x, sign in [(-.195,-1), (.043,1)]:
         sweep("Ear", (x,.213,.15,.103,.085), (x,.30,.16,.081,.071),
               (x+sign*.05,.408,.165,.012,.02))
     oval("Cheeks", (-.07,.162,.18), (.222,.172,.146), -9)
-    dot(-.115,.141)
-    dot(.048,.116)
-    dot(-.018,.074,.018)
+    bpy.context.view_layer.update()
+    for piece in parts[head_start:]:
+        piece.matrix_world = nod @ piece.matrix_world
     # A wheel-thrown cup, tipped so its hollow and its loop both face the lens.
     bpy.ops.mesh.primitive_torus_add(major_radius=.054, minor_radius=.017,
                                     location=(.193,-.303,.12))
@@ -166,7 +169,6 @@ def bird():
           (.446,-.019,.132,.009,.014), mat=ink)
     sweep("Folded wing", (.068,.023,.235,.05,.045), (-.052,-.024,.27,.164,.096),
           (-.25,.112,.245,.102,.071), (-.339,.245,.208,.012,.015))
-    dot(.241,.154)
 
 
 def build(name, body, black, white):

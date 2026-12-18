@@ -10,8 +10,8 @@ OUT="$PWD/OUT" bash "$PWD/render.sh"
 ```
 
 Default sampling is 128. Set `SAMPLES=32` for a proof. Intermediate PNGs live
-in a temporary directory in OUT and are removed on exit. Copy back only
-`hedgehog.webp`, `greyhound.webp`, `cat.webp` and `bird.webp`. Each 1920 × 960
+in a temporary directory in OUT and are removed on exit. Copy back the four studies
+`hedgehog.webp`, `greyhound.webp`, `cat.webp` and `bird.webp` and their four `-arrival.webp` companions. Each 1920 × 960
 image has four 480 px squares on the left (bisque, teal, poppy, ochre in
 reading order) and a 960 px overhead view on the right. Display the right
 half at 180 or 84 px wide for three cells at TV or phone size.
@@ -19,7 +19,10 @@ half at 180 or 84 px wide for three cells at TV or phone size.
 `figures.py` models the animals in cell units. `kiln.py` adapts the reveal
 kiln's crowned tile, grain, key and sky. `scene.py` shades the roster colours
 directly in Cycles so the figure can cast onto its tile. This approximates the
-reveal's separate shade and sheen layers. `pack.py` builds the four images.
+reveal's separate shade and sheen layers. `pack.py` builds the eight images.
+Each 2240 × 960 arrival has a bisque animal in column two of seven on the
+night board. The sheet sets the title as live text over columns three to six.
+The dog and hedgehog keep their ink noses. All four figures have no eyes.
 
 Before rendering, include the approved board layers with the scripts. From
 the repository root, with STAGE set to the directory of staged scripts, run
