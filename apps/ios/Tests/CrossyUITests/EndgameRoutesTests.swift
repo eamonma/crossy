@@ -99,4 +99,43 @@ final class EndgameRoutesTests: XCTestCase {
     func test_theKeystrokesAnswerAndThePicksDoNot_thePlayWithNoPick() {
         XCTAssertEqual(EndgameData.from(keystrokes: .ok(log), picks: .absent), .play(log, []))
     }
+
+    // MARK: - Titles ride the picks route (ENDGAME.md section 7.2)
+
+    private static let titledPicks = Data(
+        """
+        {"pickerVersion": 3, "picks": [],
+         "titles": {"reveal": [{"kind": "closer", "userIds": ["u1"], "atSeconds": 99, "cells": [24],
+           "name": {"key": "closer.name", "args": {}},
+           "line": {"key": "closer.line", "args": {"clue": {"clue": {"number": 14, "direction": "across"}},
+                                                   "span": {"duration": 120}}}}]}}
+        """.utf8)
+
+    private static let keystrokesBody = Data(
+        #"{"durationSeconds": 1, "events": [{"cell": 0, "userId": "u1", "value": "A", "atSeconds": 1, "correct": true, "first": true}], "rows": []}"#
+            .utf8)
+
+    func test_theTitlesArriveWithThePicks_forThePlayAndForTheList() async {
+        let play = await EndgameSource(
+            keystrokes: { .ok(Self.keystrokesBody) }, picks: { .ok(Self.titledPicks) }
+        ).loadTitled()
+        XCTAssertEqual(play.titles.map(\.kind), ["closer"])
+        if case .play = play.data {} else { XCTFail("the play") }
+        let list = await EndgameSource(
+            keystrokes: { .forbidden }, picks: { .ok(Self.titledPicks) }
+        ).loadTitled()
+        XCTAssertEqual(list.titles.map(\.kind), ["closer"])
+        XCTAssertEqual(list.data, .list([]))
+    }
+
+    func test_noPicks_noTitles_andTheFormIsAsItWas() async {
+        let none = await EndgameSource(
+            keystrokes: { .ok(Self.keystrokesBody) }, picks: { .failed }
+        ).loadTitled()
+        XCTAssertEqual(none.titles, [])
+        let plain = await EndgameSource(
+            keystrokes: { .ok(Self.keystrokesBody) }, picks: { .failed }
+        ).load()
+        XCTAssertEqual(none.data, plain)
+    }
 }
