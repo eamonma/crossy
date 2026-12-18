@@ -4,11 +4,15 @@
 // and lives in @crossy/endgame, pinned by vectors/endgame, and this module is the IO half.
 //
 // A room's picks are chosen once and kept (ruling 9). The first read of a completed room computes
-// them with `pickMoments` under the running PICKER_VERSION, inserts them into `game_picks` with
-// ON CONFLICT (game_id) DO NOTHING, and serves what is stored; every later read serves the stored
-// row. So a retune of the picker never changes an old room behind its back, two first reads at
-// once store one row, and a room picked by an earlier version is still served as that version.
-// Sentences are derived on read from the stored facts (`picksBody`), never stored.
+// them with `pickMoments` under the running PICKER_VERSION, and its titles with `titles` under
+// TITLES_VERSION (section 5.9), inserts both into `game_picks` with ON CONFLICT (game_id) DO
+// NOTHING, and serves what is stored; every later read serves the stored row. So a retune of the
+// picker or the titles never changes an old room behind its back, two first reads at once store
+// one row, and a room picked by an earlier version is still served as that version. A row stored
+// before titles has none and is served without them, and so is a row whose titles another version
+// of their rule stored; deleting the row re-picks the room, titles and all, under the running
+// versions. Sentences and title lines are derived on read from the stored facts (`picksBody`),
+// never stored.
 //
 // INV-7: the API is the single writer of `game_picks` (migration 0016). The picker also reads the
 // session's `cell_events`, `check_events` and `check_vote_events` under SELECT-only grants
@@ -23,19 +27,22 @@
 // 7.4) and can never reach the keystrokes read model, by any chain of imports (the
 // `share-never-reads-keystrokes` boundary rule). Both read models take their rows from
 // play-log-inputs.ts instead, and each keeps its own result.
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, lte } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import {
   PICKER_NUMBERS,
   PICKER_VERSION,
+  TITLES_VERSION,
   pickMoments,
   picksBody,
+  titles,
 } from "@crossy/endgame";
 import type {
   CheckRow,
   EndgamePick,
   PicksBody,
   StoredPicks,
+  Titles,
   VoteRow,
 } from "@crossy/endgame";
 import type { Db } from "../db/client";
@@ -47,10 +54,16 @@ import { playLogInputs } from "./play-log-inputs";
  */
 export type PicksView = PicksBody;
 
-/** The `game_picks.picks` column: the structured picks and the window they were chosen with. */
+/**
+ * The `game_picks.picks` column: the structured picks and the window they were chosen with, and
+ * from section 5.9 the structured titles with the version of their rule. A row stored before
+ * titles has neither title field.
+ */
 interface StoredColumn {
   readonly windowSeconds: number;
   readonly picks: EndgamePick[];
+  readonly titlesVersion?: number;
+  readonly titles?: Titles;
 }
 
 /**
@@ -70,9 +83,10 @@ export async function gamePicks(
 
   const inputs = await playLogInputs(db, gameId);
   if (inputs === null) return null;
-  const [checks, votes] = await Promise.all([
+  const [checks, votes, members] = await Promise.all([
     checkRows(db, gameId),
     voteRows(db, gameId),
+    membersAtCompletion(db, gameId),
   ]);
   const picks = pickMoments(
     inputs.events,
@@ -85,6 +99,8 @@ export async function gamePicks(
   const column: StoredColumn = {
     windowSeconds: PICKER_NUMBERS.windowSeconds,
     picks,
+    titlesVersion: TITLES_VERSION,
+    titles: titles({ ...inputs, checks, votes, members }),
   };
   await db
     .insert(schema.gamePicks)
@@ -98,6 +114,7 @@ export async function gamePicks(
       pickerVersion: PICKER_VERSION,
       windowSeconds: column.windowSeconds,
       picks,
+      ...(column.titles === undefined ? {} : { titles: column.titles }),
     },
   );
 }
@@ -117,11 +134,40 @@ async function storedPicks(
   const row = rows[0];
   if (row === undefined) return null;
   const column = row.picks as StoredColumn;
+  // Titles stored under another version of their rule are not read: their shape is that
+  // version's, and this build reads only its own.
+  const readable =
+    column.titles !== undefined && column.titlesVersion === TITLES_VERSION;
   return {
     pickerVersion: row.pickerVersion,
     windowSeconds: column.windowSeconds,
     picks: column.picks,
+    ...(readable ? { titles: column.titles } : {}),
   };
+}
+
+/**
+ * The room's members when it completed, in the order they joined (section 5.9): the referee
+ * needs a room of two or more. Someone who joined after the finish was not there. `joined_at`
+ * against `completed_at` exactly as the keystrokes gate compares them (section 7.3); `game_state`
+ * under the API's SELECT-only grant (migration 0005).
+ */
+async function membersAtCompletion(db: Db, gameId: string): Promise<string[]> {
+  const rows = await db
+    .select({ userId: schema.memberships.userId })
+    .from(schema.memberships)
+    .innerJoin(
+      schema.gameState,
+      eq(schema.gameState.gameId, schema.memberships.gameId),
+    )
+    .where(
+      and(
+        eq(schema.memberships.gameId, gameId),
+        lte(schema.memberships.joinedAt, schema.gameState.completedAt),
+      ),
+    )
+    .orderBy(asc(schema.memberships.joinedAt), asc(schema.memberships.userId));
+  return rows.map((r) => r.userId);
 }
 
 /** The room's accepted checks, as data (migration 0015's grant). Time is epoch milliseconds. */
