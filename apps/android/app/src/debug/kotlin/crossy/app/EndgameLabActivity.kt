@@ -9,6 +9,15 @@
 //   room   four | seven | big | solo | sittings          (default four)
 //   form   play | list | rest | loading                  (default play)
 //
+// The titles reveal over a room of apps/android/fixtures/titles, the finished board at rest:
+//
+//   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity \
+//       --es titles five-quick --es scene tv|remote|later|solo [--es viewer zoe] [--ef at 12.5]
+//
+//   titles  a room key in titles/rooms.json (solo-daily for a solver alone)
+//   scene   how this phone stages them (default remote); viewer, whose phone it is (default the
+//           first person the first title names); at, the reveal held at that second for a still
+//
 // `list` is a person who joined after the game completed: the picks with no keystrokes. Reduced
 // motion follows the device setting. Reactions echo locally and the share-card action reports
 // its invocation, so neither requires a live room or a signed-in account.
@@ -52,6 +61,8 @@ import crossy.ui.AnalysisPanel
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgamePerson
 import crossy.ui.EndgameRoom
+import crossy.ui.TitlesStaging
+import crossy.store.endgame.Reveal
 import crossy.ui.FinishWakeLayer
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
@@ -73,6 +84,11 @@ class EndgameLabActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CopyRuntime.install(this)
         enableEdgeToEdge()
+        val titled = intent.getStringExtra("titles")?.let { TitlesLabRoom.read(assets.open("titles/rooms.json").bufferedReader().readText(), it) }
+        if (titled != null) {
+            showTitles(titled)
+            return
+        }
         val key = intent.getStringExtra("room") ?: "four"
         val form = intent.getStringExtra("form") ?: "play"
         val root = ProtocolJson.parseToJsonElement(assets.open("endgame/$key.json").bufferedReader().readText()).jsonObject
@@ -168,6 +184,63 @@ class EndgameLabActivity : ComponentActivity() {
                                     replayWake = it to reactionNow()
                                 }
                             },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** A titled room at rest, its titles staged as [scene] says. */
+    private fun showTitles(room: TitlesLabRoom) {
+        val scene = Reveal.Scene.entries.firstOrNull { it.name.lowercase() == intent.getStringExtra("scene") }
+            ?: if (room.people.size == 1) Reveal.Scene.SOLO else Reveal.Scene.REMOTE
+        val viewer = intent.getStringExtra("viewer") ?: room.titles.reveal.firstOrNull { it.userIds.isNotEmpty() }?.userIds?.first()
+        val holdAt = if (intent.hasExtra("at")) intent.getFloatExtra("at", 0f).toDouble() else null
+        val participants = room.people.mapIndexed { i, p ->
+            Participant(p.userId, p.name, p.wireColor, if (i == 0) Role.HOST else Role.SOLVER, connected = true)
+        }
+        val firstFill = Instant.parse("2026-12-10T20:00:00Z")
+        val finish = firstFill.plusMillis((room.finishSeconds * 1000).toLong())
+        setContent {
+            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val reduceMotion = rememberReduceMotion()
+            CrossyTheme(ground) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        RoomBar(
+                            title = room.label,
+                            participants = participants,
+                            cursors = emptyMap(),
+                            selfUserId = viewer,
+                            sync = SyncState.LIVE,
+                            status = GameStatus.COMPLETED,
+                            firstFillAt = firstFill.toString(),
+                            freezeAt = finish.toString(),
+                            ground = ground,
+                            company = if (room.people.size == 1) "solo" else "together",
+                        )
+                        EndgameRoom(
+                            puzzle = room.puzzle,
+                            data = EndgameData.Rest,
+                            roster = room.people,
+                            letters = room.letters,
+                            ground = ground,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            titles = TitlesStaging(
+                                titles = room.titles,
+                                scene = scene,
+                                live = scene != Reveal.Scene.LATER,
+                                me = viewer,
+                                solveSeconds = room.finishSeconds,
+                                holdAt = holdAt,
+                            ),
                         )
                     }
                 }
