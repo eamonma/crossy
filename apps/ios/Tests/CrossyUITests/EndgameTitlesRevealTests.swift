@@ -346,4 +346,19 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertEqual(cues.last?.at ?? -1, seq.cards.last!.start, accuracy: 1e-9)
         XCTAssertEqual(cues.map(\.at), cues.map(\.at).sorted())
     }
+
+    // MARK: - The demo's rooms
+
+    func test_theFixtureFiveRoomCarriesAFullReveal_saidThroughTheRealReader() {
+        let five = EndgameFixtures.room("five")
+        XCTAssertEqual(five.key, "five")
+        XCTAssertEqual(five.members.count, 5)
+        let said = EndgameTitleWords.said(five.titles)
+        XCTAssertEqual(said.map(\.title.kind), ["sprinter", "potluck", "rush-hour", "closer"])
+        XCTAssertEqual(said[0].title.userIds, [five.members[0].userId], "the demo phone's owner")
+        XCTAssertEqual(said[2].title.userIds, [], "the room's moment names nobody")
+        let solo = EndgameTitleWords.said(EndgameFixtures.room("solo").titles)
+        XCTAssertEqual(solo.map(\.title.kind), ["sprinter", "slow-burn"])
+        XCTAssertEqual(EndgameFixtures.room("seven").titles, [], "a room without titles")
+    }
 }

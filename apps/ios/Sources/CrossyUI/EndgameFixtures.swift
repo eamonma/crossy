@@ -60,11 +60,17 @@ public struct EndgameFixture: Sendable {
     public let wallSeconds: Double
     /// The sittings the keystrokes fall into (D29), what the server's `sittingCount` counts.
     public let sittingCount: Int
+    /// The titles the picks route carries for it (EndgameTitleFixtures); none for most rooms.
+    public internal(set) var titles: [EndgameTitle] = []
 }
 
 public enum EndgameFixtures {
     /// Every room, built once.
-    public static let all: [EndgameFixture] = build()
+    public static let all: [EndgameFixture] = build().map { room in
+        var titled = room
+        titled.titles = EndgameTitleFixtures.titles(for: room)
+        return titled
+    }
 
     public static func room(_ key: String) -> EndgameFixture {
         all.first { $0.key == key } ?? all[0]
@@ -1013,6 +1019,20 @@ public enum EndgameFixtures {
                         P("Dario", 66, 0.28, 0.4, (0.8, 0.8), joinAfter: 95),
                     ],
                     pauses: [(0.58, 544)], eraseRate: 0.3, fixRate: 0.22),
+                [.silence, .run]),
+            room(
+                "five", "Five people on a daily, the titles reveal's room: a sprint, a potluck, a rush hour, the closer",
+                "Friday five",
+                Spec(
+                    seed: 5105, solved: mosaic15,
+                    players: [
+                        P("Mara", 40, 0.2, 0.3, (0.2, 0.2)),
+                        P("Ivo", 56, 0.3, 0.5, (0.25, 0.8)),
+                        P("Sena", 48, 0.16, 0.2, (0.8, 0.25)),
+                        P("Dario", 62, 0.26, 0.4, (0.8, 0.8)),
+                        P("Ines", 52, 0.22, 0.3, (0.5, 0.5), joinAfter: 60),
+                    ],
+                    pauses: [(0.45, 80), (0.97, 40)], eraseRate: 0.25, fixRate: 0.2),
                 [.silence, .run]),
             room(
                 "solo", "One person, the 5 by 5 starter with real clues", "Warm-up",

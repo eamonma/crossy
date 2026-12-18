@@ -11,6 +11,7 @@
 //   -demoParty outOfDate   the room is on another build's rows
 //   -demoParty shown       another member has a word up on the TV, the room paused on a pick
 //   -demoParty none        the link wired, no TV: the endgame alone
+//   -demoParty tv          a TV paired, nobody has pressed: the room as it finishes
 //
 // Compose with -demoEndgameScript: row:3@3 steps out (a browse), watching:off@3 turns Watching
 // together off. Evidence only: fixture data, never a wire payload from anywhere.
@@ -24,7 +25,7 @@
     @MainActor
     public final class RoomStandIn: PartyLink {
         public enum Start: String {
-            case none, following, playing, mover, outOfDate, shown
+            case none, tv, following, playing, mover, outOfDate, shown
         }
 
         private let fp: String
@@ -69,6 +70,8 @@
                     screens: 1)
             case .none:
                 known = PartyKnown(playback: nil, screens: 0)
+            case .tv:
+                known = PartyKnown(playback: nil, screens: 1)
             case .following, .mover:
                 rev = 1
                 known = PartyKnown(
