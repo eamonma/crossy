@@ -64,23 +64,71 @@ final class TitlesAnvilTests: XCTestCase {
         }
     }
 
-    func test_INV19_titlesRunInReplayOrderASharedCreditFirstAtOneMoment() {
-        for room in groupRooms {
-            let order = A.replayOrder(room.titles, members: room.people.map(\.userId))
-            for (a, b) in zip(order, order.dropFirst()) {
-                XCTAssertLessThanOrEqual(a.atSeconds, b.atSeconds, room.key)
-                if a.atSeconds == b.atSeconds, !a.shared { XCTAssertFalse(b.shared, room.key) }
-            }
+    func test_INV19_titlesPlayInTheServersOrder_theRarestLast_neverResorted() {
+        for room in TitlesProtoFixtures.rooms {
+            let seq = A.sequence(room: room, beat: A.Timing.beat)
+            XCTAssertEqual(
+                reveals(seq).map(\.title), room.titles.reveal.map { TitlesProtoWords.say($0.name) },
+                room.key)
+            XCTAssertEqual(reveals(seq).map(\.userIds), room.titles.reveal.map(\.userIds), room.key)
+            XCTAssertEqual(
+                reveals(seq).map(\.shared), room.titles.reveal.map { $0.userIds.count > 1 }, room.key)
         }
     }
 
-    func test_theRoomEndsOnTheRoomTitleTheBowsAndTheClosingLineFromTheCatalog() {
+    func test_theRoomEndsOnTheClosingLineFromTheCatalog_noRoomTitleAndNoBows() {
         let seq = A.sequence(room: five, beat: 1)
         let tail = seq.cards.drop { $0.kind == .reveal }.map(\.kind)
-        XCTAssertEqual(tail.last, .closing)
+        XCTAssertEqual(tail, [.closing])
         XCTAssertEqual(seq.cards.last?.title, Copy.endgame.reveal.closing.room)
         XCTAssertEqual(seq.cards.last?.userIds, five.people.map(\.userId))
         XCTAssertGreaterThan(seq.restAt, seq.cards.last!.end)
+    }
+
+    func test_aRoomThatEarnedNoTitleClosesOnEveryoneWithNothingBefore() {
+        let seq = A.sequence(
+            TitlesProto.Titles(reveal: []), members: ["a", "b"], nameOf: { $0 },
+            say: TitlesProtoWords.say, beat: 1)
+        XCTAssertEqual(seq.cards.map(\.kind), [.closing])
+    }
+
+    // MARK: - The room's moment: it names nobody
+
+    private var roomMoments: [(TitlesProto.Room, A.Sequence, A.Card)] {
+        groupRooms.flatMap { room -> [(TitlesProto.Room, A.Sequence, A.Card)] in
+            let seq = A.sequence(room: room, beat: 1)
+            return reveals(seq).filter { $0.userIds.isEmpty }.map { (room, seq, $0) }
+        }
+    }
+
+    func test_INV19_theRoomsMomentGetsTheSameStepsAndNamesNobody() {
+        XCTAssertFalse(roomMoments.isEmpty)
+        for (room, _, card) in roomMoments {
+            XCTAssertEqual(card.steps.map(\.step), [.title, .deed, .beat, .name], room.key)
+            XCTAssertFalse(card.shared, room.key)
+        }
+    }
+
+    func test_theRoomsMomentBuzzesNobodyAndWashesNoScreen_theWholeCastStandsAtItsLanding() {
+        for (room, seq, card) in roomMoments {
+            let beat = (card.step(.beat)!.start + card.step(.beat)!.end) / 2
+            let landed = card.step(.name)!.start + 1
+            for p in room.people {
+                for scene in [A.Scene.tv, .remote] {
+                    XCTAssertFalse(A.view(scene, seq: seq, t: beat, owner: p.userId).buzz, room.key)
+                    XCTAssertFalse(A.view(scene, seq: seq, t: landed, owner: p.userId).mine, room.key)
+                }
+            }
+            for reduced in [false, true] {
+                let face = A.faceLight(seq: seq, pos: A.position(seq, at: landed), t: landed, reduced: reduced)
+                for p in room.people { XCTAssertEqual(face(p.userId), 1, accuracy: 1e-6, room.key) }
+            }
+            XCTAssertEqual(A.named(card, members: room.people.map(\.userId)), room.people.map(\.userId))
+            // Its squares light no one's colour.
+            let light = A.light(
+                seq: seq, room: room, pos: A.position(seq, at: landed), t: landed, reduced: false, dim: 0.84)
+            for cell in card.cells { XCTAssertNil(light(cell).who, room.key) }
+        }
     }
 
     func test_soloFlipsItAndClosesOnItsOwnLine() {
@@ -174,28 +222,29 @@ final class TitlesAnvilTests: XCTestCase {
     // MARK: - Nothing before the name says who
 
     func test_nobodysColourShowsBeforeTheName_onTheBoardOrTheFaces() {
-        let room = five
-        let seq = A.sequence(room: room, beat: 1)
         var leaks: [String] = []
-        for reduced in [false, true] {
-            for card in reveals(seq) {
-                let name = card.step(.name)!.start
-                var t = card.start - 0.2
-                while t < name {
-                    defer { t += 0.05 }
-                    let pos = A.position(seq, at: t)
-                    // In the previous card's gap its own name may still be fading: after its name.
-                    guard pos.card == card else { continue }
-                    let light = A.light(seq: seq, room: room, pos: pos, t: t, reduced: reduced, dim: 0.84)
-                    for cell in 0..<(room.rows * room.cols) where light(cell).who != nil || light(cell).tint != 0 {
-                        leaks.append("cell \(cell) at \(t)")
-                    }
-                    let face = A.faceLight(seq: seq, pos: pos, t: t, reduced: reduced)
-                    for p in room.people where face(p.userId) != 0 {
-                        leaks.append("\(p.name)'s face at \(t)")
-                    }
-                    for p in room.people where A.view(.remote, seq: seq, t: t, owner: p.userId).mine {
-                        leaks.append("\(p.name)'s screen at \(t)")
+        for room in groupRooms {
+            let seq = A.sequence(room: room, beat: 1)
+            for reduced in [false, true] {
+                for card in reveals(seq) {
+                    let name = card.step(.name)!.start
+                    var t = card.start - 0.2
+                    while t < name {
+                        defer { t += 0.05 }
+                        let pos = A.position(seq, at: t)
+                        // In the previous card's gap its own name may still be fading: after its name.
+                        guard pos.card == card else { continue }
+                        let light = A.light(seq: seq, room: room, pos: pos, t: t, reduced: reduced, dim: 0.84)
+                        for cell in 0..<(room.rows * room.cols) where light(cell).who != nil || light(cell).tint != 0 {
+                            leaks.append("\(room.key) cell \(cell) at \(t)")
+                        }
+                        let face = A.faceLight(seq: seq, pos: pos, t: t, reduced: reduced)
+                        for p in room.people where face(p.userId) != 0 {
+                            leaks.append("\(p.name)'s face at \(t)")
+                        }
+                        for p in room.people where A.view(.remote, seq: seq, t: t, owner: p.userId).mine {
+                            leaks.append("\(p.name)'s screen at \(t)")
+                        }
                     }
                 }
             }

@@ -1,53 +1,33 @@
 #if DEBUG
-// PROTOTYPE, debug builds only. The endgame's titles (design/post-game/ENDGAME.md section 5.9) on
-// a phone, for review: the wire's `titles` body read into plain values, the order the credits run
-// in, and how long each one stands. Nothing here is wired to a server or ships in a release build.
+// PROTOTYPE, debug builds only. The endgame's titles (design/post-game/ENDGAME.md section 5.9,
+// version 2) on a phone, for review: the wire's `titles` body read into plain values, the order
+// they play in, and how long each one stands. Nothing here is wired to a server or ships in a
+// release build.
 //
 // This build has no titles reader of its own yet (the shipping wire reads the picks and passes
 // `titles` by, EndgameWireTests), so the prototype reads the body here, into the shipping
-// `EndgameSentence`, and says each line from the generated catalog (TitlesProtoWords).
+// `EndgameSentence`, and says each name and line from the generated catalog (TitlesProtoWords).
 
 import CrossyDesign
 import CrossyProtocol
 import Foundation
 
 enum TitlesProto {
-    /// One person's title: a name over a detail, and the squares it is about.
-    struct Credit: Equatable, Sendable {
-        let userId: String
+    /// One title: its kind's name over the counted fact said aloud, the people it names (none for
+    /// a moment that is the whole room's), its moment and the squares it lifts.
+    struct Title: Equatable, Sendable {
         /// For drawing only; never chooses words.
-        let kind: String
-        let atSeconds: Double
-        let cells: [Int]
-        let name: EndgameSentence
-        let detail: EndgameSentence
-    }
-
-    /// A moment two or more people made together.
-    struct Shared: Equatable, Sendable {
         let kind: String
         let userIds: [String]
         let atSeconds: Double
         let cells: [Int]
         let name: EndgameSentence
-        let detail: EndgameSentence
+        let line: EndgameSentence
     }
 
-    /// The room's one line over the finished board.
-    struct RoomTitle: Equatable, Sendable {
-        let kind: String
-        let atSeconds: Double
-        let cells: [Int]
-        let name: EndgameSentence
-        let detail: EndgameSentence
-    }
-
+    /// Up to five titles in playing order, the rarest last.
     struct Titles: Equatable, Sendable {
-        let credits: [Credit]
-        let shared: [Shared]
-        /// People at the finish with no title: a name and a colour, no words.
-        let bows: [String]
-        let room: RoomTitle?
+        let reveal: [Title]
     }
 
     struct Person: Equatable, Sendable {
@@ -94,37 +74,24 @@ enum TitlesProto {
 
 // MARK: - The bill
 
-/// The order the credits run in. Rooms may be compared, people never (ENDGAME-SURFACE.md rule
-/// 19): the people's credits run in the order their acts happened, as the wire sends them, never
-/// by a count; then what two or more made together, in the same order; then the bows, in the
-/// order the roster holds them. The room title opens or closes the bill, by direction.
+/// The order the titles play in: the server's, the rarest last (ENDGAME.md 5.9). Rooms may be
+/// compared, people never (ENDGAME-SURFACE.md rule 19), so nothing here re-sorts them by moment,
+/// person or count. A title naming one person is a credit; naming two or more, or nobody (the
+/// room's moment), a shared card. There are no bows and no room title in version 2.
 enum TitlesProtoBill {
-    enum RoomAt: Sendable { case first, last }
-
     enum Card: Equatable, Sendable {
-        case room
         case credit(Int)
         case shared(Int)
-        case bows
     }
 
-    static func cards(_ titles: TitlesProto.Titles, roomAt: RoomAt) -> [Card] {
-        // A stable sort on the moment: two acts at one moment keep the order the server sent.
-        let credits = titles.credits.indices
-            .sorted { (titles.credits[$0].atSeconds, $0) < (titles.credits[$1].atSeconds, $1) }
-            .map(Card.credit)
-        let shared = titles.shared.indices
-            .sorted { (titles.shared[$0].atSeconds, $0) < (titles.shared[$1].atSeconds, $1) }
-            .map(Card.shared)
-        var cards = credits + shared
-        if !titles.bows.isEmpty { cards.append(.bows) }
-        if titles.room != nil {
-            switch roomAt {
-            case .first: cards.insert(.room, at: 0)
-            case .last: cards.append(.room)
-            }
-        }
-        return cards
+    static func cards(_ titles: TitlesProto.Titles) -> [Card] {
+        titles.reveal.indices.map { titles.reveal[$0].userIds.count == 1 ? .credit($0) : .shared($0) }
+    }
+
+    /// What the share card and the Rooms card carry until the owner rules on it (ENDGAME.md
+    /// section 11, question 11): the rarest title that names nobody, or none.
+    static func roomMoment(_ titles: TitlesProto.Titles) -> Int? {
+        titles.reveal.lastIndex { $0.userIds.isEmpty }
     }
 }
 

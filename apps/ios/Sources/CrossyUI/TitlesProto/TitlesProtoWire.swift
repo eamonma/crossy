@@ -1,63 +1,41 @@
 #if DEBUG
-// PROTOTYPE, debug builds only. The wire's `titles` body (ENDGAME.md section 7.2) read into
-// TitlesProto values, each name and detail as the shipping `EndgameSentence`. A title this build
-// cannot read is dropped and the rest stand, as a pick is.
+// PROTOTYPE, debug builds only. The wire's `titles` body (ENDGAME.md section 7.2, version 2)
+// read into TitlesProto values: `{ reveal: [{ kind, userIds, atSeconds, cells, name, line }] }`,
+// each name and line as the shipping `EndgameSentence`. A device reads titles as it reads picks: a
+// title this build cannot read, or whose key, value type or argument it does not know, is dropped
+// and the rest stand, in the order sent.
 
 import CrossyDesign
 import CrossyProtocol
 import Foundation
 
 enum TitlesProtoWire {
-    /// The body, or nil when it carries no list of credits.
+    /// The body, or nil when it carries no reveal.
     static func read(_ data: Data) -> TitlesProto.Titles? {
         guard let any = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
         else { return nil }
         return read(json(any))
     }
 
-    static func read(_ body: EndgameJSON?) -> TitlesProto.Titles? {
-        guard case .object(let b)? = body, case .array(let rawCredits)? = b["credits"] else {
-            return nil
-        }
-        let credits = rawCredits.compactMap { raw -> TitlesProto.Credit? in
-            guard case .object(let c) = raw, case .string(let user)? = c["userId"],
-                case .string(let kind)? = c["kind"], let at = seconds(c["atSeconds"]),
-                let cells = cells(c["cells"]), let name = sentence(c["name"]),
-                let detail = sentence(c["detail"])
+    /// `says` is whether this build can say a name or a line; the catalog's, by default.
+    static func read(
+        _ body: EndgameJSON?, says: (EndgameSentence) -> Bool = { TitlesProtoWords.say($0) != nil }
+    ) -> TitlesProto.Titles? {
+        guard case .object(let b)? = body, case .array(let raw)? = b["reveal"] else { return nil }
+        let reveal = raw.compactMap { raw -> TitlesProto.Title? in
+            guard case .object(let t) = raw, case .string(let kind)? = t["kind"],
+                case .array(let ids)? = t["userIds"], let at = seconds(t["atSeconds"]),
+                let cells = cells(t["cells"]), let name = sentence(t["name"]),
+                let line = sentence(t["line"]), says(name), says(line)
             else { return nil }
-            return TitlesProto.Credit(
-                userId: user, kind: kind, atSeconds: at, cells: cells, name: name, detail: detail)
-        }
-        var shared: [TitlesProto.Shared] = []
-        if case .array(let raw)? = b["shared"] {
-            shared = raw.compactMap { raw in
-                guard case .object(let s) = raw, case .string(let kind)? = s["kind"],
-                    case .array(let ids)? = s["userIds"], let at = seconds(s["atSeconds"]),
-                    let cells = cells(s["cells"]), let name = sentence(s["name"]),
-                    let detail = sentence(s["detail"])
-                else { return nil }
-                let users = ids.compactMap { id -> String? in
-                    if case .string(let u) = id { return u } else { return nil }
-                }
-                guard users.count == ids.count, users.count >= 2 else { return nil }
-                return TitlesProto.Shared(
-                    kind: kind, userIds: users, atSeconds: at, cells: cells, name: name,
-                    detail: detail)
+            let users = ids.compactMap { id -> String? in
+                if case .string(let u) = id { return u } else { return nil }
             }
+            guard users.count == ids.count else { return nil }
+            return TitlesProto.Title(
+                kind: kind, userIds: users, atSeconds: at, cells: cells, name: name, line: line)
         }
-        var bows: [String] = []
-        if case .array(let raw)? = b["bows"] {
-            bows = raw.compactMap { if case .string(let u) = $0 { return u } else { return nil } }
-        }
-        var room: TitlesProto.RoomTitle?
-        if case .object(let r)? = b["room"], case .string(let kind)? = r["kind"],
-            let at = seconds(r["atSeconds"]), let cells = cells(r["cells"]),
-            let name = sentence(r["name"]), let detail = sentence(r["detail"])
-        {
-            room = TitlesProto.RoomTitle(
-                kind: kind, atSeconds: at, cells: cells, name: name, detail: detail)
-        }
-        return TitlesProto.Titles(credits: credits, shared: shared, bows: bows, room: room)
+        return TitlesProto.Titles(reveal: reveal)
     }
 
     // MARK: - Reading
@@ -100,9 +78,9 @@ enum TitlesProtoWire {
 
 // MARK: - The rooms
 
-/// The realistic rooms of the titles voice sheet (seeded simulations shaped like real group
-/// dailies), run through the titles engine as built (packages/endgame `titles` and `titlesBody`),
-/// with what a device holds beside them. Generated; see TitlesProtoFixtureData.swift.
+/// The web prototype's sample rooms (apps/web/src/demo/titles/rooms.json): the titles voice
+/// sheet's seeded simulations, each with the same hand-written version 2 reveal, beside what a
+/// device holds. See TitlesProtoFixtureData.swift.
 enum TitlesProtoFixtures {
     static let rooms: [TitlesProto.Room] = {
         guard

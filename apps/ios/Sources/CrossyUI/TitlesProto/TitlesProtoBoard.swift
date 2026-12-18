@@ -10,11 +10,11 @@ import SwiftUI
 
 /// The three directions under review.
 enum TitlesDirection: String, CaseIterable, Identifiable, Sendable {
-    /// Film credits: the board dims and the credits roll; the room title is the closing card.
+    /// Film credits: the board dims and the credits roll.
     case curtain
     /// The titles land on the finished board, each tied to the squares that earned it.
     case cards
-    /// One person at a time takes the stage, then everyone together under the room title.
+    /// One person at a time takes the stage, then everyone together.
     case bow
 
     var id: String { rawValue }
@@ -26,9 +26,6 @@ enum TitlesDirection: String, CaseIterable, Identifiable, Sendable {
         case .bow: return "Take a bow"
         }
     }
-
-    /// Where the room title stands in the bill.
-    var roomAt: TitlesProtoBill.RoomAt { self == .cards ? .first : .last }
 }
 
 enum TitlesSurface: String, CaseIterable, Identifiable, Sendable {
@@ -47,7 +44,9 @@ enum TitlesSurface: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// One card of the bill, with its words said.
+/// One card of the bill, with its words said. Version 2 builds credits and shared cards only (a
+/// shared card naming nobody is the room's moment); the room and bows kinds stay for the stagings
+/// that still draw them.
 struct TitlesProtoCard: Identifiable, Equatable {
     enum Kind: Equatable { case room, credit, shared, bows }
     let id: Int
@@ -67,52 +66,33 @@ struct TitlesProtoCard: Identifiable, Equatable {
 }
 
 extension TitlesProto.Room {
-    /// The bill for a direction, said: the cards this build can say, in their order.
+    /// The bill, said: the titles this build can say, in the server's order, the same for every
+    /// direction.
     func cards(_ direction: TitlesDirection) -> [TitlesProtoCard] {
         var out: [TitlesProtoCard] = []
-        for (i, card) in TitlesProtoBill.cards(titles, roomAt: direction.roomAt).enumerated() {
-            switch card {
-            case .room:
-                guard let r = titles.room, let name = TitlesProtoWords.say(r.name),
-                    let detail = TitlesProtoWords.say(r.detail)
-                else { continue }
-                out.append(
-                    TitlesProtoCard(
-                        id: i, kind: .room, people: people, name: name, detail: detail,
-                        cells: r.cells, at: r.atSeconds))
-            case .credit(let k):
-                let c = titles.credits[k]
-                guard let who = person(c.userId), let name = TitlesProtoWords.say(c.name),
-                    let detail = TitlesProtoWords.say(c.detail)
-                else { continue }
-                out.append(
-                    TitlesProtoCard(
-                        id: i, kind: .credit, people: [who], name: name, detail: detail,
-                        cells: c.cells, at: c.atSeconds))
-            case .shared(let k):
-                let s = titles.shared[k]
-                let who = s.userIds.compactMap(person)
-                guard who.count == s.userIds.count, let name = TitlesProtoWords.say(s.name),
-                    let detail = TitlesProtoWords.say(s.detail)
-                else { continue }
-                out.append(
-                    TitlesProtoCard(
-                        id: i, kind: .shared, people: who, name: name, detail: detail,
-                        cells: s.cells, at: s.atSeconds))
-            case .bows:
-                let who = titles.bows.compactMap(person)
-                guard !who.isEmpty else { continue }
-                out.append(
-                    TitlesProtoCard(id: i, kind: .bows, people: who, name: "", detail: "", cells: []))
-            }
+        for (i, card) in TitlesProtoBill.cards(titles).enumerated() {
+            let (k, kind): (Int, TitlesProtoCard.Kind) =
+                switch card {
+                case .credit(let k): (k, .credit)
+                case .shared(let k): (k, .shared)
+                }
+            let t = titles.reveal[k]
+            let who = t.userIds.compactMap(person)
+            guard who.count == t.userIds.count, let name = TitlesProtoWords.say(t.name),
+                let detail = TitlesProtoWords.say(t.line)
+            else { continue }
+            out.append(
+                TitlesProtoCard(
+                    id: i, kind: kind, people: who, name: name, detail: detail, cells: t.cells,
+                    at: t.atSeconds))
         }
         return out
     }
 
-    /// The room title said, when there is one.
+    /// The room's moment said, when there is one: what the share card and the Rooms card carry.
     var roomTitle: (name: String, detail: String)? {
-        guard let r = titles.room, let name = TitlesProtoWords.say(r.name),
-            let detail = TitlesProtoWords.say(r.detail)
+        guard let i = TitlesProtoBill.roomMoment(titles), let name = TitlesProtoWords.say(titles.reveal[i].name),
+            let detail = TitlesProtoWords.say(titles.reveal[i].line)
         else { return nil }
         return (name, detail)
     }

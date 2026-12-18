@@ -1,18 +1,19 @@
 #if DEBUG
-// PROTOTYPE, debug builds only. A title's name and detail, said from the generated catalog
-// (copy/endgame.yaml, endgame.title). The server chose the words; this file looks the key up and
-// formats each value by its type, as EndgameSentences does for a pick, with the two value types
-// titles add: a region, passed to the message's select as it is, and a numeral, written out from
-// endgame.numeral under ten and as digits from ten. Spans and moments read in rounded prose
-// (endgame.reveal.duration, endgame.reveal.moment), rounded by vectors/endgame/titles/durations.json. A key, value type or argument this build does
-// not know says nothing (nil). One row per key of vectors/endgame/titles/keys.json.
+// PROTOTYPE, debug builds only. A title's name and line, said from the generated catalog
+// (copy/endgame.yaml, endgame.title, version 2). The server chose the words; this file looks the
+// key up and formats each value by its type, as EndgameSentences does for a pick, with the one value
+// type titles add: a numeral, written out from endgame.numeral under ten and as digits from ten.
+// Spans and moments read in rounded prose (endgame.reveal.duration, endgame.reveal.moment), rounded
+// by vectors/endgame/titles/durations.json. A key, value type or argument this build does not know
+// says nothing (nil). One row per key in use in vectors/endgame/titles/keys.json; the first titles'
+// retired keys are not read.
 
 import CrossyCopy
 import CrossyProtocol
 import Foundation
 
 enum TitlesProtoWords {
-    enum ValueType: Sendable { case count, number, numeral, region, clue, duration, time, user }
+    enum ValueType: Equatable, Sendable { case count, number, numeral, clue, duration, time, user }
 
     enum Arg: Sendable {
         case text(String)
@@ -37,94 +38,69 @@ enum TitlesProtoWords {
         let format: @Sendable ([String: Arg]) -> String
     }
 
-    static let regions: Set<String> = [
-        "northwest", "north", "northeast", "west", "middle", "east", "southwest", "south", "southeast",
-    ]
-
     private typealias T = Copy.endgame.title
 
     static let table: [String: Line] = [
-        "name.run.a": Line(types: [:]) { _ in T.name.run.a },
-        "name.run.b": Line(types: [:]) { _ in T.name.run.b },
-        "name.run.c": Line(types: [:]) { _ in T.name.run.c },
-        "name.brokeQuiet.a": Line(types: [:]) { _ in T.name.brokeQuiet.a },
-        "name.brokeQuiet.b": Line(types: [:]) { _ in T.name.brokeQuiet.b },
-        "name.brokeQuiet.c": Line(types: [:]) { _ in T.name.brokeQuiet.c },
-        "name.fixed.a": Line(types: [:]) { _ in T.name.fixed.a },
-        "name.fixed.b": Line(types: [:]) { _ in T.name.fixed.b },
-        "name.fixed.c": Line(types: [:]) { _ in T.name.fixed.c },
-        "name.wroteOver.a": Line(types: [:]) { _ in T.name.wroteOver.a },
-        "name.wroteOver.b": Line(types: [:]) { _ in T.name.wroteOver.b },
-        "name.wroteOver.c": Line(types: [:]) { _ in T.name.wroteOver.c },
-        "name.calledCheck.a": Line(types: [:]) { _ in T.name.calledCheck.a },
-        "name.calledCheck.b": Line(types: [:]) { _ in T.name.calledCheck.b },
-        "name.calledCheck.c": Line(types: [:]) { _ in T.name.calledCheck.c },
-        "name.firstBack.a": Line(types: [:]) { _ in T.name.firstBack.a },
-        "name.firstBack.b": Line(types: [:]) { _ in T.name.firstBack.b },
-        "name.firstBack.c": Line(types: [:]) { _ in T.name.firstBack.c },
-        "name.lastSquare.a": Line(types: [:]) { _ in T.name.lastSquare.a },
-        "name.lastSquare.b": Line(types: [:]) { _ in T.name.lastSquare.b },
-        "name.lastSquare.c": Line(types: [:]) { _ in T.name.lastSquare.c },
-        "name.openedRegion.a": Line(types: ["region": .region]) { T.name.openedRegion.a(region: $0["region"]!.text) },
-        "name.openedRegion.b": Line(types: ["region": .region]) { T.name.openedRegion.b(region: $0["region"]!.text) },
-        "name.tookRegion.a": Line(types: ["region": .region]) { T.name.tookRegion.a(region: $0["region"]!.text) },
-        "name.tookRegion.b": Line(types: ["region": .region]) { T.name.tookRegion.b(region: $0["region"]!.text) },
-        "name.wholeWord.a": Line(types: [:]) { _ in T.name.wholeWord.a },
-        "name.wholeWord.b": Line(types: [:]) { _ in T.name.wholeWord.b },
-        "name.wholeWord.c": Line(types: [:]) { _ in T.name.wholeWord.c },
-        "name.inARow.a": Line(types: [:]) { _ in T.name.inARow.a },
-        "name.inARow.b": Line(types: [:]) { _ in T.name.inARow.b },
-        "name.inARow.c": Line(types: [:]) { _ in T.name.inARow.c },
-        "name.closedRegion.a": Line(types: ["region": .region]) { T.name.closedRegion.a(region: $0["region"]!.text) },
-        "name.closedRegion.b": Line(types: ["region": .region]) { T.name.closedRegion.b(region: $0["region"]!.text) },
-        "name.startedWord.a": Line(types: [:]) { _ in T.name.startedWord.a },
-        "name.startedWord.b": Line(types: [:]) { _ in T.name.startedWord.b },
-        "name.startedWord.c": Line(types: [:]) { _ in T.name.startedWord.c },
-        "name.squaresIn.a": Line(types: ["clue": .clue]) { T.name.squaresIn.a(clue: $0["clue"]!.text) },
-        "name.squaresIn.b": Line(types: ["clue": .clue]) { T.name.squaresIn.b(clue: $0["clue"]!.text) },
-        "name.hands.a": Line(types: [:]) { _ in T.name.hands.a },
-        "name.hands.b": Line(types: [:]) { _ in T.name.hands.b },
-        "name.hands.c": Line(types: [:]) { _ in T.name.hands.c },
-        "name.backAndForth.a": Line(types: [:]) { _ in T.name.backAndForth.a },
-        "name.backAndForth.b": Line(types: [:]) { _ in T.name.backAndForth.b },
-        "name.backAndForth.c": Line(types: [:]) { _ in T.name.backAndForth.c },
-        "name.tugOfWar.a": Line(types: [:]) { _ in T.name.tugOfWar.a },
-        "name.tugOfWar.b": Line(types: [:]) { _ in T.name.tugOfWar.b },
-        "name.tugOfWar.c": Line(types: [:]) { _ in T.name.tugOfWar.c },
-        "name.lastTwo.a": Line(types: [:]) { _ in T.name.lastTwo.a },
-        "name.lastTwo.b": Line(types: [:]) { _ in T.name.lastTwo.b },
-        "credit.run": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.credit.run(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
-        "credit.brokeQuiet": Line(types: ["clue": .clue, "span": .duration]) { T.credit.brokeQuiet(clue: $0["clue"]!.text, span: $0["span"]!.text) },
-        "credit.brokeDrought": Line(types: ["clue": .clue, "span": .duration]) { T.credit.brokeDrought(clue: $0["clue"]!.text, span: $0["span"]!.text) },
-        "credit.fixed": Line(types: ["count": .count, "amount": .numeral]) { T.credit.fixed(count: $0["count"]!.int, amount: $0["amount"]!.text) },
-        "credit.fixedIn": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.credit.fixedIn(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
-        "credit.wroteOver": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.credit.wroteOver(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
-        "credit.calledCheck": Line(types: ["time": .time, "count": .count, "amount": .numeral]) { T.credit.calledCheck(time: $0["time"]!.text, count: $0["count"]!.int, amount: $0["amount"]!.text) },
-        "credit.firstBack": Line(types: ["span": .duration]) { T.credit.firstBack(span: $0["span"]!.text) },
-        "credit.lastSquare": Line(types: ["clue": .clue]) { T.credit.lastSquare(clue: $0["clue"]!.text) },
-        "credit.lastSquareFound": Line(types: ["span": .duration]) { T.credit.lastSquareFound(span: $0["span"]!.text) },
-        "credit.openedRegion": Line(types: ["clue": .clue]) { T.credit.openedRegion(clue: $0["clue"]!.text) },
-        "credit.tookRegion": Line(types: ["count": .count, "amount": .numeral]) { T.credit.tookRegion(count: $0["count"]!.int, amount: $0["amount"]!.text) },
-        "credit.wholeWord": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.credit.wholeWord(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
-        "credit.inARow": Line(types: ["count": .count, "amount": .numeral]) { T.credit.inARow(count: $0["count"]!.int, amount: $0["amount"]!.text) },
-        "credit.closedRegion": Line(types: ["count": .count, "amount": .numeral]) { T.credit.closedRegion(count: $0["count"]!.int, amount: $0["amount"]!.text) },
-        "credit.closedRegionLast": Line(types: [:]) { _ in T.credit.closedRegionLast },
-        "credit.startedWord": Line(types: ["clue": .clue, "time": .time]) { T.credit.startedWord(clue: $0["clue"]!.text, time: $0["time"]!.text) },
-        "credit.squaresIn": Line(types: ["count": .count, "amount": .numeral]) { T.credit.squaresIn(count: $0["count"]!.int, amount: $0["amount"]!.text) },
-        "shared.hands": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.shared.hands(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
-        "shared.backAndForth": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.shared.backAndForth(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
-        "shared.tugOfWar": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.shared.tugOfWar(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
-        "shared.lastTwo": Line(types: [:]) { _ in T.shared.lastTwo },
-        "room.backIn": Line(types: ["squares": .number, "count": .count]) { T.room.backIn(squares: $0["squares"]!.int, count: $0["count"]!.int) },
-        "room.backAtOnce": Line(types: ["count": .count]) { T.room.backAtOnce(count: $0["count"]!.int) },
-        "room.backInDetail": Line(types: ["count": .count, "span": .duration]) { T.room.backInDetail(count: $0["count"]!.int, span: $0["span"]!.text) },
-        "room.everybodyIn": Line(types: ["clue": .clue]) { T.room.everybodyIn(clue: $0["clue"]!.text) },
-        "room.everybodyInDetail": Line(types: ["count": .count, "amount": .numeral]) { T.room.everybodyInDetail(count: $0["count"]!.int, amount: $0["amount"]!.text) },
-        "room.intermission": Line(types: ["count": .count]) { T.room.intermission(count: $0["count"]!.int) },
-        "room.intermissionDays": Line(types: ["count": .count]) { T.room.intermissionDays(count: $0["count"]!.int) },
-        "room.intermissionDetail": Line(types: ["span": .duration]) { T.room.intermissionDetail(span: $0["span"]!.text) },
-        "room.hunt": Line(types: ["count": .count]) { T.room.hunt(count: $0["count"]!.int) },
-        "room.huntDetail": Line(types: ["full": .time, "done": .time]) { T.room.huntDetail(full: $0["full"]!.text, done: $0["done"]!.text) },
+        "sprinter.name": Line(types: [:]) { _ in T.sprinter.name },
+        "sprinter.line": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.sprinter.line(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "headliner.name": Line(types: [:]) { _ in T.headliner.name },
+        "headliner.line": Line(types: ["count": .count, "amount": .numeral, "clue": .clue, "span": .duration]) { T.headliner.line(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text, span: $0["span"]!.text) },
+        "iceBreaker.name": Line(types: [:]) { _ in T.iceBreaker.name },
+        "iceBreaker.line": Line(types: ["clue": .clue, "span": .duration]) { T.iceBreaker.line(clue: $0["clue"]!.text, span: $0["span"]!.text) },
+        "canOpener.name": Line(types: [:]) { _ in T.canOpener.name },
+        "canOpener.line": Line(types: ["clue": .clue, "span": .duration, "count": .count, "amount": .numeral]) { T.canOpener.line(clue: $0["clue"]!.text, span: $0["span"]!.text, count: $0["count"]!.int, amount: $0["amount"]!.text) },
+        "saboteur.name": Line(types: [:]) { _ in T.saboteur.name },
+        "saboteur.line": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.saboteur.line(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "proofreader.name": Line(types: [:]) { _ in T.proofreader.name },
+        "proofreader.line": Line(types: ["count": .count, "amount": .numeral]) { T.proofreader.line(count: $0["count"]!.int, amount: $0["amount"]!.text) },
+        "referee.name": Line(types: [:]) { _ in T.referee.name },
+        "referee.line": Line(types: ["time": .time, "count": .count, "amount": .numeral]) { T.referee.line(time: $0["time"]!.text, count: $0["count"]!.int, amount: $0["amount"]!.text) },
+        "houseSitter.name": Line(types: [:]) { _ in T.houseSitter.name },
+        "houseSitter.line": Line(types: ["count": .count, "amount": .numeral]) { T.houseSitter.line(count: $0["count"]!.int, amount: $0["amount"]!.text) },
+        "bloodhound.name": Line(types: [:]) { _ in T.bloodhound.name },
+        "bloodhound.line": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.bloodhound.line(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "closer.name": Line(types: [:]) { _ in T.closer.name },
+        "closer.line": Line(types: ["clue": .clue, "span": .duration]) { T.closer.line(clue: $0["clue"]!.text, span: $0["span"]!.text) },
+        "safecracker.name": Line(types: [:]) { _ in T.safecracker.name },
+        "safecracker.line": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.safecracker.line(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
+        "cavalry.name": Line(types: [:]) { _ in T.cavalry.name },
+        "cavalry.line": Line(types: ["time": .time, "count": .count, "amount": .numeral]) { T.cavalry.line(time: $0["time"]!.text, count: $0["count"]!.int, amount: $0["amount"]!.text) },
+        "seesaw.name": Line(types: [:]) { _ in T.seesaw.name },
+        "seesaw.line": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.seesaw.line(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
+        "seesaw.lineEvery": Line(types: ["clue": .clue]) { T.seesaw.lineEvery(clue: $0["clue"]!.text) },
+        "pillowFight.name": Line(types: [:]) { _ in T.pillowFight.name },
+        "pillowFight.line": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.pillowFight.line(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
+        "jinx.name": Line(types: [:]) { _ in T.jinx.name },
+        "jinx.line": Line(types: ["clue": .clue]) { T.jinx.line(clue: $0["clue"]!.text) },
+        "potluck.name": Line(types: [:]) { _ in T.potluck.name },
+        "potluck.line": Line(types: ["count": .count, "amount": .numeral, "clue": .clue]) { T.potluck.line(count: $0["count"]!.int, amount: $0["amount"]!.text, clue: $0["clue"]!.text) },
+        "potluck.lineOneEach": Line(types: ["clue": .clue]) { T.potluck.lineOneEach(clue: $0["clue"]!.text) },
+        "hinge.name": Line(types: [:]) { _ in T.hinge.name },
+        "hinge.line": Line(types: ["clue": .clue, "other": .clue]) { T.hinge.line(clue: $0["clue"]!.text, other: $0["other"]!.text) },
+        "dominoes.name": Line(types: [:]) { _ in T.dominoes.name },
+        "dominoes.line": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.dominoes.line(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "allHands.name": Line(types: [:]) { _ in T.allHands.name },
+        "allHands.line": Line(types: ["clue": .clue]) { T.allHands.line(clue: $0["clue"]!.text) },
+        "hunt.name": Line(types: [:]) { _ in T.hunt.name },
+        "hunt.line": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.hunt.line(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "secondWind.name": Line(types: [:]) { _ in T.secondWind.name },
+        "secondWind.line": Line(types: ["span": .duration]) { T.secondWind.line(span: $0["span"]!.text) },
+        "secondWind.lineSolo": Line(types: ["span": .duration]) { T.secondWind.lineSolo(span: $0["span"]!.text) },
+        "slowCooker.name": Line(types: [:]) { _ in T.slowCooker.name },
+        "slowCooker.line": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.slowCooker.line(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "slowCooker.lineSolo": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.slowCooker.lineSolo(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "blitz.name": Line(types: [:]) { _ in T.blitz.name },
+        "blitz.line": Line(types: ["squares": .number, "span": .duration]) { T.blitz.line(squares: $0["squares"]!.int, span: $0["span"]!.text) },
+        "rushHour.name": Line(types: [:]) { _ in T.rushHour.name },
+        "rushHour.line": Line(types: ["squares": .number, "count": .count, "amount": .numeral]) { T.rushHour.line(squares: $0["squares"]!.int, count: $0["count"]!.int, amount: $0["amount"]!.text) },
+        "wave.name": Line(types: [:]) { _ in T.wave.name },
+        "wave.line": Line(types: ["count": .count, "amount": .numeral, "span": .duration]) { T.wave.line(count: $0["count"]!.int, amount: $0["amount"]!.text, span: $0["span"]!.text) },
+        "slowBurn.name": Line(types: [:]) { _ in T.slowBurn.name },
+        "slowBurn.line": Line(types: ["span": .duration]) { T.slowBurn.line(span: $0["span"]!.text) },
+        "fullHouse.name": Line(types: [:]) { _ in T.fullHouse.name },
+        "fullHouse.line": Line(types: ["count": .count, "amount": .numeral]) { T.fullHouse.line(count: $0["count"]!.int, amount: $0["amount"]!.text) },
+        "veto.name": Line(types: [:]) { _ in T.veto.name },
+        "veto.line": Line(types: ["time": .time]) { T.veto.line(time: $0["time"]!.text) },
     ]
 
     /// A span's unit, as vectors/endgame/titles/durations.json names it.
@@ -161,7 +137,9 @@ enum TitlesProtoWords {
 
     /// The line, or nil when this build cannot say it.
     static func say(_ sentence: EndgameSentence) -> String? {
-        guard let line = table[sentence.key] else { return nil }
+        // An argument this build does not know is as unsayable as a key it does not know.
+        guard let line = table[sentence.key], sentence.args.keys.allSatisfy({ line.types[$0] != nil })
+        else { return nil }
         var args: [String: Arg] = [:]
         for (name, type) in line.types {
             guard let value = format(sentence.args[name], as: type) else { return nil }
@@ -180,9 +158,6 @@ enum TitlesProtoWords {
         case (.numeral, "numeral"):
             guard let n = whole(value) else { return nil }
             return .text(numeral(n))
-        case (.region, "region"):
-            guard case .string(let r) = value, regions.contains(r) else { return nil }
-            return .text(r)
         case (.clue, "clue"):
             guard let clue = EndgameWire.clue(value) else { return nil }
             return .text(EndgameSentences.clueName(clue))

@@ -10,8 +10,9 @@ import XCTest
 // The title is Anvil's, step for step; only the deed's squares change. They lift out of the board
 // as plain unglazed porcelain (bisque) with the deed, in the replay's order, and hang colourless
 // through the beat. At the name the glaze runs over them in the person's colour, in the flood's
-// order, and each drops back flush, all within 600 ms of the name. A shared title glazes in equal
-// diagonal bands of every person's colour; a room title lifts in bisque and glazes no one. At rest
+// order, and each drops back flush, all within 600 ms of the name. A title for two or more glazes in
+// equal diagonal bands of every person's colour; the room's moment, which names nobody, lifts in
+// bisque and glazes in no one's colour. At rest
 // exactly the earned squares stay glazed. Under Reduce Motion nothing lifts or drops: the squares
 // crossfade to bisque, then to glaze at the name.
 
@@ -159,7 +160,7 @@ final class TitlesGlazeTests: XCTestCase {
     }
 
     func test_aSharedTitleGlazesInEqualDiagonalBandsOfEveryPersonsColour() {
-        let rooms = groupRooms.filter { !$0.titles.shared.isEmpty }
+        let rooms = groupRooms.filter { $0.titles.reveal.contains { $0.userIds.count > 1 } }
         XCTAssertFalse(rooms.isEmpty)
         for room in rooms {
             let seq = seqOf(room)
@@ -181,23 +182,25 @@ final class TitlesGlazeTests: XCTestCase {
         }
     }
 
-    func test_aRoomTitleLiftsInBisqueAndGlazesNobody() {
-        let rooms = TitlesProtoFixtures.rooms.filter { $0.titles.room != nil }
+    func test_theRoomsMomentLiftsInBisqueAndGlazesInNoOnesColour() {
+        let rooms = groupRooms.filter { $0.titles.reveal.contains { $0.userIds.isEmpty && !$0.cells.isEmpty } }
         XCTAssertFalse(rooms.isEmpty)
         for room in rooms {
             let seq = seqOf(room)
-            let card = seq.cards.first { $0.kind == .room }!
-            let mid = tiles(seq, (card.start + card.end) / 2)
+            let card = reveals(seq).first { $0.userIds.isEmpty }!
+            let mid = tiles(seq, (card.step(.beat)!.start + card.step(.beat)!.end) / 2)
             XCTAssertEqual(mid.map(\.cell).sorted(), Array(Set(card.cells)).sorted(), room.key)
             XCTAssertTrue(mid.contains { $0.lift > 0 }, room.key)
+            var seen = 0
             var t = card.start
             while t < card.end {
                 for x in tiles(seq, t) {
-                    XCTAssertEqual(x.glaze, 0, room.key)
                     XCTAssertEqual(x.who, [], room.key)
+                    seen += 1
                 }
                 t += 0.1
             }
+            XCTAssertGreaterThan(seen, 0)
         }
     }
 

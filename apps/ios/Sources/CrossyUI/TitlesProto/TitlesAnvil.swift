@@ -9,6 +9,12 @@
 // who. Every title gets the same steps (ENDGAME-SURFACE.md rule 19). Solo flips it: the name is
 // never in doubt, so the title is the reveal, and it stays big.
 //
+// Titles play in the order the server sends them, the rarest last (ENDGAME.md 5.9, version 2). A
+// moment that is the whole room's names nobody: no screen takes a colour or a buzz, its squares take
+// no one's colour, and at its landing the whole cast stands. After the titles, the closing line
+// naming everyone (alone, the solver's own line), then the rest. Version 2 has no room title and no
+// bows; their card kinds stay for the stagings that still draw them, and nothing here builds one.
+//
 // The anvil: the title falls big from above, overshoots a little and stops dead, and the board
 // flinches once. It holds still at least a second, then settles into the caption band as the
 // deed's squares light. Under Reduce Motion it is simply there, big, and crossfades into the band.
@@ -52,7 +58,8 @@ enum TitlesAnvil {
 
     struct Card: Equatable, Sendable {
         let kind: CardKind
-        /// Whom it names: one person, a shared credit's people, the bows, everyone.
+        /// Whom it names: one person, two or more together, nobody for the room's moment, everyone
+        /// for the closing line.
         let userIds: [String]
         /// The squares it is about, in the order the title lists them.
         let cells: [Int]
@@ -76,39 +83,10 @@ enum TitlesAnvil {
         let beat: Double
     }
 
-    /// A credit or a shared credit, as the reveal orders them.
-    struct Titled: Equatable, Sendable {
-        let userIds: [String]
-        let cells: [Int]
-        let atSeconds: Double
-        let shared: Bool
-        let name: EndgameSentence
-        let detail: EndgameSentence
-    }
-
-    /// The credits and shared credits in replay order: by their moment; at one moment the shared
-    /// credit first, then the room's member order (ENDGAME.md 5.9). Never by a count.
-    static func replayOrder(_ titles: TitlesProto.Titles, members: [String]) -> [Titled] {
-        func seat(_ id: String?) -> Int { id.flatMap { members.firstIndex(of: $0) } ?? members.count }
-        let all =
-            titles.credits.map {
-                Titled(
-                    userIds: [$0.userId], cells: $0.cells, atSeconds: $0.atSeconds, shared: false,
-                    name: $0.name, detail: $0.detail)
-            }
-            + titles.shared.map {
-                Titled(
-                    userIds: $0.userIds, cells: $0.cells, atSeconds: $0.atSeconds, shared: true,
-                    name: $0.name, detail: $0.detail)
-            }
-        return all.enumerated().sorted { a, b in
-            if a.element.atSeconds != b.element.atSeconds { return a.element.atSeconds < b.element.atSeconds }
-            if a.element.shared != b.element.shared { return a.element.shared }
-            let sa = seat(a.element.userIds.first)
-            let sb = seat(b.element.userIds.first)
-            if sa != sb { return sa < sb }
-            return a.offset < b.offset
-        }.map(\.element)
+    /// Whom a reveal lands on: its people, or for the room's moment, which names nobody, the whole
+    /// cast (the web's NameOf).
+    static func named(_ card: Card, members: [String]) -> [String] {
+        card.userIds.isEmpty ? members : card.userIds
     }
 
     /// The reveal's closing line from the catalog: the room's, or the solver's alone.
@@ -153,31 +131,16 @@ enum TitlesAnvil {
             t += Timing.gap
         }
 
-        for title in replayOrder(titles, members: members) {
+        for title in titles.reveal {
             let name = say(title.name)
-            let deed = say(title.detail)
+            let deed = say(title.line)
             let lengths: [(Step, Double)] =
                 solo
                 ? [(.deed, readFor(deed)), (.beat, beat), (.title, max(Timing.name, readFor(name)))]
                 : [(.title, readFor(name)), (.deed, readFor(deed)), (.beat, beat), (.name, Timing.name)]
             push(
-                .reveal, title.userIds, title.cells, name, deed, title.atSeconds, title.shared,
-                steps: lengths)
-        }
-        if let room = titles.room {
-            let name = say(room.name)
-            let deed = say(room.detail)
-            push(
-                .room, [], room.cells, name, deed, room.atSeconds, false, steps: nil,
-                length: readFor("\(name ?? "") \(deed ?? "")"))
-        }
-        if !titles.bows.isEmpty {
-            let bows = titles.bows.sorted {
-                (members.firstIndex(of: $0) ?? 0) < (members.firstIndex(of: $1) ?? 0)
-            }
-            push(
-                .bows, bows, [], nil, nil, nil, false, steps: nil,
-                length: readFor(([TitlesAnvilText.bows] + bows.map(nameOf)).joined(separator: " ")))
+                .reveal, title.userIds, title.cells, name, deed, title.atSeconds,
+                title.userIds.count > 1, steps: lengths)
         }
         let last = closing(solo)
         push(
@@ -409,13 +372,14 @@ enum TitlesAnvil {
     }
 
     /// How far each face is lit in its person's colour, 0 to 1: dark and equal through every
-    /// title until the name lights one; the end cards light whom they name; the rest lets go.
+    /// title until the name lights one (the room's moment, everyone); the end cards light whom
+    /// they name; the rest lets go.
     static func faceLight(seq: Sequence, pos: Position, t: Double, reduced: Bool) -> (String) -> Double {
         let l = lines(seq: seq, pos: pos, t: t, reduced: reduced)
         return { id in
             guard pos.phase == .card || pos.phase == .gap, let card = pos.card else { return 0 }
             if card.kind == .reveal {
-                return card.userIds.contains(id) ? (seq.solo ? l.title : l.name) : 0
+                return card.userIds.isEmpty || card.userIds.contains(id) ? (seq.solo ? l.title : l.name) : 0
             }
             return card.userIds.contains(id) ? l.name : card.kind == .room ? 0.35 * l.title : 0
         }

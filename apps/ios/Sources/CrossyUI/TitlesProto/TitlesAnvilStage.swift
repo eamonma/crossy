@@ -367,7 +367,7 @@ struct AnvilSpotlight: View {
 private func clock(_ s: Double) -> String { EndgameSentences.clockDigits(s) }
 
 /// The name on the squares that earned it, in the person's colour: above them, or under them
-/// near the top edge.
+/// near the top edge. For the room's moment, the whole cast.
 private struct NameTag: View {
     let ctx: AnvilCtx
     let card: TitlesAnvil.Card
@@ -382,7 +382,8 @@ private struct NameTag: View {
         let below = top < 2.5
         let y = below ? CGFloat((rows.max() ?? 0) + 1) * side + 22 : top * side - 22
         let boardW = side * CGFloat(cols)
-        Names(ctx: ctx, ids: card.userIds, size: 19)
+        // The room's moment names nobody: the whole cast stands, in no one colour's ring.
+        Names(ctx: ctx, ids: TitlesAnvil.named(card, members: ctx.room.people.map(\.userId)), size: 19)
             .padding(.horizontal, 14).padding(.vertical, 7)
             .background(ctx.canvas, in: Capsule())
             .overlay(Capsule().stroke(ctx.color(card.userIds.first), lineWidth: 2))

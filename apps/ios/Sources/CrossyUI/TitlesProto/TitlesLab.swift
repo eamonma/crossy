@@ -120,7 +120,7 @@ public struct TitlesLab: View {
         case .rooms:
             TitlesProtoRooms(
                 room: room,
-                other: TitlesProtoFixtures.rooms.first { $0.titles.room == nil && $0.key != room.key }
+                other: TitlesProtoFixtures.rooms.first { $0.roomTitle == nil && $0.key != room.key }
                     ?? room,
                 direction: direction, ground: ground)
         case .share:
