@@ -9,8 +9,9 @@
 // NOTHING, and serves what is stored; every later read serves the stored row. So a retune of the
 // picker or the titles never changes an old room behind its back, two first reads at once store
 // one row, and a room picked by an earlier version is still served as that version. A row stored
-// before titles has none and is served without them; deleting the row re-picks the room, titles
-// and all, under the running versions. Sentences and title lines are derived on read from the
+// before titles has none and is served without them, and so is a row whose titles an earlier
+// version of their rule stored (version 1 never reached a deployed database); deleting the row
+// re-picks the room, titles and all, under the running versions. Sentences and title lines are derived on read from the
 // stored facts (`picksBody`), never stored.
 //
 // INV-7: the API is the single writer of `game_picks` (migration 0016). The picker also reads the
@@ -31,7 +32,6 @@ import { schema } from "@crossy/db";
 import {
   PICKER_NUMBERS,
   PICKER_VERSION,
-  TITLE_NUMBERS,
   TITLES_VERSION,
   pickMoments,
   picksBody,
@@ -100,11 +100,7 @@ export async function gamePicks(
     windowSeconds: PICKER_NUMBERS.windowSeconds,
     picks,
     titlesVersion: TITLES_VERSION,
-    titles: titles(
-      { ...inputs, checks, votes, members },
-      PICKER_NUMBERS,
-      TITLE_NUMBERS,
-    ),
+    titles: titles({ ...inputs, checks, votes, members }),
   };
   await db
     .insert(schema.gamePicks)
@@ -138,18 +134,21 @@ async function storedPicks(
   const row = rows[0];
   if (row === undefined) return null;
   const column = row.picks as StoredColumn;
+  // Titles stored under another version of their rule are not read: version 1 kept another shape,
+  // and never reached a deployed database.
+  const readable =
+    column.titles !== undefined && column.titlesVersion === TITLES_VERSION;
   return {
     pickerVersion: row.pickerVersion,
     windowSeconds: column.windowSeconds,
     picks: column.picks,
-    ...(column.titles === undefined ? {} : { titles: column.titles }),
+    ...(readable ? { titles: column.titles } : {}),
   };
 }
 
 /**
- * The room's members when it completed, in the order they joined: whoever placed nothing among
- * them gets a bow (section 5.9). Someone who joined after the finish was not there, and gets
- * nothing. `joined_at` against `completed_at` exactly as the keystrokes gate compares them
+ * The room's members when it completed, in the order they joined (section 5.9): the referee
+ * needs a room of two or more. Someone who joined after the finish was not there. `joined_at` against `completed_at` exactly as the keystrokes gate compares them
  * (section 7.3); `game_state` under the API's SELECT-only grant (migration 0005).
  */
 async function membersAtCompletion(db: Db, gameId: string): Promise<string[]> {

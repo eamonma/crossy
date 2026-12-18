@@ -34,7 +34,6 @@ import type { FakeAuthProvider } from "@crossy/auth";
 import {
   PICKER_NUMBERS,
   PICKER_VERSION,
-  TITLE_NUMBERS,
   TITLES_VERSION,
   pickMoments,
   picksBody,
@@ -187,19 +186,13 @@ async function completedGame(): Promise<{
  *   moment, whose short form names who placed the last square. Its lead-in starts at 10.
  * - Nothing else: the grid of 4 squares has no ten to go, and a log of 5 keystrokes is all end
  *   zone (12 keystrokes), where only the finish opens. Version 3 is ENDGAME.md section 5.8.
- * - The titles (section 5.9). Host placed squares 0 and 2 and mate squares 1 and 3. Mate placed
- *   the last square, an act. Host has no act, and on a grid of two-letter words no word is long
- *   enough to be a whole word or a word started (WORD_MIN 4), so host's title is their squares
- *   in a word: 2 in 1 Down, at their last there (6). In time order: host, then mate. Nobody is
- *   left for a bow, two people share no word long enough to share, and no room title holds.
- *   Each title is a name and a detail; a name is its kind's pool at FNV-1a of `<kind>:<cells>`
- *   (vectors/endgame/titles/lines.json): `squares-in:0,2` is the second of two, Resident of,
- *   and `last-square:3` the first of three, The closer.
+ * - The titles (section 5.9): none. A grid of 4 squares is under the 20 a room needs to earn
+ *   one (vectors/endgame/titles/kinds.json), so the reveal is empty, and the body still carries
+ *   it.
  */
 function referenceBody(hostId: string, mateId: string): string {
   const across1 = `{"clue":{"number":1,"direction":"across"}}`;
   const across3 = `{"clue":{"number":3,"direction":"across"}}`;
-  const down1 = `{"clue":{"number":1,"direction":"down"}}`;
   const down2 = `{"clue":{"number":2,"direction":"down"}}`;
   return (
     `{"pickerVersion":3,"picks":[` +
@@ -214,14 +207,7 @@ function referenceBody(hostId: string, mateId: string): string {
     `{"key":"finish.two","args":{"user":{"user":"${mateId}"},"time":{"time":12.5},` +
     `"first":${across3},"second":${down2}}}` +
     `],"short":{"key":"finish.beat","args":{"user":{"user":"${mateId}"}}}}` +
-    `],"titles":{"credits":[` +
-    `{"userId":"${hostId}","kind":"squares-in","atSeconds":6,"cells":[0,2],` +
-    `"name":{"key":"name.squaresIn.b","args":{"clue":${down1}}},` +
-    `"detail":{"key":"credit.squaresIn","args":{"count":{"count":2},"amount":{"numeral":2}}}},` +
-    `{"userId":"${mateId}","kind":"last-square","atSeconds":12.5,"cells":[3],` +
-    `"name":{"key":"name.lastSquare.a","args":{}},` +
-    `"detail":{"key":"credit.lastSquare","args":{"clue":${across3}}}}` +
-    `],"shared":[],"bows":[],"room":null}}`
+    `],"titles":{"reveal":[]}}`
   );
 }
 
@@ -272,28 +258,15 @@ const titleKeyList = JSON.parse(
     "utf8",
   ),
 ) as {
-  keys: { key: string; args: Record<string, string> }[];
-  regions: string[];
+  kinds: Record<string, { name: string; lines: string[] }>;
+  keys: { key: string; args: Record<string, string>; retired?: boolean }[];
 };
-const titleKeys = new Map(titleKeyList.keys.map((k) => [k.key, k.args]));
-const CREDIT_KINDS = [
-  "run",
-  "broke-quiet",
-  "fixed",
-  "wrote-over",
-  "called-check",
-  "first-back",
-  "last-square",
-  "opened-region",
-  "took-region",
-  "whole-word",
-  "in-a-row",
-  "closed-region",
-  "started-word",
-  "squares-in",
-];
-const SHARED_KINDS = ["hands", "back-and-forth", "tug-of-war", "last-two"];
-const ROOM_KINDS = ["back-in", "everybody-in", "intermission", "hunt"];
+// The server says only the keys not retired.
+const titleKeys = new Map(
+  titleKeyList.keys
+    .filter((k) => k.retired !== true)
+    .map((k) => [k.key, k.args]),
+);
 
 const SLOTS = [
   "opening",
@@ -362,7 +335,7 @@ function expectTypedBody(body: unknown, people: readonly string[]): void {
   }
 }
 
-/** One typed value, held to its type (ENDGAME.md section 6.2, and a region for titles). */
+/** One typed value, held to its type (ENDGAME.md section 6.2, and a numeral for titles). */
 function expectValue(
   type: string,
   inner: unknown,
@@ -390,60 +363,37 @@ function expectValue(
       expect(Number.isInteger(inner)).toBe(true);
       expect(inner as number).toBeGreaterThanOrEqual(0);
       break;
-    case "region":
-      expect(titleKeyList.regions).toContain(inner);
-      break;
     default:
       throw new Error(`unknown value type ${type}`);
   }
 }
 
 /**
- * Hold the titles to the wire of ENDGAME.md section 5.9: credits, shared credits, bows and the
- * room title, exactly these fields, every name and detail a listed title key with exactly its
+ * Hold the titles to the wire of ENDGAME.md section 5.9: the reveal, exactly these fields, each
+ * title its kind's name and one of its kind's lines, a listed title key with exactly its
  * arguments and their types.
  */
 function expectTypedTitles(
   titlesView: NonNullable<PicksView["titles"]>,
   people: readonly string[],
 ): void {
-  expect(Object.keys(titlesView).sort()).toEqual([
-    "bows",
-    "credits",
-    "room",
-    "shared",
-  ]);
+  expect(Object.keys(titlesView)).toEqual(["reveal"]);
   const lines: { key: string; args: Record<string, unknown> }[] = [];
-  for (const c of titlesView.credits) {
-    expect(Object.keys(c).sort()).toEqual([
+  for (const t of titlesView.reveal) {
+    expect(Object.keys(t).sort()).toEqual([
       "atSeconds",
       "cells",
-      "detail",
       "kind",
-      "name",
-      "userId",
-    ]);
-    expect(people).toContain(c.userId);
-    expect(CREDIT_KINDS).toContain(c.kind);
-    lines.push(c.name, c.detail);
-  }
-  for (const s of titlesView.shared) {
-    expect(Object.keys(s).sort()).toEqual([
-      "atSeconds",
-      "cells",
-      "detail",
-      "kind",
+      "line",
       "name",
       "userIds",
     ]);
-    for (const u of s.userIds) expect(people).toContain(u);
-    expect(SHARED_KINDS).toContain(s.kind);
-    lines.push(s.name, s.detail);
-  }
-  for (const b of titlesView.bows) expect(people).toContain(b);
-  if (titlesView.room !== null) {
-    expect(ROOM_KINDS).toContain(titlesView.room.kind);
-    lines.push(titlesView.room.name, titlesView.room.detail);
+    for (const u of t.userIds) expect(people).toContain(u);
+    const kind = titleKeyList.kinds[t.kind];
+    expect(kind, t.kind).toBeDefined();
+    expect(t.name.key).toBe(kind!.name);
+    expect(kind!.lines).toContain(t.line.key);
+    lines.push(t.name, t.line);
   }
   for (const l of lines) {
     expect(Object.keys(l).sort()).toEqual(["args", "key"]);
@@ -590,19 +540,15 @@ describe("GET /games/{id}/picks serves picker version 3 (ENDGAME.md sections 5, 
       pickerVersion: PICKER_VERSION,
       windowSeconds: PICKER_NUMBERS.windowSeconds,
       picks: structured,
-      titles: titles(
-        {
-          events,
-          solution,
-          words,
-          checks: [],
-          votes: [],
-          members: [host.id, mate.id],
-          grid: { rows: 2, cols: 2 },
-        },
-        PICKER_NUMBERS,
-        TITLE_NUMBERS,
-      ),
+      titles: titles({
+        events,
+        solution,
+        words,
+        checks: [],
+        votes: [],
+        members: [host.id, mate.id],
+        grid: { rows: 2, cols: 2 },
+      }),
     });
     // The fixture is doing its job: the opening is host's H at 2, the first letter, after
     // mate's erasure at the clock's zero, and the last keystroke finished no word. Mate's two
@@ -635,10 +581,9 @@ describe("GET /games/{id}/picks serves picker version 3 (ENDGAME.md sections 5, 
 
     const res = await picks(gameId, host.token);
     expect(res.status).toBe(200);
-    // The host joined and placed nothing: a bow, and the only title.
+    // Nothing was placed, so nothing earned a title: the reveal is empty.
     expect(await res.text()).toBe(
-      `{"pickerVersion":${PICKER_VERSION},"picks":[],` +
-        `"titles":{"credits":[],"shared":[],"bows":["${host.id}"],"room":null}}`,
+      `{"pickerVersion":${PICKER_VERSION},"picks":[],"titles":{"reveal":[]}}`,
     );
   });
 });
@@ -716,10 +661,10 @@ describe("GET /games/{id}/picks gates: members, completed games only (ENDGAME.md
     expect(forLater.status).toBe(200);
     const text = await forLater.text();
     expect(text).toBe(await (await picks(gameId, host.token)).text());
-    // Titles are for the members at completion: a later joiner gets no bow.
-    expect((JSON.parse(text) as PicksView).titles!.bows).not.toContain(
-      later.id,
-    );
+    // Titles are for the people who were there: a later joiner is named by none.
+    expect(
+      JSON.stringify((JSON.parse(text) as PicksView).titles),
+    ).not.toContain(later.id);
     // The letters stay with the people who were there.
     const letters = await get(`/games/${gameId}/keystrokes`, later.token);
     expect(letters.status).toBe(403);
@@ -869,11 +814,8 @@ describe("GET /games/{id}/picks carries no letter (ENDGAME.md section 7.4; INV-6
       "full",
       "beat",
       ...listed.keys(),
-      ...CREDIT_KINDS,
-      ...SHARED_KINDS,
-      ...ROOM_KINDS,
+      ...Object.keys(titleKeyList.kinds),
       ...titleKeys.keys(),
-      ...titleKeyList.regions,
     ]);
     for (const leaf of stringLeaves(body)) expect(allowed).toContain(leaf);
 
@@ -904,9 +846,14 @@ describe("GET /games/{id}/picks carries no letter (ENDGAME.md section 7.4; INV-6
     for (const fact of ["userId", "fromSeconds", "firstWord", "finished"]) {
       expect(keys.has(fact), fact).toBe(false);
     }
-    // A title is a person's by design, so it carries its `userId`; its facts stay here too.
+    // A title names its people by design, so it carries `userIds`; its facts stay here too.
     const titled = new Set(keysIn(body.titles));
     for (const fact of [
+      "facts",
+      "measure",
+      "solo",
+      "quietSeconds",
+      "huntSeconds",
       "fullSeconds",
       "spanSeconds",
       "gapSeconds",
@@ -964,12 +911,7 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     expect(JSON.stringify(rows[0]!.picks)).not.toContain("sentences");
     // The titles beside them, structured too, with the version of their rule.
     expect(rows[0]!.picks.titlesVersion).toBe(TITLES_VERSION);
-    expect(
-      (rows[0]!.picks.titles as { credits: { kind: string }[] }).credits.map(
-        (c) => c.kind,
-      ),
-    ).toEqual(["squares-in", "last-square"]);
-    expect(JSON.stringify(rows[0]!.picks.titles)).not.toContain('"line"');
+    expect(rows[0]!.picks.titles).toEqual({ solo: false, reveal: [] });
 
     // The route serves that same answer, and a second read stores nothing more.
     const res = await picks(gameId, host.token);
@@ -999,6 +941,26 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     expect(body.picks[0]!.sentences[0]!.args["user"]).toEqual({
       user: mate.id,
     });
+  });
+
+  it("titles stored by version 1 of their rule are not read: the row is served without them", async () => {
+    const { gameId, host } = await completedGame();
+    await gamePicks(db, gameId);
+    const [row] = await storedRow(gameId);
+    await adminPool.query(
+      `update game_picks set picks = $2 where game_id = $1`,
+      [
+        gameId,
+        JSON.stringify({
+          ...row!.picks,
+          titlesVersion: 1,
+          titles: { credits: [], shared: [], bows: [host.id], room: null },
+        }),
+      ],
+    );
+
+    const body = (await (await picks(gameId, host.token)).json()) as PicksView;
+    expect(Object.keys(body)).toEqual(["pickerVersion", "picks"]);
   });
 
   it("a room stored by version 1 keeps its first-placement opening, and its first word is no longer said (ruling 25)", async () => {

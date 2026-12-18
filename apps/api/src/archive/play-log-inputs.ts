@@ -21,7 +21,7 @@ import { serverPuzzleToSolution } from "@crossy/protocol";
 import type { ServerPuzzle } from "@crossy/protocol";
 import type { Db } from "../db/client";
 
-/** The three arguments of `playLog`, and the grid's shape, which the titles' regions read. */
+/** The three arguments of `playLog`, and the grid's shape, which the titles take. */
 export interface PlayLogInputs {
   readonly events: SolveEvent[];
   readonly solution: Solution;
