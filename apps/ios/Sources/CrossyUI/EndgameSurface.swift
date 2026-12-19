@@ -97,6 +97,29 @@ final class EndgameModel {
         painter = StagePainter(log: log, colorOf: people.color)
     }
 
+    /// Who put each square right first: the closing wave glazes each in its solver's colour. Empty
+    /// without the keystrokes.
+    var owners: [Int: String] {
+        if let ownersCache { return ownersCache }
+        var out: [Int: String] = [:]
+        if let log {
+            for e in log.events where e.first && out[e.cell] == nil { out[e.cell] = e.userId }
+        }
+        ownersCache = out
+        return out
+    }
+    private var ownersCache: [Int: String]?
+
+    /// The finished board as the room's own, each square in its solver's colour: the flat mosaic the
+    /// kiln lets go to.
+    var finishedPaints: [StagePaint?] {
+        if let paintsCache { return paintsCache }
+        let paints = log.map { painter.board(index: $0.count, puzzle: puzzle) } ?? plainBoard()
+        paintsCache = paints
+        return paints
+    }
+    private var paintsCache: [StagePaint?]?
+
     /// The finished board for a person without the keystrokes: the letters, in ink, unmarked,
     /// since who placed what is not theirs to see.
     func plainBoard() -> [StagePaint?] {
@@ -211,6 +234,8 @@ public struct EndgameCommand: Equatable, Sendable {
         case closeOnTV
         /// Play the titles reveal again from the top: the room's clue list (ENDGAME.md 5.9).
         case playTitles
+        /// Play one title's moment alone, by its place in the order they played: the Marquee.
+        case playMoment(Int)
     }
 
     public let id: Int
@@ -222,8 +247,8 @@ public struct EndgameCommand: Equatable, Sendable {
     /// way), and for
     /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
     /// press:<cell> (held over a square at rest) and press:<cell>:<slot>; and for the remote
-    /// watching:on, watching:off, tv:show (the open word's Show on TV) and tv:close; and titles,
-    /// the clue list's Play again.
+    /// watching:on, watching:off, tv:show (the open word's Show on TV) and tv:close; titles, the
+    /// clue list's Play again; and moment:<n>, one title's moment from the Marquee.
     public static func scripted(_ name: String) -> Action? {
         func number(_ prefix: String) -> Int? {
             name.hasPrefix(prefix) ? Int(name.dropFirst(prefix.count)) : nil
@@ -252,6 +277,7 @@ public struct EndgameCommand: Equatable, Sendable {
         if let x = number("swipe:") { return .swipeWord(x) }
         if let y = number("pull:") { return .pullWord(y) }
         if let v = number("letgo:") { return .letGoWord(v) }
+        if let i = number("moment:") { return .playMoment(i) }
         if name == "close" { return .closeStory }
         if name.hasPrefix("freeze:") {
             return EndgameMoment(rawValue: String(name.dropFirst(7))).map { .freeze($0) }
@@ -319,6 +345,12 @@ public struct EndgameSurface: View {
     @State private var titlesAtRest = false
     /// The endgame has stood and decided whether the finish's reveal plays here.
     @State private var titlesDecided = false
+    /// Fired late: when the bisque board this phone does not stage fires, seconds after the last
+    /// letter (a quiet phone's reveal at rest, or nothing to say), and whether it is gone.
+    @State private var kilnFireAt: Double?
+    @State private var kilnGone = false
+    /// The kiln fires for a quiet phone's reveal: the titles' squares glaze with the rest.
+    @State private var kilnQuiet = false
 
     /// `viewport` is the board's viewport and `bay` the record's space (the page's floor where no
     /// page is given), both in this view's own coordinates (the room's screen space); `occlusion`
@@ -372,7 +404,9 @@ public struct EndgameSurface: View {
                         EndgamePaperForm(
                             model: model, player: player, ground: ground, viewport: viewport,
                             occlusion: occlusion, place: page, command: command,
-                            reactions: reactions, remote: follower)
+                            reactions: reactions, remote: follower,
+                            marquee: EndgameMarquee.make(titlesCredits),
+                            playMoment: { playMoment($0) })
                             .transition(.opacity)
                     } else if model.log != nil || !model.picks.isEmpty, isListData {
                         EndgameListForm(
@@ -385,9 +419,16 @@ public struct EndgameSurface: View {
                 // Behind the ceremony: no touch reaches it (the overlay takes them all), and a
                 // screen reader hears the titles, not the room.
                 .accessibilityHidden(held)
+                restLayer(model)
+            }
+            // Fired late: from the finish, the board in bisque over whatever stands under it.
+            kilnLayer
+            if takesBoard, let model {
                 titlesLayer(model)
             }
         }
+        // The room's own board blooms in no one's colour while the kiln covers it (SolveScreen).
+        .preference(key: EndgameKilnReleasedKey.self, value: kilnGone)
         // The room's own chrome and the swipe back hold too (SolveScreen, the app's room push).
         .preference(key: RoomCeremonyHoldKey.self, value: held)
         // The quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50).
@@ -406,6 +447,7 @@ public struct EndgameSurface: View {
         .onChange(of: command) { _, next in
             if case .watching(let on)? = next?.action { follower?.setWatching(on) }
             if case .playTitles? = next?.action { playTitlesAgain() }
+            if case .playMoment(let i)? = next?.action { playMoment(i) }
         }
         // The titles at rest, for the room's clue list to read and play again (ENDGAME.md 5.9).
         .preference(key: EndgameTitlesCreditsKey.self, value: titlesCredits)
@@ -469,15 +511,54 @@ public struct EndgameSurface: View {
         EndgameTitlesFrame(puzzle: model.puzzle, viewport: viewport, occlusion: occlusion)
     }
 
-    /// The reveal over the endgame while it plays, and the earned squares glazed at rest. Nothing
-    /// at all for a room without titles.
+    /// Whether the kiln covers the board: from a finish this phone saw land until it has fired.
+    private var kilnCovers: Bool { liveFinishAt != nil && !kilnGone }
+
+    /// The earned squares glazed at rest, and the animals standing. Nothing at all for a room
+    /// without titles. It stands while the board is at rest, the reveal is not playing and the kiln
+    /// has let go (the kiln's own rest is this, so the handover is seamless).
+    @ViewBuilder private func restLayer(_ model: EndgameModel) -> some View {
+        let said = self.said
+        if !said.isEmpty {
+            let resting = (titlesRun == nil || titlesAtRest) && !kilnCovers
+            EndgameTitlesRest(
+                said: said, model: model, ground: ground, frame: titlesFrame(model), cast: cast(model).cast
+            )
+            .opacity(resting && boardAtRest && reactions?.fan.wrappedValue.isOpen != true ? 1 : 0)
+            .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.6), value: boardAtRest)
+        }
+    }
+
+    /// Fired late (EndgameFiring): the bisque board from a finish this phone saw land, until the
+    /// reveal stages its own board over it (then it goes at the reveal's rest), or, where this phone
+    /// does not stage (a quiet phone, nothing to say), until it has fired and let go.
+    @ViewBuilder private var kilnLayer: some View {
+        if let finish = liveFinishAt, !kilnGone {
+            let staged = titlesRun.map { !$0.scene.quiet } ?? false
+            EndgameKilnFinish(
+                frame: EndgameTitlesFrame(puzzle: puzzle, viewport: viewport, occlusion: occlusion),
+                letters: letters, ground: ground, finishAt: finish,
+                fireAt: staged ? nil : kilnFireAt, decided: titlesDecided,
+                glazes: kilnQuiet ? EndgameFiring.glazes(said) : [:],
+                resting: kilnQuiet
+                    ? model.map {
+                        EndgameAnimals.resting(said, board: EndgameFiring.Board(puzzle), cast: cast($0).cast)
+                    } ?? [] : [],
+                owners: model?.owners ?? [:],
+                colorOf: { KilnColor.guarded(people.color($0)) }, reduced: reduceMotion,
+                frozenAt: EndgameTitlesRig.kilnAt,
+                fallback: { at in if kilnFireAt == nil, !titlesDecided { kilnFireAt = at } },
+                over: { kilnGone = true })
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .transition(.identity)
+        }
+    }
+
+    /// The reveal over the endgame while it plays. Nothing at all for a room without titles.
     @ViewBuilder private func titlesLayer(_ model: EndgameModel) -> some View {
         let said = self.said
         if !said.isEmpty {
-            let resting = titlesRun == nil || titlesAtRest
-            EndgameTitlesRest(said: said, model: model, ground: ground, frame: titlesFrame(model))
-                .opacity(resting && boardAtRest && reactions?.fan.wrappedValue.isOpen != true ? 1 : 0)
-                .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.6), value: resting && boardAtRest)
             if let run = titlesRun {
                 EndgameTitlesOverlay(
                     run: run, model: model, ground: ground, frame: titlesFrame(model), page: page,
@@ -492,7 +573,18 @@ public struct EndgameSurface: View {
                             r.origin -= EndgameTitlesReveal.next(r.seq, after: t) - t
                             titlesRun = r
                         },
-                    rested: { titlesAtRest = true },
+                    rested: {
+                        titlesAtRest = true
+                        // The quiet phone's board fires as its reveal comes to rest; a stage's
+                        // board fired under its closing line, so the kiln under it goes.
+                        guard let finish = liveFinishAt, run.finishAt != nil else { return }
+                        if run.scene.quiet {
+                            kilnQuiet = true
+                            kilnFireAt = Date().timeIntervalSinceReferenceDate - finish
+                        } else {
+                            kilnGone = true
+                        }
+                    },
                     gone: { titlesRun = nil })
                 .transition(.identity)
             }
@@ -516,10 +608,15 @@ public struct EndgameSurface: View {
         titlesDecided = true
         let said = self.said
         let live = liveFinishAt != nil
-        guard EndgameTitlesReveal.plays(titles: said, live: live, opening: opening) else { return }
         let tv = follower.map { $0.face != .hidden } ?? false
-        startTitles(said, model: model, liveFinish: liveFinishAt) {
-            EndgameTitlesReveal.scene(live: live, tv: tv, solo: $0)
+        let started =
+            EndgameTitlesReveal.plays(titles: said, live: live, opening: opening)
+            && startTitles(said, model: model, liveFinish: liveFinishAt) {
+                EndgameTitlesReveal.scene(live: live, tv: tv, solo: $0)
+            }
+        // Nothing to say here: the bisque board fires now.
+        if !started, let finish = liveFinishAt, kilnFireAt == nil {
+            kilnFireAt = Date().timeIntervalSinceReferenceDate - finish
         }
     }
 
@@ -530,11 +627,18 @@ public struct EndgameSurface: View {
         startTitles(said, model: model, liveFinish: nil) { _ in EndgameTitlesReveal.againScene }
     }
 
-    private func startTitles(
-        _ said: [EndgameTitleSaid], model: EndgameModel, liveFinish: TimeInterval?,
-        scene sceneFor: (Bool) -> EndgameTitlesReveal.Scene?
-    ) {
-        // Who solved: everyone with a square, in the roster's order; the roster without the log.
+    /// The Marquee: one title's moment alone, staged on this phone; a tap steps it on.
+    private func playMoment(_ index: Int) {
+        let all = said
+        guard titlesRun == nil, let model, all.indices.contains(index) else { return }
+        model.player?.pause(at: Date().timeIntervalSinceReferenceDate)
+        startTitles(all, model: model, liveFinish: nil, alone: index) { _ in
+            EndgameTitlesReveal.againScene
+        }
+    }
+
+    /// Who solved: everyone with a square, in the roster's order; the roster without the log.
+    private func cast(_ model: EndgameModel) -> (cast: [String], solo: Bool) {
         var placers: [String] = []
         if case .play(let keystrokes, _) = data {
             for e in keystrokes.events where e.first && !placers.contains(e.userId) {
@@ -545,19 +649,30 @@ public struct EndgameSurface: View {
         let cast =
             placers.isEmpty
             ? roster : roster.filter(placers.contains) + placers.filter { !roster.contains($0) }
-        let solo = (placers.isEmpty ? roster.count : placers.count) <= 1
-        guard let scene = sceneFor(solo) else { return }
+        return (cast, (placers.isEmpty ? roster.count : placers.count) <= 1)
+    }
+
+    @discardableResult
+    private func startTitles(
+        _ said: [EndgameTitleSaid], model: EndgameModel, liveFinish: TimeInterval?, alone: Int? = nil,
+        scene sceneFor: (Bool) -> EndgameTitlesReveal.Scene?
+    ) -> Bool {
+        let (cast, solo) = cast(model)
+        guard let scene = sceneFor(solo) else { return false }
+        let shown = alone.map { [said[$0]] } ?? said
         let seq = EndgameTitlesReveal.sequence(
-            said, cast: cast, solo: solo, beat: scene.beat,
-            nameOf: { model.people.name($0) ?? "" })
+            shown, cast: cast, solo: solo, beat: scene.beat,
+            nameOf: { model.people.name($0) ?? "" }, alone: alone != nil)
         // A phone that caught up once the ceremony was over never starts it.
         guard
             let origin = EndgameTitlesReveal.origin(
                 liveFinish: liveFinish, readyAt: Date().timeIntervalSinceReferenceDate, seq: seq)
-        else { return }
+        else { return false }
         titlesAtRest = false
         titlesRun = EndgameTitlesRun(
-            said: said, seq: seq, scene: scene, owner: party?.me, cast: cast, origin: origin)
+            said: shown, seq: seq, scene: scene, owner: party?.me, cast: cast, origin: origin,
+            finishAt: liveFinish.map { $0 - origin }, all: said, alone: alone)
+        return true
     }
 
     /// The record's space in a room laid out by SolveLayout: the clue slot and the deck, the
@@ -657,6 +772,14 @@ struct EndgameTitlesCreditsKey: PreferenceKey {
     static func reduce(value: inout EndgameTitlesReveal.Credits?, nextValue: () -> EndgameTitlesReveal.Credits?) {
         value = value ?? nextValue()
     }
+}
+
+/// Whether the kiln has fired and let go of the room's board, reported up from the surface: until
+/// it has, after a finish this phone saw land, the room's own board blooms in no one's colour, since
+/// the bisque covers it (EndgameFiring.plainBloom).
+public struct EndgameKilnReleasedKey: PreferenceKey {
+    public static let defaultValue = false
+    public static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// Whether the finish's titles ceremony holds the room now (EndgameTitlesReveal.holdsRoom), reported

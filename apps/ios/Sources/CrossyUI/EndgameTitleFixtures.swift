@@ -74,10 +74,11 @@ enum EndgameTitleFixtures {
                     "sprinter", [me], run.at, run.cells, name: "sprinter.name", line: "sprinter.line",
                     args: counted(run.cells.count).merging(["span": ["duration": run.span]]) { a, _ in a }))
         }
+        // The slow burn is the whole sitting: it has no squares, so it brings its own spare tile.
         let last = log.places.last
         out.append(
             title(
-                "slow-burn", [], last?.at ?? 0, last.map { [$0.cell] } ?? [], name: "slowBurn.name",
+                "slow-burn", [], last?.at ?? 0, [], name: "slowBurn.name",
                 line: "slowBurn.line", args: ["span": ["duration": max(2700, room.keystrokes.durationSeconds)]]))
         return out
     }

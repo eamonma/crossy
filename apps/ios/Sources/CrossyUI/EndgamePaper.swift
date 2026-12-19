@@ -62,6 +62,9 @@ struct EndgamePaperForm: View {
     /// The remote (Room/RoomFollower.swift): with a TV paired the bar drives the room's replay.
     /// Nil, or hidden with no TV: the bar is the person's alone.
     var remote: RoomFollower? = nil
+    /// The titles' credits (EndgameMarquee), at rest; a press plays one title's moment alone.
+    var marquee: EndgameMarquee? = nil
+    var playMoment: ((Int) -> Void)? = nil
 
     private let numbers = EndgamePaperNumbers.ios
     /// Story's close has committed: the bar takes Paper's faces while the sheet goes.
@@ -443,6 +446,18 @@ struct EndgamePaperForm: View {
                 stripView(f, p: p)
             }
 
+            // At rest on the finished room, the running line holds the titles' credits.
+            if let marquee = marqueeUp(f) {
+                EndgameMarqueeView(marquee: marquee, ground: ground) { playMoment?($0) }
+                    .frame(
+                        width: p.width - p.textX - numbers.trailing, height: numbers.runningLine,
+                        alignment: .leading
+                    )
+                    .offset(x: p.textX)
+                    .transition(.opacity)
+                    .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
+            }
+
             // At rest on a moment that names a word, the running line offers it to the TV.
             if let remote = liveRemote, let word = liftWord(f) {
                 RoomWordTVButton(
@@ -494,7 +509,18 @@ struct EndgamePaperForm: View {
         let band = EndgamePaperPage.band(
             stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
             still: reduceMotion)
-        return p.logTop(open: max(band, shown(caption(f)), liftWord(f) == nil ? 0 : 1))
+        return p.logTop(
+            open: max(band, shown(caption(f)), liftWord(f) == nil ? 0 : 1, marqueeUp(f) == nil ? 0 : 1))
+    }
+
+    /// The credits stand in the running line while the board rests on the finished room and the
+    /// line has nothing else to say: no moment up, no stamp, no word open, no TV playing.
+    private func marqueeUp(_ f: EndgamePlayer.Frame) -> EndgameMarquee? {
+        guard let marquee, playMoment != nil, !f.playing, detail == nil, caption(f) == nil,
+            stamp(f) == nil, !(liveRemote?.quiet ?? false),
+            f.pos >= (player.positions.last ?? 0) - 1e-6
+        else { return nil }
+        return marquee
     }
 
     /// The remote, while a TV is paired to the room.
@@ -1184,7 +1210,7 @@ struct EndgamePaperForm: View {
         case .tapRow(let row): tapRow(row, instant: false)
         case .toggleWord: toggleWord()
         // The remote's switch: the surface's (EndgameSurface).
-        case .watching, .playTitles: break
+        case .watching, .playTitles, .playMoment: break
         case .showOnTV: if let d = detail { remote?.show(d.word.clue) }
         case .closeOnTV: remote?.closeShown()
         case .freeze(let moment): freezeOn = moment

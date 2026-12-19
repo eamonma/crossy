@@ -508,7 +508,7 @@ struct EndgameListForm: View {
         case .tapRow(let row): tapRow(row, instant: true)
         case .toggleWord: toggleWord()
         // The remote's switch: the surface's (EndgameSurface).
-        case .watching, .playTitles: break
+        case .watching, .playTitles, .playMoment: break
         case .showOnTV: if let d = detail { remote?.show(d.word.clue) }
         case .closeOnTV: remote?.closeShown()
         }

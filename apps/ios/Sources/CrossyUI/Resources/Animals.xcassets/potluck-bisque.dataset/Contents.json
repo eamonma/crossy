@@ -1,0 +1,13 @@
+{
+  "data" : [
+    {
+      "filename" : "potluck-bisque.webp",
+      "idiom" : "universal",
+      "universal-type-identifier" : "org.webmproject.webp"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
