@@ -20,9 +20,10 @@ import kotlin.math.roundToInt
 // layer alpha lands on screen.
 //
 // The card face is the one Android really paints, not the ground's cell: PuzzleCard is a Material3
-// filled Card, whose container is the scheme's surfaceContainerHighest (FilledCardTokens), and
-// CrossyTheme leaves that role at the M3 baseline (#36343B dark, #E6E0E9 light). Reading it from the
-// scheme CrossyTheme builds keeps this test honest if the theme ever claims the role.
+// filled Card, whose container is the scheme's surfaceContainerHighest (FilledCardTokens).
+// CrossyTheme sets that role from the theme's card face: Studio keeps the M3 baseline it always
+// painted (#36343B dark, #E6E0E9 light), every other theme its own. Reading it from the scheme
+// CrossyTheme builds keeps this test on what is painted.
 class SilhouetteContrastTests {
     /** The face both room cards fill with (PuzzleCard, FeaturedRoomCard). */
     private fun cardFace(ground: GridGround): RGBColor =

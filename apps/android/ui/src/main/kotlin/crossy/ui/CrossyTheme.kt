@@ -37,8 +37,8 @@ fun CrossyTheme(ground: GridGround, content: @Composable () -> Unit) {
 fun crossyContentColor(ground: GridGround): Color = crossyColorScheme(ground).onBackground
 
 /** The M3 scheme CrossyTheme installs, a plain function so tests can read the colors a component
- *  really paints (SilhouetteContrastTests reads the filled Card's surfaceContainerHighest). Roles
- *  not named here keep the M3 baseline. */
+ *  really paints (SilhouetteContrastTests reads the filled Card's surfaceContainerHighest, set from
+ *  the theme's card face). Roles not named here keep the M3 baseline. */
 fun crossyColorScheme(ground: GridGround): ColorScheme {
     val t = ground.tokens
     val accent = ground.rosterColor(IdentityRoster.cobalt).toColor()
@@ -56,6 +56,7 @@ fun crossyColorScheme(ground: GridGround): ColorScheme {
             surfaceVariant = t.cell.toColor(),
             onSurfaceVariant = t.number.toColor(),
             outline = t.gridLine.toColor(),
+            surfaceContainerHighest = ground.cardFace.toColor(),
             error = danger,
             onError = Color.White,
         )
@@ -72,6 +73,7 @@ fun crossyColorScheme(ground: GridGround): ColorScheme {
             surfaceVariant = t.cell.toColor(),
             onSurfaceVariant = t.number.toColor(),
             outline = t.gridLine.toColor(),
+            surfaceContainerHighest = ground.cardFace.toColor(),
             error = danger,
             onError = Color.White,
         )

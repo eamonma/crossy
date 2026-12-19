@@ -42,6 +42,10 @@ class GridGround(val theme: Theme, val isDark: Boolean) {
      *  canvas from [tokens]. */
     val board: BoardTokens get() = look.board
 
+    /** The room and library cards' face, the filled Card container (Android's own theme token;
+     *  CrossyTheme sets surfaceContainerHighest from it). */
+    val cardFace: RGBColor get() = look.cardFace
+
     /**
      * The stroke color for an identity rim on this board in the outlined mark style: your cursor, your
      * word, a friend's cursor and word (BoardMarkStyle.OUTLINED; iOS GridGround.rim). The person's
