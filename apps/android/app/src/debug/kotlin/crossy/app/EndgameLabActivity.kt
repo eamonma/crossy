@@ -36,7 +36,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -76,7 +75,7 @@ import crossy.ui.TitlesStaging
 import crossy.store.endgame.Reveal
 import crossy.ui.FinishWakeLayer
 import crossy.ui.GridGeometry
-import crossy.ui.GridGround
+import crossy.ui.groundFor
 import crossy.ui.ReactionBook
 import crossy.ui.ReactionSticker
 import crossy.ui.ReactionStickerLayer
@@ -129,7 +128,7 @@ class EndgameLabActivity : ComponentActivity() {
         val reactionCell = keystrokes.events.last().cell
         val remote = if (intent.getStringExtra("party") == "tv") partyStandIn(members.first().first, members) else null
         setContent {
-            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val ground = groundFor(rememberThemeSettingsStore().theme)
             val reduceMotion = rememberReduceMotion()
             var stickers by remember { mutableStateOf(emptyList<ReactionSticker>()) }
             var replayWake by remember { mutableStateOf<Pair<FinishWake, Double>?>(null) }
@@ -238,7 +237,7 @@ class EndgameLabActivity : ComponentActivity() {
         val firstFill = Instant.parse("2026-12-10T20:00:00Z")
         val finish = firstFill.plusMillis((room.finishSeconds * 1000).toLong())
         setContent {
-            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val ground = groundFor(rememberThemeSettingsStore().theme)
             val reduceMotion = rememberReduceMotion()
             CrossyTheme(ground) {
                 Box(

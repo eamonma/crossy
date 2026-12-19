@@ -20,7 +20,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +40,7 @@ import crossy.ui.AccountIdentity
 import crossy.ui.AccountProvider
 import crossy.ui.AppVersion
 import crossy.ui.CrossyTheme
-import crossy.ui.GridGround
+import crossy.ui.groundFor
 import crossy.ui.LoadingPlan
 import crossy.ui.PuzzlesScreen
 import crossy.ui.ReactionSetEditorModel
@@ -66,7 +65,7 @@ class LoadingLabActivity : ComponentActivity() {
         val version = AppVersion("0.1.0", "1")
 
         setContent {
-            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val ground = groundFor(rememberThemeSettingsStore().theme)
             var landed by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 if (hold != null) {

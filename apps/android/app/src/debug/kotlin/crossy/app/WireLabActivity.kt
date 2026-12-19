@@ -23,7 +23,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,7 +63,7 @@ import crossy.protocol.Stats
 import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.ui.CrossyTheme
-import crossy.ui.GridGround
+import crossy.ui.groundFor
 import crossy.ui.RoomScreen
 import crossy.ui.copy.CopyRuntime
 import java.time.Instant
@@ -78,7 +77,7 @@ class WireLabActivity : ComponentActivity() {
         enableEdgeToEdge()
         val state = intent.getStringExtra("state") ?: "spectator"
         setContent {
-            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val ground = groundFor(rememberThemeSettingsStore().theme)
             val store = remember { benchStore(state) }
             val scope = rememberCoroutineScope()
             CrossyTheme(ground) {

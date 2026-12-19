@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.sp
 import crossy.design.IdentityColor
 import crossy.ui.copy.Copy
 
-/** The ground the Settings pages draw on (ID-3: both grounds ship, system-driven, so there is no
- *  Appearance row on Android). */
+/** The ground the Settings pages draw on: the chosen theme in the device's mode (ID-3: light and dark
+ *  are system-driven, so there is no mode row; Colors picks the theme). */
 data class SettingsGround(val ground: GridGround) {
     val canvas: Color get() = ground.tokens.canvas.toColor()
     val cell: Color get() = ground.tokens.cell.toColor()

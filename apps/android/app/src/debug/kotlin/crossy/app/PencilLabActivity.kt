@@ -12,7 +12,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -35,7 +34,7 @@ import crossy.protocol.ServerMessage
 import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.ui.CrossyTheme
-import crossy.ui.GridGround
+import crossy.ui.groundFor
 import crossy.ui.RoomScreen
 import crossy.ui.copy.CopyRuntime
 
@@ -46,7 +45,7 @@ class PencilLabActivity : ComponentActivity() {
         enableEdgeToEdge()
         val solved = intent.getStringExtra("state") == "solved"
         setContent {
-            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val ground = groundFor(rememberThemeSettingsStore().theme)
             val store = remember { benchStore(solved) }
             CrossyTheme(ground) {
                 Box(

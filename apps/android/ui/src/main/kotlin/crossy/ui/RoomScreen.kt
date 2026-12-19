@@ -28,7 +28,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -182,7 +181,7 @@ fun RoomScreen(
     gameId: String? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
-    val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+    val ground = currentGround()
 
     // The reconnect/resync chrome waits out a grace window (RoomWeather.RECONNECT_OVERLAY_GRACE_MS):
     // Railway's proxy cycles drop healthy sockets and reconnect-resync in ~200 ms, so a raw non-live

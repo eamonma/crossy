@@ -12,7 +12,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -44,6 +43,7 @@ import crossy.ui.CrossyTheme
 import crossy.ui.FinishWakeLayer
 import crossy.ui.GridGeometry
 import crossy.ui.GridGround
+import crossy.ui.groundFor
 import crossy.ui.SignInScreen
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.reactionNow
@@ -58,7 +58,7 @@ class CrosstopherLabActivity : ComponentActivity() {
         val moment = intent.getStringExtra("moment")?.let { m -> WelcomeWake.Moment.entries.firstOrNull { it.name.equals(m, ignoreCase = true) } }
         val phase = intent.getStringExtra("phase") ?: "waking"
         setContent {
-            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val ground = groundFor(rememberThemeSettingsStore().theme)
             CrossyTheme(ground) {
                 Box(
                     Modifier
