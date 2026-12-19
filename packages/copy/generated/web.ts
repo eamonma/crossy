@@ -4731,6 +4731,26 @@ export const settings = {
      */
     systemTip: "Matches your device’s light or dark setting.",
     /**
+     * Light or dark
+     * Note: Label of the Appearance row that holds the System, Light and Dark options.
+     */
+    mode: "Light or dark",
+    /**
+     * Colors
+     * Note: Label of the Appearance row that chooses the app's colors, Studio or Crossy pink. Each works in light and in dark.
+     */
+    palette: "Colors",
+    /**
+     * Studio
+     * Note: Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title.
+     */
+    studio: "Studio",
+    /**
+     * Crossy pink
+     * Note: Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it.
+     */
+    pink: "Crossy pink",
+    /**
      * Applies to this browser.
      * Note: Footer of the Appearance section. The choice is stored in this browser only.
      */

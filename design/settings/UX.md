@@ -242,6 +242,10 @@ keeps tracking `prefers-color-scheme` live. Today's binary toggle follows the OS
 first touched. The account menu's quick toggle stays and writes an explicit Light or Dark.
 iOS and Android render no Appearance row (ID-3: both grounds ship, system-driven).
 
+A second row, **Colors**, picks the look: Studio (the default) or Crossy pink, each in light
+and dark. It is stored per browser under its own key, so the quick toggle never changes it
+(`apps/web/TOKENS.md`, "Palettes").
+
 ### Account
 
 A pushed page titled "Account".

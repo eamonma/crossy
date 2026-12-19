@@ -4,7 +4,11 @@
 // value. Pure: storage and the media query are injected fakes, so this runs under node.
 import { describe, expect, it } from "vitest";
 import {
+  PALETTE_KEY,
+  THEME_KEY,
+  createPaletteModel,
   createThemeModel,
+  parsePalette,
   parseThemePreference,
   resolveTheme,
   type ColorSchemeQuery,
@@ -181,5 +185,65 @@ describe("createThemeModel: the account menu's quick toggle writes an explicit v
     expect(model.getSnapshot().preference).toBe("system");
     model.setPreference("dark");
     expect(model.getSnapshot().theme).toBe("dark");
+  });
+});
+
+// Crossy pink: the palette is a second axis beside light and dark. It is stored in its own key,
+// so the mode's System, Light and Dark keep their meaning, and either palette paints both modes.
+describe("parsePalette: the stored palette", () => {
+  it("reads pink", () => {
+    expect(parsePalette("pink")).toBe("pink");
+  });
+
+  it("treats nothing stored, studio, or anything unknown as Studio, the default look", () => {
+    expect(parsePalette(null)).toBe("studio");
+    expect(parsePalette("studio")).toBe("studio");
+    expect(parsePalette("Pink")).toBe("studio");
+    expect(parsePalette("dark")).toBe("studio");
+  });
+});
+
+describe("createPaletteModel: the palette persists like the mode", () => {
+  it("starts from the stored palette", () => {
+    expect(createPaletteModel(memoryStorage("pink")).getSnapshot()).toBe(
+      "pink",
+    );
+    expect(createPaletteModel(memoryStorage()).getSnapshot()).toBe("studio");
+  });
+
+  it("choosing a palette stores it and notifies", () => {
+    const storage = memoryStorage();
+    const model = createPaletteModel(storage);
+    let calls = 0;
+    model.subscribe(() => {
+      calls += 1;
+    });
+    model.setPalette("pink");
+    expect(storage.value).toBe("pink");
+    expect(model.getSnapshot()).toBe("pink");
+    model.setPalette("pink");
+    expect(calls).toBe(1);
+    model.setPalette("studio");
+    expect(storage.value).toBe("studio");
+    expect(calls).toBe(2);
+  });
+
+  it("blocked storage keeps the in-memory choice", () => {
+    const model = createPaletteModel({
+      get: () => {
+        throw new Error("blocked");
+      },
+      set: () => {
+        throw new Error("blocked");
+      },
+    });
+    expect(model.getSnapshot()).toBe("studio");
+    model.setPalette("pink");
+    expect(model.getSnapshot()).toBe("pink");
+  });
+
+  it("keeps its own key, apart from the mode's", () => {
+    expect(PALETTE_KEY).not.toBe(THEME_KEY);
+    expect(THEME_KEY).toBe("crossy-theme");
   });
 });

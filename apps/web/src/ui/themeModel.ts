@@ -1,6 +1,7 @@
 // The theme as a small external store (design/settings/UX.md, "Appearance"). Three stored
 // preferences: System keeps tracking the device's prefers-color-scheme live, Light and Dark are
-// explicit. The painted theme is always light or dark. Storage and the media query are injected
+// explicit. The painted theme is always light or dark. Beside it sits the palette (Studio or
+// Crossy pink), a second store under its own key. Storage and the media query are injected
 // so the rules run under node in tests; useTheme wires the browser's localStorage and matchMedia.
 //
 // Migration: the old binary toggle stored "light" or "dark" under the same key; both read back
@@ -9,6 +10,12 @@
 
 export type Theme = "light" | "dark";
 export type ThemePreference = "system" | "light" | "dark";
+/** The look beside the mode: Studio, the default, or Crossy pink. Either paints light and dark. */
+export type Palette = "studio" | "pink";
+
+/** Where each choice persists. index.html's pre-paint script reads the same two keys. */
+export const THEME_KEY = "crossy-theme";
+export const PALETTE_KEY = "crossy-palette";
 
 export interface ThemeSnapshot {
   readonly preference: ThemePreference;
@@ -107,6 +114,43 @@ export function createThemeModel(
     },
     toggle() {
       store(snapshot.theme === "dark" ? "light" : "dark");
+    },
+  };
+}
+
+/** Read a stored palette. Anything but pink is the default look. */
+export function parsePalette(raw: string | null): Palette {
+  return raw === "pink" ? "pink" : "studio";
+}
+
+export interface PaletteModel {
+  getSnapshot(): Palette;
+  subscribe(listener: () => void): () => void;
+  setPalette(palette: Palette): void;
+}
+
+/** The palette as its own small store: stored under its own key, independent of the mode, so
+ *  the quick light/dark toggle never touches it. */
+export function createPaletteModel(storage: ThemeStorage): PaletteModel {
+  let palette = parsePalette(safeGet(storage));
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => palette,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setPalette(next) {
+      try {
+        storage.set(next);
+      } catch {
+        // Private mode or blocked storage: keep the in-memory choice, skip persistence.
+      }
+      if (next === palette) return;
+      palette = next;
+      for (const listener of listeners) listener();
     },
   };
 }
