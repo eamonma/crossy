@@ -12,6 +12,7 @@
 //              the overlay, and nothing is queued for the dead socket
 //   rewelcome  the same room once the reconnect welcome lands: the older write is re-sent first
 //   playback   a finished room whose replay is paused on a shown word, with one TV connected
+//   solve      four people mid-solve, three friends' cursors on the board, no strip (theme review)
 //
 // A strip under the room prints what the store holds that the room does not draw yet: the sync
 // state, the overlay, the frames queued to send, the playback and the screen count.
@@ -49,6 +50,7 @@ import crossy.protocol.ClientMessage
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
+import crossy.protocol.Cursor
 import crossy.protocol.Direction
 import crossy.protocol.ErrorCode
 import crossy.protocol.ErrorMessage
@@ -98,7 +100,7 @@ class WireLabActivity : ComponentActivity() {
                                 onJoinIn = { scope.launch { store.joinIn { Role.SOLVER } } },
                             )
                         }
-                        StoreStrip(store)
+                        if (state != "solve") StoreStrip(store)
                     }
                 }
             }
@@ -144,6 +146,7 @@ private fun describe(frame: ClientMessage): String = when (frame) {
 private const val SELF = "me"
 private const val ADA = "ada"
 private const val BEN = "ben"
+private const val CLEO = "cleo"
 private const val FILL = "HEARTEMBERABUSERESINTREND"
 
 /** A double word square: every row reads the same down its column. */
@@ -176,6 +179,8 @@ private fun board(
     status: GameStatus = GameStatus.ONGOING,
     playback: RoomPlayback? = null,
     screens: Int = 0,
+    friends: List<Participant> = emptyList(),
+    cursors: List<Cursor> = emptyList(),
 ): Board = Board(
     seq = 40,
     status = status,
@@ -189,8 +194,8 @@ private fun board(
         Participant(ADA, "Ada", "#DE5722", Role.HOST, connected = true),
         Participant(BEN, "Ben", "#1D9E75", Role.SOLVER, connected = true),
         Participant(SELF, "You", "#6F66D4", selfRole, connected = true),
-    ),
-    cursors = emptyList(),
+    ) + friends,
+    cursors = cursors,
     recentCommandIds = emptyList(),
     stats = if (status == GameStatus.COMPLETED) Stats(1300, 60, 3, 0, activeSolveSeconds = 1300, sittingCount = 1) else null,
     playback = playback,
@@ -203,6 +208,25 @@ private fun welcome(selfRole: Role, board: Board) =
 private fun benchStore(state: String): GameStore {
     val store = GameStore()
     when (state) {
+        "solve" -> {
+            val cleo = Participant(CLEO, "Cleo", "#C2497D", Role.SOLVER, connected = true)
+            val filled = setOf(0, 1, 2, 3, 4, 5, 6, 10, 11, 15, 20, 7, 12)
+            store.receive(
+                welcome(
+                    Role.SOLVER,
+                    board(
+                        Role.SOLVER,
+                        { it in filled },
+                        friends = listOf(cleo),
+                        cursors = listOf(
+                            Cursor(ADA, 8, Direction.ACROSS),
+                            Cursor(BEN, 16, Direction.DOWN),
+                            Cursor(CLEO, 23, Direction.ACROSS),
+                        ),
+                    ),
+                ),
+            )
+        }
         "joined" -> {
             store.receive(welcome(Role.SPECTATOR, board(Role.SPECTATOR, { it < 12 })))
             runBlocking { store.joinIn { Role.SOLVER } }
