@@ -37,6 +37,8 @@ export interface WireTitle {
 
 /** A title this build can say: the wire's facts and its words. */
 export interface SaidTitle {
+  /** The kind, for drawing only (its porcelain animal, animals.ts); never read for words. */
+  readonly kind: string;
   readonly userIds: readonly string[];
   readonly atSeconds: number;
   readonly cells: readonly number[];
@@ -313,6 +315,7 @@ export function sayTitles(titles: readonly WireTitle[]): SaidTitle[] {
     if (name === null || line === null) return [];
     return [
       {
+        kind: title.kind,
         userIds: title.userIds,
         atSeconds: title.atSeconds,
         cells: title.cells,

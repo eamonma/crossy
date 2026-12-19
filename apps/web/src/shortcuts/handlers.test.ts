@@ -58,6 +58,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The titles reveal's stage while Play again plays it: Escape steps out of it, on this page only. The finish's ceremony takes no key.",
   },
+  "endgame/titles/Marquee.tsx": {
+    widget:
+      "The Marquee's +N disclosure on a phone: Escape closes the titles it opened, as any disclosure's own key.",
+  },
   "endgame/titles/pageHold.ts": {
     widget:
       "The finish's titles ceremony holding the page: every key stops there until it is over, so none reaches the room.",

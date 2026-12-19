@@ -695,6 +695,29 @@ messages:
     platforms: [web, ios]
     note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
 
+  # The Marquee (ENDGAME.md 5.9, ruling 55): after the finish the room's titles stand as a credits
+  # row in the room's head, the rarest first, each playing its own moment. On a phone the first
+  # shows and +N opens the rest. The row is named by endgame.reveal.list.title.
+  endgame.reveal.marquee.item:
+    text: "{name}, {people}"
+    args: { name: string, people: string }
+    platforms: [web, ios, android]
+    note: Spoken label of one title in the credits a finished room shows over its record, like "The seesaw, Ivo and Sena". name is the title's name, as the reveal set it. people is who earned it, already joined into a list. A title the whole room earned is read by its name alone and does not use this. Not visible.
+  endgame.reveal.marquee.more:
+    text: +{count}
+    args: { count: number }
+    platforms: [web, ios, android]
+    note: Beside the first of a finished room's titles in its credits on a phone. count is how many more titles the room earned; pressing it lists them. Keep it this short.
+  endgame.reveal.marquee.moreLabel:
+    text: "{count, plural, one {# more title} other {# more titles}}"
+    args: { count: number }
+    platforms: [web, ios, android]
+    note: Spoken label of the +count control in a finished room's credits on a phone. count is how many more titles the room earned. Pressing it lists them, each of which plays its moment. Not visible.
+  endgame.reveal.marquee.play:
+    text: Plays this moment again.
+    platforms: [web, ios, android]
+    note: Spoken hint on one title in a finished room's credits. Pressing the title plays its moment again on its own, from the moment's squares lifting to the name of who earned it. Not visible.
+
   # The surface's own words (design/post-game/ENDGAME-SURFACE.md). The server sends none of
   # these, so they sit outside endgame.pick, where only the keys of
   # vectors/endgame/sentence-keys.json may live.
