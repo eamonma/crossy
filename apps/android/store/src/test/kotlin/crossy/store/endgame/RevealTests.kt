@@ -73,16 +73,6 @@ class RevealTests {
     }
 
     @Test
-    fun laterAloneTheBeatIsShorter() {
-        val later = seq(beat = Reveal.LATER_BEAT)
-        for (card in later.cards.filter { it.kind == Reveal.CardKind.TITLE }) {
-            val beat = card.step(Reveal.Step.BEAT)!!
-            assertEquals(0.4, beat.end - beat.start, 1e-6)
-        }
-        assertTrue(later.restAt < seq().restAt)
-    }
-
-    @Test
     fun soloFlipsItTheLineThenABeatThenTheTitleWhichStaysBig() {
         val s = seq(list = listOf(titles[0].copy(title = titles[0].title.copy(userIds = listOf("june")))), solo = true, members = listOf("june"))
         val card = s.cards[0]
@@ -290,19 +280,41 @@ class RevealTests {
     @Test
     fun theSceneFollowsTheRoom() {
         assertEquals(Reveal.Scene.SOLO, Reveal.scene(solo = true, live = true, screens = 1))
-        assertEquals(Reveal.Scene.SOLO, Reveal.scene(solo = true, live = false, screens = 0))
-        assertEquals(Reveal.Scene.LATER, Reveal.scene(solo = false, live = false, screens = 1))
         assertEquals(Reveal.Scene.TV, Reveal.scene(solo = false, live = true, screens = 1))
         assertEquals(Reveal.Scene.REMOTE, Reveal.scene(solo = false, live = true, screens = 0))
-        assertEquals(Reveal.BEAT, Reveal.beat(live = true), 0.0)
-        assertEquals(Reveal.LATER_BEAT, Reveal.beat(live = false), 0.0)
+    }
+
+    // The ceremony at the finish (owner ruling 2026-12-19, ENDGAME-SURFACE.md 2.8 rule 21)
+
+    @Test
+    fun aRoomOpenedAfterwardsPlaysNothingByItself() {
+        for (solo in listOf(false, true)) for (screens in listOf(0, 1)) {
+            assertNull(Reveal.scene(solo = solo, live = false, screens = screens))
+        }
+    }
+
+    @Test
+    fun aPhoneThatCatchesUpOnceTheCeremonyIsOverNeverStartsIt() {
+        val s = seq()
+        val end = Reveal.AFTER_FINISH + s.restAt + Reveal.REST_IN
+        assertFalse(Reveal.missed(s, sinceFinish = Reveal.AFTER_FINISH), "on time")
+        assertFalse(Reveal.missed(s, sinceFinish = end - 1), "late, but it is still the finish")
+        assertTrue(Reveal.missed(s, sinceFinish = end + 0.001))
+        assertTrue(Reveal.missed(s, sinceFinish = 3600.0))
+    }
+
+    @Test
+    fun aPhoneThatCaughtUpWithTheFinishRunsFromTheServersFinish() {
+        assertEquals(100.0, Reveal.finishClock(firedAt = 130.0, heardLive = false, completedAt = 100.0), 0.0)
+        assertEquals(130.0, Reveal.finishClock(firedAt = 130.0, heardLive = true, completedAt = 100.0), 0.0, "it heard it land")
+        assertEquals(130.0, Reveal.finishClock(firedAt = 130.0, heardLive = false, completedAt = null), 0.0)
     }
 
     @Test
     fun theQuietPhonesPageIsPlainUntilItsRevealIsOver_rulings50And52() {
         assertTrue(Reveal.plainPage(Reveal.Scene.TV, over = false), "while the TV says the names")
         assertFalse(Reveal.plainPage(Reveal.Scene.TV, over = true), "the colours come back at rest")
-        for (scene in listOf(Reveal.Scene.REMOTE, Reveal.Scene.LATER, Reveal.Scene.SOLO)) {
+        for (scene in listOf(Reveal.Scene.REMOTE, Reveal.Scene.SOLO)) {
             assertFalse(Reveal.plainPage(scene, over = false), "a stage covers the page itself")
         }
         assertFalse(Reveal.plainPage(null, over = false), "no reveal: the page as it was")
@@ -311,7 +323,7 @@ class RevealTests {
     @Test
     fun aPhoneInARoomWithATvStaysQuietButForItsOwnersBuzzAndColour_rule17() {
         assertTrue(Reveal.Scene.TV.quiet)
-        assertFalse(Reveal.Scene.REMOTE.quiet || Reveal.Scene.LATER.quiet || Reveal.Scene.SOLO.quiet)
+        assertFalse(Reveal.Scene.REMOTE.quiet || Reveal.Scene.SOLO.quiet)
         val s = seq()
         val card = s.cards[0]
         val beat = card.step(Reveal.Step.BEAT)!!.start + 0.2
@@ -329,13 +341,9 @@ class RevealTests {
     }
 
     @Test
-    fun laterAndAloneNothingBuzzes() {
-        val s = seq(beat = Reveal.LATER_BEAT)
-        for (t in times(s)) for (me in five) {
-            assertFalse(Reveal.view(Reveal.Scene.LATER, s, t, me).buzz)
-            assertFalse(Reveal.view(Reveal.Scene.SOLO, s, t, me).buzz)
-        }
-        assertTrue(times(s).any { t -> five.any { Reveal.view(Reveal.Scene.LATER, s, t, it).mine } })
+    fun aloneNothingBuzzes() {
+        val s = seq()
+        for (t in times(s)) for (me in five) assertFalse(Reveal.view(Reveal.Scene.SOLO, s, t, me).buzz)
     }
 
     @Test

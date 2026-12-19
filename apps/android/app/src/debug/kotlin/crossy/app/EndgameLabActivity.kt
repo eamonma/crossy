@@ -12,7 +12,7 @@
 // The titles reveal over a room of apps/android/fixtures/titles, the finished board at rest:
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity \
-//       --es titles five-quick --es scene tv|remote|later|solo [--es viewer zoe] [--ef at 12.5]
+//       --es titles five-quick --es scene tv|remote|solo [--es viewer zoe] [--ef at 12.5]
 //
 //   titles  a room key in titles/rooms.json (solo-daily for a solver alone)
 //   scene   how this phone stages them (default remote); viewer, whose phone it is (default the
@@ -270,7 +270,6 @@ class EndgameLabActivity : ComponentActivity() {
                             titles = TitlesStaging(
                                 titles = room.titles,
                                 scene = scene,
-                                live = scene != Reveal.Scene.LATER,
                                 me = viewer,
                                 solveSeconds = room.finishSeconds,
                                 holdAt = holdAt,
