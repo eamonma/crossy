@@ -49,7 +49,7 @@ describe("strip: who is in it", () => {
     const many = Array.from({ length: 6 }, (_, i) => person(`p${i}`, `P${i}`));
     const s = strip(inputs({ participants: [TV, ...many] }));
     expect(s.members.map((m) => m.userId)).toEqual(many.map((p) => p.userId));
-    expect(s.members.every((m) => m.glow === "idle")).toBe(true);
+    expect(s.members.every((m) => m.glow === "rest")).toBe(true);
   });
 
   it("at the finish and after, names who wrote the board, gone home or not", () => {
@@ -87,9 +87,9 @@ describe("strip: names and faces", () => {
 });
 
 describe("strip: how each face is lit", () => {
-  it("lights whoever has a word on the board and leaves the rest idle", () => {
+  it("lights whoever typed or moved in the last minute and lets the rest rest, unlit, not dimmed (the activity glow)", () => {
     const s = strip(inputs({ active: new Set(["bo"]) }));
-    expect(s.members.map((m) => m.glow)).toEqual(["idle", "on"]);
+    expect(s.members.map((m) => m.glow)).toEqual(["rest", "on"]);
   });
 
   it("dims everyone through a stall", () => {

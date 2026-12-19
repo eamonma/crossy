@@ -1,6 +1,7 @@
 // The TV's live board: the solve screen's grid (CrosswordGrid, read-only: no selection, no
 // presence pucks, no key path) with each person's newest word outlined over it in their colour
-// (words.ts). Fills, the room-check marks and the conflict flash come from the store as they do on
+// (words.ts), at full while they typed or moved in the last minute and resting to a faint outline
+// after (activity.ts). Fills, the room-check marks and the conflict flash come from the store as they do on
 // the solve screen.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -16,6 +17,7 @@ const CELL = 36;
 const INSET_STEP = 3.4;
 const NOOP = (): void => {};
 const NO_PRESENCE: ReadonlyMap<number, readonly PresenceEntry[]> = new Map();
+const NOBODY: ReadonlySet<string> = new Set();
 const Grid = memo(CrosswordGrid);
 
 export function LiveBoard({
@@ -23,6 +25,7 @@ export function LiveBoard({
   puzzle,
   fills,
   words,
+  resting = NOBODY,
   colorOf,
 }: {
   store: GameStore;
@@ -30,6 +33,8 @@ export function LiveBoard({
   puzzle: Puzzle;
   fills: ReadonlyMap<number, string>;
   words: readonly NewestWord[];
+  /** People whose word rests: drawn as a faint outline with no lit square. */
+  resting?: ReadonlySet<string>;
   /** A person's colour on the night ground. */
   colorOf: (userId: string) => string;
 }) {
@@ -66,7 +71,12 @@ export function LiveBoard({
         onCellClick={NOOP}
         onFlashEnd={onFlashEnd}
       />
-      <WordLayer puzzle={puzzle} words={words} colorOf={colorOf} />
+      <WordLayer
+        puzzle={puzzle}
+        words={words}
+        resting={resting}
+        colorOf={colorOf}
+      />
     </div>
   );
 }
@@ -74,10 +84,12 @@ export function LiveBoard({
 function WordLayer({
   puzzle,
   words,
+  resting,
   colorOf,
 }: {
   puzzle: Puzzle;
   words: readonly NewestWord[];
+  resting: ReadonlySet<string>;
   colorOf: (userId: string) => string;
 }) {
   const { cols, rows } = puzzle;
@@ -94,6 +106,8 @@ function WordLayer({
         return (
           <g
             key={w.userId}
+            className="tv-word-of"
+            data-rest={resting.has(w.userId) || undefined}
             style={{ "--who": colorOf(w.userId) } as CSSProperties}
           >
             <rect
@@ -115,7 +129,7 @@ function WordLayer({
           </g>
         );
       }),
-    [words, cols, colorOf],
+    [words, cols, colorOf, resting],
   );
   return (
     <svg

@@ -74,6 +74,8 @@ import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
 
 // Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
+// The party TV's solve screen on a synthetic room, behind `?demo=party-tv`.
+const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
 
 type Theme = "light" | "dark";
 
@@ -197,6 +199,14 @@ function Router({
 
   if (route.kind === "endgame-lab") {
     return <EndgameLab params={params} />;
+  }
+
+  if (route.kind === "party-tv-lab") {
+    return (
+      <Suspense fallback={null}>
+        <PartyTvLab params={params} />
+      </Suspense>
+    );
   }
 
   if (route.kind === "crosstopher-lab") {
