@@ -66,48 +66,70 @@ class AnimalsTests {
         for (b in bands) assertEquals(1.0 / 3, b.to - b.from, 1e-9)
     }
 
-    // At rest: the nearest free black square to the deed, four fifths size, never on a letter
+    // At rest: the nearest free black square to the deed, four fifths size, never on a letter. The
+    // cases are vectors/endgame/titles/rest-spots.json's, ported; RestSpotsVectorTests runs the file.
 
-    // A 5 by 5: blocks at 4 (top right), 12 (the middle) and 20 (bottom left).
-    private val board = Kiln.Board(5, 5, setOf(4, 12, 20))
+    private fun board(vararg rows: String) =
+        Kiln.Board(rows[0].length, rows.size, rows.joinToString("").withIndex().filter { it.value == '#' }.map { it.index }.toSet())
+
+    private val starter = board("#DASH", "FORCE", "ANGEL", "SOUND", "TREE#")
+    private val night = board(
+        "MESA#SPACE#GLOW", "AURA#GLEAM#NEON", "ECHO#EAMES#LOOM", "ION#ORBS#ELM#NO", "###GALAXY#ORBIT",
+        "EAME#OWL#NEBULA", "AIR#STAR#COMET#", "UP#MOON#GLEE#MU", "#LUNAR#ARIA#GEM", "COSMOS#SUN#LUNA",
+        "GLIDE#METEOR###", "AH#ARC#OPAL#SEA", "MESA#AURAL#GLOW", "AURA#MESAS#NEON", "ECHO#PANEL#LOOM",
+    )
+    private fun block(c: Int) = Animals.Place.Block(c)
+    private fun shelf(i: Int) = Animals.Place.Shelf(i)
 
     @Test
     fun eachAnimalStandsOnTheFreeBlackSquareNearestItsDeedsLastSquare() {
-        val places = Animals.rest(listOf(listOf(0, 1, 2, 3), listOf(22, 21)), board)
-        assertEquals(listOf(Animals.Place.Block(4), Animals.Place.Block(20)), places)
+        val places = Animals.rest(
+            listOf(
+                "sprinter" to listOf(5, 6, 7, 8, 9, 24, 39), "seesaw" to listOf(63, 64, 65, 66, 67, 68), "closer" to listOf(188),
+                "all-hands" to listOf(135, 136, 137, 138, 139, 140), "slow-cooker" to emptyList(),
+            ),
+            night,
+        )
+        assertEquals(listOf(block(40), block(53), block(190), block(141), block(112)), places)
     }
 
     @Test
-    fun aTakenBlockIsSkipped_inTheOrderTheTitlesPlayed() {
-        // Both deeds end beside the top right block: the first takes it, the second the next nearest.
-        val places = Animals.rest(listOf(listOf(3), listOf(9)), board)
-        assertEquals(Animals.Place.Block(4), places[0])
-        assertEquals(Animals.Place.Block(12), places[1])
+    fun aSquarelessTitleWaitsForTheTitlesWithSquares_thenStandsNearestTheMiddle() {
+        val places = Animals.rest(listOf("slow-cooker" to emptyList(), "potluck" to listOf(127, 142, 157), "hinge" to listOf(111)), night)
+        assertEquals(listOf(block(98), block(141), block(112)), places)
     }
 
     @Test
-    fun aTieGoesToTheLowerSquare() {
-        // From 8 (row 1, col 3): block 4 is one away; from 16 (row 3, col 1) blocks 12 and 20 are both
-        // one away diagonally... 12 is (2,2): dx 1, dy 1; 20 is (4,0): dx 1, dy 1. The lower index wins.
-        val places = Animals.rest(listOf(listOf(16)), board)
-        assertEquals(listOf(Animals.Place.Block(12)), places)
+    fun aTieGoesToTheLowerSquare_andTheBlocksRunOutToTheShelf() {
+        val places = Animals.rest(
+            listOf("sprinter" to listOf(1, 2, 3, 4), "closer" to listOf(23), "slow-burn" to emptyList(), "proofreader" to listOf(12)),
+            starter,
+        )
+        assertEquals(listOf(block(0), block(24), shelf(1), shelf(0)), places)
     }
 
     @Test
-    fun aSquarelessTitleStandsNearestTheMiddle() {
-        assertEquals(listOf(Animals.Place.Block(12)), Animals.rest(listOf(emptyList()), board))
-        // With the middle taken, the next nearest to it.
-        val places = Animals.rest(listOf(listOf(11), emptyList()), board)
-        assertEquals(Animals.Place.Block(12), places[0])
-        assertEquals(Animals.Place.Block(4), places[1])
+    fun aBoardWithNoBlackSquaresPutsEveryAnimalOnTheShelf() {
+        val open = board("HEART", "EMBER", "ABUSE", "RESIN", "TREND")
+        val places = Animals.rest(listOf("full-house" to emptyList(), "sprinter" to listOf(5, 6, 7, 8, 9), "closer" to listOf(24)), open)
+        assertEquals(listOf(shelf(2), shelf(0), shelf(1)), places)
     }
 
     @Test
-    fun aBoardWithNoBlackSquaresGetsAShelf_andSoDoesOneThatRunsOut() {
-        val open = Kiln.Board(5, 5, emptySet())
-        assertEquals(listOf(Animals.Place.Shelf(0), Animals.Place.Shelf(1)), Animals.rest(listOf(listOf(0), emptyList()), open))
-        val one = Kiln.Board(5, 5, setOf(12))
-        assertEquals(listOf(Animals.Place.Block(12), Animals.Place.Shelf(0)), Animals.rest(listOf(listOf(0), listOf(24)), one))
+    fun aKindWithNoAnimalStandsNowhere_andTakesNothing() {
+        assertEquals(listOf(null, block(0)), Animals.rest(listOf("zz-unknown" to listOf(5), "closer" to listOf(1)), starter))
+    }
+
+    @Test
+    fun theMiddleOfAnEvenBoardIsAPointBetweenSquares() {
+        val even = board("#AB#", "CDEF", "GHIJ", "#KL#")
+        assertEquals(listOf(block(0), block(3)), Animals.rest(listOf("veto" to emptyList(), "blitz" to emptyList()), even))
+    }
+
+    @Test
+    fun theNearerDiagonalNeighbourWins() {
+        val b = board("ABCDE", "FGH#J", "KL#NO", "PQRST", "UVWXY")
+        assertEquals(listOf(block(12)), Animals.rest(listOf("jinx" to listOf(6)), b))
     }
 
     // The Thrown arrival

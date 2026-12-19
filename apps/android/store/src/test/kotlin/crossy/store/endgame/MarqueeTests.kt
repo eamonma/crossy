@@ -24,13 +24,15 @@ class MarqueeTests {
         said("closer", listOf("cy"), listOf(24)),
     )
 
+    // vectors/endgame/titles/marquee.json's cases, ported; MarqueeVectorTests runs the file.
+
     @Test
-    fun theCreditsRunInTheOrderTheTitlesPlayed() {
+    fun theMarqueeLeadsWithTheRarest_thePlayingOrderReversed() {
         val credits = Marquee.credits(titles)
-        assertEquals(listOf("sprinter", "seesaw", "all-hands", "closer"), credits.map { it.kind })
-        assertEquals(listOf(0, 1, 2, 3), credits.map { it.index })
-        assertEquals(listOf("ben", "cy"), credits[1].userIds)
-        assertTrue(credits[2].room, "the room's moment names nobody")
+        assertEquals(listOf("closer", "all-hands", "seesaw", "sprinter"), credits.map { it.kind })
+        assertEquals(listOf(3, 2, 1, 0), credits.map { it.index }, "each carries its place in the reveal")
+        assertEquals(listOf("ben", "cy"), credits[2].userIds)
+        assertTrue(credits[1].room, "the room's moment names nobody")
     }
 
     @Test
@@ -40,11 +42,12 @@ class MarqueeTests {
     }
 
     @Test
-    fun onAPhoneTheLeadIsTheRarest_playedLast_andTheRestAreMore() {
+    fun onAPhoneTheLeadShows_andPlusNOpensTheRest() {
         val phone = Marquee.phone(Marquee.credits(titles))!!
         assertEquals("closer", phone.lead.kind)
+        assertEquals(3, phone.lead.index)
         assertEquals(3, phone.more)
-        assertEquals(listOf("sprinter", "seesaw", "all-hands", "closer"), phone.all.map { it.kind }, "+N opens every title, as played")
+        assertEquals(listOf("closer", "all-hands", "seesaw", "sprinter"), phone.all.map { it.kind }, "+N opens every title, as the Marquee orders them")
         assertEquals(0, Marquee.phone(Marquee.credits(titles.take(1)))!!.more)
         assertNull(Marquee.phone(emptyList()))
     }

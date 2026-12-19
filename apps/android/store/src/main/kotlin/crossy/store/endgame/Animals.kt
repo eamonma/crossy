@@ -110,25 +110,33 @@ object Animals {
         data class Shelf(val index: Int) : Place
     }
 
-    /** Where each title's animal stands at rest, for titles in the order they played, each its deed's
-     *  squares in the order sent. */
-    fun rest(deeds: List<List<Int>>, board: Kiln.Board): List<Place> {
+    /** Where each title's animal stands at rest (vectors/endgame/titles/rest-spots.json), for titles
+     *  as sent, each its kind and its deed's squares in the order sent. Titles with squares stand first,
+     *  each aiming at its deed's last square; then the squareless, at the board's middle. Each takes
+     *  the free black square nearest (squared distance between centres, a tie to the lower square), or
+     *  the next place on the shelf when none is left. A kind with no animal stands nowhere: null. */
+    fun rest(titles: List<Pair<String?, List<Int>>>, board: Kiln.Board): List<Place?> {
         val free = board.blocks.sorted().toMutableList()
+        val out = arrayOfNulls<Place>(titles.size)
         var shelf = 0
-        val midX = (board.cols - 1) / 2.0
-        val midY = (board.rows - 1) / 2.0
-        return deeds.map { cells ->
-            val anchor = cells.lastOrNull()
-            val x = anchor?.let { (it % board.cols).toDouble() } ?: midX
-            val y = anchor?.let { (it / board.cols).toDouble() } ?: midY
+        // Doubled square units keep every centre whole: a square at (2c + 1, 2r + 1), the middle at
+        // (cols, rows).
+        fun place(i: Int, x: Int, y: Int) {
             val best = free.minWithOrNull(
-                compareBy<Int> { b -> (b % board.cols - x).let { it * it } + (b / board.cols - y).let { it * it } }.thenBy { it },
+                compareBy<Int> { b -> (2 * (b % board.cols) + 1 - x).let { it * it } + (2 * (b / board.cols) + 1 - y).let { it * it } }.thenBy { it },
             )
-            if (best == null) Place.Shelf(shelf++) else {
+            out[i] = if (best == null) Place.Shelf(shelf++) else {
                 free.remove(best)
                 Place.Block(best)
             }
         }
+        val known = titles.withIndex().filter { it.value.first in KINDS }
+        for ((i, t) in known) {
+            val last = t.second.lastOrNull() ?: continue
+            place(i, 2 * (last % board.cols) + 1, 2 * (last / board.cols) + 1)
+        }
+        for ((i, t) in known) if (t.second.isEmpty()) place(i, board.cols, board.rows)
+        return out.toList()
     }
 
     // The arrival
