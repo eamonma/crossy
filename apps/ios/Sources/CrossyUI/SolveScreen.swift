@@ -135,6 +135,8 @@ public struct SolveScreen: View {
     /// What the endgame reports up (EndgameRoomClock.swift): the word open in Story, which the
     /// clue list opens on, and the replay's moment, which the time pill shows.
     @State private var endgameOpenWord: EndgameClue?
+    /// The room's titles at rest, as the endgame reports them: the clue list heads with them.
+    @State private var endgameTitlesAtRest: EndgameTitlesReveal.Credits?
     @State private var endgameReplay: EndgameReplayClock?
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
@@ -888,6 +890,9 @@ public struct SolveScreen: View {
         .onPreferenceChange(EndgameReplayClockKey.self) { replay in
             Task { @MainActor in endgameReplay = replay }
         }
+        .onPreferenceChange(EndgameTitlesCreditsKey.self) { credits in
+            Task { @MainActor in endgameTitlesAtRest = credits }
+        }
         // The standing fan's idle life (~3 s), as the verb row's key keeps it.
         .task(id: fan.openedAt) {
             guard fan.openedAt != nil else { return }
@@ -914,6 +919,11 @@ public struct SolveScreen: View {
                 model.jump(to: choice.selection)
                 endgameCommand = EndgameCommand(
                     id: (endgameCommand?.id ?? 0) + 1, action: .openClue(choice.word))
+            },
+            titles: endgameTitlesAtRest,
+            onPlayTitles: {
+                endgameCommand = EndgameCommand(
+                    id: (endgameCommand?.id ?? 0) + 1, action: .playTitles)
             })
     }
 

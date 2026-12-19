@@ -1007,6 +1007,16 @@ the phone's own board keeps its letters and shows no one's wash, ring or trace, 
 it says who before the TV names them; the colours come back at rest. Android's quiet phone lays
 a plain board over its own, which does the same.
 
+**Watching them again.** The reveal plays once on a device, then the board rests on its glazed
+squares. The room's clue list keeps the titles: once the reveal is over on this device it opens
+on them, under a Titles heading, each as it played, its name, its line and who (a dot in their
+colour by each name; the room's moment names nobody). The heading holds the one control that
+plays them again: it closes the list and plays the same reveal from the top, staged on this
+device whatever else is in the room, as a later visit stages it, with no buzz. A room without
+titles has neither, and before the reveal has played on a device the heading holds the control
+and no title, so nothing says who first. The web's list is a page of the column (`CluePage.tsx`,
+`titles/TitlesSection.tsx`), iOS's the bar's sheet (`EndgameTitlesSection`). Android follows.
+
 ## 6. Sentences
 
 The server chooses the sentences. A pick carries them in order, each a catalog key and

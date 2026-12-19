@@ -5,7 +5,7 @@
 // the room is opened, with a shorter beat and no buzz. No titles, or a room opened again: nothing.
 import { describe, expect, it } from "vitest";
 import { CAST, DAILY, nameOf } from "./fixture.test-util";
-import { buzzOf, plainBoard, sceneFor } from "./scene";
+import { againScene, buzzOf, plainBoard, sceneFor } from "./scene";
 import { TIMING, buildSequence, positionAt } from "./sequence";
 
 describe("which screen stages the reveal", () => {
@@ -165,5 +165,17 @@ describe("the quiet phone hides the colours (ENDGAME.md ruling 50)", () => {
       plainBoard(page(false, true), { live: false, tvInRoom: true }, false),
     ).toBe(false);
     expect(plainBoard(null, tvLive, false)).toBe(false);
+  });
+});
+
+describe("playing the titles again (ENDGAME.md 5.9, watching them again)", () => {
+  it("stages the same reveal on this page from the top, as a later visit does, with no buzz", () => {
+    for (const solo of [false, true])
+      expect(againScene(solo)).toEqual({
+        role: "stage",
+        beat: TIMING.laterBeat,
+        first: TIMING.laterFirst,
+        buzz: false,
+      });
   });
 });

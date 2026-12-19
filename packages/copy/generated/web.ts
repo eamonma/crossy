@@ -2485,6 +2485,18 @@ export const endgame = {
         }
       },
     },
+    list: {
+      /**
+       * Titles
+       * Note: Heading over the room's titles at the top of a finished room's clue list. Each title below it is its name, its line and who earned it, in the order the reveal played them. Shown only once the reveal has played on this device.
+       */
+      title: "Titles",
+    },
+    /**
+     * Play again
+     * Note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
+     */
+    again: "Play again",
   },
   /**
    * {before} {after}

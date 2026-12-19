@@ -684,6 +684,17 @@ messages:
     args: { count: number, amount: string }
     note: Rounded days in a title. count picks the plural and amount spells out numbers under ten.
 
+  # The titles at rest, at the head of a finished room's clue list, once the reveal has played on
+  # this device (ENDGAME.md 5.9, "Watching them again").
+  endgame.reveal.list.title:
+    text: Titles
+    platforms: [web, ios]
+    note: Heading over the room's titles at the top of a finished room's clue list. Each title below it is its name, its line and who earned it, in the order the reveal played them. Shown only once the reveal has played on this device.
+  endgame.reveal.again:
+    text: Play again
+    platforms: [web, ios]
+    note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
+
   # The surface's own words (design/post-game/ENDGAME-SURFACE.md). The server sends none of
   # these, so they sit outside endgame.pick, where only the keys of
   # vectors/endgame/sentence-keys.json may live.

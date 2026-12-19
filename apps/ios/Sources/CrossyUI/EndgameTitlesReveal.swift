@@ -26,6 +26,7 @@
 // sound would go are kept here (`cues`), and nothing plays them.
 
 import CrossyCopy
+import CrossyDesign
 import Foundation
 
 enum EndgameTitlesReveal {
@@ -91,6 +92,50 @@ enum EndgameTitlesReveal {
         if solo { return .solo }
         if !live { return .later }
         return tv ? .tv : .remote
+    }
+
+    // MARK: - Watching them again (ENDGAME.md section 5.9)
+
+    /// Played again from the clue list's titles: the same reveal from the top, staged on this phone
+    /// whatever else is in the room, as a later visit stages it, with no buzz.
+    static func againScene(solo: Bool) -> Scene { scene(live: false, tv: false, solo: solo) }
+
+    /// The titles at rest, at the head of the room's clue list: the control that plays them again,
+    /// and each title as it played, its name, its line and who.
+    struct Credits: Equatable, Sendable {
+        struct Person: Equatable, Sendable {
+            let id: String
+            let name: String
+            let color: CrossyDesign.RGBColor
+        }
+
+        struct Row: Equatable, Sendable {
+            let name: String
+            let line: String
+            /// Who it names, in the order sent; nobody for the room's moment.
+            let people: [Person]
+        }
+
+        /// Empty until the reveal has played on this device: nothing says who before it.
+        let rows: [Row]
+    }
+
+    /// Nil while the reveal plays and for a room without titles, which then has no section and no
+    /// control. Before the reveal has played on this device there is the control and no row.
+    static func credits(
+        _ titles: [EndgameTitleSaid], seen: Bool, running: Bool, name: (String) -> String,
+        color: (String) -> CrossyDesign.RGBColor
+    ) -> Credits? {
+        guard !titles.isEmpty, !running else { return nil }
+        guard seen else { return Credits(rows: []) }
+        return Credits(
+            rows: titles.map { said in
+                Credits.Row(
+                    name: said.name, line: said.line,
+                    people: said.title.userIds.map {
+                        Credits.Person(id: $0, name: name($0), color: color($0))
+                    })
+            })
     }
 
     /// The wall time the reveal's clock starts at. A live room's first title lands AFTER_FINISH after

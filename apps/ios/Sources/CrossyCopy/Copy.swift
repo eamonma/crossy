@@ -1387,6 +1387,16 @@ public enum Copy {
                     CopyTable.format("endgame.reveal.duration.day", "Endgame", count, amount)
                 }
             }
+
+            public enum list {
+                /// Titles
+                /// Note: Heading over the room's titles at the top of a finished room's clue list. Each title below it is its name, its line and who earned it, in the order the reveal played them. Shown only once the reveal has played on this device.
+                public static var title: String { CopyTable.string("endgame.reveal.list.title", "Endgame") }
+            }
+
+            /// Play again
+            /// Note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
+            public static var again: String { CopyTable.string("endgame.reveal.again", "Endgame") }
         }
 
         /// {before} {after}

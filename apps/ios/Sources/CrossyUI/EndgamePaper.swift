@@ -1179,7 +1179,7 @@ struct EndgamePaperForm: View {
         case .tapRow(let row): tapRow(row, instant: false)
         case .toggleWord: toggleWord()
         // The remote's switch: the surface's (EndgameSurface).
-        case .watching: break
+        case .watching, .playTitles: break
         case .showOnTV: if let d = detail { remote?.show(d.word.clue) }
         case .closeOnTV: remote?.closeShown()
         case .freeze(let moment): freezeOn = moment

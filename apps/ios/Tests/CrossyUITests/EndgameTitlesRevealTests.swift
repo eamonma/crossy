@@ -350,6 +350,37 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertEqual(R.tiles(seq: seq, pos: R.position(seq, at: t), t: t, reduced: false), rest)
     }
 
+    // MARK: - Watching them again (ENDGAME.md 5.9)
+
+    func test_playingThemAgainStagesTheSameRevealFromTheTop_asALaterVisitDoes_withNoBuzz() {
+        XCTAssertEqual(R.againScene(solo: false), .later)
+        XCTAssertEqual(R.againScene(solo: true), .solo)
+        XCTAssertFalse(R.againScene(solo: false).quiet, "staged here, whatever else is in the room")
+        XCTAssertFalse(R.againScene(solo: false).buzz)
+        XCTAssertEqual(EndgameCommand.scripted("titles"), .playTitles)
+    }
+
+    private func credits(_ titles: [EndgameTitleSaid], seen: Bool, running: Bool) -> R.Credits? {
+        R.credits(
+            titles, seen: seen, running: running, name: { $0.uppercased() },
+            color: { _ in RGBColor(0xE5_484D) })
+    }
+
+    func test_theTitlesAtRest_eachAsItPlayed_itsNameLineAndWho_theRoomsMomentNamingNobody() {
+        let c = credits(daily, seen: true, running: false)!
+        XCTAssertEqual(c.rows.map(\.name), daily.map(\.name))
+        XCTAssertEqual(c.rows.map(\.line), daily.map(\.line))
+        XCTAssertEqual(c.rows[1].people.map(\.name), ["U2", "U3"])
+        XCTAssertEqual(c.rows[1].people.map(\.id), ["u2", "u3"])
+        XCTAssertEqual(c.rows[2].people, [], "the room's moment names nobody")
+    }
+
+    func test_nothingSaysWhoBeforeTheRevealHasPlayedHere_thoughItCanBePlayed() {
+        XCTAssertEqual(credits(daily, seen: false, running: false)?.rows, [])
+        XCTAssertNil(credits(daily, seen: true, running: true), "not while it plays")
+        XCTAssertNil(credits([], seen: true, running: false), "a room with no titles: no section, no control")
+    }
+
     // MARK: - No titles
 
     func test_noTitles_theEndgameIsAsItWas_noRevealAndNoTiles() {

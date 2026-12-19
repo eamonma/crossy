@@ -7,14 +7,15 @@
 // page only. When it is over the page's board keeps the earned squares glazed (GlazedRest.tsx).
 //
 // A room with no titles, an old room, or one already seen on this device plays nothing: the endgame
-// is exactly as it was.
+// is exactly as it was. Once it is over, the clue list's titles can play it again from the top
+// (`again`), staged on this page.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Puzzle } from "../../domain/types";
 import { linesOf, mineOf } from "./light";
 import type { SaidTitle } from "./reader";
 import { RevealStage } from "./RevealStage";
-import { buzzOf, sceneFor } from "./scene";
+import { againScene, buzzOf, sceneFor } from "./scene";
 import type { Scene } from "./scene";
 import { positionAt } from "./sequence";
 import { useReveal } from "./useReveal";
@@ -67,6 +68,8 @@ export interface TitlesRevealProps {
   readonly onDone: () => void;
   /** Where this page's reveal plays, once decided; null for none. */
   readonly onScene?: (scene: Scene | null) => void;
+  /** Asked for again from the titles at rest: staged here from the top (scene.ts `againScene`). */
+  readonly again?: boolean;
 }
 
 export function TitlesReveal(props: TitlesRevealProps) {
@@ -84,13 +87,15 @@ export function TitlesReveal(props: TitlesRevealProps) {
     const next =
       titles.length === 0
         ? null
-        : sceneFor({
-            surface: "page",
-            live: p.live,
-            tvInRoom: p.tvInRoom,
-            seen,
-            solo: p.solo,
-          });
+        : p.again === true
+          ? againScene(p.solo)
+          : sceneFor({
+              surface: "page",
+              live: p.live,
+              tvInRoom: p.tvInRoom,
+              seen,
+              solo: p.solo,
+            });
     setScene(next);
     p.onScene?.(next);
   }, [ready, scene, titles, seen]);

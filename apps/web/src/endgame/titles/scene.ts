@@ -78,3 +78,16 @@ export function plainBoard(
   if (scene === undefined) return room.live && room.tvInRoom;
   return scene?.role === "quiet";
 }
+
+/** Playing the titles again, asked for on this page (ENDGAME.md 5.9, watching them again): the
+ * same reveal from the top, staged here whatever else is in the room, as a later visit stages it,
+ * with no buzz. */
+export function againScene(solo: boolean): Scene {
+  return sceneFor({
+    surface: "page",
+    live: false,
+    tvInRoom: false,
+    seen: false,
+    solo,
+  })!;
+}

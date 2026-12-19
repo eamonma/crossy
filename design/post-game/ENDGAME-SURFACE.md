@@ -767,6 +767,10 @@ exactly as a board tap or a log row does, play pausing and resuming as they do.
   board. `ENDGAME-WEB-ROOM-PROTO.md` has its keys and focus.
 - **Android:** a sheet from the bar's Clues lists every clue at full strength; choosing one
   opens its word (since 2026-12-16).
+- **The titles head it** on the web and iOS, in a room that earned them: a Titles heading with
+  Play again at its end, then each title as it played, once the reveal is over on this device
+  (`ENDGAME.md` 5.9, "Watching them again"). Play again closes the list and plays the reveal
+  from the top.
 
 ## 6. Layouts
 
