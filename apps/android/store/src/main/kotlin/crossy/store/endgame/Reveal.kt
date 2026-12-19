@@ -139,6 +139,8 @@ object Reveal {
         val end: Double,
         /** A title's steps; the closing card has none. */
         val steps: List<StepSpan>,
+        /** The title's kind (`vectors/endgame/titles/kinds.json`), for drawing only: its animal. */
+        val titleKind: String? = null,
     ) {
         fun step(s: Step): StepSpan? = steps.firstOrNull { it.step == s }
     }
@@ -150,6 +152,8 @@ object Reveal {
         val beat: Double,
         /** The room's people, in the roster's order. */
         val members: List<String>,
+        /** One title's moment played again alone (the Marquee): no closing line, never a ceremony. */
+        val moment: Boolean = false,
     )
 
     /**
@@ -164,11 +168,37 @@ object Reveal {
         beat: Double,
         closing: String,
         closingLine: String?,
+        lead: Double = LEAD,
     ): Sequence? {
         if (titles.isEmpty()) return null
+        val (cards, after) = titleCards(titles.take(MOST), solo, beat, lead)
+        var t = after
+        val words = listOfNotNull(closing, closingLine).joinToString(" ")
+        val closingLength = readFor(words) + CLOSING_HOLD
+        cards += Card(CardKind.CLOSING, members, emptyList(), closing, closingLine, round(t), round(t + closingLength), emptyList())
+        t += closingLength + GAP
+        return Sequence(cards, round(t), solo, beat, members)
+    }
+
+    /** From a Marquee credit to its moment: the board steps back this long before the title. */
+    const val MOMENT_LEAD = 0.3
+    /** A moment played again is quicker to the name. */
+    const val MOMENT_BEAT = 0.5
+    /** After its card, the moment holds this long, then gives the page back over REST_IN. */
+    const val MOMENT_HOLD = 0.2
+
+    /** One title's moment, played again alone on this phone's stage (the Marquee, owner ruling
+     *  2026-12-19): its name, its line, a shorter beat, who; no curtain call, no closing line. */
+    fun moment(said: SaidTitle, members: List<String>, solo: Boolean): Sequence {
+        val (cards, _) = titleCards(listOf(said), solo, MOMENT_BEAT, MOMENT_LEAD)
+        return Sequence(cards, round(cards.last().end + MOMENT_HOLD), solo, MOMENT_BEAT, members, moment = true)
+    }
+
+    /** The titles' cards from [lead], and where the next card would start. */
+    private fun titleCards(titles: List<SaidTitle>, solo: Boolean, beat: Double, lead: Double): Pair<MutableList<Card>, Double> {
         val cards = mutableListOf<Card>()
-        var t = LEAD
-        for (said in titles.take(MOST)) {
+        var t = lead
+        for (said in titles) {
             val start = t
             val lengths = if (solo) {
                 listOf(Step.DEED to readFor(said.line), Step.BEAT to beat, Step.TITLE to max(NAME, readFor(said.name)))
@@ -176,14 +206,10 @@ object Reveal {
                 listOf(Step.TITLE to readFor(said.name), Step.DEED to readFor(said.line), Step.BEAT to beat, Step.NAME to NAME)
             }
             val steps = lengths.map { (step, len) -> StepSpan(step, round(t), round(t + len)).also { t += len } }
-            cards += Card(CardKind.TITLE, said.title.userIds, said.title.cells, said.name, said.line, round(start), round(t), steps)
+            cards += Card(CardKind.TITLE, said.title.userIds, said.title.cells, said.name, said.line, round(start), round(t), steps, said.title.kind)
             t += GAP
         }
-        val words = listOfNotNull(closing, closingLine).joinToString(" ")
-        val closingLength = readFor(words) + CLOSING_HOLD
-        cards += Card(CardKind.CLOSING, members, emptyList(), closing, closingLine, round(t), round(t + closingLength), emptyList())
-        t += closingLength + GAP
-        return Sequence(cards, round(t), solo, beat, members)
+        return cards to t
     }
 
     /** Whom a card lands on: its people, or for a room's moment, which names nobody, the whole cast. */
