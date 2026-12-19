@@ -100,6 +100,11 @@ object Reveal {
 
     fun beat(live: Boolean): Double = if (live) BEAT else LATER_BEAT
 
+    /** Whether the phone's own page shows no one's colour now (ENDGAME.md rulings 50 and 52): a quiet
+     *  phone keeps its board and the log under it plain until its reveal is over, so nothing on it
+     *  says who before the TV names them. A stage covers the page itself; with no reveal, nothing. */
+    fun plainPage(scene: Scene?, over: Boolean): Boolean = scene?.quiet == true && !over
+
     // The sequence
 
     enum class Step { TITLE, DEED, BEAT, NAME }

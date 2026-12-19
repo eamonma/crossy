@@ -326,7 +326,11 @@ data class MosaicWash(
     val settled: Boolean = false,
     /** The isolation filter over the settled wash, or null at the full multi-color record. */
     val isolation: MosaicIsolation? = null,
-)
+) {
+    /** The same wash with every owned square in one neutral: the quiet phone's bloom while a TV in the
+     *  room has the names to say (ENDGAME.md ruling 52). */
+    fun plain(neutral: RGBColor): MosaicWash = copy(colors = colors.mapValues { neutral })
+}
 
 /**
  * The mosaic's lifecycle as an immutable value the room folds forward (the CelebrationGate idiom: the

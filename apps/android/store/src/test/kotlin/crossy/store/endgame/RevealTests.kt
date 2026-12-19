@@ -299,6 +299,16 @@ class RevealTests {
     }
 
     @Test
+    fun theQuietPhonesPageIsPlainUntilItsRevealIsOver_rulings50And52() {
+        assertTrue(Reveal.plainPage(Reveal.Scene.TV, over = false), "while the TV says the names")
+        assertFalse(Reveal.plainPage(Reveal.Scene.TV, over = true), "the colours come back at rest")
+        for (scene in listOf(Reveal.Scene.REMOTE, Reveal.Scene.LATER, Reveal.Scene.SOLO)) {
+            assertFalse(Reveal.plainPage(scene, over = false), "a stage covers the page itself")
+        }
+        assertFalse(Reveal.plainPage(null, over = false), "no reveal: the page as it was")
+    }
+
+    @Test
     fun aPhoneInARoomWithATvStaysQuietButForItsOwnersBuzzAndColour_rule17() {
         assertTrue(Reveal.Scene.TV.quiet)
         assertFalse(Reveal.Scene.REMOTE.quiet || Reveal.Scene.LATER.quiet || Reveal.Scene.SOLO.quiet)

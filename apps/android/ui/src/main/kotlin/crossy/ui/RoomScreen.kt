@@ -563,6 +563,10 @@ fun RoomScreen(
     var moment by remember(puzzle) { mutableStateOf(MosaicMoment()) }
     var confettiStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     var celebrationFired by remember(puzzle) { mutableStateOf(false) }
+    // A finish seen live with a TV in the room, decided as it lands: the TV has the names to say, so
+    // the bloom paints no one's colour (ENDGAME.md ruling 52). It plays only before the endgame
+    // settles, which is before any reveal, so it never needs to give the colours back.
+    var quietFinish by remember(puzzle) { mutableStateOf(false) }
     // One board overlay for live finish, milestones, and replay finish. Its own clock outlasts
     // the bloom while the completed room hands the board to the replay.
     val finishWakeRun = remember(store) { FinishWakeRun() }
@@ -639,6 +643,7 @@ fun RoomScreen(
         if (!step.fired) return@LaunchedEffect
         val now = reactionNow()
         celebrationFired = true
+        quietFinish = render.screens > 0
         // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
         // pattern the player renders as the board's celebration, played exactly once per completed room.
         haptics.play(SolveHaptic.COMPLETION)
@@ -1057,7 +1062,7 @@ fun RoomScreen(
                             ground = ground,
                             cursorTint = cursorTint,
                             flashes = flashes,
-                            mosaic = mosaic,
+                            mosaic = if (quietFinish) mosaic?.plain(ground.tokens.number) else mosaic,
                             reduceMotion = reduceMotion,
                             gridContentDescription = gridA11yLabel,
                             markStyle = markStyle,
