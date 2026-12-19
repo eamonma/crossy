@@ -1,5 +1,5 @@
 // The Marquee (design/post-game/ENDGAME.md 5.9, ruling 55): after the finish the room's titles stand
-// as a credits row in the room's head, "The proofreader · Mara", "The seesaw · Ivo and Sena", the
+// as a credits row with the room (under the board, never above it: EndgameRoom.tsx), "The proofreader · Mara", "The seesaw · Ivo and Sena", the
 // rarest first (marqueeOrder.ts). Each is a button that plays its title's moment alone on the reveal
 // stage. On a phone the lead shows and +N opens the rest. The porcelain animals standing on the
 // board are the where; the clue list's Titles section stays the full list, with its lines. Titles

@@ -1,5 +1,5 @@
-/* The Marquee (Marquee.tsx, ENDGAME.md ruling 55): the room's titles as a credits row in the room's
-   head, under its bar. One line: each credit the title's name in the display face, then who, a dot
+/* The Marquee (Marquee.tsx, ENDGAME.md ruling 55): the room's titles as a credits row, under the
+   board (EndgameRoom.tsx). One line: each credit the title's name in the display face, then who, a dot
    in each person's colour and their names. The row scrolls sideways where it runs long; a phone
    shows the lead and +N. Only the room's tokens; the one chroma is a person's colour, inline. */
 

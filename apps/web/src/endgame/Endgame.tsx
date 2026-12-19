@@ -303,7 +303,6 @@ export function Endgame(props: EndgameProps) {
             <RestGlazeContext.Provider value={restGlaze}>
               <RestingTitlesContext.Provider value={resting}>
                 {props.head}
-                {marquee}
                 <EndgameRoom
                   form={form}
                   puzzle={puzzle}
@@ -316,6 +315,7 @@ export function Endgame(props: EndgameProps) {
                   plain={plain}
                   quietFinish={live && props.tvInRoom === true}
                   finish={finish}
+                  marquee={marquee}
                 />
                 {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish

@@ -987,14 +987,17 @@ squares has stood; where no black square is free, the shelf under the board.
 has no wave and no Thrown: the board crossfades to clay and back, and each animal appears on its
 square at its name.
 
-**The Marquee** (ruling 55). Once the reveal is over, the room's titles stand as a credits row in
-the room's head, under its bar: each its name and who, "The seesaw · Ivo and Sena", the room's
+**The Marquee** (ruling 55). Once the reveal is over, the room's titles stand as a credits row
+with the room: each its name and who, "The seesaw · Ivo and Sena", the room's
 moment its name alone. The rarest leads, so the row is the playing order reversed. Each plays its
 own moment alone on the reveal stage: the stage comes up over the rested board, that title's
 squares lift, its animal is thrown and glazed and goes home, with no closing line, and a tap or
 Escape steps out as Play again allows. On a phone the lead shows and "+N" opens the rest.
 `vectors/endgame/titles/marquee.json` pins the order, the lead and N. Titles stay off the share
-card (ruling 38).
+card (ruling 38). The row never takes room above the board, which keeps the solve's frame at every
+width: on the web it stands in the tray's row under the board on a desktop, and at the top of the
+column under the board on a phone, where the moments' strip stands in play; iOS sets it in the
+record's running line.
 
 **The voice: a name over a line** (ruling 42). The name is the kind's one fixed name
 (ruling 48), set large: "The sprinter", "The hunt". The line is the counted fact, said the

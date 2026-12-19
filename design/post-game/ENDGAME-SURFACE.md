@@ -538,8 +538,9 @@ that the oldest steps out. A lifted word paints over them. The TV sends none (`p
     name, home in the card's gap to its black square at four fifths size
     (`vectors/endgame/titles/rest-spots.json`), or to the shelf under a board with none free.
     Reduce Motion: no wave, no Thrown; the board and the animals appear as they end.
-28. **The Marquee heads the finished room.** A credits row under the room's bar once the reveal is
-    over, rarest first (`vectors/endgame/titles/marquee.json`), each credit playing its title's
+28. **The Marquee credits the finished room.** A credits row once the reveal is over, never in
+    the board's way: the board keeps the solve's frame (a desktop's sits in the tray's row under
+    the board, a phone's at the top of the column, where the strip stands in play). Rarest first (`vectors/endgame/titles/marquee.json`), each credit playing its title's
     moment alone, stepped out of with a tap or Escape. A phone shows the lead and "+N", which opens
     the rest. It stands through Play again and a moment's replay, the one playing marked.
 

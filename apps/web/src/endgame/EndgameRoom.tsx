@@ -156,6 +156,7 @@ export function EndgameRoom({
   plain = false,
   quietFinish = false,
   finish = null,
+  marquee = null,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -175,6 +176,10 @@ export function EndgameRoom({
   quietFinish?: boolean;
   /** In a room with titles, the finish's clay in the bloom's place (titles/KilnFinish.tsx). */
   finish?: ((onSettled: (settled: boolean) => void) => ReactNode) | null;
+  /** The titles' credits row (titles/Marquee.tsx). It never takes room above the board, which
+   * keeps the solve's frame: on a desktop it stands in the tray's row under the board, on a phone
+   * at the top of the column under it, where the moments' strip stands in play. */
+  marquee?: ReactNode;
 }) {
   const engine = useMaybeEngine();
   const glaze = useRestGlaze();
@@ -299,14 +304,28 @@ export function EndgameRoom({
             </div>
             {/* The tray's row. On desktop it stays, empty, so the board stays centred where it was;
               on a phone the tray only fades where it stood, over the column. */}
-            <div
-              className={`${TRAY_ROW} er-trayslot`}
-              data-gone={showSolve ? undefined : ""}
-              aria-hidden
-              inert
-            >
-              <ReactionTray options={options} onReact={() => {}} />
-            </div>
+            {desktop && marquee !== null ? (
+              <div className="er-under">
+                <div
+                  className={`${TRAY_ROW} er-trayslot`}
+                  data-gone={showSolve ? undefined : ""}
+                  aria-hidden
+                  inert
+                >
+                  <ReactionTray options={options} onReact={() => {}} />
+                </div>
+                {!showSolve && <div className="er-marquee">{marquee}</div>}
+              </div>
+            ) : (
+              <div
+                className={`${TRAY_ROW} er-trayslot`}
+                data-gone={showSolve ? undefined : ""}
+                aria-hidden
+                inert
+              >
+                <ReactionTray options={options} onReact={() => {}} />
+              </div>
+            )}
           </div>
           {/* The dock's row: below `ultra` it is no box at all (display: contents) and the column
             is the grid's second cell; from `ultra` it is the solve's ClueDock frame (its class,
@@ -325,6 +344,7 @@ export function EndgameRoom({
               cluesOpen={cluesOpen}
               onClues={openClues}
               onCloseClues={closeClues}
+              head={desktop || showSolve ? null : marquee}
             />
             {showSolve && (
               <div className="er-handover er-handover-dock" aria-hidden>
