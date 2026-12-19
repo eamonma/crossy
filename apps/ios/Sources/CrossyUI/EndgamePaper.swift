@@ -101,8 +101,12 @@ struct EndgamePaperForm: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Rigs only: a swipe or a pull held part way in Story.
     @State private var storyPose: StoryPose?
+    /// The quiet phone's page while the TV says the names: no one's colour (ruling 52).
+    @Environment(\.endgamePlainBoard) private var plain
 
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
+    /// The people as the page under the board draws them: plain on a quiet phone mid-reveal.
+    private var people: EndgamePeople { plain ? model.people.plain : model.people }
     private var ink: Color { Color(rgb: ground.tokens.ink) }
     private var canvas: Color { Color(rgb: ground.tokens.canvas) }
     private var rows: [EndgameRow] { player.rows }
@@ -177,7 +181,7 @@ struct EndgamePaperForm: View {
             let snapshot = model.memory.take(
                 stageFrame(f, t: t, parts: parts, step: step, presence: presence))
             let scene = detail.flatMap { d in
-                parts.map { model.storyScene(d, parts: $0, step: step, at: t, ground: ground) }
+                parts.map { model.storyScene(d, parts: $0, step: step, at: t, ground: ground, people: people) }
             }
             ZStack(alignment: .topLeading) {
                 StageBoard(
@@ -204,7 +208,8 @@ struct EndgamePaperForm: View {
                     EndgameStory(
                         scene: scene, size: frame.size, actions: storyActions(parts),
                         offset: sheetY,
-                        neighbour: { delta in model.restingScene(beside: detail.word, by: delta, at: t, ground: ground) },
+                        neighbour: { delta in model.restingScene(
+                                beside: detail.word, by: delta, at: t, ground: ground, people: people) },
                         pose: storyPose, remote: remote.flatMap { $0.face == .hidden ? nil : $0 })
                         // While the word replays, a still touch on its page is the hold for 2x
                         // (section 2.6), a row's go included. A tap on a row lifts before a hold
@@ -466,7 +471,7 @@ struct EndgamePaperForm: View {
     private func stripView(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> some View {
         let c = caption(f)
         return EndgameStripView(
-            line: stripLine(c, f), sent: stripSent(c), people: model.people,
+            line: stripLine(c, f), sent: stripSent(c), people: people,
             scale: min(p.type, EndgameStrip.most), ink: ink, ground: canvas, age: c?.age ?? 0,
             out: c?.opacity ?? 0, arrive: player.numbers.arrive, stamp: stamp(f),
             life: player.numbers.stamp, press: player.numbers.press
@@ -524,7 +529,7 @@ struct EndgamePaperForm: View {
                         centre: centres[i], y: y, quiet: numbers.quiet, reach: numbers.inkReach)
                     PaperRow(
                         index: i, row: rows[i], height: heights[i], page: p, sentenceSize: sentence,
-                        people: model.people, ground: ground,
+                        people: people, ground: ground,
                         sentence: AnyView(sentenceText(i, size: sentence, p: p)), times: times
                     )
                     .equatable()
@@ -581,7 +586,7 @@ struct EndgamePaperForm: View {
             // A row is set as its caption is: a headline over its deck, so the one settles into
             // the other.
             EndgameSentenceView(
-                pick: pick, people: model.people, size: size, ink: ink,
+                pick: pick, people: people, size: size, ink: ink,
                 deckSize: EndgameType.deck(of: size / p.type) * p.type)
         } else {
             Text(verbatim: Copy.endgame.log.finished)
@@ -640,7 +645,7 @@ struct EndgamePaperForm: View {
                     .transition(.opacity)
             } else if let remote {
                 RoomRemoteTransport(
-                    remote: remote, ground: ground, people: model.people,
+                    remote: remote, ground: ground, people: people,
                     size: d.transport.size, still: reduceMotion,
                     pressAt: { pressFace(at: $0, width: d.transport.width) }
                 ) {
@@ -660,7 +665,7 @@ struct EndgamePaperForm: View {
         let d = dock
         ZStack {
             if let remote, remote.face != .hidden, detail == nil, let shown = remote.shown {
-                RoomShownLine(shown: shown, people: model.people, ground: ground) {
+                RoomShownLine(shown: shown, people: people, ground: ground) {
                     if let word = model.words.first(where: { $0.clue == shown.clue }) { open(word) }
                 }
                 .frame(maxWidth: d.bar.width)

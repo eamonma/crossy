@@ -136,6 +136,55 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertEqual(plain.dots, [2])
     }
 
+    // MARK: - The quiet phone keeps everything plain (ENDGAME.md ruling 52)
+
+    func test_ruling52_thePlainLogKeepsEveryNameAndDrawsEveryoneInTheNumberInk() {
+        let members = [
+            EndgameMember(userId: "u1", name: "Ada", wireColor: "#E5484D"),
+            EndgameMember(userId: "u2", name: "Bo", wireColor: "#3E63DD"),
+        ]
+        for ground in [GridGround.studio, .observatory] {
+            let people = EndgamePeople(members: members, ground: ground)
+            let plain = people.plain
+            XCTAssertEqual(plain.name("u1"), "Ada")
+            XCTAssertEqual(plain.name("u2"), "Bo")
+            for id in ["u1", "u2", "someone-gone"] {
+                XCTAssertEqual(plain.color(id), ground.tokens.number, "\(ground): no one's colour")
+            }
+            XCTAssertNotEqual(people.color("u1"), ground.tokens.number, "the people it came from keep theirs")
+            XCTAssertNotEqual(plain, people, "a plain log draws again")
+            XCTAssertEqual(plain, people.plain)
+        }
+    }
+
+    func test_ruling52_theBloomIsPlainFromAQuietFinishUntilTheRevealIsOver() {
+        XCTAssertTrue(R.plainBloom(quietFinish: true, atRest: false, noTitles: false, settled: false))
+        XCTAssertTrue(
+            R.plainBloom(quietFinish: true, atRest: false, noTitles: false, settled: true),
+            "its settled wash stands under the endgame until the reveal is over")
+        XCTAssertFalse(R.plainBloom(quietFinish: true, atRest: true, noTitles: false, settled: true))
+        XCTAssertFalse(
+            R.plainBloom(quietFinish: false, atRest: false, noTitles: false, settled: false),
+            "no TV at the finish: the bloom wears everyone's colours")
+        XCTAssertTrue(
+            R.plainBloom(quietFinish: true, atRest: false, noTitles: true, settled: false),
+            "it never changes colour while it plays")
+        XCTAssertFalse(
+            R.plainBloom(quietFinish: true, atRest: false, noTitles: true, settled: true),
+            "with no titles to say, the colours come back once it has settled")
+    }
+
+    func test_ruling52_aPlainWashPaintsEveryOwnedSquareInOneNeutral() {
+        let ada = RGBColor(0xE5_484D)
+        let bo = RGBColor(0x3E_63DD)
+        let neutral = GridGround.studio.tokens.number
+        let wash = MosaicWash(colors: [0: ada, 3: bo, 7: ada], startedAt: 12, settled: true)
+        let plain = wash.plain(neutral)
+        XCTAssertEqual(plain.colors, [0: neutral, 3: neutral, 7: neutral])
+        XCTAssertEqual(plain.startedAt, 12)
+        XCTAssertTrue(plain.settled)
+    }
+
     func test_aLiveRevealLandsItsFirstTitleWhenTheTVDoes_unlessTheBoardIsLate() {
         // Ready in time: the first title lands AFTER_FINISH after the last square, as the party TV's.
         let finish = 1000.0

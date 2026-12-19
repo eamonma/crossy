@@ -36,6 +36,9 @@ public struct CrossyGridView: View {
     /// back to the event log's last writer (sequencedWriters): the fallback when the
     /// fetch is absent, and every non-completion caller.
     private let mosaicOwners: [Int: String]?
+    /// Paint the mosaic in no one's colour: the quiet phone's bloom while a TV in the room has
+    /// the names to say (EndgameTitlesReveal.plainBloom, ENDGAME.md ruling 52).
+    private let mosaicPlain: Bool
     /// True once the mosaic's envelope has landed (CompletionModel.mosaicSettled):
     /// the record is a constant now (the blurred field standing, letters back in
     /// ink), so the draw pass skips the clock and the timeline pauses. The
@@ -121,6 +124,7 @@ public struct CrossyGridView: View {
         simulatesReduceMotion: Bool = false,
         mosaicStartedAt: TimeInterval? = nil,
         mosaicOwners: [Int: String]? = nil,
+        mosaicPlain: Bool = false,
         mosaicSettled: Bool = false,
         checkWashStartedAt: TimeInterval? = nil,
         occlusion: GridOcclusion = .none,
@@ -143,6 +147,7 @@ public struct CrossyGridView: View {
         self.simulatesReduceMotion = simulatesReduceMotion
         self.mosaicStartedAt = mosaicStartedAt
         self.mosaicOwners = mosaicOwners
+        self.mosaicPlain = mosaicPlain
         self.mosaicSettled = mosaicSettled
         self.checkWashStartedAt = checkWashStartedAt
         self.occlusion = occlusion
@@ -178,7 +183,7 @@ public struct CrossyGridView: View {
             // gated inside GridMosaic. Snapshotted in body like GridFrame so
             // @Observable registers the reads.
             let mosaic: MosaicWash? = mosaicStartedAt.map { startedAt in
-                MosaicWash(
+                let wash = MosaicWash(
                     colors: GridMosaic.colors(
                         writers: mosaicOwners
                             ?? Self.sequencedWriters(store: store, puzzle: puzzle),
@@ -190,6 +195,7 @@ public struct CrossyGridView: View {
                         ground: ground),
                     startedAt: startedAt,
                     settled: mosaicSettled)
+                return mosaicPlain ? wash.plain(ground.tokens.number) : wash
             }
             // The mark wash (Wave 15.5, U6): a passing check reveals its coats in ascending
             // cell order rather than popping. Snapshotted like the mosaic so @Observable
