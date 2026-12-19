@@ -1,0 +1,67 @@
+{
+  "purpose": "The Marquee's order (design/post-game/ENDGAME.md section 5.9, ruling 55): after the finish the room's titles stand as a credits row in the room's head, each one playing its own moment. Pure and read by every device: the web's `marqueeOf`, iOS and Android's ports.",
+  "rule": [
+    "`given.reveal` is the titles as the picks route sends them, in playing order, the rarest last: each its kind and the people it names.",
+    "The Marquee leads with the rarest: its order is the playing order reversed. `then.order` lists indexes into `given.reveal`.",
+    "Each credit names its people in the order sent; the room's own moment names nobody. `then.who` is each credit's people, in the Marquee's order.",
+    "Where only one fits (a phone), the lead shows, the first of `order`, and `+N` opens the rest: `then.lead` is its index into `given.reveal`, null with no titles; `then.more` is N, the rest's count, 0 with one title or none.",
+    "A tap on any credit plays that title's moment alone: the index it carries is its place in `given.reveal`."
+  ],
+  "cases": [
+    {
+      "name": "five titles",
+      "intent": "A group daily: the proofreader, the seesaw for two, the potluck for three, the room's hunt and the closer, sent rarest last. The closer leads; four more stand behind +4.",
+      "given": {
+        "reveal": [
+          { "kind": "proofreader", "userIds": ["mara"] },
+          { "kind": "seesaw", "userIds": ["ivo", "sena"] },
+          { "kind": "potluck", "userIds": ["mara", "dov", "sena"] },
+          { "kind": "hunt", "userIds": [] },
+          { "kind": "closer", "userIds": ["dov"] }
+        ]
+      },
+      "then": {
+        "order": [4, 3, 2, 1, 0],
+        "who": [
+          ["dov"],
+          [],
+          ["mara", "dov", "sena"],
+          ["ivo", "sena"],
+          ["mara"]
+        ],
+        "lead": 4,
+        "more": 4
+      }
+    },
+    {
+      "name": "two titles",
+      "intent": "A pair: the jinx for both, then the closer, the rarer. The closer leads; one more behind +1.",
+      "given": {
+        "reveal": [
+          { "kind": "jinx", "userIds": ["ana", "ben"] },
+          { "kind": "closer", "userIds": ["ben"] }
+        ]
+      },
+      "then": {
+        "order": [1, 0],
+        "who": [["ben"], ["ana", "ben"]],
+        "lead": 1,
+        "more": 1
+      }
+    },
+    {
+      "name": "one title",
+      "intent": "A room that earned one hears one: the lead alone, no +N.",
+      "given": {
+        "reveal": [{ "kind": "slow-burn", "userIds": [] }]
+      },
+      "then": { "order": [0], "who": [[]], "lead": 0, "more": 0 }
+    },
+    {
+      "name": "no titles",
+      "intent": "A room that earned none has no Marquee: nothing leads.",
+      "given": { "reveal": [] },
+      "then": { "order": [], "who": [], "lead": null, "more": 0 }
+    }
+  ]
+}

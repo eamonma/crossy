@@ -88,6 +88,7 @@ export function EndgameColumn({
   cluesOpen,
   onClues,
   onCloseClues,
+  head = null,
 }: {
   form: EndgameForm;
   desktop: boolean;
@@ -104,6 +105,9 @@ export function EndgameColumn({
   /** Open or close the clue list, from the bar. */
   onClues: () => void;
   onCloseClues: () => void;
+  /** On a phone, the titles' credits row at the column's top (titles/Marquee.tsx), while the
+   * room rests on its finished board: playing, a moment or a word takes the place back. */
+  head?: ReactNode;
 }) {
   const engine = useMaybeEngine();
   const box = useRef<HTMLDivElement>(null);
@@ -162,6 +166,15 @@ export function EndgameColumn({
           />
         ) : null}
       </div>
+      {head !== null && (
+        <ColumnHead
+          shown={
+            !cluesOpen && (form === "list" ? chosen === -1 : form === "play")
+          }
+        >
+          {head}
+        </ColumnHead>
+      )}
       {handover !== null && (
         <div className="er-handover er-handover-rail" aria-hidden>
           {handover}
@@ -169,6 +182,34 @@ export function EndgameColumn({
       )}
     </div>
   );
+}
+
+/** The column's head on a phone: there only while the room rests on its finished board. */
+function ColumnHead({
+  shown,
+  children,
+}: {
+  shown: boolean;
+  children: ReactNode;
+}) {
+  const engine = useMaybeEngine();
+  return engine ? (
+    <EngineHead shown={shown}>{children}</EngineHead>
+  ) : shown ? (
+    <div className="ec-marquee">{children}</div>
+  ) : null;
+}
+
+function EngineHead({
+  shown,
+  children,
+}: {
+  shown: boolean;
+  children: ReactNode;
+}) {
+  const snap = useSnap();
+  const resting = !snap.playing && snap.storyKey === null && snap.pill === null;
+  return shown && resting ? <div className="ec-marquee">{children}</div> : null;
 }
 
 function Frame({

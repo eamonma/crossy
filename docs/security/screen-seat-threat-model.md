@@ -213,8 +213,9 @@ Whoever holds a live seat token can, until expiry or revocation:
 
 - watch the room live, fetch its game view, and once the game has completed, its picks and,
   if the seat holds the play-log entitlement, its play log;
-- read the invite code while the room is in the lobby, before the first letter, and so join as
-  a member (see Decided). Once a letter is placed the view carries no code. The code never
+- read the invite code while the room is in the lobby, before the first letter, or while a
+  member has the join code on the TV (PROTOCOL.md section 9b), and so join as a member (see
+  Decided). Otherwise, once a letter is placed, neither the view nor the board carries the code. The code never
   rotates, so a code read in the lobby keeps working for the rest of the game, after the token
   is revoked;
 - if the seat holds the play-log entitlement, send cues. A cue only moves the replay forward
@@ -338,6 +339,16 @@ the typecheck.
     API's (reads, code) and every client's code reader.
 
 ## Decided
+
+- **The join code on demand** (2026-12-19, DESIGN.md D35, amending the lobby-only ruling below
+  without changing the REST view). Any member may turn the TV's join code on mid-game for a late
+  arrival. While it is on, `board.screenOptions` and the `screenOptions` notice carry the invite
+  code to every connection of the room, seats included, so a TV paired after the lobby can draw
+  the QR. While it is off they never carry it, and the seat's game view still carries the code
+  only in the lobby. What a token holder gains: the code, during exactly the time a member chose
+  to put it on that screen for anyone in front of it to read. The lobby ruling's reasoning
+  holds: no more than seeing the QR on the TV, a kicked user stays denylisted, and a joiner
+  appears on the roster. A seat cannot turn the switch on: the gate drops its `setScreenOptions`.
 
 - **The invite code on the TV: the lobby only** (owner ruling, 2026-12-15, replacing the earlier
   ruling that let a seat read it for the whole ongoing game). The TV draws the join QR only in

@@ -4,8 +4,8 @@ status: normative
 
 # Party vectors
 
-Status: three files, `playback.json`, `follow.json` and `seat.json`, each written before
-the code it pins (CLAUDE.md, PROTOCOL.md section 13).
+Status: four files, `playback.json`, `follow.json`, `seat.json` and `screen-options.json`, each
+written before the code it pins (CLAUDE.md, PROTOCOL.md section 13).
 
 - `playback.json` pins `stepPlayback`, the one pure function the session runs on a
   `movePlayback` (PROTOCOL.md section 9a). Its reader arrives with `packages/party`, which
@@ -20,6 +20,10 @@ the code it pins (CLAUDE.md, PROTOCOL.md section 13).
   REST reads, and how a pairing code is read. Its gate, handshake and screens cases are read
   by the session's seat path, its reads cases by the API, its code cases by every reader of a
   code. Until those land, `packages/protocol` holds every case to the seat types.
+- `screen-options.json` pins `stepScreenOptions`, the pure function the session runs on a
+  `setScreenOptions` (PROTOCOL.md section 9b): what the room's TV shows on demand. Its reader is
+  `packages/party`, which the session imports; `packages/protocol` holds its shapes to the
+  types in `screen-options.ts`.
 
 Precedence when sources disagree: these vectors, then PROTOCOL.md, then any
 implementation. The law for every wire term below is PROTOCOL.md section 9a, and section 12b
@@ -486,12 +490,12 @@ gateFrame(connection, frame) -> { accept: true } | { drop: true } | { reply: err
   drop-and-log for everyone and are not cases here; the gate reads `type`, a seat's
   `movePlayback`'s `via`, and `commandId`.
 - `then.outcome`: `accept` lets the frame through to its handler, whose own rules still decide
-  it (the engine, `stepPlayback`); `drop` sends nothing; `reply` is a non-fatal error frame and
+  it (the engine, `stepPlayback`, `stepScreenOptions`); `drop` sends nothing; `reply` is a non-fatal error frame and
   `close` a fatal one followed by close `1008`. An error is written `{ type: "error", code,
 fatal, commandId? }`, without `message`, which is free prose.
 
 The cases are the full matrix: seven connections (three roles; a live seat with and without
-the entitlement; a revoked and an expired seat) by fourteen frames (the four mutations, `moveCursor`, `react`, `movePlayback` with each
+the entitlement; a revoked and an expired seat) by fifteen frames (the four mutations, `moveCursor`, `react`, `setScreenOptions`, `movePlayback` with each
 `via`, `heartbeat`, `requestSync`, a second `hello`, an unknown type), plus a seat's
 `movePlayback` with `via` `Cue` and with no `via`.
 
@@ -627,13 +631,54 @@ which Unicode casing would turn into `S`, a fullwidth letter, and a no-break spa
   re-read is the guarantee; either way, what it finds is what the gate's `revoked` standing
   stands for.
 
+## The screen options step (`screen-options.json`)
+
+```
+stepScreenOptions(prev, command, ctx) -> { next, notice } | { drop: true }
+```
+
+- `prev`: the room's two flags, `{ openClues, joinCode }` (PROTOCOL.md section 9b). A room
+  starts with both `false`.
+- `command`: the `setScreenOptions` frame as parsed JSON, not pre-validated: the step owns
+  every field rule, so a malformed flag is a case here.
+- `ctx`, as data:
+  - `status`: the game's status, `ongoing`, `completed` or `abandoned`.
+  - `sender`: `{ kind: "member", userId }` or `{ kind: "seat" }`. A member's role is not
+    here because every role may send it.
+  - `inviteCode`: the room's invite code, read by the session from the game. Every case uses
+    `QX7RM2KD`.
+- The result: `{ next, notice }` on an accepted command, where `next` is the two flags and
+  `notice` the `screenOptions` frame every connection receives, or `{ drop: true }`. The notice
+  is `next` plus `type`, and plus `inviteCode` exactly when `next.joinCode` is `true`.
+  `board.screenOptions` is the notice less `type`.
+
+The case shape is `playback.json`'s with `options` in place of `playback`: `given.options`,
+`when` a list of `{ ctx, command }` in mailbox order, `then.steps` one result per command and
+`then.options` the flags after the last. A reader folds them the same way and deep-equals every
+step and the final flags, so a step that lets an unknown field into the state, or the code onto
+a notice whose join code is off, fails.
+
+Each drop case is one field, status or sender away from an accepted command. The step checks
+status, then shape, then sender, and a drop carries no reason.
+
+### What `screen-options.json` does not pin, and why
+
+- **The rate limit.** At most 10 a second per socket, a gate in front of the step with a
+  clock, as playback's limits are. The session's tests pin it.
+- **The snapshot outside the solve.** `board.screenOptions` reads both `false` and no code
+  while the game is not ongoing, whatever the actor holds. That is the session's view of the
+  state, not the step, and its tests pin it.
+- **What a screen shows.** Open clues, the board's place beside them, the QR in the roll: the
+  web TV's, tested where it renders.
+
 ## INV-6
 
 Nothing here carries a letter or a solution: user ids, revs, row indices, row kinds,
 fingerprints, two states, four vias and nonces. A shown word is a clue's direction and number,
 and the step's `words` are clue numbers. `seat.json` adds seat ids, token hashes,
 timestamps, error codes, counts and pairing codes; its frames carry a single sample letter
-`A`, a value typed into a cell, never a solution.
+`A`, a value typed into a cell, never a solution. `screen-options.json` carries two booleans, user
+ids and a sample invite code.
 
 ## Layout
 
@@ -644,8 +689,9 @@ vectors/
     playback.json   stepPlayback: playback, command and sender to the next state and notice
     follow.json     follow: a device's fold over touches, notices and cues to its effects
     seat.json       the screen seat: gate, handshake, screens, reads, code reader
+    screen-options.json  stepScreenOptions: the TV's two flags, command and sender to the next
 ```
 
-All three files are bare arrays of cases, UTF-8, prettier-formatted, in the house case shape
+All four files are bare arrays of cases, UTF-8, prettier-formatted, in the house case shape
 (`name`, `intent`, `given`, `when`, `then`). A `playback.json` name cites PROTOCOL.md section
-9a; a `follow.json` name starts `follow: `; a `seat.json` name starts `§12b <group>: `.
+9a; a `follow.json` name starts `follow: `; a `seat.json` name starts `§12b <group>: `; a `screen-options.json` name starts `§9b: `.

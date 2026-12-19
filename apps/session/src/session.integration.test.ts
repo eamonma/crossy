@@ -4047,6 +4047,90 @@ describe("room playback (PROTOCOL.md §4, §9a)", () => {
   });
 });
 
+describe("screen options (PROTOCOL.md §4, §9b)", () => {
+  type Notice = Extract<ServerMessage, { type: "screenOptions" }>;
+  type WelcomeOf = Extract<ServerMessage, { type: "welcome" }>;
+
+  async function inviteCodeOf(gameId: string): Promise<string> {
+    const { rows } = await adminPool.query<{ invite_code: string }>(
+      "select invite_code from games where game_id = $1",
+      [gameId],
+    );
+    return rows[0]!.invite_code;
+  }
+
+  it("§9b: a spectator turns the join code on; every member receives the notice with the room's code, and a reconnect's welcome carries it", async () => {
+    const aId = randomUUID();
+    const watcherId = randomUUID();
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [
+        { userId: aId, role: "solver" },
+        { userId: watcherId, role: "spectator" },
+      ],
+    });
+    const code = await inviteCodeOf(gameId);
+    const a = await connectAndHello(gameId, aId);
+    const w = await connectAndHello(gameId, watcherId);
+    const welcome = a.client.ofType("welcome")[0] as WelcomeOf;
+    expect(welcome.board.screenOptions).toEqual({
+      openClues: false,
+      joinCode: false,
+    });
+
+    w.client.sendJson({ type: "setScreenOptions", joinCode: true });
+    const expected = {
+      type: "screenOptions",
+      openClues: false,
+      joinCode: true,
+      inviteCode: code,
+    };
+    const [toA] = (await a.client.waitForCount("screenOptions", 1)) as Notice[];
+    const [toW] = (await w.client.waitForCount("screenOptions", 1)) as Notice[];
+    expect(toA).toEqual(expected);
+    expect(toW).toEqual(expected);
+
+    // A flag left out keeps its value.
+    a.client.sendJson({ type: "setScreenOptions", openClues: true });
+    await w.client.waitForCount("screenOptions", 2);
+    expect(w.client.ofType("screenOptions")[1]).toEqual({
+      ...expected,
+      openClues: true,
+    });
+
+    const again = await connectAndHello(gameId, aId);
+    const rejoined = again.client.ofType("welcome")[0] as WelcomeOf;
+    expect(rejoined.board.screenOptions).toEqual({
+      openClues: true,
+      joinCode: true,
+      inviteCode: code,
+    });
+    expect(a.client.ofType("error")).toHaveLength(0);
+    expect(w.client.ofType("error")).toHaveLength(0);
+    a.client.close();
+    w.client.close();
+    again.client.close();
+  });
+
+  it("§9b: an invalid command draws no error and changes nothing", async () => {
+    const aId = randomUUID();
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [{ userId: aId, role: "solver" }],
+    });
+    const a = await connectAndHello(gameId, aId);
+    a.client.sendJson({ type: "setScreenOptions" });
+    a.client.sendJson({ type: "setScreenOptions", openClues: "true" });
+    a.client.sendJson({ type: "setScreenOptions", openClues: true });
+    await a.client.waitForCount("screenOptions", 1);
+    expect(a.client.ofType("screenOptions")).toEqual([
+      { type: "screenOptions", openClues: true, joinCode: false },
+    ]);
+    expect(a.client.ofType("error")).toHaveLength(0);
+    a.client.close();
+  });
+});
+
 describe("Track D observability: socket closes are logged and a flush fault never crashes the actor", () => {
   /** A recording analytics port: captures every event without a network (the noop shape). */
   function recordingAnalytics(): {

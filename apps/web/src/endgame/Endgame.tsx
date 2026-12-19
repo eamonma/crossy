@@ -34,6 +34,9 @@ import type { EndgameData } from "./wire";
 import { QuietContext, createQuietSlot } from "./pageQuiet";
 import { RestGlazeContext } from "./titles/GlazedRest";
 import type { RestGlaze } from "./titles/GlazedRest";
+import { KilnFinish } from "./titles/KilnFinish";
+import type { FinishHold } from "./titles/KilnFinish";
+import { Marquee } from "./titles/Marquee";
 import { sayTitles } from "./titles/reader";
 import { restingCredits } from "./titles/credits";
 import { plainBoard } from "./titles/scene";
@@ -191,29 +194,88 @@ export function Endgame(props: EndgameProps) {
     { live, tvInRoom: props.tvInRoom === true },
     !revealing,
   );
-  // Watching them again: the clue list reads the titles at rest and plays them from the top.
+  // Watching them again: the clue list reads the titles at rest and plays them from the top; the
+  // Marquee plays one title's moment alone (`only`).
   const [takes, setTakes] = useState(0);
-  const playAgain = useCallback(() => {
-    player?.pause();
-    setScene(undefined);
-    setRevealing(true);
-    setTakes((n) => n + 1);
-  }, [player]);
+  const [only, setOnly] = useState<number | null>(null);
+  const playAgain = useCallback(
+    (one?: number) => {
+      player?.pause();
+      setScene(undefined);
+      setOnly(one ?? null);
+      setRevealing(true);
+      setTakes((n) => n + 1);
+    },
+    [player],
+  );
+  const playAll = useCallback(() => playAgain(), [playAgain]);
   const resting = useMemo<RestingTitles | null>(() => {
     const credits = restingCredits(titles, revealing, nameOf, people.colorOf);
-    return credits === null ? null : { credits, play: playAgain };
-  }, [titles, revealing, nameOf, people, playAgain]);
+    return credits === null
+      ? null
+      : { credits, play: playAll, playOne: playAgain };
+  }, [titles, revealing, nameOf, people, playAll, playAgain]);
   const restGlaze = useMemo<RestGlaze | null>(
     () =>
       revealing || titles.length === 0
         ? null
-        : { titles, letters: props.letters, colorOf: people.colorOf },
-    [revealing, titles, props.letters, people],
+        : {
+            titles,
+            letters: props.letters,
+            colorOf: people.colorOf,
+            cast,
+          },
+    [revealing, titles, props.letters, people, cast],
   );
+  // The finish in a room with titles: the board turns to clay in the bloom's place (ruling 56),
+  // until the stage covers it, or on a quiet phone until the reveal is over there.
+  const [covered, setCovered] = useState(false);
+  const onCover = useCallback(() => setCovered(true), []);
+  const hold: FinishHold =
+    scene?.role === "quiet"
+      ? revealing
+        ? "clay"
+        : "glaze"
+      : covered || (scene !== undefined && !revealing)
+        ? "cover"
+        : "clay";
+  const finish =
+    live && titles.length > 0
+      ? (onSettled: (settled: boolean) => void) => (
+          <KilnFinish
+            puzzle={puzzle}
+            letters={props.letters}
+            writers={writers}
+            colorOf={people.colorOf}
+            cast={cast}
+            titles={titles}
+            reduced={reduced}
+            hold={hold}
+            onSettled={onSettled}
+          />
+        )
+      : null;
+  // The Marquee: the titles as credits in the room's head once the ceremony is over (ruling 55),
+  // standing through a replay of them.
+  const credits = useMemo(
+    () => restingCredits(titles, false, nameOf, people.colorOf) ?? [],
+    [titles, nameOf, people],
+  );
+  const marquee =
+    credits.length > 0 && (!revealing || takes > 0) ? (
+      <Marquee
+        credits={credits}
+        onPlay={playAgain}
+        playing={revealing ? only : null}
+        arrive={live && takes === 0}
+      />
+    ) : null;
   const reveal = (
     <TitlesReveal
       key={takes}
       again={takes > 0}
+      only={only}
+      onCover={onCover}
       titles={titles}
       ready={data.kind !== "loading"}
       live={live}
@@ -252,6 +314,8 @@ export function Endgame(props: EndgameProps) {
                   overlay={reveal}
                   plain={plain}
                   quietFinish={live && props.tvInRoom === true}
+                  finish={finish}
+                  marquee={marquee}
                 />
                 {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish

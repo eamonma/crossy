@@ -1397,6 +1397,30 @@ public enum Copy {
             /// Play again
             /// Note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
             public static var again: String { CopyTable.string("endgame.reveal.again", "Endgame") }
+
+            public enum marquee {
+                /// {name}, {people}
+                /// Note: Spoken label of one title in the credits a finished room shows over its record, like "The seesaw, Ivo and Sena". name is the title's name, as the reveal set it. people is who earned it, already joined into a list. A title the whole room earned is read by its name alone and does not use this. Not visible.
+                public static func item(name: String, people: String) -> String {
+                    CopyTable.format("endgame.reveal.marquee.item", "Endgame", name, people)
+                }
+
+                /// +{count}
+                /// Note: Beside the first of a finished room's titles in its credits on a phone. count is how many more titles the room earned; pressing it lists them. Keep it this short.
+                public static func more(count: Int) -> String {
+                    CopyTable.format("endgame.reveal.marquee.more", "Endgame", count)
+                }
+
+                /// {count, plural, one {# more title} other {# more titles}}
+                /// Note: Spoken label of the +count control in a finished room's credits on a phone. count is how many more titles the room earned. Pressing it lists them, each of which plays its moment. Not visible.
+                public static func moreLabel(count: Int) -> String {
+                    CopyTable.format("endgame.reveal.marquee.moreLabel", "Endgame", count)
+                }
+
+                /// Plays this moment again.
+                /// Note: Spoken hint on one title in a finished room's credits. Pressing the title plays its moment again on its own, from the moment's squares lifting to the name of who earned it. Not visible.
+                public static var play: String { CopyTable.string("endgame.reveal.marquee.play", "Endgame") }
+            }
         }
 
         /// {before} {after}

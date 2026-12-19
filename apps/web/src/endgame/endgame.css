@@ -1532,3 +1532,31 @@
     transition: opacity 180ms ease-out;
   }
 }
+
+/* The titles' credits row (titles/Marquee.tsx) never takes room above the board. On a desktop it
+   stands in the tray's row under the board, which keeps its height once the tray has gone; on a
+   phone it is the column's head, where the moments' strip stands in play. */
+.er-under {
+  position: relative;
+  flex-shrink: 0;
+}
+.er-marquee {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.er-marquee > .tm-marquee {
+  max-width: 100%;
+  border-bottom: 0;
+  background: transparent;
+}
+.ec-marquee {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+}

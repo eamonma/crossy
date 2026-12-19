@@ -98,10 +98,24 @@ export function tilesOf(clock: TileClock): Tile[] {
   const card = pos.card;
   if (pos.phase === "lead" || card === null || card.kind !== "reveal")
     return [];
+  const gapOut = pos.phase === "gap" ? 1 - easeOut(pos.progress * 1.4) : 1;
+  return deedTilesOf(card, t, reduced, clock.colorOf).map((tile) => ({
+    ...tile,
+    opacity: tile.opacity * gapOut,
+  }));
+}
+
+/** A reveal card's own tiles at `t`: up with the deed in bisque, glazed at the landing and
+ * dropped back flush, where they stay (the kiln board keeps them; `tilesOf` fades them in the
+ * card's gap). */
+export function deedTilesOf(
+  card: Card,
+  t: number,
+  reduced: boolean,
+  colorOf: (userId: string | null) => string,
+): Tile[] {
   const cells = cellsOf(card);
   if (cells.length === 0) return [];
-  const gapOut = pos.phase === "gap" ? 1 - easeOut(pos.progress * 1.4) : 1;
-
   const deed = card.steps.find((s) => s.step === "deed");
   // The reveal's landing: the name, or alone, the title.
   const landing = card.steps.at(-1)!;
@@ -109,14 +123,14 @@ export function tilesOf(clock: TileClock): Tile[] {
   const sinceDeed = t - deed.start;
   if (sinceDeed < 0) return [];
   const sinceLand = t - landing.start;
-  const colors = card.userIds.map((id) => clock.colorOf(id));
+  const colors = card.userIds.map((id) => colorOf(id));
 
   if (reduced)
     return cells.map((cell) => {
       const g = sinceLand < 0 ? 0 : fade(sinceLand, 0, CROSS_GLAZE, true);
       return {
         cell,
-        opacity: Math.min(1, sinceDeed / CROSS_IN) * gapOut,
+        opacity: Math.min(1, sinceDeed / CROSS_IN),
         lift: 0,
         glaze: g,
         colors: g > 0 ? colors : [],
@@ -137,7 +151,7 @@ export function tilesOf(clock: TileClock): Tile[] {
     const lift = u * (1 - easeIn(dropT));
     return {
       cell,
-      opacity: Math.min(1, u * 3) * gapOut,
+      opacity: Math.min(1, u * 3),
       lift,
       glaze: g,
       colors: g > 0 ? colors : [],
@@ -145,3 +159,9 @@ export function tilesOf(clock: TileClock): Tile[] {
     };
   });
 }
+
+/** When a card's squares start, in seconds after its deed (lifting) or its landing (glazing). */
+export const liftStarts = (card: Card): Map<number, number> =>
+  startsOf(cellsOf(card), LIFT);
+export const glazeStarts = (card: Card): Map<number, number> =>
+  startsOf(cellsOf(card), GLAZE);

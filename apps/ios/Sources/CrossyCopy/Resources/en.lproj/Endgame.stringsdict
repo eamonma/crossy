@@ -972,6 +972,23 @@
 			<string>%2$@ days</string>
 		</dict>
 	</dict>
+	<!-- Spoken label of the +count control in a finished room's credits on a phone. count is how many more titles the room earned. Pressing it lists them, each of which plays its moment. Not visible. -->
+	<key>endgame.reveal.marquee.moreLabel</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld more title</string>
+			<key>other</key>
+			<string>%1$lld more titles</string>
+		</dict>
+	</dict>
 	<!-- The minutes of a skipped stretch, inside endgame.play.cut. count is whole minutes, 1 to 29. Left out when there are none, as in Skipped 50 seconds of quiet. -->
 	<key>endgame.play.cutMinutes</key>
 	<dict>

@@ -2497,6 +2497,35 @@ export const endgame = {
      * Note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
      */
     again: "Play again",
+    marquee: {
+      /**
+       * {name}, {people}
+       * Note: Spoken label of one title in the credits a finished room shows over its record, like "The seesaw, Ivo and Sena". name is the title's name, as the reveal set it. people is who earned it, already joined into a list. A title the whole room earned is read by its name alone and does not use this. Not visible.
+       */
+      item: (args: { name: string; people: string }): string => args.name + ", " + args.people,
+      /**
+       * +{count}
+       * Note: Beside the first of a finished room's titles in its credits on a phone. count is how many more titles the room earned; pressing it lists them. Keep it this short.
+       */
+      more: (args: { count: number }): string => "+" + integer.format(args.count),
+      /**
+       * {count, plural, one {# more title} other {# more titles}}
+       * Note: Spoken label of the +count control in a finished room's credits on a phone. count is how many more titles the room earned. Pressing it lists them, each of which plays its moment. Not visible.
+       */
+      moreLabel: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " more title";
+          default:
+            return integer.format(args.count) + " more titles";
+        }
+      },
+      /**
+       * Plays this moment again.
+       * Note: Spoken hint on one title in a finished room's credits. Pressing the title plays its moment again on its own, from the moment's squares lifting to the name of who earned it. Not visible.
+       */
+      play: "Plays this moment again.",
+    },
   },
   /**
    * {before} {after}

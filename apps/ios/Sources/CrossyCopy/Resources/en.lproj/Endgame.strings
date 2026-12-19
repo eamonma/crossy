@@ -265,6 +265,15 @@
 /* Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles. */
 "endgame.reveal.again" = "Play again";
 
+/* Spoken label of one title in the credits a finished room shows over its record, like "The seesaw, Ivo and Sena". name is the title's name, as the reveal set it. people is who earned it, already joined into a list. A title the whole room earned is read by its name alone and does not use this. Not visible. */
+"endgame.reveal.marquee.item" = "%1$@, %2$@";
+
+/* Beside the first of a finished room's titles in its credits on a phone. count is how many more titles the room earned; pressing it lists them. Keep it this short. */
+"endgame.reveal.marquee.more" = "+%1$lld";
+
+/* Spoken hint on one title in a finished room's credits. Pressing the title plays its moment again on its own, from the moment's squares lifting to the name of who earned it. Not visible. */
+"endgame.reveal.marquee.play" = "Plays this moment again.";
+
 /* Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. */
 "endgame.sentenceJoin" = "%1$@ %2$@";
 

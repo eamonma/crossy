@@ -56,6 +56,8 @@ import { useWakeLock } from "../../ui/useWakeLock";
 import { usePartySound } from "../sound/usePartySound";
 import { sayTitles } from "../../endgame/titles/reader";
 import type { WireTitle } from "../../endgame/titles/reader";
+import { KilnFinish } from "../../endgame/titles/KilnFinish";
+import { coverAt } from "../../endgame/titles/light";
 import { RevealStage } from "../../endgame/titles/RevealStage";
 import { sceneFor } from "../../endgame/titles/scene";
 import { useReveal } from "../../endgame/titles/useReveal";
@@ -353,8 +355,15 @@ export function PartyTv({
   const revealing = run !== null && !run.done && shot === null;
   const restGlaze =
     titles.length > 0 && (scene === null || run?.done === true)
-      ? { titles, letters: fills, colorOf }
+      ? { titles, letters: fills, colorOf, cast: here }
       : null;
+  // The finish with titles to stage: the board turns to clay in the bloom's place (ENDGAME.md
+  // ruling 56), until the stage's curtain covers it.
+  const clay =
+    scene !== null &&
+    sawFinish &&
+    shot === null &&
+    (run === null || (!run.done && run.t < coverAt(run.seq)));
 
   const proposer = store.checkVote?.by;
   const proposerName =
@@ -444,6 +453,21 @@ export function PartyTv({
                 colorOf={colorOf}
                 bloom={bloom}
                 glaze={restGlaze}
+                finish={
+                  clay ? (
+                    <KilnFinish
+                      puzzle={puzzle}
+                      letters={fills}
+                      writers={writers}
+                      colorOf={colorOf}
+                      cast={here}
+                      titles={titles}
+                      reduced={reduced}
+                      hold="clay"
+                      onSettled={noop}
+                    />
+                  ) : null
+                }
               />
               {stickers}
               <LiftedWord
@@ -566,6 +590,7 @@ export function PartyTv({
           writers={writers}
           nameOf={nameOrUnknown}
           colorOf={colorOf}
+          titles={titles}
         />
       )}
 
@@ -651,6 +676,7 @@ function SolvedShare({
 }
 
 const NO_SUBSCRIBE = (): (() => void) => () => {};
+const noop = (): void => {};
 const NO_TITLES: readonly WireTitle[] = [];
 
 /** A QR of `url`: dark modules on the white plate tv.css gives it, whatever the ground. */
