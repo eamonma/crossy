@@ -33,6 +33,11 @@ between.**
 - **People** are the only color in the system. Paper records their letters; glass
   borrows their light; neither ever owns a hue of its own.
 
+**Themes.** A theme (Settings, Colors: Studio, Crossy pink) may tint the grounds and the
+paper, never the ink, the gold or the people. Its tint stays pale enough that every player
+colour is still the loudest thing on screen and as far from the paper as on Studio's;
+`vectors/themes/floors.json` measures that for every theme in light and dark.
+
 ## 2. Paper: the board
 
 The grid is a `Canvas` renderer, solid and high-contrast on both grounds; Liquid
@@ -979,6 +984,11 @@ BlankPaperToneTests holds the floors.
 **Ground selection (ID-3, proposed).** The app follows system appearance. Marketing
 and App Store screenshots lead with Observatory, because the honest use case is an
 evening call.
+
+**Themes.** Each look is one `Theme` entry in `Sources/CrossyDesign/Themes.swift`: its
+paper for both grounds, Studio's being the tables above. The system still picks the ground;
+the theme, stored on the device, picks the paper (`\.gridGround`, ThemeEnvironment.swift).
+`ThemeVectorTests` pins every entry to `vectors/themes` and runs its floors.
 
 ## 6. Type
 
