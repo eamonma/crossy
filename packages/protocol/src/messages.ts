@@ -6,6 +6,10 @@ import type { Board, Direction, Role, Stats } from "./board";
 import type { ErrorCode } from "./errors";
 import type { MovePlaybackMessage, PlaybackNotice } from "./playback";
 import type {
+  ScreenOptionsNotice,
+  SetScreenOptionsMessage,
+} from "./screen-options";
+import type {
   ScreensNotice,
   SeatHelloMessage,
   SeatWelcomeMessage,
@@ -119,6 +123,7 @@ export type ClientMessage =
   | CheckPuzzleMessage
   | CastCheckVoteMessage
   | MovePlaybackMessage
+  | SetScreenOptionsMessage
   | HeartbeatMessage
   | RequestSyncMessage;
 
@@ -343,6 +348,7 @@ export type EphemeralNotice =
   | ReactionNotice
   | PlaybackNotice
   | ScreensNotice
+  | ScreenOptionsNotice
   | KickedMessage
   | ErrorMessage;
 

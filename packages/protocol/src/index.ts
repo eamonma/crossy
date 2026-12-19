@@ -11,6 +11,8 @@ export * from "./puzzle";
 export * from "./board";
 export * from "./playback";
 export * from "./playback-step";
+export * from "./screen-options";
+export * from "./screen-options-step";
 export * from "./follow";
 export * from "./seat";
 export * from "./seat-gate";
