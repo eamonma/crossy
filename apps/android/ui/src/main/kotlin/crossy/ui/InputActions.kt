@@ -85,6 +85,40 @@ object InputActions {
         )
     }
 
+    /** One step of a held Backspace (design/solve/UX.md, 17.6): the Backspace rules a tap takes, but
+     *  never into the previous word, whatever the pref says, so a held key cannot chew through a
+     *  friend's word. Null when the step would change nothing (the word's start, a frozen room), which
+     *  ends the repeat. */
+    fun heldBackspace(env: InputEnv): InputEffect? {
+        val effect = backspace(env.copy(navigationPrefs = env.navigationPrefs.copy(backspaceIntoPreviousWord = false)))
+        if (effect.mutations.isEmpty() && effect.selection == env.selection) return null
+        return effect
+    }
+
+    /** A hardware arrow (root DESIGN.md §5, the web's arrow()): along the current axis it moves one
+     *  square by the engine's single-cell advance (single-cell-advance.json); across it toggles to that
+     *  axis in place. Never a mutation, so it stays live after a terminal state. */
+    fun arrow(env: InputEnv, isAcross: Boolean, forward: Boolean): InputEffect {
+        if (isAcross != env.selection.isAcross) return InputEffect(GridSelection(env.selection.cell, isAcross))
+        val next = BoardNavigation.step(env.geometry, isAcross, env.selection.cell, forward)
+        return InputEffect(GridSelection(next, isAcross))
+    }
+
+    /** Space, by the person's pref. Clear and advance (the default; space-clear-advance.json): clear
+     *  the cursor square if it is filled and advance one square inside the word, no filled-skip,
+     *  clamping at the word's end; it mutates, so a frozen room refuses it. Switch direction
+     *  (space-switch-direction.json): toggle the axis in place and write nothing, so it stays live
+     *  after a terminal state. */
+    fun space(env: InputEnv): InputEffect {
+        val cell = env.selection.cell
+        val target = BoardNavigation.spaceTarget(env.geometry, env.selection.isAcross, cell, env.navigationPrefs)
+        if (target.clear && env.frozen) return refused(env)
+        return InputEffect(
+            selection = GridSelection(target.cell, target.isAcross),
+            mutations = if (target.clear && cell in env.filled) listOf(GridMutation.Clear(cell)) else emptyList(),
+        )
+    }
+
     /** Next word: Tab over the circular clue cycle, full clues skipped, axis crossing included. On
      *  touch this is the swipe along the solving direction (DESIGN.md §5). */
     fun nextWord(env: InputEnv): InputEffect = tab(env, forward = true)
