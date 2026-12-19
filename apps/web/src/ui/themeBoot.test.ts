@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  PALETTES,
   PALETTE_KEY,
   THEME_KEY,
   parsePalette,
@@ -70,7 +71,7 @@ describe("theme boot: index.html applies the stored look before first paint", ()
   });
 
   const modes = [null, "system", "light", "dark", "sepia"];
-  const palettes = [null, "studio", "pink", "rose"];
+  const palettes = [null, ...PALETTES, "rose"];
   for (const mode of modes)
     for (const palette of palettes)
       for (const systemDark of [false, true])

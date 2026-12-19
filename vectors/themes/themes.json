@@ -1,0 +1,285 @@
+{
+  "purpose": "Every look a person can choose in Settings, by id, each in light and dark, holding only the layer a theme may change: the grounds and surfaces, the board's paper, squares, blocks and grid, the word and crossing tints, and the room-card silhouette. Ink, gold, the functional hues, the player colours and Crosstopher are not here: no theme moves them. Each client owns its own token source and is pinned to its column here by a local test. Values are sRGB #RRGGBB, compared case-insensitively. README.md is the format and the recipe for a new theme.",
+  "clients": ["web", "native"],
+  "roles": {
+    "ground.canvas": {
+      "is": "The room's ground, behind every screen and the board.",
+      "web": "--color-background",
+      "native": "GroundTokens.canvas"
+    },
+    "ground.card": {
+      "is": "Cards, panels, grouped settings and sheets laid on the canvas.",
+      "web": "--color-panel",
+      "native": "GroundTokens.cell"
+    },
+    "ground.hairline": {
+      "is": "Dividers and borders on the grounds.",
+      "web": "--color-border",
+      "native": "GroundTokens.gridLine"
+    },
+    "ground.muted": {
+      "is": "Quiet text and list numbers on the grounds.",
+      "web": "--color-text-muted",
+      "native": "GroundTokens.number"
+    },
+    "ground.fill": {
+      "is": "A quiet control fill: a segmented control's track, a hovered row.",
+      "web": "--color-fill-quiet"
+    },
+    "ground.feature": {
+      "is": "The feature panel's face.",
+      "web": "--color-panel-feature"
+    },
+    "board.square": {
+      "is": "The board's open squares.",
+      "web": "--cell-default",
+      "native": "BoardTokens.cell"
+    },
+    "board.block": {
+      "is": "The board's black squares.",
+      "web": "--cell-block",
+      "native": "BoardTokens.block"
+    },
+    "board.grid": {
+      "is": "The lattice between squares.",
+      "web": "--stroke",
+      "native": "BoardTokens.gridLine"
+    },
+    "board.number": {
+      "is": "Clue numbers, top-left of a square.",
+      "web": "--clue-number",
+      "native": "BoardTokens.number"
+    },
+    "board.check": {
+      "is": "The coat a square wears while a room check marks it (PROTOCOL.md section 10).",
+      "web": "--cell-wrong",
+      "native": "BoardTokens.check"
+    },
+    "board.pencil": {
+      "is": "A pencil letter (D33): the ink thinned toward the square.",
+      "web": "--letter-pencil",
+      "native": "BoardTokens.graphite"
+    },
+    "tints.word": {
+      "is": "Your word's paper. Native paints your word in your own colour, so it has no tint here.",
+      "web": "--cell-word"
+    },
+    "tints.crossing": {
+      "is": "The crossing clue's row and a cross-referenced square. Native paints both in your own colour.",
+      "web": "--cell-xref"
+    },
+    "silhouette.open": {
+      "is": "A room card's silhouette: playable squares.",
+      "web": "--silhouette-open",
+      "native": "SilhouetteTokens.open"
+    },
+    "silhouette.block": {
+      "is": "A room card's silhouette: black squares.",
+      "web": "--silhouette-block",
+      "native": "SilhouetteTokens.block"
+    },
+    "silhouette.line": {
+      "is": "A room card's silhouette: the lattice.",
+      "web": "--silhouette-line",
+      "native": "SilhouetteTokens.line"
+    }
+  },
+  "themes": [
+    {
+      "id": "studio",
+      "name": "settings.appearance.studio",
+      "light": {
+        "web": {
+          "ground": {
+            "canvas": "#F9F9F8",
+            "card": "#FFFFFF",
+            "hairline": "#DAD9D6",
+            "muted": "#63635E",
+            "fill": "#F1F0EF",
+            "feature": "#FBFAF4"
+          },
+          "board": {
+            "square": "#FDFDFC",
+            "block": "#21201C",
+            "grid": "#DAD9D6",
+            "number": "#63635E",
+            "check": "#FFDBDC",
+            "pencil": "#797876"
+          },
+          "tints": { "word": "#E6F4FE", "crossing": "#FFF7C2" },
+          "silhouette": {
+            "open": "#FDFDFC",
+            "block": "#21201C",
+            "line": "#DAD9D6"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#F2F1EC",
+            "card": "#FFFFFF",
+            "hairline": "#D9D6CD",
+            "muted": "#8B877D"
+          },
+          "board": {
+            "square": "#FFFFFF",
+            "block": "#1B1A17",
+            "grid": "#D9D6CD",
+            "number": "#8B877D",
+            "check": "#F5DAD6",
+            "pencil": "#777674"
+          },
+          "silhouette": {
+            "open": "#FFFFFF",
+            "block": "#1B1A17",
+            "line": "#D9D6CD"
+          }
+        }
+      },
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#0E1017",
+            "card": "#14171E",
+            "hairline": "#353A43",
+            "muted": "#9FA6B3",
+            "fill": "#1D222A",
+            "feature": "#1A1915"
+          },
+          "board": {
+            "square": "#303640",
+            "block": "#040408",
+            "grid": "#474D59",
+            "number": "#9FA6B3",
+            "check": "#67333A",
+            "pencil": "#959AA1"
+          },
+          "tints": { "word": "#3A475A", "crossing": "#313B4A" },
+          "silhouette": {
+            "open": "#9DA5B3",
+            "block": "#0A0910",
+            "line": "#878E9A"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#0E1017",
+            "card": "#14171E",
+            "hairline": "#21252D",
+            "muted": "#70757E"
+          },
+          "board": {
+            "square": "#303640",
+            "block": "#040408",
+            "grid": "#474D59",
+            "number": "#9FA6B3",
+            "check": "#67333A",
+            "pencil": "#959AA1"
+          },
+          "silhouette": {
+            "open": "#9DA5B3",
+            "block": "#0A0910",
+            "line": "#878E9A"
+          }
+        }
+      }
+    },
+    {
+      "id": "pink",
+      "name": "settings.appearance.pink",
+      "light": {
+        "web": {
+          "ground": {
+            "canvas": "#FFEEEF",
+            "card": "#FFFCFC",
+            "hairline": "#EFCCCF",
+            "muted": "#745457",
+            "fill": "#FFE8EA",
+            "feature": "#FEF7F8"
+          },
+          "board": {
+            "square": "#FEF7F8",
+            "block": "#21201C",
+            "grid": "#EFCCCF",
+            "number": "#745457",
+            "check": "#FFDBDC",
+            "pencil": "#797876"
+          },
+          "tints": { "word": "#E6F4FE", "crossing": "#FFF7C2" },
+          "silhouette": {
+            "open": "#FEF7F8",
+            "block": "#21201C",
+            "line": "#EFCCCF"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#FFEEEF",
+            "card": "#FFFCFC",
+            "hairline": "#EFCCCF",
+            "muted": "#997175"
+          },
+          "board": {
+            "square": "#FFF9FA",
+            "block": "#1B1A17",
+            "grid": "#EFCCCF",
+            "number": "#997175",
+            "check": "#F5DAD6",
+            "pencil": "#777472"
+          },
+          "silhouette": {
+            "open": "#FFF9FA",
+            "block": "#1B1A17",
+            "line": "#EFCCCF"
+          }
+        }
+      },
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#210C16",
+            "card": "#29121E",
+            "hairline": "#4F323F",
+            "muted": "#B99FAB",
+            "fill": "#341B27",
+            "feature": "#341B27"
+          },
+          "board": {
+            "square": "#472E3A",
+            "block": "#0A0306",
+            "grid": "#634553",
+            "number": "#B99FAB",
+            "check": "#67333A",
+            "pencil": "#959AA1"
+          },
+          "tints": { "word": "#4F425F", "crossing": "#433750" },
+          "silhouette": {
+            "open": "#B399A4",
+            "block": "#080305",
+            "line": "#9B858F"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#210C16",
+            "card": "#29121E",
+            "hairline": "#381F2B",
+            "muted": "#8F727F"
+          },
+          "board": {
+            "square": "#472E3A",
+            "block": "#0A0306",
+            "grid": "#634553",
+            "number": "#B99FAB",
+            "check": "#67333A",
+            "pencil": "#A0969F"
+          },
+          "silhouette": {
+            "open": "#B399A4",
+            "block": "#080305",
+            "line": "#9B858F"
+          }
+        }
+      }
+    }
+  ]
+}

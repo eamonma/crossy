@@ -235,7 +235,7 @@ icon.
 The list is data (`AppIconCatalog.all`); the art and how to add a room are in
 `docs/design/logo/app-icon/README.md`.
 
-### Appearance (web only)
+### Appearance (the mode is web only; Colors is on every client)
 
 Three options: System, Light, Dark. **System is new behavior**: a third stored value that
 keeps tracking `prefers-color-scheme` live. Today's binary toggle follows the OS only until
@@ -245,6 +245,11 @@ iOS and Android render no Appearance row (ID-3: both grounds ship, system-driven
 A second row, **Colors**, picks the look: Studio (the default) or Crossy pink, each in light
 and dark. It is stored per browser under its own key, so the quick toggle never changes it
 (`apps/web/TOKENS.md`, "Palettes").
+
+iOS and Android carry the Colors row alone: a row naming the current look that opens a page
+of every look, each with a swatch of its light and dark paper. The choice is stored on the
+device and applies at once; the device's setting still picks light or dark. The looks and the
+floors they meet are one contract for all three clients (`vectors/themes`).
 
 ### Account
 
