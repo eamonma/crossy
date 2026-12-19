@@ -1,0 +1,576 @@
+/* PROTOTYPE (tv-layouts): throwaway, deleted when the owner picks. The four layouts over tv.css,
+   in TV units (--u is 16 px at 1080p). Clue prose is the display serif, as Lifted's subtitle is;
+   no clue line is smaller than 2.25u. */
+
+@keyframes tvp-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- The join QR, on demand ------------------------------------------------------------ */
+
+.tvp-qr {
+  box-sizing: border-box;
+  flex: none;
+  width: calc(var(--u) * 10);
+  aspect-ratio: 1;
+  padding: calc(var(--u) * 0.45);
+  border-radius: calc(var(--u) * 0.8);
+  /* A bone plate, not paper white: it sits on the night ground without glaring. */
+  background: var(--tv-ink);
+  color: var(--cell-block);
+  line-height: 0;
+  animation: tvp-in 400ms ease-out both;
+}
+.tvp-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tvp-join-title {
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.tvp-join-code {
+  margin-top: calc(var(--u) * 0.3);
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 1.9);
+  letter-spacing: 0.08em;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The lobby's corner, smaller. */
+.tvp-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: end;
+}
+.tvp-corner .tvp-join-title {
+  margin-top: calc(var(--u) * 0.9);
+}
+
+/* With the room's name. */
+.tvp-masthead-join {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+}
+.tvp-masthead-join .tvp-qr {
+  width: calc(var(--u) * 9);
+}
+
+/* The next seat in the strip. */
+.tvp-seat {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  margin-inline-start: calc(var(--u) * 1.2);
+  padding-inline-start: calc(var(--u) * 2.4);
+  border-inline-start: calc(var(--u) * 0.1) solid var(--stroke);
+}
+.tvp-seat .tvp-qr {
+  width: calc(var(--u) * 8);
+  padding: calc(var(--u) * 0.35);
+  border-radius: calc(var(--u) * 0.6);
+}
+
+/* ---- 1. Roll call --------------------------------------------------------------------- */
+
+.tvp-roll-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 2.5) calc(var(--u) * 3.5);
+}
+.tvp-roll {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.6);
+  min-width: 0;
+}
+.tvp-roll-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+}
+.tvp-roll-clock {
+  flex: none;
+  text-align: end;
+}
+.tvp-roll-clock .tv-clock {
+  font-size: calc(var(--u) * 4.2);
+}
+.tvp-roll-clock .tv-line {
+  margin-top: calc(var(--u) * 0.5);
+}
+.tvp-roll-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tvp-roll-row {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 4.4) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 1.6);
+  align-items: start;
+}
+.tvp-roll-row[data-slim] {
+  align-items: center;
+}
+.tvp-roll-face {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 4.4);
+  border-radius: 999px;
+  background: var(--who);
+  color: var(--tv-ink);
+  font-size: calc(var(--u) * 2);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 calc(var(--u) * 1.8) calc(var(--u) * 0.2) var(--who);
+}
+.tvp-roll-row[data-slim] .tvp-roll-face {
+  justify-self: center;
+  width: calc(var(--u) * 3.2);
+  height: calc(var(--u) * 3.2);
+  font-size: calc(var(--u) * 1.5);
+  box-shadow: none;
+}
+.tvp-roll-face[data-glow="idle"] {
+  box-shadow: none;
+  opacity: 0.5;
+}
+.tvp-roll-meta {
+  overflow: hidden;
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tvp-roll-name {
+  color: var(--who);
+}
+.tvp-roll-where {
+  color: var(--tv-muted);
+  font-weight: 500;
+}
+.tvp-roll-clue {
+  display: -webkit-box;
+  margin: calc(var(--u) * 0.35) 0 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.4);
+  line-height: 1.18;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 2);
+  animation: tvp-in 450ms ease-out both;
+}
+.tvp-roll-seat {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+  margin-top: calc(var(--u) * 0.6);
+}
+.tvp-roll-seat .tvp-qr {
+  width: calc(var(--u) * 9);
+}
+
+/* ---- 2. Subtitle ---------------------------------------------------------------------- */
+
+.tvp-sub-stage {
+  grid-template-rows: auto auto auto;
+  row-gap: calc(var(--u) * 1.6);
+}
+.tvp-sub {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(calc(var(--u) * 96), 100%);
+  min-height: calc(var(--u) * 6.8);
+}
+.tvp-sub-line {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.6);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  animation: tvp-in 450ms ease-out both;
+}
+.tvp-sub-label {
+  margin-inline-end: 0.35em;
+  font-family: var(--font-sans);
+  font-size: 0.8em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tvp-sub-dot {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-end: 0.35em;
+  border-radius: 999px;
+  background: var(--who);
+  vertical-align: 0.08em;
+}
+.tvp-sub-dot + .tvp-sub-dot {
+  margin-inline-start: -0.15em;
+}
+/* The speaker's bar: whose clue the line is, under their name in the strip. */
+.tv-person::after {
+  content: "";
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 0.3);
+  border-radius: 999px;
+  background: var(--who);
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+}
+.tv-person[data-speaking]::after {
+  opacity: 1;
+}
+
+/* ---- 3. Newspaper --------------------------------------------------------------------- */
+
+.tvp-news-stage {
+  column-gap: calc(var(--u) * 3);
+}
+.tvp-news-col {
+  gap: calc(var(--u) * 1.6);
+}
+.tvp-news-clock {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 1.5);
+}
+.tvp-news-clock .tv-clock {
+  font-size: calc(var(--u) * 3.4);
+}
+.tvp-news-clock .tv-line {
+  margin: 0;
+}
+.tvp-news {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.tvp-news-heading {
+  margin: 0 0 calc(var(--u) * 0.4);
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  color: var(--tv-muted);
+}
+.tvp-news-view {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black calc(var(--u) * 0.6),
+    black calc(100% - var(--u) * 3),
+    transparent
+  );
+}
+.tvp-news-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.35);
+  margin: 0;
+  padding: calc(var(--u) * 0.6) 0 calc(var(--u) * 4);
+  list-style: none;
+  transition: transform 700ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.tvp-news-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 3) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 0.8);
+  padding: calc(var(--u) * 0.25) calc(var(--u) * 0.6) calc(var(--u) * 0.25)
+    calc(var(--u) * 0.9);
+  border-radius: calc(var(--u) * 0.5);
+  color: var(--tv-muted);
+  font-size: calc(var(--u) * 2.25);
+  line-height: 1.25;
+  transition:
+    background-color 400ms ease-out,
+    color 400ms ease-out,
+    opacity 400ms ease-out;
+}
+.tvp-news-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tvp-news-text {
+  overflow: hidden;
+  font-family: var(--font-display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tvp-news-item[data-filled] {
+  opacity: 0.4;
+}
+.tvp-news-item[data-lit] {
+  background: color-mix(in oklch, var(--who) 16%, transparent);
+  color: var(--tv-ink);
+}
+.tvp-news-item[data-lit]::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * 0.3) auto calc(var(--u) * 0.3) 0;
+  width: calc(var(--u) * 0.35);
+  border-radius: 999px;
+  background: linear-gradient(var(--who) 50%, var(--who2) 50%);
+}
+.tvp-news-item[data-lit] .tvp-news-num {
+  color: var(--who);
+}
+.tvp-news-item[data-lit] .tvp-news-text {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- 4. Margin ------------------------------------------------------------------------ */
+
+.tvp-margin-col {
+  position: relative;
+}
+.tvp-notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tvp-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tvp-leader {
+  fill: none;
+  stroke: var(--who);
+  stroke-width: calc(var(--u) * 0.14);
+  stroke-linejoin: round;
+  transition: d 600ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.tvp-leader-end {
+  fill: var(--who);
+  transition:
+    cy 600ms cubic-bezier(0.23, 1, 0.32, 1),
+    cx 600ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.tvp-note {
+  position: absolute;
+  top: 0;
+  width: calc(100% - var(--u) * 1.2);
+  transition:
+    transform 600ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity var(--tvp-fade, 1200ms) ease-out;
+}
+.tvp-notes[data-side="left"] .tvp-note {
+  right: calc(var(--u) * 1.2);
+  text-align: end;
+}
+.tvp-notes[data-side="right"] .tvp-note {
+  left: calc(var(--u) * 1.2);
+  text-align: start;
+}
+.tvp-note-meta {
+  overflow: hidden;
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tvp-note-num {
+  color: var(--who);
+}
+.tvp-note-who {
+  color: var(--tv-muted);
+  font-weight: 500;
+}
+.tvp-note-clue {
+  display: -webkit-box;
+  margin: calc(var(--u) * 0.35) 0 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.4);
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* ---- Harness chrome: the options panel, in the picker's posture -------------------------- */
+
+.tvp-panel {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 10, 10, 0.82);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+    0 8px 24px rgba(0, 0, 0, 0.24);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: var(--text-ui);
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.tvp-panel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.tvp-panel input:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 2px;
+}
+.tvp-panel kbd {
+  margin-inline-start: auto;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  font-size: var(--text-caption);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tvp-qr,
+  .tvp-roll-clue,
+  .tvp-sub-line {
+    animation: none;
+  }
+  .tvp-news-list,
+  .tvp-news-item,
+  .tvp-note,
+  .tvp-leader,
+  .tvp-leader-end,
+  .tv-person::after {
+    transition: none;
+  }
+}
+
+/* ---- Who glows: the activity rule ------------------------------------------------------
+   A person lit only while they typed or moved in the window; then their outline fades to a
+   faint resting line and their face goes unlit, over --tvp-fade (the panel's slider). */
+
+.tvp-word {
+  transition: opacity var(--tvp-fade, 1200ms) ease-out;
+}
+.tvp-word .tv-word-cell {
+  transition: opacity var(--tvp-fade, 1200ms) ease-out;
+}
+.tvp-word[data-rest] {
+  opacity: 0.32;
+}
+.tvp-word[data-rest] .tv-word-cell {
+  opacity: 0;
+}
+.tv[data-glow-rule="activity"] .tv-face,
+.tv[data-glow-rule="activity"] .tvp-roll-face {
+  transition:
+    box-shadow var(--tvp-fade, 1200ms) ease-out,
+    opacity var(--tvp-fade, 1200ms) ease-out;
+}
+.tvp-roll-face[data-glow="rest"] {
+  box-shadow: none;
+}
+.tvp-roll-row[data-rest] > .tvp-roll-body,
+.tvp-roll-row[data-rest] > .tvp-roll-meta,
+.tvp-note[data-rest] {
+  opacity: 0.5;
+}
+.tvp-roll-body,
+.tvp-roll-meta {
+  transition: opacity var(--tvp-fade, 1200ms) ease-out;
+}
+.tvp-news-item[data-lit][data-rest] {
+  background: color-mix(in oklch, var(--who) 6%, transparent);
+  color: var(--tv-muted);
+}
+
+.tvp-panel-rule {
+  height: 1px;
+  margin: 4px 0;
+  background: rgba(255, 255, 255, 0.12);
+}
+.tvp-panel label.tvp-panel-slider {
+  display: grid;
+  grid-template-columns: 64px 120px 52px;
+}
+.tvp-panel-slider[data-off] {
+  opacity: 0.4;
+}
+.tvp-panel-slider output {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tvp-panel-copy {
+  height: 28px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  cursor: pointer;
+}
+.tvp-panel-copy:active {
+  transform: scale(0.97);
+}
+.tvp-panel-copy:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tvp-word,
+  .tvp-word .tv-word-cell,
+  .tvp-roll-body,
+  .tvp-roll-meta {
+    transition: none;
+  }
+}
+.tvp-note[data-unplaced] {
+  opacity: 0;
+}

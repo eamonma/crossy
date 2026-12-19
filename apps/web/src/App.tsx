@@ -75,6 +75,12 @@ import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
 // Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 
+// PROTOTYPE tv-layouts: dev builds only; production drops the import. Revert with the prototype.
+const TvLayoutsLab = import.meta.env.DEV
+  ? lazy(() => import("./proto/tvLayouts/TvLayoutsLab"))
+  : null;
+// END PROTOTYPE tv-layouts
+
 type Theme = "light" | "dark";
 
 /**
@@ -186,6 +192,16 @@ function Router({
       setWontOpen({ at: loc, message, retry }),
     [loc],
   );
+
+  // PROTOTYPE tv-layouts: `?demo=tv-layouts`, dev builds only.
+  if (TvLayoutsLab !== null && params.get("demo") === "tv-layouts") {
+    return (
+      <Suspense fallback={null}>
+        <TvLayoutsLab />
+      </Suspense>
+    );
+  }
+  // END PROTOTYPE tv-layouts
 
   if (route.kind === "demo") {
     return <DemoApp config={config} identity={identity} />;
