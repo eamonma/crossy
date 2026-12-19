@@ -134,6 +134,13 @@
       "when": 1797337004827,
       "tag": "0018_screen_seats",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797706853200,
+      "tag": "0019_reaction_events",
+      "breakpoints": true
     }
   ]
 }

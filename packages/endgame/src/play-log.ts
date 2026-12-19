@@ -74,7 +74,7 @@ export function playLog(
   // The keystrokes in seq order with `at` on the active axis (D29). collapseIdle sorts,
   // so this is also the numbering: a keystroke's index here is its identity.
   const keystrokes = collapseIdle(events);
-  const zero = keystrokes[0]?.at ?? 0;
+  const clock = solveClockMs(keystrokes);
 
   // The placements: each square's first correct keystroke, by seq (unique within a game).
   const placements = new Set(
@@ -89,9 +89,6 @@ export function playLog(
 
   const out: PlayLogEvent[] = [];
   const rows: PlayLogRow[] = [];
-  // The solve clock in milliseconds: the latest time so far, which after the loop is the
-  // last keystroke's time and the solve length.
-  let clockMs = 0;
 
   for (const [index, keystroke] of keystrokes.entries()) {
     const expected = solution.get(keystroke.cell);
@@ -100,19 +97,11 @@ export function playLog(
       expected !== undefined &&
       matches(expected, keystroke.value);
 
-    // The wire promises a clock that never steps back. A device lands keystrokes in array
-    // order as its clock passes each time, so a time earlier than the one before it would
-    // land late or out of order. Under clock skew a later seq can carry an earlier `at`;
-    // that keystroke takes the time of the one before it (a running maximum, which also
-    // keeps a time before the first keystroke's at 0). Equal times are allowed. This is
-    // the wire's rule and lives here: the engine's active axis is untouched, since the
-    // analysis bundle reads it too and orders its own steps by (at, seq).
-    clockMs = Math.max(clockMs, keystroke.at - zero);
     out.push({
       cell: keystroke.cell,
       userId: keystroke.userId,
       value: keystroke.value,
-      atSeconds: clockMs / 1000,
+      atSeconds: clock[index]! / 1000,
       correct,
       first: placements.has(keystroke.seq),
     });
@@ -132,7 +121,30 @@ export function playLog(
     if (clues.length > 0) rows.push({ event: index, clues });
   }
 
-  return { durationSeconds: clockMs / 1000, events: out, rows };
+  return { durationSeconds: (clock.at(-1) ?? 0) / 1000, events: out, rows };
+}
+
+/**
+ * The solve clock of each keystroke in milliseconds, given the keystrokes already on the active
+ * axis (`collapseIdle`, which also puts them in `seq` order): zero on the first keystroke.
+ *
+ * The wire promises a clock that never steps back. A device lands keystrokes in array order as
+ * its clock passes each time, so a time earlier than the one before it would land late or out of
+ * order. Under clock skew a later seq can carry an earlier `at`; that keystroke takes the time of
+ * the one before it (a running maximum, which also keeps a time before the first keystroke's at
+ * 0). Equal times are allowed. This is the wire's rule and lives here: the engine's active axis
+ * is untouched, since the analysis bundle reads it too and orders its own steps by (at, seq).
+ * The last entry is the solve length. The reactions' projection reads the same clock.
+ */
+export function solveClockMs(keystrokes: readonly SolveEvent[]): number[] {
+  const zero = keystrokes[0]?.at ?? 0;
+  const clock: number[] = [];
+  let latest = 0;
+  for (const keystroke of keystrokes) {
+    latest = Math.max(latest, keystroke.at - zero);
+    clock.push(latest);
+  }
+  return clock;
 }
 
 /**
