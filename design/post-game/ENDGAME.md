@@ -183,6 +183,16 @@ question 11).
 46. Time reads in rounded prose.
 47. The closing line is "We solved it."
 
+**Owner rulings, 2026-12-19 (titles after they shipped).** "Your recs are ok." Recorded, not
+reopened. Rulings 48 and 49 make defaults 20 and 21 rulings; 50 and 51 are mechanics in 5.9.
+
+48. Fixed names: one name a kind, no pools (was default 20).
+49. Don't leave one out (was default 21): 5.9, step 5.
+50. The quiet phone hides the colours. With a TV in the room, a phone's own board shows no one's
+    colour until its reveal is over, so nothing on it says who before the TV names them.
+51. No bisque at rest. Once the reveal is over, only squares a person earned stay as tiles,
+    glazed; the room's moment leaves none.
+
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
 14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
@@ -205,13 +215,13 @@ question 11).
     agrees with the first: "It" after one square, "They" after more (6.3). Settled in
     Wave 18.2.
 20. Fixed names (titles, 2026-12-18): one name a kind, no pools. Each kind's alternate is
-    kept in its copy note, to swap in. Not yet ruled; its vectors are `keys.json`'s `kinds`
-    and `lines.json`.
+    kept in its copy note, to swap in. Ruled 2026-12-19 (ruling 48); its vectors are
+    `keys.json`'s `kinds` and `lines.json`.
 21. Don't leave one out (titles, 2026-12-18): when the titles name everyone but one person
     and that person earned any kind, the lowest pick gives way to their best; in a pair, a
     title naming both outranks a title naming one. Someone who earned nothing stays out
-    (5.9, step 5). Not yet ruled; its vectors are `choose.json`'s four "don't leave one out"
-    cases, and it flips off by dropping step 5.
+    (5.9, step 5). Ruled 2026-12-19 (ruling 49); its vectors are `choose.json`'s four "don't
+    leave one out" cases.
 
 ## 3. The content
 
@@ -781,7 +791,7 @@ a pick stored by an earlier version has none and is full.
 
 ### 5.9 Titles
 
-Rulings 40 to 47 and defaults 20 and 21. `vectors/endgame/titles/` pins them;
+Rulings 40 to 51. `vectors/endgame/titles/` pins them;
 `packages/endgame/src/titles.ts` is the selection, `titles-detect.ts` the kinds,
 `titles-log.ts` the replay they share and `titles-body.ts` the words. This is version 2
 (`TITLES_VERSION`). Version 1, a title for everyone, never reached a deployed database.
@@ -883,7 +893,7 @@ midis have tables of their own, the blitz's floor is a daily's grid, 141 squares
    names only people already named. A pair may hear a name twice.
 4. Stop at the cap: two alone, three for a pair, four for three to five people, five for
    six or more. A room that earned fewer gets fewer.
-5. **Don't leave one out** (default 21). When the picks name every placer but one, and that
+5. **Don't leave one out** (ruling 49). When the picks name every placer but one, and that
    person has a candidate over its bar, their best takes the place of the lowest pick whose
    people are all named without it, or of the lowest pick when none is; with a place free it
    is added. Their best is the first in rank whose kind and story the remaining picks do not
@@ -901,8 +911,13 @@ squares lifting), a beat, then the name of who it is: nothing before the name sa
 Alone the name is never in doubt, so the reveal flips: the line, then the title. After the
 last title, the curtain call, then "We solved it." ("You solved it." alone).
 
+At rest the board keeps each square a person earned as a tile glazed in their colour (a title
+for two or more in equal bands of theirs), a square earned twice in the glaze it took last.
+**No bisque at rest** (ruling 51): the room's moment lifts its squares as bisque while it is
+told, but leaves no tile behind and takes no one's glaze away.
+
 **The voice: a name over a line** (ruling 42). The name is the kind's one fixed name
-(default 20), set large: "The sprinter", "The hunt". The line is the counted fact, said the
+(ruling 48), set large: "The sprinter", "The hunt". The line is the counted fact, said the
 way a person would say it aloud: a feat's starts with For ("For 14 squares in 28 seconds."),
 a room's speaks as we ("We came back two days later and finished it."), and alone a room's
 line takes you for we. The rules the lines keep:
@@ -985,6 +1000,22 @@ square; a phone closes the log with the same titles; later, each person sees it 
 next time they open the room. Version 1 had a room title for the public share card and the
 Rooms screen's recently solved cards; version 2 has none, so what those cards carry is open
 (section 11, question 11).
+
+**The quiet phone hides the colours** (ruling 50). With a TV in the room the TV stages the
+reveal and each phone stays quiet (`ENDGAME-SURFACE.md` rule 17). Until its reveal is over,
+the phone's own board keeps its letters and shows no one's wash, ring or trace, so nothing on
+it says who before the TV names them; the colours come back at rest. Android's quiet phone lays
+a plain board over its own, which does the same.
+
+**Watching them again.** The reveal plays once on a device, then the board rests on its glazed
+squares. The room's clue list keeps the titles: once the reveal is over on this device it opens
+on them, under a Titles heading, each as it played, its name, its line and who (a dot in their
+colour by each name; the room's moment names nobody). The heading holds the one control that
+plays them again: it closes the list and plays the same reveal from the top, staged on this
+device whatever else is in the room, as a later visit stages it, with no buzz. A room without
+titles has neither, and before the reveal has played on a device the heading holds the control
+and no title, so nothing says who first. The web's list is a page of the column (`CluePage.tsx`,
+`titles/TitlesSection.tsx`), iOS's the bar's sheet (`EndgameTitlesSection`). Android follows.
 
 ## 6. Sentences
 

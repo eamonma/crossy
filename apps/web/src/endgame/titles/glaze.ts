@@ -62,15 +62,21 @@ const turnOf = (cell: number): number => {
 /** The order a card's squares go up in: the title's own, once each. */
 const cellsOf = (card: Card): number[] => [...new Set(card.cells)];
 
-/** The tiles at rest: every earned square glazed and flush, a square earned twice in the glaze it
- * took last. The room's own moment's squares rest as bisque, glazed in no one's colour. */
+/** The tiles at rest: every square a person earned glazed and flush, a square earned twice in the
+ * glaze it took last. No bisque at rest: the room's own moment names nobody, so it rests no tile
+ * and takes no one's glaze away. */
 export function restTiles(
   titles: readonly { userIds: readonly string[]; cells: readonly number[] }[],
   colorOf: (userId: string | null) => string,
 ): Tile[] {
   const at = new Map<number, readonly string[]>();
-  for (const title of titles)
-    for (const cell of title.cells) at.set(cell, title.userIds);
+  for (const title of titles) {
+    if (title.userIds.length === 0) continue;
+    for (const cell of title.cells) {
+      at.delete(cell);
+      at.set(cell, title.userIds);
+    }
+  }
   return [...at].map(([cell, userIds]) => ({
     cell,
     opacity: 1,

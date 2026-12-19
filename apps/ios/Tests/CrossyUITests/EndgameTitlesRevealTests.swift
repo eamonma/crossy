@@ -1,3 +1,4 @@
+import CrossyDesign
 import CrossyProtocol
 import Foundation
 import XCTest
@@ -106,6 +107,33 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertFalse(R.Scene.remote.quiet)
         XCTAssertFalse(R.Scene.later.quiet)
         XCTAssertFalse(R.Scene.solo.quiet)
+    }
+
+    // MARK: - The quiet phone hides the colours (ENDGAME.md ruling 50)
+
+    func test_ruling50_theQuietPhonesBoardIsPlainUntilItsRevealIsOver() {
+        XCTAssertTrue(R.plainBoard(scene: .tv, atRest: false), "while the TV says the names")
+        XCTAssertFalse(R.plainBoard(scene: .tv, atRest: true), "the colours come back at rest")
+        for scene in [R.Scene.remote, .later, .solo] {
+            XCTAssertFalse(R.plainBoard(scene: scene, atRest: false), "a stage covers the board itself")
+        }
+        XCTAssertFalse(R.plainBoard(scene: nil, atRest: false), "no reveal: the board as it was")
+    }
+
+    func test_ruling50_aPlainBoardKeepsItsLettersAndShowsNoOnesColour() {
+        let ada = RGBColor(0xE5_484D)
+        let shown: [StagePaint?] = [
+            StagePaint(value: "A", wash: ada, ring: nil), nil, StagePaint(value: "B", wash: nil, ring: ada),
+        ]
+        let snapshot = StageSnapshot(
+            shown: shown, previous: shown, changedAt: [0, 0, 0], flashes: [0: (color: ada, at: 1)],
+            lit: [0], litBefore: [], litChangedAt: 0, strong: false, dots: [2], now: 1)
+        let plain = snapshot.plain
+        XCTAssertEqual(plain.shown, [StagePaint(value: "A", wash: nil, ring: nil), nil, StagePaint(value: "B", wash: nil, ring: nil)])
+        XCTAssertEqual(plain.previous, plain.shown)
+        XCTAssertTrue(plain.flashes.isEmpty)
+        XCTAssertEqual(plain.lit, [0])
+        XCTAssertEqual(plain.dots, [2])
     }
 
     func test_aLiveRevealLandsItsFirstTitleWhenTheTVDoes_unlessTheBoardIsLate() {
@@ -298,14 +326,59 @@ final class EndgameTitlesRevealTests: XCTestCase {
             said("rush-hour", [], cells: [9]),
         ]
         let rest = R.resting(titles)
-        XCTAssertEqual(rest.map(\.cell), [0, 1, 2, 5, 9])
+        XCTAssertEqual(rest.map(\.cell), [0, 1, 2, 5])
         XCTAssertEqual(rest.first { $0.cell == 2 }?.who, ["u2", "u3"])
         XCTAssertEqual(rest.first { $0.cell == 0 }?.who, ["u1"])
-        XCTAssertEqual(rest.first { $0.cell == 9 }?.who, [], "the room's moment glazes no one")
+        XCTAssertNil(rest.first { $0.cell == 9 }, "no bisque at rest: the room's moment rests no tile")
         XCTAssertTrue(rest.allSatisfy { $0.lift == 0 && $0.glaze == 1 && $0.opacity == 1 })
         let seq = R.sequence(titles, cast: Self.members, solo: false, beat: 1)
         let pos = R.position(seq, at: seq.restAt + 2)
         XCTAssertEqual(R.tiles(seq: seq, pos: pos, t: seq.restAt + 2, reduced: false), rest)
+    }
+
+    func test_noBisqueAtRest_theRoomsMomentTakesNoPersonsGlazeAway() {
+        let titles = [
+            said("sprinter", ["u1"], cells: [3, 4]),
+            said("rush-hour", [], cells: [4, 5]),
+        ]
+        let rest = R.resting(titles)
+        XCTAssertEqual(rest.map(\.cell), [3, 4])
+        XCTAssertEqual(rest.first { $0.cell == 4 }?.who, ["u1"])
+        XCTAssertTrue(rest.allSatisfy { !$0.who.isEmpty })
+        let seq = R.sequence(titles, cast: Self.members, solo: false, beat: 1)
+        let t = seq.restAt + 2
+        XCTAssertEqual(R.tiles(seq: seq, pos: R.position(seq, at: t), t: t, reduced: false), rest)
+    }
+
+    // MARK: - Watching them again (ENDGAME.md 5.9)
+
+    func test_playingThemAgainStagesTheSameRevealFromTheTop_asALaterVisitDoes_withNoBuzz() {
+        XCTAssertEqual(R.againScene(solo: false), .later)
+        XCTAssertEqual(R.againScene(solo: true), .solo)
+        XCTAssertFalse(R.againScene(solo: false).quiet, "staged here, whatever else is in the room")
+        XCTAssertFalse(R.againScene(solo: false).buzz)
+        XCTAssertEqual(EndgameCommand.scripted("titles"), .playTitles)
+    }
+
+    private func credits(_ titles: [EndgameTitleSaid], seen: Bool, running: Bool) -> R.Credits? {
+        R.credits(
+            titles, seen: seen, running: running, name: { $0.uppercased() },
+            color: { _ in RGBColor(0xE5_484D) })
+    }
+
+    func test_theTitlesAtRest_eachAsItPlayed_itsNameLineAndWho_theRoomsMomentNamingNobody() {
+        let c = credits(daily, seen: true, running: false)!
+        XCTAssertEqual(c.rows.map(\.name), daily.map(\.name))
+        XCTAssertEqual(c.rows.map(\.line), daily.map(\.line))
+        XCTAssertEqual(c.rows[1].people.map(\.name), ["U2", "U3"])
+        XCTAssertEqual(c.rows[1].people.map(\.id), ["u2", "u3"])
+        XCTAssertEqual(c.rows[2].people, [], "the room's moment names nobody")
+    }
+
+    func test_nothingSaysWhoBeforeTheRevealHasPlayedHere_thoughItCanBePlayed() {
+        XCTAssertEqual(credits(daily, seen: false, running: false)?.rows, [])
+        XCTAssertNil(credits(daily, seen: true, running: true), "not while it plays")
+        XCTAssertNil(credits([], seen: true, running: false), "a room with no titles: no section, no control")
     }
 
     // MARK: - No titles

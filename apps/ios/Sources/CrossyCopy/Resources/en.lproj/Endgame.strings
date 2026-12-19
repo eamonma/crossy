@@ -259,6 +259,12 @@
 /* A title span shorter than one second, including zero. */
 "endgame.reveal.duration.underSecond" = "under a second";
 
+/* Heading over the room's titles at the top of a finished room's clue list. Each title below it is its name, its line and who earned it, in the order the reveal played them. Shown only once the reveal has played on this device. */
+"endgame.reveal.list.title" = "Titles";
+
+/* Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles. */
+"endgame.reveal.again" = "Play again";
+
 /* Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. */
 "endgame.sentenceJoin" = "%1$@ %2$@";
 

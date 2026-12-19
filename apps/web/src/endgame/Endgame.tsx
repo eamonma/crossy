@@ -35,7 +35,12 @@ import { QuietContext, createQuietSlot } from "./pageQuiet";
 import { RestGlazeContext } from "./titles/GlazedRest";
 import type { RestGlaze } from "./titles/GlazedRest";
 import { sayTitles } from "./titles/reader";
+import { restingCredits } from "./titles/credits";
+import { plainBoard } from "./titles/scene";
+import type { Scene } from "./titles/scene";
 import { TitlesReveal } from "./titles/TitlesReveal";
+import { RestingTitlesContext } from "./titles/TitlesSection";
+import type { RestingTitles } from "./titles/TitlesSection";
 import { WordActionContext, createWordActionSlot } from "./wordAction";
 
 export type { SolveHandover };
@@ -173,6 +178,26 @@ export function Endgame(props: EndgameProps) {
   const reduced = useReducedMotion();
   const [revealing, setRevealing] = useState(true);
   const onRevealed = useCallback(() => setRevealing(false), []);
+  // The quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50).
+  const [scene, setScene] = useState<Scene | null | undefined>(undefined);
+  const live = handover !== undefined;
+  const plain = plainBoard(
+    scene,
+    { live, tvInRoom: props.tvInRoom === true },
+    !revealing,
+  );
+  // Watching them again: the clue list reads the titles at rest and plays them from the top.
+  const [takes, setTakes] = useState(0);
+  const playAgain = useCallback(() => {
+    player?.pause();
+    setScene(undefined);
+    setRevealing(true);
+    setTakes((n) => n + 1);
+  }, [player]);
+  const resting = useMemo<RestingTitles | null>(() => {
+    const credits = restingCredits(titles, revealing, nameOf, people.colorOf);
+    return credits === null ? null : { credits, play: playAgain };
+  }, [titles, revealing, nameOf, people, playAgain]);
   const restGlaze = useMemo<RestGlaze | null>(
     () =>
       revealing || titles.length === 0
@@ -182,9 +207,11 @@ export function Endgame(props: EndgameProps) {
   );
   const reveal = (
     <TitlesReveal
+      key={takes}
+      again={takes > 0}
       titles={titles}
       ready={data.kind !== "loading"}
-      live={handover !== undefined}
+      live={live}
       tvInRoom={props.tvInRoom === true}
       gameId={props.gameId ?? null}
       self={props.selfId ?? null}
@@ -197,6 +224,7 @@ export function Endgame(props: EndgameProps) {
       colorOf={people.colorOf}
       reduced={reduced}
       onDone={onRevealed}
+      onScene={setScene}
     />
   );
 
@@ -206,30 +234,33 @@ export function Endgame(props: EndgameProps) {
         <WordActionContext.Provider value={wordSlot}>
           <QuietContext.Provider value={quietSlot}>
             <RestGlazeContext.Provider value={restGlaze}>
-              {props.head}
-              <EndgameRoom
-                form={form}
-                puzzle={puzzle}
-                letters={props.letters}
-                picks={data.kind === "list" ? data.picks : null}
-                solve={handover}
-                cursor={props.cursor}
-                initialClue={initialClue}
-                overlay={reveal}
-              />
-              {/* The finish wake in the replay: every time play runs the game through to the finish,
+              <RestingTitlesContext.Provider value={resting}>
+                {props.head}
+                <EndgameRoom
+                  form={form}
+                  puzzle={puzzle}
+                  letters={props.letters}
+                  picks={data.kind === "list" ? data.picks : null}
+                  solve={handover}
+                  cursor={props.cursor}
+                  initialClue={initialClue}
+                  overlay={reveal}
+                  plain={plain}
+                />
+                {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish
             (crosstopher/replayWake.ts). A layer over the board, never in it. */}
-              {player && (
-                <ReplayWakeMount
-                  replay={player}
-                  count={player.log.count}
-                  finalCell={
-                    player.log.events[player.log.count - 1]?.cell ?? null
-                  }
-                  board={puzzle}
-                />
-              )}
+                {player && (
+                  <ReplayWakeMount
+                    replay={player}
+                    count={player.log.count}
+                    finalCell={
+                      player.log.events[player.log.count - 1]?.cell ?? null
+                    }
+                    board={puzzle}
+                  />
+                )}
+              </RestingTitlesContext.Provider>
             </RestGlazeContext.Provider>
           </QuietContext.Provider>
         </WordActionContext.Provider>

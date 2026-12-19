@@ -9,6 +9,9 @@
 // Escape closes it and focus goes back to the circle. The page owns its keys (`data-own-keys`),
 // so the endgame's keys stand aside while focus is in it. A word opened anywhere else, as by a
 // tap on the board, closes it.
+//
+// The room's titles head the list once the reveal is over on this device (titles/TitlesSection.tsx),
+// with the one control that plays them again: it closes the list, and the reveal plays from the top.
 import { Copy } from "@crossy/copy/web";
 import { Cross2Icon } from "@radix-ui/react-icons";
 import type { KeyboardEvent, RefObject } from "react";
@@ -25,6 +28,7 @@ import { clueSections, firstFocus, stepRow } from "./clueList";
 import type { ClueRow, ClueSection } from "./clueList";
 import { useEngine, useSnap } from "./playerContext";
 import { Chips } from "./textParts";
+import { TitlesSection, useRestingTitles } from "./titles/TitlesSection";
 
 /** The fade out, in ms; the fade in is CSS's. Reduce Motion has neither. */
 const EXIT_MS = 140;
@@ -83,6 +87,7 @@ export function CluePage({
   const scroll = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
   const [inView, setInView] = useState<Direction>("across");
+  const titles = useRestingTitles();
 
   // Open on the word open in Story, else the top; focus moves in.
   useLayoutEffect(() => {
@@ -140,7 +145,7 @@ export function CluePage({
     const s = scroll.current;
     const head = s?.querySelector<HTMLElement>(`[data-section="${d}"]`);
     if (!s || !head) return;
-    s.scrollTop = d === "across" ? 0 : head.offsetTop;
+    s.scrollTop = d === "across" && titles === null ? 0 : head.offsetTop;
     const first = head.nextElementSibling;
     if (first instanceof HTMLElement) first.focus({ preventScroll: true });
   };
@@ -202,6 +207,15 @@ export function CluePage({
       </header>
       <span className="ec-margin ec-cluemargin" aria-hidden />
       <div ref={scroll} className="ec-cluescroll" onScroll={onScroll}>
+        {titles !== null && (
+          <TitlesSection
+            credits={titles.credits}
+            onPlay={() => {
+              onClose();
+              titles.play();
+            }}
+          />
+        )}
         {sections.map(({ direction, rows }) => (
           <Fragment key={direction}>
             <div className="ec-cluesec" data-section={direction} aria-hidden />

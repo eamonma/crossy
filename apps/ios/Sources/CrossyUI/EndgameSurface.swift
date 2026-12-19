@@ -209,6 +209,8 @@ public struct EndgameCommand: Equatable, Sendable {
         /// The open word's Show on TV, and Close for the word up on the TV (the remote).
         case showOnTV
         case closeOnTV
+        /// Play the titles reveal again from the top: the room's clue list (ENDGAME.md 5.9).
+        case playTitles
     }
 
     public let id: Int
@@ -220,7 +222,8 @@ public struct EndgameCommand: Equatable, Sendable {
     /// way), and for
     /// the reaction key react (held in the glass), react:<slot> (the finger over a key),
     /// press:<cell> (held over a square at rest) and press:<cell>:<slot>; and for the remote
-    /// watching:on, watching:off, tv:show (the open word's Show on TV) and tv:close.
+    /// watching:on, watching:off, tv:show (the open word's Show on TV) and tv:close; and titles,
+    /// the clue list's Play again.
     public static func scripted(_ name: String) -> Action? {
         func number(_ prefix: String) -> Int? {
             name.hasPrefix(prefix) ? Int(name.dropFirst(prefix.count)) : nil
@@ -238,6 +241,7 @@ public struct EndgameCommand: Equatable, Sendable {
         case "watching:off": return .watching(false)
         case "tv:show": return .showOnTV
         case "tv:close": return .closeOnTV
+        case "titles": return .playTitles
         default: break
         }
         if let cell = number("word:") { return .openWord(cell: cell) }
@@ -314,6 +318,8 @@ public struct EndgameSurface: View {
     @State private var boardAtRest = false
     /// The reveal has reached its rest: the earned squares take over as it steps away.
     @State private var titlesAtRest = false
+    /// The reveal has played on this phone since the surface stood (a lab remembers no room).
+    @State private var titlesPlayed = false
 
     /// `viewport` is the board's viewport and `bay` the record's space (the page's floor where no
     /// page is given), both in this view's own coordinates (the room's screen space); `occlusion`
@@ -376,6 +382,10 @@ public struct EndgameSurface: View {
                 titlesLayer(model)
             }
         }
+        // The quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50).
+        .environment(
+            \.endgamePlainBoard,
+            EndgameTitlesReveal.plainBoard(scene: titlesRun?.scene, atRest: titlesAtRest))
         .onPreferenceChange(EndgameBoardAtRestKey.self) { rest in
             Task { @MainActor in boardAtRest = rest }
         }
@@ -387,7 +397,10 @@ public struct EndgameSurface: View {
         .onChange(of: party?.me) { _, _ in refollow() }
         .onChange(of: command) { _, next in
             if case .watching(let on)? = next?.action { follower?.setWatching(on) }
+            if case .playTitles? = next?.action { playTitlesAgain() }
         }
+        // The titles at rest, for the room's clue list to read and play again (ENDGAME.md 5.9).
+        .preference(key: EndgameTitlesCreditsKey.self, value: titlesCredits)
         .onChange(of: reduceMotion) { _, still in follower?.setReduceMotion(still) }
         .onDisappear {
             follower?.stop()
@@ -475,6 +488,16 @@ public struct EndgameSurface: View {
         }
     }
 
+    /// The titles at rest (EndgameTitlesReveal.credits): nil while the reveal plays, and for a room
+    /// without titles; no row until the reveal has played on this phone.
+    private var titlesCredits: EndgameTitlesReveal.Credits? {
+        guard let model else { return nil }
+        let seen = titlesPlayed || (titlesGameId.map { EndgameTitlesSeen(gameId: $0).seen } ?? false)
+        return EndgameTitlesReveal.credits(
+            said, seen: seen, running: titlesRun != nil, name: { model.people.name($0) ?? "" },
+            color: model.people.color)
+    }
+
     /// Start the reveal once the endgame stands, when the room has titles this device has not seen
     /// and the room was not opened for its replay.
     private func beginTitles(opening: RoomOpening?) {
@@ -484,6 +507,26 @@ public struct EndgameSurface: View {
         guard EndgameTitlesReveal.plays(titles: said, seen: seen?.seen ?? false, opening: opening)
         else { return }
         seen?.mark()
+        let tv = follower.map { $0.face != .hidden } ?? false
+        let live = liveFinishAt != nil
+        startTitles(said, model: model, liveFinish: liveFinishAt) {
+            EndgameTitlesReveal.scene(live: live, tv: tv, solo: $0)
+        }
+    }
+
+    /// The clue list's Play again: the same reveal from the top, staged on this phone.
+    private func playTitlesAgain() {
+        guard titlesRun == nil, let model, !said.isEmpty else { return }
+        titlesGameId.map { EndgameTitlesSeen(gameId: $0) }?.mark()
+        model.player?.pause(at: Date().timeIntervalSinceReferenceDate)
+        startTitles(said, model: model, liveFinish: nil, scene: EndgameTitlesReveal.againScene(solo:))
+    }
+
+    private func startTitles(
+        _ said: [EndgameTitleSaid], model: EndgameModel, liveFinish: TimeInterval?,
+        scene sceneFor: (Bool) -> EndgameTitlesReveal.Scene
+    ) {
+        titlesPlayed = true
         titlesAtRest = false
         // Who solved: everyone with a square, in the roster's order; the roster without the log.
         var placers: [String] = []
@@ -497,15 +540,14 @@ public struct EndgameSurface: View {
             placers.isEmpty
             ? roster : roster.filter(placers.contains) + placers.filter { !roster.contains($0) }
         let solo = (placers.isEmpty ? roster.count : placers.count) <= 1
-        let tv = follower.map { $0.face != .hidden } ?? false
-        let scene = EndgameTitlesReveal.scene(live: liveFinishAt != nil, tv: tv, solo: solo)
+        let scene = sceneFor(solo)
         let seq = EndgameTitlesReveal.sequence(
             said, cast: cast, solo: solo, beat: scene.beat,
             nameOf: { model.people.name($0) ?? "" })
         titlesRun = EndgameTitlesRun(
             said: said, seq: seq, scene: scene, owner: party?.me, cast: cast,
             origin: EndgameTitlesReveal.origin(
-                liveFinish: liveFinishAt, readyAt: Date().timeIntervalSinceReferenceDate))
+                liveFinish: liveFinish, readyAt: Date().timeIntervalSinceReferenceDate))
     }
 
     /// The record's space in a room laid out by SolveLayout: the clue slot and the deck, the
@@ -583,14 +625,40 @@ struct StageBoard: View {
         ).clamped(viewport: viewport.size, rows: puzzle.rows, cols: puzzle.cols, occlusion: occlusion)
     }
 
+    /// The quiet phone's board while the TV says the names: no one's colour (ruling 50).
+    @Environment(\.endgamePlainBoard) private var plain
+
     var body: some View {
-        EndgameStageCanvas(puzzle: puzzle, ground: ground, camera: camera, snapshot: snapshot)
+        EndgameStageCanvas(
+            puzzle: puzzle, ground: ground, camera: camera, snapshot: plain ? snapshot.plain : snapshot)
             .background(Color(rgb: ground.tokens.canvas))
             .frame(width: viewport.width, height: viewport.height)
             .accessibilityElement()
             .accessibilityAddTraits(.isImage)
             .accessibilityLabel(Text(verbatim: label))
             .modifier(StageBoardSpeech(reading: reading))
+    }
+}
+
+/// The titles at rest, reported up from the surface for the room's clue list (SolveScreen): nil
+/// while the reveal plays and for a room without titles.
+struct EndgameTitlesCreditsKey: PreferenceKey {
+    static let defaultValue: EndgameTitlesReveal.Credits? = nil
+    static func reduce(value: inout EndgameTitlesReveal.Credits?, nextValue: () -> EndgameTitlesReveal.Credits?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// Whether the endgame's boards show no one's colour (EndgameTitlesReveal.plainBoard): set by the
+/// surface over its forms while a quiet phone's reveal runs.
+private struct EndgamePlainBoardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var endgamePlainBoard: Bool {
+        get { self[EndgamePlainBoardKey.self] }
+        set { self[EndgamePlainBoardKey.self] = newValue }
     }
 }
 

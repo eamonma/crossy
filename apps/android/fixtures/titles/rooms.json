@@ -566,20 +566,6 @@
     "titles": {
       "reveal": [
         {
-          "kind": "blitz",
-          "userIds": [],
-          "atSeconds": 69.423,
-          "cells": [],
-          "name": { "key": "blitz.name", "args": {} },
-          "line": {
-            "key": "blitz.line",
-            "args": {
-              "squares": { "number": 23 },
-              "span": { "duration": 69.423 }
-            }
-          }
-        },
-        {
           "kind": "all-hands",
           "userIds": [],
           "atSeconds": 52.778,

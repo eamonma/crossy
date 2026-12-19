@@ -114,10 +114,11 @@ describe("no colour anywhere before the name", () => {
 });
 
 describe("at rest the earned squares stay glazed", () => {
-  it("glazes exactly the earned squares, each in its people's colours, flush", () => {
+  it("glazes exactly the squares people earned, each in its people's colours, flush", () => {
     const want = new Map<number, string[]>();
     for (const t of DAILY)
-      for (const cell of t.cells) want.set(cell, t.userIds.map(colorOf));
+      if (t.userIds.length > 0)
+        for (const cell of t.cells) want.set(cell, t.userIds.map(colorOf));
     for (const tiles of [
       restTiles(DAILY, colorOf),
       tilesOf(ctx(seq.restAt + 2)),
@@ -129,6 +130,27 @@ describe("at rest the earned squares stay glazed", () => {
         expect(x.glaze).toBe(1);
       }
     }
+  });
+
+  it("leaves no bisque at rest: the room's moment rests no tile, and takes no person's glaze away", () => {
+    const room = DAILY.find((t) => t.userIds.length === 0)!;
+    for (const tiles of [
+      restTiles(DAILY, colorOf),
+      tilesOf(ctx(seq.restAt + 2)),
+    ]) {
+      for (const cell of room.cells)
+        expect(tiles.find((x) => x.cell === cell)).toBeUndefined();
+      expect(tiles.every((x) => x.colors.length > 0)).toBe(true);
+    }
+    // A square a person earned keeps their glaze when the room's moment lifts it after.
+    const shared = [
+      { userIds: ["ann"], cells: [3, 4] },
+      { userIds: [], cells: [4, 5] },
+    ];
+    expect(restTiles(shared, colorOf).map((x) => [x.cell, x.colors])).toEqual([
+      [3, ["colour-of-ann"]],
+      [4, ["colour-of-ann"]],
+    ]);
   });
 
   it("a room with no titles glazes nothing", () => {

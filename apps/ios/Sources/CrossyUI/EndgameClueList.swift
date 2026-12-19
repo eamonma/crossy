@@ -98,6 +98,11 @@ struct EndgameClueListSheet: View {
     /// The resting detent's height (EndgameClueList.restingHeight).
     let restingHeight: CGFloat
     let onChoose: (ClueEntry) -> Void
+    /// The room's titles at rest (ENDGAME.md 5.9), heading the list; nil for none, or while the
+    /// reveal plays.
+    var titles: EndgameTitlesReveal.Credits? = nil
+    /// Play the titles reveal again from the top.
+    var onPlayTitles: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
 
@@ -105,6 +110,12 @@ struct EndgameClueListSheet: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    if let titles {
+                        EndgameTitlesSection(ground: ground, credits: titles) {
+                            dismiss()
+                            onPlayTitles()
+                        }
+                    }
                     ClueListSection(
                         ground: ground, title: ClueSpeech.directionName(isAcross: true),
                         rows: acrossRows, onChoose: choose)
@@ -132,6 +143,80 @@ struct EndgameClueListSheet: View {
     private func choose(_ clue: ClueEntry) {
         dismiss()
         onChoose(clue)
+    }
+}
+
+/// The room's titles at rest, at the head of the endgame's clue list (ENDGAME.md 5.9, watching
+/// them again): the heading with the one control that plays the reveal again from the top, then
+/// each title as it played, its name, its line and who, a dot in their colour by each name. No row
+/// until the reveal has played on this phone, so nothing says who before it. Quiet, in the list's
+/// own type; the board stays the hero.
+@available(iOS 17.0, macOS 14.0, *)
+struct EndgameTitlesSection: View {
+    let ground: GridGround
+    let credits: EndgameTitlesReveal.Credits
+    let onPlay: () -> Void
+
+    private var ink: Color { Color(rgb: ground.tokens.ink) }
+
+    var body: some View {
+        HStack(alignment: .center) {
+            Text(verbatim: Copy.endgame.reveal.list.title.uppercased())
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(Color(rgb: ground.tokens.number))
+                .accessibilityLabel(Text(verbatim: Copy.endgame.reveal.list.title))
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 12)
+            Button(action: onPlay) {
+                Label {
+                    Text(verbatim: Copy.endgame.reveal.again)
+                } icon: {
+                    Image(systemName: "play.fill").font(.system(size: 10, weight: .semibold))
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(ink)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.leading, 18)
+        .padding(.trailing, 8)
+        .padding(.top, 2)
+        ForEach(Array(credits.rows.enumerated()), id: \.offset) { _, row in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: row.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(ink)
+                Text(verbatim: row.line)
+                    .font(.system(size: 13))
+                    .foregroundStyle(ink.opacity(EndgameType.quiet))
+                    .fixedSize(horizontal: false, vertical: true)
+                if !row.people.isEmpty {
+                    HStack(spacing: 14) {
+                        ForEach(row.people, id: \.id) { person in
+                            HStack(spacing: 5) {
+                                Circle().fill(Color(rgb: person.color)).frame(width: 7, height: 7)
+                                Text(verbatim: person.name)
+                            }
+                        }
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(ink)
+                    .padding(.top, 2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 7)
+            .accessibilityElement(children: .combine)
+        }
+        Rectangle().fill(ink.opacity(0.12)).frame(height: 1)
+            .padding(.horizontal, 18)
+            .padding(.top, 10)
+            .accessibilityHidden(true)
     }
 }
 
