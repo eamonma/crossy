@@ -249,7 +249,7 @@ class Player(
                     forward = true, playing = true, playSecond = minOf(u, tl.total),
                     finished = u >= tl.total || (m.clock.thenTo != null && u >= (m.clock.cap ?: Double.POSITIVE_INFINITY) - 1e-9),
                     caption = tl.caption(u), stamp = tl.stamp(u), left = tl.wall(maxOf(0.0, tl.total - u)),
-                    placed = placed(pos), clock = log.toSeconds(pos), partner = partner,
+                    placed = placed(pos), clock = tl.clock(log, pos), partner = partner,
                     litAlso = if (partner != null && partner.reading) partner.row else -1,
                 )
             }

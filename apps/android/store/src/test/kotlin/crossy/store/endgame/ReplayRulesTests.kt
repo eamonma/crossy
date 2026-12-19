@@ -1,7 +1,7 @@
 // The replay's honest rules on Android (ENDGAME-SURFACE.md section 2.8; twin of iOS
 // EndgameReplayRulesTests): a moment plays only when play crosses its start going forward; the last
-// stretch belongs to the finish, which holds END_HOLD and waits for nothing; a moment stands for the
-// screen's time, not its word count, one at a time; and the board never slows for a moment.
+// stretch belongs to the finish, which holds END_HOLD and waits for nothing; a moment stands its
+// line's reading time, one at a time, each read whole; and the board never slows for a moment.
 
 package crossy.store.endgame
 
@@ -116,29 +116,28 @@ class ReplayRulesTests {
     // ---- How long a moment stands -----------------------------------------------------------------
 
     @Test
-    fun aMomentStandsTheScreensTime_notItsWords() {
-        close(2.4, Clock.standTime(null, n).first)
-        assertFalse(Clock.standTime(null, n).second)
-        close(1.6, Clock.standTime(0.1, n).first, message = "a short stretch stands at least STAND_MIN")
-        close(3.2, Clock.standTime(2.0, n).first, message = "its play and RESOLVE")
-        assertTrue(Clock.standTime(2.0, n).second)
-        close(2.4, Clock.standTime(3.0, n).first, message = "too long to tell live: told at its end")
+    fun aMomentStandsItsLinesReadingTime_andAStretchToldLiveStandsThroughItAndResolve() {
+        close(2.0, Clock.standTime(2.0, null, n).first)
+        assertFalse(Clock.standTime(2.0, null, n).second)
+        close(2.0, Clock.standTime(2.0, 0.1, n).first, message = "never under its reading time")
+        assertTrue(Clock.standTime(2.0, 0.1, n).second)
+        close(3.2, Clock.standTime(1.6, 2.0, n).first, message = "its play and RESOLVE")
+        assertTrue(Clock.standTime(1.6, 2.0, n).second)
+        close(1.6, Clock.standTime(1.6, 3.5, n).first, message = "too long to tell live: told at its end")
+        assertFalse(Clock.standTime(1.6, 3.5, n).second)
         val short = built(listOf(150), "Two.")
         val long = built(listOf(150), "Ana and Bo placed twelve squares in a run of a minute and wrote it over twice.")
-        close(
-            Timeline(short.rows, short.log, n).captions.first { it.row == row(short, 150) }.read,
-            Timeline(long.rows, long.log, n).captions.first { it.row == row(long, 150) }.read,
-        )
+        close(1.6, Timeline(short.rows, short.log, n).captions.first { it.row == row(short, 150) }.read)
+        close(4.5, Timeline(long.rows, long.log, n).captions.first { it.row == row(long, 150) }.read)
     }
 
     @Test
-    fun oneAtATime_theNextWaitsUntilTheCurrentHasStoodStandMin_andTheBoardNeverSlows() {
+    fun oneAtATime_eachReadWhole_theNextPastWaitMostIsNotTold_andTheBoardNeverSlows() {
         val b = built(listOf(150, 151))
         val tl = Timeline(b.rows, b.log, n)
         val first = tl.captions.first { it.row == row(b, 150) }
-        val second = tl.captions.first { it.row == row(b, 151) }
-        close(first.at + n.standMin, second.at, 1e-9, "it waits STAND_MIN")
-        close(n.standMin, first.read, 1e-9, "the first gives way")
+        close(Clock.readTime("Ana and Bo placed twelve squares.", n), first.read, 1e-9, "read whole")
+        assertTrue(tl.captions.none { it.row == row(b, 151) }, "it would wait past WAIT_MOST: not told")
         for (u in stride(0.0, tl.total, 0.05)) assertEquals(null, tl.partner(u), "never two at once")
         assertTrue(tl.holds.isEmpty(), "the board never holds")
         val plain = Timeline(built(emptyList()).rows, built(emptyList()).log, n)

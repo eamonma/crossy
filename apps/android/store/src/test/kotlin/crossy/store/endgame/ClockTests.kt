@@ -38,7 +38,10 @@ class ClockTests {
         assertEquals(0.1, n.beatShare)
         assertEquals(0.18, n.rowGlide)
         assertEquals(2.8, n.readRate)
-        assertEquals(2.0, n.lightMin)
+        assertEquals(0.5, n.readLead)
+        assertEquals(1.0, n.waitMost)
+        assertEquals(1.8, n.quietBeat)
+        assertEquals(4.5, n.standMax)
         assertEquals(0.22, n.arrive)
         assertEquals(0.3, n.fade)
         assertEquals(1.2, n.stamp)
@@ -206,8 +209,8 @@ class ClockTests {
         assertNull(tl.caption(run.at - 0.01), "the opening has faded by then")
         assertEquals(run.row, tl.caption(run.at)?.row)
         close(0.0, tl.caption(run.at)!!.age)
-        // It stands the screen's time, not its words (section 2.8, rule 5).
-        close(n.stand, run.read)
+        // It stands its line's reading time (section 2.8, rule 5).
+        close(Clock.readTime(wordsIn((b.rows[run.row] as LogRow.Pick).pick.lead), n), run.read)
         assertEquals(run.row, tl.lit(run.at + 0.01))
         assertEquals(run.row, tl.lit(run.at + run.read - 0.01))
         assertEquals(-1, tl.lit(run.at + run.read + 0.01))
@@ -215,11 +218,12 @@ class ClockTests {
     }
 
     @Test
-    fun theReadTimeIsTheLongerOfTwoSecondsAndItsWordsOverTheRate() {
-        close(2.0, Clock.readTime("Ana put it in.", n))
-        close(12 / 2.8, Clock.readTime("one two three four five six seven eight nine ten eleven twelve", n))
-        close(8 / 2.8, Clock.readTime("  one\ttwo  three four five six seven \n eight   ", n))
-        close(2.0, Clock.readTime("one two three four five", n))
+    fun theReadTimeIsReadLeadAndItsWordsOverTheRate_betweenStandMinAndStandMax() {
+        close(0.5 + 4 / 2.8, Clock.readTime("Ana put it in.", n))
+        close(1.6, Clock.readTime("Ana put it.", n))
+        close(4.5, Clock.readTime("one two three four five six seven eight nine ten eleven twelve", n))
+        close(0.5 + 8 / 2.8, Clock.readTime("  one\ttwo  three four five six seven \n eight   ", n))
+        close(0.5 + 5 / 2.8, Clock.readTime("one two three four five", n))
     }
 
     @Test
@@ -332,7 +336,8 @@ class ClockTests {
 
     @Test
     fun speedScalesKeystrokesBeatsAndGlides_notTheReadTime() {
-        val b = synthetic(372, 3.0, gapEvery = 100, gapSeconds = 50.0, picksAt = listOf(150))
+        // A short line, so it is read before the end zone at every speed (section 2.8, rule 3).
+        val b = synthetic(372, 3.0, gapEvery = 100, gapSeconds = 50.0, picksAt = listOf(150), text = "Ana placed twelve squares.")
         val one = timeline(b)
         for (s in listOf(0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0)) {
             val tl = timeline(b, s)
@@ -420,7 +425,7 @@ class ClockTests {
         val tl = timeline(b)
         val run = runs(b, tl)[0]
         val state = tl.state(run.at + run.read + n.fade + 0.5)
-        assertEquals(true, state.caption?.gone)
+        assertNull(state.caption, "a caption read and gone is no longer up")
         val next = Timeline(b.rows, b.log, n.copy(readRate = n.readRate / 4), 1.0, state)
         assertNull(next.caption(next.resumedAt))
         assertEquals(-1, next.lit(next.resumedAt))
