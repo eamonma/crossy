@@ -23,14 +23,14 @@ class RoomCopyRatchetTests {
         "RosterMenu.kt", "RosterPuck.kt", "RoomFactsSheet.kt", "CrossyGrid.kt", "ClueBrowser.kt",
         "KeyDeck.kt", "RebusField.kt", "WordLoupe.kt", "CheckVoteBenchModel.kt", "CheckVoteCard.kt",
         "ReactionFan.kt", "ReactionStickerLayer.kt", "AmbientClock.kt", "CopyLists.kt", "ClueBar.kt",
-        "RoomNotice.kt",
+        "RoomNotice.kt", "HomeRow.kt",
     )
 
     /** CrossyApp.kt's room host: the room, its share sheet and the clipboard label. */
     private val appFunctions = listOf("RoomHost")
 
     /** Compose debug labels name an animation for tooling; nobody reads or hears them. */
-    private val animationLabels = setOf("weather-breath", "weather-breath-alpha", "key-press", "puckScale", "puckAlpha", "loupeLens", "loupeFocus")
+    private val animationLabels = setOf("weather-breath", "weather-breath-alpha", "key-press", "puckScale", "puckAlpha", "loupeLens", "loupeFocus", "verbRowWalk", "verbRowFaces", "verbRowHighlight")
 
     /** Select codes the code passes to the catalog, and a wire outcome it compares. Data, not wording. */
     private val codes = setOf(

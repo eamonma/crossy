@@ -1,39 +1,37 @@
-// The active-clue bar (DESIGN.md §10: "a tappable active-clue bar"; iOS ClueChrome). Shows the clue
-// running through the cursor with prev/next controls that step the word cycle, and grows an expand
-// affordance into the clue browser: a tap on the clue opens a scrollable Across/Down list where a tap
-// jumps the cursor to a clue. The browser marks the active row and washes the crossing and
-// cross-referenced rows (achromatic emphasis, DESIGN.md §3; D26), and de-emphasizes a fully filled
-// word. iOS melts the bar into the browser as one glass surface (SP-i1); here the browser is a bottom
-// sheet on a solid token surface (the glass melt is a later material pass), with swipe-down to dismiss
-// carried by the sheet. A near-pure function of the resolved clue and the browser rows; the room screen
-// owns clue selection, the step intents, and the jump.
+// The clue slot and the clue list (design/solve/UX.md, Home Row; iOS ClueChrome). The slot shows the
+// clue running through the cursor in a frame that never changes size (SolveLayout.clueSlot): the clue
+// arrows left it for the verb row, so it is all text. A tap opens the clue browser, a scrollable
+// Across/Down list where a tap jumps the cursor to a clue. The browser marks the active row and washes
+// the crossing and cross-referenced rows (achromatic emphasis, DESIGN.md §3; D26), and de-emphasizes a
+// fully filled word. iOS opens its list over the keys (17.4); here it is still a bottom sheet on a solid
+// token surface, with swipe-down to dismiss carried by the sheet.
 //
-// A COMPLETED room grows the analysis surface (owner ruling 2026-07-13; iOS ClueChrome ~217-284): the
-// bar's rest content becomes the gold "Analysis" door, and the browser sheet gains a Clues/Analysis
-// segmented pair (AnalysisTabPicker), the Analysis tab showing the post-game AnalysisPanel. The ongoing
-// room's bar is untouched (the `completed` branch is the only new path).
+// A COMPLETED room grows the analysis surface (owner ruling 2026-07-13; iOS ClueChrome): the slot keeps
+// its frame as the gold "Analysis" door, and the browser sheet gains a Clues/Analysis segmented pair
+// (AnalysisTabPicker), the Analysis tab showing the post-game AnalysisPanel.
 
 package crossy.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -47,8 +45,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -58,7 +67,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.ui.copy.Copy
@@ -94,119 +107,88 @@ internal fun clueRowState(row: ClueBrowserRow): String? = when {
     else -> null
 }
 
+/** The clue slot (design/solve/UX.md, Home Row; iOS ClueChrome at rest): one constant frame per device
+ *  class and text size, read off SolveLayout, all text. The label runs in at the start of the first
+ *  line in a fixed column sized to the puzzle's widest tag, so the clue's first glyph has one position
+ *  for the whole puzzle; the lines the clue takes are centred in the slot; a longer clue steps its type
+ *  once (ClueSlotType, over real line counts from the text measurer) and fades at its tail past that.
+ *  A tap opens the clue list. While a rebus entry composes, the entry takes the slot's frame (the
+ *  interim rebus rule). A completed room's slot is the gold Analysis door. The list itself stays the
+ *  bottom sheet (ClueBrowserSheet); the room owns whether it is open, so the vote and Escape can
+ *  close it. */
 @Composable
-fun ClueBar(
+fun ClueSlot(
+    layout: SolveLayout,
     clue: ActiveClue?,
     ground: GridGround,
+    // The puzzle's largest clue number, which sizes the run-in label column.
+    maxClueNumber: Int,
     modifier: Modifier = Modifier,
-    // The clue browser's rows (ClueBrowser.rows), Across then Down; empty renders no expand affordance
-    // (the demo room and previews pass nothing, so the bar stays the plain stepping bar).
+    // The rebus entry in flight (null when closed): it composes in the slot's frame.
+    rebusBuffer: String? = null,
+    // The clue browser's rows (ClueBrowser.rows), Across then Down; empty renders no list to open.
     acrossRows: List<ClueBrowserRow> = emptyList(),
     downRows: List<ClueBrowserRow> = emptyList(),
-    onPrev: () -> Unit = {},
-    onNext: () -> Unit = {},
-    // Jump the cursor to a browser row (the room screen sets the selection and closes the browser).
+    browserOpen: Boolean = false,
+    onBrowserOpenChange: (Boolean) -> Unit = {},
+    // Jump the cursor to a browser row (the room sets the selection; the list closes).
     onJump: (ClueBrowserRow) -> Unit = {},
-    // The completed room grows the analysis surface (owner ruling 2026-07-13). False mid-solve, where
-    // the bar stays exactly the stepping bar; true swaps the rest content for the gold Analysis door and
-    // the sheet for the tabbed Clues/Analysis surface.
+    // The completed room grows the analysis surface (owner ruling 2026-07-13): the slot becomes the gold
+    // Analysis door and the sheet gains the Clues/Analysis tabs.
     completed: Boolean = false,
-    // The analysis fetch's state, shown under the Analysis tab (read only when `completed`).
     analysisPhase: AnalysisModel.Phase = AnalysisModel.Phase.Idle,
-    // The room's people, for the legend and moment names/colors (same list the roster reads).
     analysisMembers: List<RosterMember> = emptyList(),
     selfUserId: String? = null,
-    // Fired when the completed room's analysis surface is opened, so the room can kick the idempotent
-    // fetch on a tab-open as well as on the completion edge.
     onOpenAnalysis: () -> Unit = {},
-    // The legend's solver isolation (iOS 877b504): the isolated solver (null = everyone) and the tap
-    // intent, forwarded to the panel; the room owns the state on its MosaicMoment. Null intent keeps
-    // the legend rows plain (the bloom in flight, previews).
     isolatedSolverId: String? = null,
     onIsolateSolver: ((String) -> Unit)? = null,
-    // The completion card share intent (design/post-game/SHARE.md; Wave 14.6), forwarded to the
-    // analysis panel's header. Null when the game cannot be shared (the demo room, an unfinished
-    // game), where the "Share card" affordance never appears.
     onShareCard: (() -> Unit)? = null,
-    // Who solved the puzzle, the panel eyebrow's select code (solvedCompany); read only when `completed`.
     company: String = solvedCompany(null, null),
-    // The "vote wins the stage" signal (Wave 15.12, U8): a bump collapses an open browser sheet so a
-    // pending check vote is never hidden behind it. Zero (the default) never collapses.
-    collapseSignal: Int = 0,
-    // The pencil key (D33) at the bar's trailing end, after next clue: on, it wears graphite. Null
-    // hides it (a spectator, a terminal room, the demo room and previews), so the bar is unchanged.
-    pencil: PencilKey? = null,
 ) {
     val tokens = ground.tokens
     val hasBrowser = acrossRows.isNotEmpty() || downRows.isNotEmpty()
-    var expanded by remember { mutableStateOf(false) }
-    // A vote opening (collapseSignal bumps) closes the browser: the card wins the stage. Guarded so the
-    // first composition (signal 0) never force-closes; only a bump after an open collapses it.
-    LaunchedEffect(collapseSignal) { if (collapseSignal > 0) expanded = false }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = tokens.cell.toColor(),
-        contentColor = tokens.ink.toColor(),
+    val open by rememberUpdatedState(onBrowserOpenChange)
+    Box(
+        modifier
+            .clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp))
+            .background(if (completed) AnalysisPalette.doorWash(ground).toColor() else tokens.cell.toColor()),
     ) {
-        if (completed) {
-            // The finished bar's affordance into the analysis (iOS analysisDoor): the gold ANALYSIS
-            // label and a chevron; a tap opens the sheet on the Analysis tab.
-            AnalysisDoor(ground) { expanded = true; onOpenAnalysis() }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Chevron("‹", Copy.solve.previousClue, tokens.number.toColor(), onPrev)
-                androidx.compose.foundation.layout.Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        // The whole clue is the expand affordance (iOS: the bar row melts open); it opens
-                        // the browser when there is one to open (a live room), a no-op otherwise. One merged
-                        // element reads the clue label and prose; a button that shows all clues where one opens.
-                        .then(
-                            if (hasBrowser) {
-                                Modifier.semantics(mergeDescendants = true) {
-                                    contentDescription = clueBarSpeech(clue)
-                                    role = Role.Button
-                                    stateDescription = Copy.solve.clueList.show
-                                }
-                            } else {
-                                Modifier.semantics(mergeDescendants = true) {}
-                            },
-                        )
-                        .pointerInput(hasBrowser) {
-                            if (hasBrowser) detectTapGestures { expanded = true }
+        when {
+            completed -> AnalysisDoor(ground) { open(true); onOpenAnalysis() }
+            rebusBuffer != null -> RebusSlotContent(clue, rebusBuffer, ground, layout, maxClueNumber)
+            else -> Box(
+                Modifier
+                    .fillMaxSize()
+                    // The whole slot is the list's door: one element reads the clue's spoken name and prose,
+                    // a button that shows all clues where one opens.
+                    .then(
+                        if (hasBrowser) {
+                            Modifier.semantics(mergeDescendants = true) {
+                                contentDescription = clueBarSpeech(clue)
+                                role = Role.Button
+                                stateDescription = Copy.solve.clueList.show
+                                onClick { open(true); true }
+                            }
+                        } else {
+                            Modifier.semantics(mergeDescendants = true) { contentDescription = clueBarSpeech(clue) }
                         },
-                ) {
-                    Text(
-                        clue?.tag.orEmpty(),
-                        color = tokens.number.toColor(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
-                        clue?.text.orEmpty(),
-                        color = tokens.ink.toColor(),
-                        fontSize = 16.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Chevron("›", Copy.solve.nextClue, tokens.number.toColor(), onNext)
-                pencil?.let { PencilKeyButton(it, ground) }
+                    .pointerInput(hasBrowser) {
+                        if (hasBrowser) detectTapGestures { open(true) }
+                    },
+            ) {
+                ClueSlotWords(clue, ground, layout, maxClueNumber)
             }
         }
     }
 
-    if (expanded && (hasBrowser || completed)) {
+    if (browserOpen && (hasBrowser || completed)) {
         ClueBrowserSheet(
             acrossRows = acrossRows,
             downRows = downRows,
             ground = ground,
-            onJump = { row -> onJump(row); expanded = false },
-            onDismiss = { expanded = false },
+            onJump = { row -> onJump(row); open(false) },
+            onDismiss = { open(false) },
             completed = completed,
             analysisPhase = analysisPhase,
             analysisMembers = analysisMembers,
@@ -220,22 +202,181 @@ fun ClueBar(
     }
 }
 
+private const val SLOT_CORNER_RADIUS = 14f
+
+/** The run-in label column for a puzzle (iOS ClueSlotMeasure.labelColumn): wide enough for its widest
+ *  tag (digits are tabular, so the most digits in either direction, measured through solve.clueTag so a
+ *  translated tag still fits), plus the gap. Fixed for the puzzle's life at one text size. */
+@Composable
+private fun labelColumn(maxClueNumber: Int, scale: SlotTypeScale): Float {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = tagStyle(scale)
+    return remember(maxClueNumber, scale, density, style) {
+        val widest = "8".repeat(maxClueNumber.coerceAtLeast(1).toString().length).toInt()
+        listOf(true, false).maxOf { across ->
+            measurer.measure(Copy.solve.clueTag(number = widest, direction = directionCode(across)), style).size.width
+        } / density.density + scale.labelGap
+    }
+}
+
+/** The tag's dress (DESIGN.md §6): the scale's tag size, semibold, a touch of tracking, tabular digits. */
+@Composable
+private fun tagStyle(scale: SlotTypeScale): TextStyle = TextStyle(
+    fontSize = fixedSp(scale.tag),
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = fixedSp(scale.tag * ClueSlotType.LABEL_TRACKING_EM),
+).withTabularNumerals()
+
+@Composable
+private fun clueStyle(size: Float, line: Float, indent: Float): TextStyle = TextStyle(
+    fontSize = fixedSp(size),
+    lineHeight = fixedSp(line),
+    fontWeight = FontWeight.Medium,
+    textIndent = TextIndent(firstLine = fixedSp(indent)),
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+/** The slot's words: the step chosen from the clue's real line counts at both sizes, the shown lines
+ *  centred in the constant frame, the tag run in on the first line's baseline, the tail faded when the
+ *  clue still does not fit. */
+@Composable
+private fun ClueSlotWords(clue: ActiveClue?, ground: GridGround, layout: SolveLayout, maxClueNumber: Int) {
+    val tokens = ground.tokens
+    val scale = layout.slotType
+    val slot = layout.clueSlot
+    val textWidth = slot.width - ClueSlotType.HORIZONTAL_PADDING * 2
+    val column = labelColumn(maxClueNumber, scale)
+    val regularStyle = clueStyle(scale.clue, scale.clueLine, column)
+    val smallStyle = clueStyle(scale.step, scale.stepLine, column)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val widthPx = with(density) { textWidth.dp.roundToPx() }.coerceAtLeast(1)
+    val text = clue?.text
+    val (regular, small) = remember(text, widthPx, regularStyle, smallStyle) {
+        if (text == null) {
+            1 to 1
+        } else {
+            val constraints = Constraints(maxWidth = widthPx)
+            val r = measurer.measure(text, regularStyle, constraints = constraints).lineCount
+            val sm = if (scale.step == scale.clue) r else measurer.measure(text, smallStyle, constraints = constraints).lineCount
+            r to sm
+        }
+    }
+    val step = ClueSlotType.step(layout.deviceClass, scale, regular, small)
+    val lineHeight = ClueSlotType.lineHeight(step, scale)
+    val shown = ClueSlotType.shownLines(step, scale, regular, small)
+    val top = ClueSlotType.topInset(slot.height, lineHeight, shown)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(start = ClueSlotType.HORIZONTAL_PADDING.dp, end = ClueSlotType.HORIZONTAL_PADDING.dp, top = top.dp),
+    ) {
+        if (clue == null) {
+            Text(
+                Copy.solve.noWord,
+                color = tokens.number.toColor(),
+                style = clueStyle(scale.clue, scale.clueLine, 0f),
+            )
+            return@Box
+        }
+        val style = if (step.fontSize == scale.clue) regularStyle else smallStyle
+        val lastLineTop = lineHeight * (step.lineLimit - 1)
+        Layout(
+            content = {
+                Text(clue.tag, color = tokens.number.toColor(), style = tagStyle(scale), maxLines = 1)
+                Text(
+                    clue.text,
+                    color = tokens.ink.toColor(),
+                    style = style,
+                    maxLines = step.lineLimit,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier
+                        .width(textWidth.dp)
+                        .then(if (step.overflows) Modifier.tailFade(lastLineTop, lineHeight) else Modifier),
+                )
+            },
+        ) { measurables, constraints ->
+            val words = measurables[1].measure(constraints.copy(minHeight = 0))
+            val tag = measurables[0].measure(Constraints())
+            val wordsBase = words[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: 0
+            val tagBase = tag[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: 0
+            layout(words.width, words.height) {
+                words.place(0, 0)
+                tag.place(0, wordsBase - tagBase)
+            }
+        }
+    }
+}
+
+/** The fade at the tail of a clue that does not fit: every line opaque but the last, whose trailing
+ *  stretch fades out. */
+private fun Modifier.tailFade(lastLineTop: Float, lineHeight: Float): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val y = lastLineTop.dp.toPx()
+        val h = lineHeight.dp.toPx()
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0f to Color.Black,
+                0.55f to Color.Black,
+                1f to Color.Transparent,
+                startX = 0f,
+                endX = size.width,
+            ),
+            topLeft = Offset(0f, y),
+            size = Size(size.width, h),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+
+/** The rebus entry composing in the slot's frame (iOS RebusSlotContent): the tag in the label column,
+ *  the buffer as it grows with an ink caret, vertically centred. Committed by the deck's rebus key. */
+@Composable
+private fun RebusSlotContent(clue: ActiveClue?, buffer: String, ground: GridGround, layout: SolveLayout, maxClueNumber: Int) {
+    val tokens = ground.tokens
+    val scale = layout.slotType
+    val column = labelColumn(maxClueNumber, scale)
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics(mergeDescendants = true) { contentDescription = rebusFieldSpeech(buffer) }
+            .padding(horizontal = ClueSlotType.HORIZONTAL_PADDING.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(clue?.tag.orEmpty(), color = tokens.number.toColor(), style = tagStyle(scale), modifier = Modifier.width(column.dp))
+        if (buffer.isEmpty()) {
+            Text(Copy.solve.rebus.placeholder, color = tokens.number.toColor(), fontSize = fixedSp(scale.rebus), fontWeight = FontWeight.Medium)
+        } else {
+            Text(buffer, color = tokens.ink.toColor(), fontSize = fixedSp(scale.rebus), fontWeight = FontWeight.SemiBold, letterSpacing = fixedSp(1.2f))
+        }
+        Box(
+            Modifier
+                .padding(start = 3.dp)
+                .size(width = 2.dp, height = Math.round(scale.rebus * 19 / 17).dp)
+                .clip(RoundedCornerShape(1.dp))
+                .background(tokens.ink.toColor()),
+        )
+    }
+}
+
 /** The gold Analysis door, the completed bar's rest content (iOS analysisDoor): analysis.title in
  *  capitals in the text gold, a trailing chevron in the line gold, over a faint gold ground. A tap melts
  *  the sheet open on the Analysis tab. One button named for the tab it opens, so TalkBack stops once
  *  and Voice Access's "tap Analysis" finds it (ACCESSIBILITY.md A7). */
 @Composable
 private fun AnalysisDoor(ground: GridGround, onTap: () -> Unit) {
+    val currentTap by rememberUpdatedState(onTap)
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .background(AnalysisPalette.doorWash(ground).toColor())
-            .pointerInput(Unit) { detectTapGestures { onTap() } }
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { currentTap() } }
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = Copy.analysis.title
                 role = Role.Button
-                onClick { onTap(); true }
+                onClick { currentTap(); true }
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -415,82 +556,4 @@ private fun ClueBrowserRowItem(
             modifier = Modifier.weight(1f),
         )
     }
-}
-
-/** The pencil key's state and its one intent (D33): the room owns the mode, the key only shows it. */
-data class PencilKey(val on: Boolean, val onToggle: () -> Unit)
-
-/** The pencil key: a pencil glyph on the bar's quiet ground, wearing the graphite of the letters it
- *  will write while pencil is on (the glyph turns to the square's paper over it). One toggle for
- *  TalkBack, named once; the system speaks on or off. */
-@Composable
-private fun PencilKeyButton(key: PencilKey, ground: GridGround) {
-    val tokens = ground.tokens
-    val fill = if (key.on) ground.graphite.toColor() else androidx.compose.ui.graphics.Color.Transparent
-    val glyph = if (key.on) ground.board.cell.toColor() else tokens.number.toColor()
-    androidx.compose.foundation.layout.Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(fill)
-            .toggleable(value = key.on, role = Role.Switch, onValueChange = { key.onToggle() })
-            .semantics { contentDescription = Copy.solve.pencil.name },
-        contentAlignment = Alignment.Center,
-    ) {
-        PencilGlyph(glyph, Modifier.size(18.dp))
-    }
-}
-
-/** A pencil drawn on a 24-unit square, tip at the lower left: the body, a break
- *  before the eraser, and the sharpened cone, one colour. Drawn rather than borrowed so it needs no icon pack. */
-@Composable
-private fun PencilGlyph(color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
-    androidx.compose.foundation.Canvas(modifier) {
-        val u = size.minDimension / 24f
-        rotate(-45f) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val half = 3.2f * u
-            // The body to the cone's shoulder, then a break, then the eraser.
-            drawRoundRect(
-                color,
-                topLeft = androidx.compose.ui.geometry.Offset(cx - 6f * u, cy - half),
-                size = androidx.compose.ui.geometry.Size(9.6f * u, 2 * half),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(0.6f * u),
-            )
-            drawRoundRect(
-                color,
-                topLeft = androidx.compose.ui.geometry.Offset(cx + 4.8f * u, cy - half),
-                size = androidx.compose.ui.geometry.Size(3.4f * u, 2 * half),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.2f * u),
-            )
-            // The sharpened cone and its point.
-            val cone = androidx.compose.ui.graphics.Path().apply {
-                moveTo(cx - 6.6f * u, cy - half)
-                lineTo(cx - 11f * u, cy)
-                lineTo(cx - 6.6f * u, cy + half)
-                close()
-            }
-            drawPath(cone, color)
-        }
-    }
-}
-
-@Composable
-private fun Chevron(glyph: String, label: String, color: androidx.compose.ui.graphics.Color, onTap: () -> Unit) {
-    // The tap loop is keyed on nothing, so it calls the latest handler: the room rebuilds next and
-    // previous word over the board as it stands, and the handler from the first tap would skip full
-    // clues against the board as it stood then.
-    val currentOnTap by rememberUpdatedState(onTap)
-    Text(
-        glyph,
-        color = color,
-        fontSize = 26.sp,
-        modifier = Modifier
-            .size(36.dp)
-            .semantics { contentDescription = label; role = Role.Button }
-            .pointerInput(Unit) { detectTapGestures { currentOnTap() } }
-            .padding(top = 2.dp),
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-    )
 }

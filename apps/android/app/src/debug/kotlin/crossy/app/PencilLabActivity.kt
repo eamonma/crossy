@@ -1,6 +1,6 @@
 // The pencil bench, debug builds only: a live room on a 5 by 5 mini whose board mixes pencil and ink
 // (D33), for review and screenshots without a backend. The room is the real RoomScreen over a seeded
-// GameStore; the key at the clue bar's trailing end turns pencil on. Not a product surface: the
+// GameStore; the pencil key in the verb row turns pencil on. Not a product surface: the
 // release build never carries it. Dark follows the system (`adb shell cmd uimode night yes`).
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.PencilLabActivity [--es state solved]

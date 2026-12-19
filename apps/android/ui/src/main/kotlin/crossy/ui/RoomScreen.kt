@@ -8,6 +8,22 @@
 package crossy.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -226,7 +242,7 @@ fun RoomScreen(
     // The active clue and, from its prose, the cells of every clue it cross-references (numeric refs
     // plus, when it is a revealer, the starred clues; D26). One resolution, so the bar and the board
     // tint read the same active clue. The grid tint is the only surface here: Android has no clue
-    // rail (ClueBar shows just the active clue), so the adjacent-clue lift-up has no home yet.
+    // rail (the clue slot shows just the active clue), so the adjacent-clue lift-up has no home yet.
     val activeEntry = remember(selection, puzzle) { activeClueEntry(puzzle, selection) }
     val activeClue = activeEntry?.let {
         ActiveClue(number = it.number, isAcross = selection.isAcross, text = it.text)
@@ -257,6 +273,10 @@ fun RoomScreen(
     }
     val downRows = remember(puzzle, selection, filled, referencedKeySet) {
         ClueBrowser.rows(puzzle.clues.down, isAcross = false, selection, filled, referencedKeySet)
+    }
+    // The puzzle's largest clue number, which sizes the slot's run-in label column for the puzzle's life.
+    val maxClueNumber = remember(puzzle) {
+        (puzzle.clues.across + puzzle.clues.down).maxOfOrNull { it.number } ?: 1
     }
 
     // The facts sheet the time pill opens (iOS openFacts): a mid-solve surface only, gated to
@@ -290,10 +310,14 @@ fun RoomScreen(
     // the vote runs; an elector's ballot is the only exit, so their card can never set this. A fresh
     // proposal always re-presents (reset at open). The vote stays live; the resolution re-presents.
     var voteCardDismissed by remember(puzzle) { mutableStateOf(false) }
-    // The clue browser dismiss nonce (Wave 15.12; the "vote wins the stage" ruling): a new vote opening
-    // bumps this, and ClueBar collapses its open browser sheet so a pending vote is never hidden behind
-    // a modal. The facts sheet is closed directly (its open state lives here).
-    var voteStageNonce by remember(puzzle) { mutableIntStateOf(0) }
+    // Whether the clue list stands open over the room (the slot's door). The room owns it so the vote
+    // can close it ("the vote wins the stage", Wave 15.12) and a hardware Escape can too.
+    var clueListOpen by remember(puzzle) { mutableStateOf(false) }
+    // The reaction fan in the verb row (design/solve/UX.md): the room owns the model so the vote card's
+    // arrival, a hardware Escape and a tap away can close it. Re-dressed when the personal five change.
+    var fan by remember(reactionEmojis) { mutableStateOf(ReactionFanModel(reactionEmojis)) }
+    // The held Backspace's repeat (17.6): any other key, the fan opening and the deck leaving stop it.
+    val deckRepeat = remember(puzzle) { DeckRepeat() }
     val liveVote = rememberUpdatedState(render.checkVote)
     val liveSolo = rememberUpdatedState(render.isSoloRoom)
     // The polite TalkBack announcer (U10; twin of iOS announceVote): the vote's beats post through the
@@ -400,7 +424,9 @@ fun RoomScreen(
                 // The vote wins the stage (the collision ruling, U8): the facts sheet and an open clue
                 // browser yield, so a pending vote is never hidden behind a modal sheet.
                 factsOpen = false
-                voteStageNonce += 1
+                clueListOpen = false
+                fan = ReactionFanModel(fan.emojis)
+                deckRepeat.cancel()
                 haptics.play(SolveHaptic.VOTE_OPENED) // one firm click: the floor is called
                 // The polite open announcement, per role (U10), from the vote the store just set.
                 store.render.value.checkVote?.let { v ->
@@ -782,33 +808,101 @@ fun RoomScreen(
         relayCursor(effect.selection)
     }
 
-    // A deck key while a rebus buffer is open (iOS SelectionModel.pressInRebusMode): letters grow
-    // the buffer, backspace edits and exits, the rebus key commits. Outside the buffer, the rebus
-    // key opens it and the rest run the vectored input actions.
-    fun onDeckKey(key: DeckKey) {
-        val buffer = rebusBuffer
-        if (buffer != null) {
-            when (key) {
-                is DeckKey.Letter -> rebusBuffer = RebusBuffer.append(buffer, key.character)
-                DeckKey.Backspace -> rebusBuffer = when (val step = RebusBuffer.backspace(buffer)) {
-                    is RebusStep.Editing -> step.buffer
-                    else -> null
-                }
-                DeckKey.Rebus -> when (val step = RebusBuffer.commit(buffer)) {
-                    is RebusStep.Commit -> { rebusBuffer = null; apply(InputActions.rebus(env(), step.value)) }
-                    else -> rebusBuffer = null
-                }
-            }
-            return
+    // One key into the room's input, from the deck or a hardware keyboard (SolveKeys, the one path
+    // both take): the rebus entry, pencil, and every cursor rule through InputActions. The step's
+    // writes go to the store in its pencil mode and the cursor relays. False hands the key back.
+    fun performKey(action: HardwareKeyAction): Boolean {
+        val step = SolveKeys.perform(action, env(), KeyMode(rebusBuffer, pencilMode))
+        rebusBuffer = step.mode.rebusBuffer
+        pencilMode = step.mode.pencil
+        if (step.writes.isNotEmpty() || step.selection != selection) {
+            PencilInput.write(store, step.writes, pencil = step.pencilWrite)
+            selection = step.selection
+            relayCursor(step.selection)
         }
-        when (key) {
-            is DeckKey.Letter -> apply(InputActions.letter(env(), key.character))
-            DeckKey.Backspace -> apply(InputActions.backspace(env()))
-            DeckKey.Rebus -> rebusBuffer = ""
+        return step.handled
+    }
+    // A long-lived loop (the held Backspace's repeat, the key listener) reads the latest board through
+    // this, never the board of the composition it started in (RoomDeckBackspaceTests). A lambda, not a
+    // function reference: the compiler may remember a reference to a local function across
+    // compositions, and it would keep the first composition's board.
+    val latestPerformKey = rememberUpdatedState { action: HardwareKeyAction -> performKey(action) }
+
+    // A verb key (design/solve/UX.md): previous and next step the word cycle, the direction bar
+    // switches the axis exactly as a tap on the current square does, and pencil toggles the mode (D33).
+    // A clue step is a move-away, so it discards an open rebus entry.
+    fun onVerb(verb: VerbKey) {
+        when (verb) {
+            VerbKey.PREVIOUS_CLUE -> { rebusBuffer = null; apply(InputActions.previousWord(env())) }
+            VerbKey.NEXT_CLUE -> { rebusBuffer = null; apply(InputActions.nextWord(env())) }
+            VerbKey.DIRECTION -> { rebusBuffer = null; apply(InputActions.toggleDirection(env())) }
+            VerbKey.PENCIL -> pencilMode = !pencilMode
+            VerbKey.REACT -> Unit
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    // A hardware keyboard (design/solve/ACCESSIBILITY.md A8): a seated player's keys, while no card
+    // owns the stage, through the web's keyboard map. Android repeats every held key: Delete and the
+    // arrows take their repeats (a held Delete its held step), the rest are swallowed as iOS sends one
+    // press. A key whose press the room took keeps its release too.
+    val keysEnabled = !spectating && !(render.showVoteBench && !voteCardDismissed)
+    val keysEnabledState = rememberUpdatedState(keysEnabled)
+    val heldKeys = remember(puzzle) { mutableSetOf<Int>() }
+    fun onHardwareKey(event: androidx.compose.ui.input.key.KeyEvent): Boolean {
+        val native = event.nativeKeyEvent
+        if (native.action == android.view.KeyEvent.ACTION_UP) return heldKeys.remove(native.keyCode)
+        if (native.action != android.view.KeyEvent.ACTION_DOWN || !keysEnabledState.value) return false
+        val char = native.unicodeChar
+        val press = HardwareKeyPress.fromKeyCode(
+            native.keyCode,
+            if (char > 0) String(Character.toChars(char)) else "",
+            shift = native.isShiftPressed,
+            ctrl = native.isCtrlPressed,
+            alt = native.isAltPressed,
+            meta = native.isMetaPressed,
+        )
+        val context = HardwareKeyContext(rebusOpen = rebusBuffer != null, fanOpen = fan.isOpen, clueListOpen = clueListOpen)
+        val held = native.repeatCount > 0
+        if (held && !press.key.repeatsWhenHeld) return native.keyCode in heldKeys
+        val action = HardwareKeyMap.action(press, context, held) ?: return false
+        heldKeys.add(native.keyCode)
+        when (action) {
+            HardwareKeyAction.CloseFan -> fan = ReactionFanModel(fan.emojis)
+            HardwareKeyAction.CloseClueList -> clueListOpen = false
+            else -> {
+                deckRepeat.cancel()
+                latestPerformKey.value(action)
+            }
+        }
+        return true
+    }
+    val latestHardwareKey = rememberUpdatedState { event: androidx.compose.ui.input.key.KeyEvent -> onHardwareKey(event) }
+    val roomFocus = remember { FocusRequester() }
+    LaunchedEffect(roomFocus) { runCatching { roomFocus.requestFocus() } }
+    // The solve area's top in the room box, so a tap away from the standing fan reads in the layout's
+    // own coordinates.
+    var solveAreaTop by remember { mutableFloatStateOf(0f) }
+    var verbRowFrame by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+
+    val density = LocalDensity.current.density
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { latestHardwareKey.value(it) }
+            .focusRequester(roomFocus)
+            .focusable()
+            // A tap away from the standing fan closes it, and the touch still lands where it fell.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val row = verbRowFrame ?: return@awaitEachGesture
+                    val point = Offset(down.position.x / density, down.position.y / density - solveAreaTop)
+                    if (fan.phase == ReactionFanModel.Phase.TAP_OPEN && !row.inflate(SolveLayout.FAN_HOLD_SLACK).contains(point)) {
+                        fan = fan.tapAway()
+                    }
+                }
+            },
+    ) {
       Column(modifier = Modifier.fillMaxSize().background(ground.tokens.canvas.toColor())) {
         RoomBar(
             title = title,
@@ -973,211 +1067,244 @@ fun RoomScreen(
                 },
             )
         } else {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
+            // Home Row (design/solve/UX.md): every band and key frame from one pure function of the solve
+            // area's size and the font scale (SolveLayout), so the clue can move nothing. The area is the
+            // room below its bar and above the navigation bar (the shell pads both insets), so the
+            // layout's safe area is zero on both edges.
+            BoxWithConstraints(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .onGloballyPositioned { solveAreaTop = it.positionInParent().y / density },
             ) {
-                CrossyGrid(
-                    geometry = geometry,
-                    values = values,
-                    selection = selection,
-                    activeWord = activeWord,
-                    presence = presence,
-                    ground = ground,
-                    cursorTint = cursorTint,
-                    crossReference = crossReference,
-                    // Held back through the reveal breath so a passing vote reads "Checking…" first, then
-                    // the marks wash in ascending (U6, driven by washingChecks); shown as today otherwise.
-                    checkedWrong = if (revealingBreath) emptySet() else visibleCheckMarks,
-                    washingChecks = washingChecks,
-                    flashes = flashes,
-                    mosaic = mosaic,
-                    showsWordLoupe = showLoupe,
-                    reduceMotion = reduceMotion,
-                    gridContentDescription = gridA11yLabel,
-                    activeCellDescription = activeCellA11y,
-                    swipeTuning = swipeTuning,
-                    markStyle = markStyle,
-                    // Pencil letters in graphite (D33); a solved board draws every letter as ink
-                    // (PencilInput.cells is empty there). The underline marks the mode on the square.
-                    pencil = pencilCells,
-                    pencilUnderline = pencilKeyShown && pencilMode,
-                    modifier = Modifier.fillMaxWidth(),
-                    onCamera = { gridCamera = it },
-                    onCellTap = { cell ->
-                        InputActions.tap(env(), cell)?.let {
-                            rebusBuffer = null // moving the cursor away discards an open rebus entry
-                            selection = it
-                            relayCursor(it)
-                        }
-                    },
-                    // A grid swipe drives the same navigation the deck and clue chevrons do (iOS
-                    // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
-                    // A move-away, so it discards an open rebus entry.
-                    onSwipe = { intent ->
-                        rebusBuffer = null
-                        apply(InputActions.swipe(env(), intent))
-                    },
-                )
-                // The directional word loupe over the settled completed board (WordLoupeLayer): iOS mounts it
-                // as an overlay ABOVE the Canvas and BELOW the reaction stickers, so it sits here between the
-                // grid and the sticker layer. It rides the same reported camera the stickers do, is sized to
-                // the grid identically (one module edge governs all three), and never hit-tests, so grid taps
-                // pass through. Mounted only when the gate holds, so nothing draws mid-solve or during the bloom.
-                if (showLoupe) {
-                    WordLoupeLayer(
-                        geometry = geometry,
-                        selection = selection,
-                        ground = ground,
-                        camera = gridCamera,
-                        reduceMotion = reduceMotion,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
-                    )
+                val fontScale = LocalDensity.current.fontScale
+                val solveLayout = remember(maxWidth, maxHeight, fontScale) {
+                    SolveLayout.make(maxWidth.value, maxHeight.value, SolveSafeArea(0f, 0f), SlotTextSize.fromFontScale(fontScale))
                 }
-                // The sticker overlay ABOVE the grid, sized to it (same fillMaxWidth + aspectRatio, so
-                // one module edge governs both): reactions render at their cell as native emoji. It
-                // never hit-tests, so grid taps pass through untouched.
-                ReactionStickerLayer(
-                    stickers = stickers,
-                    geometry = geometry,
-                    camera = gridCamera,
-                    reduceMotion = reduceMotion,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
-                )
-                // The wake shares the grid's camera and dimensions with the stickers.
-                boardWake?.takeUnless { reduceMotion }?.let { wake ->
-                    BoardWakeLayer(
-                        run = wake,
-                        geometry = geometry,
-                        ground = ground,
-                        camera = gridCamera,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
-                    )
+                LaunchedEffect(solveLayout) { verbRowFrame = solveLayout.verbRow }
+                // The deck arrives the way the system keyboard does (17.1b): the instrument rises from just
+                // below the screen's bottom edge on the chrome spring while the board and slot fade in
+                // place. Reduce Motion cross-fades in place.
+                val arrival = remember(puzzle) { Animatable(0f) }
+                LaunchedEffect(arrival) {
+                    if (reduceMotion) arrival.animateTo(1f, tween(200)) else arrival.animateTo(1f, spring(1f, 438.6f))
                 }
-                // The floating fan at the grid's trailing-bottom corner (near the clue bar's trailing
-                // corner). It is composed here, OUTSIDE the terminal deck retirement below, so it stays
-                // visible in any status (reactions are legal post-completion, §9). Gated only before the
-                // first welcome, where there is no cursor to aim at yet.
-                ReactionFan(
-                    onPick = { fireReaction(it) },
-                    ground = ground,
-                    emojis = reactionEmojis,
-                    enabled = render.sync != SyncState.CONNECTING,
-                    reduceMotion = reduceMotion,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
-                )
-                // Reconnecting (and the pre-welcome connecting state) dims the board (DESIGN.md §8;
-                // RoomWeather.boardDimmed): a paper wash at 0.45, never a modal or a spinner. It carries
-                // no pointer input, so taps still reach the grid and the fan beneath it; input stays live
-                // and the store holds it gracefully (PROTOCOL.md §8). Reads the debounced `chromeSync`, so
-                // the wash waits out the grace window and never blinks over a ~200 ms reconnect.
-                if (RoomWeather.boardDimmed(chromeSync)) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .background(ground.tokens.canvas.toColor().copy(alpha = RoomWeather.boardDimOpacity.toFloat())),
-                    )
-                }
-                // The pass's condensed voice (U6): the card has yielded the board to the wash, so the count
-                // rides a small capsule just above the clue bar (the board is the star; this is the caption).
-                // "Checking…" holds through the breath and the wash, then "{n} to fix" lands last (the
-                // resolutionLine timing). A fail/lapse never lands here (its card carries the calm line).
-                (voteResolution as? VoteResolution.Passed)?.let { passed ->
-                    CheckVoteBenchModel.resolutionLine(passed, voteNowMs, reduceMotion)?.let { line ->
-                        CheckVoteStatusCapsule(
-                            text = line,
+                // The board sits on its band's floor, as large as fits (L5); a board whose fit would put
+                // cells under the legibility floor fills the band and pans in it.
+                Box(
+                    Modifier
+                        .layoutFrame(solveLayout.boardFrame(geometry.rows, geometry.cols))
+                        .graphicsLayer { alpha = arrival.value },
+                    contentAlignment = Alignment.Center,
+                ) {
+                        CrossyGrid(
+                            geometry = geometry,
+                            values = values,
+                            selection = selection,
+                            activeWord = activeWord,
+                            presence = presence,
                             ground = ground,
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                            cursorTint = cursorTint,
+                            crossReference = crossReference,
+                            // Held back through the reveal breath so a passing vote reads "Checking…" first, then
+                            // the marks wash in ascending (U6, driven by washingChecks); shown as today otherwise.
+                            checkedWrong = if (revealingBreath) emptySet() else visibleCheckMarks,
+                            washingChecks = washingChecks,
+                            flashes = flashes,
+                            mosaic = mosaic,
+                            showsWordLoupe = showLoupe,
+                            reduceMotion = reduceMotion,
+                            gridContentDescription = gridA11yLabel,
+                            activeCellDescription = activeCellA11y,
+                            swipeTuning = swipeTuning,
+                            markStyle = markStyle,
+                            // Pencil letters in graphite (D33); a solved board draws every letter as ink
+                            // (PencilInput.cells is empty there). The underline marks the mode on the square.
+                            pencil = pencilCells,
+                            pencilUnderline = pencilKeyShown && pencilMode,
+                            modifier = Modifier.fillMaxWidth(),
+                            onCamera = { gridCamera = it },
+                            onCellTap = { cell ->
+                                InputActions.tap(env(), cell)?.let {
+                                    rebusBuffer = null // moving the cursor away discards an open rebus entry
+                                    selection = it
+                                    relayCursor(it)
+                                }
+                            },
+                            // A grid swipe drives the same navigation the deck and clue chevrons do (iOS
+                            // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
+                            // A move-away, so it discards an open rebus entry.
+                            onSwipe = { intent ->
+                                rebusBuffer = null
+                                apply(InputActions.swipe(env(), intent))
+                            },
                         )
-                    }
+                        // The directional word loupe over the settled completed board (WordLoupeLayer): iOS mounts it
+                        // as an overlay ABOVE the Canvas and BELOW the reaction stickers, so it sits here between the
+                        // grid and the sticker layer. It rides the same reported camera the stickers do, is sized to
+                        // the grid identically (one module edge governs all three), and never hit-tests, so grid taps
+                        // pass through. Mounted only when the gate holds, so nothing draws mid-solve or during the bloom.
+                        if (showLoupe) {
+                            WordLoupeLayer(
+                                geometry = geometry,
+                                selection = selection,
+                                ground = ground,
+                                camera = gridCamera,
+                                reduceMotion = reduceMotion,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                            )
+                        }
+                        // The sticker overlay ABOVE the grid, sized to it (same fillMaxWidth + aspectRatio, so
+                        // one module edge governs both): reactions render at their cell as native emoji. It
+                        // never hit-tests, so grid taps pass through untouched.
+                        ReactionStickerLayer(
+                            stickers = stickers,
+                            geometry = geometry,
+                            camera = gridCamera,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                        )
+                        // The wake shares the grid's camera and dimensions with the stickers.
+                        boardWake?.takeUnless { reduceMotion }?.let { wake ->
+                            BoardWakeLayer(
+                                run = wake,
+                                geometry = geometry,
+                                ground = ground,
+                                camera = gridCamera,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                            )
+                        }
+                        // Reconnecting (and the pre-welcome connecting state) dims the board (DESIGN.md §8;
+                        // RoomWeather.boardDimmed): a paper wash at 0.45, never a modal or a spinner. It carries
+                        // no pointer input, so taps still reach the grid and the fan beneath it; input stays live
+                        // and the store holds it gracefully (PROTOCOL.md §8). Reads the debounced `chromeSync`, so
+                        // the wash waits out the grace window and never blinks over a ~200 ms reconnect.
+                        if (RoomWeather.boardDimmed(chromeSync)) {
+                            Box(
+                                Modifier
+                                    .matchParentSize()
+                                    .background(ground.tokens.canvas.toColor().copy(alpha = RoomWeather.boardDimOpacity.toFloat())),
+                            )
+                        }
+                        // The pass's condensed voice (U6): the card has yielded the board to the wash, so the count
+                        // rides a small capsule just above the clue bar (the board is the star; this is the caption).
+                        // "Checking…" holds through the breath and the wash, then "{n} to fix" lands last (the
+                        // resolutionLine timing). A fail/lapse never lands here (its card carries the calm line).
+                        (voteResolution as? VoteResolution.Passed)?.let { passed ->
+                            CheckVoteBenchModel.resolutionLine(passed, voteNowMs, reduceMotion)?.let { line ->
+                                CheckVoteStatusCapsule(
+                                    text = line,
+                                    ground = ground,
+                                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                                )
+                            }
+                        }
                 }
-            }
-            ClueBar(
-                clue = activeClue,
-                ground = ground,
-                acrossRows = acrossRows,
-                downRows = downRows,
-                // A clue step is a move-away, so it discards an open rebus entry (iOS swipe rule).
-                onPrev = { rebusBuffer = null; apply(InputActions.previousWord(env())) },
-                onNext = { rebusBuffer = null; apply(InputActions.nextWord(env())) },
-                // A browser jump is the pointer's clueClick (iOS ClueBrowserList.jumpTarget): the clue's
-                // first cell, its axis set. A move-away, so it discards an open rebus entry and relays.
-                onJump = { row ->
-                    rebusBuffer = null
-                    val target = ClueBrowser.jumpTarget(row)
-                    selection = target
-                    relayCursor(target)
-                },
-                // A completed room grows the analysis surface: the bar becomes the gold Analysis door and
-                // the browser sheet gains the Clues/Analysis tab pair (iOS ClueChrome). The ongoing bar is
-                // untouched (completed is false). Opening the surface kicks the idempotent fetch too.
-                completed = roomStatus == RoomStatus.COMPLETED,
-                analysisPhase = analysisModel.phase,
-                analysisMembers = members,
-                selfUserId = render.selfUserId,
-                onOpenAnalysis = { analysisRequested = true },
-                // The legend isolation filter (iOS AnalysisPanel legend chips over the settled wash) folds
-                // MosaicMoment.toggleIsolation and feeds the grid's MosaicWash above. Gated on
-                // moment.settled: a bloom in flight keeps the legend rows plain and ignores taps (INV-3).
-                isolatedSolverId = moment.isolatedSolverId,
-                onIsolateSolver = if (moment.settled) {
-                    { id: String -> moment = moment.toggleIsolation(id, reactionNow()) }
-                } else null,
-                // The "Share card" header affordance rides only the completed analysis surface; ClueBar
-                // renders it only when the room is completed and this intent is wired (the demo room passes
-                // null, so no affordance appears there).
-                onShareCard = onShareCard,
-                company = company,
-                // The vote wins the stage (U8): a new vote opening collapses an open browser sheet.
-                collapseSignal = voteStageNonce,
-                // The pencil key (D33) after next clue, wherever the deck stands: a solver in a live
-                // room. A press ticks like a deck key.
-                pencil = if (pencilKeyShown) {
-                    PencilKey(on = pencilMode) { pencilMode = !pencilMode; haptics.keyTick() }
-                } else null,
-            )
-            if (frozen) {
-                // A terminal room retires the deck for everyone (iOS SolveScreen; #205 solved, #235
-                // host-ended): a solved room reads completion.solved where the deck stood, after the
-                // completion moment settles or at once on a reconnect into an already-solved room
-                // (SolvedNotice); a host-ended room shows the one quiet abandoned notice (iOS
-                // abandonedZone); otherwise a small spacer keeps the bottom breath (iOS completed:
-                // Color.clear.frame(height: 12)).
-                if (roomStatus == RoomStatus.COMPLETED && solvedNoticeVisible) {
-                    SolvedNotice(
-                        ground = ground,
-                        company = company,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    )
-                } else if (render.status == GameStatus.ABANDONED) {
-                    AbandonedNotice(ground)
-                } else {
-                    Spacer(Modifier.height(12.dp))
-                }
-            } else if (spectating) {
-                // The spectator edge (iOS watchingZone; EXPERIENCE.md Watching): the full live room,
-                // read-only, one affordance. The deck leaves; Join in promotes the seat (changeRole to
-                // solver, wired by the composition root). A spectator's input is refused anyway (their
-                // cursor is suppressed, DESIGN.md §15), so retiring the deck is the honest surface.
-                WatchingZone(ground, onJoinIn)
-            } else {
-                // The inline rebus field sits over the deck while a buffer is open (iOS SolveScreen):
-                // multi-glyph entry types into it and the rebus key commits it back through the deck.
-                rebusBuffer?.let { buffer ->
-                    RebusField(
-                        buffer = buffer,
-                        ground = ground,
-                        modifier = Modifier.padding(horizontal = 10.dp).padding(bottom = 6.dp),
-                    )
-                }
-                KeyDeck(
+                ClueSlot(
+                    layout = solveLayout,
+                    clue = activeClue,
                     ground = ground,
-                    rebusActive = rebusBuffer != null,
-                    onKey = { onDeckKey(it) },
-                    // The per-press tick at touch-DOWN (iOS KeyHaptics), fired for every deck key including
-                    // rebus edits, the light confirm that reads as one weighted press with the visual pop.
-                    onKeyTick = { haptics.keyTick() },
+                    maxClueNumber = maxClueNumber,
+                    modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value },
+                    // The interim rebus rule: the entry composes in the slot's frame.
+                    rebusBuffer = rebusBuffer.takeIf { !frozen && !spectating },
+                    acrossRows = acrossRows,
+                    downRows = downRows,
+                    browserOpen = clueListOpen,
+                    onBrowserOpenChange = { clueListOpen = it },
+                    // A browser jump is the pointer's clueClick (iOS ClueBrowserList.jumpTarget): the clue's
+                    // first cell, its axis set. A move-away, so it discards an open rebus entry and relays.
+                    onJump = { row ->
+                        rebusBuffer = null
+                        val target = ClueBrowser.jumpTarget(row)
+                        selection = target
+                        relayCursor(target)
+                    },
+                    // A completed room grows the analysis surface: the slot keeps its frame as the gold
+                    // Analysis door and the sheet gains the Clues/Analysis pair (iOS ClueChrome). Opening the
+                    // surface kicks the idempotent fetch too.
+                    completed = roomStatus == RoomStatus.COMPLETED,
+                    analysisPhase = analysisModel.phase,
+                    analysisMembers = members,
+                    selfUserId = render.selfUserId,
+                    onOpenAnalysis = { analysisRequested = true },
+                    // The legend isolation filter folds MosaicMoment.toggleIsolation; gated on the settle so a
+                    // bloom in flight keeps the legend rows plain and ignores taps (INV-3).
+                    isolatedSolverId = moment.isolatedSolverId,
+                    onIsolateSolver = if (moment.settled) {
+                        { id: String -> moment = moment.toggleIsolation(id, reactionNow()) }
+                    } else null,
+                    onShareCard = onShareCard,
+                    company = company,
                 )
+                // The instrument: the letter rows (or what stands in their frame) and the verb row, one
+                // object that rises together. A terminal status or a seat change crossfades the letter
+                // rows' frame while the reaction key stands.
+                val deckState = when {
+                    frozen && roomStatus == RoomStatus.COMPLETED -> DeckState.SOLVED
+                    frozen -> DeckState.ENDED
+                    spectating -> DeckState.WATCHING
+                    else -> DeckState.KEYS
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { translationY = (1f - arrival.value) * solveLayout.deckRise * density },
+                ) {
+                    Crossfade(targetState = deckState) { state ->
+                        Box(Modifier.fillMaxSize()) {
+                            when (state) {
+                                DeckState.KEYS -> LetterRows(
+                                    layout = solveLayout,
+                                    ground = ground,
+                                    rebusActive = rebusBuffer != null,
+                                    repeat = deckRepeat,
+                                    onKey = { latestPerformKey.value(HardwareKeyAction.Deck(it)) },
+                                    // The per-press tick at touch-DOWN (iOS KeyHaptics), fired for every deck key.
+                                    onKeyTick = { haptics.keyTick() },
+                                    onHeldBackspace = { latestPerformKey.value(HardwareKeyAction.HeldBackspace) },
+                                    onRepeatTick = { haptics.repeatTick() },
+                                )
+                                // The spectator edge (iOS watchingZone): the Watching line and Join in stand in
+                                // the letter rows' frame.
+                                DeckState.WATCHING -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
+                                    WatchingZone(ground, onJoinIn)
+                                }
+                                // A host-ended room's one quiet line where the letters stood.
+                                DeckState.ENDED -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
+                                    AbandonedNotice(ground)
+                                }
+                                // The solved line, after the moment settles (at once on a reconnect into a
+                                // solved room).
+                                DeckState.SOLVED -> Box(Modifier.layoutFrame(solveLayout.letterDeck), contentAlignment = Alignment.Center) {
+                                    if (solvedNoticeVisible) SolvedNotice(ground = ground, company = company, modifier = Modifier.fillMaxWidth())
+                                }
+                            }
+                        }
+                    }
+                    // The verb row: the reaction key stands in every status and seat, at the same frame;
+                    // the verb keys and pencil stand where the deck does (a solver in a live room).
+                    VerbRow(
+                        layout = solveLayout,
+                        ground = ground,
+                        fan = fan,
+                        onFan = { next ->
+                            if (next.isOpen && !fan.isOpen) deckRepeat.cancel()
+                            fan = next
+                        },
+                        onFire = { fireReaction(it) },
+                        // The key stands under the vote card's scrim and takes no touch; before the first
+                        // welcome there is no cursor to aim at.
+                        enabled = render.sync != SyncState.CONNECTING && !(render.showVoteBench && !voteCardDismissed),
+                        showsVerbKeys = deckState == DeckState.KEYS,
+                        isAcross = selection.isAcross,
+                        pencilOn = pencilMode,
+                        reduceMotion = reduceMotion,
+                        onVerb = { onVerb(it) },
+                        onKeyTick = { haptics.keyTick() },
+                        onAnyDown = { deckRepeat.cancel() },
+                    )
+                }
             }
         }
       }
@@ -1298,6 +1425,10 @@ internal fun gridCursorDescription(row: Int, column: Int, letter: String?, isAcr
  *  terminal statuses (`!= ONGOING`), so the host-ended case (#235) needs no view logic beyond the
  *  solved case (#205). Mutation was already refused by the store and InputActions (INV-4); this is
  *  the rendered truth. Selection stays for browsing. */
+/** What stands in the letter rows' frame: the keys for a seated player in a live room, else the line
+ *  the room's state says (iOS SolveScreen's deck states). The verb row's reaction key stands in all. */
+internal enum class DeckState { KEYS, WATCHING, ENDED, SOLVED }
+
 internal fun deckRetired(render: RenderModel): Boolean = render.status != GameStatus.ONGOING
 
 /** The board's rendered composite as a cell to glyph map, blocks and empty cells omitted. Reads the

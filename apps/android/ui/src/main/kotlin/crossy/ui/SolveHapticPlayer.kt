@@ -52,6 +52,10 @@ interface SolveHapticPlayer {
      *  the system's haptic setting. */
     fun keyTick()
 
+    /** One step of a held Backspace (17.6; iOS KeyHaptics.repeatTick at 0.5): lighter than a press, so
+     *  the run reads as a purr under the first key's tick. Silent by default. */
+    fun repeatTick() {}
+
     companion object {
         /** The inert player: previews, the demo room, and any composition with no View. */
         val NONE: SolveHapticPlayer = object : SolveHapticPlayer {
@@ -88,6 +92,10 @@ internal class AndroidSolveHapticPlayer(
 
     override fun keyTick() {
         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+
+    override fun repeatTick() {
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
     /** Play a waveform on the touch rail so the system's haptic setting still gates it: VibrationAttributes
