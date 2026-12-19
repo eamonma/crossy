@@ -8,6 +8,13 @@ import type { ReactionNotice, ReactMessage } from "./messages";
 /** The most stickers one `react` frame may stand for (PROTOCOL.md §9). */
 export const REACT_COUNT_MAX = 20;
 
+/**
+ * How long after completion the session still records reactions for the replay: ten minutes
+ * (PROTOCOL.md §9, D34). The session's recorder stops at it, and the API's keystrokes read keeps
+ * re-reading reactions until it has passed.
+ */
+export const REACTION_RECORD_WINDOW_MS = 600_000;
+
 /** What the session does with a `react` that passed its other gates: relay and record, or drop. */
 export interface ReactionRelay {
   /** The `reaction` every other connection receives. `count` only when above 1. */

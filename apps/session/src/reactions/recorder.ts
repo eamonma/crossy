@@ -8,8 +8,10 @@
 // and outside the room's playback, folds one person's taps on one square within a second into one
 // record with a count, and caps the records a game and a person may hold.
 
-/** How long after completion reactions are still recorded: ten minutes (§9). */
-export const REACTION_WINDOW_MS = 600_000;
+import { REACTION_RECORD_WINDOW_MS } from "@crossy/protocol";
+
+/** How long after completion reactions are still recorded: ten minutes (§9), the wire's number. */
+export const REACTION_WINDOW_MS = REACTION_RECORD_WINDOW_MS;
 
 /** How long a record stays open to taps that join it: one second from its first (§9). */
 export const REACTION_BUCKET_MS = 1000;
