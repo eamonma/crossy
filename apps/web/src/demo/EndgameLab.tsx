@@ -19,10 +19,12 @@
 //                                                 is whose page it is, by roster place
 //   screen=tv                                     the party TV on the room instead, seeing the
 //                                                 last square land (tvLabStore.ts)
+//   proto=porcelain-board                         prototype, throwaway: the finished board as kiln
+//                                                 tiles (porcelain-board/), loaded only here
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's reactions are inert here: there is no session to send them to.
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
 import type { SolveHandover } from "../endgame/Endgame";
 import type { EndgameData, WirePick } from "../endgame/wire";
@@ -37,6 +39,11 @@ import { withProse } from "./endgameProse";
 import { fixtureTitles } from "./titlesFixture";
 import { tvLabStore } from "./tvLabStore";
 
+// Prototype, throwaway: loaded only behind `proto=porcelain-board`.
+const PorcelainBoardLab = lazy(
+  () => import("./porcelain-board/PorcelainBoardLab"),
+);
+
 const INERT_REACTIONS: UseReactions = {
   entries: [],
   hudOpen: false,
@@ -49,6 +56,16 @@ const INERT_REACTIONS: UseReactions = {
 };
 
 export function EndgameLab({ params }: { params: URLSearchParams }) {
+  if (params.get("proto") === "porcelain-board")
+    return (
+      <Suspense fallback={null}>
+        <PorcelainBoardLab params={params} />
+      </Suspense>
+    );
+  return <EndgameRoomLab params={params} />;
+}
+
+function EndgameRoomLab({ params }: { params: URLSearchParams }) {
   const roomName = params.get("room") ?? "four";
   const prose = params.get("prose") === "1";
   const fixture = useMemo(() => {
