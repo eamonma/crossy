@@ -19,10 +19,11 @@
 //                                                 is whose page it is, by roster place
 //   screen=tv                                     the party TV on the room instead, seeing the
 //                                                 last square land (tvLabStore.ts)
+// PROTO titles-after (throwaway): proto=titles-after mounts titles-after/, loaded only here.
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's reactions are inert here: there is no session to send them to.
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
 import type { SolveHandover } from "../endgame/Endgame";
 import type { EndgameData, WirePick } from "../endgame/wire";
@@ -37,6 +38,10 @@ import { withProse } from "./endgameProse";
 import { fixtureTitles } from "./titlesFixture";
 import { tvLabStore } from "./tvLabStore";
 
+// PROTO titles-after (throwaway): begin
+const TitlesAfterLab = lazy(() => import("./titles-after/TitlesAfterLab"));
+// PROTO titles-after (throwaway): end
+
 const INERT_REACTIONS: UseReactions = {
   entries: [],
   hudOpen: false,
@@ -49,6 +54,18 @@ const INERT_REACTIONS: UseReactions = {
 };
 
 export function EndgameLab({ params }: { params: URLSearchParams }) {
+  // PROTO titles-after (throwaway): begin
+  if (params.get("proto") === "titles-after")
+    return (
+      <Suspense fallback={null}>
+        <TitlesAfterLab params={params} />
+      </Suspense>
+    );
+  return <EndgameRoomLab params={params} />;
+}
+
+function EndgameRoomLab({ params }: { params: URLSearchParams }) {
+  // PROTO titles-after (throwaway): end (the line above renames the lab's body; revert with it)
   const roomName = params.get("room") ?? "four";
   const prose = params.get("prose") === "1";
   const fixture = useMemo(() => {

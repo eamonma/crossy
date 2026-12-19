@@ -1,0 +1,660 @@
+/* Prototype, throwaway: titles after the fact. Project tokens only; the picker and panel are
+   harness chrome. */
+
+/* ---- Shared ---------------------------------------------------------------------------- */
+
+.ta-moment {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  transition: opacity 300ms var(--ease-out, ease-out);
+}
+.ta-moment[data-ending] {
+  opacity: 0;
+}
+
+.ta-spots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ta-spots rect {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 0.05;
+  stroke-dasharray: 0.12 0.08;
+  opacity: 0.75;
+}
+
+/* ---- Place cards ------------------------------------------------------------------------ */
+
+.ta-cards {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+.ta-cards[data-hidden] {
+  visibility: hidden;
+  opacity: 0;
+}
+.ta-cards[data-hidden] .ta-card {
+  pointer-events: none;
+}
+.ta-card {
+  --ta-ring: rgba(23, 22, 26, 0.1);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  max-width: 10rem;
+  padding: 7px 9px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px var(--ta-ring),
+    0 1px 2px rgba(23, 22, 26, 0.08),
+    0 4px 12px rgba(23, 22, 26, 0.1);
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-theme="dark"] .ta-card {
+  --ta-ring: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 0 0 1px var(--ta-ring),
+    0 2px 4px rgba(0, 0, 0, 0.3),
+    0 8px 20px rgba(0, 0, 0, 0.35);
+}
+/* The band along the card's top edge: the colour of whoever it names, in equal bands. */
+.ta-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-radius: 7px 7px 0 0;
+  background: var(--ta-band);
+}
+/* A phone's card is under 44px tall: its hit area reaches a little past it. */
+.ta-card::after {
+  content: "";
+  position: absolute;
+  inset: -6px -3px;
+}
+.ta-card:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ta-card:hover {
+    transform: translateY(-1px);
+  }
+}
+.ta-card:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.ta-card-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.ta-card-who {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ta-card-dots {
+  display: flex;
+  gap: 2px;
+  padding: 3px 0 2px;
+}
+.ta-card-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+/* A small board (a phone's 15 by 15): smaller cards, still whole names of titles. */
+.ta-cards[data-small] .ta-card {
+  max-width: 7.5rem;
+  padding: 5px 7px 4px;
+  border-radius: 6px;
+}
+.ta-cards[data-small] .ta-card-name {
+  font-size: 12.5px;
+}
+.ta-cards[data-small] .ta-card-who {
+  font-size: 10px;
+  line-height: 12px;
+}
+
+/* ---- Marquee ---------------------------------------------------------------------------- */
+
+.ta-marquee {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.ta-marquee-label {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+.ta-marquee-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+}
+.ta-marquee-row::-webkit-scrollbar {
+  display: none;
+}
+.ta-marquee-item {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+.ta-marquee-item + .ta-marquee-item {
+  border-left: 1px solid var(--color-border);
+}
+.ta-mq {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0 4px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ta-mq:hover {
+    background: var(--color-sand-3);
+  }
+}
+.ta-mq:active {
+  transform: scale(0.97);
+}
+.ta-mq:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.ta-mq[data-playing] {
+  background: var(--color-sand-3);
+}
+.ta-mq-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.ta-mq-who {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 14rem;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.ta-mq-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+.ta-mq-names {
+  min-width: 0;
+  margin-left: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ta-marquee-all {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ta-marquee-all:hover {
+    background: var(--color-sand-3);
+  }
+}
+.ta-marquee-all:active {
+  transform: scale(0.97);
+}
+.ta-marquee-all:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+@media (max-width: 47.99rem) {
+  .ta-marquee {
+    padding-left: 4px;
+  }
+  .ta-marquee-label,
+  .ta-marquee-alltext {
+    display: none;
+  }
+  .ta-marquee-all {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .ta-mq-name {
+    font-size: 16px;
+  }
+}
+
+/* ---- Cast list -------------------------------------------------------------------------- */
+
+.ta-cast {
+  border-bottom: 1px solid var(--color-border);
+}
+.ta-cast-row {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ta-cast-row::-webkit-scrollbar {
+  display: none;
+}
+.ta-cast-row > li {
+  flex-shrink: 0;
+}
+.ta-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+.ta-chip:disabled {
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ta-chip:not(:disabled):hover {
+    background: var(--color-sand-2);
+  }
+}
+.ta-chip:not(:disabled):active {
+  transform: scale(0.97);
+}
+.ta-chip:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.ta-chip[aria-expanded="true"] {
+  border-color: var(--color-border-strong);
+  background: var(--color-sand-3);
+}
+.ta-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ta-chip-name {
+  max-width: 9rem;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ta-chip[data-bare] .ta-chip-name {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.ta-chip-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.ta-chip-more {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+/* The room's own chip: a square of its people's colours, a little grid. */
+.ta-chip-room {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.ta-chip-room i {
+  display: block;
+}
+.ta-cast-open {
+  max-width: 48rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+.ta-cast-line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+.ta-cast-linename {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.15;
+}
+.ta-cast-linetext {
+  font-size: var(--text-caption);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+.ta-cast-play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ta-cast-play:hover {
+    background: var(--color-sand-3);
+  }
+}
+.ta-cast-play:active {
+  transform: scale(0.97);
+}
+.ta-cast-play:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+@media (max-width: 47.99rem) {
+  .ta-cast-line {
+    grid-template-columns: 1fr auto;
+  }
+  .ta-cast-linetext {
+    grid-column: 1;
+  }
+  .ta-cast-play {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+.ta-rings {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Mask luminance, not colour: white keeps the veil, black cuts it away. */
+.ta-mask-keep {
+  fill: #fff;
+}
+.ta-mask-cut {
+  fill: #000;
+}
+.ta-rings-veil {
+  fill: var(--color-panel);
+  opacity: 0.62;
+}
+
+/* ---- Outside the room ------------------------------------------------------------------- */
+
+.ta-outside {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 20px 16px 96px;
+}
+.ta-out-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ta-out-note {
+  margin: -6px 0 0;
+  font-size: var(--text-caption);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+.ta-out-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+}
+@media (min-width: 48rem) {
+  .ta-out-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+@media (min-width: 64rem) {
+  .ta-out-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.ta-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 17rem;
+  flex-shrink: 0;
+  padding: 12px;
+  border: 1px solid var(--color-gold-6);
+  border-radius: var(--radius-3);
+  background: var(--color-panel-feature);
+  color: var(--color-text);
+  text-align: left;
+  scroll-snap-align: start;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+@media (min-width: 48rem) {
+  .ta-recent {
+    width: auto;
+    min-width: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ta-recent:hover {
+    border-color: var(--color-gold-8);
+  }
+}
+.ta-recent:active {
+  transform: scale(0.99);
+}
+.ta-recent:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.ta-recent-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-gold-6);
+}
+.ta-recent-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ta-recent-leadname {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.ta-recent-who {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-text-muted);
+}
+.ta-recent-who i {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+.ta-recent-whonames {
+  min-width: 0;
+  margin-left: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ta-recent-rest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-text-muted);
+}
+.ta-recent-restitem:not(:last-child)::after {
+  content: ",";
+}
+.ta-recent-foot {
+  display: flex;
+  margin-top: auto;
+}
+.ta-sharecard {
+  width: min(100%, 22rem);
+  overflow: hidden;
+  border-radius: var(--radius-3);
+  box-shadow:
+    0 0 0 1px rgba(23, 22, 26, 0.08),
+    0 2px 6px rgba(23, 22, 26, 0.08),
+    0 12px 32px rgba(23, 22, 26, 0.12);
+}
+.ta-sharecard svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ta-card,
+.ta-mq,
+.ta-marquee-all,
+.ta-chip,
+.ta-cast-play,
+.ta-recent {
+  touch-action: manipulation;
+}
+
+/* ---- Harness chrome: the controls panel ------------------------------------------------- */
+
+.ta-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 72px;
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(10, 10, 10, 0.82);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+.ta-panel label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ta-panel select,
+.ta-panel button {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+}
