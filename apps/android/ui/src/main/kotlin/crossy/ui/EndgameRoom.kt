@@ -92,6 +92,7 @@ import crossy.store.endgame.wordsInOrder
 import crossy.store.endgame.OpeningSlot
 import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.Reveal
+import androidx.compose.ui.platform.LocalDensity
 import crossy.ui.copy.Copy
 import kotlin.math.min
 
@@ -131,27 +132,22 @@ enum class PostGameSurface {
     }
 }
 
-/** The band the clue bar and the key deck held while solving: the deck's three 46 dp rows with its
- *  gaps and padding (162 dp) and a one-line clue bar (60 dp). The board's box is what is left above
- *  it, so the board stands where it stood. */
-internal const val SOLVE_BAND_DP = 222f
 internal val EndgameActionsHeight = 56.dp
 
-/** Where the board and the bay go in the space below the room's bar: the board by the solve
- *  screen's own rule (full width less 10 dp a side, fitted into its box less 8 dp top and bottom,
- *  centred), the bay from just under the board to the bottom. */
+/** Where the board and the bay go in the space below the room's bar: the board where Home Row's solve
+ *  screen stood it (SolveLayout.boardFrame over the same space and text size), so a live finish
+ *  hands the board over without a jump, the whole grid fitted where the solve board would pan; the
+ *  bay from just under the board to the top of the actions. */
 internal data class EndgameFrame(val boardX: Dp, val boardY: Dp, val boardW: Dp, val boardH: Dp, val bayY: Dp, val bayH: Dp) {
     companion object {
-        fun of(width: Dp, height: Dp, cols: Int, rows: Int): EndgameFrame {
-            val boxH = (height - SOLVE_BAND_DP.dp).coerceAtLeast(0.dp)
-            val availW = width - 20.dp
-            val availH = (boxH - 16.dp).coerceAtLeast(0.dp)
-            val boardW = min(availW.value, availH.value * cols / rows).dp
-            val boardH = boardW * rows / cols
-            val boardX = 10.dp + (availW - boardW) / 2
-            val boardY = 8.dp + (availH - boardH) / 2
-            val bayY = boardY + boardH + 8.dp
-            return EndgameFrame(boardX, boardY, boardW, boardH, bayY, (height - EndgameActionsHeight - bayY).coerceAtLeast(0.dp))
+        fun of(width: Dp, height: Dp, cols: Int, rows: Int, textSize: SlotTextSize = SlotTextSize.LARGE): EndgameFrame {
+            val layout = SolveLayout.make(width.value, height.value, SolveSafeArea(0f, 0f), textSize)
+            val board = layout.boardFrame(rows, cols, minimumCell = 0f)
+            val bayY = (board.bottom + 8f).dp
+            return EndgameFrame(
+                board.left.dp, board.top.dp, board.width.dp, board.height.dp,
+                bayY, (height - EndgameActionsHeight - bayY).coerceAtLeast(0.dp),
+            )
         }
     }
 }
@@ -221,7 +217,8 @@ fun EndgameRoom(
     val restGlaze = if (reveal.over) reveal.rest else emptyList()
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val frame = EndgameFrame.of(maxWidth, maxHeight, geometry.cols, geometry.rows)
+        val textSize = SlotTextSize.fromFontScale(LocalDensity.current.fontScale)
+        val frame = EndgameFrame.of(maxWidth, maxHeight, geometry.cols, geometry.rows, textSize)
         val boardModifier = Modifier.offset(frame.boardX, frame.boardY).size(frame.boardW, frame.boardH)
         // The bay arrives with a short fade once the board has settled.
         val arrive = remember { Animatable(if (reduceMotion) 1f else 0f) }

@@ -18,10 +18,34 @@ class CompletedRoomTests {
 
     @Test
     fun `endgame layout reserves a fixed bottom bar without moving the board`() {
-        val frame = EndgameFrame.of(390.dp, 650.dp, 15, 15)
-        assertEquals(370.dp, frame.boardW)
-        assertEquals(29.dp, frame.boardY)
+        // The board stands where Home Row's solve screen put it (SolveLayout.boardFrame), so a live
+        // finish hands the board over without a jump; the bay ends above the fixed bottom bar.
+        val frame = EndgameFrame.of(390.dp, 650.dp, 15, 15, SlotTextSize.LARGE)
+        val solve = SolveLayout.make(390f, 650f, SolveSafeArea(0f, 0f), SlotTextSize.LARGE).boardFrame(15, 15)
+        assertEquals(solve.left, frame.boardX.value, 0.01f)
+        assertEquals(solve.top, frame.boardY.value, 0.01f)
+        assertEquals(solve.width, frame.boardW.value, 0.01f)
+        assertEquals(solve.height, frame.boardH.value, 0.01f)
+        assertEquals(frame.boardY.value + frame.boardH.value + 8f, frame.bayY.value, 0.01f)
         assertEquals(594.dp, frame.bayY + frame.bayH)
+    }
+
+    @Test
+    fun `endgame board follows the solve board at a larger text size`() {
+        val frame = EndgameFrame.of(412.dp, 760.dp, 15, 15, SlotTextSize.ACCESSIBILITY_1)
+        val solve = SolveLayout.make(412f, 760f, SolveSafeArea(0f, 0f), SlotTextSize.ACCESSIBILITY_1).boardFrame(15, 15)
+        assertEquals(solve.top, frame.boardY.value, 0.01f)
+        assertEquals(solve.width, frame.boardW.value, 0.01f)
+    }
+
+    @Test
+    fun `endgame board shows the whole grid where the solve board would pan`() {
+        // A grid too big for the legibility floor fills the solve band and pans; the endgame fits it
+        // whole inside the same band, on its floor.
+        val layout = SolveLayout.make(360f, 600f, SolveSafeArea(0f, 0f), SlotTextSize.LARGE)
+        val frame = EndgameFrame.of(360.dp, 600.dp, 41, 41, SlotTextSize.LARGE)
+        assertEquals(frame.boardW.value, frame.boardH.value, 0.01f)
+        assertEquals(layout.boardFrame(41, 41, minimumCell = 0f).bottom, frame.boardY.value + frame.boardH.value, 0.01f)
     }
 
     @Test

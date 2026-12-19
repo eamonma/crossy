@@ -105,18 +105,15 @@ class EndgameSentenceCopyTests {
 
     @Test
     fun theBoardStandsWhereItStoodWhileSolving() {
-        // A 412 by 700 dp room below the bar: the board takes the solve screen's box (the space less
-        // the clue bar and the deck), and the bay ends above the fixed bottom bar.
-        val frame = EndgameFrame.of(androidx.compose.ui.unit.Dp(412f), androidx.compose.ui.unit.Dp(700f), 15, 15)
-        assertEquals(392f, frame.boardW.value, 0.01f)
-        assertEquals(10f, frame.boardX.value, 0.01f)
-        val box = 700f - SOLVE_BAND_DP
-        assertEquals(8f + (box - 16f - 392f) / 2f, frame.boardY.value, 0.01f)
-        assertEquals(frame.boardY.value + 392f + 8f, frame.bayY.value, 0.01f)
+        // A 412 by 700 dp room below the bar: the board takes Home Row's board frame, and the bay ends
+        // above the fixed bottom bar.
+        val frame = EndgameFrame.of(androidx.compose.ui.unit.Dp(412f), androidx.compose.ui.unit.Dp(700f), 15, 15, SlotTextSize.LARGE)
+        val solve = SolveLayout.make(412f, 700f, SolveSafeArea(0f, 0f), SlotTextSize.LARGE).boardFrame(15, 15)
+        assertEquals(solve.width, frame.boardW.value, 0.01f)
+        assertEquals(solve.left, frame.boardX.value, 0.01f)
+        assertEquals(solve.top, frame.boardY.value, 0.01f)
+        assertEquals(frame.boardY.value + frame.boardH.value + 8f, frame.bayY.value, 0.01f)
         assertEquals(700f - EndgameActionsHeight.value, frame.bayY.value + frame.bayH.value, 0.01f)
-        // On a short screen the board is fitted into the same box, never pushed below it.
-        val short = EndgameFrame.of(androidx.compose.ui.unit.Dp(412f), androidx.compose.ui.unit.Dp(560f), 15, 15)
-        assertEquals(560f - SOLVE_BAND_DP - 16f, short.boardH.value, 0.01f)
     }
 
     @Test
