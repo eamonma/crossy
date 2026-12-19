@@ -8,7 +8,8 @@ import { endgameFixture } from "../demo/endgameFixtures";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
 import { EndgameRoom } from "./EndgameRoom";
-import { peopleOf } from "./people";
+import { identityColor } from "../ui/identityRoster";
+import { UNKNOWN_COLOR, peopleOf } from "./people";
 import { EndgamePlayer } from "./player";
 import { EngineContext } from "./playerContext";
 import { buildPlayLog } from "./playLog";
@@ -105,5 +106,32 @@ describe("the quiet phone hides the colours until its reveal is over (ENDGAME.md
 
   it("is not plain otherwise: the board wears everyone's colours", () => {
     expect(render(true, false)).not.toContain("data-plain");
+  });
+});
+
+describe("the quiet phone keeps its log plain until its reveal is over (ENDGAME.md ruling 52)", () => {
+  // Every colour a person wears in this room, as the page would draw it.
+  const colours = members.map((m) => identityColor(m.color, false));
+
+  it("draws the log's squares and every dot by a name in the neutral, so no row says who", () => {
+    const html = render(false, true);
+    expect(html).toContain("ec-rows");
+    expect(html).toContain('class="pw-sq-wash"');
+    for (const c of colours) expect(html).not.toContain(c);
+    expect(html).toContain(`--c:${UNKNOWN_COLOR}`);
+    expect(html).toContain(`background:${UNKNOWN_COLOR}`);
+  });
+
+  it("keeps the names: they are the log's words, never a colour", () => {
+    const name = members.find((m) =>
+      render(false, false).includes(m.name),
+    )?.name;
+    expect(name).toBeDefined();
+    expect(render(false, true)).toContain(name);
+  });
+
+  it("wears everyone's colours when the page is not plain", () => {
+    const html = render(false, false);
+    expect(colours.some((c) => html.includes(c))).toBe(true);
   });
 });

@@ -1690,7 +1690,7 @@ function LiveGame({
                     keyboard: isSpectator ? null : (
                       <Keyboard onKey={() => {}} disabled={false} />
                     ),
-                    bloom: (onSettled) => (
+                    bloom: (onSettled, plain) => (
                       <CompletedMosaic
                         store={store}
                         puzzle={puzzle}
@@ -1699,6 +1699,7 @@ function LiveGame({
                         bloom={bloomOnCompletion}
                         source={analysisSource}
                         onSettledChange={onSettled}
+                        plain={plain}
                       />
                     ),
                   }

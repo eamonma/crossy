@@ -22,15 +22,19 @@
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
 // room's reactions are inert here: there is no session to send them to.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
 import type { SolveHandover } from "../endgame/Endgame";
+import { buildPlayLog } from "../endgame/playLog";
 import type { EndgameData, WirePick } from "../endgame/wire";
 import { PartyTv } from "../party/tv/PartyTv";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
+import { CompletedMosaicBoard } from "../ui/CompletedMosaic";
+import { plainRoster, rosterOf } from "../ui/completionAttribution";
 import { formatDuration } from "../ui/gameTime";
 import { GameToolbar } from "../ui/GameToolbar";
+import { useTheme } from "../ui/useTheme";
 import { endgameFixture } from "./endgameFixtures";
 import type { EndgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
@@ -95,9 +99,9 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   const handover = useMemo(
     () =>
       withTitles && (scene === "live" || scene === "quiet")
-        ? LAB_HANDOVER
+        ? labHandover(fixture)
         : undefined,
-    [withTitles, scene],
+    [withTitles, scene, fixture],
   );
   const [clock, setClock] = useState<number | null>(null);
   const heldTime = Number.parseInt(params.get("time") ?? "", 10);
@@ -166,23 +170,57 @@ function longestNames(
   }));
 }
 
-/** The finish as the lab stands it in: no solve to hand over, and a bloom that settles on the
- * party TV's beat (0.35 s up, 2.4 s held) without drawing. */
-function LabBloom({ onSettled }: { onSettled: (settled: boolean) => void }) {
-  useEffect(() => {
-    const id = window.setTimeout(() => onSettled(true), 2750);
-    return () => window.clearTimeout(id);
-  }, [onSettled]);
-  return null;
+/** The finish as the lab stands it in: no solve to hand over, and today's bloom drawn from the
+ * room's own owners, reporting its settle beat as the room's does. */
+function LabBloom({
+  fixture,
+  onSettled,
+  plain,
+}: {
+  fixture: EndgameFixture;
+  onSettled: (settled: boolean) => void;
+  plain: boolean;
+}) {
+  const isDark = useTheme().theme === "dark";
+  const ownerMap = useMemo(() => {
+    const log = buildPlayLog(fixture.keystrokes);
+    const owners: Record<number, string> = {};
+    for (const cell of fixture.letters.keys()) {
+      const owner = log.ownerOf(cell);
+      if (owner !== null) owners[cell] = owner;
+    }
+    return owners;
+  }, [fixture]);
+  const roster = useMemo(
+    () =>
+      plain ? plainRoster(fixture.members) : rosterOf(fixture.members, isDark),
+    [fixture, isDark, plain],
+  );
+  const onBeat = useCallback(
+    (beat: 0 | 1 | 2) => onSettled(beat === 2),
+    [onSettled],
+  );
+  return (
+    <CompletedMosaicBoard
+      puzzle={fixture.puzzle}
+      letters={fixture.letters}
+      ownerMap={ownerMap}
+      roster={roster}
+      bloom
+      onBeat={onBeat}
+    />
+  );
 }
 
-const LAB_HANDOVER: SolveHandover = {
+const labHandover = (fixture: EndgameFixture): SolveHandover => ({
   grid: null,
   rail: null,
   dock: null,
   keyboard: null,
-  bloom: (onSettled) => <LabBloom onSettled={onSettled} />,
-};
+  bloom: (onSettled, plain) => (
+    <LabBloom fixture={fixture} onSettled={onSettled} plain={plain} />
+  ),
+});
 
 /** The party TV on the lab's room: it opens one square short, then sees the last land. */
 function TvLab({

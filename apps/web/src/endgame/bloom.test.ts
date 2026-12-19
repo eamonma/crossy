@@ -4,7 +4,7 @@
 // off the endgame's board. It plays once, only on a finish seen live, and gives way at once to
 // anything the person starts on the board.
 import { describe, expect, it } from "vitest";
-import { bloomStart, bloomStep } from "./bloom";
+import { bloomPlain, bloomStart, bloomStep } from "./bloom";
 
 describe("the completion bloom on the board", () => {
   it("draws on a live finish and not on a room opened finished", () => {
@@ -33,5 +33,21 @@ describe("the completion bloom on the board", () => {
     expect(bloomStep("lifting", { kind: "beat", settled: false })).toBe(
       "lifting",
     );
+  });
+});
+
+describe("the quiet phone's bloom plays in no one's colour (ENDGAME.md ruling 52)", () => {
+  it("is decided as the bloom starts: a live finish with a TV in the room", () => {
+    expect(bloomPlain(null, true, true)).toBe(true);
+    expect(bloomPlain(null, true, false)).toBe(false);
+  });
+
+  it("is not decided before the bloom draws", () => {
+    expect(bloomPlain(null, false, true)).toBeNull();
+  });
+
+  it("holds what it started with, so it never changes colour while it plays", () => {
+    expect(bloomPlain(true, true, false)).toBe(true);
+    expect(bloomPlain(false, true, true)).toBe(false);
   });
 });

@@ -18,6 +18,8 @@ import {
   lastWriterOwnerMap,
   NOTHING_SEEN,
   observeCompletion,
+  PLAIN_COLOR,
+  plainRoster,
   readSittings,
   rosterOf,
   shouldApplyAttribution,
@@ -102,6 +104,19 @@ describe("rosterOf (mosaic and overlay agree on each player's color)", () => {
     // ground-matched hex the legend and iOS paint, so the surfaces cannot paint one player two colors.
     expect(roster["u-mara"]?.color).toBe(identityColor("#3e63dd", false));
     expect(roster["u-ivo"]?.color).toBe(identityColor("#e5484d", false));
+  });
+});
+
+describe("plainRoster (the quiet phone's bloom, ENDGAME.md ruling 52)", () => {
+  it("paints every player in the one neutral, so the bloom says no one", () => {
+    const members: StackMember[] = [
+      member("u-mara", "#3e63dd"),
+      member("u-ivo", "#e5484d"),
+    ];
+    const roster = plainRoster(members);
+    expect(Object.keys(roster).sort()).toEqual(["u-ivo", "u-mara"]);
+    expect(roster["u-mara"]?.color).toBe(PLAIN_COLOR);
+    expect(roster["u-ivo"]?.color).toBe(PLAIN_COLOR);
   });
 });
 

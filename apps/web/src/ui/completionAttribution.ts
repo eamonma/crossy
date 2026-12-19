@@ -160,6 +160,17 @@ export function rosterOf(
   return roster;
 }
 
+/** The one neutral the quiet phone's bloom paints everyone in (ENDGAME.md ruling 52): the endgame's
+ * colour for a person it cannot resolve, so the bloom says no one. */
+export const PLAIN_COLOR = "var(--color-sand-8)";
+
+/** The roster with no one's colour: every member painted in PLAIN_COLOR. */
+export function plainRoster(members: readonly StackMember[]): Roster {
+  const roster: Record<string, { color: string }> = {};
+  for (const m of members) roster[m.userId] = { color: PLAIN_COLOR };
+  return roster;
+}
+
 /** One solver superlative off the wire (PROTOCOL §12 titles row): the solver, a lowercase-kebab
  * title key from the pinned ladder, and the title's own count or null. `title` is a plain string,
  * NOT the engine's TitleKey: the ladder grows server-first, so a client MUST ignore a key it has

@@ -30,8 +30,12 @@ export interface SolveHandover {
   /** The phone's keyboard, or null where the room shows none. */
   readonly keyboard: ReactNode;
   /** Today's completion drawing (LiveApp's CompletedMosaic with the bloom), reporting when it
-   * reaches its settle beat. The board draws it in place; it lifts once settled. */
-  readonly bloom: (onSettled: (settled: boolean) => void) => ReactNode;
+   * reaches its settle beat. The board draws it in place; it lifts once settled. `plain` draws it
+   * in no one's colour: a quiet phone's live finish (ENDGAME.md ruling 52). */
+  readonly bloom: (
+    onSettled: (settled: boolean) => void,
+    plain: boolean,
+  ) => ReactNode;
 }
 
 /** The form the endgame takes for what the device holds (Endgame.tsx). */
