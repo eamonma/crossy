@@ -1,0 +1,134 @@
+[
+  {
+    "name": "send: no count is one sticker, relayed without a count",
+    "intent": "Absent means 1. The relayed notice is byte-identical to one sent before count existed.",
+    "kind": "send",
+    "given": {
+      "userId": "u1",
+      "react": { "type": "react", "emoji": "🔥", "cell": 3 }
+    },
+    "then": {
+      "relayed": true,
+      "notice": {
+        "type": "reaction",
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 3
+      },
+      "recordedCount": 1
+    }
+  },
+  {
+    "name": "send: a count of 1 is relayed without a count",
+    "intent": "The notice carries count only above 1, so an explicit 1 and an absent count relay the same bytes.",
+    "kind": "send",
+    "given": {
+      "userId": "u1",
+      "react": { "type": "react", "emoji": "🔥", "cell": 3, "count": 1 }
+    },
+    "then": {
+      "relayed": true,
+      "notice": {
+        "type": "reaction",
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 3
+      },
+      "recordedCount": 1
+    }
+  },
+  {
+    "name": "send: a count of 2 is relayed with it",
+    "intent": "The smallest count that rides the notice.",
+    "kind": "send",
+    "given": {
+      "userId": "u2",
+      "react": { "type": "react", "emoji": "🐐", "cell": 0, "count": 2 }
+    },
+    "then": {
+      "relayed": true,
+      "notice": {
+        "type": "reaction",
+        "userId": "u2",
+        "emoji": "🐐",
+        "cell": 0,
+        "count": 2
+      },
+      "recordedCount": 2
+    }
+  },
+  {
+    "name": "send: a count of 20 is the most one frame carries",
+    "intent": "The upper bound passes. Five such frames a second is 100 stickers.",
+    "kind": "send",
+    "given": {
+      "userId": "u1",
+      "react": { "type": "react", "emoji": "😭", "cell": 12, "count": 20 }
+    },
+    "then": {
+      "relayed": true,
+      "notice": {
+        "type": "reaction",
+        "userId": "u1",
+        "emoji": "😭",
+        "cell": 12,
+        "count": 20
+      },
+      "recordedCount": 20
+    }
+  },
+  {
+    "name": "send: a count of 21 drops the react",
+    "intent": "Over the bound is dropped silently, as a bad emoji is: no relay, no record, no error.",
+    "kind": "send",
+    "given": {
+      "userId": "u1",
+      "react": { "type": "react", "emoji": "🔥", "cell": 3, "count": 21 }
+    },
+    "then": { "relayed": false }
+  },
+  {
+    "name": "send: a count of 0 drops the react",
+    "intent": "Zero stickers is not a reaction.",
+    "kind": "send",
+    "given": {
+      "userId": "u1",
+      "react": { "type": "react", "emoji": "🔥", "cell": 3, "count": 0 }
+    },
+    "then": { "relayed": false }
+  },
+  {
+    "name": "send: a negative count drops the react",
+    "intent": "Below the bound is dropped like above it.",
+    "kind": "send",
+    "given": {
+      "userId": "u1",
+      "react": { "type": "react", "emoji": "🔥", "cell": 3, "count": -4 }
+    },
+    "then": { "relayed": false }
+  },
+  {
+    "name": "receive: no count is one sticker",
+    "intent": "Every notice before count existed, and every one-sticker notice after, reads as 1.",
+    "kind": "receive",
+    "given": {
+      "notice": { "type": "reaction", "userId": "u2", "emoji": "🔥", "cell": 3 }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "receive: a count is read as sent",
+    "intent": "A burst of 7 is drawn as 7 stickers, or one sticker with a count under reduced motion.",
+    "kind": "receive",
+    "given": {
+      "notice": {
+        "type": "reaction",
+        "userId": "u2",
+        "emoji": "🔥",
+        "cell": 3,
+        "count": 7
+      }
+    },
+    "then": { "count": 7 }
+  }
+]

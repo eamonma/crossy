@@ -296,6 +296,8 @@ data, and the fingerprint lets two devices check that they did.
 
 - `given.keystrokes`: the body of `GET /games/{id}/keystrokes`, exactly as sent
   (`{ durationSeconds, events, rows }`, ENDGAME.md section 7.1).
+  Its `reactions` (`vectors/reactions/`), when present, are not rows: `logRows` never
+  reads them, so the rows and the fingerprint stay put while reactions arrive.
 - `given.picks`: the body of `GET /games/{id}/picks`, exactly as sent
   (`{ pickerVersion, picks }`, section 7.2).
 - `given.says`: the slots of the picks this build can say, a stand-in for a copy catalog
