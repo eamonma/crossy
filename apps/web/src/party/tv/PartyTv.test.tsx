@@ -157,6 +157,80 @@ describe("PartyTv", () => {
     expect(seat).not.toContain(Copy.party.qr.title);
   });
 
+  const midSolve = (): Partial<Board> => {
+    const cells = empty();
+    const open = [...Array(CELLS).keys()].find((i) => !puzzle.blocks.has(i))!;
+    cells[open] = { v: "A", by: "ada" };
+    return { cells, firstFillAt: "2026-12-15T20:00:00Z" };
+  };
+
+  it("mid-solve is Roll call: a row for each person present beside the board", () => {
+    const html = tv(midSolve());
+    expect(html).toContain('data-mode="roll"');
+    expect(html).toContain('class="tv-roll"');
+    expect(html).not.toContain('class="tv-strip"');
+  });
+
+  it("§9b: with the room's open clues on, the TV hands the screen to the clues with an empty square", () => {
+    const html = tv({
+      ...midSolve(),
+      screenOptions: { openClues: true, joinCode: false },
+    });
+    expect(html).toContain('data-mode="open"');
+    const open = [...puzzle.acrossClues, ...puzzle.downClues].length;
+    expect(html).toContain(Copy.party.openClues.count({ count: open }));
+  });
+
+  it("§9b: with the join code on, the roll seats the QR with the room's code from the board", () => {
+    const html = tv({
+      ...midSolve(),
+      screenOptions: {
+        openClues: false,
+        joinCode: true,
+        inviteCode: "QX7RM2KD",
+      },
+    });
+    expect(html).toContain("tv-roll-seat");
+    expect(html).toContain(Copy.party.qr.title);
+    expect(html).toContain("QX7R M2KD");
+    // Off, no seat and no code.
+    const off = tv(midSolve());
+    expect(off).not.toContain("tv-roll-seat");
+    expect(off).not.toContain(Copy.party.qr.title);
+  });
+
+  it("§9b: the lobby keeps its own corner QR, and a finished room shows no join code whatever it is told", () => {
+    const lobby = tv({
+      screenOptions: {
+        openClues: true,
+        joinCode: true,
+        inviteCode: "QX7RM2KD",
+      },
+    });
+    expect(lobby).toContain('data-phase="lobby"');
+    expect(lobby).not.toContain("tv-roll-seat");
+    expect(lobby).not.toContain("tv-open-layer");
+    const done = tv({
+      status: "completed",
+      cells: filled("ada"),
+      firstFillAt: "2026-12-15T20:00:00Z",
+      completedAt: "2026-12-15T20:09:00Z",
+      stats: {
+        solveTimeSeconds: 540,
+        totalEvents: 20,
+        participantCount: 6,
+        checkCount: 0,
+      },
+      screenOptions: {
+        openClues: true,
+        joinCode: true,
+        inviteCode: "QX7RM2KD",
+      },
+    });
+    expect(done).not.toContain(Copy.party.qr.title);
+    expect(done).not.toContain("QX7R M2KD");
+  });
+
   it("§12b: a paired TV's controls take the room off it, never Leave party mode, in one row and no corner words", () => {
     const paired = tv({}, { onLeaveTv: () => Promise.resolve(true) });
     expect(paired).toContain(Copy.party.disconnect.button);

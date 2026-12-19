@@ -764,9 +764,383 @@
   width: calc(var(--u) * 11);
 }
 
+/* ---- The solve screen: Roll call, and the open clues (SolveFrame.tsx) -------------------
+   One 120 by 67.5 unit frame (layout.ts). Roll call: the roll on the left, the board large on the
+   right. Open clues: the clue columns across the left, the board small under the clock on the
+   right. The board glides between its two boxes and the two layers crossfade, calm and slow both
+   ways; Reduce Motion cuts. */
+
+.tv-solve {
+  --calm: cubic-bezier(0.45, 0, 0.2, 1);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 120);
+  height: calc(var(--u) * 67.5);
+  transform: translate(-50%, -50%);
+}
+.tv-roll-layer {
+  /* Back: the roll returns last, once the board has settled. */
+  transition: opacity 900ms ease-out 1000ms;
+}
+.tv-solve-board {
+  position: absolute;
+  transform-origin: 0 0;
+  transition: transform 1500ms var(--calm) 250ms;
+}
+.tv-open-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease-out;
+}
+.tv-solve[data-mode="open"] .tv-roll-layer {
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+.tv-solve[data-mode="open"] .tv-solve-board {
+  transform: translate(
+      calc(var(--u) * var(--open-dx)),
+      calc(var(--u) * var(--open-dy))
+    )
+    scale(var(--open-k));
+  transition-delay: 300ms;
+}
+.tv-solve[data-mode="open"] .tv-open-layer {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 1000ms ease-out 1300ms;
+}
+
+/* The roll. */
+.tv-roll {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  min-width: 0;
+}
+.tv-roll-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+}
+.tv-roll-clock {
+  flex: none;
+  text-align: end;
+}
+.tv-roll-clock .tv-clock {
+  font-size: calc(var(--u) * 4.2);
+}
+.tv-roll-clock .tv-line {
+  margin-top: calc(var(--u) * 0.5);
+}
+.tv-roll .tv-say {
+  margin: 0;
+  font-size: calc(var(--u) * 2.4);
+}
+.tv-roll-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1.3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tv-roll-row {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 4.4) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 1.6);
+  align-items: start;
+}
+.tv-roll-row[data-slim] {
+  align-items: center;
+}
+.tv-roll-face {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 4.4);
+  border-radius: 999px;
+  background: var(--who);
+  color: #ffffff;
+  font-size: calc(var(--u) * 2);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 calc(var(--u) * 1.8) calc(var(--u) * 0.2) var(--who);
+  transition:
+    box-shadow 1200ms ease-out,
+    opacity 1200ms ease-out;
+}
+.tv-roll-row[data-slim] .tv-roll-face {
+  justify-self: center;
+  width: calc(var(--u) * 3.2);
+  height: calc(var(--u) * 3.2);
+  font-size: calc(var(--u) * 1.5);
+  box-shadow: 0 0 calc(var(--u) * 1.2) calc(var(--u) * 0.1) var(--who);
+}
+/* How each face is lit (strip.ts Glow): `rest` is unlit, not dimmed. */
+.tv-roll-row
+  .tv-roll-face:is(
+    [data-glow="rest"],
+    [data-glow="idle"],
+    [data-glow="keep"],
+    [data-glow="undecided"]
+  ) {
+  box-shadow: none;
+}
+.tv-roll-face:is([data-glow="idle"], [data-glow="keep"]) {
+  opacity: 0.5;
+}
+.tv-roll-face[data-glow="undecided"] {
+  background: transparent;
+  color: var(--who);
+  border: calc(var(--u) * 0.2) dashed var(--who);
+}
+.tv-roll-meta {
+  overflow: hidden;
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tv-roll-name {
+  color: var(--who);
+}
+.tv-roll-where {
+  color: var(--tv-muted);
+  font-weight: 500;
+}
+.tv-roll-clue {
+  display: -webkit-box;
+  margin: calc(var(--u) * 0.35) 0 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.4);
+  line-height: 1.18;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 2);
+  animation: tv-fade 450ms ease-out both;
+}
+.tv-roll-body,
+.tv-roll-row[data-slim] > .tv-roll-meta {
+  min-width: 0;
+  transition: opacity 1200ms ease-out;
+}
+/* A clue everyone on it has left alone for a minute stays, quietly. */
+.tv-roll-row[data-rest] > .tv-roll-body,
+.tv-roll-row[data-rest] > .tv-roll-meta {
+  opacity: 0.5;
+}
+.tv-roll-more {
+  padding-inline-start: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  color: var(--tv-muted);
+}
+.tv-roll-seat {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+  margin-top: calc(var(--u) * 0.6);
+}
+
+/* The join code on demand: a smaller QR than the lobby's, on the same plate. */
+.tv-seat-qr {
+  box-sizing: border-box;
+  flex: none;
+  width: calc(var(--u) * 9);
+  aspect-ratio: 1;
+  padding: calc(var(--u) * 0.45);
+  border-radius: calc(var(--u) * 0.8);
+  background: #ffffff;
+  color: #21201c;
+  line-height: 0;
+  animation: tv-fade 400ms ease-out both;
+}
+.tv-seat-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.tv-seat-title {
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.tv-seat-code {
+  margin-top: calc(var(--u) * 0.3);
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 1.9);
+  letter-spacing: 0.08em;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The open clues. */
+.tv-open-head {
+  position: absolute;
+  top: calc(var(--u) * 2.5);
+  left: calc(var(--u) * 3.5);
+}
+.tv-open-side {
+  position: absolute;
+  top: calc(var(--u) * 2.5);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.4);
+}
+.tv-open-side .tv-clock {
+  font-size: calc(var(--u) * 3.4);
+}
+.tv-open-count {
+  font-size: calc(var(--u) * 1.9);
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tv-open-join {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--u) * 1.1);
+}
+.tv-open-clues {
+  position: absolute;
+  overflow: hidden;
+}
+.tv-open-cols {
+  height: 100%;
+  /* Two columns: a long clue wraps to fewer lines and leaves less of a column empty. */
+  column-count: 2;
+  column-gap: calc(var(--u) * 2.5);
+  column-fill: balance;
+  font-size: calc(var(--u) * var(--clue, 2.6));
+  line-height: 1.1;
+  animation: tv-fade 800ms ease-out both;
+}
+.tv-open-dir {
+  margin: 0 0 0.2em;
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  color: var(--tv-muted);
+  break-after: avoid;
+}
+.tv-open-clue + .tv-open-dir {
+  margin-top: 0.5em;
+}
+.tv-open-clue {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.4em minmax(0, 1fr);
+  column-gap: 0.4em;
+  margin: 0 0 0.16em;
+  padding: 0.05em 0 0.05em 0.45em;
+  break-inside: avoid;
+  transition: opacity 1200ms ease-out;
+}
+.tv-open-num {
+  font-weight: 600;
+  font-size: 0.85em;
+  line-height: 1.3;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tv-open-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tv-open-text {
+  font-family: var(--font-display);
+}
+.tv-open-who {
+  font-size: calc(var(--u) * 1.7);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.tv-open-clue[data-lit]::before {
+  content: "";
+  position: absolute;
+  inset: 0.2em auto 0.2em 0;
+  width: calc(var(--u) * 0.35);
+  border-radius: 999px;
+  background: linear-gradient(var(--who) 50%, var(--who2) 50%);
+}
+.tv-open-clue[data-lit] .tv-open-num {
+  color: var(--who);
+}
+.tv-open-clue[data-rest] {
+  opacity: 0.55;
+}
+.tv-open-pages {
+  position: absolute;
+  top: calc(var(--u) * 61);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.7);
+  font-size: calc(var(--u) * 1.9);
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tv-open-pages span {
+  width: calc(var(--u) * 1);
+  height: calc(var(--u) * 1);
+  border-radius: 999px;
+  background: var(--tv-subtle);
+}
+.tv-open-pages span[data-on] {
+  background: var(--tv-ink);
+}
+
+/* The activity glow on the board: a word is at full while its person typed or moved in the last
+   minute, then rests to a faint outline with no lit square, over about 1.2 s. */
+.tv-word-of,
+.tv-word-of .tv-word-cell {
+  transition: opacity 1200ms ease-out;
+}
+.tv-word-of[data-rest] {
+  opacity: 0.32;
+}
+.tv-word-of[data-rest] .tv-word-cell {
+  opacity: 0;
+}
+
+/* The app's own Reduce Motion setting, and the system's: the change between the two is a cut. */
+.tv-solve[data-reduced],
+.tv-solve[data-reduced] * {
+  transition: none !important;
+  animation: none !important;
+}
+
 /* ---- Reduce Motion: every animation has a still ------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {
+  .tv-roll-layer,
+  .tv-solve-board,
+  .tv-open-layer,
+  .tv-open-cols,
+  .tv-open-clue,
+  .tv-roll-face,
+  .tv-roll-body,
+  .tv-roll-meta,
+  .tv-word-of,
+  .tv-word-of .tv-word-cell {
+    transition: none !important;
+  }
+  .tv-roll-clue,
+  .tv-seat-qr,
+  .tv-open-cols {
+    animation: none;
+  }
   .tv-board,
   .tv-mark,
   .tv-person,

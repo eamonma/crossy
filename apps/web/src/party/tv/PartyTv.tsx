@@ -1,8 +1,12 @@
 // The party TV: a room shown big on a shared screen across a living room (`?party=1`). Stage's
 // structure on Lamp's moonlit board: the layout recomposes for each phase (phase.ts), the board in
-// the middle of one night composition, light and colour saying what is happening and words kept
-// few and large. The words sit either side of the board, the names and faces in a strip under it,
-// and the QR only in the lobby, in its corner.
+// one night composition, light and colour saying what is happening and words kept few and large.
+// In the lobby and after the finish the board sits in the middle, words either side, the names and
+// faces in a strip under it, and the lobby's QR in its corner. Mid-solve the screen is Roll call
+// (SolveFrame.tsx): the roll of who is here and what they are on beside a large board, handing the
+// screen to the open clues through a stall or while the room asks for them (PROTOCOL.md §9b), and
+// seating the join code as the roll's last place when the room turns it on. A face and its word
+// are lit while their person typed or moved in the last minute (activity.ts).
 //
 // Crosstopher (beats.ts): Front row, his render made for the TV, greets the room in the lobby in
 // the board's cool light and sees it out at the finish in its gold (FrontRow.tsx); between, he is
@@ -31,6 +35,7 @@ import {
 import type { CSSProperties } from "react";
 import { renderSVG } from "uqr";
 import { Copy } from "@crossy/copy/web";
+import type { Cursor } from "@crossy/protocol";
 import type { GameStore } from "../../store/gameStore";
 import type { Puzzle } from "../../domain/types";
 import { buildShareUrl } from "../../domain/invite";
@@ -87,12 +92,19 @@ import type { TvScreening } from "./useScreening";
 import { FINISH_MS, tvBloom, tvPhase } from "./phase";
 import type { TvPhase } from "./phase";
 import { herePeople, strip } from "./strip";
+import { NO_ACTIVITY, activeAt, cursorMoves, noteActive } from "./activity";
+import type { Activity } from "./activity";
+import { openClues, solveMode } from "./openClues";
+import { litClues, rollRows } from "./roll";
+import { SolveFrame } from "./SolveFrame";
 import { TvStickers, useTvReactions } from "./TvStickers";
 import { EMPTY_MEMORY, newestWords, noteFill } from "./words";
 import "./tv.css";
 
 /** The lobby's board waits a little below full light for the first letter. */
 const LOBBY_DIM = 0.85;
+/** The small board beside the open clues sits a little below full light. */
+const OPEN_DIM = 0.82;
 /** The flat mark's size, in TV units. */
 const MARK_UNITS = 3.4;
 
@@ -143,6 +155,8 @@ export function PartyTv({
   // When this TV began watching: the quiet before its first letter counts from here.
   const [watchingSince] = useState(() => Date.now());
   const [memory, setMemory] = useState(EMPTY_MEMORY);
+  // Each person's last letter or move, for the activity glow (activity.ts).
+  const [activity, setActivity] = useState<Activity>(NO_ACTIVITY);
   useEffect(
     () =>
       store.subscribeLiveFill((f) => {
@@ -151,9 +165,21 @@ export function PartyTv({
         setMemory((m) =>
           noteFill(m, { cell: f.cell, by, filled: f.filled }, at),
         );
+        if (by !== null) setActivity((a) => noteActive(a, by, at));
       }),
     [store],
   );
+  // A cursor that moves is a moment of its person's. The store keeps one map and changes it in
+  // place, so the reading before is a copy.
+  const cursorsBefore = useRef<ReadonlyMap<string, Cursor> | null>(null);
+  useEffect(() => {
+    const now = new Map(store.cursors);
+    const moved = cursorMoves(cursorsBefore.current, now);
+    cursorsBefore.current = now;
+    if (moved.length === 0) return;
+    const at = Date.now();
+    setActivity((a) => moved.reduce((acc, id) => noteActive(acc, id, at), a));
+  }, [store, version]);
 
   // A finish this TV heard land live (the store knows its final square only then). Read in
   // render, once, so the first finished frame is already the finish and never a flash of rest.
@@ -194,12 +220,17 @@ export function PartyTv({
     finishSeenAt,
     now,
   });
+  // Mid-solve: Roll call, or the open clues through a stall or while the room asks for them.
+  const options = store.screenOptions;
+  const mode = solveMode(phase, options.openClues);
   const dim =
     phase === "lobby"
       ? LOBBY_DIM
-      : phase === "stall"
-        ? stallDim(now - lastLetterAt, reduced)
-        : 1;
+      : mode === "open"
+        ? Math.min(OPEN_DIM, stallDim(now - lastLetterAt, reduced))
+        : phase === "stall"
+          ? stallDim(now - lastLetterAt, reduced)
+          : 1;
 
   useCrosstopherBeats(store, phase, reduced);
   const reactions = useTvReactions(store, puzzle);
@@ -236,11 +267,20 @@ export function PartyTv({
   }, [phase, puzzle, here, store, version, memory]);
 
   const writerSet = useMemo(() => new Set(writers.values()), [writers]);
+  // The activity glow: a word and its face are lit while their person typed or moved in the last
+  // minute; after that the word rests to a faint outline and the face goes unlit.
+  const lit = activeAt(activity, now);
+  const activeWords = new Set(
+    words.filter((w) => lit.has(w.userId)).map((w) => w.userId),
+  );
+  const resting = new Set(
+    words.filter((w) => !lit.has(w.userId)).map((w) => w.userId),
+  );
   const row = strip({
     phase,
     participants: people,
     selfUserId: store.selfUserId,
-    active: new Set(words.map((w) => w.userId)),
+    active: activeWords,
     writers: writerSet,
     vote: store.checkVote,
   });
@@ -361,6 +401,54 @@ export function PartyTv({
   const proposerName =
     people.find((p) => p.userId === proposer)?.displayName.trim() || null;
 
+  const head = (
+    <div className="tv-head-row">
+      <span className="tv-mark">
+        <Logo size={unit * MARK_UNITS} withName={false} />
+      </span>
+      <h1 className="tv-title" data-size="small">
+        {title}
+      </h1>
+    </div>
+  );
+  const solving = mode !== null && !solved && shot === null;
+  const litNow = solving
+    ? litClues(puzzle, words, row.members, activity, lit)
+    : [];
+  const joinCode =
+    solving && options.joinCode ? (options.inviteCode ?? code) : null;
+  const solveFrame = solving ? (
+    <SolveFrame
+      mode={mode}
+      reduced={reduced}
+      store={store}
+      puzzle={markedPuzzle}
+      fills={fills}
+      words={words}
+      resting={resting}
+      colorOf={colorOf}
+      onNight={onNight}
+      rows={rollRows(row.members, litNow)}
+      extra={row.extra}
+      lit={litNow}
+      open={openClues(puzzle, fills)}
+      head={head}
+      clock={formatDuration(elapsed)}
+      progress={Copy.party.progress({
+        solved: progress.solved,
+        total: progress.total,
+      })}
+      note={showReconnect ? connectionLine(store.sync) : null}
+      say={
+        phase === "vote"
+          ? proposalLine({ self: false, name: proposerName })
+          : null
+      }
+      joinCode={joinCode}
+      stickers={stickers}
+    />
+  ) : null;
+
   return (
     <div
       className="tv"
@@ -368,190 +456,193 @@ export function PartyTv({
       data-phase={phase}
       data-screening={shot ?? undefined}
       data-word={shownWord !== null || undefined}
+      data-mode={solving ? mode : undefined}
       style={{ "--tv-dim": dim } as CSSProperties}
     >
-      <div className="tv-stage">
-        <div
-          className="tv-side tv-left"
-          style={
-            {
-              height: `calc(var(--u) * ${box.h})`,
-              "--tv-column": box.h,
-            } as CSSProperties
-          }
-        >
-          {him === "front-row" ? (
-            <div className="tv-head">
-              <FrontRow
-                light={light}
-                enter={phase === "finish" || shot === "end"}
-              />
-              <h1 className="tv-title">{title}</h1>
-            </div>
-          ) : (
-            <div className="tv-head-row">
-              <span className="tv-mark">
-                <Logo size={unit * MARK_UNITS} withName={false} />
-              </span>
-              <h1 className="tv-title" data-size="small">
-                {title}
-              </h1>
-            </div>
-          )}
-          {phase === "vote" && (
-            <p className="tv-say" aria-live="polite">
-              {proposalLine({ self: false, name: proposerName })}
-            </p>
-          )}
-          {shownWord !== null && (
-            <div className="tv-word-tag" aria-live="polite">
-              <div className="tv-word-label">{shownWord.label}</div>
-              <div className="tv-word-by">{shownWord.by}</div>
-            </div>
-          )}
-          <span />
-        </div>
-
-        <div
-          className="tv-board"
-          style={{
-            width: `calc(var(--u) * ${box.w})`,
-            height: `calc(var(--u) * ${box.h})`,
-          }}
-        >
-          {shot !== null && screening !== null ? (
-            <>
-              <ScreeningBoard
-                player={screening.player}
-                puzzle={puzzle}
-                colorOf={colorOf}
-              />
-              {stickers}
-              <LiftedWord
-                shown={follow?.shown ?? null}
-                puzzle={puzzle}
-                player={screening.player}
-                box={box}
-                colorOf={colorOf}
-                reduced={reduced}
-              />
-            </>
-          ) : solved ? (
-            <>
-              <FinishBoard
-                puzzle={puzzle}
-                letters={fills}
-                writers={writers}
-                colorOf={colorOf}
-                bloom={bloom}
-                glaze={restGlaze}
-              />
-              {stickers}
-              <LiftedWord
-                shown={follow?.shown ?? null}
-                puzzle={puzzle}
-                player={null}
-                finished={{ letters: fills, writers }}
-                box={box}
-                colorOf={colorOf}
-                reduced={reduced}
-              />
-            </>
-          ) : (
-            <>
-              <LiveBoard
-                store={store}
-                puzzle={markedPuzzle}
-                fills={fills}
-                words={words}
-                colorOf={colorOf}
-              />
-              {stickers}
-            </>
-          )}
-        </div>
-
-        <div
-          className="tv-side tv-right"
-          style={{ height: `calc(var(--u) * ${box.h})` }}
-        >
-          {(shot === "playing" || shot === "paused") && replay !== null ? (
-            <div
-              className="tv-screening-side"
-              data-row={replay.row}
-              data-state={shot}
-            >
-              <div className="tv-clock">
-                {formatDuration(replay.clockSeconds)}
+      {solveFrame ?? (
+        <div className="tv-stage">
+          <div
+            className="tv-side tv-left"
+            style={
+              {
+                height: `calc(var(--u) * ${box.h})`,
+                "--tv-column": box.h,
+              } as CSSProperties
+            }
+          >
+            {him === "front-row" ? (
+              <div className="tv-head">
+                <FrontRow
+                  light={light}
+                  enter={phase === "finish" || shot === "end"}
+                />
+                <h1 className="tv-title">{title}</h1>
               </div>
-              {shot === "paused" && (
-                <div className="tv-paused">{Copy.party.screening.paused}</div>
-              )}
-              {mover !== null && (
-                <div className="tv-line tv-mover" aria-live="polite">
-                  {mover}
+            ) : (
+              <div className="tv-head-row">
+                <span className="tv-mark">
+                  <Logo size={unit * MARK_UNITS} withName={false} />
+                </span>
+                <h1 className="tv-title" data-size="small">
+                  {title}
+                </h1>
+              </div>
+            )}
+            {phase === "vote" && (
+              <p className="tv-say" aria-live="polite">
+                {proposalLine({ self: false, name: proposerName })}
+              </p>
+            )}
+            {shownWord !== null && (
+              <div className="tv-word-tag" aria-live="polite">
+                <div className="tv-word-label">{shownWord.label}</div>
+                <div className="tv-word-by">{shownWord.by}</div>
+              </div>
+            )}
+            <span />
+          </div>
+
+          <div
+            className="tv-board"
+            style={{
+              width: `calc(var(--u) * ${box.w})`,
+              height: `calc(var(--u) * ${box.h})`,
+            }}
+          >
+            {shot !== null && screening !== null ? (
+              <>
+                <ScreeningBoard
+                  player={screening.player}
+                  puzzle={puzzle}
+                  colorOf={colorOf}
+                />
+                {stickers}
+                <LiftedWord
+                  shown={follow?.shown ?? null}
+                  puzzle={puzzle}
+                  player={screening.player}
+                  box={box}
+                  colorOf={colorOf}
+                  reduced={reduced}
+                />
+              </>
+            ) : solved ? (
+              <>
+                <FinishBoard
+                  puzzle={puzzle}
+                  letters={fills}
+                  writers={writers}
+                  colorOf={colorOf}
+                  bloom={bloom}
+                  glaze={restGlaze}
+                />
+                {stickers}
+                <LiftedWord
+                  shown={follow?.shown ?? null}
+                  puzzle={puzzle}
+                  player={null}
+                  finished={{ letters: fills, writers }}
+                  box={box}
+                  colorOf={colorOf}
+                  reduced={reduced}
+                />
+              </>
+            ) : (
+              <>
+                <LiveBoard
+                  store={store}
+                  puzzle={markedPuzzle}
+                  fills={fills}
+                  words={words}
+                  colorOf={colorOf}
+                />
+                {stickers}
+              </>
+            )}
+          </div>
+
+          <div
+            className="tv-side tv-right"
+            style={{ height: `calc(var(--u) * ${box.h})` }}
+          >
+            {(shot === "playing" || shot === "paused") && replay !== null ? (
+              <div
+                className="tv-screening-side"
+                data-row={replay.row}
+                data-state={shot}
+              >
+                <div className="tv-clock">
+                  {formatDuration(replay.clockSeconds)}
                 </div>
-              )}
-            </div>
-          ) : phase === "finish" || phase === "rest" ? (
-            <div
-              className="tv-solved-block"
-              data-enter={phase === "finish" || undefined}
-            >
-              {solved && (
-                <div className="tv-solved">
-                  {Copy.completion.solved({
-                    company: writerSet.size > 1 ? "together" : "solo",
+                {shot === "paused" && (
+                  <div className="tv-paused">{Copy.party.screening.paused}</div>
+                )}
+                {mover !== null && (
+                  <div className="tv-line tv-mover" aria-live="polite">
+                    {mover}
+                  </div>
+                )}
+              </div>
+            ) : phase === "finish" || phase === "rest" ? (
+              <div
+                className="tv-solved-block"
+                data-enter={phase === "finish" || undefined}
+              >
+                {solved && (
+                  <div className="tv-solved">
+                    {Copy.completion.solved({
+                      company: writerSet.size > 1 ? "together" : "solo",
+                    })}
+                  </div>
+                )}
+                <div className="tv-clock" data-size="large">
+                  {formatDuration(elapsed)}
+                </div>
+              </div>
+            ) : phase === "lobby" ? (
+              <span />
+            ) : (
+              <div>
+                <div className="tv-clock">{formatDuration(elapsed)}</div>
+                <div className="tv-line">
+                  {Copy.party.progress({
+                    solved: progress.solved,
+                    total: progress.total,
                   })}
                 </div>
-              )}
-              <div className="tv-clock" data-size="large">
-                {formatDuration(elapsed)}
+                {showReconnect && (
+                  <div className="tv-note" aria-live="polite">
+                    {connectionLine(store.sync)}
+                  </div>
+                )}
               </div>
-            </div>
-          ) : phase === "lobby" ? (
-            <span />
+            )}
+            {joinShown(phase) ? (
+              <Join code={code} />
+            ) : solved && phase === "rest" && solvedShareLink !== undefined ? (
+              <SolvedShare code={code} mint={solvedShareLink} />
+            ) : (
+              <span />
+            )}
+          </div>
+
+          {subtitle !== null ? (
+            <p
+              className="tv-subtitle"
+              data-word={shownWord !== null || undefined}
+              aria-live="polite"
+            >
+              {subtitle}
+            </p>
           ) : (
-            <div>
-              <div className="tv-clock">{formatDuration(elapsed)}</div>
-              <div className="tv-line">
-                {Copy.party.progress({
-                  solved: progress.solved,
-                  total: progress.total,
-                })}
-              </div>
-              {showReconnect && (
-                <div className="tv-note" aria-live="polite">
-                  {connectionLine(store.sync)}
-                </div>
-              )}
-            </div>
-          )}
-          {joinShown(phase) ? (
-            <Join code={code} />
-          ) : solved && phase === "rest" && solvedShareLink !== undefined ? (
-            <SolvedShare code={code} mint={solvedShareLink} />
-          ) : (
-            <span />
+            <PeopleStrip
+              members={row.members}
+              extra={row.extra}
+              colorOf={onNight}
+            />
           )}
         </div>
-
-        {subtitle !== null ? (
-          <p
-            className="tv-subtitle"
-            data-word={shownWord !== null || undefined}
-            aria-live="polite"
-          >
-            {subtitle}
-          </p>
-        ) : (
-          <PeopleStrip
-            members={row.members}
-            extra={row.extra}
-            colorOf={onNight}
-          />
-        )}
-      </div>
+      )}
 
       {shot === "end" && <Finale />}
 

@@ -1,6 +1,7 @@
-// The strip of names and faces under the TV's board: who is in it at each phase, and how each face
-// is lit. Light and colour carry the room's state here, not words: a face glows in its own colour
-// while its person has a word on the board, the strip dims through a stall, a vote turns it into
+// The strip of names and faces under the TV's board, and the roll beside it mid-solve (roll.ts): who
+// is in it at each phase, and how each face is lit. Light and colour carry the room's state here,
+// not words: a face glows in its own colour while its person typed or moved in the last minute
+// (activity.ts), and rests unlit after, the strip dims through a stall, a vote turns it into
 // the ballot (faces, not numbers: the room never reads a count, ui/checkVote/voteView.ts), and
 // the finish lights everyone who wrote the board. Pure.
 import type { CheckVoteView, Participant } from "@crossy/protocol";
@@ -31,7 +32,7 @@ export interface StripInputs {
   readonly participants: readonly Participant[];
   /** The TV's own seat: never in the strip. */
   readonly selfUserId: string | null;
-  /** People with a word outlined on the board now (words.ts). */
+  /** People with a word on the board who typed or moved in the last minute (words.ts, activity.ts). */
   readonly active: ReadonlySet<string>;
   /** Who wrote the standing letters: the room credited at the finish and after. */
   readonly writers: ReadonlySet<string>;
@@ -67,7 +68,9 @@ function glowFor(i: StripInputs, userId: string): Glow {
       if (i.vote === null || !i.vote.electorate.includes(userId)) return "idle";
       return chipSide(i.vote, userId);
     case "solving":
-      return i.active.has(userId) ? "on" : "idle";
+      // The activity glow: lit while they typed or moved in the last minute, then at rest, unlit
+      // but not dimmed (activity.ts).
+      return i.active.has(userId) ? "on" : "rest";
   }
 }
 
