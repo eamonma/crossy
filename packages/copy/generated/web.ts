@@ -2499,37 +2499,32 @@ export const endgame = {
     again: "Play again",
     marquee: {
       /**
-       * The room's titles
-       * Note: Read by a screen reader only. Names the credits row at the head of a finished room, where each title the room earned stands as its name and who earned it, each a button that plays its moment again.
+       * {name}, {people}
+       * Note: Spoken label of one title in the credits a finished room shows over its record, like "The seesaw, Ivo and Sena". name is the title's name, as the reveal set it. people is who earned it, already joined into a list. A title the whole room earned is read by its name alone and does not use this. Not visible.
        */
-      label: "The room’s titles",
-      /**
-       * {title}, {people}. Play its moment.
-       * Note: Read by a screen reader only, on one title in the credits row at the head of a finished room. title is the title's name, like The proofreader; people is who earned it, like Mara and Ivo. Pressing it plays that one title's moment again on this screen.
-       */
-      play: (args: { title: string; people: string }): string => args.title + ", " + args.people + ". Play its moment.",
-      /**
-       * {title}. Play its moment.
-       * Note: Read by a screen reader only, on a title the whole room earned in the credits row at the head of a finished room; it names nobody. title is the title's name, like The hunt. Pressing it plays that title's moment again on this screen.
-       */
-      playRoom: (args: { title: string }): string => args.title + ". Play its moment.",
+      item: (args: { name: string; people: string }): string => args.name + ", " + args.people,
       /**
        * +{count}
-       * Note: On a phone, beside the one title the credits row at the head of a finished room shows. count is how many more titles the room earned; pressing it opens them. Keep it this short.
+       * Note: Beside the first of a finished room's titles in its credits on a phone. count is how many more titles the room earned; pressing it lists them. Keep it this short.
        */
       more: (args: { count: number }): string => "+" + integer.format(args.count),
       /**
-       * {count, plural, one {Show one more title} other {Show # more titles}}
-       * Note: Read by a screen reader only, on the +N button beside the one title a phone's credits row shows. count is how many more titles the room earned. Pressing it opens them.
+       * {count, plural, one {# more title} other {# more titles}}
+       * Note: Spoken label of the +count control in a finished room's credits on a phone. count is how many more titles the room earned. Pressing it lists them, each of which plays its moment. Not visible.
        */
       moreLabel: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "Show one more title";
+            return integer.format(args.count) + " more title";
           default:
-            return "Show " + integer.format(args.count) + " more titles";
+            return integer.format(args.count) + " more titles";
         }
       },
+      /**
+       * Plays this moment again.
+       * Note: Spoken hint on one title in a finished room's credits. Pressing the title plays its moment again on its own, from the moment's squares lifting to the name of who earned it. Not visible.
+       */
+      play: "Plays this moment again.",
     },
   },
   /**

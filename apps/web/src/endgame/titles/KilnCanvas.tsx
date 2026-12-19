@@ -1,4 +1,4 @@
-// The kiln board in one canvas (kiln.ts decides what shows, kilnDraw.ts draws it). Two ways to sit:
+// The kiln board in one canvas (fired.ts decides what shows, kilnDraw.ts draws it). Two ways to sit:
 //
 //   fit     over a board box of the room (the finish's layer, the rest's glaze): the board fills
 //           the box, and the canvas bleeds past it so an animal on the top row or the shelf under
@@ -24,7 +24,12 @@ const img = (src: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const el = new Image();
     el.decoding = "async";
-    el.onload = () => resolve(el);
+    // Decoded before it is first drawn, so no frame of a wave pays for it.
+    el.onload = () =>
+      el.decode().then(
+        () => resolve(el),
+        () => resolve(el),
+      );
     el.onerror = reject;
     el.src = src;
   });
@@ -178,7 +183,7 @@ export function KilnCanvas({
       setSize({
         w: r.width,
         h: r.height,
-        dpr: Math.min(3, window.devicePixelRatio || 1),
+        dpr: Math.min(2, window.devicePixelRatio || 1),
         box:
           b === undefined
             ? null

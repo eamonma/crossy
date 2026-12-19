@@ -28,6 +28,7 @@ export function Marquee({
 }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
+  const hint = useId();
   const root = useRef<HTMLElement>(null);
   const { order, lead, more } = marqueeOf(credits);
 
@@ -56,6 +57,7 @@ export function Marquee({
     <CreditButton
       key={i}
       credit={credits[i]!}
+      hint={hint}
       playing={playing === i}
       onPlay={() => play(i)}
     />
@@ -65,8 +67,11 @@ export function Marquee({
       ref={root}
       className="tm-marquee"
       data-arrive={arrive || undefined}
-      aria-label={Copy.endgame.reveal.marquee.label}
+      aria-label={Copy.endgame.reveal.list.title}
     >
+      <span id={hint} className="sr-only">
+        {Copy.endgame.reveal.marquee.play}
+      </span>
       <ol className="tm-row" data-wide="">
         {order.map((i) => (
           <li key={i} className="tm-item">
@@ -102,10 +107,13 @@ export function Marquee({
 
 function CreditButton({
   credit,
+  hint,
   playing,
   onPlay,
 }: {
   credit: Credit;
+  /** The spoken hint's id: what pressing it does. */
+  hint: string;
   playing: boolean;
   onPlay: () => void;
 }) {
@@ -118,12 +126,13 @@ function CreditButton({
       data-playing={playing || undefined}
       aria-label={
         people.length === 0
-          ? Copy.endgame.reveal.marquee.playRoom({ title: credit.name })
-          : Copy.endgame.reveal.marquee.play({
-              title: credit.name,
+          ? credit.name
+          : Copy.endgame.reveal.marquee.item({
+              name: credit.name,
               people: names,
             })
       }
+      aria-describedby={hint}
       title={credit.line}
       onClick={onPlay}
     >

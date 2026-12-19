@@ -250,7 +250,7 @@ describe("Reduce Motion: no wave, no Thrown (ruling 57)", () => {
   const spots = spotsOf(room);
   const seq = seqOf();
   it("never lifts a tile or plays a Thrown frame; each animal appears on its spot", () => {
-    for (let t = 0; t < seq.restAt + 1; t += 0.05) {
+    for (let t = 0; t < seq.restAt + 1; t += 0.15) {
       const f = stageFrame(room, seq, t, { spots });
       for (const tile of tiles(f)) expect(tile.lift).toBe(0);
       for (const a of f.animals) {

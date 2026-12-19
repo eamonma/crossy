@@ -494,8 +494,8 @@ together on the party TV tells its moments big on the TV; the phones in hand gla
     comes back where it was). A desktop following tells the moment in the strip too. Paused, alone,
     stepped out or with no TV, the page is the phone's. While the TV plays the titles, nothing on
     the page shows anyone's colour until the reveal is over: not the board, not the log's rows,
-    the strip or Story under it, and not the live finish's bloom before them (`ENDGAME.md`
-    rulings 50 and 52, section 5.9).
+    the strip or Story under it, and not the live finish before them, which in a room with
+    titles is the board turned to clay (`ENDGAME.md` rulings 50, 52 and 56, section 5.9).
 18. **Lift a moment to the TV.** At rest on a moment, the running line (on the web the column's
     top, where the strip stands in play) offers the word the moment names first, with today's
     show-a-word press, and the press names the word. A moment that names no word offers nothing,
@@ -522,6 +522,34 @@ live, finished or screening, draws each reaction as the phone's sticker on its s
 phone's size against the square and standing 7 s. One person's same emoji is one sticker that moves
 to their newest square; at most one sticker stands per six open squares, between 3 and 6, and past
 that the oldest steps out. A lifted word paints over them. The TV sends none (`party/tv/TvStickers.tsx`).
+
+**Fired late, the animals and the Marquee** (owner rulings 2026-12-19, `ENDGAME.md` rulings 55 to
+57 and section 5.9). Numbered on from the reading rules below.
+
+26. **The finish fires the board late.** In a room with titles the finish turns the board to
+    bisque in a wave from the top left, in the bloom's place, on every screen that saw it; on a
+    quiet phone that clay is the plain state until its reveal is over, then it glazes in one wave.
+    On a stage each title glazes its own squares at its name and they stay; under the closing
+    line the rest glazes in one wave and lets go to the flat mosaic, the titles' squares kept as
+    glazed tiles. The whole board, its porcelain and its animals draw in one canvas (SwiftUI
+    `Canvas`, Compose `Canvas`), each glaze composited once and cached: an SVG node per tile
+    cannot hold a 225-tile wave on a mid phone.
+27. **Each title brings its animal.** Thrown from the deed's last tile, bisque, glazed at the
+    name, home in the card's gap to its black square at four fifths size
+    (`vectors/endgame/titles/rest-spots.json`), or to the shelf under a board with none free.
+    Reduce Motion: no wave, no Thrown; the board and the animals appear as they end.
+28. **The Marquee heads the finished room.** A credits row under the room's bar once the reveal is
+    over, rarest first (`vectors/endgame/titles/marquee.json`), each credit playing its title's
+    moment alone, stepped out of with a tap or Escape. A phone shows the lead and "+N", which opens
+    the rest. It stands through Play again and a moment's replay, the one playing marked.
+
+**The web.** `titles/fired.ts` is the board's timeline (`finishFrame` for the room's own board,
+`stageFrame` for the stage), `titles/kilnDraw.ts` the painter, `titles/KilnCanvas.tsx` the canvas,
+`titles/KilnFinish.tsx` the finish's clay in the bloom's place (on the TV in `FinishBoard`, until
+the stage's curtain covers it), `titles/GlazedRest.tsx` the rest's tiles and animals over the
+room's board, `titles/restSpots.ts` and `titles/marqueeOrder.ts` the two vectors' rules,
+`titles/Marquee.tsx` the row. The animals ship under `titles/animals/`, the ink-dot look at 256
+and 512 px and the Thrown sheet, fetched for the night's kinds only.
 
 **A beat** (picker version 3, `ENDGAME.md` section 5.8). A pick whose `tier` is `"beat"`
 is one short line: its sentences are its one-line short form.

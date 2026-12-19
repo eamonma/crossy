@@ -1,6 +1,6 @@
-// The kiln board's painter (kiln.ts decides, this draws): the whole board in one canvas, every
+// The kiln board's painter (fired.ts decides, this draws): the whole board in one canvas, every
 // glaze composited once into a sprite and cached, so a frame is a drawImage a tile, an animal and a
-// glyph. The porcelain is the shipped stills: the tile's four (kiln/, as Porcelain.tsx lays them)
+// glyph. The porcelain is the shipped stills: the tile's four (kiln/, as the SVG tiles laid them before)
 // and each animal's five (animals/, Fable's post.glazed): bisque, the colour under the mask, the
 // deep glaze under the shade, the satin over both.
 //
@@ -13,7 +13,7 @@ import { SATIN, deepOf, guardOf, hexOf, parseRgb, thinOf } from "./kilnColor";
 import type { Rgb } from "./kilnColor";
 
 /** The tile's render (kiln/tile.py): half its side, its corner, the frame it is drawn in, how it
- * grows and leans up, and where its shadow lies (Porcelain.tsx). */
+ * grows and leans up, and where its shadow lies. */
 const HALF = 0.47;
 const RC = 0.11;
 const FRAME = 1.6;
@@ -167,6 +167,56 @@ function rowsOf(img: HTMLImageElement): { top: number; span: number } {
     : { top: lo / n, span: (hi - lo + 1) / n };
 }
 
+interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+const grow = (r: Rect, side: number, below: number): Rect => ({
+  x: r.x - side,
+  y: r.y - side,
+  w: r.w + 2 * side,
+  h: r.h + side + below,
+});
+
+const union = (a: Rect, c: Rect): Rect => {
+  const x = Math.min(a.x, c.x);
+  const y = Math.min(a.y, c.y);
+  return {
+    x,
+    y,
+    w: Math.max(a.x + a.w, c.x + c.w) - x,
+    h: Math.max(a.y + a.h, c.y + c.h) - y,
+  };
+};
+
+/** A cached layer's `from` rect drawn at `to`, clipped to the layer. */
+function blit(
+  g: CanvasRenderingContext2D,
+  layer: HTMLCanvasElement,
+  from: Rect,
+  to: Rect,
+): void {
+  const x = Math.max(0, Math.floor(from.x));
+  const y = Math.max(0, Math.floor(from.y));
+  const w = Math.min(layer.width - x, Math.ceil(from.w));
+  const h = Math.min(layer.height - y, Math.ceil(from.h));
+  if (w <= 0 || h <= 0) return;
+  g.drawImage(
+    layer,
+    x,
+    y,
+    w,
+    h,
+    x + (to.x - from.x),
+    y + (to.y - from.y),
+    w,
+    h,
+  );
+}
+
 /** Draws kiln frames. One per canvas; its caches live as long as the size and paint do. */
 export class KilnPainter {
   private sprites = new Map<string, HTMLCanvasElement>();
@@ -176,6 +226,8 @@ export class KilnPainter {
   private base: HTMLCanvasElement | null = null;
   private text: HTMLCanvasElement | null = null;
   private key = "";
+  /** What the last frame drew over, device px: the next frame clears only that and its own. */
+  private dirty: Rect | null = null;
 
   constructor(
     private readonly tile: TileStills,
@@ -191,6 +243,7 @@ export class KilnPainter {
     this.glyphs.clear();
     this.base = null;
     this.text = null;
+    this.dirty = null;
   }
 
   /** A glaze's colours as the porcelain wears them: guarded, and thinned for the board's own. */
@@ -202,12 +255,32 @@ export class KilnPainter {
   }
 
   /** One tile's face: bisque, its glaze clipped to the tile, the shading and the satin over it. */
-  private face(paint: Paint, u: number, t: KilnTile): HTMLCanvasElement {
+  private face(
+    paint: Paint,
+    u: number,
+    t: KilnTile,
+    letter = "",
+  ): HTMLCanvasElement {
+    if (letter !== "") {
+      // The face with its letter set on it, once per glaze and letter: a tile is one draw.
+      const plain = this.face(paint, u, t);
+      const k = `${this.faceKey(paint, t)}#${letter}`;
+      let s = this.sprites.get(k);
+      if (s !== undefined) return s;
+      s = make(plain.width, plain.height);
+      const g = s.getContext("2d")!;
+      g.drawImage(plain, 0, 0);
+      const unit = plain.width / FRAME;
+      g.setTransform(unit, 0, 0, unit, plain.width / 2, plain.height / 2);
+      g.drawImage(this.glyph(paint, u, letter, false), -0.5, -0.5, 1.2, 1.2);
+      this.sprites.set(k, s);
+      return s;
+    }
     const glaze =
       t.colors.length === 0 ? 0 : Math.round(t.glaze * STEPS) / STEPS;
     const hex =
       glaze > 0 ? this.glazeHex(paint, t.colors, t.thin === true) : [];
-    const k = `${hex.join("|")}@${glaze}`;
+    const k = this.faceKey(paint, t);
     let s = this.sprites.get(k);
     if (s !== undefined) return s;
     const px = Math.ceil(FRAME * u * (1 + GROW));
@@ -227,7 +300,7 @@ export class KilnPainter {
         g.fillStyle = hex[0]!;
         g.fillRect(-HALF, -HALF, HALF * 2, HALF * 2);
       } else {
-        // Equal diagonal bands, one per person: no one's share larger (Porcelain.tsx).
+        // Equal diagonal bands, one per person: no one's share larger.
         const lo = -2 * HALF;
         const span = (4 * HALF) / hex.length;
         hex.forEach((col, i) => {
@@ -251,6 +324,14 @@ export class KilnPainter {
     }
     this.sprites.set(k, s);
     return s;
+  }
+
+  private faceKey(paint: Paint, t: KilnTile): string {
+    const glaze =
+      t.colors.length === 0 ? 0 : Math.round(t.glaze * STEPS) / STEPS;
+    const hex =
+      glaze > 0 ? this.glazeHex(paint, t.colors, t.thin === true) : [];
+    return `${hex.join("|")}@${glaze}`;
   }
 
   /** A letter or a number, set once in the tile's ink at a square's size. */
@@ -417,11 +498,41 @@ export class KilnPainter {
     const X = (x: number) => at.x + x * u;
     const Y = (y: number) => at.y + y * u;
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, w, h);
+    // Only the board, a square round it, and whatever stands off it (the band's spare tile, an
+    // animal on its way home) is touched: a stage's canvas is mostly empty margin and band.
+    const board: Rect = {
+      x: at.x - 0.1 * u,
+      y: at.y - 0.1 * u,
+      w: (cols + 0.2) * u,
+      h: (b.rows + 0.2) * u,
+    };
+    let now = grow(board, u * 0.9, u * (frame.shelf > 0 ? 2.1 : 0.9));
+    if (frame.band !== null) {
+      const r = FRAME * frame.band.size * u * 0.75;
+      now = union(now, {
+        x: at.x + frame.band.x * u - r,
+        y: at.y + frame.band.y * u - r,
+        w: 2 * r,
+        h: 2 * r,
+      });
+    }
+    for (const a of frame.animals) {
+      const r = FRAME * a.scale * u * 0.8;
+      now = union(now, {
+        x: at.x + a.x * u - r,
+        y: at.y + a.y * u - 1.4 * r,
+        w: 2 * r,
+        h: 2 * r,
+      });
+    }
+    const clear = this.dirty === null ? now : union(now, this.dirty);
+    this.dirty = now;
+    g.clearRect(clear.x, clear.y, clear.w, clear.h);
     g.globalAlpha = 1;
     if (opts.base) {
       const { base, text } = this.layers(paint, b, place, w, h);
-      g.drawImage(base, 0, oy);
+      const src = { ...board, y: board.y - oy };
+      blit(g, base, src, board);
       // The flat mosaic: each square's writer's colour, washed over its face.
       for (let cell = 0; cell < cols * b.rows; cell++) {
         const a = frame.wash(cell);
@@ -438,7 +549,7 @@ export class KilnPainter {
         );
       }
       g.globalAlpha = 1;
-      g.drawImage(text, 0, oy);
+      blit(g, text, src, board);
     }
     this.tiles(g, paint, b, at, frame.under, false);
     for (const a of frame.animals) if (!a.over) this.animal(g, paint, at, a);
@@ -508,8 +619,16 @@ export class KilnPainter {
       const sin = Math.sin(r) * s;
       g.setTransform(cos, sin, -sin, cos, cx, cy);
       g.globalAlpha = t.opacity;
-      g.drawImage(this.face(paint, u, t), -FRAME / 2, -FRAME / 2, FRAME, FRAME);
-      if (b.blocks.has(t.cell)) continue;
+      const block = b.blocks.has(t.cell);
+      const ch = block ? "" : (b.letters.get(t.cell) ?? "");
+      g.drawImage(
+        this.face(paint, u, t, ch),
+        -FRAME / 2,
+        -FRAME / 2,
+        FRAME,
+        FRAME,
+      );
+      if (block) continue;
       const num = b.numbers.get(t.cell);
       if (num !== undefined)
         g.drawImage(
@@ -519,9 +638,6 @@ export class KilnPainter {
           1.2,
           1.2,
         );
-      const ch = b.letters.get(t.cell) ?? "";
-      if (ch !== "")
-        g.drawImage(this.glyph(paint, u, ch, false), -0.5, -0.5, 1.2, 1.2);
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;

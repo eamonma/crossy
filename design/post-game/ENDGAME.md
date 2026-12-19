@@ -211,6 +211,31 @@ at the moment of finish but not forcibly post hoc." Recorded, not reopened. 5.9 
 54. Never forced afterwards. Opening a finished room never plays the reveal by itself. Play again
     stays, and a person rewatching can step out of it.
 
+**Owner rulings, 2026-12-19 (the titles package).** Three prototypes put to the owner, each a yes
+to the proposal as made. Recorded, not reopened. 5.9 holds the mechanics.
+
+55. The Marquee: titles after the finish. Once the ceremony is over, the room's titles stand as a
+    credits row in the room's head ("The proofreader · Mara", "The seesaw · Ivo and Sena"), each
+    a control that plays its title's moment alone on the reveal stage. On a phone the lead title
+    shows with "+N", which opens the rest. Titles stay off the share card (ruling 38). The
+    animals standing on the board are the where. The clue list's Titles section stays as the
+    full list. Not taken: place cards on the board, a cast list on the people chips, titles on
+    the share card.
+56. Fired late. At the finish the board turns to bisque, unglazed porcelain kiln tiles, which is
+    also the quiet phone's plain state in place of the grey bloom. Through the reveal each title
+    glazes its own squares at its name and they stay glazed; under the closing line the rest of
+    the board glazes in one wave; then the board rests on the flat mosaic with the titles'
+    squares kept glazed. Never a fully glazed board at rest: it reads as coloured grid tiles.
+57. The animals. A porcelain animal for every kind, Fable's 28, with ink-dot eyes. Thrown: the
+    deed's last tile is pulled up into the animal, turning, and the glaze runs down it at the
+    name. A shared title glazes it in each named person's colour in equal bands, the room's own
+    in everyone's colours; a title with no squares brings its own spare tile in the caption
+    band. At rest each stands at four fifths size on the free black square nearest its deed (the
+    nearest the middle for a squareless title), never covering a letter; a board with no black
+    square free gets a shelf under it.
+58. Android's Studio room card takes Crossy's warm grey, as iOS and the web have it, in place of
+    Material's lavender.
+
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
 14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
@@ -809,7 +834,7 @@ a pick stored by an earlier version has none and is full.
 
 ### 5.9 Titles
 
-Rulings 40 to 54. `vectors/endgame/titles/` pins them;
+Rulings 40 to 57. `vectors/endgame/titles/` pins them;
 `packages/endgame/src/titles.ts` is the selection, `titles-detect.ts` the kinds,
 `titles-log.ts` the replay they share and `titles-body.ts` the words. This is version 2
 (`TITLES_VERSION`). Version 1, a title for everyone, never reached a deployed database.
@@ -934,6 +959,43 @@ for two or more in equal bands of theirs), a square earned twice in the glaze it
 **No bisque at rest** (ruling 51): the room's moment lifts its squares as bisque while it is
 told, but leaves no tile behind and takes no one's glaze away.
 
+**Fired late** (ruling 56). In a room with titles, the finish turns the board to bisque: a wave
+from the top left lifts every square out of the board as an unglazed kiln tile and sets it back
+flush, and the blocks take Crosstopher's ink glaze. It takes the bloom's place on every screen
+that saw the finish, and it is the quiet phone's plain state (rulings 50 and 52): clay says no
+one's colour. Through the reveal each title's squares lift out of the clay, glaze at its name and
+stay glazed after its card has gone; the room's moment lifts its squares in bisque and sets them
+back as clay. Under the closing line the rest of the clay glazes in one wave, a thin glaze of
+each square's writer's colour over the bone body, and lets go to the flat mosaic: the board rests
+as it always has, the titles' squares kept as glazed tiles. A quiet phone holds its clay until
+its reveal is over, then glazes in the same one wave. A room with no titles blooms as before. The
+amber guard holds for every glaze: ochre fires toward umber, so no glaze reads as the house gold,
+which is only ever the cell Crosstopher watches.
+
+**The animals** (ruling 57). Each kind has a porcelain animal, Fable's 28
+(`docs/design/titles/animals/fable/`): the sprinter a hare, the proofreader an owl, the seesaw a
+dachshund, the hunt a pig, the closer a tortoise, and so on. With the deed, the deed's last tile is
+thrown into the animal, turning, in bisque; at the name the glaze runs down it. A title for one
+glazes it in their colour; for two or more, in each named person's colour in equal bands; the
+room's own moment, in everyone's; the veto, nobody's, so it stays bisque. A title with no squares
+brings its own spare tile to the caption band and is thrown from that. In the card's gap the last
+tile comes back, glazed, and the animal goes home: at rest each animal stands at four fifths size
+on the free black square nearest its deed's last square, so it stays inside that square and
+covers no letter; a squareless title takes the one nearest the middle, after every title with
+squares has stood; where no black square is free, the shelf under the board.
+`vectors/endgame/titles/rest-spots.json` pins the rule, and every device reads it. Reduce Motion
+has no wave and no Thrown: the board crossfades to clay and back, and each animal appears on its
+square at its name.
+
+**The Marquee** (ruling 55). Once the reveal is over, the room's titles stand as a credits row in
+the room's head, under its bar: each its name and who, "The seesaw · Ivo and Sena", the room's
+moment its name alone. The rarest leads, so the row is the playing order reversed. Each plays its
+own moment alone on the reveal stage: the stage comes up over the rested board, that title's
+squares lift, its animal is thrown and glazed and goes home, with no closing line, and a tap or
+Escape steps out as Play again allows. On a phone the lead shows and "+N" opens the rest.
+`vectors/endgame/titles/marquee.json` pins the order, the lead and N. Titles stay off the share
+card (ruling 38).
+
 **The voice: a name over a line** (ruling 42). The name is the kind's one fixed name
 (ruling 48), set large: "The sprinter", "The hunt". The line is the counted fact, said the
 way a person would say it aloud: a feat's starts with For ("For 14 squares in 28 seconds."),
@@ -1052,7 +1114,7 @@ The colours come back at rest. The reveal's own colour at the phone owner's name
 The room's bar and toolbar keep their avatars: they say who is in the room, not who earned what.
 
 **Watching them again.** After the reveal, or in a room opened afterwards, the board rests on its
-glazed squares. The room's clue list keeps the titles: whenever the reveal is not playing it opens
+glazed squares and its animals, and the Marquee heads the room. The room's clue list keeps the titles: whenever the reveal is not playing it opens
 on them, under a Titles heading, each as it played, its name, its line and who (a dot in their
 colour by each name; the room's moment names nobody). The heading holds the one control that
 plays them again: it closes the list and plays the same reveal from the top, staged on this
