@@ -8,7 +8,13 @@
 //  15 16 17 18 19
 import { describe, expect, it } from "vitest";
 import type { Grid } from "@crossy/engine";
-import { cellClick, clueClick, initialSelection, keyEffect } from "./actions";
+import {
+  cellClick,
+  clueClick,
+  deleteLeftInWord,
+  initialSelection,
+  keyEffect,
+} from "./actions";
 import type { InputEnv } from "./actions";
 import { DEFAULT_NAV_PREFS } from "./prefs";
 
@@ -553,5 +559,96 @@ describe("pencil mode (D33): the mode decides each letter's style, Shift inverts
 
   it("`.` does nothing on a finished board, where pencil cannot be on", () => {
     expect(keyEffect(env({ frozen: true }), ".", false)).toBeNull();
+  });
+});
+
+// A held delete repeats until its word has nothing left to delete (ui/Keyboard.tsx): a letter
+// at the cursor, or one before it in the word, is left; past the word's start never is, even
+// with backspace into the previous word on, so a hold empties one word and stops.
+describe("a held delete's word (deleteLeftInWord)", () => {
+  it("has something left with a letter at the cursor", () => {
+    expect(
+      deleteLeftInWord(
+        env({
+          filled: new Set([17]),
+          selection: { cell: 17, direction: "across" },
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("has something left with a letter before the cursor in its word, across and down", () => {
+    expect(
+      deleteLeftInWord(
+        env({
+          filled: new Set([15]),
+          selection: { cell: 18, direction: "across" },
+        }),
+      ),
+    ).toBe(true);
+    // Column 0, down: 0, 5, 10, 15.
+    expect(
+      deleteLeftInWord(
+        env({
+          filled: new Set([0]),
+          selection: { cell: 10, direction: "down" },
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it("has nothing left when only letters after the cursor, or in other words, remain", () => {
+    expect(
+      deleteLeftInWord(
+        env({
+          filled: new Set([18, 19, 10, 11, 12]),
+          selection: { cell: 17, direction: "across" },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("has nothing left on an empty word start, even with backspace into the previous word on", () => {
+    expect(
+      deleteLeftInWord(
+        env({
+          filled: new Set([10, 11, 12]),
+          selection: { cell: 15, direction: "across" },
+          prefs: { ...DEFAULT_NAV_PREFS, backspaceIntoPreviousWord: true },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("has nothing left on a finished board", () => {
+    expect(
+      deleteLeftInWord(
+        env({
+          filled: new Set([15, 16, 17]),
+          selection: { cell: 17, direction: "across" },
+          frozen: true,
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it("a hold run through the keyboard map clears the word to the cursor and stops inside it", () => {
+    let state = env({
+      filled: new Set([10, 11, 12, 15, 16, 17, 19]),
+      selection: { cell: 18, direction: "across" },
+      prefs: { ...DEFAULT_NAV_PREFS, backspaceIntoPreviousWord: true },
+    });
+    // The contact's delete always runs; each repeat asks first.
+    let presses = 0;
+    do {
+      const out = keyEffect(state, "Backspace", false)!;
+      const filled = new Set(state.filled);
+      for (const m of out.mutations)
+        if (m.type === "clearCell") filled.delete(m.cell);
+      state = { ...state, filled, selection: out.selection };
+      presses += 1;
+    } while (deleteLeftInWord(state) && presses < 50);
+    expect([...state.filled].sort((a, b) => a - b)).toEqual([10, 11, 12, 19]);
+    expect(state.selection).toEqual({ cell: 15, direction: "across" });
   });
 });

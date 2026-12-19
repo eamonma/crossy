@@ -21,6 +21,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import type { CSSProperties } from "react";
 import type { Grid } from "@crossy/engine";
 import { tabTarget } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
@@ -42,6 +43,7 @@ import type { Clue, ClueRun, Puzzle } from "./domain/types";
 import {
   cellClick,
   clueClick,
+  deleteLeftInWord,
   initialSelection,
   keyEffect,
 } from "./input/actions";
@@ -806,6 +808,12 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
   );
 }
 
+/** A spectator's room frame on a phone: no keys under the board, and no lift over it. */
+const SPECTATOR_FRAME = {
+  ["--keys-block" as string]: "env(safe-area-inset-bottom, 0px)",
+  ["--board-lift" as string]: "0",
+} as CSSProperties;
+
 function LiveGame({
   ready,
   identity,
@@ -1545,9 +1553,10 @@ function LiveGame({
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
-      // A spectator has no keys, so a phone's board may take their room too (styles.css,
+      // A spectator has no keys, so a phone's board may take their room too, short of the home
+      // indicator, and stands at the top, under their banner, with no keys to sit on (styles.css,
       // .board-fit). Set on the room's frame, so the endgame's board reads it as well.
-      style={isSpectator ? { ["--keys-block" as string]: "0px" } : undefined}
+      style={isSpectator ? SPECTATOR_FRAME : undefined}
     >
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
@@ -1914,6 +1923,9 @@ function LiveGame({
                 onKey={(key) => handleKey(key, false)}
                 disabled={frozen || awaitingFirstSync}
                 pencil={pencilToggle}
+                deleteRepeats={() =>
+                  deleteLeftInWord({ grid, filled, selection, frozen })
+                }
               />
             )}
           </>

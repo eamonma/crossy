@@ -283,6 +283,7 @@ const PHONES: [string, BrowserContextOptions][] = [
 ];
 
 const KEYS = '[aria-label="On-screen keyboard"]';
+const TRAY = '[aria-label="Send a reaction"]';
 
 /** The solve screen's standing parts, measured. */
 const partsOf = (page: Page) =>
@@ -374,6 +375,38 @@ for (const [label, options] of PHONES) {
       await page.screenshot({
         path: `${SHOTS}/fit-${p.vw}x${p.vh}-${puzzle.cols}.png`,
       });
+      await page.context().close();
+    });
+  }
+
+  for (const size of Object.keys(GRIDS) as Size[]) {
+    // As on iOS: a phone's spare height goes over the board, so the board and its tray sit on the
+    // keys, near the thumbs, instead of leaving a gap above the keys.
+    test(`on ${label}, a ${size} board's spare height stands above it, so the board and the tray sit on the keys`, async () => {
+      const page = await openRoom(size, options);
+      const seen = await page.evaluate(() => {
+        const stage = document.querySelector<HTMLElement>(".board-stage")!;
+        const s = getComputedStyle(stage);
+        const box = stage.getBoundingClientRect();
+        const board = document
+          .querySelector(".board-fit")!
+          .getBoundingClientRect();
+        const tray = stage.lastElementChild!.getBoundingClientRect();
+        // Read in the stage's content, so a board that pans reads from its top.
+        const top = box.top + parseFloat(s.paddingTop) - stage.scrollTop;
+        return {
+          over: board.top - top,
+          under: box.bottom - parseFloat(s.paddingBottom) - tray.bottom,
+          scrolls: stage.scrollHeight > stage.clientHeight + 1,
+        };
+      });
+      expect(seen.over, "room over the board").toBeGreaterThanOrEqual(-0.5);
+      // A board that pans has no room to spare over it.
+      if (seen.scrolls)
+        expect(seen.over, "a panning board's lift").toBeLessThan(0.5);
+      // A board that pans fills its stage and has no spare; one that fits leaves none under it.
+      if (!seen.scrolls)
+        expect(seen.under, "room under the tray").toBeLessThanOrEqual(1.5);
       await page.context().close();
     });
   }
@@ -544,11 +577,130 @@ test("on a desk, the board keeps its size and the keys stay hidden", async () =>
   const p = await partsOf(page);
   await page.screenshot({ path: `${SHOTS}/desk-15-light.png` });
   await expect(page.locator(KEYS)).toBeHidden();
+  // A desk has a keyboard, so the tray teaches its shortcuts.
+  await expect(page.locator(`${TRAY} kbd`)).toHaveCount(3);
+  for (const kbd of await page.locator(`${TRAY} kbd`).all())
+    await expect(kbd).toBeVisible();
   // The 15 by 15 at 1440 by 900 has the rect it had before phones changed.
   const rect = [p.board!.left, p.board!.top, p.board!.width, p.board!.height];
   rect.forEach((v, i) => expect(v).toBeCloseTo(DESK_BOARD[i]!, 1));
   await page.context().close();
 });
+
+// A phone has no keyboard to press the tray's shortcuts, so their keycaps stay out of its way.
+test("on a phone, the tray shows no keycaps", async () => {
+  const page = await openRoom(
+    "15 by 15",
+    phone("390", { width: 390, height: 844 })[1],
+  );
+  await expect(page.locator(`${TRAY} kbd`)).toHaveCount(3);
+  for (const kbd of await page.locator(`${TRAY} kbd`).all())
+    await expect(kbd).toBeHidden();
+  await page.context().close();
+});
+
+// The page runs to the screen's edges (viewport-fit=cover), so the room keeps itself out of the
+// notch and the rounded corners, and its keys out of the home indicator, by the safe area's
+// insets as iOS reports them: 47 px each side and 21 under on its side, 34 under upright.
+const INSETS = {
+  side: { top: 0, left: 47, right: 47, bottom: 21 },
+  upright: { top: 0, left: 0, right: 0, bottom: 34 },
+} as const;
+
+async function withInsets(
+  page: Page,
+  insets: (typeof INSETS)[keyof typeof INSETS],
+) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { ...insets },
+  });
+  await settle(page);
+}
+
+for (const [pose, viewport] of [
+  ["on its side", { width: 844, height: 390 }],
+  ["upright", { width: 390, height: 844 }],
+] as const) {
+  test(`a phone ${pose} keeps the room inside the safe area`, async () => {
+    const insets = pose === "upright" ? INSETS.upright : INSETS.side;
+    const page = await openRoom("15 by 15", {
+      ...phone(pose, viewport)[1],
+    });
+    await withInsets(page, insets);
+    const env = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "position:fixed;padding-left:env(safe-area-inset-left);padding-bottom:env(safe-area-inset-bottom)";
+      document.body.append(probe);
+      const s = getComputedStyle(probe);
+      const out = [parseFloat(s.paddingLeft), parseFloat(s.paddingBottom)];
+      probe.remove();
+      return out;
+    });
+    // The insets read through to the page: that is what viewport-fit=cover buys.
+    expect(env).toEqual([insets.left, insets.bottom]);
+    const boxes = await page.evaluate(
+      ([keys]) => {
+        const out: {
+          name: string;
+          left: number;
+          right: number;
+          bottom: number;
+        }[] = [];
+        const sel = [
+          "header button",
+          "[data-part=clue-band] button",
+          ".board-fit",
+          `${keys} [data-cap]`,
+          "[data-part=clues] li",
+          '[aria-label="Send a reaction"] button',
+        ];
+        for (const el of Array.from(
+          document.querySelectorAll(sel.join(", ")),
+        )) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (r.bottom <= 0 || r.top >= window.innerHeight) continue;
+          // A clue row scrolled out of its list is not standing.
+          const list = el.closest("[data-part=clues] ul, [data-part=clues] ol");
+          if (list !== null) {
+            const l = list.getBoundingClientRect();
+            if (r.top < l.top || r.bottom > l.bottom) continue;
+          }
+          out.push({
+            name:
+              el.getAttribute("aria-label") ??
+              el.textContent?.slice(0, 20) ??
+              el.className,
+            left: r.left,
+            right: r.right,
+            bottom: r.bottom,
+          });
+        }
+        return out;
+      },
+      [KEYS] as const,
+    );
+    expect(boxes.length).toBeGreaterThan(10);
+    for (const b of boxes) {
+      expect(b.left, `${b.name} clears the left inset`).toBeGreaterThanOrEqual(
+        insets.left - 0.5,
+      );
+      expect(b.right, `${b.name} clears the right inset`).toBeLessThanOrEqual(
+        viewport.width - insets.right + 0.5,
+      );
+      // Upright, the keys stand over the home indicator. On its side a desk's panel stands
+      // there, its lists scrolling under it as the platform allows.
+      if (pose === "upright")
+        expect(
+          b.bottom,
+          `${b.name} clears the home indicator`,
+        ).toBeLessThanOrEqual(viewport.height - insets.bottom + 0.5);
+    }
+    await page.context().close();
+  });
+}
 
 /** The 15 by 15's rect at 1440 by 900, measured on main before this change. */
 const DESK_BOARD = [81, 97.8, 723.42, 723.42];

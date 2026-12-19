@@ -17,8 +17,11 @@
 //   the solving switches, Keyboard shortcuts and Settings. No theme toggle in the room.
 //
 // One 36px row; every trigger carries a 44px tap box (hit-target-y) without growing it. The name
-// truncates before anything else yields. Gating is `isHost` from roomAdmin.ts plus the pure
-// derivations in roomBar.ts and roomActions.ts; the server enforces every role gate regardless.
+// truncates before anything else yields. On a phone the bar makes room for it, so at 320px a name
+// keeps its first word: pencil leaves the bar for the keys, the row's gaps close, and below 360px
+// the group shows one face and the phase slot its glyph. Gating is `isHost` from roomAdmin.ts
+// plus the pure derivations in roomBar.ts and roomActions.ts; the server enforces every role gate
+// regardless.
 // The command menu's room rows (roomCommands.tsx) reach the same handlers.
 import {
   useEffect,
@@ -1014,7 +1017,11 @@ function GroupStack({
             member={m}
             isDark={isDark}
             ring
-            className={cx(i > 0 && "-ml-1.5", i >= 2 && "max-sm:hidden")}
+            className={cx(
+              i > 0 && "-ml-1.5",
+              i >= 1 && "max-[360px]:hidden",
+              i >= 2 && "max-sm:hidden",
+            )}
           />
         ))}
       </span>
@@ -1024,8 +1031,13 @@ function GroupStack({
         </span>
       )}
       {others.length > 2 && (
-        <span className="ml-1.5 text-caption font-medium text-text-muted tabular-nums sm:hidden">
+        <span className="ml-1.5 text-caption font-medium text-text-muted tabular-nums max-[360px]:hidden sm:hidden">
           {Copy.room.overflow({ count: others.length - 2 })}
+        </span>
+      )}
+      {others.length > 1 && (
+        <span className="ml-1.5 text-caption font-medium text-text-muted tabular-nums min-[360px]:hidden">
+          {Copy.room.overflow({ count: others.length - 1 })}
         </span>
       )}
     </span>
@@ -1116,13 +1128,31 @@ function RemoveDialog({ remove }: { remove: ReturnType<typeof useRemove> }) {
   );
 }
 
+/** The narrowest phones, below 360px, where the bar's wide holds give the room's name their
+ * room (GROUP_HOLD, PHASE_HOLD). Read at render, so the first paint draws the right form. */
+const NARROW_BAR = "(width < 360px)";
+const subscribeNarrow = (change: () => void) => {
+  const query = window.matchMedia(NARROW_BAR);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+};
+function useNarrowBar(): boolean {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW_BAR).matches,
+    () => false,
+  );
+}
+
 /** The phase slot's trigger: Invite (labelled) while the room fills, a quiet icon-only share
  * mid-solve, Share the solve once solved (Share on a phone). The labelled forms carry no icon, so
- * the widest of them fits PHASE_HOLD. */
+ * the widest of them fits PHASE_HOLD; below 360px they draw the share glyph alone, their label
+ * its name. */
 function PhaseTrigger({
   slot,
   ...props
 }: { slot: PhaseSlot } & React.ComponentProps<"button">) {
+  const narrow = useNarrowBar();
   if (slot === "share") {
     return (
       <Button
@@ -1140,12 +1170,21 @@ function PhaseTrigger({
   return (
     <Button
       variant="secondary"
-      size="sm"
+      size={narrow ? "icon-sm" : "sm"}
       data-part="phase"
       className="hit-target-y"
+      aria-label={
+        narrow
+          ? slot === "invite"
+            ? Copy.room.phase.invite
+            : Copy.room.share.action
+          : undefined
+      }
       {...props}
     >
-      {slot === "invite" ? (
+      {narrow ? (
+        <Share1Icon />
+      ) : slot === "invite" ? (
         Copy.room.phase.invite
       ) : (
         <>
@@ -1160,9 +1199,10 @@ function PhaseTrigger({
 
 type Door = "room" | "game" | "people" | "phase" | "self";
 
-/** The bar's row: 24px controls in a py-1.5 gutter, 36px at rest. */
+/** The bar's row: 24px controls in a py-1.5 gutter, 36px at rest. A phone's gaps are half a
+ * desk's, the room's name's to keep. */
 const TOOLBAR_ROW =
-  "flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 py-1.5 sm:px-3";
+  "flex min-h-[calc(1.5rem+0.75rem)] items-center gap-1 px-2 py-1.5 sm:gap-2 sm:px-3";
 /**
  * The bar holds still from the loading shell to a finished room (e2e/src/roomLayout.spec.ts):
  *
@@ -1180,14 +1220,23 @@ const TOOLBAR_ROW =
 const TOOLBAR_DOORS = "ml-auto flex shrink-0 items-center gap-1 sm:gap-3";
 /** From `sm` both wide holds take one width: four faces and a +N, or Share the solve. */
 const DESK_HOLD = "sm:w-[6.75rem]";
-/** The group: two faces and a +N on a phone (64px), four and a +N from `sm`. */
-const GROUP_HOLD = cx("flex w-9 shrink-0 justify-end", DESK_HOLD);
-/** The phase slot: Invite and Share on a phone (48px), Share the solve from `sm`. */
-const PHASE_HOLD = cx("flex w-8 shrink-0 justify-start", DESK_HOLD);
+/** The group: two faces and a +N on a phone (64px), one and a +N below 360px (48px), four and a
+ * +N from `sm`. */
+const GROUP_HOLD = cx(
+  "flex w-9 shrink-0 justify-end max-[360px]:w-8",
+  DESK_HOLD,
+);
+/** The phase slot: Invite and Share on a phone (48px), their glyph below 360px (24px), Share
+ * the solve from `sm`. */
+const PHASE_HOLD = cx(
+  "flex w-8 shrink-0 justify-start max-[360px]:w-5",
+  DESK_HOLD,
+);
 /** You: your 24px square. */
 const SELF_HOLD = "flex size-5 shrink-0";
-/** Pencil: a 24px toggle beside your square, held empty for a spectator and a finished room. */
-const PENCIL_HOLD = "flex size-5 shrink-0";
+/** Pencil: a 24px toggle beside your square, held empty for a spectator and a finished room. A
+ * phone's keys carry pencil a thumb away (Keyboard.tsx), so below `sm` the bar does without. */
+const PENCIL_HOLD = "flex size-5 shrink-0 max-sm:hidden";
 /** The name hugs its text, so the clock's start is the name's end. */
 const NAME_HOLD = "flex min-w-0";
 

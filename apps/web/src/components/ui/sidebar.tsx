@@ -248,7 +248,9 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) pb-[env(safe-area-inset-bottom)] data-[side=left]:left-[env(safe-area-inset-left)] data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-[env(safe-area-inset-right)] data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          // It stands inside the safe area, as the page does (styles.css, body), clear of a
+          // phone's notch on its side and of the home indicator.
           // Adjust the padding for floating and inset variants. The default variant carries
           // no rail border: the framed content panel provides the separation (v2 shell).
           variant === "floating" || variant === "inset"

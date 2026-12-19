@@ -1,8 +1,10 @@
 // The persistent mini-tray (Wave 7.3). It reads as a small set of rubber stamps set beside the
 // puzzle, not a chat feature: a quiet sand strip of the five send-set emoji, each a stamp you press
 // to react at your current cell. It teaches its own shortcuts without shouting: the `/` leader hint
-// leads the strip, and the two direct-key slots (slots 1 and 2) wear their `!` and `?` keycaps. The strip
-// renders the caller's resolved personal set (§12), so it reshapes to a user's five with no edit here.
+// leads the strip, and the two direct-key slots (slots 1 and 2) wear their `!` and `?` keycaps. On
+// a touch-only device, with no keyboard to press them, the hints stay hidden (`touch-only`,
+// styles.css). The strip renders the caller's resolved personal set (§12), so it reshapes to a
+// user's five with no edit here.
 import { Copy } from "@crossy/copy/web";
 import { LEADER_KEY } from "./reactionSet";
 import type { ReactionOption } from "./reactionSet";
@@ -39,12 +41,15 @@ export function ReactionTray({
       {/* The leader hint: the `/` keycap that opens the radial HUD, set off by a hairline rule so it
           reads as a legend for the strip, not a sixth stamp. */}
       <span
-        className="flex items-center gap-1 pr-1"
+        className="flex items-center gap-1 pr-1 touch-only:hidden"
         title={Copy.room.reactions.ringHint({ key: LEADER_KEY })}
       >
         <Keycap>/</Keycap>
       </span>
-      <span aria-hidden className="mr-0.5 h-4 w-px bg-border" />
+      <span
+        aria-hidden
+        className="mr-0.5 h-4 w-px bg-border touch-only:hidden"
+      />
       {options.map((option) => (
         <button
           // Keyed on the slot (its fixed key), not the emoji: a live set change re-renders the
@@ -70,7 +75,7 @@ export function ReactionTray({
           {option.directKey !== undefined && (
             // The direct-key hint rides the stamp's lower-right corner, a keycap the size of the
             // presence pucks so it never competes with the emoji it annotates.
-            <span className="pointer-events-none absolute -bottom-1 -right-1">
+            <span className="pointer-events-none absolute -bottom-1 -right-1 touch-only:hidden">
               <Keycap>{option.directKey}</Keycap>
             </span>
           )}
