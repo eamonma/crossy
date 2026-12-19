@@ -194,6 +194,11 @@ function ReactKey() {
           <ReactionTray
             options={options}
             onReact={(emoji) => engine.react(emoji)}
+            hold={{
+              first: (emoji) => engine.react(emoji),
+              again: (emoji, cell, count) =>
+                engine.reactAgain(emoji, cell, count),
+            }}
           />
         </div>
       )}

@@ -46,6 +46,9 @@ import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
 import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
 import { MomentLift } from "./MomentLift";
+import { reactionMarks } from "./reactionMarks";
+import type { RowMark } from "./reactionMarks";
+import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { usePageQuiet } from "./pageQuiet";
 import { useWordAction } from "./wordAction";
 import { StoryScroll } from "./storyScroll";
@@ -414,16 +417,29 @@ const PaperRow = memo(function PaperRow({
   index,
   said,
   onKey,
+  mark,
 }: {
   row: LogRow;
   index: number;
   said: SpokenRow | undefined;
   /** A click with no pointer behind it: the keyboard or a screen reader. */
   onKey: (index: number, word: string | null) => void;
+  /** Reduced motion's stand-in for the reactions the replay draws here (D34). */
+  mark: RowMark | undefined;
 }) {
   const keyed = (word: string | null) => (e: React.MouseEvent) => {
     if (e.detail === 0) onKey(index, word);
   };
+  const reacted =
+    mark === undefined ? null : (
+      <span
+        className="ec-react"
+        role="img"
+        aria-label={Copy.endgame.log.reactions({ count: mark.count })}
+      >
+        {mark.emojis.join("")}
+      </span>
+    );
   if (row.kind === "word")
     return (
       <div
@@ -461,6 +477,7 @@ const PaperRow = memo(function PaperRow({
             ))}
           </div>
         </div>
+        {reacted}
       </div>
     );
   return (
@@ -482,6 +499,7 @@ const PaperRow = memo(function PaperRow({
           <span className="eg-caps">{Copy.endgame.log.finished}</span>
         )}
       </span>
+      {reacted}
     </button>
   );
 });
@@ -548,12 +566,30 @@ function PaperPage({
     },
     [engine],
   );
+  // Under reduced motion the replay draws no stickers, and each row the room reacted on wears a
+  // quiet mark instead (D34).
+  const systemReduced = useReducedMotion();
+  const reduced = engine.reducedOverride ?? systemReduced;
+  const marks = useMemo(
+    () =>
+      reduced && engine.room.reactions !== undefined
+        ? reactionMarks(engine.rows, engine.room.reactions, engine.log.count)
+        : null,
+    [engine, reduced],
+  );
   const rows = useMemo(
     () =>
       engine.rows.map((row, i) => (
-        <PaperRow key={i} row={row} index={i} said={spoken[i]} onKey={onKey} />
+        <PaperRow
+          key={i}
+          row={row}
+          index={i}
+          said={spoken[i]}
+          onKey={onKey}
+          mark={marks?.get(i)}
+        />
       )),
-    [engine, spoken, onKey],
+    [engine, spoken, onKey, marks],
   );
   const centres = useTrack(
     content,

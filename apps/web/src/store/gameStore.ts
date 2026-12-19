@@ -486,10 +486,15 @@ export class GameStore {
    * no authoritative board to anchor a cell against yet. The 5/s cap and the local echo are the
    * caller's job (ReactionModel), the same split as the cursor throttle. A reaction is legal in any
    * status, completed and abandoned included (§9), so there is deliberately no terminal-state gate.
+   * `count` is the finish spam's (§9): it rides the frame only above 1, so a tap is unchanged.
    */
-  react(emoji: string, cell: number): void {
+  react(emoji: string, cell: number, count = 1): void {
     if (this.syncValue === "connecting") return;
-    this.transport.send({ type: "react", emoji, cell });
+    this.transport.send(
+      count > 1
+        ? { type: "react", emoji, cell, count }
+        : { type: "react", emoji, cell },
+    );
   }
 
   /**

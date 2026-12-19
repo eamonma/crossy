@@ -39,11 +39,27 @@ export interface FinishedRow {
   readonly clues: readonly ClueRef[];
 }
 
+/**
+ * One recorded reaction on the replay's clock (PROTOCOL.md section 12; DESIGN.md D34). It plays
+ * after keystroke `afterEvent` (-1: before the first) when the clock reaches `atSeconds`; after
+ * the last keystroke it is the curtain call. `count` is the stickers it stands for, at least 1.
+ */
+export interface WireReaction {
+  readonly afterEvent: number;
+  readonly atSeconds: number;
+  readonly userId: string;
+  readonly emoji: string;
+  readonly cell: number;
+  readonly count: number;
+}
+
 export interface KeystrokesResponse {
   /** The solve length: the last keystroke's time. */
   readonly durationSeconds: number;
   readonly events: readonly Keystroke[];
   readonly rows: readonly FinishedRow[];
+  /** The room's recorded reactions, in playing order. Absent for a room with none. */
+  readonly reactions?: readonly WireReaction[];
 }
 
 /** A sentence's typed value: an object with exactly one member, named for its type. Typed as
@@ -133,7 +149,34 @@ export function readKeystrokes(body: unknown): KeystrokesResponse | null {
     }
     rows.push({ event: raw["event"], clues });
   }
-  return { durationSeconds: body["durationSeconds"], events, rows };
+  const reactions = readReactions(body["reactions"], events.length);
+  return {
+    durationSeconds: body["durationSeconds"],
+    events,
+    rows,
+    ...(reactions === null ? {} : { reactions }),
+  };
+}
+
+/** The reactions, one by one: one this build cannot read is dropped and the rest stand, since a
+ * reaction is decoration on the play and never costs it. Null when the body carries no list. */
+function readReactions(x: unknown, count: number): WireReaction[] | null {
+  if (!Array.isArray(x)) return null;
+  const out: WireReaction[] = [];
+  for (const raw of x as unknown[]) {
+    if (!isObject(raw)) continue;
+    const { afterEvent, atSeconds, userId, emoji, cell } = raw;
+    const n = raw["count"];
+    if (typeof afterEvent !== "number" || !Number.isInteger(afterEvent))
+      continue;
+    if (afterEvent < -1 || afterEvent >= count) continue;
+    if (!isSeconds(atSeconds) || typeof userId !== "string") continue;
+    if (typeof emoji !== "string" || emoji.length === 0 || !isIndex(cell))
+      continue;
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 1) continue;
+    out.push({ afterEvent, atSeconds, userId, emoji, cell, count: n });
+  }
+  return out;
 }
 
 /** A pick's sentences, or none when any of them is not a sentence's shape. A pick is said whole

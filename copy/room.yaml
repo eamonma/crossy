@@ -414,6 +414,10 @@ messages:
     text: Reaction ring
     platforms: [web]
     note: Spoken label of the ring of reactions a key opens on a computer keyboard.
+  room.reactions.holdHint:
+    text: Hold to keep sending
+    platforms: [web]
+    note: Tooltip on a reaction button once the puzzle is solved. Holding the button streams the reaction faster and faster until it is let go; a tap still sends one.
   room.reactions.ringHint:
     text: Press {key} for the reaction ring
     args: { key: string }

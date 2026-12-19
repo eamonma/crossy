@@ -108,6 +108,7 @@ export function Endgame(props: EndgameProps) {
             finished: play.keystrokes.rows,
             picks: play.picks,
             words: [...puzzle.acrossClues, ...puzzle.downClues],
+            reactions: play.keystrokes.reactions,
             initialClue:
               initialClue === undefined
                 ? null
@@ -127,8 +128,8 @@ export function Endgame(props: EndgameProps) {
     () =>
       room === null
         ? null
-        : new EndgamePlayer(room, darkNow.current, (emoji, cell) =>
-            send.current(emoji, cell),
+        : new EndgamePlayer(room, darkNow.current, (emoji, cell, count) =>
+            send.current(emoji, cell, count),
           ),
     // The theme repaints through setDark below, never rebuilds the play.
     [room],

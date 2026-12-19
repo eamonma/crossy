@@ -11,7 +11,10 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import type { Puzzle } from "../../domain/types";
 import { ReactionModel } from "../../reactions/reactionModel";
-import type { ReactionEntry } from "../../reactions/reactionModel";
+import type {
+  ReactionBurst,
+  ReactionEntry,
+} from "../../reactions/reactionModel";
 import { ReactionStickers } from "../../reactions/ReactionStickers";
 import type { GameStore } from "../../store/gameStore";
 import {
@@ -23,11 +26,17 @@ import {
 const SENDS_NOTHING = (): void => {};
 const NO_SELF = (): null => null;
 
+/** What stands on the TV: the stickers, and the fountains a finish spam raises (PROTOCOL.md §9). */
+export interface TvReactions {
+  readonly entries: readonly ReactionEntry[];
+  readonly bursts: readonly ReactionBurst[];
+}
+
 /** The stickers standing on the TV, fed by the store's reaction notices. */
 export function useTvReactions(
   store: GameStore,
   puzzle: Pick<Puzzle, "cols" | "rows" | "blocks">,
-): readonly ReactionEntry[] {
+): TvReactions {
   const cap = tvReactionCap(puzzle);
   const model = useMemo(
     () =>
@@ -53,17 +62,17 @@ export function useTvReactions(
   );
   return useMemo(() => {
     void version;
-    return model.entries;
+    return { entries: model.entries, bursts: model.bursts };
   }, [model, version]);
 }
 
 export function TvStickers({
   puzzle,
-  entries,
+  reactions,
   reduced,
 }: {
   puzzle: Pick<Puzzle, "cols" | "rows" | "blocks">;
-  entries: readonly ReactionEntry[];
+  reactions: TvReactions;
   reduced: boolean;
 }) {
   return (
@@ -83,7 +92,9 @@ export function TvStickers({
         cols={puzzle.cols}
         rows={puzzle.rows}
         blocks={puzzle.blocks}
-        reactions={entries}
+        reactions={reactions.entries}
+        bursts={reactions.bursts}
+        reduced={reduced}
       />
     </div>
   );

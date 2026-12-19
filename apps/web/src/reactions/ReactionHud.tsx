@@ -12,6 +12,8 @@ import { createPortal } from "react-dom";
 import { Copy } from "@crossy/copy/web";
 import type { ReactionOption, ReactionSlot } from "./reactionSet";
 import { Keycap } from "./Keycap";
+import { useHoldPress } from "./useHoldPress";
+import type { ReactionHold } from "./useHoldPress";
 
 // Unit compass vectors per slot; scaled by the ring radius below. Y grows downward (screen space).
 const SLOT_VECTOR: Record<ReactionSlot, { x: number; y: number }> = {
@@ -32,6 +34,7 @@ export function ReactionHud({
   cell,
   options,
   onReact,
+  hold,
 }: {
   cols: number;
   rows: number;
@@ -41,6 +44,8 @@ export function ReactionHud({
   options: readonly ReactionOption[];
   /** Fire the slot's emoji; the hook anchors it to this HUD's cell and dismisses the ring. */
   onReact: (emoji: string) => void;
+  /** On a completed board: a tap sends one, a hold streams the finish spam (PROTOCOL.md §9). */
+  hold?: ReactionHold | undefined;
 }) {
   const leftPct = (((cell % cols) + 0.5) / cols) * 100;
   const topPct = ((Math.floor(cell / cols) + 0.5) / rows) * 100;
@@ -76,7 +81,12 @@ export function ReactionHud({
       />
       {point !== null &&
         createPortal(
-          <Ring point={point} options={options} onReact={onReact} />,
+          <Ring
+            point={point}
+            options={options}
+            onReact={onReact}
+            hold={hold}
+          />,
           document.body,
         )}
     </>
@@ -87,11 +97,14 @@ function Ring({
   point,
   options,
   onReact,
+  hold,
 }: {
   point: { x: number; y: number };
   options: readonly ReactionOption[];
   onReact: (emoji: string) => void;
+  hold: ReactionHold | undefined;
 }) {
+  const press = useHoldPress(hold, onReact);
   return (
     <div
       // Pointer-transparent so a click that misses a slot reaches the board underneath. The slots
@@ -122,7 +135,10 @@ function Ring({
             type="button"
             // Keep board focus (so held keys keep repeating) yet still fire on click.
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onReact(option.emoji)}
+            {...press(option.emoji)}
+            title={
+              hold === undefined ? undefined : Copy.room.reactions.holdHint
+            }
             className="pointer-events-auto absolute flex flex-col items-center gap-0.5 rounded-2 border border-border bg-panel px-1 py-1 shadow-md transition-transform duration-100 ease-[var(--ease-out)] active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             style={{
               left: `${v.x * RING_RADIUS_REM}rem`,

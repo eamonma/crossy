@@ -19,16 +19,22 @@
 //                                                 is whose page it is, by roster place
 //   screen=tv                                     the party TV on the room instead, seeing the
 //                                                 last square land (tvLabStore.ts)
+//   reactions=1                                   the room's recorded reactions in the replay,
+//                                                 and its curtain call (reactionsFixture.ts)
+//   spam=1                                        a teammate holds a reaction on the finished
+//                                                 board: the finish spam, on the page or the TV
 //
 // Light and dark follow the app's theme, and reduced motion follows the system's setting. The
-// room's reactions are inert here: there is no session to send them to.
+// room's own reactions land on this page only: there is no session to send them to, so a tap
+// and a hold (the finish spam) draw here and go nowhere.
 import { useEffect, useMemo, useState } from "react";
 import { Endgame } from "../endgame/Endgame";
 import type { SolveHandover } from "../endgame/Endgame";
 import type { EndgameData, WirePick } from "../endgame/wire";
 import { PartyTv } from "../party/tv/PartyTv";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
-import type { UseReactions } from "../reactions/useReactions";
+import { useReactions } from "../reactions/useReactions";
+import { GameStore } from "../store/gameStore";
 import { formatDuration } from "../ui/gameTime";
 import { GameToolbar } from "../ui/GameToolbar";
 import { endgameFixture } from "./endgameFixtures";
@@ -36,17 +42,7 @@ import type { EndgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
 import { fixtureTitles } from "./titlesFixture";
 import { tvLabStore } from "./tvLabStore";
-
-const INERT_REACTIONS: UseReactions = {
-  entries: [],
-  hudOpen: false,
-  hudCell: null,
-  send: () => {},
-  sendFromHud: () => {},
-  closeHud: () => {},
-  handleKeyDown: () => false,
-  handleKeyUp: () => {},
-};
+import { fixtureReactions, teammateSpam } from "./reactionsFixture";
 
 export function EndgameLab({ params }: { params: URLSearchParams }) {
   const roomName = params.get("room") ?? "four";
@@ -66,6 +62,26 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
     () => (withTitles ? fixtureTitles(fixture) : []),
     [withTitles, fixture],
   );
+  const recorded = params.get("reactions") === "1";
+  const spam = params.get("spam") === "1";
+  // The room's own reactions, live on this page and sent nowhere (no session).
+  const [labStore] = useState(
+    () => new GameStore({ transport: { send() {} } }),
+  );
+  const reactions = useReactions(labStore, DEFAULT_RESOLVED_REACTION_SET, true);
+  useEffect(() => {
+    if (!spam || params.get("screen") === "tv") return;
+    const mate = fixture.members[1]?.userId ?? "mate";
+    const cell = fixture.keystrokes.events.at(-1)?.cell ?? 0;
+    let stop = () => {};
+    const id = window.setTimeout(() => {
+      stop = teammateSpam(labStore, mate, cell, "🔥", 3200);
+    }, 1500);
+    return () => {
+      window.clearTimeout(id);
+      stop();
+    };
+  }, [spam, labStore, fixture, params]);
   const data = useMemo<EndgameData>(() => {
     const picks = longest
       ? longestNames(fixture.picks, fixture.members)
@@ -75,11 +91,13 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
     if (as === "loading") return { kind: "loading" };
     return {
       kind: "play",
-      keystrokes: fixture.keystrokes,
+      keystrokes: recorded
+        ? { ...fixture.keystrokes, reactions: fixtureReactions(fixture) }
+        : fixture.keystrokes,
       picks,
       titles,
     };
-  }, [as, fixture, longest, titles]);
+  }, [as, fixture, longest, titles, recorded]);
   const selfAt = Number.parseInt(params.get("self") ?? "0", 10);
   const selfId = fixture.members[selfAt]?.userId ?? null;
   // The lab plays the reveal on every load: it forgets that this page has seen it.
@@ -103,7 +121,7 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   const heldTime = Number.parseInt(params.get("time") ?? "", 10);
 
   if (params.get("screen") === "tv")
-    return <TvLab fixture={fixture} titles={titles} />;
+    return <TvLab fixture={fixture} titles={titles} spam={spam} />;
 
   return (
     <div className="h-dvh md:p-4 flex flex-col overflow-hidden bg-background">
@@ -126,7 +144,7 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           puzzle={fixture.puzzle}
           members={fixture.members}
           letters={fixture.letters}
-          reactions={INERT_REACTIONS}
+          reactions={reactions}
           reactionSet={DEFAULT_RESOLVED_REACTION_SET}
           clue={fixture.puzzle.acrossClues[0]}
           cursor={null}
@@ -188,15 +206,36 @@ const LAB_HANDOVER: SolveHandover = {
 function TvLab({
   fixture,
   titles,
+  spam,
 }: {
   fixture: EndgameFixture;
   titles: ReturnType<typeof fixtureTitles>;
+  /** Two teammates hold a reaction on the finished board: the finish spam on the TV. */
+  spam: boolean;
 }) {
   const [lab] = useState(() => tvLabStore(fixture));
   useEffect(() => {
     const id = window.setTimeout(() => lab.finish(), 800);
     return () => window.clearTimeout(id);
   }, [lab]);
+  useEffect(() => {
+    if (!spam) return;
+    const events = fixture.keystrokes.events;
+    const [a, b] = fixture.members;
+    const stops: (() => void)[] = [];
+    const id = window.setTimeout(() => {
+      stops.push(
+        teammateSpam(lab.store, a!.userId, events.at(-1)!.cell, "🔥", 4000),
+      );
+      stops.push(
+        teammateSpam(lab.store, b!.userId, events.at(-9)!.cell, "🐐", 3000),
+      );
+    }, 4000);
+    return () => {
+      window.clearTimeout(id);
+      for (const stop of stops) stop();
+    };
+  }, [spam, lab, fixture]);
   return (
     <PartyTv
       store={lab.store}

@@ -22,7 +22,7 @@ import type { People } from "./people";
 import { peopleOf } from "./people";
 import type { Puzzle } from "../domain/types";
 import type { RosterMember } from "./people";
-import type { ClueRef, FinishedRow, WirePick } from "./wire";
+import type { ClueRef, FinishedRow, WirePick, WireReaction } from "./wire";
 import { Feed, TV_NUMBERS, Timeline, easeOut, numbersFor } from "./clock";
 import type { CaptionUp, ClockNumbers, Resume, StampUp } from "./clock";
 import { litAt, toldAt } from "./live";
@@ -63,13 +63,20 @@ export interface PlayerRoom {
   readonly words: GridWord[];
   /** The clue the solve ended on: the band names it until the endgame lights another. */
   readonly initialClue?: ClueRef | null | undefined;
+  /** The room's recorded reactions on the play's clock (D34); none for a room without them. */
+  readonly reactions?: readonly WireReaction[] | undefined;
 }
 
 /** What a click on a square does, and so what hovering it previews: one answer for both. */
 export type ClickAction = { kind: "open"; word: GridWord };
 
-/** Sends a reaction through the room's own path (useReactions), anchored to a square. */
-export type SendReaction = (emoji: string, cell: number) => void;
+/** Sends a reaction through the room's own path (useReactions), anchored to a square. `count` is
+ * the finish spam's (PROTOCOL.md §9). Returns whether a frame went out (the model's rate cap). */
+export type SendReaction = (
+  emoji: string,
+  cell: number,
+  count?: number,
+) => boolean | void;
 
 export const SPEEDS = [0.5, 0.75, 1, 1.5, 2] as const;
 export const HOLD_MOST = 4;
@@ -1294,12 +1301,21 @@ export class EndgamePlayer {
     this.emitSnap();
   }
 
-  react(emoji: string, cell?: number): void {
+  /** Send a reaction where the fan, a press or the play aims, close the fan, and return the
+   * square it landed on, so a hold can stream the rest of its frames there (`reactAgain`). */
+  react(emoji: string, cell?: number): number {
     const target = cell ?? this.fanState?.cell ?? this.reactionTarget();
     this.send(emoji, target);
     this.fanState = null;
     this.ringCell = null;
     this.emitSnap();
+    return target;
+  }
+
+  /** One more frame of a held reaction on the square its first landed on (the finish spam,
+   * PROTOCOL.md §9). Whether it went out: the room's own rate cap may hold it. */
+  reactAgain(emoji: string, cell: number, count: number): boolean {
+    return this.send(emoji, cell, count) !== false;
   }
 
   /** At rest or paused, a press on a square may react there. */

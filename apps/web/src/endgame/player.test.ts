@@ -27,9 +27,9 @@ function controller(initialClue: PlayerRoom["initialClue"] = null): {
   };
   const sent: [string, number][] = [];
   return {
-    engine: new EndgamePlayer(room, false, (emoji, cell) =>
-      sent.push([emoji, cell]),
-    ),
+    engine: new EndgamePlayer(room, false, (emoji, cell) => {
+      sent.push([emoji, cell]);
+    }),
     sent,
   };
 }

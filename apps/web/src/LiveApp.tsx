@@ -49,7 +49,7 @@ import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
-import { useReactions } from "./reactions/useReactions";
+import { cellHold, hudHold, useReactions } from "./reactions/useReactions";
 import { usePersonalReactionSet } from "./reactions/useReactionSet";
 import { ReactionTray, TRAY_ROW } from "./reactions/ReactionTray";
 import { DEFAULT_RESOLVED_REACTION_SET } from "./reactions/reactionSet";
@@ -878,7 +878,12 @@ function LiveGame({
   // The five the tray, ring, and keys offer are the personal set (Wave 8.4, §12), resolved live
   // from the session: a Settings save applies here with no reload.
   const reactionSet = usePersonalReactionSet(identity);
-  const reactions = useReactions(store, reactionSet);
+  // A completed board takes the finish spam: a held reaction streams more and more (§9).
+  const reactions = useReactions(
+    store,
+    reactionSet,
+    store.status === "completed",
+  );
   const frozen = store.status !== "ongoing";
   // Post-REST, pre-welcome: the store is `connecting`, so the real grid renders at its
   // true geometry with empty cells but de-emphasized, and input is locked until the first
@@ -1789,6 +1794,7 @@ function LiveGame({
                         rows={puzzle.rows}
                         blocks={puzzle.blocks}
                         reactions={reactions.entries}
+                        bursts={reactions.bursts}
                       />
                       {/* The `/` leader ring on the mosaic, same props as the live-grid mount so the aim
                       HUD works post-completion. Anchored to the selection the overlay now moves. */}
@@ -1799,6 +1805,7 @@ function LiveGame({
                           cell={reactions.hudCell}
                           options={reactionSet.options}
                           onReact={reactions.sendFromHud}
+                          hold={hudHold(reactions)}
                         />
                       )}
                     </div>
@@ -1846,6 +1853,7 @@ function LiveGame({
                         rows={puzzle.rows}
                         blocks={puzzle.blocks}
                         reactions={reactions.entries}
+                        bursts={reactions.bursts}
                       />
                       {/* The `/` leader ring, positioned over the anchor cell. Rendered inside the
                       board wrapper so its cell-percentage math lands at any board scale. */}
@@ -1856,6 +1864,7 @@ function LiveGame({
                           cell={reactions.hudCell}
                           options={reactionSet.options}
                           onReact={reactions.sendFromHud}
+                          hold={hudHold(reactions)}
                         />
                       )}
                     </div>
@@ -1874,6 +1883,7 @@ function LiveGame({
                     options={reactionSet.options}
                     disabled={awaitingFirstSync}
                     onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                    hold={cellHold(reactions, selection.cell)}
                   />
                 </div>
               </div>
