@@ -1,14 +1,19 @@
 // The titles reveal on a phone (design/post-game/ENDGAME.md section 5.9; ENDGAME-SURFACE.md rules 17
 // and 19), drawn from :store's Reveal clock over the endgame's board after the last square.
 //
-// A staging phone (together remotely, later alone, solo): the board where it stood, plain and stepped
-// back; the title landing big over it, holding, then settling into the band under the board as the
-// deed's squares rise as bisque porcelain; the beat; the name on the squares, the tiles glazing in the
+// A staging phone (together remotely, solo): the board where it stood, plain and stepped back; the
+// title landing big over it, holding, then settling into the band under the board as the deed's
+// squares rise as bisque porcelain; the beat; the name on the squares, the tiles glazing in the
 // person's colour and dropping back flush, and the owner's own screen washed in it. The log and its
-// controls step away while it plays and come back at rest. A tap takes it to the next step.
+// controls step away while it plays and come back at rest.
 //
 // A phone in a room with a TV stays quiet while the TV stages (rule 17): its page stays, the board
 // plain, and only its owner's buzz in the beat and colour at their name are its own.
+//
+// It plays only at the finish, and there it is a ceremony (owner ruling 2026-12-19, ENDGAME-SURFACE.md
+// 2.8 rule 21): on a stage or a quiet phone, no tap moves it, nothing under it takes a touch or a
+// scroll, system back does nothing, and a screen reader hears each title as it lands, until it is
+// over. A room opened afterwards plays nothing by itself.
 //
 // At rest, and on every later visit, the board keeps each earned square glazed ([RestGlaze]).
 //
@@ -20,11 +25,11 @@
 
 package crossy.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +68,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -91,17 +97,16 @@ import kotlin.math.min
 class TitlesStaging(
     /** The titles as sent; null for a room without them, or while the picks are on their way. */
     val titles: WireTitles?,
-    /** How this phone stages them; null once this device has played them, when only the resting
-     *  board keeps its glaze. */
+    /** How this phone stages them; null for a room opened after its finish, which plays nothing by
+     *  itself and only keeps the resting board's glaze. */
     val scene: Reveal.Scene?,
-    /** At the finish, or opened later: later the beat is shorter. */
-    val live: Boolean,
     /** This phone's owner, for their buzz and their colour. */
     val me: String?,
     /** The solve's length, said in rounded prose under the closing line; null leaves it out. */
     val solveSeconds: Double?,
-    /** Once, as the reveal starts here, so it plays once on this device. */
-    val onStart: () -> Unit = {},
+    /** The finish the ceremony runs from, in wall seconds ([Reveal.finishClock]): a phone whose
+     *  ceremony is already over by the time its board settles never starts it. Null skips the check. */
+    val finishAt: Double? = null,
     /** The review lab's stills: the reveal held at this second instead of running. */
     val holdAt: Double? = null,
 )
@@ -118,39 +123,38 @@ internal class TitlesRevealState(
     var t by mutableDoubleStateOf(0.0)
     var started by mutableStateOf(false)
     var over by mutableStateOf(seq == null)
-    var shift = 0.0
 
     /** Playing over the page now. */
     val showing: Boolean get() = seq != null && started && !over
 
-    /** A tap: on to the next step. */
-    fun next() {
-        val s = seq ?: return
-        shift += Reveal.next(s, t) - t
-    }
+    /** The finish's ceremony holds the room now: nothing under it takes a touch or system back. */
+    val holding: Boolean get() = showing && holdAt == null
+
+    /** The review lab's stills hold no room. */
+    var holdAt: Double? = null
 }
 
 @Composable
 internal fun rememberTitlesReveal(staging: TitlesStaging?, members: List<String>, settled: Boolean): TitlesRevealState {
     val said = remember(staging?.titles) { TitleWords.sayAll(staging?.titles, EndgameTitleCatalog) }
     val scene = staging?.scene
-    val live = staging?.live ?: false
     val solveSeconds = staging?.solveSeconds
-    val seq = remember(said, scene, members, live, solveSeconds) {
+    val seq = remember(said, scene, members, solveSeconds) {
         if (scene == null) {
             null
         } else {
             val solo = scene == Reveal.Scene.SOLO
             Reveal.sequence(
-                said, members, solo, Reveal.beat(live),
+                said, members, solo, Reveal.BEAT,
                 closing = EndgameTitleCatalog.closing(solo),
                 closingLine = solveSeconds?.let { TitleWords.duration(it, EndgameTitleCatalog) },
             )
         }
     }
     val state = remember(seq, said) { TitlesRevealState(seq, scene, staging?.me, Reveal.restTiles(said)) }
-    val onStart = rememberUpdatedState(staging?.onStart ?: {})
+    val finishAt = rememberUpdatedState(staging?.finishAt)
     val holdAt = staging?.holdAt
+    state.holdAt = holdAt
     LaunchedEffect(state, settled, holdAt) {
         val s = state.seq ?: return@LaunchedEffect
         if (!settled) return@LaunchedEffect
@@ -162,13 +166,18 @@ internal fun rememberTitlesReveal(staging: TitlesStaging?, members: List<String>
         }
         if (state.over) return@LaunchedEffect
         if (!state.started) {
+            // A phone that caught up once the ceremony was over never starts it.
+            val finish = finishAt.value
+            if (finish != null && Reveal.missed(s, System.currentTimeMillis() / 1000.0 - finish)) {
+                state.over = true
+                return@LaunchedEffect
+            }
             state.started = true
-            onStart.value()
         }
         val begin = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
-            state.t = (now - begin) / 1e9 + state.shift
+            state.t = (now - begin) / 1e9
             if (Reveal.done(s, state.t)) {
                 state.over = true
                 break
@@ -213,8 +222,19 @@ internal fun TitlesRevealLayer(
     // The owner's private buzz in the beat of their own title: no colour, nothing anyone else sees.
     LaunchedEffect(view.buzz) { if (view.buzz) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     val ctx = RevealCtx(seq, pos, t, reduceMotion, ground, people, view, state.me)
-    if (scene.quiet) QuietReveal(ctx, state, frame, width, geometry, letters)
-    else StagedReveal(ctx, state, frame, width, geometry, letters, owners)
+    // The ceremony holds the room: system back does nothing, and no touch reaches what is under it.
+    BackHandler(enabled = state.holding) {}
+    Box(Modifier.fillMaxSize().then(if (state.holding) Modifier.swallowTouches() else Modifier)) {
+        if (scene.quiet) QuietReveal(ctx, state, frame, width, geometry, letters)
+        else StagedReveal(ctx, state, frame, width, geometry, letters, owners)
+    }
+}
+
+/** Every touch here stops here: a tap, a drag or a scroll never reaches what is under it. */
+internal fun Modifier.swallowTouches(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+    }
 }
 
 /** What every part of the reveal reads at one moment. */
@@ -260,9 +280,7 @@ private fun StagedReveal(
     val flinchPx = (pose.flinch * heightPx).toFloat()
     val cell = frame.boardW / geometry.cols
 
-    Box(
-        Modifier.fillMaxSize().pointerInput(state) { detectTapGestures { state.next() } },
-    ) {
+    Box(Modifier.fillMaxSize()) {
         // The log steps away under the band while the titles play.
         Box(
             Modifier.offset(y = frame.bayY - 4.dp).size(width, frame.bayH + 4.dp)
@@ -329,12 +347,28 @@ private fun QuietReveal(
         }
         val card = pos.card
         val me = state.me
+        // A screen reader hears each title as it lands, here as on the TV.
+        if (card != null) {
+            val lines = ctx.lines
+            val who = if (card.kind == Reveal.CardKind.CLOSING) card.userIds else Reveal.named(card, seq.members)
+            val spoken = buildList {
+                if (lines.title > 0.5) add(card.title)
+                if (lines.deed > 0.5) card.deed?.let(::add)
+                if (lines.name > 0.5) addAll(who.map(ctx::name))
+            }.joinToString(" ")
+            Box(
+                Modifier.size(1.dp).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = spoken
+                },
+            )
+        }
         if (ctx.view.mine && card != null && me != null) {
             val k = ctx.lines.name.toFloat()
             Column(
                 Modifier.offset(y = frame.bayY).width(width).graphicsLayer { alpha = k }
                     .background(ctx.canvas.copy(alpha = 0.92f)).padding(horizontal = 20.dp, vertical = 18.dp)
-                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    .clearAndSetSemantics {},
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {

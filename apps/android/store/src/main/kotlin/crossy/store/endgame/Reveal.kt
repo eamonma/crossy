@@ -21,6 +21,11 @@
 // it. After the titles, the closing line naming everyone, then rest, where every square a person
 // earned stays glazed in their colour (a shared title in equal diagonal bands of its people's).
 //
+// At the finish it is a ceremony (owner ruling 2026-12-19, ENDGAME-SURFACE.md 2.8 rule 21): it plays
+// only on a phone that saw the finish land, nothing steps it on or out, and it holds the room until it
+// is over. A room opened afterwards plays nothing by itself, and a phone that catches up once the
+// ceremony is over never starts it ([missed]).
+//
 // The sound is silent; its cue points stay in [cue] for when it has one.
 
 package crossy.store.endgame
@@ -39,8 +44,8 @@ object Reveal {
     const val LEAD = 1.25
     /** The held beat before the name. */
     const val BEAT = 1.0
-    /** Later and alone, the same sequence, quicker to the name. */
-    const val LATER_BEAT = 0.4
+    /** The live reveal starts about this long after the last square: the finish's bloom settling. */
+    const val AFTER_FINISH = 3.0
     /** The name's stand. */
     const val NAME = 1.5
     /** Between one card and the next: its fade out. */
@@ -71,14 +76,12 @@ object Reveal {
 
     // Scenes
 
-    /** How this phone takes part. In a room with a TV the TV stages and the phone stays quiet, but for
-     *  its owner's buzz in the beat and colour at the name (rule 17). Together remotely, each phone is
-     *  its own stage. Later, alone, the same with a shorter beat and no buzz. Solo, the title is the
-     *  reveal. */
+    /** How this phone takes part in the finish's ceremony. In a room with a TV the TV stages and the
+     *  phone stays quiet, but for its owner's buzz in the beat and colour at the name (rule 17).
+     *  Together remotely, each phone is its own stage. Solo, the title is the reveal. */
     enum class Scene {
         TV,
         REMOTE,
-        LATER,
         SOLO,
         ;
 
@@ -89,16 +92,24 @@ object Reveal {
         val buzz: Boolean get() = this == TV || this == REMOTE
     }
 
-    /** The scene from what the phone knows: alone in the room, at the finish or opened later, and
-     *  how many TVs are paired. */
-    fun scene(solo: Boolean, live: Boolean, screens: Int): Scene = when {
+    /** The scene from what the phone knows: alone in the room, at the finish or not, and how many TVs
+     *  are paired. Null for a room opened afterwards: it plays nothing by itself. */
+    fun scene(solo: Boolean, live: Boolean, screens: Int): Scene? = when {
+        !live -> null
         solo -> Scene.SOLO
-        !live -> Scene.LATER
         screens > 0 -> Scene.TV
         else -> Scene.REMOTE
     }
 
-    fun beat(live: Boolean): Double = if (live) BEAT else LATER_BEAT
+    /** Whether the ceremony is already over [sinceFinish] seconds after the last square: a phone
+     *  that catches up then (a late reconnect) never starts it. It is the moment of finish. */
+    fun missed(seq: Sequence, sinceFinish: Double): Boolean = sinceFinish >= AFTER_FINISH + seq.restAt + REST_IN
+
+    /** The finish the ceremony runs from, in wall seconds: the moment this phone heard the last square
+     *  land, or, when it caught up with the finish from a snapshot (a reconnect), the server's finish
+     *  time [completedAt] where it can be read. */
+    fun finishClock(firedAt: Double, heardLive: Boolean, completedAt: Double?): Double =
+        if (heardLive || completedAt == null) firedAt else completedAt
 
     /** Whether the phone's own page shows no one's colour now (ENDGAME.md rulings 50 and 52): a quiet
      *  phone keeps its board and the log under it plain until its reveal is over, so nothing on it

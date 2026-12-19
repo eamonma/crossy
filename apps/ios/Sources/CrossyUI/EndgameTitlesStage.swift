@@ -1,7 +1,7 @@
 // The titles reveal on a phone, drawn from EndgameTitlesReveal's clock over the endgame
 // (design/post-game/ENDGAME.md section 5.9).
 //
-// A staging phone (together remotely, later alone, solo) takes the whole room for the reveal: the
+// A staging phone (together remotely, solo, Play again) takes the whole room for the reveal: the
 // finished board in its own frame, plain, stepped back under a veil, and the page under it cleared
 // for a band. Each title lands big over the board, holds, and settles into the band as the deed's
 // squares lift as bisque porcelain; the neutral beat; then the name, when the squares glaze in the
@@ -10,8 +10,12 @@
 // away and the endgame is as it was, its earned squares glazed (EndgameTitlesRest).
 //
 // A phone in a room with a TV stays quiet while the TV stages (ENDGAME-SURFACE.md rule 17): the
-// endgame stays as it is and takes no touch from the reveal, but for its owner's buzz in the beat
-// and, at their name, their colour and their title.
+// endgame stays as it is, but for its owner's buzz in the beat and, at their name, their colour and
+// their title.
+//
+// At the finish the reveal is a ceremony (ENDGAME-SURFACE.md 2.8 rule 21): no tap steps it on, and
+// until it has stepped away nothing under it takes a touch, on a stage or a quiet phone alike. Play
+// again is a person rewatching: a tap steps it on.
 //
 // Only transform and opacity move. The band's title is laid out once; the big pose is that same text
 // offset and scaled. The porcelain is four stills rendered once in Blender (Resources/Kiln): the
@@ -33,7 +37,7 @@ struct EndgameTitlesRun: Equatable {
     let owner: String?
     /// Everyone who solved, in the roster's order: the room's moment and the closing line name them.
     let cast: [String]
-    /// The wall time the clock reads 0 at; a tap moves it back to skip ahead.
+    /// The wall time the clock reads 0 at; a tap moves it back to skip ahead (Play again only).
     var origin: Double
 }
 
@@ -82,8 +86,9 @@ struct EndgameTitlesOverlay: View {
     let reduced: Bool
     /// Hold the clock at this second (rigs only); nil runs it.
     var frozenAt: Double? = nil
-    /// A tap: the next step, the next card or the rest.
-    let next: () -> Void
+    /// A tap: the next step, the next card or the rest. Nil for the finish's ceremony, which a tap
+    /// never moves.
+    let next: (() -> Void)?
     /// The reveal is at rest: the earned squares take over.
     let rested: () -> Void
     /// The overlay has stepped away.
@@ -99,6 +104,12 @@ struct EndgameTitlesOverlay: View {
                     reduced: reduced, t: t, view: view, size: geo.size)
                 ZStack(alignment: .topLeading) {
                     if run.scene.quiet {
+                        // The ceremony holds the quiet phone too: the room under it takes no touch.
+                        if run.scene.ceremony {
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .accessibilityHidden(true)
+                        }
                         EndgameTitlesQuiet(ctx: ctx)
                     } else {
                         EndgameTitlesSpotlight(ctx: ctx, next: next)
@@ -169,9 +180,23 @@ enum EndgameTitlesSpeech {
 
 // MARK: - A staging phone
 
+/// A screen reader's action that steps the reveal on, where a tap does (Play again).
+private struct StepOn: ViewModifier {
+    let next: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let next {
+            content.accessibilityAction { next() }
+        } else {
+            content
+        }
+    }
+}
+
 private struct EndgameTitlesSpotlight: View {
     let ctx: EndgameTitlesContext
-    let next: () -> Void
+    /// Nil for the finish's ceremony: no tap moves it.
+    let next: (() -> Void)?
 
     /// The band title's size and the big pose's, in points; the big pose is never wider than the
     /// screen less its margins.
@@ -242,11 +267,13 @@ private struct EndgameTitlesSpotlight: View {
         }
         .frame(width: W, height: H, alignment: .topLeading)
         .contentShape(Rectangle())
-        .onTapGesture { next() }
-        .allowsHitTesting(pos.phase != .rest)
+        .onTapGesture { next?() }
+        // The ceremony takes every touch until it has stepped away; Play again lets the room have
+        // them back at rest.
+        .allowsHitTesting(pos.phase != .rest || next == nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
-        .accessibilityAction { next() }
+        .modifier(StepOn(next: next))
     }
 
     /// What the screen reader finds on the reveal now.

@@ -200,6 +200,17 @@ live finish's bloom should stay plain too: "sure". Recorded, not reopened; 5.9 h
     is over, the log's rows under the board show no one's colour, and the live finish's bloom
     on the phone plays in no one's colour.
 
+**Owner rulings, 2026-12-19 (the titles ceremony).** "The title awards show should show up after a
+game always if there are awards. It should not let folks scroll and always show on the TV." Then:
+"The awards ceremony should be ephemeral. It should always show on finish on participating devices
+at the moment of finish but not forcibly post hoc." Recorded, not reopened. 5.9 holds the mechanics.
+
+53. At the finish it is a ceremony. On every device that saw the finish land, a room with titles
+    plays the reveal, and nobody skips it: no tap, no key, no scroll, nothing behind it reachable.
+    The TV always stages it.
+54. Never forced afterwards. Opening a finished room never plays the reveal by itself. Play again
+    stays, and a person rewatching can step out of it.
+
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
 14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
@@ -798,7 +809,7 @@ a pick stored by an earlier version has none and is full.
 
 ### 5.9 Titles
 
-Rulings 40 to 52. `vectors/endgame/titles/` pins them;
+Rulings 40 to 54. `vectors/endgame/titles/` pins them;
 `packages/endgame/src/titles.ts` is the selection, `titles-detect.ts` the kinds,
 `titles-log.ts` the replay they share and `titles-body.ts` the words. This is version 2
 (`TITLES_VERSION`). Version 1, a title for everyone, never reached a deployed database.
@@ -1002,11 +1013,22 @@ the room, titles and all.
 **INV-6.** A title names a word by its clue, and otherwise carries user ids, squares,
 seconds and whole numbers, exactly as a pick does: no letter, by type.
 
-**Where it shows** (the clients are a later phase): the TV plays the reveal after the last
-square; a phone closes the log with the same titles; later, each person sees it alone the
-next time they open the room. Version 1 had a room title for the public share card and the
-Rooms screen's recently solved cards; version 2 has none, so what those cards carry is open
-(section 11, question 11).
+**Where it shows**: the reveal plays at the finish, on every screen that saw the last square
+land: the TV stages it, and each phone stages it or, with a TV in the room, stays quiet. A room
+opened afterwards plays nothing by itself (ruling 54). Version 1 had a room title for the public
+share card and the Rooms screen's recently solved cards; version 2 has none, so what those cards
+carry is open (section 11, question 11).
+
+**The ceremony at the finish** (rulings 53 and 54, `ENDGAME-SURFACE.md` 2.8 rule 21). On a screen
+that saw the finish land, the reveal cannot be skipped: no tap, click or key steps it on or out, the
+page does not scroll, and nothing behind it takes a touch, a key, a swipe back or a screen reader's
+focus until it is over. A stage and a quiet phone are held alike. Reduce Motion plays the same
+sequence without motion and is held the same. A screen reader hears each title as it lands, on a
+quiet phone too. A room with no titles, or titles that never arrive, shows nothing and holds
+nothing. Every screen runs the ceremony's clock from the finish; a screen that catches up after the
+ceremony's end (a late reconnect, titles that arrive too late) never starts it, since it is the
+moment of finish and not a catch-up. A screen that heard the finish land runs from that moment; one
+that caught up from a snapshot runs from the server's finish time.
 
 **The quiet phone hides the colours** (rulings 50 and 52). With a TV in the room the TV stages
 the reveal and each phone stays quiet (`ENDGAME-SURFACE.md` rule 17). Until its reveal is over,
@@ -1029,15 +1051,15 @@ nothing on the phone's page says who in colour before the TV names them:
 The colours come back at rest. The reveal's own colour at the phone owner's name stays theirs.
 The room's bar and toolbar keep their avatars: they say who is in the room, not who earned what.
 
-**Watching them again.** The reveal plays once on a device, then the board rests on its glazed
-squares. The room's clue list keeps the titles: once the reveal is over on this device it opens
+**Watching them again.** After the reveal, or in a room opened afterwards, the board rests on its
+glazed squares. The room's clue list keeps the titles: whenever the reveal is not playing it opens
 on them, under a Titles heading, each as it played, its name, its line and who (a dot in their
 colour by each name; the room's moment names nobody). The heading holds the one control that
 plays them again: it closes the list and plays the same reveal from the top, staged on this
-device whatever else is in the room, as a later visit stages it, with no buzz. A room without
-titles has neither, and before the reveal has played on a device the heading holds the control
-and no title, so nothing says who first. The web's list is a page of the column (`CluePage.tsx`,
-`titles/TitlesSection.tsx`), iOS's the bar's sheet (`EndgameTitlesSection`). Android follows.
+device whatever else is in the room, quicker to the name, with no buzz. Play again is a person
+rewatching, so a tap or Escape steps out of it (on iOS a tap steps it on). A room without titles
+has neither. The web's list is a page of the column (`CluePage.tsx`, `titles/TitlesSection.tsx`),
+iOS's the bar's sheet (`EndgameTitlesSection`). Android follows.
 
 ## 6. Sentences
 

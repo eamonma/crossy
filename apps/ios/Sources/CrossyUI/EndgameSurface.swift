@@ -298,11 +298,10 @@ public struct EndgameSurface: View {
     /// The room's titles (ENDGAME.md section 5.9), as the picks route sent them; none for a room
     /// stored before titles, which is then exactly as it was.
     let titles: [EndgameTitle]
-    /// When this phone saw the last square land, on the reference clock; nil for a room opened
-    /// after its finish. The reveal of a live finish meets the TV's on it.
+    /// When the last square landed, on the reference clock, for a finish this phone saw live (or
+    /// caught up with by a reconnect: then the server's finish time); nil for a room opened after
+    /// its finish, which plays no reveal by itself. The reveal of a live finish meets the TV's on it.
     let liveFinishAt: TimeInterval?
-    /// The room this device remembers its reveal as seen for; nil remembers nothing (labs).
-    let titlesGameId: String?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// The room's party, where the room is wired (Room/RoomRemote.swift).
@@ -318,8 +317,8 @@ public struct EndgameSurface: View {
     @State private var boardAtRest = false
     /// The reveal has reached its rest: the earned squares take over as it steps away.
     @State private var titlesAtRest = false
-    /// The reveal has played on this phone since the surface stood (a lab remembers no room).
-    @State private var titlesPlayed = false
+    /// The endgame has stood and decided whether the finish's reveal plays here.
+    @State private var titlesDecided = false
 
     /// `viewport` is the board's viewport and `bay` the record's space (the page's floor where no
     /// page is given), both in this view's own coordinates (the room's screen space); `occlusion`
@@ -331,11 +330,10 @@ public struct EndgameSurface: View {
         bay: CGRect, page: EndgamePageFrame? = nil, takesBoard: Bool = true,
         reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil,
         reactions: EndgameReactionKey? = nil, takeOpening: (() -> RoomOpening)? = nil,
-        titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil, titlesGameId: String? = nil
+        titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil
     ) {
         self.titles = titles
         self.liveFinishAt = liveFinishAt
-        self.titlesGameId = titlesGameId
         self.page =
             page
             ?? EndgamePageFrame(
@@ -363,25 +361,35 @@ public struct EndgameSurface: View {
 
     private var people: EndgamePeople { EndgamePeople(members: members, ground: ground) }
 
+    /// The finish's ceremony holds the room while it plays (EndgameTitlesReveal.holdsRoom).
+    private var held: Bool { EndgameTitlesReveal.holdsRoom(scene: titlesRun?.scene) }
+
     public var body: some View {
         ZStack(alignment: .topLeading) {
             if takesBoard, let model {
-                if let player = model.player, !reduceMotion {
-                    EndgamePaperForm(
-                        model: model, player: player, ground: ground, viewport: viewport,
-                        occlusion: occlusion, place: page, command: command,
-                        reactions: reactions, remote: follower)
-                        .transition(.opacity)
-                } else if model.log != nil || !model.picks.isEmpty, isListData {
-                    EndgameListForm(
-                        model: model, ground: ground, viewport: viewport, occlusion: occlusion,
-                        place: page, still: reduceMotion, command: command,
-                        reactions: reactions, remote: follower)
-                        .transition(.opacity)
+                Group {
+                    if let player = model.player, !reduceMotion {
+                        EndgamePaperForm(
+                            model: model, player: player, ground: ground, viewport: viewport,
+                            occlusion: occlusion, place: page, command: command,
+                            reactions: reactions, remote: follower)
+                            .transition(.opacity)
+                    } else if model.log != nil || !model.picks.isEmpty, isListData {
+                        EndgameListForm(
+                            model: model, ground: ground, viewport: viewport, occlusion: occlusion,
+                            place: page, still: reduceMotion, command: command,
+                            reactions: reactions, remote: follower)
+                            .transition(.opacity)
+                    }
                 }
+                // Behind the ceremony: no touch reaches it (the overlay takes them all), and a
+                // screen reader hears the titles, not the room.
+                .accessibilityHidden(held)
                 titlesLayer(model)
             }
         }
+        // The room's own chrome and the swipe back hold too (SolveScreen, the app's room push).
+        .preference(key: RoomCeremonyHoldKey.self, value: held)
         // The quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50).
         .environment(
             \.endgamePlainBoard,
@@ -474,13 +482,16 @@ public struct EndgameSurface: View {
                 EndgameTitlesOverlay(
                     run: run, model: model, ground: ground, frame: titlesFrame(model), page: page,
                     reduced: reduceMotion, frozenAt: EndgameTitlesRig.frozenAt,
-                    next: {
-                        guard var r = titlesRun else { return }
-                        let now = Date().timeIntervalSinceReferenceDate
-                        let t = now - r.origin
-                        r.origin -= EndgameTitlesReveal.next(r.seq, after: t) - t
-                        titlesRun = r
-                    },
+                    // A tap steps Play again on; the finish's ceremony takes none.
+                    next: run.scene.ceremony
+                        ? nil
+                        : {
+                            guard var r = titlesRun else { return }
+                            let now = Date().timeIntervalSinceReferenceDate
+                            let t = now - r.origin
+                            r.origin -= EndgameTitlesReveal.next(r.seq, after: t) - t
+                            titlesRun = r
+                        },
                     rested: { titlesAtRest = true },
                     gone: { titlesRun = nil })
                 .transition(.identity)
@@ -488,27 +499,25 @@ public struct EndgameSurface: View {
         }
     }
 
-    /// The titles at rest (EndgameTitlesReveal.credits): nil while the reveal plays, and for a room
-    /// without titles; no row until the reveal has played on this phone.
+    /// The titles at rest (EndgameTitlesReveal.credits): nil while the reveal plays or is still to
+    /// come at a live finish, and for a room without titles.
     private var titlesCredits: EndgameTitlesReveal.Credits? {
         guard let model else { return nil }
-        let seen = titlesPlayed || (titlesGameId.map { EndgameTitlesSeen(gameId: $0).seen } ?? false)
+        let waiting = EndgameTitlesReveal.waiting(live: liveFinishAt != nil, decided: titlesDecided)
         return EndgameTitlesReveal.credits(
-            said, seen: seen, running: titlesRun != nil, name: { model.people.name($0) ?? "" },
+            said, running: titlesRun != nil || waiting, name: { model.people.name($0) ?? "" },
             color: model.people.color)
     }
 
-    /// Start the reveal once the endgame stands, when the room has titles this device has not seen
-    /// and the room was not opened for its replay.
+    /// Start the reveal once the endgame stands, on a finish this phone saw land, when the room has
+    /// titles and was not opened for its replay. A room opened afterwards plays nothing by itself.
     private func beginTitles(opening: RoomOpening?) {
         guard titlesRun == nil, let model else { return }
+        titlesDecided = true
         let said = self.said
-        let seen = titlesGameId.map { EndgameTitlesSeen(gameId: $0) }
-        guard EndgameTitlesReveal.plays(titles: said, seen: seen?.seen ?? false, opening: opening)
-        else { return }
-        seen?.mark()
-        let tv = follower.map { $0.face != .hidden } ?? false
         let live = liveFinishAt != nil
+        guard EndgameTitlesReveal.plays(titles: said, live: live, opening: opening) else { return }
+        let tv = follower.map { $0.face != .hidden } ?? false
         startTitles(said, model: model, liveFinish: liveFinishAt) {
             EndgameTitlesReveal.scene(live: live, tv: tv, solo: $0)
         }
@@ -517,17 +526,14 @@ public struct EndgameSurface: View {
     /// The clue list's Play again: the same reveal from the top, staged on this phone.
     private func playTitlesAgain() {
         guard titlesRun == nil, let model, !said.isEmpty else { return }
-        titlesGameId.map { EndgameTitlesSeen(gameId: $0) }?.mark()
         model.player?.pause(at: Date().timeIntervalSinceReferenceDate)
-        startTitles(said, model: model, liveFinish: nil, scene: EndgameTitlesReveal.againScene(solo:))
+        startTitles(said, model: model, liveFinish: nil) { _ in EndgameTitlesReveal.againScene }
     }
 
     private func startTitles(
         _ said: [EndgameTitleSaid], model: EndgameModel, liveFinish: TimeInterval?,
-        scene sceneFor: (Bool) -> EndgameTitlesReveal.Scene
+        scene sceneFor: (Bool) -> EndgameTitlesReveal.Scene?
     ) {
-        titlesPlayed = true
-        titlesAtRest = false
         // Who solved: everyone with a square, in the roster's order; the roster without the log.
         var placers: [String] = []
         if case .play(let keystrokes, _) = data {
@@ -540,14 +546,18 @@ public struct EndgameSurface: View {
             placers.isEmpty
             ? roster : roster.filter(placers.contains) + placers.filter { !roster.contains($0) }
         let solo = (placers.isEmpty ? roster.count : placers.count) <= 1
-        let scene = sceneFor(solo)
+        guard let scene = sceneFor(solo) else { return }
         let seq = EndgameTitlesReveal.sequence(
             said, cast: cast, solo: solo, beat: scene.beat,
             nameOf: { model.people.name($0) ?? "" })
+        // A phone that caught up once the ceremony was over never starts it.
+        guard
+            let origin = EndgameTitlesReveal.origin(
+                liveFinish: liveFinish, readyAt: Date().timeIntervalSinceReferenceDate, seq: seq)
+        else { return }
+        titlesAtRest = false
         titlesRun = EndgameTitlesRun(
-            said: said, seq: seq, scene: scene, owner: party?.me, cast: cast,
-            origin: EndgameTitlesReveal.origin(
-                liveFinish: liveFinish, readyAt: Date().timeIntervalSinceReferenceDate))
+            said: said, seq: seq, scene: scene, owner: party?.me, cast: cast, origin: origin)
     }
 
     /// The record's space in a room laid out by SolveLayout: the clue slot and the deck, the
@@ -647,6 +657,14 @@ struct EndgameTitlesCreditsKey: PreferenceKey {
     static func reduce(value: inout EndgameTitlesReveal.Credits?, nextValue: () -> EndgameTitlesReveal.Credits?) {
         value = value ?? nextValue()
     }
+}
+
+/// Whether the finish's titles ceremony holds the room now (EndgameTitlesReveal.holdsRoom), reported
+/// up from the surface: the room's chrome stands still under it (SolveScreen), and the app's room
+/// push takes no swipe back while it holds.
+public struct RoomCeremonyHoldKey: PreferenceKey {
+    public static let defaultValue = false
+    public static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// Whether the endgame's boards show no one's colour (EndgameTitlesReveal.plainBoard): set by the

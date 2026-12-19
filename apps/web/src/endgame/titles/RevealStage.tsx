@@ -43,7 +43,8 @@ export interface StageProps {
   readonly writers: ReadonlyMap<number, string> | null;
   readonly nameOf: (userId: string) => string;
   readonly colorOf: (userId: string | null) => string;
-  /** A member's page lets its person step out of the reveal early; the TV never does. */
+  /** Play again lets its person step out of the reveal early; the finish's ceremony and the TV
+   * never do. */
   readonly onSkip?: (() => void) | undefined;
 }
 
@@ -84,7 +85,7 @@ const namedBy = (card: Card, cast: readonly string[]): readonly string[] =>
   card.userIds.length === 0 ? cast : card.userIds;
 
 /** What a screen reader hears: each line as it arrives. */
-function spoken(
+export function spoken(
   card: Card | null,
   step: string | null,
   cast: readonly string[],

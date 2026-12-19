@@ -504,6 +504,18 @@ together on the party TV tells its moments big on the TV; the phones in hand gla
     against another.
 20. **A finale's place.** After the screening's finish, while Front row sees the room out, the TV
     keeps a place for a closing sequence (`party/tv/Finale.tsx`). Nothing is drawn there yet.
+21. **The titles at the finish are a ceremony** (owner rulings 2026-12-19, `ENDGAME.md` rulings 53
+    and 54). On every screen that saw the finish land, a room with titles plays the reveal and holds
+    the screen until it is over: no tap, click, key or Escape steps it on or out, the page does not
+    scroll, and nothing behind it takes a touch, a key, a swipe back or a screen reader's focus. A
+    stage and a quiet phone are held alike; the TV stages it as ever. The web makes the rest of the
+    page inert, locks its scroll and stops every key before the room's handlers
+    (`titles/pageHold.ts`); iOS takes every touch over the room, disables its bar and turns off the
+    room push's edge pop and zoom dismiss (`CeremonyPopHold.swift`); Android takes every touch,
+    the bar's included, and turns system back off. Reduce Motion plays it without motion and holds the same.
+    A screen reader hears each title as it lands. A screen whose clock is past the ceremony's end
+    when it catches up never starts it. A room opened afterwards plays none by itself; Play again
+    (5.1, the clue list) is a person rewatching, and can be stepped out of.
 
 **The room's reactions reach the TV, and never cover what it stages.** Every board the TV shows,
 live, finished or screening, draws each reaction as the phone's sticker on its square, 1.4 times a
@@ -778,9 +790,9 @@ exactly as a board tap or a log row does, play pausing and resuming as they do.
 - **Android:** a sheet from the bar's Clues lists every clue at full strength; choosing one
   opens its word (since 2026-12-16).
 - **The titles head it** on the web and iOS, in a room that earned them: a Titles heading with
-  Play again at its end, then each title as it played, once the reveal is over on this device
+  Play again at its end, then each title as it played, whenever the reveal is not playing
   (`ENDGAME.md` 5.9, "Watching them again"). Play again closes the list and plays the reveal
-  from the top.
+  from the top; a tap or Escape steps out of it.
 
 ## 6. Layouts
 

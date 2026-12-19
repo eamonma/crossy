@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -104,9 +105,6 @@ class EndgameHost(
     val picks: suspend () -> RouteResult<PicksResponse>,
     // How the room was opened (Watch replay plays from the top), taken once by the play.
     val opening: OpeningSlot = OpeningSlot(RoomOpening.ROOM),
-    /** Whether this device has played the room's titles; each plays once a device. */
-    val titlesPlayed: () -> Boolean = { false },
-    val markTitlesPlayed: () -> Unit = {},
     /** Where the play's chosen speed is remembered on the device (section 2.6). */
     val speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
 )
@@ -181,6 +179,8 @@ fun EndgameRoom(
     opening: OpeningSlot? = null,
     remote: EndgameRemote? = null,
     titles: TitlesStaging? = null,
+    /** The finish's titles ceremony holds the room, or lets it go: the room's own bar follows. */
+    onCeremony: (Boolean) -> Unit = {},
     // Where the chosen speed is remembered on the device (section 2.6).
     speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
 ) {
@@ -222,9 +222,12 @@ fun EndgameRoom(
     var clueRequest by remember(puzzle) { mutableStateOf<GridWord?>(null) }
     var openClue by remember(puzzle) { mutableStateOf<ClueRef?>(null) }
     var reactionCell by remember(puzzle) { mutableStateOf<Int?>(null) }
-    // The titles (ENDGAME.md section 5.9): played once over the settled board, then kept glazed on it.
+    // The titles (ENDGAME.md section 5.9): the finish's ceremony over the settled board, then kept
+    // glazed on it.
     val members = remember(roster) { roster.map { it.userId } }
     val reveal = rememberTitlesReveal(titles, members, settled)
+    val ceremony = rememberUpdatedState(onCeremony)
+    LaunchedEffect(reveal.holding) { ceremony.value(reveal.holding) }
     val restGlaze = if (reveal.over) reveal.rest else emptyList()
     // The quiet phone's page shows no one's colour until its reveal is over (ENDGAME.md rulings 50
     // and 52): the log under the board draws everyone in the neutral. The board under the reveal's

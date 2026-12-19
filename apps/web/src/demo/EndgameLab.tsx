@@ -14,9 +14,10 @@
 //                                                 longest name: the worst case for a line
 //   titles=1                                      the room's titles (titlesFixture.ts), and the
 //                                                 reveal: scene=live (the finish seen on this
-//                                                 page), quiet (a TV in the room) or later (the
-//                                                 default: opened afterwards, alone); self=<n>
-//                                                 is whose page it is, by roster place
+//                                                 page, the ceremony) or quiet (a TV in the
+//                                                 room); by default the room is opened afterwards
+//                                                 and plays none until Play again; self=<n> is
+//                                                 whose page it is, by roster place
 //   screen=tv                                     the party TV on the room instead, seeing the
 //                                                 last square land (tvLabStore.ts)
 //   reactions=1                                   the room's recorded reactions in the replay,
@@ -61,7 +62,7 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   const as = params.get("as") ?? "member";
   const longest = params.get("names") === "longest";
   const withTitles = params.get("titles") === "1";
-  const scene = params.get("scene") ?? "later";
+  const scene = params.get("scene") ?? "afterwards";
   const titles = useMemo(
     () => (withTitles ? fixtureTitles(fixture) : []),
     [withTitles, fixture],
@@ -104,16 +105,6 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   }, [as, fixture, longest, titles, recorded]);
   const selfAt = Number.parseInt(params.get("self") ?? "0", 10);
   const selfId = fixture.members[selfAt]?.userId ?? null;
-  // The lab plays the reveal on every load: it forgets that this page has seen it.
-  const gameId = `lab-${roomName}`;
-  useState(() => {
-    try {
-      window.localStorage.removeItem(`crossy.titles.seen.${gameId}`);
-    } catch {
-      // Nothing to forget.
-    }
-    return null;
-  });
   const handover = useMemo(
     () =>
       withTitles && (scene === "live" || scene === "quiet")
@@ -154,7 +145,6 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           cursor={null}
           onClock={setClock}
           handover={handover}
-          gameId={gameId}
           selfId={selfId}
           tvInRoom={scene === "quiet"}
         />

@@ -56,7 +56,11 @@ const HANDLERS: Record<string, Entry> = {
   },
   "endgame/titles/TitlesReveal.tsx": {
     widget:
-      "The titles reveal's stage while it plays: Escape steps out of it, on this page only.",
+      "The titles reveal's stage while Play again plays it: Escape steps out of it, on this page only. The finish's ceremony takes no key.",
+  },
+  "endgame/titles/pageHold.ts": {
+    widget:
+      "The finish's titles ceremony holding the page: every key stops there until it is over, so none reaches the room.",
   },
   "endgame/EndgameBar.tsx": {
     widget: "The Story scrubber, a slider: its arrows step it.",

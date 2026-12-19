@@ -567,6 +567,11 @@ fun RoomScreen(
     // the bloom paints no one's colour (ENDGAME.md ruling 52). It plays only before the endgame
     // settles, which is before any reveal, so it never needs to give the colours back.
     var quietFinish by remember(puzzle) { mutableStateOf(false) }
+    // The finish the titles ceremony runs from, in wall seconds (Reveal.finishClock): the moment this
+    // phone heard the last square land, or the server's finish time when it caught up by a reconnect.
+    var finishAt by remember(puzzle) { mutableStateOf<Double?>(null) }
+    // The finish's titles ceremony holds the room: the bar takes no touch while it plays.
+    var ceremony by remember(puzzle) { mutableStateOf(false) }
     // One board overlay for live finish, milestones, and replay finish. Its own clock outlasts
     // the bloom while the completed room hands the board to the replay.
     val finishWakeRun = remember(store) { FinishWakeRun() }
@@ -623,12 +628,12 @@ fun RoomScreen(
     val endgameRoster = remember(render.participants) {
         render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
     }
-    // How this phone stages the titles, decided once as they arrive: alone in the room, at the finish
-    // or later, with a TV paired or not. None once this device has played them, nor when the room was
-    // opened to watch its replay.
+    // How this phone stages the titles, decided once as they arrive: alone in the room or not, with a
+    // TV paired or not. Only at a finish this phone saw land (owner ruling 2026-12-19): a room opened
+    // afterwards plays none by itself, nor does one opened to watch its replay.
     val revealScene = remember(endgameTitles) {
         val titles = endgameTitles
-        if (titles == null || titles.reveal.isEmpty() || endgame == null || endgame.titlesPlayed() ||
+        if (titles == null || titles.reveal.isEmpty() || endgame == null ||
             endgame.opening.asked == RoomOpening.REPLAY
         ) {
             null
@@ -644,6 +649,11 @@ fun RoomScreen(
         val now = reactionNow()
         celebrationFired = true
         quietFinish = render.screens > 0
+        finishAt = Reveal.finishClock(
+            firedAt = System.currentTimeMillis() / 1000.0,
+            heardLive = render.finalCell != null,
+            completedAt = render.completedAt?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() / 1000.0 }.getOrNull() },
+        )
         // The §7 completion haptic rides the gate's one firing (INV-3), never the fold: the distinct
         // pattern the player renders as the board's celebration, played exactly once per completed room.
         haptics.play(SolveHaptic.COMPLETION)
@@ -939,7 +949,9 @@ fun RoomScreen(
             onKick = onKick,
             onJoinIn = onJoinIn,
             reconnectRetryAt = reconnectRetryAt,
-            modifier = Modifier.onSizeChanged { roomBarHeight = it.height },
+            // The finish's titles ceremony holds the room: the bar's exit and share wait until it is over.
+            modifier = Modifier.onSizeChanged { roomBarHeight = it.height }
+                .then(if (ceremony) Modifier.swallowTouches() else Modifier),
         )
         // The room-facts sheet (iOS RoomFactsSheet), presented off the time pill's tap while ongoing:
         // the room name, the live clock, and the host's End game under a two-beat confirm. A
@@ -1045,12 +1057,12 @@ fun RoomScreen(
                     TitlesStaging(
                         titles = titles,
                         scene = revealScene,
-                        live = celebrationFired,
                         me = render.selfUserId,
                         solveSeconds = (endgameState as? EndgameData.Play)?.keystrokes?.durationSeconds,
-                        onStart = { endgame?.markTitlesPlayed?.invoke() },
+                        finishAt = finishAt,
                     )
                 },
+                onCeremony = { held -> ceremony = held },
                 bloomBoard = { boardModifier ->
                     Box(boardModifier) {
                         CrossyGrid(

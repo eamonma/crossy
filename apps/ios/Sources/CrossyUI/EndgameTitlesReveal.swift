@@ -21,9 +21,14 @@
 //
 // Where a TV plays it, the phone stays quiet (ENDGAME-SURFACE.md rule 17) but for its owner's buzz in
 // the beat before their name and their colour at it, and its board shows no one's colour until the
-// reveal is at rest (ENDGAME.md ruling 50). Together remotely each phone is its own stage;
-// later and alone, the same with a shorter beat and no buzz. Sound is silent: the cue points where a
-// sound would go are kept here (`cues`), and nothing plays them.
+// reveal is at rest (ENDGAME.md ruling 50). Together remotely each phone is its own stage.
+//
+// At the finish it is a ceremony (owner ruling 2026-12-19, ENDGAME-SURFACE.md 2.8 rule 21): on every
+// phone that saw the finish land, a stage or a quiet phone, nothing steps out of it or reaches past
+// it until it has stepped away (`holdsRoom`). A room opened afterwards plays nothing by itself; Play
+// again stages it from the top, quicker to the name, with no buzz, and a tap steps it on. A phone
+// that catches up once the ceremony is over never starts it (`origin`). Sound is silent: the cue
+// points where a sound would go are kept here (`cues`), and nothing plays them.
 
 import CrossyCopy
 import CrossyDesign
@@ -39,7 +44,8 @@ enum EndgameTitlesReveal {
         /// does: the finish's bloom and a dimmed hold. Phones and the TV meet on it.
         static let afterFinish = 4.25
         static let beat = 1.0
-        static let laterBeat = 0.4
+        /// Played again, the same sequence, quicker to the name.
+        static let againBeat = 0.4
         static let name = 1.5
         static let gap = 0.4
         /// The overlay goes, the endgame returns, over this long at rest.
@@ -58,10 +64,10 @@ enum EndgameTitlesReveal {
 
     // MARK: - Whether and where it plays
 
-    /// The reveal plays once on a device: not for a room without titles, not once seen here, and not
-    /// when the room was opened to watch its replay.
-    static func plays(titles: [EndgameTitleSaid], seen: Bool, opening: RoomOpening?) -> Bool {
-        !titles.isEmpty && !seen && opening != .replay
+    /// The reveal plays by itself only on a finish this phone saw land, for a room with titles,
+    /// unless the room was opened to watch its replay. A room opened afterwards plays nothing.
+    static func plays(titles: [EndgameTitleSaid], live: Bool, opening: RoomOpening?) -> Bool {
+        !titles.isEmpty && live && opening != .replay
     }
 
     enum Scene: String, CaseIterable, Sendable {
@@ -69,16 +75,26 @@ enum EndgameTitlesReveal {
         case tv
         /// The room finished here, no TV: each phone is its own stage.
         case remote
-        /// Opened after the finish: the same, with a shorter beat and no buzz.
-        case later
         /// One solver: the title is the reveal.
         case solo
+        /// Played again from the clue list: the same, with a shorter beat and no buzz.
+        case again
 
-        var beat: Double { self == .later ? Timing.laterBeat : Timing.beat }
-        /// Later there is nobody to keep it from; alone there never was.
+        var beat: Double { self == .again ? Timing.againBeat : Timing.beat }
+        /// Played again there is nobody to keep it from; alone there never was.
         var buzz: Bool { self == .tv || self == .remote }
         /// The TV stages; the phone glances.
         var quiet: Bool { self == .tv }
+        /// The finish's ceremony: no tap steps it on, and it holds the room until it has stepped
+        /// away. Play again is a person rewatching, so a tap steps it on.
+        var ceremony: Bool { self != .again }
+    }
+
+    /// Whether the reveal holds the room now: the finish's ceremony, a stage or a quiet phone, from
+    /// its start until it has stepped away (`scene` nil). Nothing behind it takes a touch, a swipe
+    /// back or a screen reader's focus.
+    static func holdsRoom(scene: Scene?) -> Bool {
+        scene?.ceremony == true
     }
 
     /// Whether the endgame's own board shows no one's colour now (ENDGAME.md ruling 50): a quiet
@@ -97,17 +113,18 @@ enum EndgameTitlesReveal {
         return !(noTitles && settled)
     }
 
-    static func scene(live: Bool, tv: Bool, solo: Bool) -> Scene {
+    /// The scene of a finish, or nil for a room opened afterwards: it plays nothing by itself.
+    static func scene(live: Bool, tv: Bool, solo: Bool) -> Scene? {
+        guard live else { return nil }
         if solo { return .solo }
-        if !live { return .later }
         return tv ? .tv : .remote
     }
 
     // MARK: - Watching them again (ENDGAME.md section 5.9)
 
     /// Played again from the clue list's titles: the same reveal from the top, staged on this phone
-    /// whatever else is in the room, as a later visit stages it, with no buzz.
-    static func againScene(solo: Bool) -> Scene { scene(live: false, tv: false, solo: solo) }
+    /// whatever else is in the room, quicker to the name, with no buzz.
+    static let againScene = Scene.again
 
     /// The titles at rest, at the head of the room's clue list: the control that plays them again,
     /// and each title as it played, its name, its line and who.
@@ -125,18 +142,21 @@ enum EndgameTitlesReveal {
             let people: [Person]
         }
 
-        /// Empty until the reveal has played on this device: nothing says who before it.
         let rows: [Row]
     }
 
+    /// Whether a live finish's reveal is still to come: the endgame has not yet stood and decided
+    /// whether the ceremony plays here. The titles stay out of the list meanwhile, so nothing says
+    /// who before the reveal, and the quiet phone's bloom stays plain (ENDGAME.md ruling 52).
+    static func waiting(live: Bool, decided: Bool) -> Bool { live && !decided }
+
     /// Nil while the reveal plays and for a room without titles, which then has no section and no
-    /// control. Before the reveal has played on this device there is the control and no row.
+    /// control.
     static func credits(
-        _ titles: [EndgameTitleSaid], seen: Bool, running: Bool, name: (String) -> String,
+        _ titles: [EndgameTitleSaid], running: Bool, name: (String) -> String,
         color: (String) -> CrossyDesign.RGBColor
     ) -> Credits? {
         guard !titles.isEmpty, !running else { return nil }
-        guard seen else { return Credits(rows: []) }
         return Credits(
             rows: titles.map { said in
                 Credits.Row(
@@ -148,10 +168,25 @@ enum EndgameTitlesReveal {
     }
 
     /// The wall time the reveal's clock starts at. A live room's first title lands AFTER_FINISH after
-    /// the last square, as the TV's does, unless the endgame stands later than that allows.
-    static func origin(liveFinish: Double?, readyAt: Double) -> Double {
+    /// the last square, as the TV's does, unless the endgame stands later than that allows. Nil when
+    /// the finish's ceremony is already over by then (a phone that caught up late): it is the moment
+    /// of finish, not a catch-up.
+    static func origin(liveFinish: Double?, readyAt: Double, seq: Sequence) -> Double? {
         guard let liveFinish else { return readyAt }
-        return max(liveFinish + Timing.afterFinish - Timing.first, readyAt)
+        let scheduled = liveFinish + Timing.afterFinish - Timing.first
+        if readyAt - scheduled >= seq.restAt + Timing.toRest { return nil }
+        return max(scheduled, readyAt)
+    }
+
+    /// The finish the ceremony runs from, on the reference clock: the moment this phone heard the
+    /// last square land, or, when it caught up with the finish from a snapshot (a reconnect), the
+    /// server's finish time. Nil when the finish was never live here.
+    static func finishClock(firedAt: Double?, heardLive: Bool, completedAt: String?) -> Double? {
+        guard let firedAt else { return nil }
+        guard !heardLive, let completedAt, let at = AmbientClock.parse(completedAt) else {
+            return firedAt
+        }
+        return at.timeIntervalSinceReferenceDate
     }
 
     // MARK: - The sequence
@@ -618,17 +653,4 @@ enum EndgameTitlesReveal {
         return x < up ? easeOut(x / up) : 1 - easeInOut((x - up) / (over - up))
     }
     private static func round(_ x: Double) -> Double { (x * 1e6).rounded() / 1e6 }
-}
-
-/// Whether this device has seen a room's reveal: it plays once per room, then the room rests on its
-/// glazed squares.
-struct EndgameTitlesSeen {
-    let gameId: String
-    var defaults: UserDefaults = .standard
-
-    private var key: String { "endgame.titlesSeen.\(gameId)" }
-
-    var seen: Bool { defaults.bool(forKey: key) }
-
-    func mark() { defaults.set(true, forKey: key) }
 }
