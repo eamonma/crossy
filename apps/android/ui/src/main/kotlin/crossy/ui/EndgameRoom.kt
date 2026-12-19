@@ -107,6 +107,8 @@ class EndgameHost(
     /** Whether this device has played the room's titles; each plays once a device. */
     val titlesPlayed: () -> Boolean = { false },
     val markTitlesPlayed: () -> Unit = {},
+    /** Where the play's chosen speed is remembered on the device (section 2.6). */
+    val speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
 )
 
 /** The room's shared replay for the phone remote (PROTOCOL.md §9a): who this member is, the store's
@@ -179,8 +181,17 @@ fun EndgameRoom(
     opening: OpeningSlot? = null,
     remote: EndgameRemote? = null,
     titles: TitlesStaging? = null,
+    // Where the chosen speed is remembered on the device (section 2.6).
+    speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
 ) {
     var follower by remember(puzzle) { mutableStateOf<RoomFollower?>(null) }
+    // The speed control's choice (section 2.6): the device's remembered step, 1x until changed. The
+    // head's control and the TV menu both choose it; the play takes it up at once.
+    var chosenSpeed by remember(speedMemory) { mutableStateOf(EndgameSpeed.stored(speedMemory)) }
+    val chooseSpeed: (Double) -> Unit = { speed ->
+        chosenSpeed = speed
+        EndgameSpeed.store(speed, speedMemory)
+    }
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
     val words = remember(puzzle) {
         indexWords(
@@ -244,6 +255,8 @@ fun EndgameRoom(
                 onFollower = { follower = it },
                 letters = letters,
                 restGlaze = restGlaze,
+                chosenSpeed = chosenSpeed,
+                onChooseSpeed = chooseSpeed,
             )
         } else {
             ListForm(
@@ -275,6 +288,9 @@ fun EndgameRoom(
             hasReactions = onReact != null,
             modifier = Modifier.align(Alignment.BottomCenter),
             remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },
+            // The TV menu holds the speed where the play runs (iOS RoomTVSlot); nothing plays in a list.
+            speed = chosenSpeed.takeIf { form == EndgameForm.PLAY && log != null },
+            onChooseSpeed = chooseSpeed,
         )
         if (onReact != null) {
             ReactionFan(
@@ -328,6 +344,8 @@ private fun PlayForm(
     onFollower: (RoomFollower?) -> Unit,
     letters: Map<Int, String>,
     restGlaze: List<Reveal.RestTile>,
+    chosenSpeed: Double,
+    onChooseSpeed: (Double) -> Unit,
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -337,8 +355,10 @@ private fun PlayForm(
     val last = remember { arrayOfNulls<PlayController>(1) }
     val replayFinish = rememberUpdatedState(onReplayFinish)
     val controller = remember(log, rows) {
-        PlayController(log, rows, stage, ClockNumbers.ANDROID, runUp, arrival = opening) { replayFinish.value(it) }
+        PlayController(log, rows, stage, ClockNumbers.ANDROID, runUp, arrival = opening, speed = chosenSpeed) { replayFinish.value(it) }
     }
+    // A choice from the head or the TV menu reaches the play at once, from where it stands.
+    LaunchedEffect(controller, chosenSpeed) { controller.choose(chosenSpeed) }
     SideEffect {
         val old = last[0]
         if (old !== controller) {
@@ -451,7 +471,7 @@ private fun PlayForm(
         f.heard(r.now())
         r.frames.collect { f.heard(it) }
     }
-    PlayBay(controller, picks, words, people, ground, geometry.playableCellCount, onStepTick, bayModifier, follower)
+    PlayBay(controller, picks, words, people, ground, geometry.playableCellCount, onStepTick, bayModifier, follower, onChooseSpeed)
 }
 
 /** The remote's one line over the bar (iOS RoomRemote): who is showing which word, a tap opening it

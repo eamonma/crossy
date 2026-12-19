@@ -50,6 +50,9 @@ internal fun EndgameActions(
     modifier: Modifier = Modifier,
     /** The phone remote, while a TV is in the room: the bar holds the TV's menu. */
     remote: RoomFollower? = null,
+    /** The chosen speed where the play runs, for the TV menu; null in a list, where nothing plays. */
+    speed: Double? = null,
+    onChooseSpeed: (Double) -> Unit = {},
 ) {
     val tokens = ground.tokens
     Column(
@@ -65,7 +68,7 @@ internal fun EndgameActions(
             if (onOpenAnalysis != null) EndgameAction(Copy.analysis.title, ground, onOpenAnalysis)
             if (remote != null) {
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                TvMenu(remote, ground)
+                TvMenu(remote, ground, speed, onChooseSpeed)
             }
         }
     }
@@ -74,12 +77,11 @@ internal fun EndgameActions(
 /**
  * The TV's menu in the bar (iOS RoomTVSlot), while a TV is in the room: its glyph opens a menu with
  * the room's state at its head (the TV playing or paused at a time, the word up on it, or that the TV
- * plays on without this phone) and the Watching together switch. Android's endgame has no speed
- * control, so the menu holds no speed. The glyph sits at the quiet register while Watching together
- * is off.
+ * plays on without this phone), the Watching together switch, and the playback speed where the play
+ * runs. The glyph sits at the quiet register while Watching together is off.
  */
 @Composable
-private fun TvMenu(remote: RoomFollower, ground: GridGround) {
+private fun TvMenu(remote: RoomFollower, ground: GridGround, speed: Double?, onChooseSpeed: (Double) -> Unit) {
     val ink = ground.tokens.ink.toColor()
     val muted = ground.tokens.number.toColor()
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -126,6 +128,18 @@ private fun TvMenu(remote: RoomFollower, ground: GridGround) {
                     toggleableState = androidx.compose.ui.state.ToggleableState(remote.watching)
                 },
             )
+            if (speed != null) {
+                androidx.compose.material3.HorizontalDivider(color = ground.tokens.gridLine.toColor())
+                Text(
+                    Copy.endgame.play.speed,
+                    color = muted,
+                    style = EndgameType.small,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { heading() },
+                )
+                SpeedMenuItems(speed, ground) { onChooseSpeed(it); open = false }
+            }
         }
     }
 }

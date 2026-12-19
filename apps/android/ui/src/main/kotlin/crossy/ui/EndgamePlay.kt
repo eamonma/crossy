@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -188,11 +189,13 @@ internal class PlayController(
     runUp: Double,
     // How the room was opened; Watch replay presses play once the log first stands.
     private val arrival: OpeningSlot? = null,
+    // The chosen speed the play starts at (section 2.6): the device's remembered step.
+    speed: Double = EndgameSpeed.STANDARD,
     private val onReplayFinish: (Int) -> Unit = {},
 ) {
     val endRow = rows.size - 1
     val openable: List<RowWord> = wordsInOrder(rows)
-    val player = Player(log, rows, numbers, glideSeconds = PlayFeel.GLIDE_S, runUp = runUp, atRest = PlayFeel.AT_REST_PX)
+    val player = Player(log, rows, numbers, speed = speed, glideSeconds = PlayFeel.GLIDE_S, runUp = runUp, atRest = PlayFeel.AT_REST_PX)
 
     /** The play's one door for code that drives it: a move through it is drawn here and reports no
      *  touch. */
@@ -271,6 +274,8 @@ internal class PlayController(
     fun takeOver(old: PlayController) {
         detail = old.detail
         lastCell = old.lastCell
+        chosenSpeed = old.chosenSpeed
+        held = old.held
         if (old.laidOut && old.rows.size == rows.size) {
             centres = old.centres.copyOf()
             measured.fill(true)
@@ -365,8 +370,22 @@ internal class PlayController(
     /** A still touch on the board during play: twice the chosen speed while it lasts. */
     fun boost(on: Boolean) {
         player.boost(on, now())
+        held = player.boosted
         refresh()
     }
+
+    /** The speed control's choice (section 2.6), taken up at once; a play goes on from where it is. */
+    fun choose(speed: Double) {
+        player.choose(speed, now())
+        chosenSpeed = player.chosenSpeed
+        refresh()
+    }
+
+    /** What the speed control reads, as state: the frame alone does not change at rest. */
+    var chosenSpeed by mutableStateOf(player.chosenSpeed)
+        private set
+    var held by mutableStateOf(false)
+        private set
 
     // ---- The log under a finger, and steps -------------------------------------------------------
 
@@ -504,6 +523,8 @@ internal fun PlayBay(
     modifier: Modifier = Modifier,
     // The phone remote, with a TV in the room: the word's Show on TV and Close.
     follower: RoomFollower? = null,
+    // The speed control's choice (section 2.6); the room keeps it and remembers it.
+    onChooseSpeed: (Double) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -602,6 +623,7 @@ internal fun PlayBay(
                 controller, ground, playable,
                 onToggle = { if (controller.detail == null) controller.toggle() },
                 onStep = { dir, travel -> if (controller.detail == null) step(dir, travel) },
+                onChooseSpeed = onChooseSpeed,
             )
             PlayLogView(
                 controller, people, ground, ink, muted,
@@ -646,6 +668,7 @@ private fun PlayHead(
     playable: Int,
     onToggle: () -> Unit,
     onStep: (Int, Boolean) -> Unit,
+    onChooseSpeed: (Double) -> Unit,
 ) {
     val tokens = ground.tokens
     val frame = controller.frame
@@ -654,6 +677,13 @@ private fun PlayHead(
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = PlayFeel.READER_STRIP_DP.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The speed leads the transport (section 2.6), reading the doubled speed while a finger holds.
+        SpeedControl(
+            chosen = controller.chosenSpeed,
+            held = controller.held,
+            ground = ground,
+            onChoose = onChooseSpeed,
+        )
         RoundControl(
             glyph = if (frame.playing) Glyph.PAUSE else Glyph.PLAY,
             label = if (frame.playing) Copy.endgame.play.pause else Copy.endgame.play.start,
@@ -692,22 +722,24 @@ private fun HoldRepeatControl(
     onStep: (travel: Boolean) -> Unit,
 ) {
     val tokens = ground.tokens
+    // The gesture loop outlives recompositions, so it steps through the latest handler.
+    val currentStep by rememberUpdatedState(onStep)
     Box(
         modifier = Modifier
             .size(48.dp)
             .semantics {
                 contentDescription = label
                 role = Role.Button
-                onClick { onStep(false); true }
+                onClick { currentStep(false); true }
             }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
-                    onStep(true)
+                    currentStep(true)
                     val repeat = scope.launch {
                         delay(PlayFeel.STEP_REPEAT_FIRST_MS)
                         while (true) {
-                            onStep(true)
+                            currentStep(true)
                             delay(PlayFeel.STEP_REPEAT_MS)
                         }
                     }

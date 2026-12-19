@@ -981,6 +981,7 @@ fun RoomScreen(
         if (postGame == PostGameSurface.ENDGAME) {
             EndgameRoom(
                 puzzle = puzzle,
+                speedMemory = endgame?.speedMemory ?: EndgameSpeedMemory.NONE,
                 data = endgameState,
                 roster = endgameRoster,
                 letters = values,
