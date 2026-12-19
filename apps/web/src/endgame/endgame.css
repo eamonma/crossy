@@ -409,6 +409,17 @@
 .ec-body {
   min-width: 0;
 }
+/* Reduced motion's stand-in for the replay's stickers (D34): the reactions sent while the play
+   stood on this row, at its trailing edge, small and a step back from the words. */
+.ec-react {
+  margin-inline-start: auto;
+  padding-inline-start: 12px;
+  flex: none;
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
+}
 .ec-words {
   display: flex;
   flex-wrap: wrap;
