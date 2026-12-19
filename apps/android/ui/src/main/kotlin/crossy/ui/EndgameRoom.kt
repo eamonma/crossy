@@ -277,6 +277,7 @@ fun EndgameRoom(
             onShareCard = onShareCard,
             hasReactions = onReact != null,
             modifier = Modifier.align(Alignment.BottomCenter),
+            remote = follower?.takeIf { it.face != RemoteFace.HIDDEN },
         )
         if (onReact != null) {
             ReactionFan(
@@ -432,8 +433,11 @@ private fun PlayForm(
                 kinds = RoomFollower.kinds(rows),
                 handle = controller.handle.asRemote(),
                 send = r.send,
+                // The play form never shows under Reduce Motion (the stepped list does), so this
+                // follower glides and plays.
                 reduceMotion = false,
                 nameOf = r.nameOf,
+                times = rows.map { it.t },
                 clueName = { w -> Copy.solve.clueName(number = w.num, direction = if (w.dir == crossy.party.WordDirection.Across) "across" else "down") },
                 schedule = { ms, block -> scope.launch { kotlinx.coroutines.delay(ms); block() } },
                 say = { line -> @Suppress("DEPRECATION") view.announceForAccessibility(line) },

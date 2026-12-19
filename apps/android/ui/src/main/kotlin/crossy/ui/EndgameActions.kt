@@ -20,9 +20,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.unit.dp
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.ClueRef
@@ -40,6 +48,8 @@ internal fun EndgameActions(
     onShareCard: (() -> Unit)?,
     hasReactions: Boolean,
     modifier: Modifier = Modifier,
+    /** The phone remote, while a TV is in the room: the bar holds the TV's menu. */
+    remote: RoomFollower? = null,
 ) {
     val tokens = ground.tokens
     Column(
@@ -53,6 +63,69 @@ internal fun EndgameActions(
             EndgameAction(Copy.solve.clueList.title, ground, onOpenClues)
             if (onShareCard != null) EndgameAction(Copy.share.card.action, ground, onShareCard)
             if (onOpenAnalysis != null) EndgameAction(Copy.analysis.title, ground, onOpenAnalysis)
+            if (remote != null) {
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                TvMenu(remote, ground)
+            }
+        }
+    }
+}
+
+/**
+ * The TV's menu in the bar (iOS RoomTVSlot), while a TV is in the room: its glyph opens a menu with
+ * the room's state at its head (the TV playing or paused at a time, the word up on it, or that the TV
+ * plays on without this phone) and the Watching together switch. Android's endgame has no speed
+ * control, so the menu holds no speed. The glyph sits at the quiet register while Watching together
+ * is off.
+ */
+@Composable
+private fun TvMenu(remote: RoomFollower, ground: GridGround) {
+    val ink = ground.tokens.ink.toColor()
+    val muted = ground.tokens.number.toColor()
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val line = remote.stateLine
+    androidx.compose.foundation.layout.Box {
+        androidx.compose.material3.IconButton(
+            onClick = { open = true },
+            modifier = Modifier.semantics {
+                contentDescription = Copy.endgame.remote.tv
+                stateDescription = line
+            },
+        ) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides if (remote.watching) ink else muted,
+            ) {
+                TvGlyph(Modifier.size(22.dp))
+            }
+        }
+        androidx.compose.material3.DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            containerColor = ground.tokens.canvas.toColor(),
+        ) {
+            Text(
+                line,
+                color = muted,
+                style = EndgameType.small,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .semantics { heading() },
+            )
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(Copy.endgame.remote.watching, color = ink) },
+                onClick = { remote.setWatching(!remote.watching) },
+                trailingIcon = {
+                    androidx.compose.material3.Switch(
+                        checked = remote.watching,
+                        onCheckedChange = null,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                },
+                modifier = Modifier.semantics {
+                    role = androidx.compose.ui.semantics.Role.Switch
+                    toggleableState = androidx.compose.ui.state.ToggleableState(remote.watching)
+                },
+            )
         }
     }
 }

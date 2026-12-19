@@ -191,7 +191,7 @@ internal fun WordDetail(
             Text(label, color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             if (tvControl != null) {
                 Spacer(Modifier.width(10.dp))
-                TvWordAction(tvControl, label, ground, onTv)
+                TvWordAction(tvControl, label, ground, onClick = onTv)
             }
             Spacer(Modifier.weight(1f))
             Text(
@@ -382,7 +382,15 @@ internal fun PillControl(glyph: Glyph, label: String, ground: GridGround, filled
 
 /** Show on TV beside a word's name, Close while that word is up on the room's TVs (iOS #611). */
 @Composable
-internal fun TvWordAction(control: WordControl, label: String, ground: GridGround, onClick: () -> Unit) {
+internal fun TvWordAction(
+    control: WordControl,
+    label: String,
+    ground: GridGround,
+    /** Name the word on the face: a moment's word, lifted from the strip, where nothing beside it
+     *  says which word it is. */
+    named: Boolean = false,
+    onClick: () -> Unit,
+) {
     val spoken = if (control == WordControl.SHOW) Copy.endgame.remote.showOnTvSpoken(label = label) else Copy.endgame.remote.closeOnTvSpoken(label = label)
     CardAction(
         ground = ground,
@@ -390,7 +398,13 @@ internal fun TvWordAction(control: WordControl, label: String, ground: GridGroun
         modifier = Modifier.semantics { contentDescription = spoken },
         icon = { TvGlyph(Modifier.size(14.dp)) },
     ) {
-        Text(if (control == WordControl.SHOW) Copy.endgame.remote.showOnTv else Copy.endgame.remote.closeOnTv)
+        Text(
+            when {
+                control == WordControl.CLOSE -> Copy.endgame.remote.closeOnTv
+                named -> Copy.endgame.remote.liftOnTv(label = label)
+                else -> Copy.endgame.remote.showOnTv
+            },
+        )
     }
 }
 

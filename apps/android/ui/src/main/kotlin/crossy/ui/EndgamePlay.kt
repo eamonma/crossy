@@ -562,6 +562,19 @@ internal fun PlayBay(
                 announce(row)
             })
         }
+        // The TV stages, the phones glance (section 2.8, rule 17): while this phone follows a room
+        // that plays on a TV the log steps away, laid out still so it comes back where it was; the
+        // board, the strip and the controls stay.
+        val quiet = follower?.quiet == true
+        val logShown by androidx.compose.animation.core.animateFloatAsState(if (quiet) 0f else 1f, androidx.compose.animation.core.tween(220))
+        // At rest on a moment that names a word, with a TV in the room, the strip offers that word to
+        // the TV (rule 18). Nothing while playing or in a word's view.
+        val frame = controller.frame
+        val lift = if (detail == null && !frame.playing) {
+            EndgameLift.word(controller.rows.getOrNull(frame.lit))?.takeIf { follower?.wordControl(it.tvWord()) != null }
+        } else {
+            null
+        }
         // The log stays composed beneath the detail, hidden and inert.
         Column(
             modifier = Modifier
@@ -570,7 +583,21 @@ internal fun PlayBay(
                 .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
         ) {
             // The phone strip: the moment up, one line under the board (section 2.8, rule 7).
-            CaptionStrip(controller, ink)
+            if (lift != null && follower != null) {
+                Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    val control = follower.wordControl(lift.tvWord()) ?: WordControl.SHOW
+                    TvWordAction(
+                        control,
+                        Copy.solve.clueName(number = lift.number, direction = directionWire(lift.direction)),
+                        ground,
+                        named = true,
+                    ) {
+                        if (control == WordControl.CLOSE) follower.closeShown() else follower.show(lift.tvWord())
+                    }
+                }
+            } else {
+                CaptionStrip(controller, people, ink)
+            }
             PlayHead(
                 controller, ground, playable,
                 onToggle = { if (controller.detail == null) controller.toggle() },
@@ -580,8 +607,11 @@ internal fun PlayBay(
                 controller, people, ground, ink, muted,
                 pageHeight = pageHeight,
                 onStep = { step(it, true) },
-                enabled = detail == null,
-                modifier = Modifier.weight(1f),
+                enabled = detail == null && !quiet,
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer { alpha = logShown }
+                    .then(if (quiet) Modifier.clearAndSetSemantics {} else Modifier),
             )
         }
         if (detail != null) {
@@ -1134,21 +1164,19 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
     }
 }
 
+/** Lift a moment to the TV (ENDGAME-SURFACE.md 2.8, rule 18; iOS EndgameLift): the word a row's
+ *  moment names, the first its sentences name. Null for a word row, the end row, or a moment that
+ *  names no word. */
+internal object EndgameLift {
+    fun word(row: LogRow?): crossy.protocol.ClueRef? = (row as? LogRow.Pick)?.pick?.clues?.firstOrNull()
+}
+
 /** A clue as the room's shown word. */
 internal fun crossy.protocol.ClueRef.tvWord(): crossy.party.PlaybackWord =
     crossy.party.PlaybackWord(if (direction == Direction.ACROSS) crossy.party.WordDirection.Across else crossy.party.WordDirection.Down, number)
 
 /** The strip's type steps: one line at 17, 16 or 15 sp, two lines at 15 only when nothing else fits. */
 private val StripSteps = listOf(17, 16, 15)
-
-/** The moment's first sentence, what the strip says. */
-internal fun firstSentence(text: String): String {
-    val t = text.trim()
-    for (i in 0 until t.length - 1) {
-        if ((t[i] == '.' || t[i] == '!' || t[i] == '?') && t[i + 1].isWhitespace()) return t.substring(0, i + 1)
-    }
-    return t
-}
 
 /**
  * The phone strip (ENDGAME-SURFACE.md section 2.8, rule 7): the moment up as one line in a band under
@@ -1157,9 +1185,16 @@ internal fun firstSentence(text: String): String {
  * dim. Empty, it keeps its height, so nothing below it moves.
  */
 @Composable
-private fun CaptionStrip(controller: PlayController, ink: androidx.compose.ui.graphics.Color) {
+private fun CaptionStrip(controller: PlayController, people: EndgamePeople, ink: androidx.compose.ui.graphics.Color) {
     val up = controller.frame.caption
-    val text = up?.let { (controller.rows.getOrNull(it.row) as? LogRow.Pick)?.pick?.text }?.let(::firstSentence)
+    val sent = up?.let { (controller.rows.getOrNull(it.row) as? LogRow.Pick)?.pick }?.takeIf { it.said }
+    // Told while it happens, its count and span tick up with the board (rule 11), never past what
+    // was sent; otherwise the line as sent.
+    val pos = controller.frame.pos
+    val told = sent?.let { s ->
+        val now = crossy.store.endgame.Live.told(s.pick, controller.log, pos)
+        if (now == s.pick) s.lead else crossy.store.endgame.renderPick(now, people::nameOf, EndgameSentenceCatalog)?.lead ?: s.lead
+    }
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     BoxWithConstraints(
         Modifier
@@ -1169,18 +1204,26 @@ private fun CaptionStrip(controller: PlayController, ink: androidx.compose.ui.gr
             .clearAndSetSemantics {},
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (text == null) return@BoxWithConstraints
+        if (sent == null || told == null) return@BoxWithConstraints
         val width = constraints.maxWidth
+        // A line that counts holds still (rule 24): sized for the sentence as sent, digits of one
+        // width, so only the figures change.
         val fit = StripSteps.firstOrNull { size ->
-            val m = measurer.measure(text, androidx.compose.ui.text.TextStyle(fontSize = size.sp), maxLines = 1, constraints = androidx.compose.ui.unit.Constraints(maxWidth = width))
+            val m = measurer.measure(
+                sent.lead,
+                androidx.compose.ui.text.TextStyle(fontSize = size.sp).withTabularNumerals(),
+                maxLines = 1,
+                constraints = androidx.compose.ui.unit.Constraints(maxWidth = width),
+            )
             !m.hasVisualOverflow
         }
         val shown = CaptionRoom.shown(up.age, up.opacity, controller.numbers.arrive).toFloat()
         Text(
-            text,
+            told,
             color = ink,
             fontSize = (fit ?: 15).sp,
             lineHeight = ((fit ?: 15) * 1.15f).sp,
+            style = androidx.compose.ui.text.TextStyle().withTabularNumerals(),
             maxLines = if (fit != null) 1 else 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.graphicsLayer { alpha = shown },

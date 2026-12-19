@@ -2164,6 +2164,12 @@ object Copy {
             fun showOnTvSpoken(label: String): String = CopyRuntime.string(R.string.endgame_remote_show_on_tv_spoken, label)
 
             /**
+             * Show {label} on TV
+             * Note: Button under the board while the log rests on a moment and a TV is paired to the room. It puts the word that moment names up on the TV, as Show on TV does from the word's view. label is the word's name, like 17 Across (solve.clueName); its spoken label is endgame.remote.showOnTvSpoken.
+             */
+            fun liftOnTv(label: String): String = CopyRuntime.string(R.string.endgame_remote_lift_on_tv, label)
+
+            /**
              * Close
              * Note: The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line.
              */

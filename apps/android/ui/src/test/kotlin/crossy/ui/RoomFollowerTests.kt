@@ -340,4 +340,30 @@ class RoomFollowerTests {
         assertEquals(3, handle.row)
         assertEquals(PlayState.PAUSED, handle.state)
     }
+
+    // ---- Lift a moment to the TV (ENDGAME-SURFACE.md 2.8, rule 18) ------------------------------
+
+    @Test
+    fun liftAMoment_offersTheWordItNamesFirst_andNothingForOneThatNamesNone() {
+        val wire = crossy.protocol.WirePick("run", "run", 10.0, 8.0, listOf(1), emptyList())
+        val clues = listOf(crossy.protocol.ClueRef(17, crossy.protocol.Direction.ACROSS), crossy.protocol.ClueRef(3, crossy.protocol.Direction.DOWN))
+        val named = crossy.store.endgame.LogRow.Pick(10.0, crossy.store.endgame.RenderedPick(wire, emptyList(), "Ana ran.", clues))
+        assertEquals(clues.first(), EndgameLift.word(named))
+        val none = crossy.store.endgame.LogRow.Pick(10.0, crossy.store.endgame.RenderedPick(wire, emptyList(), "Quiet.", emptyList()))
+        assertNull(EndgameLift.word(none), "a moment that names no word offers nothing")
+        assertNull(EndgameLift.word(crossy.store.endgame.LogRow.End(12.0)), "the end row is no moment")
+        assertNull(EndgameLift.word(null))
+    }
+
+    @Test
+    fun liftAMoment_sendsTodaysShowAWordPress_forItsWord_PROTOCOL9a() {
+        val f = following()
+        val word = crossy.protocol.ClueRef(17, crossy.protocol.Direction.ACROSS).tvWord()
+        assertEquals(WordControl.SHOW, f.wordControl(word))
+        sent.clear()
+        f.show(word)
+        assertEquals(1, sent.size)
+        assertEquals(PlaybackState.PAUSED, sent[0].state)
+        assertEquals(crossy.protocol.PlaybackWord(crossy.protocol.Direction.ACROSS, 17), sent[0].word)
+    }
 }
