@@ -6,8 +6,11 @@
 // line says who is showing which word.
 //
 // Android's displayed rows are the shared rows (SharedRows), so a row index means the same here and
-// on the wire. Holding at a pick, its release and the catch-up are drawn as a pause, a play and a
-// seek: the player has no hold of its own yet.
+// on the wire. A hold at a pick, its release and the catch-up go to the player's own (PlayerHandle):
+// play stands at the end of the pick's floor until the TV's cue or HOLD_WAIT_MS, and a catch-up
+// finishes the floor before it travels. Scrubs go out at most every SCRUB_SPACING_MS (§9a's rate).
+// Reduce Motion follows by pick and drives by stepping: the fold steps instead of gliding, and the
+// player is never set playing.
 
 package crossy.ui
 
@@ -53,9 +56,15 @@ import crossy.protocol.RoomPlayback as WireRoom
 interface RemoteHandle {
     val row: Int
     val state: PlayState
+
+    /** Wall seconds until a hold stands still; zero when standing or with no hold. */
+    val holdLeft: Double
     fun seek(row: Int, glide: Boolean)
     fun play()
     fun pause()
+    fun hold(row: Int)
+    fun releaseHold()
+    fun catchUp(row: Int)
     fun subscribe(listener: (PlayerEvent) -> Unit): () -> Unit
 }
 
@@ -63,9 +72,13 @@ interface RemoteHandle {
 fun PlayerHandle.asRemote(): RemoteHandle = object : RemoteHandle {
     override val row: Int get() = this@asRemote.row
     override val state: PlayState get() = this@asRemote.state
+    override val holdLeft: Double get() = this@asRemote.holdLeft
     override fun seek(row: Int, glide: Boolean) = this@asRemote.seek(row, glide)
     override fun play() = this@asRemote.play()
     override fun pause() = this@asRemote.pause()
+    override fun hold(row: Int) = this@asRemote.hold(row)
+    override fun releaseHold() = this@asRemote.releaseHold()
+    override fun catchUp(row: Int) = this@asRemote.catchUp(row)
     override fun subscribe(listener: (PlayerEvent) -> Unit) = this@asRemote.subscribe(listener)
 }
 
@@ -79,6 +92,24 @@ data class RoomShownWord(val word: PlaybackWord, val by: String, val mine: Boole
 
 /** What a word's view offers for the TV. */
 enum class WordControl { SHOW, CLOSE }
+
+/** What the bar shows (iOS RoomRemoteFace). */
+enum class RemoteFace {
+    /** No TV in the room: the endgame as it is alone. */
+    HIDDEN,
+
+    /** Watching together is off: the bar is the person's, its TV button quiet. */
+    ALONE,
+
+    /** Following the room: the bar drives it. */
+    FOLLOWING,
+
+    /** Stepped out: Back to the room and Play from here. */
+    OUT,
+
+    /** Stepped out because this phone's rows are not the room's: Play from here alone. */
+    OUT_OF_DATE,
+}
 
 @Stable
 class RoomFollower(
@@ -98,8 +129,13 @@ class RoomFollower(
     private val newNonce: () -> String = { UUID.randomUUID().toString() },
     /** Say a line to TalkBack. */
     private val say: (String) -> Unit = {},
+    /** Each row's time on the solve clock, for where the room stands. */
+    private val times: List<Double> = emptyList(),
+    /** The clock scrubs are spaced on, in milliseconds. */
+    private val now: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
-    private val config = FollowConfig(FollowSelf.Member(me), FollowLog(fp, kinds), reduceMotion)
+    private var config = FollowConfig(FollowSelf.Member(me), FollowLog(fp, kinds), reduceMotion)
+    private val rowCount = kinds.size
     var state by mutableStateOf(
         FollowState(FollowMode.Alone, 0, 0, null, emptyList(), null, handle.row, null, false, false, null),
     )
@@ -117,16 +153,78 @@ class RoomFollower(
     private var heardScreens = false
     private var serial = 0
     private var holdSerial = 0
+    private var lastScrubAt: Long? = null
+    private var pendingScrub: Int? = null
+    private var scrubWaiting = false
     private val unsubscribe = handle.subscribe(::heard)
 
     /** Stop hearing the player. */
     fun stop() = unsubscribe()
 
-    /** Following the room (a TV is in it and this phone has not stepped out). */
+    /** Watching together, as its switch reads: on unless this phone is its own. */
     val watching: Boolean get() = state.mode != FollowMode.Alone
 
+    /** What the bar shows. */
+    val face: RemoteFace
+        get() = when {
+            state.screens <= 0 -> RemoteFace.HIDDEN
+            state.mode == FollowMode.Alone -> RemoteFace.ALONE
+            state.mode == FollowMode.Following -> RemoteFace.FOLLOWING
+            outOfDate -> RemoteFace.OUT_OF_DATE
+            else -> RemoteFace.OUT
+        }
+
     /** Stepped out of the room's replay: the bar offers Back to the room and Play from here. */
-    val out: Boolean get() = state.screens > 0 && state.mode == FollowMode.Out
+    val out: Boolean get() = face == RemoteFace.OUT
+
+    /** The room's row, when its rows are this phone's. */
+    val roomRow: Int?
+        get() {
+            val room = state.room ?: return null
+            return if (room.fp == config.log?.fp) room.row else null
+        }
+
+    /** The TV stages, the phones glance (ENDGAME-SURFACE.md 2.8, rule 17): while this phone follows a
+     *  room that plays on a TV, the page keeps the board, the strip and the bar, and the log steps
+     *  away. Paused, at the end (where the room's play stays playing once it has run out), alone, out
+     *  or with no TV, the page is the phone's. */
+    val quiet: Boolean
+        get() = face == RemoteFace.FOLLOWING && state.room?.state == PlaybackState.Playing &&
+            (state.room?.row ?: 0) < rowCount - 1
+
+    /** Where the room stands on the solve clock, as clock digits; the end row's time when no one has
+     *  pressed yet. */
+    val roomTime: String?
+        get() {
+            if (state.room == null) return times.lastOrNull()?.let { crossy.store.endgame.clockDigits(it) }
+            val row = roomRow ?: return null
+            return times.getOrNull(row)?.let { crossy.store.endgame.clockDigits(it) }
+        }
+
+    /** The TV menu's line and the TV button's spoken value. While a word is up the TV shows the word,
+     *  not the replay, so the line names the word as the shown-word line does. */
+    val stateLine: String
+        get() {
+            if (!watching) return Copy.endgame.remote.alone
+            shown?.let { return it.line }
+            val time = roomTime ?: return Copy.endgame.remote.outOfDate
+            val playing = state.room?.state == PlaybackState.Playing
+            return Copy.endgame.remote.tvState(state = if (playing) "playing" else "paused", time = time)
+        }
+
+    /** Watching together, from the TV menu's switch. */
+    fun setWatching(on: Boolean) = fold(FollowInput.Watching(on))
+
+    /** Reduce Motion changed: the fold follows by pick under it. */
+    fun setReduceMotion(on: Boolean) {
+        if (on == config.reduceMotion) return
+        config = FollowConfig(config.self, config.log, on)
+    }
+
+    /** The mover's beat ends early: a press went through it. */
+    fun endBeat() {
+        mover = null
+    }
 
     /** What a word's view offers: Show on TV with a TV in the room while this phone is in date, and
      *  Close while that word is up. Nothing otherwise. */
@@ -189,13 +287,40 @@ class RoomFollower(
     private fun touched(touch: Touch) {
         val input: FollowTouch = when (touch) {
             is Touch.Press -> FollowTouch.Press(touch.row, touch.state.party())
-            is Touch.Scrub -> FollowTouch.Scrub(touch.row)
-            is Touch.Release -> FollowTouch.Release(touch.row, touch.state.party())
+            is Touch.Scrub -> return scrub(touch.row)
+            is Touch.Release -> {
+                pendingScrub = null
+                lastScrubAt = null
+                FollowTouch.Release(touch.row, touch.state.party())
+            }
             is Touch.Browse -> FollowTouch.Browse(touch.row)
             Touch.PeekOpen -> FollowTouch.PeekOpen
             Touch.PeekClose -> FollowTouch.PeekClose
         }
         fold(FollowInput.Touch(input, newNonce()))
+    }
+
+    /** Scrubs go out at most every [SCRUB_SPACING_MS]: the latest row waits for the next window. */
+    private fun scrub(row: Int) {
+        val t = now()
+        val last = lastScrubAt
+        if (last != null && t - last < SCRUB_SPACING_MS) {
+            pendingScrub = row
+            if (scrubWaiting) return
+            scrubWaiting = true
+            schedule(SCRUB_SPACING_MS - (t - last)) { flushScrub() }
+            return
+        }
+        lastScrubAt = t
+        fold(FollowInput.Touch(FollowTouch.Scrub(row), newNonce()))
+    }
+
+    private fun flushScrub() {
+        scrubWaiting = false
+        val row = pendingScrub ?: return
+        pendingScrub = null
+        lastScrubAt = now()
+        fold(FollowInput.Touch(FollowTouch.Scrub(row), newNonce()))
     }
 
     private fun fold(input: FollowInput) {
@@ -220,19 +345,24 @@ class RoomFollower(
             is FollowEffect.GlideTo -> move(effect.row, effect.then, glide = true)
             is FollowEffect.StepTo -> move(effect.row, effect.then, glide = false)
             is FollowEffect.HoldAtPick -> {
-                drive { handle.seek(effect.row, glide = true); handle.pause() }
+                drive { handle.hold(effect.row) }
                 holdSerial += 1
                 val mine = holdSerial
-                schedule(HOLD_WAIT_MS) { if (holdSerial == mine) fold(FollowInput.HoldLapsed(effect.row)) }
+                // The wait starts once the floor is over and the phone stands still.
+                val wait = (handle.holdLeft * 1000).toLong() + HOLD_WAIT_MS
+                schedule(wait) { if (holdSerial == mine) fold(FollowInput.HoldLapsed(effect.row)) }
             }
             is FollowEffect.ReleaseHold -> {
                 holdSerial += 1
-                drive { handle.play() }
+                drive { handle.releaseHold() }
             }
-            is FollowEffect.CatchUpAfterFloor -> drive {
+            is FollowEffect.CatchUpAfterFloor -> {
                 holdSerial += 1
-                handle.seek(effect.row, glide = false)
-                if (!config.reduceMotion) handle.play()
+                if (config.reduceMotion) {
+                    move(landing(effect.row), FollowThen.Pause, glide = false)
+                } else {
+                    drive { handle.catchUp(effect.row) }
+                }
             }
             is FollowEffect.NameMover -> name(effect.userId, before)
             is FollowEffect.Send -> {
@@ -251,6 +381,12 @@ class RoomFollower(
     private fun move(row: Int, then: FollowThen, glide: Boolean) = drive {
         if (then == FollowThen.Play && !config.reduceMotion) handle.play() else if (handle.state == PlayState.PLAYING) handle.pause()
         handle.seek(row, glide)
+    }
+
+    /** The last pick or end row at or before `row`, the first row where there is none. */
+    private fun landing(row: Int): Int {
+        val rows = config.log?.rows ?: return row
+        return (row downTo 0).firstOrNull { rows.getOrNull(it)?.let { k -> k != LogRowKind.Word } == true } ?: 0
     }
 
     private inline fun drive(body: () -> Unit) {
@@ -299,8 +435,11 @@ class RoomFollower(
         /** When an unanswered touch counts as late (PROTOCOL.md §9a). */
         const val ECHO_LATE_MS = 2_000L
 
-        /** How long a hold at a pick waits for the pacing device's cue. */
+        /** How long a hold at a pick, once standing, waits for the pacing device's cue. */
         const val HOLD_WAIT_MS = 3_000L
+
+        /** The least time between two scrubs sent (PROTOCOL.md §9a: at most 4 a second). */
+        const val SCRUB_SPACING_MS = 250L
 
         /** The rows' kinds as the fold reads them. */
         fun kinds(rows: List<crossy.store.endgame.LogRow>): List<LogRowKind> = rows.map {
