@@ -53,6 +53,9 @@ struct CrossyApp: App {
                 // Evidence only (-deckClaimProbe): the keyboard frame the system published,
                 // for the app UI tests. Mounts nothing without the flag.
                 .modifier(DeckClaimProbe())
+                // The look this device chose (Settings, Colors), for every screen below; a
+                // change there repaints in place. `-theme pink` on the launch line sets it for a run.
+                .deviceTheme()
                 .environment(pendingInvite)
                 .environment(pendingPlay)
                 .environment(pendingRoom)

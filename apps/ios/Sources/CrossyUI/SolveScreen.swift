@@ -185,7 +185,8 @@ public struct SolveScreen: View {
     /// by its release and by every stop in `instrument`.
     @State private var backspaceRepeat = KeyRepeatDriver()
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
+    /// The chosen theme in the system's mode (ThemeEnvironment).
+    @Environment(\.gridGround) private var systemGround
     /// iOS Increase Contrast: on, the board draws the outlined marks whatever the
     /// person's switch says (BoardMarkStyle.effective).
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -286,8 +287,7 @@ public struct SolveScreen: View {
     /// The ground, with its number ink lifted under Increase Contrast
     /// (design/solve/ACCESSIBILITY.md A5).
     private var ground: GridGround {
-        (colorScheme == .dark ? GridGround.observatory : .studio)
-            .withIncreasedContrast(colorSchemeContrast == .increased)
+        systemGround.withIncreasedContrast(colorSchemeContrast == .increased)
     }
 
     public var body: some View {

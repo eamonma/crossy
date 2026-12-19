@@ -17,7 +17,7 @@ struct SettingsProfilePage: View {
     /// nil: no editor (the harness identity has no /me to write); the row is read-only.
     let onSaveDisplayName: ((String) async -> DisplayNameOutcome)?
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editing = false
     @State private var draft = ""
@@ -26,7 +26,7 @@ struct SettingsProfilePage: View {
     @State private var hasError = false
     @FocusState private var fieldFocused: Bool
 
-    private var g: SettingsGround { SettingsGround(colorScheme) }
+    private var g: SettingsGround { SettingsGround(ground) }
 
     private var editable: Bool { onSaveDisplayName != nil && !identity.isGuest }
 

@@ -134,7 +134,7 @@ struct ArrivalRootView: View {
     @State private var onboardingChecked = false
     @State private var showNameOnboarding = false
     @State private var onboardingModel: DisplayNameOnboardingModel?
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     /// The invite a Universal Link delivered (CrossyApp set it via InviteScan).
     @Environment(PendingInvite.self) private var pendingInvite
     /// The puzzle a crossy://play deep link delivered (CrossyApp set it): the Safari
@@ -661,10 +661,6 @@ struct ArrivalRootView: View {
         }
     }
 
-    private var ground: GridGround {
-        colorScheme == .dark ? .observatory : .studio
-    }
-
     /// `pop` empties the presenting tab's path (Rooms or Puzzles), so back and the
     /// kicked exit both land on that tab's list. The room is the only pushed element
     /// in either tab (join and a start both set the path to just the room, and an
@@ -780,7 +776,7 @@ private struct SettingsSheet: View {
     @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
         LiveActivityPreference.defaultValue
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
 
     var body: some View {
         if let identity = model.selfIdentity {
@@ -830,7 +826,7 @@ private struct SettingsSheet: View {
                     if !on { SolveActivityController.endEveryActivity() }
                 }
         } else {
-            Color(rgb: (colorScheme == .dark ? GridGround.observatory : .studio).tokens.canvas)
+            Color(rgb: ground.tokens.canvas)
                 .ignoresSafeArea()
         }
     }

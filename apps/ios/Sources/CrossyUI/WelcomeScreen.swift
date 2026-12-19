@@ -66,6 +66,7 @@ public struct WelcomeScreen: View {
     private let captchaView: () -> AnyView
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// Where his wake stands (WelcomeWake): asleep when the screen appears.
     @State private var liveMoment: WelcomeWake.Moment = .asleep
@@ -112,10 +113,6 @@ public struct WelcomeScreen: View {
         self.verifyEmailOTP = verifyEmailOTP
         self.onOpenLegal = onOpenLegal
         self.captchaView = captchaView
-    }
-
-    private var ground: GridGround {
-        colorScheme == .dark ? .observatory : .studio
     }
 
     public var body: some View {

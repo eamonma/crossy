@@ -45,7 +45,7 @@ public struct PuzzlesScreen: View {
     /// first load's blank cards, written when a load lands.
     private let listShapes: ListShapeStore
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @State private var puzzles: [PuzzleCardModel] = []
     @State private var nextBefore: String?
     @State private var exhausted = false
@@ -82,10 +82,6 @@ public struct PuzzlesScreen: View {
         self.playIntent = playIntent
         self.listShapes = listShapes
         _blankCount = State(initialValue: listShapes.puzzlesCount())
-    }
-
-    private var ground: GridGround {
-        colorScheme == .dark ? .observatory : .studio
     }
 
     public var body: some View {

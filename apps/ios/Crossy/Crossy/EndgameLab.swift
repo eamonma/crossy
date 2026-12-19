@@ -45,7 +45,7 @@ struct EndgameLab: View {
     @State private var state: LabState =
         EndgameLab.argument("-endgameState").flatMap(LabState.init(rawValue:)) ?? .play
     @State private var command: EndgameCommand?
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @State private var rosterLanded = EndgameLab.argument("-endgameLateRoster") == nil
     /// The reaction key's fan, as a room holds it; nothing is sent from the lab.
     @State private var fan = ReactionFanModel()
@@ -84,7 +84,6 @@ struct EndgameLab: View {
                         width: proxy.size.width + insets.leading + insets.trailing,
                         height: proxy.size.height + insets.top + insets.bottom),
                     safeArea: SolveSafeArea(top: insets.top, bottom: insets.bottom))
-                let ground: GridGround = colorScheme == .dark ? .observatory : .studio
                 ZStack(alignment: .topLeading) {
                     Color(rgb: ground.tokens.canvas)
                     // The room's own finished board, as it stands under the surface until the

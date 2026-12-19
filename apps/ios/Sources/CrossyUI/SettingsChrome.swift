@@ -10,14 +10,14 @@
 import CrossyDesign
 import SwiftUI
 
-/// The ground the Settings pages draw on, from the color scheme (ID-3: both grounds
-/// ship, system-driven, so there is no Appearance row on iOS).
+/// The ground the Settings pages draw on: the chosen theme in the system's light or dark
+/// (`\.gridGround`; ID-3: the mode is system-driven, so there is no Appearance row on iOS).
 @available(iOS 17.0, macOS 14.0, *)
 struct SettingsGround {
     let ground: GridGround
 
-    init(_ scheme: ColorScheme) {
-        ground = scheme == .dark ? .observatory : .studio
+    init(_ ground: GridGround) {
+        self.ground = ground
     }
 
     var canvas: Color { Color(rgb: ground.tokens.canvas) }

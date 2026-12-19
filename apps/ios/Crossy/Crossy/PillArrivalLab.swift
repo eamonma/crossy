@@ -87,9 +87,7 @@ private final class PillArrivalTimeline {
 struct PillArrivalLab: View {
     @State private var timeline = PillArrivalTimeline()
     @State private var room = DelayedRoom()
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var ground: GridGround { colorScheme == .dark ? .observatory : .studio }
+    @Environment(\.gridGround) private var ground
 
     var body: some View {
         NavigationStack {

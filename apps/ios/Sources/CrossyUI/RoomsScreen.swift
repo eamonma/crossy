@@ -100,7 +100,7 @@ public struct RoomsScreen: View {
     private let account: AccountIdentity?
     private let onOpenSettings: (() -> Void)?
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @State private var rooms: [RoomCardModel] = []
     @State private var nextBefore: String?
     @State private var exhausted = false
@@ -135,10 +135,6 @@ public struct RoomsScreen: View {
         self.account = account
         self.onOpenSettings = onOpenSettings
         _blankShelf = State(initialValue: listShapes.roomsShelf())
-    }
-
-    private var ground: GridGround {
-        colorScheme == .dark ? .observatory : .studio
     }
 
     public var body: some View {

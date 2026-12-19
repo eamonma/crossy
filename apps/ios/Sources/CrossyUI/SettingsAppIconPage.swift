@@ -22,11 +22,11 @@ import SwiftUI
 struct SettingsAppIconPage: View {
     let store: AppIconStore
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var g: SettingsGround { SettingsGround(colorScheme) }
+    private var g: SettingsGround { SettingsGround(ground) }
 
     /// Two to a row; one at the accessibility text sizes, where a name needs the width.
     private var columns: [GridItem] {

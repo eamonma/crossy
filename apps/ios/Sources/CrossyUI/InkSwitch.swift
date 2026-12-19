@@ -95,7 +95,7 @@ private struct InkSwitchRow: View {
 private struct InkSwitchControl: View {
     @Binding var isOn: Bool
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
@@ -105,7 +105,7 @@ private struct InkSwitchControl: View {
 
     private var tokens: SwitchTokens {
         SwitchTokens.make(
-            colorScheme == .dark ? Ground.observatory : Ground.studio,
+            ground.tokens,
             increasedContrast: colorSchemeContrast == .increased)
     }
 

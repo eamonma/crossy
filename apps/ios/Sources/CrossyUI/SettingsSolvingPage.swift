@@ -41,7 +41,7 @@ struct SettingsSolvingPage: View {
     /// The person's roster color: the trace's cursor and the pad's trail wear it.
     let accent: IdentityColor
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -54,7 +54,7 @@ struct SettingsSolvingPage: View {
     /// One step of the playback (UX.md: about 640 ms per step).
     static let stepDuration: Duration = .milliseconds(640)
 
-    private var g: SettingsGround { SettingsGround(colorScheme) }
+    private var g: SettingsGround { SettingsGround(ground) }
 
     private var trace: SolvingTrace {
         SolvingTrace(

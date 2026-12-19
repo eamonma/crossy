@@ -75,7 +75,7 @@ public struct SettingsScreen: View {
     /// root carries Done, as the App Store's account sheet does. nil (previews) draws none.
     private let onDone: (() -> Void)?
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @State private var path: [SettingsRoute]
     /// The name as last saved here, seeded from the identity, so a save updates the
     /// root row and the Profile page in place without a new AccountIdentity.
@@ -119,7 +119,7 @@ public struct SettingsScreen: View {
         _currentName = State(initialValue: identity.displayName)
     }
 
-    private var g: SettingsGround { SettingsGround(colorScheme) }
+    private var g: SettingsGround { SettingsGround(ground) }
 
     public var body: some View {
         NavigationStack(path: $path) {
