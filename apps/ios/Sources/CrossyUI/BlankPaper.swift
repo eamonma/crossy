@@ -25,17 +25,16 @@ extension GridGround {
     /// card at 1.1 to 1.3:1, the sheen lifts it by 1.03 to 1.15:1).
     public var blankPaper: BlankPaperTones {
         let paper = tokens
-        switch base {
-        case .studio:
-            // #EEEDE8 on the white card, 1.17:1; the sheen crests at #F8F8F6.
-            let block = paper.canvas.mixed(toward: paper.ink, amount: 0.02)
-            return BlankPaperTones(
-                block: block, sheen: block.mixed(toward: paper.cell, amount: 0.6))
-        case .observatory:
-            // #23262D on the dark card, 1.18:1; the sheen lifts it toward the bone.
+        if isDark {
+            // Observatory: #23262D on the dark card, 1.18:1; the sheen lifts it toward the bone.
             let block = paper.cell.mixed(toward: paper.ink, amount: 0.07)
             return BlankPaperTones(
                 block: block, sheen: block.mixed(toward: paper.ink, amount: 0.05))
+        } else {
+            // Studio: #EEEDE8 on the white card, 1.17:1; the sheen crests at #F8F8F6.
+            let block = paper.canvas.mixed(toward: paper.ink, amount: 0.02)
+            return BlankPaperTones(
+                block: block, sheen: block.mixed(toward: paper.cell, amount: 0.6))
         }
     }
 }

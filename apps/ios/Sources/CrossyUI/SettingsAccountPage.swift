@@ -17,12 +17,12 @@ struct SettingsAccountPage: View {
     /// nil is success (the shell swaps to Welcome); a failure carries its code.
     let onDeleteAccount: () async -> ArrivalFailure?
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @State private var confirmingDelete = false
     @State private var deleting = false
     @State private var deleteFailure: ArrivalFailure?
 
-    private var g: SettingsGround { SettingsGround(colorScheme) }
+    private var g: SettingsGround { SettingsGround(ground) }
 
     var body: some View {
         List {

@@ -27,12 +27,13 @@ final class SilhouetteContrastTests: XCTestCase {
 
     func test_darkOpenSquaresStandOffTheCardFace_ID6() {
         // Studio's open squares are the card's own white, framed by the lattice; that is the
-        // light look and it stays. On Observatory the open squares are the lit object, so they
-        // must separate from the card they sit on.
-        let ground = GridGround.observatory
-        XCTAssertGreaterThanOrEqual(
-            contrast(ground.silhouette.open, cardFace(ground)), 3,
-            "observatory: open squares vs card face")
+        // light look and it stays. On a dark ground the open squares are the lit object, so
+        // they must separate from the card they sit on, in every theme.
+        for ground in GridGround.allCases where ground.isDark {
+            XCTAssertGreaterThanOrEqual(
+                contrast(ground.silhouette.open, cardFace(ground)), 3,
+                "\(ground): open squares vs card face")
+        }
     }
 
     func test_terminalSilhouetteIsQuieterButStillLegible_onEveryGround_ID6() {

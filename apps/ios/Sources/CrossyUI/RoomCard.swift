@@ -412,7 +412,7 @@ struct RecentRoomCard: View {
         }
         .foregroundStyle(Color(rgb: ground.tokens.ink))
         .frame(width: 274, alignment: .leading)
-        .background(shape.fill(Color(rgb: RGBColor(ground.base == .studio ? 0xFAF8F0 : 0x1A1915))))
+        .background(shape.fill(Color(rgb: ground.featureCard)))
         .overlay(shape.strokeBorder(Color(rgb: RGBColor(0xB49252)).opacity(0.42)))
         .contentShape(shape)
     }

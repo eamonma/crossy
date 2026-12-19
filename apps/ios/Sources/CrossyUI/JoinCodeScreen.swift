@@ -34,7 +34,7 @@ public struct JoinCodeScreen: View {
     private let onJoin: @MainActor (String) async -> ArrivalFailure?
     private let onDone: @MainActor () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
 
     /// - Parameters:
     ///   - camera: the scanner, or nil where there is none (the macOS host, previews).
@@ -69,7 +69,7 @@ public struct JoinCodeScreen: View {
                 cameraOff: Copy.join.scanDenied,
                 openSettings: Copy.join.openSettings),
             rule: .invite,
-            ground: colorScheme == .dark ? .observatory : .studio,
+            ground: ground,
             cursor: cursor,
             camera: camera,
             standing: standing,

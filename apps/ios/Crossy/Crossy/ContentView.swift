@@ -133,7 +133,7 @@ struct DemoRoomView: View {
     /// The room's notice under the bar (RoomNotice): offline, Copy link speaks, and Show on a
     /// TV once its sheet has closed.
     @State private var notice: RoomNoticeModel
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     /// The personal reaction set the fan wears (D25): the arrival flow passes the
     /// model's shared store so a Settings edit reaches this room live; the standalone
     /// -i2*/-demoRoom rigs pass none and the fallback below still reads the cached
@@ -235,7 +235,7 @@ struct DemoRoomView: View {
         .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
         // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
         .environment(\.screens, screens)
-        .roomNotice(notice, ground: colorScheme == .dark ? .observatory : .studio)
+        .roomNotice(notice, ground: ground)
         // The island (I5a): starts on backgrounding an ongoing room, per the
         // policy the composition root feeds (SolveActivityController). `total` is
         // the puzzle's playable-cell count, so the born-live first frame carries the
@@ -339,9 +339,7 @@ struct RealRoomView: View {
         self.onExit = onExit
     }
 
-    private var ground: GridGround {
-        colorScheme == .dark ? .observatory : .studio
-    }
+    @Environment(\.gridGround) private var ground
 
     /// The FAILURE screen's seeded trailing cluster (the seeded-birth rule, DESIGN.md
     /// §4, §12), or nil when the room was not born with a seed (a deep link or a

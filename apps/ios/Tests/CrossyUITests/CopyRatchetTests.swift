@@ -149,7 +149,8 @@ final class CopyRatchetTests: XCTestCase {
             "SettingsScreen.swift", "SettingsChrome.swift", "SettingsProfilePage.swift",
             "SettingsReactionsPage.swift", "SettingsSolvingPage.swift",
             "SettingsAccountPage.swift", "SettingsCopyMaps.swift",
-            "SettingsLiveActivitySection.swift", "SettingsAppIconPage.swift", "ReactionsStage.swift",
+            "SettingsLiveActivitySection.swift", "SettingsAppIconPage.swift",
+            "SettingsColorsPage.swift", "ReactionsStage.swift",
             "SolvingTraceView.swift", "SwipeTestPad.swift",
         ] {
             XCTAssertTrue(names.contains(name), "not scanned: \(name)")

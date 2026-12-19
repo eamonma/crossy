@@ -89,12 +89,12 @@ struct SettingsLiveActivitySection: View {
 
 @available(iOS 17.0, macOS 14.0, *)
 private struct LiveActivityStatesPreview: View {
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @State private var on = true
     @State private var off = false
 
     var body: some View {
-        let g = SettingsGround(colorScheme)
+        let g = SettingsGround(ground)
         List {
             SettingsLiveActivitySection(
                 preferenceOn: $on, systemEnabled: true, onOpenSystemSettings: {}, g: g)

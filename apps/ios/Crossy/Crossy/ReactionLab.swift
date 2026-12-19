@@ -53,7 +53,7 @@ struct ReactionLab: View {
     @State private var burstAccepted: Int?
     @State private var lastFired: String?
     private let puzzle: GridPuzzle
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
 
     init() {
         let fixture = DemoFixture.mini9()
@@ -67,10 +67,6 @@ struct ReactionLab: View {
         let sets = ReactionSetStore()
         _reactionSets = State(initialValue: sets)
         _fan = State(initialValue: ReactionFanModel(emojis: sets.slots))
-    }
-
-    private var ground: GridGround {
-        colorScheme == .dark ? .observatory : .studio
     }
 
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }

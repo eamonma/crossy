@@ -21,7 +21,7 @@ struct SettingsReactionsPage: View {
     /// PATCH /me (nil resets), digested; the composition root mirrors a saved set.
     let onSave: ([String]?) async -> ReactionSetOutcome
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected = 0
     @State private var saving = false
@@ -29,7 +29,7 @@ struct SettingsReactionsPage: View {
     @State private var hasError = false
     @State private var choosingAny = false
 
-    private var g: SettingsGround { SettingsGround(colorScheme) }
+    private var g: SettingsGround { SettingsGround(ground) }
 
     var body: some View {
         List {

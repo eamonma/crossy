@@ -30,9 +30,7 @@ import SwiftUI
 /// withholding room's seeded bar so the identity-true players and share pills, standing
 /// before any board or welcome, are capturable offline.
 struct SeededBirthLab: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var ground: GridGround { colorScheme == .dark ? .observatory : .studio }
+    @Environment(\.gridGround) private var ground
 
     /// A card-like member stack: a host, a solver, and a guest-spectator, each
     /// not-yet-heard-from (`connected: false`, the seed's liveness). The solvers-only
