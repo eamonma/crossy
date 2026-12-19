@@ -1333,3 +1333,107 @@ describe("screen seats: the seat hello, the seat's welcome, board.screens and th
     });
   });
 });
+
+describe("screen options: setScreenOptions, the screenOptions notice and board.screenOptions (PROTOCOL.md §4, §5, §6, §9b)", () => {
+  const OPTIONS = {
+    openClues: false,
+    joinCode: true,
+    inviteCode: "K7M2QX9P",
+  } as const;
+
+  it("§9b: decodes the command with one flag, both flags, or none (the step drops none)", () => {
+    for (const frame of [
+      { type: "setScreenOptions", openClues: true },
+      { type: "setScreenOptions", joinCode: false },
+      { type: "setScreenOptions", openClues: true, joinCode: true },
+      { type: "setScreenOptions" },
+    ]) {
+      const result = decodeClientMessage(frame);
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(frame);
+    }
+  });
+
+  it("§9b: a flag that is present and not a boolean is malformed", () => {
+    for (const bad of ["true", 1, 0, null]) {
+      for (const flag of ["openClues", "joinCode"]) {
+        const result = decodeClientMessage({
+          type: "setScreenOptions",
+          [flag]: bad,
+        });
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe("malformed");
+      }
+    }
+  });
+
+  it("§9b: drops unknown fields from the command rather than carrying them", () => {
+    const result = decodeClientMessage({
+      type: "setScreenOptions",
+      openClues: true,
+      nonce: "n1",
+    });
+    assertOk(result);
+    if (result.ok)
+      expect(result.value).toEqual({
+        type: "setScreenOptions",
+        openClues: true,
+      });
+  });
+
+  it("§9b: decodes the §9b notice to its exact shape, the code only while the join code is on", () => {
+    const on = { type: "screenOptions", ...OPTIONS };
+    const off = { type: "screenOptions", openClues: true, joinCode: false };
+    for (const notice of [on, off]) {
+      const result = decodeServerMessage(notice);
+      assertOk(result);
+      if (result.ok) expect(result.value).toEqual(notice);
+    }
+  });
+
+  it("§9b: rejects a notice with a missing or mistyped flag as malformed", () => {
+    for (const bad of [
+      { type: "screenOptions", openClues: true },
+      { type: "screenOptions", openClues: "true", joinCode: false },
+      { type: "screenOptions", openClues: true, joinCode: true, inviteCode: 7 },
+    ]) {
+      expect(decodeServerMessage(bad).ok).toBe(false);
+    }
+  });
+
+  it("§4: decodes board.screenOptions when present and invents nothing when absent (additive, §14)", () => {
+    const withOptions = { ...BOARD_FIXTURE, screenOptions: OPTIONS };
+    const result = decodeBoard(withOptions);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(withOptions);
+    const without = decodeBoard(BOARD_FIXTURE);
+    assertOk(without);
+    if (without.ok) expect("screenOptions" in without.value).toBe(false);
+    expect(
+      decodeBoard({ ...BOARD_FIXTURE, screenOptions: { openClues: true } }).ok,
+    ).toBe(false);
+    expect(decodeBoard({ ...BOARD_FIXTURE, screenOptions: null }).ok).toBe(
+      false,
+    );
+  });
+
+  it("§9b: a seat receives the notice as a member does", () => {
+    const notice = { type: "screenOptions", ...OPTIONS };
+    const result = decodeSeatServerMessage(notice);
+    assertOk(result);
+    if (result.ok) expect(result.value).toEqual(notice);
+  });
+
+  it("round-trips the command and the notice through encode (§2)", () => {
+    const command = { type: "setScreenOptions", joinCode: true } as const;
+    const notice = { type: "screenOptions", ...OPTIONS } as const;
+    expect(decodeClientMessage(JSON.parse(encode(command)))).toEqual({
+      ok: true,
+      value: command,
+    });
+    expect(decodeServerMessage(JSON.parse(encode(notice)))).toEqual({
+      ok: true,
+      value: notice,
+    });
+  });
+});

@@ -65,6 +65,11 @@ import type {
   PlaybackWord,
   RoomPlayback,
 } from "./playback";
+import type {
+  BoardScreenOptions,
+  ScreenOptionsNotice,
+  SetScreenOptionsMessage,
+} from "./screen-options";
 
 /** Why a frame did not decode. `unknown_type` is a valid string type the peer does not know. */
 export interface DecodeError {
@@ -319,6 +324,22 @@ function optionalWord(
   return o.word === undefined ? {} : { word: decodePlaybackWord(o.word, what) };
 }
 
+// The room's screen options (PROTOCOL.md §4, §9b): two booleans, and the invite code while the
+// join code is on. Shape only: whether the code rides with the switch is the step's rule.
+function decodeBoardScreenOptions(
+  x: unknown,
+  what: string,
+): BoardScreenOptions {
+  const o = asObject(x, what);
+  const flags = {
+    openClues: asBoolean(o.openClues, `${what}.openClues`),
+    joinCode: asBoolean(o.joinCode, `${what}.joinCode`),
+  };
+  return o.inviteCode === undefined
+    ? flags
+    : { ...flags, inviteCode: asString(o.inviteCode, `${what}.inviteCode`) };
+}
+
 // The room's playback (PROTOCOL.md §4, §9a). Shape only, as everywhere in this codec: the
 // producer is the session's step, which already holds every field rule.
 function decodeRoomPlayback(x: unknown, what: string): RoomPlayback {
@@ -429,6 +450,16 @@ function decodeBoardOrThrow(x: unknown, what: string): Board {
     ...(o.screens === undefined
       ? {}
       : { screens: asNonNegativeInt(o.screens, `${what}.screens`) }),
+    // The room's screen options (PROTOCOL.md §4, §9b). Additive (§14): a snapshot from an older
+    // server omits the key, so copy it only when present.
+    ...(o.screenOptions === undefined
+      ? {}
+      : {
+          screenOptions: decodeBoardScreenOptions(
+            o.screenOptions,
+            `${what}.screenOptions`,
+          ),
+        }),
   };
 }
 
@@ -565,6 +596,24 @@ function decodeMovePlayback(o: Record<string, unknown>): MovePlaybackMessage {
 }
 
 /**
+ * A `setScreenOptions` (PROTOCOL.md §5, §9b), shape only: each flag, when present, is a boolean.
+ * A command with neither still decodes, and the step drops it. Unknown fields are not carried.
+ */
+function decodeSetScreenOptions(
+  o: Record<string, unknown>,
+): SetScreenOptionsMessage {
+  return {
+    type: "setScreenOptions",
+    ...(o.openClues === undefined
+      ? {}
+      : { openClues: asBoolean(o.openClues, "openClues") }),
+    ...(o.joinCode === undefined
+      ? {}
+      : { joinCode: asBoolean(o.joinCode, "joinCode") }),
+  };
+}
+
+/**
  * Decode a client-to-server frame (PROTOCOL.md §5). An unrecognized `type` yields
  * `kind: "unknown_type"`, which the server maps to UNKNOWN_TYPE (§5). A structural problem yields
  * `kind: "malformed"`. A placeLetter with a non-boolean `pencil` yields `kind: "invalid_value"`
@@ -591,6 +640,8 @@ export function decodeClientMessage(raw: unknown): Decoded<ClientMessage> {
         return { ok: true, value: decodeCastCheckVote(o) };
       case "movePlayback":
         return { ok: true, value: decodeMovePlayback(o) };
+      case "setScreenOptions":
+        return { ok: true, value: decodeSetScreenOptions(o) };
       case "heartbeat":
         return { ok: true, value: { type: "heartbeat" } };
       case "requestSync":
@@ -653,6 +704,16 @@ function decodeSeatWelcome(o: Record<string, unknown>): SeatWelcomeMessage {
 /** The announced count of entitled screen seats changed (PROTOCOL.md §6, §12b). */
 function decodeScreensNotice(o: Record<string, unknown>): ScreensNotice {
   return { type: "screens", count: asNonNegativeInt(o.count, "count") };
+}
+
+/** The room's screen options changed (PROTOCOL.md §6, §9b): the new `board.screenOptions`. */
+function decodeScreenOptionsNotice(
+  o: Record<string, unknown>,
+): ScreenOptionsNotice {
+  return {
+    type: "screenOptions",
+    ...decodeBoardScreenOptions(o, "screenOptions"),
+  };
 }
 
 function decodeSync(o: Record<string, unknown>): SyncMessage {
@@ -870,6 +931,8 @@ export function decodeServerMessage(raw: unknown): Decoded<ServerMessage> {
         return { ok: true, value: decodePlaybackNotice(o) };
       case "screens":
         return { ok: true, value: decodeScreensNotice(o) };
+      case "screenOptions":
+        return { ok: true, value: decodeScreenOptionsNotice(o) };
       case "kicked":
         return { ok: true, value: decodeKicked(o) };
       case "error":
