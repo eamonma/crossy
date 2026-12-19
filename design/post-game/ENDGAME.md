@@ -1330,6 +1330,12 @@ GET /games/{id}/keystrokes       member at completion, completed game only
   the kind of rule three devices get subtly different, and a device that derived it
   would also need the comparator.
 - **`durationSeconds`**: the solve length.
+- **`reactions`** (2026-12-19, DESIGN.md D34): the room's recorded reactions on the same
+  clock, each `{ afterEvent, atSeconds, userId, emoji, cell, count }`, absent for a room
+  with none. Reactions after the last keystroke are the curtain call, played after the
+  end row. They are not rows and never move the fingerprint. They keep arriving for ten
+  minutes after completion, so this response is frozen only after that, and carries an
+  `ETag` until then. `PROTOCOL.md` section 12 has the rules; `vectors/reactions/` pins them.
 - One response, no pagination. The largest real log, 1,871 keystrokes, is about 200 KB
   as written here before compression. If that is uncomfortable in practice, `userId`
   becomes an index into a list of people before any device ships.
