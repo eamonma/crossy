@@ -12,13 +12,18 @@
 //
 // The TV appears in the door's list once it has collected its credential, a poll or two after the
 // code is accepted; the door reads the list each time it opens.
+//
+// While the room is being solved and a TV is listed, two switches sit under the list: Show open
+// clues and Show the join code (PROTOCOL.md §9b). They are the room's, not this phone's: any member
+// may flip them, every TV follows, and every member's menu shows where the room stands.
 import { useEffect, useId, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { Copy } from "@crossy/copy/web";
 import { SCREEN_CODE_LENGTH, SEATS_PER_GAME_MAX } from "@crossy/protocol";
-import type { ScreenSeatView } from "@crossy/protocol";
+import type { ScreenOptions, ScreenSeatView } from "@crossy/protocol";
 import { Check, MonitorUp, TvMinimal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -74,9 +79,23 @@ export interface ShowOnTvProps {
   readonly selfId: string | null;
   /** Open the dialog; the door closes as it opens. */
   readonly onShow: () => void;
+  /**
+   * The room's TV switches (PROTOCOL.md §9b) and how to flip them, while the room is being solved;
+   * null otherwise. `set` sends only the flag it is given.
+   */
+  readonly options?: {
+    readonly value: ScreenOptions;
+    readonly set: (patch: Partial<ScreenOptions>) => void;
+  } | null;
 }
 
-export function ShowOnTv({ api, members, selfId, onShow }: ShowOnTvProps) {
+export function ShowOnTv({
+  api,
+  members,
+  selfId,
+  onShow,
+  options = null,
+}: ShowOnTvProps) {
   const [screens, setScreens] = useState<readonly ScreenSeatView[]>([]);
   const alive = useRef(true);
 
@@ -144,12 +163,52 @@ export function ShowOnTv({ api, members, selfId, onShow }: ShowOnTvProps) {
           })}
         </ul>
       )}
+      {options !== null && screens.length > 0 && (
+        <div className="flex flex-col">
+          <OptionRow
+            label={Copy.remote.tv.openClues}
+            checked={options.value.openClues}
+            onChange={(on) => options.set({ openClues: on })}
+          />
+          <OptionRow
+            label={Copy.remote.tv.joinCode}
+            checked={options.value.joinCode}
+            onChange={(on) => options.set({ joinCode: on })}
+          />
+        </div>
+      )}
       <div className="-mx-1 flex flex-col">
         <button type="button" className={ROW} onClick={onShow}>
           <TvMinimal aria-hidden />
           <span className="min-w-0 flex-1 truncate">{Copy.remote.tv.show}</span>
         </button>
       </div>
+    </div>
+  );
+}
+
+/** One of the room's TV switches: its words, and the switch they name. */
+function OptionRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2 px-1 py-1 text-ui text-text">
+      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer truncate">
+        {label}
+      </label>
+      <Switch
+        id={id}
+        aria-label={label}
+        checked={checked}
+        onCheckedChange={onChange}
+      />
     </div>
   );
 }

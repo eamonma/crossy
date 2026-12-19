@@ -41,7 +41,7 @@ import {
   Share1Icon,
 } from "@radix-ui/react-icons";
 import { renderSVG } from "uqr";
-import type { GameStatus } from "@crossy/protocol";
+import type { GameStatus, ScreenOptions } from "@crossy/protocol";
 import type { SyncState } from "../store/gameStore";
 import { CapsLabel, cx } from "./primitives";
 import type { StackMember } from "./primitives";
@@ -1237,6 +1237,7 @@ export function GameToolbar({
   onSettings,
   solvedShareLink,
   pencil = null,
+  tvOptions = null,
   onBack,
 }: {
   title: string;
@@ -1272,6 +1273,12 @@ export function GameToolbar({
   /** Pencil mode (D33) and its toggle. Null for a spectator and a finished room, where nothing is
    * typed; the hold stays so the bar never moves. */
   pencil?: { on: boolean; onToggle: () => void } | null | undefined;
+  /** The room's TV switches (PROTOCOL.md §9b) while it is being solved, for the room's door under
+   * its TVs; null otherwise. */
+  tvOptions?: {
+    readonly value: ScreenOptions;
+    readonly set: (patch: Partial<ScreenOptions>) => void;
+  } | null;
   onBack: () => void;
 }) {
   const [door, setDoor] = useState<Door | null>(null);
@@ -1380,6 +1387,7 @@ export function GameToolbar({
                 api={admin}
                 members={members}
                 selfId={selfId ?? null}
+                options={status === "ongoing" ? tvOptions : null}
                 onShow={() => {
                   close();
                   setTvOpen(true);

@@ -1961,6 +1961,14 @@ public enum Copy {
             /// Note: Error under the code field when the request failed for any other reason (no connection, a server error).
             public static var failed: String { CopyTable.string("remote.tv.failed", "Remote") }
 
+            /// Show open clues
+            /// Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room lists the clues that still have an empty square, each with who is on it, with the board small beside them. Off, a TV lists them only after the room has gone quiet for a minute. Any member may turn it on or off, and every member's menu follows.
+            public static var openClues: String { CopyTable.string("remote.tv.openClues", "Remote") }
+
+            /// Show the join code
+            /// Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room shows the room's QR code and invite code, so someone who arrives late can join. Any member may turn it on or off, and every member's menu follows.
+            public static var joinCode: String { CopyTable.string("remote.tv.joinCode", "Remote") }
+
             /// TV
             /// Note: A connected TV in the room menu. TVs have no names of their own.
             public static var listName: String { CopyTable.string("remote.tv.listName", "Remote") }

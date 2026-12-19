@@ -30,6 +30,21 @@ messages:
   party.empty:
     text: Waiting for the first solver to join.
     note: Shown in place of who is solving now while nobody else is in the room.
+  party.roll.with:
+    text: "{name} with {other}, {label}"
+    args: { name: string, other: string, label: string }
+    note: A row in the TV's roll of who is solving, for a person on the same word as someone in a row above, who carries that word's clue. name is this person's first name, set in their colour; other is the other person's first name; label is the word's name, like 18 Across (solve.clueName).
+  party.openClues.name:
+    text: Open clues
+    note: Spoken name of the TV's list of the clues that still have an empty square. It takes the screen when the room has gone quiet for a minute, or while someone has turned it on from their phone.
+  party.openClues.count:
+    text: "{count, plural, one {# clue still open} other {# clues still open}}"
+    args: { count: number }
+    note: Beside the clock on the TV while it lists the open clues. count is how many clues still have an empty square.
+  party.openClues.page:
+    text: "{page} of {pages}"
+    args: { page: number, pages: number }
+    note: On the TV under the small board when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
   party.qr.title:
     text: Scan to join
     note: Heading beside the room's QR code, for people in front of the shared screen.
