@@ -526,7 +526,7 @@ deriving meaning. Each is one object, `{ purpose, rule, cases }`, its cases in t
   ports.
 - `marquee.json`: `marqueeOf(reveal)`, the credits row in the room's head, rarest first, its
   lead and the count behind `+N` (ruling 55). Its readers are the web's
-  `endgame/titles/marquee.test.ts` and the iOS and Android ports.
+  `endgame/titles/marqueeOrder.test.ts` and the iOS and Android ports.
 
 ## Why a separate family, not under `v1/`
 

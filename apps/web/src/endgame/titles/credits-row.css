@@ -1,0 +1,213 @@
+/* The Marquee (Marquee.tsx, ENDGAME.md ruling 55): the room's titles as a credits row in the room's
+   head, under its bar. One line: each credit the title's name in the display face, then who, a dot
+   in each person's colour and their names. The row scrolls sideways where it runs long; a phone
+   shows the lead and +N. Only the room's tokens; the one chroma is a person's colour, inline. */
+
+.tm-marquee {
+  position: relative;
+  z-index: 7;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-panel);
+  color: var(--color-text);
+}
+.tm-marquee[data-arrive] {
+  animation: tm-arrive 320ms var(--ease-out) both;
+}
+@keyframes tm-arrive {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 56px;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-marquee[data-arrive] {
+    animation-duration: 1ms;
+  }
+}
+
+.tm-row {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+}
+.tm-row[data-wide] {
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent);
+}
+.tm-row[data-wide]::-webkit-scrollbar {
+  display: none;
+}
+.tm-row[data-narrow] {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .tm-row[data-wide] {
+    display: none;
+  }
+  .tm-row[data-narrow] {
+    display: flex;
+    gap: 4px;
+    padding: 0 4px 0 6px;
+  }
+}
+
+.tm-item {
+  flex-shrink: 0;
+}
+.tm-item + .tm-item::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  vertical-align: middle;
+  background: var(--color-border);
+}
+.tm-lead {
+  flex: 1;
+  min-width: 0;
+}
+
+.tm-credit {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+  align-content: center;
+}
+.tm-credit::before {
+  /* A 44 px target on a 40 px row. */
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tm-credit:hover {
+    background: var(--color-sand-3);
+  }
+}
+.tm-credit:active {
+  scale: 0.97;
+}
+.tm-credit:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.tm-credit[data-playing] {
+  background: var(--color-sand-3);
+}
+.tm-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  line-height: 40px;
+  letter-spacing: -0.01em;
+}
+.tm-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.tm-sep {
+  margin-right: 2px;
+}
+.tm-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+.tm-names {
+  min-width: 0;
+  margin-left: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 47.99rem) {
+  .tm-credit {
+    width: 100%;
+  }
+  .tm-name {
+    font-size: var(--text-body);
+  }
+}
+
+.tm-more {
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tm-more[aria-expanded="true"] {
+  background: var(--color-sand-3);
+}
+.tm-more:active {
+  scale: 0.96;
+}
+.tm-more:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* The rest, opened from +N: under the row, over the room. */
+.tm-panel {
+  position: absolute;
+  top: 100%;
+  left: 6px;
+  right: 6px;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  background: var(--color-panel);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+  transform-origin: top center;
+  animation: tm-open 180ms var(--ease-out) both;
+}
+@keyframes tm-open {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-panel {
+    animation: none;
+  }
+}

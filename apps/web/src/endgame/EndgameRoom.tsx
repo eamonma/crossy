@@ -155,6 +155,7 @@ export function EndgameRoom({
   overlay,
   plain = false,
   quietFinish = false,
+  finish = null,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -172,6 +173,8 @@ export function EndgameRoom({
   plain?: boolean;
   /** A live finish with a TV in the room: the bloom plays in no one's colour (ruling 52). */
   quietFinish?: boolean;
+  /** In a room with titles, the finish's clay in the bloom's place (titles/KilnFinish.tsx). */
+  finish?: ((onSettled: (settled: boolean) => void) => ReactNode) | null;
 }) {
   const engine = useMaybeEngine();
   const glaze = useRestGlaze();
@@ -279,9 +282,13 @@ export function EndgameRoom({
                   data-lifting={bloom.phase === "lifting" ? "" : undefined}
                   aria-hidden
                 >
-                  <div className="board-wrap relative">
-                    {solve.bloom(bloom.onSettled, bloomIsPlain === true)}
-                  </div>
+                  {finish !== null ? (
+                    finish(bloom.onSettled)
+                  ) : (
+                    <div className="board-wrap relative">
+                      {solve.bloom(bloom.onSettled, bloomIsPlain === true)}
+                    </div>
+                  )}
                 </div>
               )}
               {showSolve && (

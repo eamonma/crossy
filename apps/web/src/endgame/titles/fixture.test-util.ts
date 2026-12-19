@@ -21,7 +21,25 @@ const said = (
   name: string,
   line: string,
   cells: readonly number[],
-): SaidTitle => ({ userIds, atSeconds, cells, name, line });
+): SaidTitle => ({
+  kind: KINDS[name] ?? "zz-unknown",
+  userIds,
+  atSeconds,
+  cells,
+  name,
+  line,
+});
+
+/** Each name's kind, for the animals: drawing only. */
+const KINDS: Record<string, string> = {
+  "The proofreader": "proofreader",
+  "The seesaw": "seesaw",
+  "The potluck": "potluck",
+  "The hunt": "hunt",
+  "The closer": "closer",
+  "The sprinter": "sprinter",
+  "The slow cooker": "slow-cooker",
+};
 
 export const DAILY: readonly SaidTitle[] = [
   said(

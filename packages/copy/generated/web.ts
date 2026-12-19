@@ -2497,6 +2497,40 @@ export const endgame = {
      * Note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
      */
     again: "Play again",
+    marquee: {
+      /**
+       * The room's titles
+       * Note: Read by a screen reader only. Names the credits row at the head of a finished room, where each title the room earned stands as its name and who earned it, each a button that plays its moment again.
+       */
+      label: "The room’s titles",
+      /**
+       * {title}, {people}. Play its moment.
+       * Note: Read by a screen reader only, on one title in the credits row at the head of a finished room. title is the title's name, like The proofreader; people is who earned it, like Mara and Ivo. Pressing it plays that one title's moment again on this screen.
+       */
+      play: (args: { title: string; people: string }): string => args.title + ", " + args.people + ". Play its moment.",
+      /**
+       * {title}. Play its moment.
+       * Note: Read by a screen reader only, on a title the whole room earned in the credits row at the head of a finished room; it names nobody. title is the title's name, like The hunt. Pressing it plays that title's moment again on this screen.
+       */
+      playRoom: (args: { title: string }): string => args.title + ". Play its moment.",
+      /**
+       * +{count}
+       * Note: On a phone, beside the one title the credits row at the head of a finished room shows. count is how many more titles the room earned; pressing it opens them. Keep it this short.
+       */
+      more: (args: { count: number }): string => "+" + integer.format(args.count),
+      /**
+       * {count, plural, one {Show one more title} other {Show # more titles}}
+       * Note: Read by a screen reader only, on the +N button beside the one title a phone's credits row shows. count is how many more titles the room earned. Pressing it opens them.
+       */
+      moreLabel: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Show one more title";
+          default:
+            return "Show " + integer.format(args.count) + " more titles";
+        }
+      },
+    },
   },
   /**
    * {before} {after}

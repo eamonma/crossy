@@ -25,6 +25,10 @@ export const OUT = 0.6;
 /** Where the reveal is over on this clock: the stage gone, the room's own board under it. */
 export const endOf = (seq: Sequence): number => seq.restAt + REST_HOLD + OUT;
 
+/** When the stage's curtain is all the way up, covering the room under it. */
+export const coverAt = (seq: Sequence): number =>
+  seq.cards[0]!.start - LEAD_IN + UP;
+
 /** The stage's own opacity: up before the first title, down after the rest's hold. */
 export function curtainOf(seq: Sequence, t: number): number {
   const first = seq.cards[0]!.start;

@@ -70,7 +70,7 @@ function render(titles: RestingTitles | null): string {
 
 describe("the titles at rest, at the head of the clue list", () => {
   const credits = restingCredits(DAILY, false, nameOf, colorOf)!;
-  const html = render({ credits, play: () => {} });
+  const html = render({ credits, play: () => {}, playOne: () => {} });
 
   it("heads the list with the titles and the one control to play them again", () => {
     expect(html).toContain(Copy.endgame.reveal.list.title);

@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Puzzle } from "../../domain/types";
-import { linesOf, mineOf } from "./light";
+import { coverAt, linesOf, mineOf } from "./light";
 import { useHoldPage } from "./pageHold";
 import type { SaidTitle } from "./reader";
 import { RevealStage, spoken } from "./RevealStage";
@@ -57,6 +57,10 @@ export interface TitlesRevealProps {
   readonly onScene?: (scene: Scene | null) => void;
   /** Asked for again from the titles at rest: staged here from the top (scene.ts `againScene`). */
   readonly again?: boolean;
+  /** Asked for from the Marquee: that one title's moment alone, its index into `titles`. */
+  readonly only?: number | null | undefined;
+  /** The stage's curtain is all the way up over the room (the finish's clay under it may go). */
+  readonly onCover?: () => void;
 }
 
 export function TitlesReveal(props: TitlesRevealProps) {
@@ -87,8 +91,14 @@ export function TitlesReveal(props: TitlesRevealProps) {
     p.onScene?.(next);
   }, [ready, scene, titles]);
 
+  const only = props.only ?? null;
+  const shown = useMemo(
+    () => (only === null ? titles : titles.slice(only, only + 1)),
+    [titles, only],
+  );
   const run = useReveal({
-    titles,
+    titles: shown,
+    alone: only !== null,
     scene: scene ?? null,
     startMs,
     solo: props.solo,
@@ -102,6 +112,15 @@ export function TitlesReveal(props: TitlesRevealProps) {
   useEffect(() => {
     if (finished) done.current();
   }, [finished]);
+
+  // Once the stage covers the room, the finish's clay under it has done its work.
+  const covered =
+    run !== null && scene?.role === "stage" && run.t >= coverAt(run.seq);
+  const cover = useRef(props.onCover);
+  cover.current = props.onCover;
+  useEffect(() => {
+    if (covered || finished) cover.current?.();
+  }, [covered, finished]);
 
   // The finish's ceremony holds the page while it plays.
   const hold = useRef<HTMLDivElement>(null);
@@ -149,6 +168,8 @@ export function TitlesReveal(props: TitlesRevealProps) {
           writers={props.writers}
           nameOf={props.nameOf}
           colorOf={props.colorOf}
+          titles={titles}
+          only={only}
           onSkip={skip}
         />
       )}

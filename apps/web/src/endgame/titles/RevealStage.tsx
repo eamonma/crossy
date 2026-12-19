@@ -1,21 +1,27 @@
 // The titles reveal on a stage: the party TV, or a member's own page when no TV is in the room
 // (scene.ts). One composition: the finished board large, a caption band under it, and Anvil's title
-// landing big over the board before it settles into the band. The deed's squares lift as bisque
-// porcelain and glaze at the name (glaze.ts, Porcelain.tsx); the name lands on the squares in the
-// person's colour, and the screen of the person named takes their colour too.
+// landing big over the board before it settles into the band. The board is kiln tiles, fired late
+// (fired.ts, ENDGAME.md rulings 56 and 57): clay from the finish, each title's squares glazed at
+// its name and its porcelain animal thrown from its deed's last tile, the rest glazed in one wave
+// under the closing line. The name lands on the squares in the person's colour, and the screen of
+// the person named takes their colour too.
 //
-// The pure modules decide what shows at the clock's `t`; this draws it. Only transform and opacity
-// change over time: the title's big pose is the band's own title moved and scaled by a transform,
-// measured once per title, and the board's flinch is a translate.
-import { useLayoutEffect, useRef, useState } from "react";
+// The pure modules decide what shows at the clock's `t`; this draws it. The board, its porcelain and
+// the animals are one canvas (KilnCanvas.tsx); the words are the page's own type, and only their
+// transform and opacity change over time: the title's big pose is the band's own title moved and
+// scaled by a transform, measured once per title, and the board's flinch moves the canvas's board.
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Puzzle } from "../../domain/types";
 import { BAND, poseAt, settleAt } from "./anvil";
 import type { Pose } from "./anvil";
+import { ANIMAL_KINDS } from "./animals";
 import { centreOf } from "./ease";
-import { tilesOf } from "./glaze";
-import { curtainOf, linesOf, mineOf, paintOf } from "./light";
-import { RevealBoard } from "./RevealBoard";
+import { stageFrame } from "./fired";
+import type { KilnRoom, KilnTitle } from "./fired";
+import { KilnCanvas } from "./KilnCanvas";
+import { curtainOf, linesOf, mineOf } from "./light";
+import { restSpots } from "./restSpots";
 import { positionAt } from "./sequence";
 import type { Card, Sequence } from "./sequence";
 
@@ -43,9 +49,21 @@ export interface StageProps {
   readonly writers: ReadonlyMap<number, string> | null;
   readonly nameOf: (userId: string) => string;
   readonly colorOf: (userId: string | null) => string;
+  /** The room's titles as sent: each one's kind (its animal) and squares. */
+  readonly titles: readonly KilnTitle[];
+  /** One title's moment alone (the Marquee): its index into `titles`. */
+  readonly only?: number | null | undefined;
   /** Play again lets its person step out of the reveal early; the finish's ceremony and the TV
    * never do. */
   readonly onSkip?: (() => void) | undefined;
+}
+
+/** A squareless title's spare tile, in the caption band: its centre and side, in squares from the
+ * board's top left. */
+interface BandSpot {
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
 }
 
 interface Measure {
@@ -56,6 +74,8 @@ interface Measure {
   readonly big: number;
   /** The stage's height, in px: the fall and the flinch are shares of it. */
   readonly height: number;
+  /** Where a squareless title's spare tile stands. */
+  readonly band: BandSpot | null;
 }
 
 /** Names in their colours, a quiet dot between. */
@@ -123,6 +143,8 @@ export function RevealStage(props: StageProps) {
   const box = useRef<HTMLDivElement>(null);
   const titleBox = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
+  const bandBox = useRef<HTMLDivElement>(null);
+  const deedBox = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState(0);
   const [m, setM] = useState<Measure | null>(null);
 
@@ -137,6 +159,7 @@ export function RevealStage(props: StageProps) {
   // Offsets and rects of untransformed boxes, so the measure is the band's own layout whatever
   // the pose. Once per title, and again on a resize.
   const titleText = reveal?.title ?? null;
+  const squareless = reveal !== null && reveal.cells.length === 0;
   useLayoutEffect(() => {
     const s = stage.current?.getBoundingClientRect();
     const b = box.current?.getBoundingClientRect();
@@ -152,8 +175,17 @@ export function RevealStage(props: StageProps) {
       dy: b.top + b.height / 2 - (tb.top + tb.height / 2),
       big: Math.max(1, big),
       height: s.height,
+      band: squareless
+        ? bandSpot(
+            s,
+            b,
+            bandBox.current?.getBoundingClientRect() ?? null,
+            Math.max(w, deedBox.current?.offsetWidth ?? 0),
+            puzzle.cols,
+          )
+        : null,
     });
-  }, [titleText, size]);
+  }, [titleText, size, squareless, puzzle.cols]);
 
   const transformAt = (b: number, p: Pose): string | undefined => {
     if (m === null) return undefined;
@@ -163,6 +195,42 @@ export function RevealStage(props: StageProps) {
   };
 
   const flinch = m === null ? 0 : pose.flinch * m.height;
+  const kinds = useMemo(() => props.titles.map((x) => x.kind), [props.titles]);
+  const room = useMemo<KilnRoom>(
+    () => ({
+      cols: puzzle.cols,
+      rows: puzzle.rows,
+      blocks: puzzle.blocks,
+      writers: props.writers,
+      colorOf,
+      cast: seq.cast,
+      titles: props.titles,
+      reduced,
+    }),
+    [puzzle, props.writers, colorOf, seq.cast, props.titles, reduced],
+  );
+  const spots = useMemo(
+    () => restSpots(puzzle, props.titles, (k) => ANIMAL_KINDS.has(k)),
+    [puzzle, props.titles],
+  );
+  const board = useMemo(
+    () => ({
+      cols: puzzle.cols,
+      rows: puzzle.rows,
+      blocks: puzzle.blocks,
+      numbers: puzzle.numbers,
+      letters: props.letters,
+      writers: props.writers,
+      colorOf,
+    }),
+    [puzzle, props.letters, props.writers, colorOf],
+  );
+  const frame = stageFrame(room, seq, t, {
+    spots,
+    band: m?.band ?? null,
+    only: props.only ?? null,
+    dim: DIM,
+  });
   const mine = mineOf(clock, props.self);
   const { cols, rows } = puzzle;
   const cast = seq.cast;
@@ -230,6 +298,16 @@ export function RevealStage(props: StageProps) {
             }
           />
         )}
+        <KilnCanvas
+          className="tr-kiln"
+          mode="stage"
+          boxRef={box}
+          board={board}
+          frame={frame}
+          kinds={kinds}
+          base
+          oy={flinch}
+        />
         <div className="tr-area">
           <div
             ref={box}
@@ -244,12 +322,6 @@ export function RevealStage(props: StageProps) {
                   : { transform: `translateY(${flinch}px)` }
               }
             >
-              <RevealBoard
-                puzzle={puzzle}
-                letters={props.letters}
-                paint={paintOf(clock, DIM, props.writers, colorOf)}
-                tiles={tilesOf({ ...clock, colorOf })}
-              />
               {tag}
             </div>
           </div>
@@ -260,7 +332,7 @@ export function RevealStage(props: StageProps) {
             style={{ opacity: SCRIM * bigNow * lines.title }}
           />
         )}
-        <div className="tr-band">
+        <div ref={bandBox} className="tr-band">
           {title !== null && (
             <span
               ref={titleBox}
@@ -303,7 +375,11 @@ export function RevealStage(props: StageProps) {
             </span>
           )}
           {card?.deed != null && (
-            <span className="tr-deed" style={{ opacity: lines.deed }}>
+            <span
+              ref={deedBox}
+              className="tr-deed"
+              style={{ opacity: lines.deed }}
+            >
               {card.deed}
             </span>
           )}
@@ -319,4 +395,29 @@ export function RevealStage(props: StageProps) {
       </div>
     </div>
   );
+}
+
+/** Where a squareless title's spare tile stands (ENDGAME.md ruling 57): in the caption band, left of
+ * its words, or where they fill the band's width (a phone), above the band, centred. In squares from
+ * the board's top left. */
+function bandSpot(
+  stage: DOMRect,
+  box: DOMRect,
+  band: DOMRect | null,
+  words: number,
+  cols: number,
+): BandSpot | null {
+  if (band === null || box.width <= 0) return null;
+  const u = box.width / (cols + 0.06);
+  const x0 = box.left + 0.03 * u;
+  const y0 = box.top + 0.03 * u;
+  const wide = stage.width / stage.height >= 0.85;
+  const spare = wide
+    ? band.height * 0.62
+    : Math.min(band.height * 0.42, stage.width * 0.24);
+  const left = band.left + band.width / 2 - words / 2 - 0.85 * spare;
+  const beside = left - spare / 2 >= stage.left + 0.1 * spare;
+  const cx = beside ? left : stage.left + stage.width / 2;
+  const cy = beside ? band.top + 0.42 * spare : band.top - 0.55 * spare;
+  return { x: (cx - x0) / u, y: (cy - y0) / u, size: spare / u };
 }
