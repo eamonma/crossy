@@ -14,7 +14,9 @@ import {
 } from "react";
 import type { GameStore } from "../store/gameStore";
 import { ReactionModel } from "./reactionModel";
-import type { ReactionEntry } from "./reactionModel";
+import type { ReactionBurst, ReactionEntry } from "./reactionModel";
+import { holdCount } from "./spam";
+import type { ReactionHold } from "./useHoldPress";
 import {
   HUD_CLOSED,
   REACTION_KEYS_IDLE,
@@ -30,11 +32,23 @@ const HUD_IDLE_MS = 3000;
 export interface UseReactions {
   /** The live stickers to paint (raw entries; CrosswordGrid piles and positions them). */
   readonly entries: readonly ReactionEntry[];
+  /** The fountains rising now: frames that stood for more than one sticker (the finish spam). */
+  readonly bursts?: readonly ReactionBurst[];
+  /**
+   * Whether a held reaction streams the finish spam (PROTOCOL.md §9): the game is complete. A tap
+   * is one sticker either way.
+   */
+  readonly spam?: boolean;
   readonly hudOpen: boolean;
   /** The cell the open HUD is anchored to, for positioning the overlay. */
   readonly hudCell: number | null;
-  /** Fire a reaction at an explicit cell (the tray, anchored to the caller's cursor cell). */
-  readonly send: (emoji: string, cell: number) => void;
+  /** Fire a reaction at an explicit cell (the tray, anchored to the caller's cursor cell), with
+   * the finish spam's `count`. Whether a frame went out: the 5-a-second cap may hold it. */
+  readonly send: (
+    emoji: string,
+    cell: number,
+    count?: number,
+  ) => boolean | void;
   /** Fire from an open HUD slot (click): anchors to the HUD's cell and dismisses the ring,
    * matching the fire-and-dismiss keyboard rule. */
   readonly sendFromHud: (emoji: string) => void;
@@ -56,11 +70,13 @@ export interface UseReactions {
 export function useReactions(
   store: GameStore,
   reactionSet: ResolvedReactionSet,
+  /** The game is complete: a held reaction key streams the finish spam (PROTOCOL.md §9). */
+  spam = false,
 ): UseReactions {
   const model = useMemo(
     () =>
       new ReactionModel({
-        send: (emoji, cell) => store.react(emoji, cell),
+        send: (emoji, cell, count) => store.react(emoji, cell, count),
         selfUserId: () => store.selfUserId,
       }),
     [store],
@@ -71,6 +87,10 @@ export function useReactions(
   const entries = useMemo(() => {
     void version;
     return model.entries;
+  }, [model, version]);
+  const bursts = useMemo(() => {
+    void version;
+    return model.bursts;
   }, [model, version]);
 
   // Route the store's incoming reaction notices into the model (PROTOCOL.md §6). The store relays
@@ -113,11 +133,14 @@ export function useReactions(
   }, [clearIdle, applyState]);
 
   const send = useCallback(
-    (emoji: string, cell: number) => {
-      model.send(emoji, cell);
-    },
+    (emoji: string, cell: number, count?: number): boolean =>
+      model.send(emoji, cell, count),
     [model],
   );
+
+  // A held reaction key on a completed board (PROTOCOL.md §9): its auto-repeats carry the hold's
+  // ramp, one step for each frame that went out under the 5-a-second cap. Its keyup ends it.
+  const holdRef = useRef<{ key: string; frame: number } | null>(null);
 
   const sendFromHud = useCallback(
     (emoji: string) => {
@@ -132,25 +155,36 @@ export function useReactions(
   );
 
   const handleKeyDown = useCallback(
-    (key: string, cell: number, repeat: boolean): boolean => {
+    (key_: string, cell: number, repeat: boolean): boolean => {
       const result = reactionKeyDown(
         reactionSet,
         stateRef.current,
-        key,
+        key_,
         cell,
         repeat,
       );
-      if (result.fire !== null) model.send(result.fire.emoji, result.fire.cell);
+      if (result.fire !== null) {
+        const held = holdRef.current;
+        const key = key_.toLowerCase();
+        if (!repeat || held === null || held.key !== key) {
+          holdRef.current = spam ? { key, frame: 0 } : null;
+        }
+        const hold = holdRef.current;
+        const count = hold === null ? 1 : holdCount(hold.frame);
+        if (model.send(result.fire.emoji, result.fire.cell, count) && hold)
+          hold.frame += 1;
+      }
       applyState(result.state);
       if (result.state.hud.open) armIdle();
       else clearIdle();
       return result.consumed;
     },
-    [reactionSet, model, applyState, armIdle, clearIdle],
+    [reactionSet, model, applyState, armIdle, clearIdle, spam],
   );
 
   const handleKeyUp = useCallback(
     (key: string): void => {
+      if (holdRef.current?.key === key.toLowerCase()) holdRef.current = null;
       applyState(reactionKeyUp(reactionSet, stateRef.current, key));
     },
     [reactionSet, applyState],
@@ -158,6 +192,8 @@ export function useReactions(
 
   return {
     entries,
+    bursts,
+    spam,
     hudOpen: hud.open,
     hudCell: hud.cell,
     send,
@@ -165,5 +201,38 @@ export function useReactions(
     closeHud,
     handleKeyDown,
     handleKeyUp,
+  };
+}
+
+/**
+ * The hold of a reaction sent at `cell` (the tray, at the cursor) on a completed board: a tap is
+ * one sticker, a hold streams the finish spam there (PROTOCOL.md §9). Undefined before completion,
+ * where a reaction button is a plain click.
+ */
+export function cellHold(
+  reactions: UseReactions,
+  cell: number,
+): ReactionHold | undefined {
+  if (reactions.spam !== true) return undefined;
+  return {
+    first: (emoji) => (reactions.send(emoji, cell) !== false ? cell : null),
+    again: (emoji, at, count) => reactions.send(emoji, at, count) !== false,
+  };
+}
+
+/**
+ * The hold of the `/` ring's slots on a completed board: the first frame closes the ring as a tap
+ * does, and the rest of the hold lands on the ring's square.
+ */
+export function hudHold(reactions: UseReactions): ReactionHold | undefined {
+  const cell = reactions.hudCell;
+  if (reactions.spam !== true || cell === null) return undefined;
+  return {
+    first: (emoji) => {
+      const sent = reactions.send(emoji, cell) !== false;
+      reactions.closeHud();
+      return sent ? cell : null;
+    },
+    again: (emoji, at, count) => reactions.send(emoji, at, count) !== false,
   };
 }

@@ -133,6 +133,32 @@ async function seedCompleted(gameId: string): Promise<void> {
   );
 }
 
+/** Append one reaction record as the session would (D34). `at` is an ISO instant. */
+async function seedReaction(
+  gameId: string,
+  userId: string,
+  afterSeq: number,
+  at: string,
+  count: number,
+  emoji = "🔥",
+  cell = 0,
+): Promise<void> {
+  await adminPool.query(
+    `insert into reaction_events (game_id, after_seq, at, user_id, emoji, cell, count)
+       values ($1, $2, $3::timestamptz, $4, $5, $6, $7)`,
+    [gameId, afterSeq, at, userId, emoji, cell, count],
+  );
+}
+
+/** The game's stored completion instant, epoch milliseconds. */
+async function storedCompletedAt(gameId: string): Promise<number> {
+  const { rows } = await adminPool.query<{ completed_at: Date }>(
+    "select completed_at from game_state where game_id = $1",
+    [gameId],
+  );
+  return rows[0]!.completed_at.getTime();
+}
+
 /**
  * Pin a member's `joined_at` relative to the game's stored `completed_at`. The API is the
  * single writer of memberships; this fixture write only arranges a boundary no real pair of
@@ -440,6 +466,90 @@ describe("GET /games/{id}/keystrokes serves the play log (ENDGAME.md sections 4,
   });
 });
 
+describe("GET /games/{id}/keystrokes carries the room's reactions (PROTOCOL.md section 12; D34)", () => {
+  it("places each record on the replay's clock, the curtain call after the end", async () => {
+    const { gameId, host, mate } = await completedGame();
+    // After seq 3 (the erasure at 2 s), one second later: 3 s, before keystroke 3 at 4 s.
+    await seedReaction(gameId, mate.id, 3, T(3), 4, "🤔", 1);
+    // After the last keystroke (seq 6 at 10 s; seq 7 is gameCompleted): the curtain call,
+    // half a second after the end.
+    await seedReaction(gameId, host.id, 7, T(10.5), 20);
+
+    const res = await keystrokes(gameId, host.token);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      ...referenceLog(host.id, mate.id),
+      reactions: [
+        {
+          afterEvent: 2,
+          atSeconds: 3,
+          userId: mate.id,
+          emoji: "🤔",
+          cell: 1,
+          count: 4,
+        },
+        {
+          afterEvent: 5,
+          atSeconds: 10.5,
+          userId: host.id,
+          emoji: "🔥",
+          cell: 0,
+          count: 20,
+        },
+      ],
+    });
+  });
+
+  it("omits reactions for a room with none, so an older room's body is unchanged", async () => {
+    const { gameId, host } = await completedGame();
+    const body = (await (
+      await keystrokes(gameId, host.token)
+    ).json()) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual([
+      "durationSeconds",
+      "events",
+      "rows",
+    ]);
+  });
+
+  it("carries an ETag that moves with each new record, and answers a matching If-None-Match with 304", async () => {
+    const { gameId, host } = await completedGame();
+    const first = await keystrokes(gameId, host.token);
+    const tag = first.headers.get("etag");
+    expect(tag).toMatch(/^"[^"]+"$/);
+
+    const again = await app.request(`/games/${gameId}/keystrokes`, {
+      headers: { ...bearer(host.token), "if-none-match": tag! },
+    });
+    expect(again.status).toBe(304);
+    expect(await again.text()).toBe("");
+    expect(again.headers.get("etag")).toBe(tag);
+    expect(again.headers.get("cache-control")).toBe("private, no-cache");
+
+    // Inside the window a new record is read at once, under a new tag.
+    await seedReaction(gameId, host.id, 7, T(11), 1);
+    const moved = await app.request(`/games/${gameId}/keystrokes`, {
+      headers: { ...bearer(host.token), "if-none-match": tag! },
+    });
+    expect(moved.status).toBe(200);
+    expect(moved.headers.get("etag")).not.toBe(tag);
+    expect(
+      ((await moved.json()) as { reactions?: unknown[] }).reactions,
+    ).toHaveLength(1);
+  });
+
+  it("INV-6: a refused caller learns nothing from a tag: the gate runs before any 304", async () => {
+    const { gameId, host } = await completedGame();
+    const stranger = await account();
+    const tag = (await keystrokes(gameId, host.token)).headers.get("etag")!;
+    const res = await app.request(`/games/${gameId}/keystrokes`, {
+      headers: { ...bearer(stranger.token), "if-none-match": tag },
+    });
+    expect(res.status).toBe(403);
+    expect(res.headers.get("etag")).toBeNull();
+  });
+});
+
 describe("GET /games/{id}/keystrokes gates (ENDGAME.md sections 7.3, 7.4; INV-6)", () => {
   it("INV-6: an ongoing game is GAME_NOT_FOUND and serves no keystroke", async () => {
     const host = await account();
@@ -666,17 +776,33 @@ describe("GET /games/{id}/keystrokes carries typed letters and no solution value
 });
 
 describe("the keystrokes read model is write-once (ENDGAME.md section 8; INV-4)", () => {
-  it("INV-4: a completed game's log is computed once, and a second read returns the same object", async () => {
+  it("INV-4: a completed game's letters are computed once, and a second read reuses them", async () => {
     const { gameId, host, mate } = await completedGame();
 
     const first = await gameKeystrokes(db, gameId);
-    expect(first).toEqual(referenceLog(host.id, mate.id));
+    expect(first?.body).toEqual(referenceLog(host.id, mate.id));
     const second = await gameKeystrokes(db, gameId);
-    expect(second).toBe(first);
+    expect(second?.body.events).toBe(first?.body.events);
+    expect(second?.body.rows).toBe(first?.body.rows);
 
-    // The route serves that same frozen log.
+    // The route serves that same log.
     const res = await keystrokes(gameId, host.token);
-    expect(await res.json()).toEqual(first);
+    expect(await res.json()).toEqual(first?.body);
+  });
+
+  it("D34: once the reaction window has closed, the whole read is frozen, reactions included", async () => {
+    const { gameId, host } = await completedGame();
+    await seedReaction(gameId, host.id, 6, T(11), 2);
+    const completedAt = await storedCompletedAt(gameId);
+    const after = completedAt + 11 * 60_000;
+
+    const first = await gameKeystrokes(db, gameId, after);
+    expect(first?.body.reactions).toHaveLength(1);
+    // A record that could not exist this late (the session stopped recording at ten minutes)
+    // is not read: the frozen read never goes back to the table.
+    await seedReaction(gameId, host.id, 6, T(12), 1);
+    const second = await gameKeystrokes(db, gameId, after);
+    expect(second).toBe(first);
   });
 
   it("an unknown game is null, and is not remembered", async () => {

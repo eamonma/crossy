@@ -55,6 +55,7 @@ import {
   colorForUser,
   decodeClientMessage,
   encode,
+  reactionRelay,
 } from "@crossy/protocol";
 import type {
   Board,
@@ -814,29 +815,26 @@ function handleConnection(
         }
         return;
       case "react":
-        // Relay the reaction to the other connections, rate-capped at 5/s, and record NOTHING: a
-        // reaction never enters a snapshot (there is no board.reactions), so this is pure fan-out,
-        // lighter than moveCursor which records the cursor for §4. The send gate (isSendableReaction,
-        // D25): `emoji` must be exactly one RGI emoji grapheme, and `cell` a valid target (in range,
-        // not a black square, the same isCursorTarget rule); any violation, a non-emoji `emoji`, a bad
-        // cell, or over-rate, is dropped silently, the same best-effort posture as moveCursor
-        // (PROTOCOL.md §9 defines no reaction error). Role is not gated: any participant, spectators
-        // included, may react (PROTOCOL.md §5), and it is legal in any game status, so no
-        // GAME_NOT_ONGOING gate touches it (§9). The emoji and cell checks precede allowReaction, so
-        // only a valid react spends the rate budget, exactly as the cursor relay guards allowCursor.
+        // Relay the reaction to the other connections, rate-capped at 5 frames a second, and offer
+        // it to the game's reaction log for the replay (PROTOCOL.md §9, D34); a reaction still never
+        // enters a snapshot (there is no board.reactions). The send gate (isSendableReaction, D25):
+        // `emoji` must be exactly one RGI emoji grapheme, `cell` a valid target (in range, not a
+        // black square, the same isCursorTarget rule), and `count` absent or 1 to 20
+        // (reactionRelay); any violation, or over-rate, is dropped silently, the same best-effort
+        // posture as moveCursor (§9 defines no reaction error). Role is not gated: any participant,
+        // spectators included, may react (§5), and it is legal in any game status, so no
+        // GAME_NOT_ONGOING gate touches it (§9). Every check precedes allowReaction, so only a
+        // valid react spends the rate budget, exactly as the cursor relay guards allowCursor. The
+        // actor relays and records; the window, the playback exclusion and the caps are its.
         if (
           actor !== null &&
           connection !== null &&
           isSendableReaction(message.emoji) &&
           actor.isCursorTarget(message.cell) &&
+          reactionRelay(connection.userId, message) !== null &&
           allowReaction(Date.now())
         ) {
-          actor.broadcastExcept(connection, {
-            type: "reaction",
-            userId: connection.userId,
-            emoji: message.emoji,
-            cell: message.cell,
-          });
+          actor.react(connection, message);
         }
         return;
       case "movePlayback":

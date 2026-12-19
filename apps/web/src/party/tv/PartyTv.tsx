@@ -204,7 +204,7 @@ export function PartyTv({
   useCrosstopherBeats(store, phase, reduced);
   const reactions = useTvReactions(store, puzzle);
   const stickers = (
-    <TvStickers puzzle={puzzle} entries={reactions} reduced={reduced} />
+    <TvStickers puzzle={puzzle} reactions={reactions} reduced={reduced} />
   );
   const sound = usePartySound(store, puzzle, phase, reduced);
 

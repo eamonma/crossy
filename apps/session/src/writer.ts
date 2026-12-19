@@ -1,6 +1,7 @@
 // Postgres write adapter (DESIGN.md §4 adapters, §6 write-behind, §9 single-writer).
-// The session service is the single writer for game_state, cell_events, and check_events
-// (INV-7). Every flush is ONE transaction: append the buffered cellSet events to the
+// The session service is the single writer for game_state, cell_events, check_events,
+// check_vote_events and reaction_events (INV-7). Reaction records are written apart from the
+// rest, in their own insert (D34). Every flush is ONE transaction: append the buffered cellSet events to the
 // append-only cell_events log, the buffered checks to the append-only check_events log
 // (D27), and upsert the game_state snapshot together, so the restored snapshot-plus-log
 // pair is always internally consistent (INV-5). Both logs are append-only by grant
@@ -102,6 +103,20 @@ export interface VoteEventRow {
   readonly electorate: readonly string[] | null;
   readonly outcome: string | null;
   readonly reason: string | null;
+  readonly at: string;
+}
+
+/**
+ * One closed reaction record awaiting its reaction_events row (PROTOCOL.md §9, DESIGN.md D34): the
+ * recorder's record with `at` as an ISO timestamp. Not an event: it has no `seq`, and `afterSeq`
+ * only anchors it. INV-6: no letter.
+ */
+export interface ReactionRecordRow {
+  readonly userId: string;
+  readonly emoji: string;
+  readonly cell: number;
+  readonly count: number;
+  readonly afterSeq: number;
   readonly at: string;
 }
 
@@ -354,6 +369,32 @@ export async function flushTerminalToPostgres(
 }
 
 /**
+ * Append closed reaction records in one multi-row INSERT (DESIGN.md §9, D34), on its own, never
+ * inside the letters' transaction: a reaction write that fails or waits can never delay or roll
+ * back a flush of letters. INSERT only (append-only at the grant layer). `id` is the table's
+ * identity. A single statement is atomic, so a failed write leaves nothing half-written; the
+ * actor drops the batch rather than retrying it (best-effort, D24 as amended).
+ */
+export async function insertReactionRecords(
+  pool: Pool,
+  gameId: string,
+  records: readonly ReactionRecordRow[],
+): Promise<void> {
+  if (records.length === 0) return;
+  const values: unknown[] = [];
+  const tuples = records.map((r, i) => {
+    values.push(gameId, r.afterSeq, r.at, r.userId, r.emoji, r.cell, r.count);
+    const params = Array.from({ length: 7 }, (_, j) => `$${i * 7 + j + 1}`);
+    return `(${params.join(", ")})`;
+  });
+  await pool.query(
+    `insert into reaction_events (game_id, after_seq, at, user_id, emoji, cell, count)
+     values ${tuples.join(", ")}`,
+    values,
+  );
+}
+
+/**
  * The actor's persistence port (DESIGN.md §4 application ring depends on a port, the
  * adapter binds it to Postgres). The actor holds this, never a `Pool`, so its flush logic
  * stays testable and IO stays at the boundary.
@@ -388,6 +429,15 @@ export interface GamePersistence {
       stats: Stats;
     },
   ): Promise<Stats>;
+  /**
+   * The reaction lane (D34): append closed reaction records in their own write, apart from the
+   * letters' transaction. Optional, so a port with no reaction log (a test, the simulation) records
+   * nothing and the actor behaves as before.
+   */
+  writeReactions?(
+    gameId: string,
+    records: readonly ReactionRecordRow[],
+  ): Promise<void>;
 }
 
 /** Bind the persistence port to a `pg` Pool (the crossy_session-role connection, §9). */
@@ -397,5 +447,7 @@ export function createPgPersistence(pool: Pool): GamePersistence {
       flushToPostgres(pool, gameId, events, checks, voteEvents, snap),
     flushTerminal: (gameId, events, checks, voteEvents, build) =>
       flushTerminalToPostgres(pool, gameId, events, checks, voteEvents, build),
+    writeReactions: (gameId, records) =>
+      insertReactionRecords(pool, gameId, records),
   };
 }

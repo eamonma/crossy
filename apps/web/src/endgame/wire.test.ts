@@ -118,6 +118,53 @@ describe("reading the keystrokes route", () => {
   });
 });
 
+describe("reading the keystrokes route's reactions (PROTOCOL.md section 12; D34)", () => {
+  const reaction = {
+    afterEvent: 1,
+    atSeconds: 2,
+    userId: "u2",
+    emoji: "🔥",
+    cell: 35,
+    count: 4,
+  };
+
+  it("reads reactions when sent, and a room without them has none", () => {
+    expect(readKeystrokes({ ...LOG, reactions: [reaction] })).toEqual({
+      ...LOG,
+      reactions: [reaction],
+    });
+    expect(readKeystrokes(LOG)).not.toHaveProperty("reactions");
+  });
+
+  it("drops a reaction it cannot read, one by one, and never the play", () => {
+    const bad = [
+      { ...reaction, afterEvent: 3 }, // past the last keystroke
+      { ...reaction, afterEvent: -2 },
+      { ...reaction, atSeconds: -1 },
+      { ...reaction, emoji: "" },
+      { ...reaction, cell: "35" },
+      { ...reaction, count: 0 },
+      { ...reaction, userId: null },
+      "noise",
+    ];
+    const read = readKeystrokes({ ...LOG, reactions: [...bad, reaction] });
+    expect(read?.events).toEqual(LOG.events);
+    expect(read?.reactions).toEqual([reaction]);
+  });
+
+  it("reads a reaction before the first keystroke and the curtain call after the last", () => {
+    const before = { ...reaction, afterEvent: -1, atSeconds: 0 };
+    const curtain = { ...reaction, afterEvent: 2, atSeconds: 5.5 };
+    expect(
+      readKeystrokes({ ...LOG, reactions: [before, curtain] })?.reactions,
+    ).toEqual([before, curtain]);
+  });
+
+  it("ignores a reactions field that is not a list", () => {
+    expect(readKeystrokes({ ...LOG, reactions: "many" })).toEqual(LOG);
+  });
+});
+
 describe("reading the picks route", () => {
   it("takes well-formed picks, in the order sent", () => {
     const later = { ...PICK, atSeconds: 9, kind: "last-square" };

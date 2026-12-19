@@ -543,3 +543,34 @@ describe("pencil on the wire (PROTOCOL.md §5; D33)", () => {
     expect(store.renderPencil(1)).toBe(false);
   });
 });
+
+describe("react relay with count (PROTOCOL.md §5, §9; the finish spam)", () => {
+  it("sends count only above 1, so a tap's frame is the bytes it always was", () => {
+    const { store, sent } = makeStore(board({ status: "completed" }));
+    sent.length = 0;
+    store.react("🔥", 0);
+    store.react("🔥", 0, 1);
+    store.react("🔥", 0, 12);
+    expect(sent).toStrictEqual([
+      { type: "react", emoji: "🔥", cell: 0 },
+      { type: "react", emoji: "🔥", cell: 0 },
+      { type: "react", emoji: "🔥", cell: 0, count: 12 },
+    ]);
+  });
+
+  it("relays a received count to the view (receive-any: absent is one sticker)", () => {
+    const { store } = makeStore(board());
+    const got: unknown[] = [];
+    store.subscribeReaction((r) => got.push(r));
+    store.receive({
+      type: "reaction",
+      userId: "u2",
+      emoji: "🔥",
+      cell: 0,
+      count: 9,
+    });
+    expect(got).toStrictEqual([
+      { type: "reaction", userId: "u2", emoji: "🔥", cell: 0, count: 9 },
+    ]);
+  });
+});

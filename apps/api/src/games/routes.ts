@@ -24,9 +24,8 @@ import {
   notifyLiveActivityRegistered,
   notifyMembership,
 } from "../identity/notify";
-import type { PlayLog } from "@crossy/endgame";
 import { gameAnalysis } from "../archive/analysis";
-import { gameKeystrokes } from "../archive/keystrokes";
+import { gameKeystrokes, respondKeystrokes } from "../archive/keystrokes";
 import { gamePicks } from "../archive/picks";
 import type { PicksView } from "../archive/picks";
 import { mintShareToken } from "../share/token";
@@ -849,8 +848,9 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
 
   // GET /games/{id}/keystrokes: a completed game's play log, every keystroke with its letter
   // (design/post-game/ENDGAME.md sections 7.1, 7.3 and 7.4; PROTOCOL.md section 12). The body
-  // is `PlayLog`, the whole return of `playLog` (@crossy/endgame) over the stored event log.
-  // The route adds nothing of its own to it.
+  // is `KeystrokesBody`: `PlayLog`, the whole return of `playLog` (@crossy/endgame) over the
+  // stored event log, plus the room's recorded reactions on the same clock when it has any
+  // (`replayReactions`, D34). The route adds nothing of its own to it.
   //
   // This is the only payload that carries typed letters after the fact, so its gate is tighter
   // than the analysis bundle's (INV-6):
@@ -921,19 +921,15 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     }
 
     // `gameKeystrokes` is null only for an unknown gameId, which the seat already excluded.
-    const log: PlayLog | null = await gameKeystrokes(deps.db, gameId);
-    if (log === null) {
+    const read = await gameKeystrokes(deps.db, gameId);
+    if (read === null) {
       return fail(c, "GAME_NOT_FOUND", "no such game");
     }
 
-    // A private cache policy (ENDGAME.md section 7.3). `private`: the response is one
-    // member's, and no shared cache may store it. `no-cache`: a stored copy is revalidated
-    // before every reuse, so the gate above decides every read, on a browser two people share
-    // too. The log itself never changes (INV-4).
-    c.header("cache-control", "private, no-cache");
-    // INV-6: `PlayLog` has no field read from the solution. Every `value` is a member's typed
-    // `cell_events` value, and the solution reaches the body only as `correct` and `first`.
-    return c.json(log);
+    // A private cache policy (ENDGAME.md section 7.3) with an entity tag: the letters never
+    // change (INV-4), and the reactions settle ten minutes after completion (D34), so a client
+    // revalidates and gets a 304 until a new reaction lands.
+    return respondKeystrokes(c, read);
   });
 
   // GET /games/{id}/picks: the moments a completed game's endgame stops on, each with the

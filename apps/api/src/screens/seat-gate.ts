@@ -18,7 +18,7 @@ import type { AppDeps, ApiEnv } from "../context";
 import { fail } from "../http/errors";
 import { clientIpKey, createRateLimiter } from "../http/rate-limit";
 import { notifyMembership } from "../identity/notify";
-import { gameKeystrokes } from "../archive/keystrokes";
+import { gameKeystrokes, respondKeystrokes } from "../archive/keystrokes";
 import { gamePicks } from "../archive/picks";
 import { loadGameView } from "../games/routes";
 import { sha256Hex } from "./secrets";
@@ -183,9 +183,8 @@ export function seatCredentialGate(deps: AppDeps): MiddlewareHandler<ApiEnv> {
     if (!standing.entitled) {
       return fail(c, "NOT_PARTICIPANT", "not a member of this game");
     }
-    const log = await gameKeystrokes(deps.db, gameId);
-    if (log === null) return fail(c, "GAME_NOT_FOUND", "no such game");
-    c.header("cache-control", "private, no-cache");
-    return c.json(log);
+    const read = await gameKeystrokes(deps.db, gameId);
+    if (read === null) return fail(c, "GAME_NOT_FOUND", "no such game");
+    return respondKeystrokes(c, read);
   };
 }

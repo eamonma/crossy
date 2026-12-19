@@ -38,7 +38,7 @@ import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import { flushToPostgres, SnapshotRegressionError } from "./writer";
 import type { StateSnapshot } from "./writer";
 import { hydrateGame } from "./hydrate";
-import { loadGameRow, loadGameState } from "./repo";
+import { loadGameRow, loadGameState, loadReactionCounts } from "./repo";
 import { loadLiveTokens } from "./push/tokens";
 
 const POSTGRES_IMAGE = "postgres:16-alpine";
@@ -3314,7 +3314,8 @@ describe("presence and liveness (PROTOCOL.md §6, §9)", () => {
 
 // Ephemeral emoji reactions (PROTOCOL.md §9), the presence-family sibling of cursor relay: any
 // role including spectators, best-effort with silent drops (unpublished emoji, bad cell, over-rate),
-// fanned out to the others, never echoed to the sender, and recorded nowhere (no board.reactions).
+// fanned out to the others, never echoed to the sender, never in a snapshot (no board.reactions),
+// and recorded off the wire for the replay (D34).
 describe("reactions relay (PROTOCOL.md §9)", () => {
   it("§9/D25: relays any single emoji grapheme, the new defaults and the retired-but-valid 🎉, and never echoes to the sender", async () => {
     const aId = randomUUID();
@@ -3474,6 +3475,121 @@ describe("reactions relay (PROTOCOL.md §9)", () => {
 
     a.client.close();
     b.client.close();
+  });
+
+  it("§9: relays count only above 1 and drops a count outside 1 to 20 (the finish spam)", async () => {
+    const aId = randomUUID();
+    const bId = randomUUID();
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [
+        { userId: aId, role: "solver" },
+        { userId: bId, role: "solver" },
+      ],
+    });
+    const a = await connectAndHello(gameId, aId);
+    const b = await connectAndHello(gameId, bId);
+
+    a.client.sendJson({ type: "react", emoji: "🔥", cell: 0, count: 21 }); // over: dropped
+    a.client.sendJson({ type: "react", emoji: "🔥", cell: 0, count: 0 }); // under: dropped
+    a.client.sendJson({ type: "react", emoji: "🔥", cell: 0, count: 1 });
+    a.client.sendJson({ type: "react", emoji: "🔥", cell: 1, count: 20 });
+    const relayed = await b.client.waitForCount("reaction", 2);
+    expect(relayed).toStrictEqual([
+      { type: "reaction", userId: aId, emoji: "🔥", cell: 0 },
+      { type: "reaction", userId: aId, emoji: "🔥", cell: 1, count: 20 },
+    ]);
+    // Barrier: the cellSet after the reacts proves no third reaction is coming and no error was
+    // sent for the dropped ones (§9 defines no reaction error).
+    a.client.sendJson(placeLetter(0, "A"));
+    await b.client.waitForType("cellSet");
+    expect(b.client.ofType("reaction")).toHaveLength(2);
+    expect(a.client.ofType("error")).toHaveLength(0);
+
+    a.client.close();
+    b.client.close();
+  });
+
+  it("D34: records reactions in reaction_events after the last applied seq, and hydrate reads the counts back", async () => {
+    // Only the passivation drain writes: the reaction lane's timer is set unreachably high.
+    const idleServer = await createSessionServer({
+      authPort: auth,
+      pool: sessionPool,
+      actorOptions: {
+        flushEventThreshold: 1000,
+        flushIntervalMs: 600_000,
+        reactionFlushMs: 600_000,
+      },
+      passivateAfterMs: 50,
+      passivateSweepIntervalMs: 25,
+    });
+    try {
+      const aId = randomUUID();
+      const spectatorId = randomUUID();
+      const gameId = await seedGame({
+        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+        members: [
+          { userId: aId, role: "solver" },
+          { userId: spectatorId, role: "spectator" },
+        ],
+      });
+      const a = await connectAndHelloOn(idleServer, gameId, aId);
+      const spectator = await connectAndHelloOn(
+        idleServer,
+        gameId,
+        spectatorId,
+      );
+      a.client.sendJson(placeLetter(0, "A"));
+      await spectator.client.waitForType("cellSet");
+      // Within one second: one record of 5 for the spectator, after seq 1.
+      spectator.client.sendJson({
+        type: "react",
+        emoji: "🐐",
+        cell: 2,
+        count: 3,
+      });
+      spectator.client.sendJson({
+        type: "react",
+        emoji: "🐐",
+        cell: 2,
+        count: 2,
+      });
+      await a.client.waitForCount("reaction", 2);
+      a.client.close();
+      spectator.client.close();
+
+      for (let i = 0; i < 200 && idleServer.liveActorCount() !== 0; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      expect(idleServer.liveActorCount()).toBe(0);
+
+      const { rows } = await adminPool.query<{
+        after_seq: string;
+        user_id: string;
+        emoji: string;
+        cell: number;
+        count: number;
+      }>(
+        "select after_seq::text, user_id::text, emoji, cell, count from reaction_events where game_id = $1 order by id",
+        [gameId],
+      );
+      expect(rows).toStrictEqual([
+        {
+          after_seq: "1",
+          user_id: spectatorId,
+          emoji: "🐐",
+          cell: 2,
+          count: 5,
+        },
+      ]);
+      // Under the session's own grant, the counts a rehydrating actor reads for its caps.
+      expect(await loadReactionCounts(sessionPool, gameId)).toStrictEqual({
+        rows: 1,
+        byUser: { [spectatorId]: 1 },
+      });
+    } finally {
+      await idleServer.close();
+    }
   });
 
   it("§9: relays a spectator's react (no role gate; spectators react by design)", async () => {

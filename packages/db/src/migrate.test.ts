@@ -44,6 +44,7 @@ const SESSION_TABLES = [
   "cell_events",
   "check_events",
   "check_vote_events",
+  "reaction_events",
 ] as const;
 const ALL_TABLES = [...API_TABLES, ...SESSION_TABLES];
 
@@ -1004,6 +1005,106 @@ describe("screen_seats and screen_pairings: API single writer, session reads sea
       );
       expect(Number(seen.rows[0]?.n)).toBe(0);
     }
+  });
+});
+
+describe("reaction_events: the replay's reaction log, session appends, API reads (0019; INV-7; D34)", () => {
+  const insert = (role: string, after: number) =>
+    asRole(role, (c) =>
+      c.query(
+        `insert into reaction_events (game_id, after_seq, at, user_id, emoji, cell, count)
+           values ($1, $2, now(), $3, '🔥', 4, 3)`,
+        [seed.gameId, after, seed.userId],
+      ),
+    );
+
+  it("gives the table D34's columns, keyed (game_id, id) with no other index", async () => {
+    const { rows } = await pool.query<{ column_name: string }>(
+      "select column_name from information_schema.columns where table_schema = 'public' and table_name = 'reaction_events'",
+    );
+    expect(rows.map((r) => r.column_name).sort()).toEqual(
+      [
+        "after_seq",
+        "at",
+        "cell",
+        "count",
+        "emoji",
+        "game_id",
+        "id",
+        "user_id",
+      ].sort(),
+    );
+    const { rows: indexes } = await pool.query<{ indexname: string }>(
+      "select indexname from pg_indexes where schemaname = 'public' and tablename = 'reaction_events'",
+    );
+    expect(indexes.map((r) => r.indexname)).toEqual([
+      "reaction_events_game_id_id_pk",
+    ]);
+  });
+
+  it("lets the session append with a database identity, and nobody rewrite (INV-7, §9)", async () => {
+    await insert("crossy_session", 0);
+    await insert("crossy_session", 7);
+    const { rows } = await asRole("crossy_session", (c) =>
+      c.query<{ id: string; after_seq: string }>(
+        "select id::text, after_seq::text from reaction_events where game_id = $1 order by id",
+        [seed.gameId],
+      ),
+    );
+    expect(rows.map((r) => r.after_seq)).toEqual(["0", "7"]);
+    expect(Number(rows[1]!.id)).toBeGreaterThan(Number(rows[0]!.id));
+    await expect(
+      asRole("crossy_session", (c) =>
+        c.query("update reaction_events set count = 9"),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(
+      asRole("crossy_session", (c) => c.query("delete from reaction_events")),
+    ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("grants the api role SELECT for the keystrokes read, but never a write (INV-7)", async () => {
+    const { rows } = await asRole("crossy_api", (c) =>
+      c.query<{ n: string }>(
+        "select count(*)::text as n from reaction_events where game_id = $1",
+        [seed.gameId],
+      ),
+    );
+    expect(Number(rows[0]?.n)).toBeGreaterThanOrEqual(2);
+    await expect(insert("crossy_api", 9)).rejects.toThrow(/permission denied/i);
+  });
+
+  it("cascades with the game and never with the user, so a tombstoned sender keeps an id (§8)", async () => {
+    const { rows } = await pool.query<{ attname: string; confdeltype: string }>(
+      `select a.attname, c.confdeltype
+         from pg_constraint c
+         join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+        where c.contype = 'f' and c.conrelid = 'reaction_events'::regclass`,
+    );
+    expect(
+      Object.fromEntries(rows.map((r) => [r.attname, r.confdeltype])),
+    ).toEqual({
+      game_id: "c",
+      user_id: "a",
+    });
+  });
+
+  it("refuses a record no actor would write: a zero count, a negative square, an empty emoji", async () => {
+    const bad = (count: number, cell: number, emoji: string) =>
+      asRole("crossy_session", (c) =>
+        c.query(
+          `insert into reaction_events (game_id, after_seq, at, user_id, emoji, cell, count)
+             values ($1, 0, now(), $2, $3, $4, $5)`,
+          [seed.gameId, seed.userId, emoji, cell, count],
+        ),
+      );
+    await expect(bad(0, 1, "🔥")).rejects.toThrow(
+      /reaction_events_count_positive/,
+    );
+    await expect(bad(1, -1, "🔥")).rejects.toThrow(
+      /reaction_events_cell_nonneg/,
+    );
+    await expect(bad(1, 1, "")).rejects.toThrow(/reaction_events_emoji_shape/);
   });
 });
 

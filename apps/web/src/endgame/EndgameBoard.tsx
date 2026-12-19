@@ -17,6 +17,9 @@ import { StageBoard } from "./StageBoard";
 import type { StageBoardApi } from "./StageBoard";
 import { ReactionStickers } from "../reactions/ReactionStickers";
 import { ReactionHud } from "../reactions/ReactionHud";
+import { hudHold } from "../reactions/useReactions";
+import { useReducedMotion } from "../ui/settings/useReducedMotion";
+import { useReplayReactions } from "./useReplayReactions";
 import { clockDigits } from "./sentences";
 import { focusStart, moveFocus } from "./boardFocus";
 import { useEngine, useFrame, useSnap } from "./playerContext";
@@ -287,8 +290,18 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
     [engine, engine.people],
   );
 
+  // The room's recorded reactions, played back at their moments (D34). Reduced motion draws none;
+  // the log marks their rows instead.
+  const systemReduced = useReducedMotion();
+  const reduced = engine.reducedOverride ?? systemReduced;
+  const replay = useReplayReactions(engine, reduced);
+
   // The room's `/` ring, while open, lands where its own anchor says.
   const hud = reactions.hudOpen ? reactions.hudCell : null;
+  // The finished board takes the finish spam (PROTOCOL.md §9): a tap on a reaction sends one, a
+  // hold streams more and more. The ring's and the press fan's first frame close them as a tap
+  // does, and the rest of the hold lands on the same square. The room is always complete here.
+  const finished = useMemo(() => ({ ...reactions, spam: true }), [reactions]);
   const ring = hud ?? snap.ring;
   const pressFan =
     snap.fan !== null && snap.fan.from === "press" ? snap.fan.cell : null;
@@ -351,11 +364,25 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
           style={boxOf([focus], puzzle.cols, puzzle.rows)}
         />
       )}
+      {/* The replay's stickers under the room's own: the room is live over its own play. */}
+      <ReactionStickers
+        cols={puzzle.cols}
+        rows={puzzle.rows}
+        blocks={puzzle.blocks}
+        reactions={replay.entries}
+        counts
+        reduced={reduced}
+        style={{
+          ["--sticker-life" as string]: `${Math.round(replay.lifeMs)}ms`,
+        }}
+      />
       <ReactionStickers
         cols={puzzle.cols}
         rows={puzzle.rows}
         blocks={puzzle.blocks}
         reactions={reactions.entries}
+        bursts={reactions.bursts}
+        reduced={reduced}
       />
       {ring !== null && (
         <span
@@ -371,6 +398,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
           cell={hud}
           options={options}
           onReact={reactions.sendFromHud}
+          hold={hudHold(finished)}
         />
       )}
       {pressFan !== null && hud === null && (
@@ -380,6 +408,11 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
           cell={pressFan}
           options={options}
           onReact={(emoji) => engine.react(emoji, pressFan)}
+          hold={{
+            first: (emoji) => engine.react(emoji, pressFan),
+            again: (emoji, cell, count) =>
+              engine.reactAgain(emoji, cell, count),
+          }}
         />
       )}
     </div>

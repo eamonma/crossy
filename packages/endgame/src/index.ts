@@ -5,6 +5,7 @@
 // (endgame-is-pure), so a sitting and correctness each keep their one definition.
 //
 //   playLog(events, solution, words)        -> the keystrokes route's body
+//   replayReactions(events, records)        -> its reactions, on the same clock
 //   openingAndFinish(log, words, numbers)   -> the opening and the finish, structured
 //   pickMoments(events, solution, words, checks, votes, numbers)
 //                                           -> every pick of version 1, structured
@@ -22,6 +23,8 @@ export type {
   PlayLogRow,
   Word,
 } from "./play-log";
+export { CURTAIN_GAP_MS, replayReactions } from "./reactions";
+export type { ReactionRecord, ReplayReaction } from "./reactions";
 export { openingAndFinish } from "./opening-finish";
 export { pickMoments } from "./pick-v3";
 export { pickMomentsV2 } from "./pick-moments";

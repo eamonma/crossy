@@ -7,6 +7,8 @@ import { Copy } from "@crossy/copy/web";
 import { LEADER_KEY } from "./reactionSet";
 import type { ReactionOption } from "./reactionSet";
 import { Keycap } from "./Keycap";
+import { useHoldPress } from "./useHoldPress";
+import type { ReactionHold } from "./useHoldPress";
 import { cn } from "@/lib/utils";
 
 /** The tray's row under the board: its gap and its centring. Every room state draws this row,
@@ -18,6 +20,7 @@ export function ReactionTray({
   options,
   onReact,
   disabled = false,
+  hold,
   className,
 }: {
   /** The caller's resolved reaction options in slot order (the personal set, §12). */
@@ -25,8 +28,11 @@ export function ReactionTray({
   /** Fire the emoji at the caller's current cursor cell (rate-capped inside the model). */
   onReact: (emoji: string) => void;
   disabled?: boolean;
+  /** On a completed board: a tap sends one, a hold streams the finish spam (PROTOCOL.md §9). */
+  hold?: ReactionHold | undefined;
   className?: string;
 }) {
+  const press = useHoldPress(hold, onReact);
   return (
     <div
       className={cn(
@@ -55,7 +61,8 @@ export function ReactionTray({
           // Keep the board focused so the keyboard paths keep working after a click: preventing the
           // mousedown default stops the button stealing focus, while the click still fires.
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onReact(option.emoji)}
+          {...press(option.emoji)}
+          title={hold === undefined ? undefined : Copy.room.reactions.holdHint}
           className={cn(
             // A 32 px stamp with a 44 px tap box, up and down only (hit-target-y, styles.css).
             "reaction-stamp hit-target-y flex items-center justify-center rounded-2",

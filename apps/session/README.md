@@ -7,10 +7,10 @@ verified: 8eced56
 
 The session service (DESIGN.md section 3, section 6): the stateful WebSocket tier. One
 in-memory actor per live game is the single writer for its `game_state`, `cell_events`,
-`check_events`, and `check_vote_events`. Handshake, mailbox, write-behind flush,
-reconnect resync, and SIGTERM drain are the core; this file also covers the membership
-lifecycle, Live Activity push, the session half of the check vote, analytics, and the
-service's logging posture.
+`check_events`, `check_vote_events` and `reaction_events`. Handshake, mailbox, write-behind
+flush, reconnect resync, and SIGTERM drain are the core; this file also covers the membership
+lifecycle, Live Activity push, the session half of the check vote, the reaction log,
+analytics, and the service's logging posture.
 
 ## Endpoints
 
@@ -100,6 +100,21 @@ design/check-vote/UX.md are the law.
 - **Crash rehydrate.** A hydrated vote whose deadline already passed closes failed
   `EXPIRED` with no broadcast (the welcome snapshot heals it); the flush is posted through
   the mailbox. A vote still in the future re-arms the timer for the remaining time.
+
+## The reaction log (DESIGN.md D34)
+
+- **Relay.** A `react` passes the emoji, cell and count gates (`reactionRelay`, PROTOCOL.md
+  section 9) before it spends the 5-a-second budget; the actor relays it to every other
+  connection, with `count` only above 1.
+- **Record.** The actor offers each relayed reaction to its `ReactionRecorder`
+  (`src/reactions/recorder.ts`, pinned by `vectors/reactions/record.json`) with the last seq
+  it applied: the window (ongoing, or ten minutes after completion), the playback exclusion,
+  one record per person, emoji, square, `afterSeq` and second, and the caps (2,000 a game, 300
+  a person, counted from the table on hydrate).
+- **Write.** Closed records go to `reaction_events` in one multi-row insert on their own lane,
+  every `reactionFlushMs` (the letters' 5 s by default) and on drain: never through the
+  mailbox, never inside the letters' transaction. A failed write is logged and its batch
+  dropped; past `REACTION_BACKLOG_MAX` records in flight a batch is dropped unsent.
 
 ## Logs and diagnostics (Track D)
 

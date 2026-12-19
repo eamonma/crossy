@@ -62,6 +62,12 @@ export interface ReactMessage {
   readonly type: "react";
   readonly emoji: string;
   readonly cell: number;
+  /**
+   * How many stickers this frame stands for (PROTOCOL.md §9, the finish spam): a whole number
+   * from 1 to 20, absent meaning 1. The codec checks only that it is an integer; the session
+   * drops one outside 1 to 20 silently (`reactionRelay`). Additive: an older server ignores it.
+   */
+  readonly count?: number;
 }
 
 /**
@@ -296,8 +302,8 @@ export interface CursorMessage {
 /**
  * Another participant reacted (PROTOCOL.md §6, §9). Relayed to the other connections on a valid
  * `react`, never echoed to the sender, the same fan-out as `cursor`. Even lighter than a cursor:
- * ephemeral, never sequenced, and never recorded, so it never appears in a welcome/sync snapshot
- * (there is no `board.reactions`). `emoji` is any well-formed grapheme; a receiver renders or
+ * ephemeral and never sequenced, so it never appears in a welcome/sync snapshot (there is no
+ * `board.reactions`). The session records it for the replay off the wire (§9, D34). `emoji` is any well-formed grapheme; a receiver renders or
  * ignores it and MUST NOT reject one outside its own send set (receive-any, send-gated, §9).
  */
 export interface ReactionNotice {
@@ -305,6 +311,11 @@ export interface ReactionNotice {
   readonly userId: string;
   readonly emoji: string;
   readonly cell: number;
+  /**
+   * How many stickers the reaction stands for, present only when above 1 (PROTOCOL.md §9). A
+   * receiver reads absence as 1 (`reactionCount`). Additive: an older client draws one sticker.
+   */
+  readonly count?: number;
 }
 
 /** The caller was removed (PROTOCOL.md §6). Followed by a 1008 close. */

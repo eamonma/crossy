@@ -2656,6 +2656,18 @@ export const endgame = {
      * Note: Spoken name of an action on a row of the log that holds two or more words, one action for each word after the first, like Open 4 Down. label is the word's spoken name (solve.clueName). Choosing it opens that word's detail. It names nobody. Not visible.
      */
     openNamed: (args: { label: string }): string => "Open " + args.label,
+    /**
+     * {count, plural, one {# reaction here} other {# reactions here}}
+     * Note: Spoken label of the small mark on a row of the log when motion is reduced, standing in for the reactions the replay would draw at that point. count is how many stickers the room sent there. The mark itself shows up to three emoji.
+     */
+    reactions: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " reaction here";
+        default:
+          return integer.format(args.count) + " reactions here";
+      }
+    },
   },
   moments: {
     /**
@@ -4180,6 +4192,11 @@ export const room = {
      * Note: Spoken label of the ring of reactions a key opens on a computer keyboard.
      */
     ring: "Reaction ring",
+    /**
+     * Hold to keep sending
+     * Note: Tooltip on a reaction button once the puzzle is solved. Holding the button streams the reaction faster and faster until it is let go; a tap still sends one.
+     */
+    holdHint: "Hold to keep sending",
     /**
      * Press {key} for the reaction ring
      * Note: Tooltip on the reactions row. key is the key that opens the ring, a slash today.
