@@ -797,6 +797,92 @@ svg[data-lamp="out"] .crossy-lamp {
   }
 }
 
+/* The count a sticker stands for (PROTOCOL.md §9, the finish spam): a small ink tab at the
+   sticker's lower right, in tabular digits, for reduced motion and the replay's collapsed bursts.
+   It sits on the static frame, so it never rides the sticker's balloon. */
+.sticker-count {
+  position: absolute;
+  left: 62%;
+  top: 58%;
+  padding: 0 0.32em;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: calc(
+    100cqi * 9 / 36 / var(--board-cols, 15) * var(--sticker-scale, 1)
+  );
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  white-space: nowrap;
+  animation: sticker-count-in 220ms var(--ease-out) both;
+}
+
+@keyframes sticker-count-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* The finish spam's fountain (reactionModel BURST_MS = 1400 ms: the longest rise, 1100 ms, plus
+   the latest start, 220 ms, ends inside it). Each particle is a small copy that leaves the
+   square's centre, decelerates up and out along its seeded arc, turns a little and is gone, so a
+   held spam reads as a steady plume that never stands on the board. Distances are in cells
+   (--dx, --rise), so the plume keeps its shape at any board size. */
+.burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.burst-particle {
+  --cell: calc(100cqi / var(--board-cols, 15));
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: calc(
+    var(--cell) * 23 / 36 * var(--size, 0.5) * var(--sticker-scale, 1)
+  );
+  line-height: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: burst-rise 1100ms cubic-bezier(0.16, 0.84, 0.32, 1) both;
+}
+
+@keyframes burst-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(
+        calc(var(--dx) * var(--cell) * 0.18),
+        calc(var(--rise) * var(--cell) * -0.2)
+      )
+      scale(1) rotate(calc(var(--spin) * 0.2));
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(var(--dx) * var(--cell)),
+        calc(var(--rise) * var(--cell) * -1)
+      )
+      scale(0.85) rotate(var(--spin));
+  }
+}
+
 @keyframes sticker-fade-in {
   from {
     opacity: 0;

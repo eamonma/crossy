@@ -14,7 +14,7 @@ import type {
   RoomPlayback,
 } from "@crossy/protocol";
 import { endgameFixture } from "../../demo/endgameFixtures";
-import { REACTION_DECAY_MS } from "../../reactions/reactionModel";
+import { BURST_MS, REACTION_DECAY_MS } from "../../reactions/reactionModel";
 import { GameStore } from "../../store/gameStore";
 import { createFollower, roomFeedOf } from "../follower/follower";
 import { createScreenPlayer, TV_TIMING } from "../follower/screen";
@@ -281,5 +281,49 @@ describe("the room's reactions on the party TV (PROTOCOL.md §9, §12b)", () => 
     expect(
       host.querySelector(".tv-stickers")?.hasAttribute("data-reduced"),
     ).toBe(true);
+  });
+});
+
+describe("the finish spam on the party TV (PROTOCOL.md §9; D34)", () => {
+  const spam = (
+    store: GameStore,
+    userId: string,
+    cell: number,
+    count: number,
+  ) =>
+    act(() =>
+      store.receive({ type: "reaction", userId, emoji: "🔥", cell, count }),
+    );
+  const particles = () => [
+    ...host.querySelectorAll(".tv-board .tv-stickers .burst-particle"),
+  ];
+
+  it("§9: a frame of many stickers rises as a fountain from its square, and clears within BURST_MS", () => {
+    const store = roomStore(board("completed"));
+    tvOf(store);
+    spam(store, ADA.userId, open[4]!, 12);
+    expect(particles()).toHaveLength(12);
+    // One sticker stands beside it, as for any reaction.
+    expect(stickers()).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(BURST_MS));
+    expect(particles()).toHaveLength(0);
+    expect(stickers()).toHaveLength(1);
+  });
+
+  it("§9: under reduced motion it draws no fountain, and the sticker counts what it stands for", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const store = roomStore(board("completed"));
+    tvOf(store);
+    spam(store, ADA.userId, open[4]!, 12);
+    spam(store, ADA.userId, open[4]!, 20);
+    expect(particles()).toHaveLength(0);
+    expect(host.querySelector(".tv-stickers .sticker-count")?.textContent).toBe(
+      "×32",
+    );
   });
 });

@@ -2,7 +2,12 @@
 // section or the Wave 7.3 rule they defend. Fake timers drive the decay clock and the rate-cap
 // window; the model uses Date.now + setTimeout, both faked here, so the two stay in lockstep.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REACTION_DECAY_MS, ReactionModel } from "./reactionModel";
+import {
+  BURST_MS,
+  BURST_PARTICLES_MAX,
+  REACTION_DECAY_MS,
+  ReactionModel,
+} from "./reactionModel";
 
 interface Sent {
   emoji: string;
@@ -189,5 +194,63 @@ describe("reaction model, staged for a screen (PROTOCOL.md §9 render guidance)"
       [3, false],
       [9, false],
     ]);
+  });
+});
+
+describe("the finish spam's count (PROTOCOL.md §9; D34)", () => {
+  function counted(self = "me") {
+    const sent: { emoji: string; cell: number; count: number | undefined }[] =
+      [];
+    const model = new ReactionModel({
+      send: (emoji, cell, count) => sent.push({ emoji, cell, count }),
+      selfUserId: () => self,
+    });
+    return { model, sent };
+  }
+
+  it("sends a count only above 1, so a tap's frame is unchanged", () => {
+    const { model, sent } = counted();
+    model.send("🔥", 3);
+    model.send("🔥", 3, 1);
+    model.send("🔥", 3, 7);
+    expect(sent).toEqual([
+      { emoji: "🔥", cell: 3, count: undefined },
+      { emoji: "🔥", cell: 3, count: undefined },
+      { emoji: "🔥", cell: 3, count: 7 },
+    ]);
+  });
+
+  it("keeps one sticker per sender and square, and its total counts every sticker it stands for", () => {
+    const { model } = counted();
+    model.send("🔥", 3);
+    model.receive({ userId: "u2", emoji: "🔥", cell: 3, count: 5 });
+    model.receive({ userId: "u2", emoji: "🔥", cell: 3, count: 8 });
+    expect(model.entries.map((e) => [e.userId, e.total])).toEqual([
+      ["me", 1],
+      ["u2", 13],
+    ]);
+  });
+
+  it("a count above 1 also rises as a burst that clears within BURST_MS", () => {
+    const { model } = counted();
+    model.receive({ userId: "u2", emoji: "🔥", cell: 3, count: 6 });
+    model.send("🐐", 4);
+    expect(model.bursts).toHaveLength(1);
+    expect(model.bursts[0]).toMatchObject({ emoji: "🔥", cell: 3, count: 6 });
+    vi.advanceTimersByTime(BURST_MS);
+    expect(model.bursts).toHaveLength(0);
+    // The sticker under it stands its own life.
+    expect(model.entries).toHaveLength(2);
+  });
+
+  it("never holds more than BURST_PARTICLES_MAX particles in flight: the oldest bursts give way", () => {
+    const { model } = counted();
+    for (let i = 0; i < 20; i++) {
+      model.receive({ userId: `u${i}`, emoji: "🔥", cell: i, count: 20 });
+      vi.advanceTimersByTime(10);
+    }
+    const particles = model.bursts.reduce((n, b) => n + b.particles, 0);
+    expect(particles).toBeLessThanOrEqual(BURST_PARTICLES_MAX);
+    expect(model.bursts.at(-1)?.cell).toBe(19);
   });
 });
