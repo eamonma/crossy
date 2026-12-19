@@ -6,6 +6,7 @@
 //   Profile                    avatar + name ("Add your name"; "Guest" for a guest)
 //   Reactions, Solving         the five emoji trailing; Solving bare
 //   Live Activity              a switch in place, no page (SettingsLiveActivitySection)
+//   Colors                     the current theme's name trailing (SettingsColorsPage)
 //   App icon                   the current icon's name and picture trailing (SettingsAppIconPage)
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             in-app Safari sheets (the composition root presents)
@@ -13,8 +14,8 @@
 //
 // The root carries no scope hints; each page states its own scope in a footer. The
 // pages live beside this file (SettingsProfilePage, SettingsReactionsPage,
-// SettingsSolvingPage, SettingsAppIconPage, SettingsAccountPage), and the shared list joinery in
-// SettingsChrome.
+// SettingsSolvingPage, SettingsColorsPage, SettingsAppIconPage, SettingsAccountPage), and the
+// shared list joinery in SettingsChrome.
 //
 // AD-2: the tree sees plain data and closures, never CrossyAPI or the auth machine.
 // The composition root maps the session into AccountIdentity and adapts every intent.
@@ -28,6 +29,7 @@ public enum SettingsRoute: Hashable, Sendable {
     case profile
     case reactions
     case solving
+    case colors
     case appIcon
     case account
 }
@@ -71,6 +73,8 @@ public struct SettingsScreen: View {
     /// every room's island host reads, so a flip here reaches an open room at once.
     @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
         LiveActivityPreference.defaultValue
+    /// This device's look (ThemePreference), named on the Colors row.
+    @AppStorage(ThemePreference.key) private var themeID = Theme.studio.id
     /// Close Settings. The shell presents Settings as a sheet from the avatar on Rooms, so the
     /// root carries Done, as the App Store's account sheet does. nil (previews) draws none.
     private let onDone: (() -> Void)?
@@ -178,8 +182,20 @@ public struct SettingsScreen: View {
                     g: g)
             }
 
-            if let appIcons, appIcons.isAvailable {
-                Section {
+            Section {
+                NavigationLink(value: SettingsRoute.colors) {
+                    HStack(spacing: 12) {
+                        Text(verbatim: Copy.settings.appearance.palette)
+                            .foregroundStyle(g.ink)
+                        Spacer(minLength: 8)
+                        Text(verbatim: Theme.resolve(id: themeID).name)
+                            .foregroundStyle(g.explanation)
+                            .lineLimit(1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                .settingsRow(g)
+                if let appIcons, appIcons.isAvailable {
                     NavigationLink(value: SettingsRoute.appIcon) {
                         appIconRow(appIcons.current)
                     }
@@ -322,6 +338,8 @@ public struct SettingsScreen: View {
                 swipeSensitivity: $typingPrefs.swipeSensitivity,
                 outlinedBoardMarks: $typingPrefs.outlinedBoardMarks,
                 accent: identity.identityColor)
+        case .colors:
+            SettingsColorsPage()
         case .appIcon:
             if let appIcons {
                 SettingsAppIconPage(store: appIcons)

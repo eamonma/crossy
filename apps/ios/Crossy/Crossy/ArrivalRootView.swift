@@ -634,7 +634,7 @@ struct ArrivalRootView: View {
             appIcons: appIcons,
             legal: $settingsLegal,
             legalItem: legalItem(for:),
-            // Evidence only (`-settingsPage profile|reactions|solving|appIcon|account`, the
+            // Evidence only (`-settingsPage profile|reactions|solving|colors|appIcon|account`, the
             // -i3Tab pattern): open on a page so a headless capture can walk the tree.
             initialPath: Self.settingsLaunchPath,
             onDone: { showSettings = false })
@@ -646,6 +646,7 @@ struct ArrivalRootView: View {
         case "profile": return [.profile]
         case "reactions": return [.reactions]
         case "solving": return [.solving]
+        case "colors": return [.colors]
         case "appIcon": return [.appIcon]
         case "account": return [.account]
         default: return []
