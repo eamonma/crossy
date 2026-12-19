@@ -52,7 +52,8 @@ export async function loadPuzzleSnapshot(
 
 /**
  * Read the game row the actor hydrates from: the puzzle snapshot plus the room's display name
- * (`games.name`, nullable). `null` when the game does not exist (GAME_NOT_FOUND). The name rides
+ * (`games.name`, nullable), and its invite code for the screen options (PROTOCOL.md §9b). `null`
+ * when the game does not exist (GAME_NOT_FOUND). The name rides
  * here, on the one read the actor already makes at hydration, so the completion alert body needs no
  * extra query on the hot path (PROTOCOL.md 12a: the name rides the facts snapshot). Reads only
  * columns the session's SELECT grant on `games` already covers (INV-6: name is display content, no
@@ -61,14 +62,26 @@ export async function loadPuzzleSnapshot(
 export async function loadGameRow(
   pool: Pool,
   gameId: string,
-): Promise<{ snapshot: PuzzleSnapshot; roomName: string | null } | null> {
+): Promise<{
+  snapshot: PuzzleSnapshot;
+  roomName: string | null;
+  inviteCode: string;
+} | null> {
   const { rows } = await pool.query<{
     puzzle_snapshot: PuzzleSnapshot;
     name: string | null;
-  }>("select puzzle_snapshot, name from games where game_id = $1", [gameId]);
+    invite_code: string;
+  }>(
+    "select puzzle_snapshot, name, invite_code from games where game_id = $1",
+    [gameId],
+  );
   const row = rows[0];
   if (row === undefined) return null;
-  return { snapshot: row.puzzle_snapshot, roomName: row.name ?? null };
+  return {
+    snapshot: row.puzzle_snapshot,
+    roomName: row.name ?? null,
+    inviteCode: row.invite_code,
+  };
 }
 
 /**

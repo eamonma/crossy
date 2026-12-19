@@ -28,6 +28,7 @@ export function useReveal({
   solo,
   cast,
   nameOf,
+  alone = false,
 }: {
   titles: readonly SaidTitle[];
   /** Null: this screen plays no reveal. */
@@ -37,6 +38,8 @@ export function useReveal({
   solo: boolean;
   cast: readonly string[];
   nameOf: (userId: string) => string;
+  /** One title's moment alone: no closing line. */
+  alone?: boolean;
 }): RevealRun | null {
   const names = useRef(nameOf);
   names.current = nameOf;
@@ -53,9 +56,10 @@ export function useReveal({
             closing: closingLine(solo),
             cast,
             nameOf: (id) => names.current(id),
+            alone,
           }),
     // The cast is read by its content; a fresh array of the same people is the same reveal.
-    [titles, scene, solo, castKey],
+    [titles, scene, solo, castKey, alone],
   );
 
   // Anchored once, when the sequence first exists.

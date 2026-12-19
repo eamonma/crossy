@@ -88,6 +88,7 @@ export function buildSequence({
   closing,
   cast,
   nameOf,
+  alone = false,
 }: {
   titles: readonly SaidTitle[];
   solo: boolean;
@@ -98,6 +99,8 @@ export function buildSequence({
   closing: string;
   cast: readonly string[];
   nameOf: (userId: string) => string;
+  /** One title's moment alone (the Marquee): no closing line after it. */
+  alone?: boolean;
 }): Sequence | null {
   if (titles.length === 0) return null;
   const cards: Card[] = [];
@@ -134,6 +137,8 @@ export function buildSequence({
     });
     t += TIMING.gap;
   }
+
+  if (alone) return { cards, restAt: round(t), solo, beat, cast };
 
   // The closing line: a room's names everyone under it; a solver's is the line alone.
   const words = solo ? closing : [closing, ...cast.map(nameOf)].join(" ");

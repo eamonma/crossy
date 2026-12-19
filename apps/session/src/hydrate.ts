@@ -103,6 +103,12 @@ export interface HydratedGame {
    * count the game's whole life across passivation. Absent reads as none.
    */
   readonly reactionsRecorded?: RecordedCounts;
+  /**
+   * The room's invite code (`games.invite_code`), which the screen options carry while the join
+   * code is on (PROTOCOL.md §9b). The registry adds it from the game row; absent in tests that
+   * build an actor without one.
+   */
+  readonly inviteCode?: string;
 }
 
 /** Each direction's clue numbers, ascending and once each (PROTOCOL.md §9a). */

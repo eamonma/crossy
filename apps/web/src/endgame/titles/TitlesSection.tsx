@@ -12,6 +12,8 @@ export interface RestingTitles {
   readonly credits: readonly Credit[];
   /** Play the reveal again from the top, on this page. */
   readonly play: () => void;
+  /** Play one title's moment alone (the Marquee): its index into the titles as sent. */
+  readonly playOne: (index: number) => void;
 }
 
 /** The titles at rest; null while the reveal plays, and for a room without titles. */

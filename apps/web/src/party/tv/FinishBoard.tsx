@@ -6,6 +6,7 @@
 // (GameStore.writerOf). A completed room's letters are all right (the server completes a room only
 // on a correct board), so every square takes its writer's wash; the TV never learns more (INV-6).
 import { useLayoutEffect, useMemo, useRef } from "react";
+import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../../domain/types";
 import { StageBoard } from "../../endgame/StageBoard";
@@ -29,6 +30,7 @@ export function FinishBoard({
   colorOf,
   bloom,
   glaze = null,
+  finish = null,
 }: {
   puzzle: Puzzle;
   letters: ReadonlyMap<number, string>;
@@ -38,6 +40,8 @@ export function FinishBoard({
   bloom: BloomPhase;
   /** The titles' earned squares, glazed at rest once the reveal is over (endgame/titles). */
   glaze?: RestGlaze | null;
+  /** With titles to stage, the finish's clay in the bloom's place (endgame/titles/KilnFinish). */
+  finish?: ReactNode;
 }) {
   const api = useRef<StageBoardApi>(null);
   const label = Copy.solve.grid.name({ cols: puzzle.cols, rows: puzzle.rows });
@@ -99,7 +103,8 @@ export function FinishBoard({
         label={label}
       />
       <GlazedRest puzzle={puzzle} glaze={glaze} />
-      {bloom !== "gone" && (
+      {finish}
+      {finish === null && bloom !== "gone" && (
         <svg
           className="tv-overlay tv-bloom"
           data-bloom={bloom}

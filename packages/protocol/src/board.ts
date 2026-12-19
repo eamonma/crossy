@@ -2,6 +2,7 @@
 // game state; the puzzle (geometry, clues) comes from REST and is immutable per game.
 
 import type { RoomPlayback } from "./playback";
+import type { BoardScreenOptions } from "./screen-options";
 
 /** A participant's role in a game (DESIGN.md §8). */
 export type Role = "host" | "solver" | "spectator";
@@ -138,4 +139,10 @@ export interface Board {
    * server omits it, read as 0.
    */
   readonly screens?: number;
+  /**
+   * What the room's TV shows on demand (PROTOCOL.md §4, §9b): the open clues and the join code,
+   * plus the room's invite code while the join code is on. Both off while the game is not ongoing.
+   * Optional and additive (§14): an older server omits it, read as both off.
+   */
+  readonly screenOptions?: BoardScreenOptions;
 }

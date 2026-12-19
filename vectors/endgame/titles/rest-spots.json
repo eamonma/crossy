@@ -1,0 +1,263 @@
+{
+  "purpose": "Where each title's porcelain animal stands once the board rests (design/post-game/ENDGAME.md section 5.9, ruling 57): on a black square near its deed, never on a letter, or on the shelf under the board. Pure and read by every device: the web's `restSpots`, iOS and Android's ports.",
+  "rule": [
+    "The free black squares are the board's blocks, none taken yet.",
+    "Titles stand in two passes: every title with squares, in the order sent; then every title with none, in the order sent.",
+    "A title with squares aims at its deed's last square (the last of `cells`, the tile its animal is thrown from); a title with none aims at the board's middle.",
+    "Distances are between centres, in doubled square units so they stay whole: a square at column c and row r is at (2c + 1, 2r + 1), the middle at (cols, rows). Compare the squared distance; a tie goes to the lower square index (row by row from the top left).",
+    "The title takes the nearest free black square, which is then no longer free.",
+    "A title that finds no free black square (a board with none, or none left) stands on the shelf under the board, at the next place along it from 0, in the order the passes reach it.",
+    "A title whose kind has no animal on this device takes nothing and stands nowhere: null.",
+    "`then` lists each title's spot in the order sent: { block } or { shelf } or null."
+  ],
+  "kinds": "Every kind of kinds.json has an animal; `zz-unknown` stands for a kind a device does not know.",
+  "cases": [
+    {
+      "name": "the night of five on the 15 by 15",
+      "intent": "Fable's night (docs/design/titles/animals/fable, stage.py NIGHT). The hare's deed ends at row 2 column 9: row 2 column 10 is one away. The dachshund's ends at row 4 column 8: row 3 column 8 and row 4 column 9 are both one away, and 53 is lower than 69. The tortoise's square is row 12 column 8: row 12 column 10 is two away. The octopus's deed ends at row 9 column 5: row 9 column 6 and row 10 column 5 are both one away, so 141. The snail has no squares: the middle, row 7 column 7, is a black square.",
+      "given": {
+        "grid": [
+          "MESA#SPACE#GLOW",
+          "AURA#GLEAM#NEON",
+          "ECHO#EAMES#LOOM",
+          "ION#ORBS#ELM#NO",
+          "###GALAXY#ORBIT",
+          "EAME#OWL#NEBULA",
+          "AIR#STAR#COMET#",
+          "UP#MOON#GLEE#MU",
+          "#LUNAR#ARIA#GEM",
+          "COSMOS#SUN#LUNA",
+          "GLIDE#METEOR###",
+          "AH#ARC#OPAL#SEA",
+          "MESA#AURAL#GLOW",
+          "AURA#MESAS#NEON",
+          "ECHO#PANEL#LOOM"
+        ],
+        "titles": [
+          {
+            "kind": "sprinter",
+            "cells": [5, 6, 7, 8, 9, 24, 39]
+          },
+          {
+            "kind": "seesaw",
+            "cells": [63, 64, 65, 66, 67, 68]
+          },
+          {
+            "kind": "closer",
+            "cells": [188]
+          },
+          {
+            "kind": "all-hands",
+            "cells": [135, 136, 137, 138, 139, 140]
+          },
+          {
+            "kind": "slow-cooker",
+            "cells": []
+          }
+        ]
+      },
+      "then": [
+        {
+          "block": 40
+        },
+        {
+          "block": 53
+        },
+        {
+          "block": 190
+        },
+        {
+          "block": 141
+        },
+        {
+          "block": 112
+        }
+      ]
+    },
+    {
+      "name": "a squareless title waits for the titles with squares",
+      "intent": "The same board, the snail sent first. The potluck's deed ends on square 157, row 10 column 7: 141 (row 9 column 6) and 171 (row 11 column 6) are both one diagonal away, so 141. The hinge's square 111, row 7 column 6, has 112 and 126 one away: 112. Only then the snail, squareless: had it gone first it would have taken the middle, 112, and sent the hinge to 126. With 112 taken, 98 (row 6 column 8) and 126 (row 8 column 6) are both 8 from the middle doubled; 98 is lower.",
+      "given": {
+        "grid": [
+          "MESA#SPACE#GLOW",
+          "AURA#GLEAM#NEON",
+          "ECHO#EAMES#LOOM",
+          "ION#ORBS#ELM#NO",
+          "###GALAXY#ORBIT",
+          "EAME#OWL#NEBULA",
+          "AIR#STAR#COMET#",
+          "UP#MOON#GLEE#MU",
+          "#LUNAR#ARIA#GEM",
+          "COSMOS#SUN#LUNA",
+          "GLIDE#METEOR###",
+          "AH#ARC#OPAL#SEA",
+          "MESA#AURAL#GLOW",
+          "AURA#MESAS#NEON",
+          "ECHO#PANEL#LOOM"
+        ],
+        "titles": [
+          {
+            "kind": "slow-cooker",
+            "cells": []
+          },
+          {
+            "kind": "potluck",
+            "cells": [127, 142, 157]
+          },
+          {
+            "kind": "hinge",
+            "cells": [111]
+          }
+        ]
+      },
+      "then": [
+        {
+          "block": 98
+        },
+        {
+          "block": 141
+        },
+        {
+          "block": 112
+        }
+      ]
+    },
+    {
+      "name": "a tie goes to the lower square, and the blocks run out to the shelf",
+      "intent": "The 5 by 5 starter has two black squares, 0 and 24. The sprinter's deed ends at square 4, four from each: 0 is lower. The closer's square 23 can only take 24. The proofreader, the last with squares, finds none and takes the shelf's first place; the slow burn, squareless and so placed after it, the second.",
+      "given": {
+        "grid": ["#DASH", "FORCE", "ANGEL", "SOUND", "TREE#"],
+        "titles": [
+          {
+            "kind": "sprinter",
+            "cells": [1, 2, 3, 4]
+          },
+          {
+            "kind": "closer",
+            "cells": [23]
+          },
+          {
+            "kind": "slow-burn",
+            "cells": []
+          },
+          {
+            "kind": "proofreader",
+            "cells": [12]
+          }
+        ]
+      },
+      "then": [
+        {
+          "block": 0
+        },
+        {
+          "block": 24
+        },
+        {
+          "shelf": 1
+        },
+        {
+          "shelf": 0
+        }
+      ]
+    },
+    {
+      "name": "a board with no black squares puts every animal on the shelf",
+      "intent": "No blocks at all: each title takes the next place on the shelf, the titles with squares first.",
+      "given": {
+        "grid": ["HEART", "EMBER", "ABUSE", "RESIN", "TREND"],
+        "titles": [
+          {
+            "kind": "full-house",
+            "cells": []
+          },
+          {
+            "kind": "sprinter",
+            "cells": [5, 6, 7, 8, 9]
+          },
+          {
+            "kind": "closer",
+            "cells": [24]
+          }
+        ]
+      },
+      "then": [
+        {
+          "shelf": 2
+        },
+        {
+          "shelf": 0
+        },
+        {
+          "shelf": 1
+        }
+      ]
+    },
+    {
+      "name": "a kind this device has no animal for stands nowhere and takes nothing",
+      "intent": "The unknown kind's deed ends next to square 0 but takes nothing, so the closer, whose square 1 is one from 0, takes it.",
+      "given": {
+        "grid": ["#DASH", "FORCE", "ANGEL", "SOUND", "TREE#"],
+        "titles": [
+          {
+            "kind": "zz-unknown",
+            "cells": [5]
+          },
+          {
+            "kind": "closer",
+            "cells": [1]
+          }
+        ]
+      },
+      "then": [
+        null,
+        {
+          "block": 0
+        }
+      ]
+    },
+    {
+      "name": "the middle of an even board is a point between squares",
+      "intent": "A 4 by 4 with a black square in each corner. Its middle is the point (4, 4) doubled; every corner's centre is three away on each axis, squared 18 each, so the first squareless title takes the lowest, 0, and the second 3.",
+      "given": {
+        "grid": ["#AB#", "CDEF", "GHIJ", "#KL#"],
+        "titles": [
+          {
+            "kind": "veto",
+            "cells": []
+          },
+          {
+            "kind": "blitz",
+            "cells": []
+          }
+        ]
+      },
+      "then": [
+        {
+          "block": 0
+        },
+        {
+          "block": 3
+        }
+      ]
+    },
+    {
+      "name": "a diagonal neighbour loses to a straight one two away",
+      "intent": "Square 6 aims at row 1 column 1. Block 12 (row 2 column 2) is one diagonal away, squared 2 in squares, 8 doubled; block 8 (row 1 column 3) is two straight away, squared 4, 16 doubled. The diagonal wins: it is nearer.",
+      "given": {
+        "grid": ["ABCDE", "FGH#J", "KL#NO", "PQRST", "UVWXY"],
+        "titles": [
+          {
+            "kind": "jinx",
+            "cells": [6]
+          }
+        ]
+      },
+      "then": [
+        {
+          "block": 12
+        }
+      ]
+    }
+  ]
+}

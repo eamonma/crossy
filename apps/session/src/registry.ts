@@ -191,7 +191,10 @@ export class ActorRegistry {
       state === null ? undefined : await loadReactionCounts(this.pool, gameId);
     return new GameActor(
       gameId,
-      hydrateGame(gameRow.snapshot, state, gameRow.roomName, reactions),
+      {
+        ...hydrateGame(gameRow.snapshot, state, gameRow.roomName, reactions),
+        inviteCode: gameRow.inviteCode,
+      },
       this.persistence,
       this.now,
       this.actorOptions,

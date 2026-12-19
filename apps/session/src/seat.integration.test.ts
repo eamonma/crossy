@@ -554,6 +554,38 @@ describe("the seat's frame gate (PROTOCOL.md §5, §12b)", () => {
     }
   });
 
+  it("§9b, §12b: a seat's setScreenOptions is dropped; a member's reaches the seat with the room's invite code", async () => {
+    const hostId = randomUUID();
+    const gameId = await seedGame({
+      members: [{ userId: hostId, role: "host" }],
+    });
+    const host = await memberJoins(gameId, hostId);
+    const tv = await insertSeat(gameId, hostId);
+    const { client } = await seatJoins(gameId, tv.token);
+
+    client.send({ type: "setScreenOptions", joinCode: true });
+    await barrier(client);
+    await barrier(host);
+    expect(client.ofType("screenOptions")).toHaveLength(0);
+    expect(host.ofType("screenOptions")).toHaveLength(0);
+    expect(client.ofType("error")).toHaveLength(0);
+
+    const { rows } = await adminPool.query<{ invite_code: string }>(
+      "select invite_code from games where game_id = $1",
+      [gameId],
+    );
+    host.send({ type: "setScreenOptions", joinCode: true });
+    const [notice] = await client.waitForCount("screenOptions", 1);
+    expect(notice).toEqual({
+      type: "screenOptions",
+      openClues: false,
+      joinCode: true,
+      inviteCode: rows[0]!.invite_code,
+    });
+    client.close();
+    host.close();
+  });
+
   it("§12b: a seat socket's second requestSync within a second is dropped; a member's is not (threat model 13)", async () => {
     const hostId = randomUUID();
     const gameId = await seedGame({

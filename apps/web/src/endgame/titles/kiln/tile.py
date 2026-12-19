@@ -1,4 +1,4 @@
-"""The titles reveal's porcelain (Glaze, endgame/titles/Porcelain.tsx). One porcelain board tile, rendered once from straight
+"""The titles reveal's porcelain (Glaze, endgame/titles/kilnDraw.ts). One porcelain board tile, rendered once from straight
 above, so the web can lift it, glaze it and drop it live with transform and opacity alone. The tile is the
 icon's own vocabulary (docs/design/logo/app-icon/crosstopher/scene.py): a rounded square in plan, its edge
 rolled, its face a little crowned. Each pass is one still; the page tints the glaze with the person's colour

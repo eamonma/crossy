@@ -4,7 +4,8 @@ status: descriptive
 
 # @crossy/party
 
-Party mode's shared logic: the pure functions over room playback (PROTOCOL.md section 9a),
+Party mode's shared logic: the pure functions over room playback (PROTOCOL.md section 9a) and
+the TV's screen options (section 9b),
 held to the vectors in `vectors/party/`.
 
 - **`stepPlayback(prev, command, ctx)`**: the one function the session runs on each
@@ -15,6 +16,12 @@ held to the vectors in `vectors/party/`.
 - **`stepPlaybackWithReason`**: the same step, with a drop carrying a `PlaybackDropReason`
   (one per drop rule of section 9a, the cue rule split by check). For the session's logs;
   the wire and the vectors never carry a reason.
+- **`stepScreenOptions(prev, command, ctx)`**: the function the session runs on each
+  `setScreenOptions` (section 9b): the TV's two switches, any member's, ongoing games only. It
+  returns the next flags and the `screenOptions` notice, which carries the room's invite code
+  while the join code is on, or `{ drop: true }`. `stepScreenOptionsWithReason` is its logging
+  twin and `screenOptionsBoard` the snapshot's view (both off while the game is not ongoing).
+  `vectors/party/screen-options.json` pins the step.
 - **`follow(config, state, input)`**: the follower's fold every web client runs against the
   room's playback: touches, notices, snapshots, reached picks, the toggle, the pill, the screen
   count and the two lapses in; the next state and abstract effects out. The types live in

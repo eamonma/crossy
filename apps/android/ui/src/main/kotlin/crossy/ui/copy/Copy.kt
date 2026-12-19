@@ -1739,6 +1739,32 @@ object Copy {
                  */
                 fun day(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_reveal_duration_day, count, count, amount)
             }
+
+            object marquee {
+                /**
+                 * {name}, {people}
+                 * Note: Spoken label of one title in the credits a finished room shows over its record, like "The seesaw, Ivo and Sena". name is the title's name, as the reveal set it. people is who earned it, already joined into a list. A title the whole room earned is read by its name alone and does not use this. Not visible.
+                 */
+                fun item(name: String, people: String): String = CopyRuntime.string(R.string.endgame_reveal_marquee_item, name, people)
+
+                /**
+                 * +{count}
+                 * Note: Beside the first of a finished room's titles in its credits on a phone. count is how many more titles the room earned; pressing it lists them. Keep it this short.
+                 */
+                fun more(count: Int): String = CopyRuntime.string(R.string.endgame_reveal_marquee_more, count)
+
+                /**
+                 * {count, plural, one {# more title} other {# more titles}}
+                 * Note: Spoken label of the +count control in a finished room's credits on a phone. count is how many more titles the room earned. Pressing it lists them, each of which plays its moment. Not visible.
+                 */
+                fun moreLabel(count: Int): String = CopyRuntime.plural(R.plurals.endgame_reveal_marquee_more_label, count, count)
+
+                /**
+                 * Plays this moment again.
+                 * Note: Spoken hint on one title in a finished room's credits. Pressing the title plays its moment again on its own, from the moment's squares lifting to the name of who earned it. Not visible.
+                 */
+                val play: String get() = CopyRuntime.string(R.string.endgame_reveal_marquee_play)
+            }
         }
 
         /**
