@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -477,6 +478,10 @@ private fun PencilGlyph(color: androidx.compose.ui.graphics.Color, modifier: Mod
 
 @Composable
 private fun Chevron(glyph: String, label: String, color: androidx.compose.ui.graphics.Color, onTap: () -> Unit) {
+    // The tap loop is keyed on nothing, so it calls the latest handler: the room rebuilds next and
+    // previous word over the board as it stands, and the handler from the first tap would skip full
+    // clues against the board as it stood then.
+    val currentOnTap by rememberUpdatedState(onTap)
     Text(
         glyph,
         color = color,
@@ -484,7 +489,7 @@ private fun Chevron(glyph: String, label: String, color: androidx.compose.ui.gra
         modifier = Modifier
             .size(36.dp)
             .semantics { contentDescription = label; role = Role.Button }
-            .pointerInput(Unit) { detectTapGestures { onTap() } }
+            .pointerInput(Unit) { detectTapGestures { currentOnTap() } }
             .padding(top = 2.dp),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )

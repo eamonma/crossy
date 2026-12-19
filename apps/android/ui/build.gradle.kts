@@ -14,7 +14,11 @@ android {
     buildFeatures { compose = true }
     // The pure render helpers (CellFill, GridGeometry, InputActions) are JVM-testable with no
     // device: their smoke tests run on JUnit 5 as plain unit tests, matching the JVM modules.
-    testOptions { unitTests.all { it.useJUnitPlatform() } }
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+        // Robolectric reads the merged resources and manifest for the Compose UI tests.
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 // Toolchain, not compileOptions: resolved via foojay so the build never depends on
@@ -56,4 +60,11 @@ dependencies {
     // TitleLadder's labels to vectors/analysis/title-labels.json (the DisplayNameVectorTests idiom).
     testImplementation(libs.kotlinx.serialization.json)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Test-only: Compose UI tests on the JVM (RoomDeckBackspaceTests), JUnit 4 under Robolectric,
+    // run on the JUnit Platform by the vintage engine.
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.junit4)
+    testRuntimeOnly(libs.junit.vintage.engine)
 }
