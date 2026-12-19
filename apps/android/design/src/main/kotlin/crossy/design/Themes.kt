@@ -33,9 +33,12 @@ data class Theme(
         val studio = Theme(
             id = "studio",
             nameKey = "settings.appearance.studio",
-            // The card faces are the M3 baseline Studio has always painted, unchanged.
-            light = ThemeLook(Ground.studio, Ground.studioBoard, Ground.studioSilhouette, cardFace = RGBColor(0xE6E0E9)),
-            dark = ThemeLook(Ground.observatory, Ground.observatoryBoard, Ground.observatorySilhouette, cardFace = RGBColor(0x36343B)),
+            // The card faces are Crossy's grey (owner ruling 2026-12-19), in place of Material's
+            // lavender baseline (#E6E0E9, #36343B): sand by day, OKLCH L 0.915 C 0.007 H 97, the hue of
+            // the canvas; Moonlight by night, L 0.330 C 0.014 H 274. Each keeps the lightness the
+            // lavender had, so a card lifts off the room by the step every theme's face is set from.
+            light = ThemeLook(Ground.studio, Ground.studioBoard, Ground.studioSilhouette, cardFace = RGBColor(0xE4E3DE)),
+            dark = ThemeLook(Ground.observatory, Ground.observatoryBoard, Ground.observatorySilhouette, cardFace = RGBColor(0x33353D)),
         )
 
         /** Crossy pink: rose plaster by day, a berry night by moonlight (apps/web/TOKENS.md

@@ -21,8 +21,8 @@ import kotlin.math.roundToInt
 //
 // The card face is the one Android really paints, not the ground's cell: PuzzleCard is a Material3
 // filled Card, whose container is the scheme's surfaceContainerHighest (FilledCardTokens).
-// CrossyTheme sets that role from the theme's card face: Studio keeps the M3 baseline it always
-// painted (#36343B dark, #E6E0E9 light), every other theme its own. Reading it from the scheme
+// CrossyTheme sets that role from the theme's card face: Studio's is Crossy's grey (#33353D dark,
+// #E4E3DE light; owner ruling 2026-12-19, in place of Material's lavender), every other theme its own. Reading it from the scheme
 // CrossyTheme builds keeps this test on what is painted.
 class SilhouetteContrastTests {
     /** The face both room cards fill with (PuzzleCard, FeaturedRoomCard). */
@@ -33,8 +33,8 @@ class SilhouetteContrastTests {
     fun cardFaceIsTheMaterialFilledCardContainer_ID6() {
         // Pins what the floors below are measured against, so a theme change that moves the face
         // shows up here first.
-        assertEquals(0x36343B, cardFace(GridGround.OBSERVATORY).rgb24)
-        assertEquals(0xE6E0E9, cardFace(GridGround.STUDIO).rgb24)
+        assertEquals(0x33353D, cardFace(GridGround.OBSERVATORY).rgb24)
+        assertEquals(0xE4E3DE, cardFace(GridGround.STUDIO).rgb24)
     }
 
     @Test
