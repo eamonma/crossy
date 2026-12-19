@@ -14,6 +14,8 @@
     <string name="solve_previous_clue">Previous clue</string>
     <!-- Spoken label of the arrow that moves to the next clue. Not visible. -->
     <string name="solve_next_clue">Next clue</string>
+    <!-- Shown in the clue bar, and spoken on iOS and Android, when no word runs through the cursor's square in the current direction. -->
+    <string name="solve_no_word">No word here</string>
     <!-- Spoken label (web) or action (Android) of the clue bar, which opens the list of every clue. On the web, also the spoken label of the list button at the end of the bar under a finished room's replay. -->
     <string name="solve_clue_list_show">Show all clues</string>
     <!-- Title of the sheet that lists every clue, on a phone (web), and the spoken name of a finished room's clue list, a page beside the log (web). Also the tab beside Analysis once a game is solved, on every platform, which shows the same list. On iOS, also the spoken name of the bar button that opens the list in a finished room showing the endgame. -->
@@ -34,6 +36,11 @@
     <string name="solve_grid_cursor_empty__other">Row %1$,d, column %2$,d, empty, down</string>
     <!-- Spoken label of the key that clears the square and steps back. It shows a backspace arrow. -->
     <string name="solve_keys_delete">Delete</string>
+    <!-- Spoken name of the key between the clue arrows, which switches between Across and Down. Its value is the current direction. Voice Control answers to it. -->
+    <string name="solve_direction_key_name">Direction</string>
+    <!-- A VoiceOver action on the clue bar; on Android, what TalkBack says a double tap on the direction key does ("Double-tap to switch to Across"). direction is the one it switches to, across or down. -->
+    <string name="solve_switch_direction__across">Switch to Across</string>
+    <string name="solve_switch_direction__other">Switch to Down</string>
     <!-- Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar. -->
     <string name="solve_rebus_start">Rebus</string>
     <!-- The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form. -->

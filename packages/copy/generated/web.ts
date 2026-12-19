@@ -4647,7 +4647,7 @@ export const settings = {
     space: {
       /**
        * Space switches direction
-       * Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. Android has no hardware-key path to the board, so the row is not offered there.
+       * Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
        */
       title: "Space switches direction",
       /**
@@ -5104,7 +5104,7 @@ export const solve = {
   nextClue: "Next clue",
   /**
    * No word here
-   * Note: Shown in the clue bar, and spoken on iOS, when no word runs through the cursor's square in the current direction.
+   * Note: Shown in the clue bar, and spoken on iOS and Android, when no word runs through the cursor's square in the current direction.
    */
   noWord: "No word here",
   clueList: {

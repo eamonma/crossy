@@ -8,7 +8,8 @@
 //    system's animator duration scale is 0 (Android's remove-animations / reduce-motion setting)
 //    there is no playback and no Replay; the finished diagram is the whole design. Below a hairline,
 //    the card's second row: the Backspace into previous word switch, a plain toggle with no diagram
-//    and no playback (the trace only types).
+//    and no playback (the trace only types), and under another the Space switches direction switch,
+//    built the same way (only a hardware keyboard has a Space key).
 // 2. Swipe sensitivity: the test pad (SwipeTestPad, judged by SwipePadVerdict, the real classifier)
 //    and the three presets, each showing "Counts" or "Ignored" for the pad's last swipe so the person
 //    picks the preset that matches their hand.
@@ -69,6 +70,7 @@ internal fun SettingsSolvingPage(
     onBackspaceIntoPreviousWordChange: (Boolean) -> Unit,
     onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
     onOutlinedMarksChange: (Boolean) -> Unit,
+    onSpaceSwitchesDirectionChange: (Boolean) -> Unit = {},
     accent: Color,
     g: SettingsGround,
     onBack: () -> Unit,
@@ -190,6 +192,17 @@ internal fun SettingsSolvingPage(
                 g = g,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 onCheckedChange = onBackspaceIntoPreviousWordChange,
+            )
+            // The Space switch, built as the Backspace switch is (twin of iOS spaceSwitch). Space never
+            // appears in the trace, so it replays nothing.
+            SettingsDivider(g)
+            SolvingSwitch(
+                title = Copy.settings.solving.space.title,
+                explanation = ArrivalCopy.settingsSpaceExplanation(prefs.spaceSwitchesDirection),
+                checked = prefs.spaceSwitchesDirection,
+                g = g,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                onCheckedChange = onSpaceSwitchesDirectionChange,
             )
         }
 

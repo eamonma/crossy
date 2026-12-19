@@ -12,11 +12,13 @@ import crossy.engine.Direction
 import crossy.engine.EndOfWordBehavior
 import crossy.engine.Grid
 import crossy.engine.Landing
+import crossy.engine.SpaceBehavior
 import crossy.engine.TabTarget
 import crossy.engine.Toward
 import crossy.engine.WordBounds
 import crossy.engine.backspaceTarget
 import crossy.engine.getNextCell
+import crossy.engine.spaceTarget
 import crossy.engine.tabTarget
 import crossy.engine.typingAdvance
 import crossy.engine.wordBounds
@@ -44,6 +46,15 @@ object BoardNavigation {
      * `NEXT_CLUE` leaves for the next clue in the Tab order, never wrapping back within the word. */
     enum class EndOfWord { FIRST_BLANK, NEXT_CLUE }
 
+    /** What Space does (owner ruling 2026-12-15), the engine's `SpaceBehavior` in plain values:
+     * clear the square and step one forward in the word (the default), or switch across and down in
+     * place and write nothing (space-switch-direction.json). */
+    enum class Space { CLEAR_AND_ADVANCE, SWITCH_DIRECTION }
+
+    /** A Space landing in plain values: the cell, its axis, and whether Space clears the square it
+     * leaves (the client sends the clear only if that square holds a letter). */
+    data class SpaceLanding(val cell: Int, val isAcross: Boolean, val clear: Boolean)
+
     /** The per-device navigation preferences a person can set, the `Geometry` pattern in plain
      * values. `DEFAULT` is the engine default the navigation vectors assume (backspace into
      * previous word off); the Android platform default (on) lives in NavigationSettingsStore,
@@ -52,6 +63,7 @@ object BoardNavigation {
         val skipFilledInWord: Boolean,
         val endOfWord: EndOfWord,
         val backspaceIntoPreviousWord: Boolean = false,
+        val space: Space = Space.CLEAR_AND_ADVANCE,
     ) {
         internal val engine: EngineNavigationPrefs
             get() = EngineNavigationPrefs(
@@ -61,6 +73,10 @@ object BoardNavigation {
                     EndOfWord.NEXT_CLUE -> EndOfWordBehavior.NEXT_CLUE
                 },
                 backspaceIntoPreviousWord = backspaceIntoPreviousWord,
+                space = when (space) {
+                    Space.CLEAR_AND_ADVANCE -> SpaceBehavior.CLEAR_AND_ADVANCE
+                    Space.SWITCH_DIRECTION -> SpaceBehavior.SWITCH_DIRECTION
+                },
             )
 
         companion object {
@@ -120,6 +136,13 @@ object BoardNavigation {
         filled: Set<Int>,
         prefs: NavigationPrefs,
     ): TypingLanding = backspaceTarget(geometry.grid, direction(isAcross), from, filled, prefs.engine).plain()
+
+    /** The cursor move on Space by the person's pref, and whether it clears the square it leaves
+     * (the space-clear-advance and space-switch-direction vectors). */
+    fun spaceTarget(geometry: Geometry, isAcross: Boolean, from: Int, prefs: NavigationPrefs): SpaceLanding {
+        val landing = spaceTarget(geometry.grid, direction(isAcross), from, prefs.engine)
+        return SpaceLanding(landing.cell, landing.direction == Direction.ACROSS, landing.clear)
+    }
 
     private fun Landing.plain(): TypingLanding = TypingLanding(cell, direction == Direction.ACROSS)
 

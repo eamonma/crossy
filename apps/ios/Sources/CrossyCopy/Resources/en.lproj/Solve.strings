@@ -18,7 +18,7 @@
 /* Spoken label of the arrow that moves to the next clue. Not visible. */
 "solve.nextClue" = "Next clue";
 
-/* Shown in the clue bar, and spoken on iOS, when no word runs through the cursor's square in the current direction. */
+/* Shown in the clue bar, and spoken on iOS and Android, when no word runs through the cursor's square in the current direction. */
 "solve.noWord" = "No word here";
 
 /* Spoken name of the clue bar above the keys. Its value is the word the cursor is in (solve.speech.word). Voice Control also answers to this name. */
@@ -61,7 +61,7 @@
 /* Another name Voice Control answers to for the direction key. */
 "solve.directionKey.alias" = "Switch direction";
 
-/* A VoiceOver action on the clue bar. direction is the one it switches to, across or down. */
+/* A VoiceOver action on the clue bar; on Android, what TalkBack says a double tap on the direction key does ("Double-tap to switch to Across"). direction is the one it switches to, across or down. */
 "solve.switchDirection#across" = "Switch to Across";
 "solve.switchDirection#other" = "Switch to Down";
 

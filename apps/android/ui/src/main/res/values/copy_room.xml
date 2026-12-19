@@ -99,6 +99,8 @@
     <string name="room_spectator_join_in">Join in</string>
     <!-- Spoken label of the key that opens the person's reactions. The key shows a smiling face. -->
     <string name="room_reactions_react">React</string>
+    <!-- Spoken state of the React key while the reactions stand open in its row. -->
+    <string name="room_reactions_is_open">Open</string>
     <!-- Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name. -->
     <string name="room_reactions_send">React with %1$s</string>
     <!-- Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon. -->

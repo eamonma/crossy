@@ -99,6 +99,8 @@ class SettingsCopyLogicTests {
         assertEquals(Copy.settings.solving.endOfWord.firstBlankExplanation, ArrivalCopy.settingsEndOfWordExplanation(nextClue = false))
         assertEquals(Copy.settings.solving.backspace.on, ArrivalCopy.settingsBackspaceExplanation(on = true))
         assertEquals(Copy.settings.solving.backspace.off, ArrivalCopy.settingsBackspaceExplanation(on = false))
+        assertEquals(Copy.settings.solving.space.on, ArrivalCopy.settingsSpaceExplanation(switchesDirection = true))
+        assertEquals(Copy.settings.solving.space.off, ArrivalCopy.settingsSpaceExplanation(switchesDirection = false))
         assertEquals(Copy.settings.solving.board.outline.on, ArrivalCopy.settingsOutlineMarksExplanation(on = true))
         assertEquals(Copy.settings.solving.board.outline.off, ArrivalCopy.settingsOutlineMarksExplanation(on = false))
     }

@@ -71,6 +71,8 @@ data class SolvingPrefs(
     val swipeSensitivity: SwipeSensitivity,
     /** The Board switch (UX.md §Solving 3): outline cursors and words instead of tinting them. */
     val outlinedMarks: Boolean,
+    /** The Space switch: Space switches across and down instead of clearing and moving on. */
+    val spaceSwitchesDirection: Boolean = false,
 )
 
 /** The result of the injected delete call: success (the parent navigates to sign-in), or a failure
@@ -90,6 +92,7 @@ fun SettingsScreen(
     onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
     onOutlinedMarksChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    onSpaceSwitchesDirectionChange: (Boolean) -> Unit = {},
     // The root's Done: in a tab, a return to the home tab rather than a pop.
     onDone: () -> Unit,
     // Delete the account; the typed outcome the inline sentence keys on. Null renders no Delete row
@@ -169,6 +172,7 @@ fun SettingsScreen(
                 onBackspaceIntoPreviousWordChange = onBackspaceIntoPreviousWordChange,
                 onSwipeSensitivityChange = onSwipeSensitivityChange,
                 onOutlinedMarksChange = onOutlinedMarksChange,
+                onSpaceSwitchesDirectionChange = onSpaceSwitchesDirectionChange,
                 accent = g.accent(puckIdentity(identity.userId, null)),
                 g = g,
                 onBack = back,
