@@ -242,6 +242,18 @@
 /* Shown under the icons when iOS refused to change the app icon. The previous icon stays. */
 "settings.appIcon.error" = "The icon didn't change. Try again.";
 
+/* Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark. */
+"settings.appearance.palette" = "Colors";
+
+/* Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title. */
+"settings.appearance.studio" = "Studio";
+
+/* Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it. */
+"settings.appearance.pink" = "Crossy pink";
+
+/* Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode. */
+"settings.appearance.colorsFooter" = "Applies to this device. Light or dark follows your device's setting.";
+
 /* Title of the Account page and of its row and section in Settings. */
 "settings.account.title" = "Account";
 

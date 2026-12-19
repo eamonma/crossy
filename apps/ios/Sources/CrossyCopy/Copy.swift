@@ -2694,6 +2694,24 @@ public enum Copy {
             public static var error: String { CopyTable.string("settings.appIcon.error", "Settings") }
         }
 
+        public enum appearance {
+            /// Colors
+            /// Note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
+            public static var palette: String { CopyTable.string("settings.appearance.palette", "Settings") }
+
+            /// Studio
+            /// Note: Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title.
+            public static var studio: String { CopyTable.string("settings.appearance.studio", "Settings") }
+
+            /// Crossy pink
+            /// Note: Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it.
+            public static var pink: String { CopyTable.string("settings.appearance.pink", "Settings") }
+
+            /// Applies to this device. Light or dark follows your device's setting.
+            /// Note: Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode.
+            public static var colorsFooter: String { CopyTable.string("settings.appearance.colorsFooter", "Settings") }
+        }
+
         public enum account {
             /// Account
             /// Note: Title of the Account page and of its row and section in Settings.

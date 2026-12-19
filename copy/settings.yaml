@@ -413,7 +413,7 @@ messages:
     platforms: [ios]
     note: Shown under the icons when iOS refused to change the app icon. The previous icon stays.
 
-  # Appearance (web only)
+  # Appearance (the mode is web only; Colors is on every platform)
 
   settings.appearance.title:
     text: Appearance
@@ -441,16 +441,20 @@ messages:
     note: Label of the Appearance row that holds the System, Light and Dark options.
   settings.appearance.palette:
     text: Colors
-    platforms: [web]
-    note: Label of the Appearance row that chooses the app's colors, Studio or Crossy pink. Each works in light and in dark.
+    platforms: [web, ios, android]
+    note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
   settings.appearance.studio:
     text: Studio
-    platforms: [web]
+    platforms: [web, ios, android]
     note: Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title.
   settings.appearance.pink:
     text: Crossy pink
-    platforms: [web]
+    platforms: [web, ios, android]
     note: Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it.
+  settings.appearance.colorsFooter:
+    text: Applies to this device. Light or dark follows your device's setting.
+    platforms: [ios, android]
+    note: Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode.
   settings.appearance.footer:
     text: Applies to this browser.
     platforms: [web]

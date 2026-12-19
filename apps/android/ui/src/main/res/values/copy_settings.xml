@@ -151,6 +151,14 @@
     <string name="settings_solving_board_outline_on">Your square and word are outlined in your color, friends\' cursors in theirs.</string>
     <!-- Explanation under the outline switch when it is off. -->
     <string name="settings_solving_board_outline_off">Your square and word are tinted in your color.</string>
+    <!-- Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark. -->
+    <string name="settings_appearance_palette">Colors</string>
+    <!-- Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title. -->
+    <string name="settings_appearance_studio">Studio</string>
+    <!-- Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it. -->
+    <string name="settings_appearance_pink">Crossy pink</string>
+    <!-- Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode. -->
+    <string name="settings_appearance_colors_footer">Applies to this device. Light or dark follows your device\'s setting.</string>
     <!-- Title of the Account page and of its row and section in Settings. -->
     <string name="settings_account_title">Account</string>
     <!-- Line naming how the person signed in. Discord, Apple and Hisbaan are brand names; email is the generic sign-in by email code. -->

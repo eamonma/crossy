@@ -3339,6 +3339,32 @@ object Copy {
             }
         }
 
+        object appearance {
+            /**
+             * Colors
+             * Note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
+             */
+            val palette: String get() = CopyRuntime.string(R.string.settings_appearance_palette)
+
+            /**
+             * Studio
+             * Note: Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title.
+             */
+            val studio: String get() = CopyRuntime.string(R.string.settings_appearance_studio)
+
+            /**
+             * Crossy pink
+             * Note: Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it.
+             */
+            val pink: String get() = CopyRuntime.string(R.string.settings_appearance_pink)
+
+            /**
+             * Applies to this device. Light or dark follows your device's setting.
+             * Note: Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode.
+             */
+            val colorsFooter: String get() = CopyRuntime.string(R.string.settings_appearance_colors_footer)
+        }
+
         object account {
             /**
              * Account
