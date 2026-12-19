@@ -226,6 +226,53 @@ board:
     silhouette-frame: sand-7 # the old border-strong: a frame, not a control boundary
     silhouette-terminal-opacity: 0.5
 
+# Looks beside the default one (Studio), chosen in Settings and stamped as data-palette on
+# <html>. A palette re-points tokens the default look already declares and declares none of its
+# own. Each value is [light, dark], or one value for both; scripts/ds-theme.ts emits a light and a
+# dark block for each. src/tokenContrast.test.ts and src/ui/boardContrast.test.ts hold every
+# palette to the default look's floors; src/ui/pinkContrast.test.ts holds what pink adds.
+palette:
+  # Crossy pink. By day, rose plaster: Panton's warm pinks thinned to a ground, one hue (oklch
+  # H 12) from the board's blush paper down to the muted text. By night, a pink night by moonlight:
+  # a berry dark (H 350) the way Moonlight is a blue one, the selected square still the gold lamp
+  # and your word a cool violet step, the moonlight. Chroma stays at or under 0.05 so a player's
+  # colour is always louder than the room. Ink, gold, the functional hues and Crosstopher are
+  # untouched.
+  pink:
+    primitives:
+      # Sand's steps in rose. By day the page and the quiet fill sit a little lower than Sand's,
+      # since sRGB holds almost no chroma near white, and no lower than the floors allow: the gold
+      # focus ring and the destructive label need the quiet fill at L 0.949 or above. By night
+      # the steps keep Moonlight's lightness in berry. The oklch each hex was cut from (clamped
+      # to sRGB) is beside it. sand-12, the ink, is not re-pointed.
+      sand:
+        1: ["#fef7f8", "#210c16"] # oklch(0.982 0.010 12) / oklch(0.190 0.040 350)
+        2: ["#ffeeef", "#29121e"] # oklch(0.963 0.022 12) / oklch(0.222 0.042 350)
+        3: ["#ffe8ea", "#341b27"] # oklch(0.949 0.028 12) / oklch(0.262 0.044 350)
+        4: ["#fbdee0", "#3e2330"] # oklch(0.925 0.033 12) / oklch(0.296 0.046 350)
+        6: ["#efcccf", "#4f323f"] # oklch(0.875 0.040 12) / oklch(0.356 0.046 350)
+        7: ["#e5c0c3", "#634553"] # oklch(0.840 0.043 12) / oklch(0.428 0.046 350)
+        8: ["#d3acaf", "#765865"] # oklch(0.780 0.046 12) / oklch(0.495 0.044 350)
+        9: ["#a57d81", "#826572"] # oklch(0.630 0.050 12) / oklch(0.540 0.042 350)
+        10: ["#997175", "#8f727f"] # oklch(0.590 0.050 12) / oklch(0.585 0.040 350)
+        11: ["#745457", "#b99fab"] # oklch(0.480 0.044 12) / oklch(0.730 0.034 350)
+        25: ["#fffcfc", sand-2] # oklch(0.993 0.005 12): the card face, a breath of rose
+      # The crossing clue and a cross-reference: Moonlight's cool step, turned violet.
+      amber:
+        3: ["#fff7c2", "#433750"] # dark: oklch(0.360 0.045 305)
+    # The feature panel's gold-25 cream reads as stale paper on rose, and its dark gold-2 as an
+    # olive slab on berry. On pink it takes the room's own lift instead: the blush paper by day,
+    # a step above the panel by night. The gold primitives themselves are untouched.
+    roles:
+      panel-feature: [sand-1, sand-3]
+    paint:
+      cell-default: [sand-1, "#472e3a"] # dark: oklch(0.335 0.042 350), the berry square
+      cell-block: [sand-12, "#0a0306"] # dark: oklch(0.115 0.020 350)
+      cell-word: [blue-3, "#4f425f"] # dark: oklch(0.405 0.050 305), the moonlight on your word
+      silhouette-open: [cell-default, "#b399a4"] # dark: oklch(0.710 0.034 350)
+      silhouette-block: [cell-block, "#080305"] # dark: oklch(0.110 0.018 350)
+      silhouette-line: [border, "#9b858f"] # dark: oklch(0.640 0.030 350)
+
 # Old names that still resolve. Do not use them in new code.
 deprecated:
   # shadcn/ui's variables, so its generated components stay untouched while the palette is
@@ -304,6 +351,34 @@ every deprecated alias points at something live, and nothing is cyclic.
 
 Dark mode is `data-theme="dark"` on `<html>`. Roles re-point themselves there, so
 components ask for a role and never branch on the theme.
+
+## Palettes
+
+A palette is a second look beside the default one, Studio, chosen in Settings under
+Appearance and stamped as `data-palette` on `<html>` next to `data-theme`. Each works in
+light and in dark. `index.html` stamps both before the first paint, so a reload never
+flashes the default look (`src/ui/themeBoot.test.ts`).
+
+A palette declares no tokens of its own. It re-points ones the default look declares, each
+as `[light, dark]`, and the generator emits `:root[data-palette="<name>"]` and
+`:root[data-palette="<name>"][data-theme="dark"]` blocks. Components keep asking for roles;
+none branches on the palette.
+
+**Crossy pink** (`pink`) re-points the grounds, chrome, surfaces and the board's paper:
+
+- By day, rose plaster: Sand's steps in one rose hue (oklch H 12), the page `#ffeeef`, the
+  card face `#fffcfc`, the board's paper a blush `#fef7f8`, the muted text `#745457`.
+- By night, a pink night by moonlight: Moonlight's steps in berry (H 350), the room `#210c16`,
+  the square `#472e3a`, blocks `#0a0306`. Your word and the crossing clue take a cool violet
+  step (H 305), the moonlight; the selected square stays the gold lamp.
+- The feature panel trades its gold cream for the room's own lift: the blush paper by day,
+  a berry step above the panel by night. Cream on rose read as stale paper.
+- Kept: ink (`sand-12`), every gold (the cursor, the primary, the focus ring, the accents),
+  the functional hues, the player colours and Crosstopher.
+- No pink ground, panel, fill or paper passes oklch chroma 0.05, so every player's colour is
+  louder than the room. `src/ui/pinkContrast.test.ts` measures the roster against the pink
+  paper and the gold against the pink ground; the default look's contrast suites run on
+  pink too.
 
 ## Color roles
 

@@ -3,6 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The stored look, stamped before the first paint so a reload never flashes the default
+         look: data-theme (light or dark) and data-palette (studio or pink), by themeModel.ts's
+         rules and keys. A classic script on purpose: a module would run after paint.
+         src/ui/themeBoot.test.ts runs this source against the model. -->
+    <script id="theme-boot">
+      (function () {
+        var mode = null;
+        var palette = null;
+        try {
+          mode = localStorage.getItem("crossy-theme");
+          palette = localStorage.getItem("crossy-palette");
+        } catch (e) {
+          // Blocked storage: the device's mode in the default look.
+        }
+        var dark =
+          mode === "dark" ||
+          (mode !== "light" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var root = document.documentElement;
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        root.setAttribute(
+          "data-palette",
+          palette === "pink" ? "pink" : "studio",
+        );
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="https://use.typekit.net/ckp4hdg.css" />
