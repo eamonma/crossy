@@ -147,6 +147,9 @@ public struct SolveScreen: View {
     @State private var quietFinish = false
     @Environment(\.roomParty) private var party
     @State private var endgameReplay: EndgameReplayClock?
+    /// The finish's titles ceremony holds the room (EndgameTitlesReveal.holdsRoom): the bar stands
+    /// still under it.
+    @State private var endgameCeremony = false
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
     /// The facts surface: a system sheet out of the time pill (2026-07-12,
@@ -463,6 +466,9 @@ public struct SolveScreen: View {
                     // and the board both stand on the layout (Home Row).
                     reportFrame: { _, _ in }))
         )
+        // The finish's titles ceremony holds the room: the bar's back, share and players stand
+        // still until it has stepped away (ENDGAME-SURFACE.md 2.8 rule 21).
+        .disabled(endgameCeremony)
         .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
         // The facts sheet (owner ruling 2026-07-12): the time pill's tap presents
         // it, the ShareQRSheet register. A mid-solve surface only, so openFacts
@@ -894,9 +900,13 @@ public struct SolveScreen: View {
                 send: { emoji, cell in fireReaction(emoji, cell: cell) }),
             // Watch replay's arrival: the replay plays from the top, once.
             takeOpening: { chrome.takeOpening() },
-            // The titles reveal: after a live finish it meets the TV's; later it plays once a room.
-            titles: endgameTitles, liveFinishAt: completion.celebrationFiredAt,
-            titlesGameId: endgame?.gameId)
+            // The titles reveal: after a live finish it meets the TV's, from the finish this phone
+            // heard land or, caught up by a reconnect, the server's; a room opened afterwards
+            // plays none by itself.
+            titles: endgameTitles,
+            liveFinishAt: EndgameTitlesReveal.finishClock(
+                firedAt: completion.celebrationFiredAt, heardLive: store.finalCell != nil,
+                completedAt: store.completedAt))
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
         .onPreferenceChange(EndgameOpenWordKey.self) { word in
@@ -907,6 +917,9 @@ public struct SolveScreen: View {
         }
         .onPreferenceChange(EndgameTitlesCreditsKey.self) { credits in
             Task { @MainActor in endgameTitlesAtRest = credits }
+        }
+        .onPreferenceChange(RoomCeremonyHoldKey.self) { held in
+            Task { @MainActor in endgameCeremony = held }
         }
         // The standing fan's idle life (~3 s), as the verb row's key keeps it.
         .task(id: fan.openedAt) {

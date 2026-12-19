@@ -727,8 +727,15 @@ struct ArrivalRootView: View {
 /// -demoRoom) wrap in their own NavigationStack and wear this same chrome, so
 /// the rigs render the identical bar the pushed room does.
 struct RoomNavBarChrome: ViewModifier {
+    /// The finish's titles ceremony holds the room (RoomCeremonyHoldKey): no swipe takes it away.
+    @State private var ceremony = false
+
     func body(content: Content) -> some View {
         content
+            .onPreferenceChange(RoomCeremonyHoldKey.self) { held in
+                Task { @MainActor in ceremony = held }
+            }
+            .background(CeremonyPopHold(held: ceremony))
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             // OUR back item leads the toolbar; the system back would double it

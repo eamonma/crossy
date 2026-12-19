@@ -79,7 +79,10 @@ final class InteractivePopProbe: UIViewController, UIGestureRecognizerDelegate {
     }
 
     private func enablePop() {
-        guard let gesture = navigationController?.interactivePopGestureRecognizer else { return }
+        // The finish's titles ceremony holds the room: the pop stays off (CeremonyPopHold).
+        guard !CeremonyPopHoldProbe.holding,
+            let gesture = navigationController?.interactivePopGestureRecognizer
+        else { return }
         if gesture.delegate !== self {
             if originalDelegate == nil { originalDelegate = gesture.delegate }
             gesture.delegate = self
@@ -91,7 +94,7 @@ final class InteractivePopProbe: UIViewController, UIGestureRecognizerDelegate {
     // list). Without this the hidden back button leaves the system delegate refusing the
     // gesture, and count > 1 keeps a swipe on the root list from trying to pop nothing.
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        (navigationController?.viewControllers.count ?? 0) > 1
+        !CeremonyPopHoldProbe.holding && (navigationController?.viewControllers.count ?? 0) > 1
     }
 
     // The board's camera pan lives inside the grid past the leading gutter, so the two

@@ -81,10 +81,10 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertGreaterThan(seq.restAt, closing.end - 1e-9)
     }
 
-    func test_laterAloneTheBeatIsShorter() {
-        XCTAssertEqual(R.Scene.later.beat, R.Timing.laterBeat)
-        XCTAssertLessThan(R.Timing.laterBeat, R.Timing.beat)
-        let seq = group(R.Scene.later.beat)
+    func test_playedAgainTheBeatIsShorter() {
+        XCTAssertEqual(R.Scene.again.beat, R.Timing.againBeat)
+        XCTAssertLessThan(R.Timing.againBeat, R.Timing.beat)
+        let seq = group(R.Scene.again.beat)
         for card in reveals(seq) {
             XCTAssertEqual(card.step(.beat)!.end - card.step(.beat)!.start, 0.4, accuracy: 1e-6)
         }
@@ -100,12 +100,10 @@ final class EndgameTitlesRevealTests: XCTestCase {
     func test_theSceneFollowsTheRoom() {
         XCTAssertEqual(R.scene(live: true, tv: true, solo: false), .tv)
         XCTAssertEqual(R.scene(live: true, tv: false, solo: false), .remote)
-        XCTAssertEqual(R.scene(live: false, tv: false, solo: false), .later)
-        XCTAssertEqual(R.scene(live: false, tv: true, solo: false), .later)
         XCTAssertEqual(R.scene(live: true, tv: false, solo: true), .solo)
         XCTAssertTrue(R.Scene.tv.quiet)
         XCTAssertFalse(R.Scene.remote.quiet)
-        XCTAssertFalse(R.Scene.later.quiet)
+        XCTAssertFalse(R.Scene.again.quiet)
         XCTAssertFalse(R.Scene.solo.quiet)
     }
 
@@ -114,7 +112,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
     func test_ruling50_theQuietPhonesBoardIsPlainUntilItsRevealIsOver() {
         XCTAssertTrue(R.plainBoard(scene: .tv, atRest: false), "while the TV says the names")
         XCTAssertFalse(R.plainBoard(scene: .tv, atRest: true), "the colours come back at rest")
-        for scene in [R.Scene.remote, .later, .solo] {
+        for scene in [R.Scene.remote, .again, .solo] {
             XCTAssertFalse(R.plainBoard(scene: scene, atRest: false), "a stage covers the board itself")
         }
         XCTAssertFalse(R.plainBoard(scene: nil, atRest: false), "no reveal: the board as it was")
@@ -188,12 +186,60 @@ final class EndgameTitlesRevealTests: XCTestCase {
     func test_aLiveRevealLandsItsFirstTitleWhenTheTVDoes_unlessTheBoardIsLate() {
         // Ready in time: the first title lands AFTER_FINISH after the last square, as the party TV's.
         let finish = 1000.0
-        let origin = R.origin(liveFinish: finish, readyAt: finish + 2)
+        let origin = R.origin(liveFinish: finish, readyAt: finish + 2, seq: group())!
         XCTAssertEqual(origin + R.Timing.first, finish + R.Timing.afterFinish, accuracy: 1e-9)
         // Late: it starts from its lead when the board is free.
-        XCTAssertEqual(R.origin(liveFinish: finish, readyAt: finish + 30), finish + 30)
-        // Later: from the lead, as the endgame stands.
-        XCTAssertEqual(R.origin(liveFinish: nil, readyAt: 50), 50)
+        XCTAssertEqual(R.origin(liveFinish: finish, readyAt: finish + 30, seq: group()), finish + 30)
+        // Played again: from the lead, as asked.
+        XCTAssertEqual(R.origin(liveFinish: nil, readyAt: 50, seq: group()), 50)
+    }
+
+    // MARK: - The ceremony at the finish (owner ruling 2026-12-19, ENDGAME-SURFACE.md 2.8 rule 21)
+
+    func test_aRoomOpenedAfterwardsPlaysNothingByItself() {
+        for tv in [false, true] {
+            for solo in [false, true] {
+                XCTAssertNil(R.scene(live: false, tv: tv, solo: solo))
+            }
+        }
+        XCTAssertTrue(R.plays(titles: daily, live: true, opening: .room))
+        XCTAssertFalse(R.plays(titles: daily, live: false, opening: .room), "opened afterwards")
+        XCTAssertFalse(R.plays(titles: daily, live: false, opening: nil))
+    }
+
+    func test_theFinishsCeremonyCannotBeSteppedOutOf_onAStageAQuietPhoneOrAlone() {
+        for scene in [R.Scene.tv, .remote, .solo] {
+            XCTAssertTrue(scene.ceremony, "\(scene)")
+        }
+        XCTAssertFalse(R.Scene.again.ceremony, "Play again is a person rewatching")
+    }
+
+    func test_theCeremonyHoldsTheRoomUntilItHasSteppedAway() {
+        XCTAssertTrue(R.holdsRoom(scene: .remote))
+        XCTAssertTrue(R.holdsRoom(scene: .tv), "the quiet phone just the same")
+        XCTAssertTrue(R.holdsRoom(scene: .solo))
+        XCTAssertFalse(R.holdsRoom(scene: .again))
+        XCTAssertFalse(R.holdsRoom(scene: nil), "no reveal, or it has stepped away")
+    }
+
+    func test_aPhoneThatCatchesUpOnceTheCeremonyIsOverNeverStartsIt() {
+        let seq = group()
+        let finish = 1000.0
+        let scheduled = finish + R.Timing.afterFinish - R.Timing.first
+        let end = seq.restAt + R.Timing.toRest
+        XCTAssertNotNil(R.origin(liveFinish: finish, readyAt: scheduled + end - 1, seq: seq))
+        XCTAssertNil(R.origin(liveFinish: finish, readyAt: scheduled + end + 0.001, seq: seq))
+        XCTAssertNil(R.origin(liveFinish: finish, readyAt: finish + 3600, seq: seq))
+    }
+
+    func test_aPhoneThatCaughtUpWithTheFinishRunsFromTheServersFinish() {
+        let at = "2026-12-19T10:00:00.000Z"
+        let server = AmbientClock.parse(at)!.timeIntervalSinceReferenceDate
+        XCTAssertEqual(R.finishClock(firedAt: 5, heardLive: false, completedAt: at), server)
+        XCTAssertEqual(R.finishClock(firedAt: 5, heardLive: true, completedAt: at), 5, "it heard it land")
+        XCTAssertEqual(R.finishClock(firedAt: 5, heardLive: false, completedAt: nil), 5)
+        XCTAssertEqual(R.finishClock(firedAt: 5, heardLive: false, completedAt: "not a time"), 5)
+        XCTAssertNil(R.finishClock(firedAt: nil, heardLive: false, completedAt: at), "never live here")
     }
 
     func test_nextMovesTheClockToTheNextStepThenTheNextCardThenTheRest() {
@@ -260,7 +306,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
 
     func test_noColourAnywhereBeforeTheName_onTheTilesTheScreenOrTheNames() {
         for reduced in [false, true] {
-            for scene in [R.Scene.remote, .tv, .later] {
+            for scene in [R.Scene.remote, .tv, .again] {
                 let seq = group(scene.beat)
                 for card in reveals(seq) {
                     let landing = card.step(.name)!.start
@@ -333,7 +379,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
         }
     }
 
-    func test_theBuzzIsPrivateInTheBeat_withATVOrTogether_neverLaterOrAlone() {
+    func test_theBuzzIsPrivateInTheBeat_withATVOrTogether_neverAgainOrAlone() {
         let seq = group()
         let card = reveals(seq)[0]
         let beat = card.step(.beat)!
@@ -341,7 +387,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertTrue(R.view(.remote, seq: seq, t: t, owner: "u1").buzz)
         XCTAssertTrue(R.view(.tv, seq: seq, t: t, owner: "u1").buzz)
         XCTAssertFalse(R.view(.remote, seq: seq, t: t, owner: "u2").buzz, "only theirs")
-        XCTAssertFalse(R.view(.later, seq: seq, t: t, owner: "u1").buzz)
+        XCTAssertFalse(R.view(.again, seq: seq, t: t, owner: "u1").buzz)
         XCTAssertFalse(R.view(.remote, seq: seq, t: card.step(.deed)!.start + 0.1, owner: "u1").buzz)
         let name = card.step(.name)!.start + 0.2
         XCTAssertTrue(R.view(.remote, seq: seq, t: name, owner: "u1").mine, "their colour at their name")
@@ -401,22 +447,22 @@ final class EndgameTitlesRevealTests: XCTestCase {
 
     // MARK: - Watching them again (ENDGAME.md 5.9)
 
-    func test_playingThemAgainStagesTheSameRevealFromTheTop_asALaterVisitDoes_withNoBuzz() {
-        XCTAssertEqual(R.againScene(solo: false), .later)
-        XCTAssertEqual(R.againScene(solo: true), .solo)
-        XCTAssertFalse(R.againScene(solo: false).quiet, "staged here, whatever else is in the room")
-        XCTAssertFalse(R.againScene(solo: false).buzz)
+    func test_playingThemAgainStagesTheSameRevealFromTheTop_quickToTheName_withNoBuzz_skippable() {
+        XCTAssertEqual(R.againScene, .again)
+        XCTAssertFalse(R.againScene.quiet, "staged here, whatever else is in the room")
+        XCTAssertFalse(R.againScene.buzz)
+        XCTAssertFalse(R.againScene.ceremony, "a tap steps it on")
         XCTAssertEqual(EndgameCommand.scripted("titles"), .playTitles)
     }
 
-    private func credits(_ titles: [EndgameTitleSaid], seen: Bool, running: Bool) -> R.Credits? {
+    private func credits(_ titles: [EndgameTitleSaid], running: Bool) -> R.Credits? {
         R.credits(
-            titles, seen: seen, running: running, name: { $0.uppercased() },
+            titles, running: running, name: { $0.uppercased() },
             color: { _ in RGBColor(0xE5_484D) })
     }
 
     func test_theTitlesAtRest_eachAsItPlayed_itsNameLineAndWho_theRoomsMomentNamingNobody() {
-        let c = credits(daily, seen: true, running: false)!
+        let c = credits(daily, running: false)!
         XCTAssertEqual(c.rows.map(\.name), daily.map(\.name))
         XCTAssertEqual(c.rows.map(\.line), daily.map(\.line))
         XCTAssertEqual(c.rows[1].people.map(\.name), ["U2", "U3"])
@@ -424,33 +470,24 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertEqual(c.rows[2].people, [], "the room's moment names nobody")
     }
 
-    func test_nothingSaysWhoBeforeTheRevealHasPlayedHere_thoughItCanBePlayed() {
-        XCTAssertEqual(credits(daily, seen: false, running: false)?.rows, [])
-        XCTAssertNil(credits(daily, seen: true, running: true), "not while it plays")
-        XCTAssertNil(credits([], seen: true, running: false), "a room with no titles: no section, no control")
+    func test_atALiveFinishTheListKeepsTheTitlesBackUntilTheCeremonyIsDecided_ruling52() {
+        XCTAssertTrue(R.waiting(live: true, decided: false), "the bloom plays, the reveal is still to come")
+        XCTAssertFalse(R.waiting(live: true, decided: true))
+        XCTAssertFalse(R.waiting(live: false, decided: false), "opened afterwards: nothing is coming")
+    }
+
+    func test_theTitlesRestInTheListWheneverTheRevealIsNotPlaying() {
+        XCTAssertEqual(credits(daily, running: false)?.rows.count, daily.count)
+        XCTAssertNil(credits(daily, running: true), "not while it plays")
+        XCTAssertNil(credits([], running: false), "a room with no titles: no section, no control")
     }
 
     // MARK: - No titles
 
     func test_noTitles_theEndgameIsAsItWas_noRevealAndNoTiles() {
-        XCTAssertFalse(R.plays(titles: [], seen: false, opening: .room))
+        XCTAssertFalse(R.plays(titles: [], live: true, opening: .room))
         XCTAssertEqual(R.resting([]), [])
-        XCTAssertTrue(R.plays(titles: daily, seen: false, opening: .room))
-        XCTAssertFalse(R.plays(titles: daily, seen: true, opening: .room), "seen on this device")
-        XCTAssertFalse(R.plays(titles: daily, seen: false, opening: .replay), "Watch replay asked for the replay")
-    }
-
-    func test_theSeenMarkIsPerRoom() {
-        let defaults = UserDefaults(suiteName: "EndgameTitlesRevealTests.seen")!
-        defaults.removePersistentDomain(forName: "EndgameTitlesRevealTests.seen")
-        let a = EndgameTitlesSeen(gameId: "room-a", defaults: defaults)
-        let b = EndgameTitlesSeen(gameId: "room-b", defaults: defaults)
-        XCTAssertFalse(a.seen)
-        a.mark()
-        XCTAssertTrue(a.seen)
-        XCTAssertTrue(EndgameTitlesSeen(gameId: "room-a", defaults: defaults).seen)
-        XCTAssertFalse(b.seen)
-        defaults.removePersistentDomain(forName: "EndgameTitlesRevealTests.seen")
+        XCTAssertFalse(R.plays(titles: daily, live: true, opening: .replay), "Watch replay asked for the replay")
     }
 
     // MARK: - Sound
