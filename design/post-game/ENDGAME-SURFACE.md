@@ -492,8 +492,10 @@ together on the party TV tells its moments big on the TV; the phones in hand gla
 17. **A quiet phone while a TV plays.** While this phone follows a room that plays on a TV, the
     page keeps the board, the one-line strip and the bar; the log steps away (laid out still, so it
     comes back where it was). A desktop following tells the moment in the strip too. Paused, alone,
-    stepped out or with no TV, the page is the phone's. While the TV plays the titles, the page's
-    board shows no one's colour until the reveal is over (`ENDGAME.md` ruling 50).
+    stepped out or with no TV, the page is the phone's. While the TV plays the titles, nothing on
+    the page shows anyone's colour until the reveal is over: not the board, not the log's rows,
+    the strip or Story under it, and not the live finish's bloom before them (`ENDGAME.md`
+    rulings 50 and 52, section 5.9).
 18. **Lift a moment to the TV.** At rest on a moment, the running line (on the web the column's
     top, where the strip stands in play) offers the word the moment names first, with today's
     show-a-word press, and the press names the word. A moment that names no word offers nothing,

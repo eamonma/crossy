@@ -193,6 +193,13 @@ reopened. Rulings 48 and 49 make defaults 20 and 21 rulings; 50 and 51 are mecha
 51. No bisque at rest. Once the reveal is over, only squares a person earned stay as tiles,
     glazed; the room's moment leaves none.
 
+**Owner ruling, 2026-12-19 (the quiet phone, further).** Asked whether the log's rows and the
+live finish's bloom should stay plain too: "sure". Recorded, not reopened; 5.9 has the mechanics.
+
+52. The quiet phone keeps everything plain. Ruling 50 reaches past the board: until the reveal
+    is over, the log's rows under the board show no one's colour, and the live finish's bloom
+    on the phone plays in no one's colour.
+
 **Orchestrator defaults.** Each stands until the owner strikes it.
 
 14. Moments are picked by the game's own rhythm: eight slots, one pick each or none,
@@ -791,7 +798,7 @@ a pick stored by an earlier version has none and is full.
 
 ### 5.9 Titles
 
-Rulings 40 to 51. `vectors/endgame/titles/` pins them;
+Rulings 40 to 52. `vectors/endgame/titles/` pins them;
 `packages/endgame/src/titles.ts` is the selection, `titles-detect.ts` the kinds,
 `titles-log.ts` the replay they share and `titles-body.ts` the words. This is version 2
 (`TITLES_VERSION`). Version 1, a title for everyone, never reached a deployed database.
@@ -1001,11 +1008,26 @@ next time they open the room. Version 1 had a room title for the public share ca
 Rooms screen's recently solved cards; version 2 has none, so what those cards carry is open
 (section 11, question 11).
 
-**The quiet phone hides the colours** (ruling 50). With a TV in the room the TV stages the
-reveal and each phone stays quiet (`ENDGAME-SURFACE.md` rule 17). Until its reveal is over,
-the phone's own board keeps its letters and shows no one's wash, ring or trace, so nothing on
-it says who before the TV names them; the colours come back at rest. Android's quiet phone lays
-a plain board over its own, which does the same.
+**The quiet phone hides the colours** (rulings 50 and 52). With a TV in the room the TV stages
+the reveal and each phone stays quiet (`ENDGAME-SURFACE.md` rule 17). Until its reveal is over,
+nothing on the phone's page says who in colour before the TV names them:
+
+- **The board** keeps its letters and shows no one's wash, ring or trace. Android's quiet phone
+  lays a plain board over its own, which does the same.
+- **The log under it** draws every colour in the neutral a person the roster cannot resolve
+  already gets (the web's sand 8, the ground's number ink on iOS and Android): a word row's
+  squares, the dot by each name a sentence says, the strip's line, and a word's goes in Story.
+  Every row can give a title away, so the whole log goes plain rather than chosen rows. A word
+  row's squares say who placed them, and every feat counts squares; a moment's sentence names
+  who did what a title may retell, the finish's sentence most plainly ("The closer"). The end
+  row names nobody. Names stay as written: they are the server's sentences, in ink, never in
+  colour.
+- **The live finish's bloom** on the phone plays in the same neutral. It is decided as the bloom
+  starts (a finish seen live with a TV in the room) and holds until the reveal is over, so it
+  never changes colour while it plays.
+
+The colours come back at rest, all at once. The reveal's own colour at the phone owner's name
+stays theirs.
 
 **Watching them again.** The reveal plays once on a device, then the board rests on its glazed
 squares. The room's clue list keeps the titles: once the reveal is over on this device it opens
