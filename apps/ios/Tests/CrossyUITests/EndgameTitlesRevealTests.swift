@@ -298,14 +298,28 @@ final class EndgameTitlesRevealTests: XCTestCase {
             said("rush-hour", [], cells: [9]),
         ]
         let rest = R.resting(titles)
-        XCTAssertEqual(rest.map(\.cell), [0, 1, 2, 5, 9])
+        XCTAssertEqual(rest.map(\.cell), [0, 1, 2, 5])
         XCTAssertEqual(rest.first { $0.cell == 2 }?.who, ["u2", "u3"])
         XCTAssertEqual(rest.first { $0.cell == 0 }?.who, ["u1"])
-        XCTAssertEqual(rest.first { $0.cell == 9 }?.who, [], "the room's moment glazes no one")
+        XCTAssertNil(rest.first { $0.cell == 9 }, "no bisque at rest: the room's moment rests no tile")
         XCTAssertTrue(rest.allSatisfy { $0.lift == 0 && $0.glaze == 1 && $0.opacity == 1 })
         let seq = R.sequence(titles, cast: Self.members, solo: false, beat: 1)
         let pos = R.position(seq, at: seq.restAt + 2)
         XCTAssertEqual(R.tiles(seq: seq, pos: pos, t: seq.restAt + 2, reduced: false), rest)
+    }
+
+    func test_noBisqueAtRest_theRoomsMomentTakesNoPersonsGlazeAway() {
+        let titles = [
+            said("sprinter", ["u1"], cells: [3, 4]),
+            said("rush-hour", [], cells: [4, 5]),
+        ]
+        let rest = R.resting(titles)
+        XCTAssertEqual(rest.map(\.cell), [3, 4])
+        XCTAssertEqual(rest.first { $0.cell == 4 }?.who, ["u1"])
+        XCTAssertTrue(rest.allSatisfy { !$0.who.isEmpty })
+        let seq = R.sequence(titles, cast: Self.members, solo: false, beat: 1)
+        let t = seq.restAt + 2
+        XCTAssertEqual(R.tiles(seq: seq, pos: R.position(seq, at: t), t: t, reduced: false), rest)
     }
 
     // MARK: - No titles

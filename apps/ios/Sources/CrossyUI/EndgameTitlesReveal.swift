@@ -10,7 +10,8 @@
 // name is never in doubt, so the reveal flips: the line, the beat, then the title, kept big. A moment
 // that is the whole room's names nobody: its squares lift and glaze no one, no screen takes a colour
 // or a buzz, and at its landing the whole cast stands. After the titles, the closing line naming
-// everyone ("We solved it.", alone "You solved it."), then rest: the earned squares stay glazed.
+// everyone ("We solved it.", alone "You solved it."), then rest: the squares people earned stay
+// glazed, and the room's moment leaves no bisque behind.
 //
 // The title lands like an anvil: it falls big from above, overshoots a little and stops dead, and the
 // board flinches once. It holds still at least a second, then settles into the band under the board,
@@ -421,26 +422,24 @@ enum EndgameTitlesReveal {
         return ((x - x.rounded(.down)) * 2 - 1) * 1.5
     }
 
-    /// The earned squares at rest: each glazed in the colours of the title it took last, flush.
+    /// The squares people earned, at rest: each glazed in the colours of the title it took last,
+    /// flush. No bisque at rest: the room's moment names nobody, so it rests no tile and takes no
+    /// one's glaze away.
     static func resting(_ titles: [EndgameTitleSaid]) -> [Tile] {
-        var who: [Int: [String]] = [:]
-        var order: [Int] = []
-        for said in titles {
-            for cell in said.title.cells {
-                if who[cell] == nil { order.append(cell) }
-                who[cell] = said.title.userIds
-            }
-        }
-        return order.map { Tile(cell: $0, opacity: 1, lift: 0, glaze: 1, who: who[$0]!, turn: 0) }
+        resting(titles.map { ($0.title.userIds, $0.title.cells) })
     }
 
     private static func resting(_ seq: Sequence) -> [Tile] {
+        resting(seq.cards.filter { $0.kind == .reveal }.map { ($0.userIds, $0.cells) })
+    }
+
+    private static func resting(_ earned: [(who: [String], cells: [Int])]) -> [Tile] {
         var who: [Int: [String]] = [:]
         var order: [Int] = []
-        for card in seq.cards where card.kind == .reveal {
-            for cell in card.cells {
+        for (people, cells) in earned where !people.isEmpty {
+            for cell in cells {
                 if who[cell] == nil { order.append(cell) }
-                who[cell] = card.userIds
+                who[cell] = people
             }
         }
         return order.map { Tile(cell: $0, opacity: 1, lift: 0, glaze: 1, who: who[$0]!, turn: 0) }

@@ -911,6 +911,11 @@ squares lifting), a beat, then the name of who it is: nothing before the name sa
 Alone the name is never in doubt, so the reveal flips: the line, then the title. After the
 last title, the curtain call, then "We solved it." ("You solved it." alone).
 
+At rest the board keeps each square a person earned as a tile glazed in their colour (a title
+for two or more in equal bands of theirs), a square earned twice in the glaze it took last.
+**No bisque at rest** (ruling 51): the room's moment lifts its squares as bisque while it is
+told, but leaves no tile behind and takes no one's glaze away.
+
 **The voice: a name over a line** (ruling 42). The name is the kind's one fixed name
 (ruling 48), set large: "The sprinter", "The hunt". The line is the counted fact, said the
 way a person would say it aloud: a feat's starts with For ("For 14 squares in 28 seconds."),

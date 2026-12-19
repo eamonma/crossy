@@ -1,4 +1,4 @@
-// The board at rest after the titles: every square a title was earned on stays glazed in its
+// The board at rest after the titles: every square a person earned stays glazed in its
 // people's colours (glaze.ts `restTiles`), so the board shows where each came from with no new
 // screen. A layer over a 36-unit board (StageBoard's squares, on the page and on the TV), drawn only
 // once this screen's reveal is over, or when it plays none: before that it would say who before
