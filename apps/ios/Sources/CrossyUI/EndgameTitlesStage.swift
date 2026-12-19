@@ -39,14 +39,25 @@ struct EndgameTitlesRun: Equatable {
     let cast: [String]
     /// The wall time the clock reads 0 at; a tap moves it back to skip ahead (Play again only).
     var origin: Double
+    /// The last letter on the reveal's clock, for the finish's wave; nil for Play again and a
+    /// title played alone, whose board is clay or at rest from the start.
+    var finishAt: Double? = nil
+    /// Every title the room earned, in the order they played: where the animals rest.
+    var all: [EndgameTitleSaid] = []
+    /// One title's moment from the Marquee, its index in `all`; nil for the whole reveal.
+    var alone: Int? = nil
 }
 
-/// Rigs only: `-endgameTitlesAt <seconds>` holds the reveal's clock at that second, for stills.
+/// Rigs only: `-endgameTitlesAt <seconds>` holds the reveal's clock at that second, and
+/// `-endgameKilnAt <seconds>` the kiln's, that long after the last letter, for stills.
 enum EndgameTitlesRig {
-    static var frozenAt: Double? {
+    static var frozenAt: Double? { held("endgameTitlesAt") }
+    static var kilnAt: Double? { held("endgameKilnAt") }
+
+    private static func held(_ key: String) -> Double? {
         #if DEBUG
             let d = UserDefaults.standard
-            return d.object(forKey: "endgameTitlesAt") != nil ? d.double(forKey: "endgameTitlesAt") : nil
+            return d.object(forKey: key) != nil ? d.double(forKey: key) : nil
         #else
             return nil
         #endif
@@ -152,6 +163,99 @@ struct EndgameTitlesContext {
 
     func color(_ id: String) -> Color { Color(rgb: model.people.color(id)) }
     func name(_ id: String) -> String { model.people.name(id) ?? "" }
+    /// A person's glaze: their colour, the amber guard applied.
+    var glazeColor: (String) -> CrossyDesign.RGBColor {
+        let people = model.people
+        return { KilnColor.guarded(people.color($0)) }
+    }
+
+    /// The coats the stage's waves need: each title's people, and each solver's thin glaze.
+    @MainActor var warm: [[CrossyDesign.RGBColor]] {
+        let titles = (run.all.isEmpty ? run.said : run.all).map(\.title.userIds).filter { !$0.isEmpty }
+        let solvers = Set(model.owners.values).sorted().map { [KilnColor.thinned(glazeColor($0))] }
+        return [[KilnColor.clear]] + solvers + titles.map { $0.map(glazeColor) }
+    }
+
+    /// The kiln board on this frame: its tiles, its light, and the animals.
+    @MainActor var kilnScene: EndgameKilnScene {
+        let board = EndgameFiring.Board(frame.puzzle)
+        let all = run.all.isEmpty ? run.said : run.all
+        let resting = EndgameAnimals.resting(all, board: board, cast: run.cast)
+        let light = EndgameFiring.veil(seq: seq, pos: pos, t: t, reduced: reduced)
+        var animals: [EndgameAnimalDraw] = []
+        let staged = stageAnimal()
+        if let staged { animals.append(staged.draw) }
+        if let alone = run.alone {
+            // One title's moment: the board at rest, its squares lifted out and its animal thrown
+            // again, every other animal standing where it rests.
+            let rest = EndgameFiring.glazes(all)
+            var tiles: [EndgameFiring.Tile] = []
+            var lifted: Set<Int> = []
+            var up: [EndgameFiring.Tile] = []
+            if pos.phase == .card, let card = pos.card, let deed = card.step(.deed), t >= deed.start {
+                lifted = Set(card.cells)
+                let out = EndgameAnimals.tileOut(card, t: t, reduced: reduced)
+                up = EndgameTitlesReveal.tiles(seq: seq, pos: pos, t: t, reduced: reduced).map { tile in
+                    let k = tile.cell == out.cell ? out.amount : 1
+                    return EndgameFiring.Tile(
+                        cell: tile.cell, opacity: tile.opacity * k, lift: tile.lift,
+                        glaze: k < 1 ? 0 : tile.glaze, coat: tile.who.isEmpty ? nil : .people(tile.who),
+                        turn: tile.turn)
+                }
+            }
+            for (cell, who) in rest.sorted(by: { $0.key < $1.key }) where !lifted.contains(cell) {
+                tiles.append(.init(cell: cell, opacity: 1, lift: 0, glaze: 1, coat: .people(who), turn: 0))
+            }
+            for r in resting {
+                var opacity = 1.0
+                if r.index == alone, pos.phase != .rest { opacity = 1 - (staged?.pose.opacity ?? 0) }
+                if r.index == alone, pos.phase == .card, staged == nil, pos.card?.step(.deed).map({ t >= $0.start }) == true {
+                    opacity = 0
+                }
+                animals.append(r.draw(opacity: opacity))
+            }
+            return EndgameKilnScene(
+                tiles: tiles + up.sorted { $0.lift < $1.lift }, light: light, animals: animals)
+        }
+        let tiles = EndgameFiring.staging(
+            board: board, seq: seq, pos: pos, t: t, finishAt: run.finishAt, owner: model.owners,
+            reduced: reduced)
+        var wave: String? = pos.phase == .card || pos.phase == .gap ? "titles" : nil
+        // Under the closing line each animal comes to rest as the wave passes its spot.
+        if let closing = seq.cards.first(where: { $0.kind == .closing }),
+            t >= closing.start + EndgameFiring.closingAfter || pos.phase == .rest
+        {
+            let since = t - closing.start - EndgameFiring.closingAfter
+            if since >= 0, since < EndgameFiring.firedLength(EndgameFiring.spread * EndgameFiring.closingSpread) {
+                wave = "closing"
+            }
+            for r in resting {
+                let opacity =
+                    pos.phase == .rest
+                    ? 1
+                    : EndgameAnimals.arriving(
+                        r.spot, board: board, since: since,
+                        spread: EndgameFiring.spread * EndgameFiring.closingSpread, reduced: reduced)
+                animals.append(r.draw(opacity: opacity))
+            }
+        }
+        return EndgameKilnScene(tiles: tiles, light: light, animals: animals, wave: wave)
+    }
+
+    /// The card's animal on the board, while it is thrown and glazed; nil for a title with no
+    /// squares, whose animal is in the band.
+    private func stageAnimal() -> (draw: EndgameAnimalDraw, pose: EndgameAnimals.Pose)? {
+        guard pos.phase == .card || pos.phase == .gap, let card = pos.card,
+            let pose = EndgameAnimals.onStage(card, pos: pos, t: t, reduced: reduced), let cell = pose.cell
+        else { return nil }
+        let wears = EndgameAnimals.wears(kind: card.titleKind, userIds: card.userIds, cast: run.cast)
+        return (
+            EndgameAnimalDraw(
+                kind: pose.kind, place: .cell(cell), wears: wears, glaze: pose.glaze, frame: pose.frame,
+                shadow: pose.shadow, opacity: pose.opacity, sx: pose.sx, sy: pose.sy),
+            pose
+        )
+    }
 }
 
 /// The screen reader hears each step as it lands: the title, the deed, then who.
@@ -237,17 +341,15 @@ private struct EndgameTitlesSpotlight: View {
 
             MineWash(ctx: ctx)
 
-            // The finished board, plain: nothing on it says who until the name.
+            // The finished board as kiln tiles (fired late): clay until each title's name glazes its
+            // squares, the rest fired under the closing line, then the flat mosaic under them.
             ZStack(alignment: .topLeading) {
-                EndgameRestBoard(
-                    puzzle: ctx.model.puzzle, letters: ctx.model.letters, ground: ctx.ground,
+                EndgameMosaicBoard(
+                    model: ctx.model, ground: ctx.ground,
                     viewport: CGRect(origin: .zero, size: viewport.size), occlusion: ctx.frame.occlusion)
-                Veil(ctx: ctx, dim: Self.dim, socket: Self.socket)
-                EndgameGlazeTiles(
-                    tiles: EndgameTitlesReveal.tiles(
-                        seq: ctx.seq, pos: pos, t: ctx.t, reduced: ctx.reduced),
-                    frame: ctx.frame, letters: ctx.model.letters, ground: ctx.ground,
-                    color: ctx.color)
+                EndgameKilnCanvas(
+                    scene: ctx.kilnScene, frame: ctx.frame, letters: ctx.model.letters,
+                    ground: ctx.ground, colorOf: ctx.glazeColor, warm: ctx.warm)
             }
             .frame(width: viewport.width, height: viewport.height, alignment: .topLeading)
             .clipped()
@@ -296,6 +398,7 @@ private struct EndgameTitlesSpotlight: View {
             if let title = card.title {
                 if card.kind == .reveal {
                     arriving(title, pose: pose, bandTop: top, boardCentre: boardCentre)
+                        .overlay(alignment: .leading) { spareTile(card) }
                 } else {
                     Text(verbatim: title).font(Self.titleFont(Self.bandFont))
                         .multilineTextAlignment(.center)
@@ -323,6 +426,19 @@ private struct EndgameTitlesSpotlight: View {
     }
 
     static func titleFont(_ size: CGFloat) -> Font { .system(size: size, weight: .semibold) }
+
+    /// A title with no squares brings its own spare tile to the band, beside its name, and its
+    /// animal is thrown from that.
+    @ViewBuilder private func spareTile(_ card: EndgameTitlesReveal.Card) -> some View {
+        if card.cells.isEmpty, card.titleKind.flatMap({ EndgameAnimals.kinds[$0] }) != nil {
+            let side = max(34, min(52, GridModule.unit * ctx.frame.camera.scale))
+            EndgameSpareTile(
+                card: card, pos: ctx.pos, t: ctx.t, reduced: ctx.reduced, side: side, cast: ctx.run.cast,
+                colorOf: ctx.glazeColor
+            )
+            .offset(x: -side * EndgameAnimals.frame * 0.9, y: -side * 0.4)
+        }
+    }
 
     /// The title, laid out in the band; the big pose is the same text moved and scaled.
     @ViewBuilder
@@ -356,36 +472,6 @@ private struct EndgameTitlesSpotlight: View {
                 .offset(y: dy * CGFloat(b) + CGFloat(pose.drop) * H)
                 .opacity(opacity * pose.opacity)
         }
-    }
-}
-
-/// The board stepped back: a veil over it, and deeper where a tile has lifted out.
-private struct Veil: View {
-    let ctx: EndgameTitlesContext
-    let dim: Double
-    let socket: Double
-
-    var body: some View {
-        let pos = ctx.pos
-        let card = pos.card
-        let lifted: Set<Int> = {
-            guard pos.phase == .card, let card, card.kind == .reveal, let deed = card.step(.deed),
-                ctx.t >= deed.start
-            else { return [] }
-            return Set(card.cells)
-        }()
-        let camera = ctx.frame.camera
-        let cols = ctx.frame.puzzle.cols
-        let board = ctx.frame.board
-        let canvas = ctx.canvas
-        Canvas { context, _ in
-            context.fill(Path(board), with: .color(canvas.opacity(dim)))
-            let deeper = (socket - dim) / (1 - dim)
-            for cell in lifted {
-                context.fill(Path(camera.frame(of: cell, cols: cols)), with: .color(canvas.opacity(deeper)))
-            }
-        }
-        .allowsHitTesting(false)
     }
 }
 
@@ -467,22 +553,137 @@ private struct EndgameTitlesQuiet: View {
 
 // MARK: - At rest
 
-/// The earned squares at rest on the finished board, glazed. Untouchable: the board under them takes
-/// every touch as ever.
+/// The finished board at rest: the earned squares glazed, and each title's animal standing on the
+/// black square nearest its deed. Untouchable: the board under them takes every touch as ever.
 struct EndgameTitlesRest: View {
     let said: [EndgameTitleSaid]
     let model: EndgameModel
     let ground: GridGround
     let frame: EndgameTitlesFrame
+    let cast: [String]
 
     var body: some View {
-        EndgameGlazeTiles(
-            tiles: EndgameTitlesReveal.resting(said), frame: frame, letters: model.letters,
-            ground: ground, color: { Color(rgb: model.people.color($0)) }
+        let people = model.people
+        EndgameKilnCanvas(
+            scene: EndgameTitlesRest.scene(said, board: EndgameFiring.Board(frame.puzzle), cast: cast),
+            frame: frame, letters: model.letters, ground: ground,
+            colorOf: { KilnColor.guarded(people.color($0)) }
         )
-        .frame(width: frame.viewport.width, height: frame.viewport.height, alignment: .topLeading)
         .offset(x: frame.viewport.minX, y: frame.viewport.minY)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// The board at rest: the titles' squares glazed, flush, and every animal standing, glazed.
+    static func scene(_ said: [EndgameTitleSaid], board: EndgameFiring.Board, cast: [String]) -> EndgameKilnScene {
+        EndgameKilnScene(
+            tiles: EndgameFiring.glazes(said).sorted { $0.key < $1.key }.map {
+                .init(cell: $0.key, opacity: 1, lift: 0, glaze: 1, coat: .people($0.value), turn: 0)
+            },
+            animals: EndgameAnimals.resting(said, board: board, cast: cast).map { $0.draw(opacity: 1) })
+    }
+}
+
+/// Fired late on a board this phone does not stage (EndgameFiring.quiet): from the finish the board
+/// in bisque, and once it fires (a quiet phone's reveal at rest, or nothing to say) the rest glazes
+/// in one wave and lets go to the flat mosaic, the titles' squares glazed and the animals coming to
+/// rest as it passes. Holds still, its clock paused, while the bisque waits.
+struct EndgameKilnFinish: View {
+    let frame: EndgameTitlesFrame
+    let letters: [Int: String]
+    let ground: GridGround
+    /// The last letter, on the reference clock.
+    let finishAt: Double
+    /// When it fires, seconds after the last letter; nil while it waits.
+    let fireAt: Double?
+    /// The endgame has decided whether the reveal plays here.
+    let decided: Bool
+    let glazes: [Int: [String]]
+    let resting: [EndgameAnimals.Resting]
+    let owners: [Int: String]
+    let colorOf: (String) -> CrossyDesign.RGBColor
+    let reduced: Bool
+    /// Rigs only: hold the clock this long after the last letter.
+    var frozenAt: Double? = nil
+    /// Titles that never arrive: it fires anyway this long after the last letter.
+    let fallback: (Double) -> Void
+    let over: () -> Void
+
+    /// The coats its fired wave needs: each solver's thin glaze, and each title's.
+    private var warm: [[CrossyDesign.RGBColor]] {
+        guard fireAt != nil || decided else { return [] }
+        let solvers = Set(owners.values).sorted().map { [KilnColor.thinned(colorOf($0))] }
+        let titles = Set(glazes.values).sorted { $0.joined() < $1.joined() }.map { $0.map(colorOf) }
+        return [[KilnColor.clear]] + solvers + titles
+    }
+
+    /// When the board fires with nothing decided: a beat after the first title would have landed.
+    static let fallbackAt = EndgameTitlesReveal.Timing.afterFinish + 2
+
+    @State private var still = false
+
+    var body: some View {
+        let board = EndgameFiring.Board(frame.puzzle)
+        let frame = self.frame
+        TimelineView(.animation(minimumInterval: nil, paused: frozenAt != nil || (still && fireAt == nil && decided))) {
+            context in
+            let since = frozenAt ?? (context.date.timeIntervalSinceReferenceDate - finishAt)
+            let tiles = EndgameFiring.quiet(
+                board: board, since: since, fireAt: fireAt, glazes: glazes, owner: owners, reduced: reduced)
+            let animals: [EndgameAnimalDraw] =
+                fireAt.map { f in
+                    let at = EndgameFiring.fireTime(f)
+                    return resting.map {
+                        $0.draw(
+                            opacity: since < at
+                                ? 0
+                                : EndgameAnimals.arriving(
+                                    $0.spot, board: board, since: since - at, spread: EndgameFiring.spread,
+                                    reduced: reduced))
+                    }
+                } ?? []
+            let wave: String? =
+                EndgameFiring.finishing(since: since)
+                ? "finish" : fireAt.map { since >= EndgameFiring.fireTime($0) } == true ? "fired" : nil
+            EndgameKilnCanvas(
+                scene: EndgameKilnScene(tiles: tiles, animals: animals, wave: wave), frame: frame,
+                letters: letters, ground: ground, colorOf: colorOf, warm: warm
+            )
+            .offset(x: frame.viewport.minX, y: frame.viewport.minY)
+            .onChange(of: EndgameFiring.over(since: since, fireAt: fireAt, spread: EndgameFiring.spread), initial: true) {
+                _, done in
+                if done {
+                    KilnProbe.shared.flush()
+                    over()
+                }
+            }
+            .onChange(of: since >= Self.fallbackAt, initial: true) { _, late in
+                if late { fallback(Self.fallbackAt) }
+            }
+            .onChange(of: EndgameFiring.finishing(since: since), initial: true) { _, moving in still = !moving }
+        }
+    }
+}
+
+/// The finished board as the room's own: each square in its solver's colour, the flat mosaic the
+/// kiln lets go to.
+struct EndgameMosaicBoard: View {
+    let model: EndgameModel
+    let ground: GridGround
+    let viewport: CGRect
+    let occlusion: GridOcclusion
+
+    var body: some View {
+        let shown = model.finishedPaints
+        StageBoard(
+            puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
+            snapshot: StageSnapshot(
+                shown: shown, previous: shown,
+                changedAt: Array(repeating: -.infinity, count: shown.count), flashes: [:], lit: [],
+                litBefore: [], litChangedAt: -.infinity, strong: false, dots: [], now: 0),
+            label: Copy.solve.grid.name(cols: model.puzzle.cols, rows: model.puzzle.rows)
+        )
+        .offset(x: viewport.minX, y: viewport.minY)
         .accessibilityHidden(true)
     }
 }
@@ -510,15 +711,9 @@ enum EndgameKiln {
     }()
 }
 
-/// The deed's squares as porcelain tiles, each over the square it rose out of.
-struct EndgameGlazeTiles: View {
-    let tiles: [EndgameTitlesReveal.Tile]
-    let frame: EndgameTitlesFrame
-    let letters: [Int: String]
-    let ground: GridGround
-    let color: (String) -> Color
-
-    /// Half a tile's side and its corner, as the render's.
+/// The tile's geometry, as the render's: what EndgameKilnCanvas lays each still out by.
+enum EndgameGlazeTiles {
+    /// Half a tile's side and its corner, in squares.
     static let half: CGFloat = 0.47
     static let corner: CGFloat = 0.11
     /// The render's frame: 1.6 squares across, centred on the tile.
@@ -528,112 +723,6 @@ struct EndgameGlazeTiles: View {
     static let lean = (x: CGFloat(-0.03), y: CGFloat(-0.06))
     /// Its shadow lies this far down and right of a tile that is all the way up.
     static let cast: CGFloat = 0.13
-    /// The letter on a tile: the glaze's ink, dark on bisque and on every colour.
-    static let ink = Color(red: 0x17 / 255, green: 0x16 / 255, blue: 0x1A / 255)
-
-    var body: some View {
-        let camera = frame.camera
-        let cols = frame.puzzle.cols
-        let cell = GridModule.unit * camera.scale
-        let f = cell * Self.span
-        func centre(_ c: Int) -> CGPoint {
-            let r = camera.frame(of: c, cols: cols)
-            return CGPoint(x: r.midX, y: r.midY)
-        }
-        return ZStack(alignment: .topLeading) {
-            ForEach(tiles.filter { $0.lift > 0 && $0.opacity > 0 }, id: \.cell) { tile in
-                let off = Self.cast * CGFloat(tile.lift - 1) * cell
-                let c = centre(tile.cell)
-                still(.shadow)
-                    .frame(width: f, height: f)
-                    .offset(x: c.x - f / 2 + off, y: c.y - f / 2 + off)
-                    .opacity(tile.opacity * tile.lift)
-            }
-            // The highest tiles last, so a lifted tile sits over a flush one.
-            ForEach(tiles.filter { $0.opacity > 0 }.sorted { $0.lift < $1.lift }, id: \.cell) { tile in
-                let lift = CGFloat(tile.lift)
-                let c = centre(tile.cell)
-                face(tile, cell: cell)
-                    .frame(width: f, height: f)
-                    .scaleEffect(1 + Self.grow * lift)
-                    .rotationEffect(.degrees(tile.turn))
-                    .offset(
-                        x: c.x - f / 2 + Self.lean.x * lift * cell,
-                        y: c.y - f / 2 + Self.lean.y * lift * cell)
-                    .opacity(tile.opacity)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private func still(_ s: EndgameKiln.Still) -> some View {
-        if let image = EndgameKiln.all[s] {
-            Image(decorative: image, scale: 1).resizable().interpolation(.high)
-        } else {
-            Color.clear
-        }
-    }
-
-    @ViewBuilder private func face(_ tile: EndgameTitlesReveal.Tile, cell: CGFloat) -> some View {
-        let side = Self.half * 2 * cell
-        ZStack {
-            still(.bisque)
-            if tile.glaze > 0, !tile.who.isEmpty {
-                ZStack {
-                    GlazeBands(colors: tile.who.map(color))
-                        .frame(width: side, height: side)
-                        .clipShape(RoundedRectangle(cornerRadius: Self.corner * cell, style: .circular))
-                    still(.shade).opacity(0.75)
-                    still(.sheen)
-                }
-                .opacity(tile.glaze)
-            }
-            if let letter = letters[tile.cell] {
-                Text(verbatim: letter)
-                    .font(
-                        .system(
-                            size: GridModule.glyphFontSize * cell / GridModule.unit
-                                * (letter.count > 1 ? 0.6 : 1),
-                            weight: Font.Weight(cssAxis: ground.glyphWeight))
-                    )
-                    .foregroundStyle(Self.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .frame(width: side * 0.9)
-                    .offset(y: cell * 0.03)
-            }
-        }
-    }
-}
-
-/// The glaze's colour: one person's flat, or a shared title's people in equal diagonal bands, top
-/// left to bottom right.
-private struct GlazeBands: View {
-    let colors: [Color]
-
-    var body: some View {
-        Canvas { context, size in
-            let s = size.width
-            if colors.count == 1 {
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(colors[0]))
-                return
-            }
-            // A band holds the points whose x + y falls in its share of the diagonal's 2s.
-            let big = s * 2
-            for (band, c) in zip(EndgameTitlesReveal.bands(colors.count), colors) {
-                let a = CGFloat(band.from) * 2 * s
-                let b = CGFloat(band.to) * 2 * s + s * 0.004
-                var p = Path()
-                p.move(to: CGPoint(x: a + big, y: -big))
-                p.addLine(to: CGPoint(x: b + big, y: -big))
-                p.addLine(to: CGPoint(x: b - big, y: big))
-                p.addLine(to: CGPoint(x: a - big, y: big))
-                p.closeSubpath()
-                context.fill(p, with: .color(c))
-            }
-        }
-    }
 }
 
 /// Whether the board shows the finished room at rest (no play, no word open), where the earned

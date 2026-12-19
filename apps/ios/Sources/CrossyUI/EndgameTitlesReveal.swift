@@ -50,6 +50,8 @@ enum EndgameTitlesReveal {
         static let gap = 0.4
         /// The overlay goes, the endgame returns, over this long at rest.
         static let toRest = 0.7
+        /// One title's moment from the Marquee starts sooner: the board is already at rest.
+        static let momentFirst = 0.6
     }
 
     /// A line's reading time: 0.5 s plus its words at 2.8 a second, 1.6 to 4.5 s.
@@ -102,15 +104,6 @@ enum EndgameTitlesReveal {
     /// before the TV names them. A stage covers the board itself; with no reveal, nothing changes.
     static func plainBoard(scene: Scene?, atRest: Bool) -> Bool {
         scene?.quiet == true && !atRest
-    }
-
-    /// Whether the room's bloom paints no one's colour now (ENDGAME.md ruling 52). `quietFinish` is
-    /// decided once, as the finish lands: seen live with a TV in the room. Its settled wash stands
-    /// under the endgame, so it stays plain until the reveal is at rest here; a room with no titles
-    /// to say gets its colours back once the bloom has settled, never while it plays.
-    static func plainBloom(quietFinish: Bool, atRest: Bool, noTitles: Bool, settled: Bool) -> Bool {
-        guard quietFinish, !atRest else { return false }
-        return !(noTitles && settled)
     }
 
     /// The scene of a finish, or nil for a room opened afterwards: it plays nothing by itself.
@@ -203,6 +196,8 @@ enum EndgameTitlesReveal {
 
     struct Card: Equatable, Sendable {
         let kind: CardKind
+        /// The title's kind, for drawing (its animal); nil for the closing line. Never words.
+        var titleKind: String? = nil
         /// Whom it names: one person, two or more together, nobody for the room's moment; everyone
         /// for the closing line.
         let userIds: [String]
@@ -233,13 +228,15 @@ enum EndgameTitlesReveal {
         card.userIds.isEmpty ? cast : card.userIds
     }
 
-    /// The reveal of `titles` for a room whose `cast` is everyone who solved in it.
+    /// The reveal of `titles` for a room whose `cast` is everyone who solved in it. `alone` is one
+    /// title's moment played on its own from the Marquee: no curtain call, no closing line.
     static func sequence(
         _ titles: [EndgameTitleSaid], cast: [String], solo: Bool, beat: Double,
-        nameOf: (String) -> String = { $0 }, closing: (Bool) -> String = closingLine(solo:)
+        nameOf: (String) -> String = { $0 }, closing: (Bool) -> String = closingLine(solo:),
+        alone: Bool = false
     ) -> Sequence {
         var cards: [Card] = []
-        var t = Timing.first
+        var t = alone ? Timing.momentFirst : Timing.first
         for said in titles {
             let start = t
             let lengths: [(Step, Double)] =
@@ -253,10 +250,12 @@ enum EndgameTitlesReveal {
             }
             cards.append(
                 Card(
-                    kind: .reveal, userIds: said.title.userIds, cells: said.title.cells,
+                    kind: .reveal, titleKind: said.title.kind, userIds: said.title.userIds,
+                    cells: said.title.cells,
                     title: said.name, deed: said.line, start: round(start), end: round(t), steps: steps))
             t += Timing.gap
         }
+        if alone { return Sequence(cards: cards, restAt: round(t), solo: solo, beat: beat) }
         let last = closing(solo)
         let start = t
         // The closing line and, in a room, everyone's name under it.
