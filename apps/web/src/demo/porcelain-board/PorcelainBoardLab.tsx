@@ -112,7 +112,9 @@ export default function PorcelainBoardLab({
   const tv = opts.screen === "tv";
   const dark = tv || theme === "dark";
 
-  // Every option lives in the address, so a still is a link.
+  // Every option lives in the address, so a still is a link. The held time is written only while
+  // paused: a running clock never touches the address (replaceState every frame is costly).
+  const heldT = paused ? t.toFixed(2) : null;
   useEffect(() => {
     const url = new URL(window.location.href);
     for (const [k, v] of Object.entries(opts))
@@ -120,11 +122,11 @@ export default function PorcelainBoardLab({
         k,
         typeof v === "boolean" ? (v ? "1" : "0") : String(v),
       );
-    if (paused) url.searchParams.set("t", t.toFixed(2));
+    if (heldT !== null) url.searchParams.set("t", heldT);
     else url.searchParams.delete("t");
-    url.searchParams.set("pause", paused ? "1" : "0");
+    url.searchParams.set("pause", heldT !== null ? "1" : "0");
     window.history.replaceState(null, "", url);
-  }, [opts, paused, t]);
+  }, [opts, heldT]);
 
   const fixture = useMemo(() => fixtureFor(opts.room), [opts.room]);
   const people = useMemo(
