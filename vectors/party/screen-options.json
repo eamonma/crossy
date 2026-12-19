@@ -1,0 +1,847 @@
+[
+  {
+    "name": "§9b: a member turns open clues on from both off",
+    "intent": "The room starts with both switches off. u1 turns open clues on. The state becomes open clues on and the join code still off, and the notice is the new state, with no invite code because the join code is off.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": false
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": false
+          }
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: turning the join code on carries the room's invite code on the notice",
+    "intent": "u1 turns the join code on. The state holds only the two flags; the notice carries the room's invite code from the context, because the join code is now on and a TV that never saw the lobby needs it to draw the QR.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": false,
+            "joinCode": true
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": false,
+            "joinCode": true,
+            "inviteCode": "QX7RM2KD"
+          }
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": true
+      }
+    }
+  },
+  {
+    "name": "§9b: one command may carry both flags",
+    "intent": "u2 turns both on in one command. Both are set, and the notice carries the invite code.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u2"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true,
+          "joinCode": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": true
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": true,
+            "inviteCode": "QX7RM2KD"
+          }
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": true
+      }
+    }
+  },
+  {
+    "name": "§9b: a flag left out keeps its value",
+    "intent": "Both are on. u1 turns the join code off and says nothing about open clues, so open clues stay on. With the join code off the notice carries no invite code.",
+    "given": {
+      "options": {
+        "openClues": true,
+        "joinCode": true
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": false
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": false
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": false
+          }
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: two members flipping different switches never undo each other",
+    "intent": "u1 turns open clues on and, in the next mailbox turn, u2 turns the join code on, each command carrying only its own flag. The second keeps the first's flag, so both end on.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true
+        }
+      },
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u2"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": false
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": false
+          }
+        },
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": true
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": true,
+            "inviteCode": "QX7RM2KD"
+          }
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": true
+      }
+    }
+  },
+  {
+    "name": "§9b: a command that changes nothing is still accepted and relayed",
+    "intent": "Open clues are already on. u2 turns them on again. Nothing changes, but the command is accepted and its notice goes out, so the phone that flipped the switch hears the room's answer.",
+    "given": {
+      "options": {
+        "openClues": true,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u2"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": false
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": false
+          }
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: turning both off returns the room to its default",
+    "intent": "Both are on. u3 turns both off in one command. The notice carries both false and no invite code.",
+    "given": {
+      "options": {
+        "openClues": true,
+        "joinCode": true
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u3"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": false,
+          "joinCode": false
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": false,
+            "joinCode": false
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": false,
+            "joinCode": false
+          }
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: unknown fields are ignored and never reach the state",
+    "intent": "u1's command carries an extra field and a nonce, which this command has no use for. They are ignored: the command is accepted on its one flag and neither field reaches the state or the notice.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true,
+          "nonce": "n1",
+          "layout": "big"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": false
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": false
+          }
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped in a completed game",
+    "intent": "The options belong to the solve. The same command that turns open clues on in an ongoing game is dropped once the game has completed: no state, no notice.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "completed",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped in an abandoned game",
+    "intent": "An abandoned game is not ongoing, so u1 turning the join code on is dropped.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "abandoned",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped when it carries neither flag",
+    "intent": "A command with no flag says nothing to change. It is dropped rather than relayed as a no-op, so a malformed send never reaches the room.",
+    "given": {
+      "options": {
+        "openClues": true,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped when a flag is a string \"true\"",
+    "intent": "A flag is exactly true or false. openClues as a string \"true\" is malformed and drops the whole command, even though it would otherwise be accepted.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": "true"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped when a flag is the number 1",
+    "intent": "A flag is exactly true or false. openClues as the number 1 is malformed and drops the whole command, even though it would otherwise be accepted.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": 1
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped when a flag is null",
+    "intent": "A flag is exactly true or false. joinCode as null is malformed and drops the whole command, even though it would otherwise be accepted.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": null
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped when a flag is the number 0",
+    "intent": "A flag is exactly true or false. joinCode as the number 0 is malformed and drops the whole command, even though it would otherwise be accepted.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": 0
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped when one flag is good and the other malformed",
+    "intent": "openClues is true but joinCode is the string \"false\". One malformed flag drops the whole command: open clues do not turn on.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true,
+          "joinCode": "false"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped when the command is not an object",
+    "intent": "The step is handed the frame as parsed JSON. null is not a command.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": null
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: dropped from a screen seat",
+    "intent": "A TV never writes. The seat gate drops a seat's setScreenOptions before the step (section 12b); the step drops it again, so a gate bug cannot let a TV turn its own join code on.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "seat"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ],
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    }
+  },
+  {
+    "name": "§9b: a drop changes nothing between two accepted commands",
+    "intent": "u1 turns open clues on, a seat's command is dropped, then u2 turns the join code on. The drop takes no part: the third step's previous state is the first step's.",
+    "given": {
+      "options": {
+        "openClues": false,
+        "joinCode": false
+      }
+    },
+    "when": [
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u1"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": true
+        }
+      },
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "seat"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "openClues": false
+        }
+      },
+      {
+        "ctx": {
+          "status": "ongoing",
+          "sender": {
+            "kind": "member",
+            "userId": "u2"
+          },
+          "inviteCode": "QX7RM2KD"
+        },
+        "command": {
+          "type": "setScreenOptions",
+          "joinCode": true
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": false
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": false
+          }
+        },
+        {
+          "drop": true
+        },
+        {
+          "next": {
+            "openClues": true,
+            "joinCode": true
+          },
+          "notice": {
+            "type": "screenOptions",
+            "openClues": true,
+            "joinCode": true,
+            "inviteCode": "QX7RM2KD"
+          }
+        }
+      ],
+      "options": {
+        "openClues": true,
+        "joinCode": true
+      }
+    }
+  }
+]

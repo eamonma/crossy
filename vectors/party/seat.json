@@ -133,6 +133,27 @@
     }
   },
   {
+    "name": "§12b gate: a host sends setScreenOptions: passes",
+    "intent": "Any member may change what the room's TV shows (section 9b); the frame passes to stepScreenOptions, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "setScreenOptions",
+        "openClues": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
     "name": "§12b gate: a host sends movePlayback with via press: passes",
     "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
     "given": {
@@ -445,6 +466,27 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends setScreenOptions: passes",
+    "intent": "Any member may change what the room's TV shows (section 9b); the frame passes to stepScreenOptions, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "setScreenOptions",
+        "openClues": true
       }
     },
     "then": {
@@ -795,6 +837,27 @@
     }
   },
   {
+    "name": "§12b gate: a spectator sends setScreenOptions: passes",
+    "intent": "Any member may change what the room's TV shows (section 9b); the frame passes to stepScreenOptions, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "setScreenOptions",
+        "openClues": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
     "name": "§12b gate: a spectator sends movePlayback with via press: passes",
     "intent": "Any member's movePlayback passes the gate; whether it moves the room is stepPlayback's call, by status, mayDrive and pacing (section 9a).",
     "given": {
@@ -1133,6 +1196,28 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends setScreenOptions: is dropped",
+    "intent": "A TV never writes: a seat's setScreenOptions is dropped silently, so a TV cannot turn its own join code on (section 9b).",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": true
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "setScreenOptions",
+        "openClues": true
       }
     },
     "then": {
@@ -1493,6 +1578,28 @@
     }
   },
   {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends setScreenOptions: is dropped",
+    "intent": "A TV never writes: a seat's setScreenOptions is dropped silently, so a TV cannot turn its own join code on (section 9b).",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "setScreenOptions",
+        "openClues": true
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
     "name": "§12b gate: a live screen seat without the play-log entitlement sends movePlayback with via press: is dropped",
     "intent": "A seat may cue and nothing else: any other movePlayback is dropped at the gate, before the step.",
     "given": {
@@ -1835,6 +1942,32 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends setScreenOptions: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked",
+        "entitled": true
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "setScreenOptions",
+        "openClues": true
       }
     },
     "then": {
@@ -2222,6 +2355,32 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends setScreenOptions: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired",
+        "entitled": true
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "setScreenOptions",
+        "openClues": true
       }
     },
     "then": {
