@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test
 class EndgameCopyRatchetTests {
     private val files = listOf(
         "EndgameBoard.kt", "EndgameCopy.kt", "EndgameMoments.kt", "EndgameParts.kt",
-        "EndgamePlay.kt", "EndgameRoom.kt", "EndgameWord.kt", "EndgameTitles.kt", "EndgameReveal.kt",
+        "EndgamePlay.kt", "EndgameRoom.kt", "EndgameWord.kt", "EndgameTitles.kt", "EndgameReveal.kt", "EndgameMarquee.kt",
+        "KilnCanvas.kt",
     )
 
     /** Data, not wording: the sentence and title keys and their argument names, the wire's two axes,

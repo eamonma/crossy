@@ -28,14 +28,32 @@ class TitlesLabRoom(
     val finishSeconds: Double,
     val titles: WireTitles,
 ) {
+    /** Invented owners: each across answer one person's, so the closing wave has colours to glaze. */
+    fun owners(): Map<Int, String> {
+        val out = HashMap<Int, String>()
+        for (clue in puzzle.clues.across) {
+            val first = clue.cellIndices.firstOrNull() ?: continue
+            val who = people[((first / puzzle.cols) * 3 + (first % puzzle.cols) * 5) % people.size].userId
+            for (c in clue.cellIndices) out[c] = who
+        }
+        return out
+    }
+
     companion object {
-        fun read(text: String, key: String): TitlesLabRoom? {
+        fun read(text: String, key: String, extra: String? = null): TitlesLabRoom? {
             val room = Json.parseToJsonElement(text).jsonArray.map { it.jsonObject }
                 .firstOrNull { it.getValue("key").jsonPrimitive.content == key } ?: return null
-            return of(room)
+            return of(room, EXTRAS[extra])
         }
 
-        private fun of(d: JsonObject): TitlesLabRoom {
+        /** Titles a lab room may add last, for a kind no fixture room earned. */
+        private val EXTRAS = mapOf(
+            "slow-cooker" to """{ "kind": "slow-cooker", "userIds": [], "atSeconds": 0, "cells": [],
+              "name": { "key": "slowCooker.name", "args": {} },
+              "line": { "key": "slowCooker.line", "args": { "count": { "count": 3 }, "amount": { "numeral": 3 }, "span": { "duration": 172800 } } } }""",
+        )
+
+        private fun of(d: JsonObject, extra: String?): TitlesLabRoom {
             val rows = d.getValue("rows").jsonPrimitive.int
             val cols = d.getValue("cols").jsonPrimitive.int
             val grid = d.getValue("letters").jsonPrimitive.content
@@ -56,7 +74,11 @@ class TitlesLabRoom(
                 val slot = IdentityRoster.colors.indexOfFirst { c -> c.name == p.getValue("color").jsonPrimitive.content }
                 EndgamePerson(p.getValue("userId").jsonPrimitive.content, p.getValue("name").jsonPrimitive.content, "#%06x".format(maxOf(0, slot)))
             }
-            val titles = EndgameWire.readPicksResponse("""{ "picks": [], "titles": ${d.getValue("titles")} }""")!!.titles!!
+            val sent = d.getValue("titles").jsonObject
+            val reveal = sent.getValue("reveal").jsonArray.map { it.toString() } + listOfNotNull(extra)
+            val titles = EndgameWire.readPicksResponse(
+                """{ "picks": [], "titles": { "reveal": [${reveal.joinToString(",")}] } }""",
+            )!!.titles!!
             return TitlesLabRoom(
                 label = d.getValue("label").jsonPrimitive.content,
                 puzzle = puzzle,

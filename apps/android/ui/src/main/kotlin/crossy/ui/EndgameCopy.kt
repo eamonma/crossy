@@ -136,4 +136,13 @@ class EndgamePeople(
         val identity = byId[userId]?.let { IdentityRoster.colorForWireColor(it.wireColor) } ?: IdentityRoster.color(userId)
         return ground.rosterColor(identity)
     }
+
+    /** A person's colour as the kiln fires it (ENDGAME.md 5.9): ochre toward umber, so its satin never
+     *  reads as the house gold. */
+    fun glazeOf(userId: String?): RGBColor {
+        val c = colorOf(userId)
+        if (userId == null || isPlain) return c
+        val identity = byId[userId]?.let { IdentityRoster.colorForWireColor(it.wireColor) } ?: IdentityRoster.color(userId)
+        return crossy.design.Glazes.amberGuard(identity, c)
+    }
 }
