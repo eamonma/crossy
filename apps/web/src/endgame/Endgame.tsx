@@ -35,6 +35,8 @@ import { QuietContext, createQuietSlot } from "./pageQuiet";
 import { RestGlazeContext } from "./titles/GlazedRest";
 import type { RestGlaze } from "./titles/GlazedRest";
 import { sayTitles } from "./titles/reader";
+import { plainBoard } from "./titles/scene";
+import type { Scene } from "./titles/scene";
 import { TitlesReveal } from "./titles/TitlesReveal";
 import { WordActionContext, createWordActionSlot } from "./wordAction";
 
@@ -173,6 +175,14 @@ export function Endgame(props: EndgameProps) {
   const reduced = useReducedMotion();
   const [revealing, setRevealing] = useState(true);
   const onRevealed = useCallback(() => setRevealing(false), []);
+  // The quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50).
+  const [scene, setScene] = useState<Scene | null | undefined>(undefined);
+  const live = handover !== undefined;
+  const plain = plainBoard(
+    scene,
+    { live, tvInRoom: props.tvInRoom === true },
+    !revealing,
+  );
   const restGlaze = useMemo<RestGlaze | null>(
     () =>
       revealing || titles.length === 0
@@ -184,7 +194,7 @@ export function Endgame(props: EndgameProps) {
     <TitlesReveal
       titles={titles}
       ready={data.kind !== "loading"}
-      live={handover !== undefined}
+      live={live}
       tvInRoom={props.tvInRoom === true}
       gameId={props.gameId ?? null}
       self={props.selfId ?? null}
@@ -197,6 +207,7 @@ export function Endgame(props: EndgameProps) {
       colorOf={people.colorOf}
       reduced={reduced}
       onDone={onRevealed}
+      onScene={setScene}
     />
   );
 
@@ -216,6 +227,7 @@ export function Endgame(props: EndgameProps) {
                 cursor={props.cursor}
                 initialClue={initialClue}
                 overlay={reveal}
+                plain={plain}
               />
               {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish

@@ -1079,6 +1079,12 @@
 .eg-board[data-instant] .eg-wash {
   transition: none;
 }
+/* The quiet phone hides the colours (ENDGAME.md ruling 50): while the TV says the names, the
+   board keeps its letters and shows no one's wash, ring or trace. They come back once the
+   reveal is over. */
+.er-room[data-plain] .er-stage .eg-board :is(.eg-wash, [data-flash]) {
+  visibility: hidden;
+}
 .eg-veil {
   opacity: 0;
   fill: var(--eg-ground);

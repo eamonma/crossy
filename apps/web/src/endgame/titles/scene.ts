@@ -64,3 +64,17 @@ export function buzzOf(pos: Position, self: string | null): boolean {
     pos.card.userIds.includes(self)
   );
 }
+
+/** Whether a page's own board hides everyone's colours now (ENDGAME.md ruling 50). A quiet phone
+ * keeps its finished board plain until its reveal is over, so nothing on it says who before the
+ * TV names them. Before the titles decide the scene (`undefined`), a live finish with a TV in the
+ * room is plain already; `null` is no reveal. */
+export function plainBoard(
+  scene: Scene | null | undefined,
+  room: { readonly live: boolean; readonly tvInRoom: boolean },
+  done: boolean,
+): boolean {
+  if (done) return false;
+  if (scene === undefined) return room.live && room.tvInRoom;
+  return scene?.role === "quiet";
+}

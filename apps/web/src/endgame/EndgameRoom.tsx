@@ -146,6 +146,7 @@ export function EndgameRoom({
   cursor,
   initialClue,
   overlay,
+  plain = false,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -157,6 +158,9 @@ export function EndgameRoom({
   initialClue: Clue | undefined;
   /** Over the whole room: the titles reveal, while it plays (titles/TitlesReveal.tsx). */
   overlay?: ReactNode;
+  /** The board shows no one's colour: a quiet phone while the TV says the names
+   * (titles/scene.ts `plainBoard`, ENDGAME.md ruling 50). */
+  plain?: boolean;
 }) {
   const engine = useMaybeEngine();
   const glaze = useRestGlaze();
@@ -186,6 +190,7 @@ export function EndgameRoom({
       data-handover={handover}
       data-bloom={bloom.phase}
       data-replayed={replayed ? "" : undefined}
+      data-plain={plain ? "" : undefined}
       style={
         {
           "--er-handover": `${HANDOVER_MS}ms`,

@@ -5,7 +5,7 @@
 // the room is opened, with a shorter beat and no buzz. No titles, or a room opened again: nothing.
 import { describe, expect, it } from "vitest";
 import { CAST, DAILY, nameOf } from "./fixture.test-util";
-import { buzzOf, sceneFor } from "./scene";
+import { buzzOf, plainBoard, sceneFor } from "./scene";
 import { TIMING, buildSequence, positionAt } from "./sequence";
 
 describe("which screen stages the reveal", () => {
@@ -134,5 +134,36 @@ describe("the buzz", () => {
     const beat = room.steps.find((s) => s.step === "beat")!;
     const mid = positionAt(seq, (beat.start + beat.end) / 2);
     for (const self of CAST) expect(buzzOf(mid, self)).toBe(false);
+  });
+});
+
+describe("the quiet phone hides the colours (ENDGAME.md ruling 50)", () => {
+  const page = (live: boolean, tvInRoom: boolean) =>
+    sceneFor({ surface: "page", live, tvInRoom, seen: false, solo: false });
+  const tvLive = { live: true, tvInRoom: true };
+
+  it("keeps the board plain while a quiet phone's reveal runs, and gives the colours back after", () => {
+    expect(plainBoard(page(true, true), tvLive, false)).toBe(true);
+    expect(plainBoard(page(true, true), tvLive, true)).toBe(false);
+  });
+
+  it("is plain from the finish, before the titles have said whether a reveal plays", () => {
+    expect(plainBoard(undefined, tvLive, false)).toBe(true);
+    expect(plainBoard(undefined, { live: true, tvInRoom: false }, false)).toBe(
+      false,
+    );
+    expect(plainBoard(undefined, { live: false, tvInRoom: true }, false)).toBe(
+      false,
+    );
+  });
+
+  it("never hides them on a stage, in a room with no titles, or after the reveal", () => {
+    expect(
+      plainBoard(page(true, false), { live: true, tvInRoom: false }, false),
+    ).toBe(false);
+    expect(
+      plainBoard(page(false, true), { live: false, tvInRoom: true }, false),
+    ).toBe(false);
+    expect(plainBoard(null, tvLive, false)).toBe(false);
   });
 });

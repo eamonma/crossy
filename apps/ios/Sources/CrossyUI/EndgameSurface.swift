@@ -376,6 +376,10 @@ public struct EndgameSurface: View {
                 titlesLayer(model)
             }
         }
+        // The quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50).
+        .environment(
+            \.endgamePlainBoard,
+            EndgameTitlesReveal.plainBoard(scene: titlesRun?.scene, atRest: titlesAtRest))
         .onPreferenceChange(EndgameBoardAtRestKey.self) { rest in
             Task { @MainActor in boardAtRest = rest }
         }
@@ -583,14 +587,31 @@ struct StageBoard: View {
         ).clamped(viewport: viewport.size, rows: puzzle.rows, cols: puzzle.cols, occlusion: occlusion)
     }
 
+    /// The quiet phone's board while the TV says the names: no one's colour (ruling 50).
+    @Environment(\.endgamePlainBoard) private var plain
+
     var body: some View {
-        EndgameStageCanvas(puzzle: puzzle, ground: ground, camera: camera, snapshot: snapshot)
+        EndgameStageCanvas(
+            puzzle: puzzle, ground: ground, camera: camera, snapshot: plain ? snapshot.plain : snapshot)
             .background(Color(rgb: ground.tokens.canvas))
             .frame(width: viewport.width, height: viewport.height)
             .accessibilityElement()
             .accessibilityAddTraits(.isImage)
             .accessibilityLabel(Text(verbatim: label))
             .modifier(StageBoardSpeech(reading: reading))
+    }
+}
+
+/// Whether the endgame's boards show no one's colour (EndgameTitlesReveal.plainBoard): set by the
+/// surface over its forms while a quiet phone's reveal runs.
+private struct EndgamePlainBoardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var endgamePlainBoard: Bool {
+        get { self[EndgamePlainBoardKey.self] }
+        set { self[EndgamePlainBoardKey.self] = newValue }
     }
 }
 

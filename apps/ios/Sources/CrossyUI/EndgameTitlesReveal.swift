@@ -20,7 +20,8 @@
 // then to the glaze.
 //
 // Where a TV plays it, the phone stays quiet (ENDGAME-SURFACE.md rule 17) but for its owner's buzz in
-// the beat before their name and their colour at it. Together remotely each phone is its own stage;
+// the beat before their name and their colour at it, and its board shows no one's colour until the
+// reveal is at rest (ENDGAME.md ruling 50). Together remotely each phone is its own stage;
 // later and alone, the same with a shorter beat and no buzz. Sound is silent: the cue points where a
 // sound would go are kept here (`cues`), and nothing plays them.
 
@@ -77,6 +78,13 @@ enum EndgameTitlesReveal {
         var buzz: Bool { self == .tv || self == .remote }
         /// The TV stages; the phone glances.
         var quiet: Bool { self == .tv }
+    }
+
+    /// Whether the endgame's own board shows no one's colour now (ENDGAME.md ruling 50): a quiet
+    /// phone keeps its finished board plain until its reveal is at rest, so nothing on it says who
+    /// before the TV names them. A stage covers the board itself; with no reveal, nothing changes.
+    static func plainBoard(scene: Scene?, atRest: Bool) -> Bool {
+        scene?.quiet == true && !atRest
     }
 
     static func scene(live: Bool, tv: Bool, solo: Bool) -> Scene {

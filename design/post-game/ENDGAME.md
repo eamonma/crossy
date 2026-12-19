@@ -1001,6 +1001,12 @@ next time they open the room. Version 1 had a room title for the public share ca
 Rooms screen's recently solved cards; version 2 has none, so what those cards carry is open
 (section 11, question 11).
 
+**The quiet phone hides the colours** (ruling 50). With a TV in the room the TV stages the
+reveal and each phone stays quiet (`ENDGAME-SURFACE.md` rule 17). Until its reveal is over,
+the phone's own board keeps its letters and shows no one's wash, ring or trace, so nothing on
+it says who before the TV names them; the colours come back at rest. Android's quiet phone lays
+a plain board over its own, which does the same.
+
 ## 6. Sentences
 
 The server chooses the sentences. A pick carries them in order, each a catalog key and

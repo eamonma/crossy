@@ -1,3 +1,4 @@
+import CrossyDesign
 import CrossyProtocol
 import Foundation
 import XCTest
@@ -106,6 +107,33 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertFalse(R.Scene.remote.quiet)
         XCTAssertFalse(R.Scene.later.quiet)
         XCTAssertFalse(R.Scene.solo.quiet)
+    }
+
+    // MARK: - The quiet phone hides the colours (ENDGAME.md ruling 50)
+
+    func test_ruling50_theQuietPhonesBoardIsPlainUntilItsRevealIsOver() {
+        XCTAssertTrue(R.plainBoard(scene: .tv, atRest: false), "while the TV says the names")
+        XCTAssertFalse(R.plainBoard(scene: .tv, atRest: true), "the colours come back at rest")
+        for scene in [R.Scene.remote, .later, .solo] {
+            XCTAssertFalse(R.plainBoard(scene: scene, atRest: false), "a stage covers the board itself")
+        }
+        XCTAssertFalse(R.plainBoard(scene: nil, atRest: false), "no reveal: the board as it was")
+    }
+
+    func test_ruling50_aPlainBoardKeepsItsLettersAndShowsNoOnesColour() {
+        let ada = RGBColor(0xE5_484D)
+        let shown: [StagePaint?] = [
+            StagePaint(value: "A", wash: ada, ring: nil), nil, StagePaint(value: "B", wash: nil, ring: ada),
+        ]
+        let snapshot = StageSnapshot(
+            shown: shown, previous: shown, changedAt: [0, 0, 0], flashes: [0: (color: ada, at: 1)],
+            lit: [0], litBefore: [], litChangedAt: 0, strong: false, dots: [2], now: 1)
+        let plain = snapshot.plain
+        XCTAssertEqual(plain.shown, [StagePaint(value: "A", wash: nil, ring: nil), nil, StagePaint(value: "B", wash: nil, ring: nil)])
+        XCTAssertEqual(plain.previous, plain.shown)
+        XCTAssertTrue(plain.flashes.isEmpty)
+        XCTAssertEqual(plain.lit, [0])
+        XCTAssertEqual(plain.dots, [2])
     }
 
     func test_aLiveRevealLandsItsFirstTitleWhenTheTVDoes_unlessTheBoardIsLate() {

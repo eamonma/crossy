@@ -34,7 +34,7 @@ const reactions: UseReactions = {
   handleKeyUp: () => {},
 };
 
-function render(quiet: boolean): string {
+function render(quiet: boolean, plain = false): string {
   const engine = new EndgamePlayer(
     {
       puzzle: fixture.puzzle,
@@ -68,6 +68,7 @@ function render(quiet: boolean): string {
               solve={undefined}
               cursor={null}
               initialClue={undefined}
+              plain={plain}
             />
           </QuietContext.Provider>
         </WordActionContext.Provider>
@@ -94,5 +95,15 @@ describe("a quiet page while a TV plays the room", () => {
     // The controls stay.
     expect(html).toContain("ec-foot");
     expect(html).toContain("eg-board");
+  });
+});
+
+describe("the quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50)", () => {
+  it("marks the room plain, so the board's washes, rings and traces stand down", () => {
+    expect(render(true, true)).toMatch(/class="er-room"[^>]*data-plain=""/);
+  });
+
+  it("is not plain otherwise: the board wears everyone's colours", () => {
+    expect(render(true, false)).not.toContain("data-plain");
   });
 });

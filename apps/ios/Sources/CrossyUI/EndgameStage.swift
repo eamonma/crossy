@@ -150,6 +150,18 @@ struct StageSnapshot {
     var presence: Double? = nil
     var beneath: [Int] = []
     var playing = false
+
+    /// The same board with no one's colour on it: its letters, outline and dots, but no wash, ring
+    /// or flash. The quiet phone's board while the TV says the names (ENDGAME.md ruling 50).
+    var plain: StageSnapshot {
+        func strip(_ paint: StagePaint?) -> StagePaint? {
+            paint.map { StagePaint(value: $0.value, wash: nil, ring: nil) }
+        }
+        return StageSnapshot(
+            shown: shown.map(strip), previous: previous.map(strip), changedAt: changedAt, flashes: [:],
+            lit: lit, litBefore: litBefore, litChangedAt: litChangedAt, strong: strong, dots: dots,
+            now: now, presence: presence, beneath: beneath, playing: playing)
+    }
 }
 
 /// Paints a square from the keystroke standing in it: a correct letter wears its square's owner,

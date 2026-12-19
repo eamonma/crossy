@@ -1,7 +1,8 @@
 // The titles reveal on a member's own page (scene.ts). On a finish seen live it plays after the last
 // square, from the moment the page saw it: as a stage over the finished room when no TV is in the
 // room, or, while a TV stages it, as a quiet phone that only buzzes in its owner's own beat and
-// takes their colour at their name. The first time a member opens a finished room it never saw
+// takes their colour at their name; until it is over the page's board shows no one's colour
+// (ENDGAME.md ruling 50, scene.ts `plainBoard`). The first time a member opens a finished room it never saw
 // reveal, it plays once, later and alone. A click or Escape steps out of a stage early, on this
 // page only. When it is over the page's board keeps the earned squares glazed (GlazedRest.tsx).
 //
@@ -64,6 +65,8 @@ export interface TitlesRevealProps {
   readonly reduced: boolean;
   /** The reveal is over on this page, or it plays none: the board may rest glazed. */
   readonly onDone: () => void;
+  /** Where this page's reveal plays, once decided; null for none. */
+  readonly onScene?: (scene: Scene | null) => void;
 }
 
 export function TitlesReveal(props: TitlesRevealProps) {
@@ -78,7 +81,7 @@ export function TitlesReveal(props: TitlesRevealProps) {
   useEffect(() => {
     if (!ready || scene !== undefined) return;
     const p = inputs.current;
-    setScene(
+    const next =
       titles.length === 0
         ? null
         : sceneFor({
@@ -87,8 +90,9 @@ export function TitlesReveal(props: TitlesRevealProps) {
             tvInRoom: p.tvInRoom,
             seen,
             solo: p.solo,
-          }),
-    );
+          });
+    setScene(next);
+    p.onScene?.(next);
   }, [ready, scene, titles, seen]);
 
   const run = useReveal({
