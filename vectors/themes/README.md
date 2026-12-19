@@ -27,9 +27,9 @@ measures that.
   property that carries it on each client. A role with no entry for a client is one that
   client does not paint from a theme: native paints your word and the crossing in your own
   colour, so `tints.*` is web only, as are `ground.fill` and `ground.feature`.
-- `themes`: by `id`, each with `name` (its copy key in `copy/settings.yaml`) and `light`
-  and `dark`. Each mode holds one block per client, `{ ground, board, tints?, silhouette }`,
-  carrying exactly that client's roles. Values are sRGB `#RRGGBB`, compared
+- `themes`: by `id`, each with `name` (its copy key in `copy/settings.yaml`, always
+  `settings.appearance.<id>`) and `light` and `dark`. Each mode holds one block per client,
+  `{ ground, board, tints?, silhouette }`, carrying exactly that client's roles. Values are sRGB `#RRGGBB`, compared
   case-insensitively.
 
 Web and native carry their own values: their Studio grounds were tuned apart (DESIGN.md:
@@ -87,5 +87,11 @@ The Settings rows list every theme a client carries, so nothing else moves.
 
 - Web: `apps/web/src/themeVector.test.ts` resolves each role through the generated token
   scopes (`scripts/ds-theme.ts` `scopeOf`) and runs every floor bound to `web`.
-- iOS: `apps/ios/Tests/CrossyDesignTests/ThemeVectorTests.swift`.
-- Android: `apps/android/design/src/test/kotlin/crossy/design/ThemeVectorTests.kt`.
+- iOS: `apps/ios/Tests/CrossyUITests/ThemeVectorTests.swift` (in CrossyUI's suite, where
+  `GridGround`, the analysis gold and the mark coats live).
+- Android: `apps/android/design/src/test/kotlin/crossy/design/ThemeVectorTests.kt` (in
+  `:design`, which CI runs; the gold and the coat it measures live there).
+
+Each native client also keeps platform-only theme tokens beside the vector's roles (iOS: the
+Increase Contrast numbers, paper keys and the featured card face; Android: the room-card
+face), held to its own existing contrast suites, which run over every theme.
