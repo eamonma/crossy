@@ -1,0 +1,201 @@
+{
+  "purpose": "The floors every theme in themes.json meets, on every client, in the modes each floor names. A client runs every floor whose `on` names it against every theme it carries, from its own token source. A role (ground.canvas) is read from the theme; an operand ($ink) is a value no theme moves, supplied by the client from its own source. `a` and `b` may each be one name or a list, and the floor holds for every pair. README.md defines each metric and operand.",
+  "metrics": ["contrast", "chroma", "louder", "distanceKept", "contrastKept"],
+  "operands": {
+    "$ink": "The ground's ink: letters, body text. Web --color-text; native GroundTokens.ink.",
+    "$roster": "Each of the twelve player colours, this mode's side (vectors/identity/roster.json).",
+    "$coat": "Each player colour coated over b at the client's coat for a friend's square: web --teammate-coat, native the tint style's teammate alpha.",
+    "$cursor": "The gold selected square. Web --cell-current; native has none (your cursor is your colour).",
+    "$primary": "The gold primary: every gold fill a control wears. Web --color-solid and --color-solid-hover; native the analysis gold (the check vote's hold ring and card accent)."
+  },
+  "floors": [
+    {
+      "id": "text.ink-on-grounds",
+      "metric": "contrast",
+      "a": "$ink",
+      "b": ["ground.canvas", "ground.card"],
+      "min": 7,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "text.muted-on-grounds",
+      "metric": "contrast",
+      "a": "ground.muted",
+      "b": ["ground.canvas", "ground.card"],
+      "min": 4.5,
+      "on": { "web": ["light", "dark"] }
+    },
+    {
+      "id": "text.quiet-number-on-grounds",
+      "note": "Native's quiet number is a hush at rest; Increase Contrast lifts it past 4.5:1 on iOS.",
+      "metric": "contrast",
+      "a": "ground.muted",
+      "b": ["ground.canvas", "ground.card"],
+      "min": 3,
+      "on": { "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.squares-off-blocks",
+      "metric": "contrast",
+      "a": "board.square",
+      "b": "board.block",
+      "min": 1.6,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.ink-on-square",
+      "metric": "contrast",
+      "a": "$ink",
+      "b": "board.square",
+      "min": 10,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.grid-reads-as-lines",
+      "metric": "contrast",
+      "a": "board.grid",
+      "b": "board.square",
+      "min": 1.35,
+      "max": 1.8,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.numbers",
+      "metric": "contrast",
+      "a": "board.number",
+      "b": "board.square",
+      "min": 3.5,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.check-off-square",
+      "metric": "contrast",
+      "a": "board.check",
+      "b": "board.square",
+      "min": 1.15,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.ink-on-check",
+      "metric": "contrast",
+      "a": "$ink",
+      "b": "board.check",
+      "min": 7,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.pencil",
+      "metric": "contrast",
+      "a": "board.pencil",
+      "b": ["board.square", "board.check"],
+      "min": 3,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "board.lifts-off-the-room",
+      "metric": "contrast",
+      "a": "board.square",
+      "b": "ground.canvas",
+      "min": 1.3,
+      "on": { "web": ["dark"], "native": ["dark"] }
+    },
+    {
+      "id": "silhouette.open-off-blocks",
+      "metric": "contrast",
+      "a": "silhouette.open",
+      "b": "silhouette.block",
+      "min": 3,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "tints.word-is-a-step",
+      "metric": "contrast",
+      "a": "tints.word",
+      "b": "board.square",
+      "min": 1.15,
+      "on": { "web": ["dark"] }
+    },
+    {
+      "id": "tints.ink-on-tints",
+      "metric": "contrast",
+      "a": "$ink",
+      "b": ["tints.word", "tints.crossing"],
+      "min": 4.5,
+      "on": { "web": ["dark"] }
+    },
+    {
+      "id": "tints.cursor-off-word",
+      "metric": "contrast",
+      "a": "$cursor",
+      "b": "tints.word",
+      "min": 1.15,
+      "on": { "web": ["dark"] }
+    },
+    {
+      "id": "people.grounds-stay-pale",
+      "note": "No ground, card or paper a theme paints passes OKLCH chroma 0.05, so a player is always louder than the room.",
+      "metric": "chroma",
+      "a": ["ground.canvas", "ground.card", "ground.hairline", "board.square"],
+      "max": 0.05,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "people.fills-stay-pale",
+      "metric": "chroma",
+      "a": "ground.fill",
+      "max": 0.05,
+      "on": { "web": ["light", "dark"] }
+    },
+    {
+      "id": "people.louder-than-the-room",
+      "metric": "louder",
+      "a": "$roster",
+      "b": ["board.square", "ground.canvas"],
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "people.distinct-from-the-paper",
+      "note": "Magenta and plum included.",
+      "metric": "distanceKept",
+      "a": "$roster",
+      "b": "board.square",
+      "min": 0.9,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "people.coats-distinct-from-the-paper",
+      "metric": "distanceKept",
+      "a": "$coat",
+      "b": "board.square",
+      "min": 0.9,
+      "on": { "web": ["dark"], "native": ["light", "dark"] }
+    },
+    {
+      "id": "people.arrows-on-the-paper",
+      "note": "A colour that clears 3:1 on Studio's paper clears it here, and none loses more than 5%.",
+      "metric": "contrastKept",
+      "a": "$roster",
+      "b": "board.square",
+      "min": 0.95,
+      "floor": 3,
+      "on": { "web": ["light"], "native": ["light"] }
+    },
+    {
+      "id": "gold.cursor-off-the-paper",
+      "metric": "distanceKept",
+      "a": "$cursor",
+      "b": "board.square",
+      "min": 0.95,
+      "on": { "web": ["light", "dark"] }
+    },
+    {
+      "id": "gold.primary-on-the-canvas",
+      "note": "WCAG 1.4.11: a control's fill stands off its ground at 3:1.",
+      "metric": "contrast",
+      "a": "$primary",
+      "b": "ground.canvas",
+      "min": 3,
+      "on": { "web": ["light", "dark"], "native": ["light", "dark"] }
+    }
+  ]
+}
