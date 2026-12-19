@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -135,6 +136,12 @@ private fun androidx.compose.foundation.layout.RowScope.DeckButton(
     content: @Composable () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
+    // The gesture loop below starts at the key's first press and outlives recompositions (it is keyed
+    // on `enabled` alone), so it calls the latest press handler through this state. Closing over
+    // `onPress` directly keeps the handler from that first press, and the room's key routing then reads
+    // the board as it stood then: Backspace holds on a square it already cleared, or steps back
+    // without clearing (RoomDeckBackspaceTests).
+    val currentOnPress by rememberUpdatedState(onPress)
     val scale by animateFloatAsState(if (pressed) 0.93f else 1f, label = "key-press")
     val surface = if (ground.isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.05f)
     Row(
@@ -150,7 +157,7 @@ private fun androidx.compose.foundation.layout.RowScope.DeckButton(
                 detectTapGestures(
                     onPress = {
                         pressed = true
-                        onPress()
+                        currentOnPress()
                         tryAwaitRelease()
                         pressed = false
                     },

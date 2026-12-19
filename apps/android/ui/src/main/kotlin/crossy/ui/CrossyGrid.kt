@@ -215,6 +215,11 @@ fun CrossyGrid(
     // The latest swipe tuning, read fresh inside that same recognizer for the same reason (a Settings
     // change must reach the next swipe without re-keying the long-lived gesture loop).
     val swipeTuningState = rememberUpdatedState(swipeTuning)
+    // The latest swipe and tap handlers, for the same reason: the room rebuilds them every composition
+    // over the board as it stands, and a handler captured when the recognizer started would route a
+    // swipe's next word against the board as it stood at the first touch.
+    val onSwipeState = rememberUpdatedState(onSwipe)
+    val onCellTapState = rememberUpdatedState(onCellTap)
 
     // The per-frame sample of the monotonic seconds clock (the flash book's and the mosaic's shared
     // origin), read inside withFrameNanos so it rides the compositor's cadence without re-rendering
@@ -411,7 +416,7 @@ fun CrossyGrid(
                             predictedDy = predicted.dy,
                             isAcross = isAcrossState.value,
                             tuning = swipeTuningState.value,
-                        )?.let(onSwipe)
+                        )?.let { onSwipeState.value(it) }
                     }
                 }
             }
@@ -423,7 +428,7 @@ fun CrossyGrid(
                     val cam = (camera ?: GridCamera.initial(vw, vh, rows, cols, occlusion))
                         .clamped(vw, vh, rows, cols, occlusion)
                     val cell = cam.cell(offset.x / density, offset.y / density, rows, cols) ?: return@detectTapGestures
-                    if (cell !in geometry.blocks) onCellTap(cell)
+                    if (cell !in geometry.blocks) onCellTapState.value(cell)
                 }
             },
     ) {
