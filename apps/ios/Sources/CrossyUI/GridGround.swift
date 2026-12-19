@@ -1,77 +1,68 @@
-// Ground selection for the board: Studio and Observatory are two renders of one
-// drawing, driven by CrossyDesign tokens, never two code paths (apps/ios/DESIGN.md
-// §5, ID-6). This type carries the token set plus the one bit the tokens do not:
-// which side of the identity-color pairs this ground reads (roster colors are paired
-// per ground, ID-8).
+// Ground selection: a theme (Studio, Crossy pink; CrossyDesign Themes) in light or dark. Every
+// pairing is two renders of one drawing, driven by CrossyDesign tokens, never two code paths
+// (apps/ios/DESIGN.md §5, ID-6). This type carries the theme's paper for one mode plus the one
+// bit the tokens do not: which side of the identity-color pairs this ground reads (roster
+// colors are paired per ground, ID-8). A view reads its ground from the environment
+// (`\.gridGround`, ThemeEnvironment.swift), never by branching on the theme itself.
 
 import CrossyDesign
 
 public struct GridGround: CaseIterable, Hashable, Sendable, CustomStringConvertible {
-    /// The two grounds (ID-6). There is no third.
-    public enum Base: String, Hashable, Sendable {
-        case studio
-        case observatory
-    }
-
-    public let base: Base
+    /// The chosen look.
+    public let theme: Theme
+    /// The device's mode: dark is the night ground (Observatory, in Studio).
+    public let isDark: Bool
     /// iOS Increase Contrast (design/solve/ACCESSIBILITY.md A5): the same ground with its
     /// quiet number ink lifted to 4.5:1. Nothing else on the paper moves.
     public let increasedContrast: Bool
 
-    public static let studio = GridGround(base: .studio, increasedContrast: false)
-    public static let observatory = GridGround(base: .observatory, increasedContrast: false)
-    public static var allCases: [GridGround] { [.studio, .observatory] }
+    /// Studio by day and by night, the grounds the app had before themes.
+    public static let studio = GridGround(theme: .studio, dark: false)
+    public static let observatory = GridGround(theme: .studio, dark: true)
+    /// Every theme in both modes, so every suite over the grounds runs over every theme.
+    public static var allCases: [GridGround] {
+        Theme.all.flatMap { [GridGround(theme: $0, dark: false), GridGround(theme: $0, dark: true)] }
+    }
 
-    private init(base: Base, increasedContrast: Bool) {
-        self.base = base
+    public init(theme: Theme, dark: Bool) {
+        self.init(theme: theme, dark: dark, increasedContrast: false)
+    }
+
+    private init(theme: Theme, dark: Bool, increasedContrast: Bool) {
+        self.theme = theme
+        self.isDark = dark
         self.increasedContrast = increasedContrast
     }
 
     /// This ground with Increase Contrast on or off.
     public func withIncreasedContrast(_ on: Bool) -> GridGround {
-        GridGround(base: base, increasedContrast: on)
+        GridGround(theme: theme, dark: isDark, increasedContrast: on)
     }
 
     public var description: String {
-        base.rawValue + (increasedContrast ? " (increased contrast)" : "")
+        theme.id + (isDark ? " dark" : " light") + (increasedContrast ? " (increased contrast)" : "")
     }
+
+    /// The theme's paper in this mode.
+    private var paper: ThemePaper { theme.paper(dark: isDark) }
 
     /// The paper tokens for this ground (CrossyDesign Grounds).
     public var tokens: GroundTokens {
-        switch base {
-        case .studio:
-            return increasedContrast
-                ? Ground.studio.with(number: Ground.studioNumberIncreased) : Ground.studio
-        case .observatory:
-            return increasedContrast
-                ? Ground.observatory.with(number: Ground.observatoryNumberIncreased)
-                : Ground.observatory
-        }
+        increasedContrast ? paper.ground.with(number: paper.numberIncreased) : paper.ground
     }
 
     /// The solving board's paper (CrossyDesign Grounds), apart from the surfaces: the
     /// board draws its squares, blocks, lattice, numbers and check coat from here, and
     /// only ink and canvas from `tokens`.
     public var board: BoardTokens {
-        switch base {
-        case .studio:
-            return increasedContrast
-                ? Ground.studioBoard.with(number: Ground.studioBoardNumberIncreased)
-                : Ground.studioBoard
-        case .observatory:
-            return increasedContrast
-                ? Ground.observatoryBoard.with(number: Ground.observatoryBoardNumberIncreased)
-                : Ground.observatoryBoard
-        }
+        increasedContrast ? paper.board.with(number: paper.boardNumberIncreased) : paper.board
     }
 
     /// The deck's solid dress under Reduce Transparency or Increase Contrast (KeyMaterial).
-    public var keyPaper: KeyPaperTokens {
-        switch base {
-        case .studio: return Ground.studioKeyPaper
-        case .observatory: return Ground.observatoryKeyPaper
-        }
-    }
+    public var keyPaper: KeyPaperTokens { paper.keyPaper }
+
+    /// The featured room card's face on Rooms.
+    public var featureCard: RGBColor { paper.featureCard }
 
     /// The stroke color for an identity rim on this board, in the outlined mark style:
     /// your cursor, your word, a friend's cursor and word (BoardMarkStyle.outlined). It
@@ -95,14 +86,7 @@ public struct GridGround: CaseIterable, Hashable, Sendable, CustomStringConverti
     }
 
     /// The room-card silhouette's tones (CrossyDesign Grounds), apart from the board's.
-    public var silhouette: SilhouetteTokens {
-        switch base {
-        case .studio: return Ground.studioSilhouette
-        case .observatory: return Ground.observatorySilhouette
-        }
-    }
-
-    public var isDark: Bool { base == .observatory }
+    public var silhouette: SilhouetteTokens { paper.silhouette }
 
     /// The roster pair side for this ground (apps/ios/DESIGN.md §3: twelve colors,
     /// paired per ground).

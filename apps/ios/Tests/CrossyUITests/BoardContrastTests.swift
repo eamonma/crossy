@@ -95,13 +95,15 @@ final class BoardContrastTests: XCTestCase {
     func test_outlinedRimIsTheFullIdentityColorWhereverItAlreadyClears() {
         // The rim is the person's color. It deepens only as far as the floor needs,
         // and only for the slot that needs it, never as a blanket darkening.
+        // Every theme's light paper is near white, so the same two slots deepen on each.
         var deepened: [String] = []
         for ground in GridGround.allCases {
             for identity in IdentityRoster.colors {
                 let tint = ground.rosterColor(identity)
                 let rim = ground.rim(tint)
                 if rim != tint {
-                    deepened.append("\(ground).\(identity.name)")
+                    XCTAssertFalse(ground.isDark, "\(ground) \(identity.name): no dark rim deepens")
+                    deepened.append(identity.name)
                     // Still recognizably that color: no channel moves more than 10%.
                     for (a, b) in [(rim.red, tint.red), (rim.green, tint.green), (rim.blue, tint.blue)] {
                         XCTAssertLessThanOrEqual(
@@ -111,8 +113,7 @@ final class BoardContrastTests: XCTestCase {
             }
         }
         XCTAssertTrue(
-            Set(deepened).isSubset(of: ["studio.ochre", "studio.coral"]),
-            "unexpected deepening: \(deepened)")
+            Set(deepened).isSubset(of: ["ochre", "coral"]), "unexpected deepening: \(deepened)")
     }
 
     func test_outlinedIsFilledForYouAndOutlinedForThem_paintOrdering() {

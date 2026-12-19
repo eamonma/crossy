@@ -10,9 +10,10 @@ import XCTest
 // 2.x; the faint off track is ink over the card, composited the way `.opacity` lands.
 
 final class SwitchContrastTests: XCTestCase {
-    private let grounds: [(String, GroundTokens)] = [
-        ("studio", Ground.studio), ("observatory", Ground.observatory),
-    ]
+    /// Every theme's surfaces, light and dark (Themes.swift): Studio's two first.
+    private let grounds: [(String, GroundTokens)] = Theme.all.flatMap { theme in
+        [("\(theme.id) light", theme.light.ground), ("\(theme.id) dark", theme.dark.ground)]
+    }
 
     func test_onSwitch_isAnInkTrackWithASurfaceKnob_ID6() {
         for (name, ground) in grounds {
@@ -73,17 +74,25 @@ final class SwitchContrastTests: XCTestCase {
     }
 
     func test_switchTokens_stayAchromatic_ID6() {
-        // Color is for people: every tone is the ground's own ink over its own card.
+        // Color is for people: every tone is the ground's own ink over its own card, so the
+        // switch carries no hue the ground does not. On Studio that is a grey; a theme's tinted
+        // card (vectors/themes) may lend its knob its own tint, never more.
+        func spread(_ tone: CrossyDesign.RGBColor) -> Int {
+            Int(max(tone.red, tone.green, tone.blue)) - Int(min(tone.red, tone.green, tone.blue))
+        }
         for (name, ground) in grounds {
+            let allowed = max(12, spread(ground.cell), spread(ground.ink))
             for contrast in [false, true] {
                 let s = SwitchTokens.make(ground, increasedContrast: contrast)
                 for tone in [s.onTrack, s.onKnob, s.offTrack, s.offKnob] {
-                    let spread =
-                        Int(max(tone.red, tone.green, tone.blue))
-                        - Int(min(tone.red, tone.green, tone.blue))
-                    XCTAssertLessThanOrEqual(spread, 12, "\(name): \(tone.hexString) is a grey")
+                    XCTAssertLessThanOrEqual(
+                        spread(tone), allowed, "\(name): \(tone.hexString) adds a hue")
                 }
             }
+        }
+        for (name, ground) in grounds.prefix(2) {
+            XCTAssertLessThanOrEqual(
+                max(12, spread(ground.cell), spread(ground.ink)), 12, "\(name): Studio is grey")
         }
     }
 }

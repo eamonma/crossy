@@ -17,7 +17,9 @@ import XCTest
 private typealias RGBColor = CrossyDesign.RGBColor
 
 final class ContrastFloorTests: XCTestCase {
-    private let grounds: [GridGround] = [.studio, .observatory]
+    /// Every theme, light and dark (vectors/themes): each one's paper keys and lifted numbers
+    /// clear the same floors.
+    private let grounds: [GridGround] = GridGround.allCases
 
     // MARK: Paper keys (A5)
 
@@ -108,10 +110,17 @@ final class ContrastFloorTests: XCTestCase {
         }
     }
 
-    func test_theGroundsAreStillTwo_theContrastFlagIsNotAThird_ID6() {
-        XCTAssertEqual(GridGround.allCases, [.studio, .observatory])
-        XCTAssertFalse(GridGround.studio.increasedContrast)
-        XCTAssertFalse(GridGround.observatory.increasedContrast)
+    func test_theGroundsAreEachThemeLightAndDark_theContrastFlagIsNotAThird_ID6() {
+        // Two grounds per theme, light and dark; Increase Contrast is a flag on one of them.
+        XCTAssertEqual(GridGround.allCases.count, Theme.all.count * 2)
+        XCTAssertEqual(Array(GridGround.allCases.prefix(2)), [.studio, .observatory])
+        for theme in Theme.all {
+            XCTAssertEqual(
+                GridGround.allCases.filter { $0.theme == theme }.map(\.isDark), [false, true])
+        }
+        for ground in GridGround.allCases {
+            XCTAssertFalse(ground.increasedContrast, "\(ground)")
+        }
     }
 
     // MARK: WCAG math
