@@ -46,6 +46,7 @@ import type {
   ReactMessage,
   Role,
   ServerMessage,
+  SetScreenOptionsMessage,
   Stats,
 } from "@crossy/protocol";
 import { reactionRelay } from "@crossy/protocol";
@@ -67,6 +68,7 @@ import { errorFrame } from "./frames";
 import type { EngineSolution, HydratedGame } from "./hydrate";
 import { Mailbox } from "./mailbox";
 import { PlaybackRoom } from "./party/playback";
+import { ScreenOptionsRoom } from "./party/screenOptions";
 import { ScreensFold } from "./party/seat";
 import { ReactionRecorder } from "./reactions/recorder";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
@@ -226,6 +228,11 @@ export class GameActor {
   private abandonedAt: string | null;
   /** The room's display name (`games.name`), for the completion Live Activity alert body. */
   private readonly roomName: string | null;
+  /**
+   * The room's invite code (`games.invite_code`), which `board.screenOptions` and its notice carry
+   * while the join code is on (PROTOCOL.md §9b). Empty only for an actor a test built without one.
+   */
+  private readonly inviteCode: string;
   private stats: Stats | null;
   private recentCommandIds: string[];
   private readonly connections = new Set<Connection>();
@@ -241,6 +248,11 @@ export class GameActor {
    * starts from `null` with the actor, so passivation drops it and a restarted actor starts over.
    */
   private readonly playback = new PlaybackRoom();
+  /**
+   * What the room's TV shows on demand (PROTOCOL.md §9b). In memory only, never persisted, never
+   * sequenced: both off with a fresh actor, so passivation turns them off.
+   */
+  private readonly screenOptions = new ScreenOptionsRoom();
   /** The room's screen seat sockets (PROTOCOL.md §12b), apart from the members' connections. */
   private readonly seats = new Set<SeatConnection>();
   /** `board.screens` over `seats` (PROTOCOL.md §12b). In memory only, like presence. */
@@ -334,6 +346,7 @@ export class GameActor {
     this.completedAt = hydrated.completedAt;
     this.abandonedAt = hydrated.abandonedAt;
     this.roomName = hydrated.roomName;
+    this.inviteCode = hydrated.inviteCode ?? "";
     this.recentCommandIds = [...hydrated.recentCommandIds];
     this.stats = hydrated.stats;
     this.voteExpiresAt = hydrated.checkVoteExpiresAt;
@@ -812,6 +825,34 @@ export class GameActor {
       words: this.words,
     };
     this.stepAndBroadcast(command, ctx, `user=${connection.userId}`);
+  }
+
+  /**
+   * Enqueue a member's `setScreenOptions` (PROTOCOL.md §9b) on the game's mailbox, so it is ordered
+   * with the mutations: one sent after the completing letter meets a completed game and is dropped.
+   * An accepted one's notice goes to every connection and every seat, the sender's included; a
+   * drop is answered with nothing and its reason goes to a debug log. Presence family: no `seq`,
+   * no write. A seat's never reaches here: the gate drops it (§12b).
+   */
+  setScreenOptions(
+    connection: Connection,
+    command: SetScreenOptionsMessage,
+  ): Promise<void> {
+    return this.mailbox.post(() => {
+      const result = this.screenOptions.step(command, {
+        status: this.state.status,
+        sender: { kind: "member", userId: connection.userId },
+        inviteCode: this.inviteCode,
+      });
+      if ("drop" in result) {
+        console.debug(
+          `session: screen options dropped game=${this.gameId} ` +
+            `user=${connection.userId} reason=${result.reason}`,
+        );
+        return;
+      }
+      this.broadcast(result.notice);
+    });
   }
 
   /** Step one command; send an accepted one's notice to every connection, log a drop's reason. */
@@ -1313,6 +1354,11 @@ export class GameActor {
       }),
       // The announced count, as every snapshot carries it (PROTOCOL.md §4, §12b).
       screens: this.screens.screens,
+      // The TV's switches, both off outside the solve (PROTOCOL.md §4, §9b).
+      screenOptions: this.screenOptions.snapshot(
+        this.state.status,
+        this.inviteCode,
+      ),
     };
   }
 
