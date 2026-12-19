@@ -127,6 +127,8 @@ import crossy.store.endgame.logTarget
 import crossy.store.endgame.wordKey
 import crossy.store.endgame.wordUnderLine
 import crossy.store.endgame.wordsInOrder
+import crossy.store.endgame.StoryParts
+import crossy.store.endgame.WordRing
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -637,16 +639,27 @@ internal fun PlayBay(
             )
         }
         if (detail != null) {
-            WordDetail(
+            // Story (section 5): the word's goes, its tape and its replay take the bay.
+            val parts = remember(detail, controller) { StoryParts(detail.clue, detail.cells, controller.log, controller.rows) }
+            val ring = remember(detail, controller) { WordRing.of(controller.openable.map { it.clue }, detail.clue) }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val talkBack = remember(context) {
+                (context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)
+                    ?.isTouchExplorationEnabled == true
+            }
+            WordStoryView(
                 word = detail,
                 clueText = words[wordKey(detail.clue)]?.text.orEmpty(),
+                parts = parts,
+                ring = ring,
                 log = controller.log,
                 stage = controller.stage,
                 people = people,
                 picks = crossy.store.endgame.picksOfWord(picks, words[wordKey(detail.clue)] ?: crossy.store.endgame.GridWord(detail.clue, detail.cells)),
                 ground = ground,
-                sweep = true,
-                backLabel = Copy.endgame.word.back,
+                rate = controller.chosenSpeed,
+                instant = talkBack,
+                onMove = { clue, _ -> controller.openable.firstOrNull { it.clue == clue }?.let { controller.openDetail(it) } },
                 onClose = { controller.closeDetail() },
                 modifier = Modifier.fillMaxSize(),
                 tvControl = follower?.wordControl(detail.clue.tvWord()),

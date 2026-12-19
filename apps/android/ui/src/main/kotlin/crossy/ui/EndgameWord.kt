@@ -303,13 +303,15 @@ private fun Strip(
 /** A square drawn by the stage's rules, at any size: a wash if right, a ring if wrong. A try that
  *  was erased is struck through and dimmed. */
 @Composable
-private fun StageSquare(
+internal fun StageSquare(
     letter: String,
     wash: androidx.compose.ui.graphics.Color?,
     ring: androidx.compose.ui.graphics.Color?,
     size: Dp,
     ground: GridGround,
     gone: Boolean = false,
+    // The letter's ink: Story sets a letter a go left alone quiet (REST_INK) and an erased one at half.
+    inkAlpha: Float = 1f,
 ) {
     val tokens = ground.tokens
     val unit = size / GridModule.UNIT
@@ -341,7 +343,7 @@ private fun StageSquare(
             val units = Stage.letterUnits(letter.length)
             Text(
                 letter,
-                color = tokens.ink.toColor(),
+                color = tokens.ink.toColor().copy(alpha = inkAlpha),
                 fontSize = with(LocalDensity.current) { (unit * units).toSp() },
                 fontWeight = FontWeight(ground.glyphWeight),
                 textDecoration = if (gone) TextDecoration.LineThrough else null,
