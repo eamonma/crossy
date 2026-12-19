@@ -41,6 +41,7 @@ ap.add_argument("--eyes", default="none", help="comma list of none, kin, dot")
 ap.add_argument("--glazed", default="", help="comma list of colours for the check render")
 ap.add_argument("--seq", default="", help="thrown:N")
 ap.add_argument("--px", type=int, default=768)
+ap.add_argument("--seqpx", type=int, default=384, help="the thrown frames' size")
 ap.add_argument("--samples", type=int, default=192)
 ap.add_argument("--h", type=float, default=0.005, help="the mesh's grid pitch, in squares")
 ap.add_argument("--turn", type=float, default=0.0, help="degrees off the presented view")
@@ -273,23 +274,24 @@ def lens(name, at, normal, r, depth, mat, parent):
 def eyes(kind, name, g, parent):
     """kin: Crosstopher's own, a bone inlay with his ink for a pupil and one bone catchlight.
     dot: a small dot of ink under the glaze, a figurine's eye."""
-    spec = figures.FIGURES[name]["eye"]
-    r = spec["r"] * g["scale"]
     parts = []
     # Toward the light and up, in the figure's own axes, for the catchlight.
     turn = math.radians(-figures.FIGURES[name]["present"])
     up_left = Vector((-0.6 * math.cos(turn), -0.6 * math.sin(turn), 0.8))
-    for side in (1, -1):
-        out = (spec["out"][0], spec["out"][1] * side, spec["out"][2])
-        p, n = figures.surface_point(name, spec["at"], out, g["cx"], g["scale"])
-        p, n = Vector(p.tolist()), Vector(n.tolist())
-        if kind == "dot":
-            parts.append(lens("dot", p - n * r * 0.04, n, r * 0.5, r * 0.2, INK_M, parent))
-            continue
-        parts.append(lens("bone", p - n * r * 0.12, n, r, r * 0.36, BONE_M, parent))
-        parts.append(lens("pupil", p + n * r * 0.1, n, r * 0.72, r * 0.3, INK_M, parent))
-        flat = (up_left - n * up_left.dot(n)).normalized()
-        parts.append(lens("glint", p + n * r * 0.32 + flat * r * 0.3, n, r * 0.2, r * 0.1, BONE_M, parent))
+    for spec in figures.FIGURES[name]["eyes"]:
+        r = spec["r"] * g["scale"]
+        for side in (1, -1):
+            at = spec["at"] if spec["own"] else (spec["at"][0], spec["at"][1] * side, spec["at"][2])
+            out = (spec["out"][0], spec["out"][1] * side, spec["out"][2])
+            p, n = figures.surface_point(name, at, out, g["cx"], g["scale"])
+            p, n = Vector(p.tolist()), Vector(n.tolist())
+            if kind == "dot":
+                parts.append(lens("dot", p - n * r * 0.04, n, r * 0.5, r * 0.2, INK_M, parent))
+                continue
+            parts.append(lens("bone", p - n * r * 0.12, n, r, r * 0.36, BONE_M, parent))
+            parts.append(lens("pupil", p + n * r * 0.1, n, r * 0.72, r * 0.3, INK_M, parent))
+            flat = (up_left - n * up_left.dot(n)).normalized()
+            parts.append(lens("glint", p + n * r * 0.32 + flat * r * 0.3, n, r * 0.2, r * 0.1, BONE_M, parent))
     return parts
 
 
@@ -337,13 +339,14 @@ def ease_out(x): return 1 - (1 - min(1, max(0, x))) ** 3
 def thrown(n, folder):
     """Thrown on the wheel: a low pat of clay, about a tile's worth, is pulled up into the figure,
     turning one and a quarter times and slowing, a touch past its height before it settles. Each
-    frame is the clay's own field on its way from pat to figure, meshed afresh."""
+    frame is the clay's own field on its way from pat to figure (figures.clay), meshed afresh."""
     whole = FIG.data
+    sc.render.resolution_x = sc.render.resolution_y = A.seqpx
     for f in range(n):
         u = f / (n - 1)
-        made = ease_out(u / 0.8)
+        made = min(1, u / 0.72); made = made * made * (3 - 2 * made)   # slow off the pat, slow into the figure
         if made < 1:
-            FIG.data = mesh_of("clay", figures.build(A.animal, max(A.h, 0.006), morph=made * made * (3 - 2 * made)))
+            FIG.data = mesh_of("clay", figures.build(A.animal, max(A.h, 0.006), morph=made))
         else:
             FIG.data = whole
         tall = 1 + 0.07 * math.sin(math.pi * min(1, max(0, (u - 0.45) / 0.5)))   # a little too tall, then down
@@ -353,6 +356,7 @@ def thrown(n, folder):
         if FIG.data is not whole:
             clay = FIG.data; FIG.data = whole; bpy.data.meshes.remove(clay)
     FIG.scale = (1, 1, 1); FIG.rotation_euler.z = BASE
+    sc.render.resolution_x = sc.render.resolution_y = A.px
 
 
 setup()

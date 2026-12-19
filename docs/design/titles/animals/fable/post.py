@@ -13,7 +13,11 @@ is clipped by the mask still, since a figure is no rounded square. And the shadi
 colour toward a darker glaze of the same hue (DEEP) where the tile darkens it toward black: a round
 figure is half in shade, and black under amber is mustard.
 
+A title for two or more, and the room's own, glaze the figure in every colour at once: equal bands
+across it, each run a little into the next (bands). That needs no still of its own.
+
   python3 post.py RENDERS_DIR OUT_DIR [PX]     every figure and look found under RENDERS_DIR
+  python3 post.py pack RENDERS_DIR OUT_DIR     the shippable set by kind, and what it weighs
 """
 import os, sys
 import numpy as np
@@ -125,14 +129,39 @@ def deep(colour):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 
 
-def glazed(st, colour, amount=1.0, wipe=None):
-    """A figure's stills laid together in one colour, as the page lays them: the colour under the
-    mask, the deep glaze under the shade, the satin over both, all over the bisque. `amount` is how
-    far glazed; `wipe` an optional alpha the glaze is cut by as it runs down the figure."""
-    c = hex_rgb(colour) if isinstance(colour, str) else np.asarray(colour)
-    g = np.broadcast_to(c, st["bisque"].shape[:2] + (3,)).copy()
+def bands(mask, n, soft=0.07):
+    """The glazed part of a figure cut into n equal bands, left to right, each band's weight a
+    still of its own. Where two glazes meet they run into each other over `soft` of the figure's
+    width, as two dips do. A title for two is two bands, the room's is one for everyone."""
+    cols = np.nonzero(mask.max(0) > 0.05)[0]
+    lo, hi = cols[0], cols[-1]
+    t = (np.arange(mask.shape[1]) - lo) / max(1, hi - lo)
+    edge = lambda at: np.clip((t - at) / soft + 0.5, 0, 1)
+    return [np.broadcast_to((edge(i / n) if i else 1) - (edge((i + 1) / n) if i < n - 1 else 0), mask.shape)
+            for i in range(n)]
+
+
+CLEAR = ("#D3E0D4", "#7B9C8B")   # a glaze in no one's colour: a pale celadon, deeper where it pools
+
+
+def glazed(st, colours, amount=1.0, wipe=None, deeps=None):
+    """A figure's stills laid together, as the page lays them: the colour under the mask, the deep
+    glaze under the shade, the satin over both, all over the bisque. One colour, or several in
+    equal bands. `amount` is how far glazed; `wipe` an optional alpha the glaze is cut by as it runs
+    down the figure; `deeps` gives a glaze its own deep colour in place of the rule's."""
+    if isinstance(colours, str) or not isinstance(colours[0], (str, list, tuple, np.ndarray)):
+        colours = [colours]
+    cs = [hex_rgb(c) if isinstance(c, str) else np.asarray(c) for c in colours]
+    ds = [hex_rgb(d) for d in deeps] if deeps else [deep(c) for c in cs]
+    if len(cs) == 1:
+        g = np.broadcast_to(cs[0], st["bisque"].shape[:2] + (3,)).copy()
+        d = ds[0]
+    else:
+        w = bands(st["mask"][..., 3], len(cs))
+        g = sum(wi[..., None] * c for wi, c in zip(w, cs))
+        d = sum(wi[..., None] * c for wi, c in zip(w, ds))
     a = st["shade"][..., 3:4] * SHADE
-    g = g * (1 - a) + deep(c) * a
+    g = g * (1 - a) + d * a
     a = st["sheen"][..., 3:4]
     g = g * (1 - a) + WHITE * a
     a = st["mask"][..., 3:4] * amount
@@ -143,7 +172,51 @@ def glazed(st, colour, amount=1.0, wipe=None):
     return out
 
 
+def pack(src, out, frames=30):
+    """Every kind's shippable set, by kind: the stills at 256 and 512 px without eyes and with the
+    ink dot (the shadow is the same for both), the thrown frames as one 6 by 5 sheet at 256 px, and
+    a manifest. Prints what each part weighs."""
+    import json
+    import figures
+    weigh = {}
+    manifest = dict(frame=1.6, foot=[0.5, round(0.5 + 0.3 * np.cos(np.radians(34.0)) / 1.6, 4)],
+                    thrown=dict(frames=frames, columns=6, px=256), kinds={})
+    for animal, fig in figures.FIGURES.items():
+        kind = fig["kind"]
+        manifest["kinds"][kind] = dict(animal=animal, wears=fig["wears"], squares=fig["squares"])
+        for look in ("none", "dot"):
+            st = stills(f"{src}/{animal}/{look}", f"{src}/{animal}/none")
+            cols = np.nonzero(st["mask"][..., 3].max(0) > 0.05)[0]
+            # Where the glaze lies across the frame, as fractions: the span its bands are cut over.
+            manifest["kinds"][kind]["glazed"] = [round(float(cols[0]) / st["mask"].shape[1], 4), round(float(cols[-1]) / st["mask"].shape[1], 4)]
+            for px in (256, 512):
+                os.makedirs(f"{out}/{kind}/{px}/{look}", exist_ok=True)
+                for name, rgba in st.items():
+                    path = f"{out}/{kind}/{px}/shadow.webp" if name == "shadow" else f"{out}/{kind}/{px}/{look}/{name}.webp"
+                    if name == "shadow" and look != "none":
+                        continue
+                    save(rgba, path, px)
+                    key = f"shadow {px}" if name == "shadow" else f"stills {px} {look}"
+                    weigh[key] = weigh.get(key, 0) + os.path.getsize(path)
+        names = sorted(f for f in os.listdir(f"{src}/{animal}/thrown") if f.endswith(".png"))
+        sheet = Image.new("RGBA", (256 * 6, 256 * ((len(names) + 5) // 6)), (0, 0, 0, 0))
+        for i, f in enumerate(names):
+            im = Image.open(f"{src}/{animal}/thrown/{f}").convert("RGBa").resize((256, 256), Image.LANCZOS).convert("RGBA")
+            sheet.paste(im, (256 * (i % 6), 256 * (i // 6)))
+        sheet.save(f"{out}/{kind}/thrown.webp", "WEBP", quality=88, method=4, alpha_quality=95)
+        weigh["thrown 256"] = weigh.get("thrown 256", 0) + os.path.getsize(f"{out}/{kind}/thrown.webp")
+        print("packed", kind, animal, flush=True)
+    json.dump(manifest, open(f"{out}/manifest.json", "w"), indent=1)
+    for k in sorted(weigh):
+        print(f"weight {k}: {weigh[k] / 1024:.0f} KB in all, {weigh[k] / 1024 / len(figures.FIGURES):.1f} KB a kind")
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "pack":
+        sys.dont_write_bytecode = True
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        pack(sys.argv[2], sys.argv[3])
+        sys.exit(0)
     src, out = sys.argv[1], sys.argv[2]
     px = int(sys.argv[3]) if len(sys.argv) > 3 else 256
     for animal in sorted(os.listdir(src)):
@@ -154,4 +227,4 @@ if __name__ == "__main__":
             os.makedirs(f"{out}/{animal}/{look}", exist_ok=True)
             for name, rgba in st.items():
                 save(rgba, f"{out}/{animal}/{look}/{name}.webp", px)
-            print("ok", animal, look)
+            print("ok", animal, look, flush=True)
