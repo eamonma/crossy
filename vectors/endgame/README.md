@@ -408,6 +408,8 @@ vectors/
       lines.json          stored titles to the wire: every key and its values
       keys.json           the title keys with their argument names and value types
       durations.json      a duration and a time said in prose
+      rest-spots.json     where each title's animal stands once the board rests
+      marquee.json        the credits row's order, its lead and the count behind +N
 ```
 
 The three projection files and `log-rows.json` are bare arrays of cases, UTF-8, prettier-formatted, in the
@@ -513,6 +515,18 @@ wrote the event logs is not kept: the logs are the vector.
 every key of `keys.json` at least once. `keys.json` is one object, the shape of
 `sentence-keys.json`, with `kinds`, each kind's name key and line keys, and the value type
 `numeral`.
+
+Two files pin how a device stands the titles after the finish, not which titles play, so every
+device reads them, as `log-rows.json` is read: ordering and placing what the server sent is not
+deriving meaning. Each is one object, `{ purpose, rule, cases }`, its cases in the house shape.
+
+- `rest-spots.json`: `restSpots(board, titles)`, where each title's porcelain animal stands at
+  rest, a black square near its deed or a place on the shelf under the board (ENDGAME.md ruling
+  57). Its readers are the web's `endgame/titles/restSpots.test.ts` and the iOS and Android
+  ports.
+- `marquee.json`: `marqueeOf(reveal)`, the credits row in the room's head, rarest first, its
+  lead and the count behind `+N` (ruling 55). Its readers are the web's
+  `endgame/titles/marquee.test.ts` and the iOS and Android ports.
 
 ## Why a separate family, not under `v1/`
 
