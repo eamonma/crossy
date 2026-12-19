@@ -574,3 +574,199 @@
 .tvp-note[data-unplaced] {
   opacity: 0;
 }
+
+/* ---- Round 2: Roll call everyday, open clues in a stall (Combined.tsx) ------------------
+   One 120 by 67.5 unit frame. The roll, the board and the open clues are layers in it; the mode
+   moves the board and crossfades the layers, slowly. Reduce Motion cuts. */
+
+.tvc-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--u) * 120);
+  height: calc(var(--u) * 67.5);
+  transform: translate(-50%, -50%);
+  --calm: cubic-bezier(0.45, 0, 0.2, 1);
+}
+.tvc-roll {
+  position: absolute;
+  top: calc(var(--u) * 4.75);
+  left: calc(var(--u) * 3.5);
+  width: calc(var(--u) * 51);
+  /* Back: the roll returns last, once the board has settled. */
+  transition: opacity 900ms ease-out 1000ms;
+}
+.tvc-board {
+  position: absolute;
+  top: calc(var(--u) * 4.75);
+  left: calc(var(--u) * 58.5);
+  transform-origin: 0 0;
+  transition: transform 1500ms var(--calm) 250ms;
+}
+.tvc-open {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease-out;
+}
+.tvc-frame[data-mode="open"] .tvc-roll {
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+.tvc-frame[data-mode="open"] .tvc-board {
+  /* To a 30 unit board under the clock on the right: from (58.5, 4.75) to (86.5, 11). */
+  transform: translate(calc(var(--u) * 28), calc(var(--u) * 6.25))
+    scale(calc(30 / 58));
+  transition-delay: 300ms;
+}
+.tvc-frame[data-mode="open"] .tvc-open {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 1000ms ease-out 1300ms;
+}
+.tvc-frame[data-reduced] *,
+.tvc-frame[data-reduced] {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvc-roll,
+  .tvc-board,
+  .tvc-open,
+  .tvc-cols {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.tvc-open-head {
+  position: absolute;
+  top: calc(var(--u) * 2.5);
+  left: calc(var(--u) * 3.5);
+}
+.tvc-open-side {
+  position: absolute;
+  top: calc(var(--u) * 2.5);
+  left: calc(var(--u) * 86.5);
+  width: calc(var(--u) * 30);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 1);
+}
+.tvc-open-clock .tv-clock {
+  font-size: calc(var(--u) * 3.4);
+}
+.tvc-open-count {
+  font-size: calc(var(--u) * 1.9);
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tvc-open-qr {
+  position: absolute;
+  top: calc(var(--u) * 44);
+  left: calc(var(--u) * 86.5);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+}
+
+.tvc-open-clues {
+  position: absolute;
+  top: calc(var(--u) * 8.5);
+  left: calc(var(--u) * 3.5);
+  width: calc(var(--u) * 79);
+  height: calc(var(--u) * 56.5);
+  overflow: hidden;
+}
+.tvc-cols {
+  height: 100%;
+  /* Two columns: a long clue wraps to fewer lines and leaves less of a column empty. */
+  column-count: 2;
+  column-gap: calc(var(--u) * 4);
+  column-fill: balance;
+  font-size: calc(var(--u) * var(--clue, 2.6));
+  line-height: 1.22;
+  animation: tvp-in 800ms ease-out both;
+}
+.tvc-dir {
+  margin: 0 0 0.35em;
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  color: var(--tv-muted);
+  break-after: avoid;
+}
+.tvc-clue + .tvc-dir {
+  margin-top: 0.9em;
+}
+.tvc-clue {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr);
+  column-gap: 0.45em;
+  margin: 0 0 0.42em;
+  padding: 0.12em 0 0.12em 0.45em;
+  break-inside: avoid;
+}
+.tvc-num {
+  font-weight: 600;
+  font-size: 0.85em;
+  line-height: 1.43;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tvc-body {
+  display: flex;
+  flex-direction: column;
+}
+.tvc-text {
+  font-family: var(--font-display);
+}
+.tvc-who {
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.tvc-clue[data-lit]::before {
+  content: "";
+  position: absolute;
+  inset: 0.2em auto 0.2em 0;
+  width: calc(var(--u) * 0.35);
+  border-radius: 999px;
+  background: linear-gradient(var(--who) 50%, var(--who2) 50%);
+}
+.tvc-clue[data-lit] .tvc-num {
+  color: var(--who);
+}
+.tvc-clue[data-rest] {
+  opacity: 0.55;
+}
+.tvc-pages {
+  position: absolute;
+  top: calc(var(--u) * 61);
+  left: calc(var(--u) * 86.5);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.7);
+  font-size: calc(var(--u) * 1.9);
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tvc-pages span {
+  width: calc(var(--u) * 1);
+  height: calc(var(--u) * 1);
+  border-radius: 999px;
+  background: var(--tv-subtle);
+}
+.tvc-pages span[data-on] {
+  background: var(--tv-ink);
+}
+.tvp-panel-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}

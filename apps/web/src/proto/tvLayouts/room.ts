@@ -38,6 +38,10 @@ export interface ProtoRoom {
   step(): void;
   /** Share of squares filled, 0 to 1. */
   filled(): number;
+  /** Clues with an empty square. */
+  openCount(): number;
+  /** Steps until someone writes a letter: the room picks up again. */
+  resume(): void;
 }
 
 function mulberry(seed: number): () => number {
@@ -51,7 +55,9 @@ function mulberry(seed: number): () => number {
   };
 }
 
-export function protoRoom(seed = 7): ProtoRoom {
+/** `open`: build the board with exactly that many clues left open (round 2's slider); without
+ * it, the round 1 board (the fixture's first 45% of keystrokes). */
+export function protoRoom(seed = 7, openTarget?: number): ProtoRoom {
   const f = endgameFixture("five");
   const prose = withProse(f.puzzle);
   const puzzle: Puzzle = {
@@ -99,17 +105,87 @@ export function protoRoom(seed = 7): ProtoRoom {
   const open = (c: Clue, keep: number) => {
     for (const cell of c.cells.slice(keep)) letters.delete(cell);
   };
+  const isOpen = (c: Clue) => c.cells.some((x) => !letters.has(x));
+  const rand = mulberry(seed);
+
+  // The longest clues first, so every count keeps the worst cases on screen.
+  const wanted = [
+    clue(18, "across"),
+    clue(2, "down"),
+    clue(43, "across"),
+    clue(9, "down"),
+    clue(64, "across"),
+  ];
+  if (openTarget !== undefined) {
+    // A full board, credited to the fixture's writers, then opened clue by clue to the count.
+    const owner = new Map<number, string>();
+    for (const ev of events) if (ev.first) owner.set(ev.cell, ev.userId);
+    letters.clear();
+    let i = 0;
+    for (const [cell, v] of answer) {
+      letters.set(cell, {
+        v,
+        by: owner.get(cell) ?? (people[i % people.length] as RoomPerson).userId,
+      });
+      i += 1;
+    }
+    const target = Math.max(1, Math.min(allClues.length, openTarget));
+    const count = () => allClues.filter(isOpen).length;
+    // Opening one square opens its across and its down: pick the square that opens fewest.
+    const openOne = (c: Clue): boolean => {
+      const need = target - count();
+      let best: number | null = null;
+      let bestDelta = 3;
+      for (const cell of c.cells) {
+        if (!letters.has(cell)) continue;
+        const delta = allClues.filter(
+          (k) => k.cells.includes(cell) && !isOpen(k),
+        ).length;
+        if (delta >= 1 && delta <= need && delta < bestDelta) {
+          best = cell;
+          bestDelta = delta;
+        }
+      }
+      if (best === null) return false;
+      letters.delete(best);
+      return true;
+    };
+    for (const c of wanted) if (count() < target && !isOpen(c)) openOne(c);
+    for (let guard = 0; count() < target && guard < 2000; guard += 1) {
+      const pool = allClues.filter((c) => !isOpen(c));
+      const c = pool[Math.floor(rand() * pool.length)];
+      if (c !== undefined) openOne(c);
+    }
+    // An open clue usually has more than one square to go: clear the ones that open nothing new.
+    for (const c of allClues.filter(isOpen))
+      for (const cell of c.cells)
+        if (
+          letters.has(cell) &&
+          rand() < 0.45 &&
+          allClues.every((k) => !k.cells.includes(cell) || isOpen(k))
+        )
+          letters.delete(cell);
+  }
 
   // Where everyone starts: two people on the longest clue (18 Across), the long name among them.
+  const openList =
+    openTarget === undefined
+      ? wanted
+      : [
+          ...wanted.filter(isOpen),
+          ...allClues.filter((c) => isOpen(c) && !wanted.includes(c)),
+        ];
+  const at = (i: number) => openList[i % openList.length] as Clue;
   const starts: [RoomPerson, Clue][] = [
-    [byName("Bartholomew"), clue(18, "across")],
-    [byName("Sena"), clue(18, "across")],
-    [byName("Mara"), clue(2, "down")],
-    [byName("Ivo"), clue(43, "across")],
-    [byName("Dario"), clue(9, "down")],
-    [byName("Lux"), clue(64, "across")],
+    [byName("Bartholomew"), at(0)],
+    [byName("Sena"), at(0)],
+    [byName("Mara"), at(1)],
+    [byName("Ivo"), at(2)],
+    [byName("Dario"), at(3)],
+    [byName("Lux"), at(4)],
   ];
-  for (const [, c] of starts) open(c, Math.min(3, c.cells.length - 2));
+  if (openTarget === undefined)
+    for (const [, c] of starts) open(c, Math.min(3, c.cells.length - 2));
 
   const now = Date.now();
   const cells: Cell[] = Array.from(
@@ -170,7 +246,6 @@ export function protoRoom(seed = 7): ProtoRoom {
   recency.set(byName("Dario").userId, now - 90_000);
   recency.set(byName("Lux").userId, now - 240_000);
 
-  const rand = mulberry(seed);
   let seq = 1;
   let turn = 0;
   const isFull = (c: Clue) => c.cells.every((cell) => letters.has(cell));
@@ -201,6 +276,14 @@ export function protoRoom(seed = 7): ProtoRoom {
     store,
     puzzle,
     people,
+    openCount: () => allClues.filter(isOpen).length,
+    resume() {
+      for (let i = 0; i < people.length * 3; i += 1) {
+        const before = seq;
+        this.step();
+        if (seq !== before) return;
+      }
+    },
     recency: () => recency,
     filled: () =>
       letters.size / (puzzle.cols * puzzle.rows - puzzle.blocks.size),

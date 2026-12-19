@@ -64,6 +64,13 @@ export const GlowContext = createContext<GlowRule>({
   windowMs: 60_000,
 });
 
+/** Round 2: what hands the screen to the open clues. `forced` is the harness's stall now;
+ * `remote` is the toggle a member would flip from the phone's TV menu. */
+export const OpenCluesContext = createContext<{
+  forced: boolean;
+  remote: boolean;
+}>({ forced: false, remote: false });
+
 export interface LayoutProps {
   readonly room: ProtoRoom;
   readonly clues: boolean;
@@ -92,6 +99,7 @@ export function useRoom(room: ProtoRoom) {
     store.getVersion,
   );
   const [memory, setMemory] = useState(EMPTY_MEMORY);
+  const [mountedAt] = useState(() => Date.now());
   useEffect(
     () =>
       store.subscribeLiveFill((f) => {
@@ -232,12 +240,14 @@ export function useRoom(room: ProtoRoom) {
     lit,
     active,
     glow,
+    /** When the room's last letter landed, or this screen began watching. */
+    lastLetterAt: memory.lastAt ?? mountedAt,
     title: ROOM_NAME,
   };
 }
 
 /** The wall clock every `ms`, or still when null. */
-function useNow(ms: number | null): number {
+export function useNow(ms: number | null): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (ms === null) return;

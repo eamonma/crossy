@@ -14,7 +14,7 @@ import {
   boxAt,
   useRoom,
 } from "./shared";
-import type { LayoutProps, LitClue } from "./shared";
+import type { LayoutProps, LitClue, Room } from "./shared";
 import { formatDuration } from "../../ui/gameTime";
 import { Copy } from "@crossy/copy/web";
 
@@ -26,6 +26,24 @@ export function RollCall({ room, clues, qr }: LayoutProps) {
   if (!clues) return <Baseline r={r} seat={qr ? <SeatJoin /> : undefined} />;
 
   const box = boxAt(r, 58);
+  return (
+    <div className="tvp-roll-stage">
+      <RollColumn r={r} qr={qr} height={box.h} />
+      <Board r={r} box={box} />
+    </div>
+  );
+}
+
+/** The roll: the head, the clock and one row per person, the QR as its last seat. */
+export function RollColumn({
+  r,
+  qr,
+  height: units,
+}: {
+  r: Room;
+  qr: boolean;
+  height: number;
+}) {
   // One row per person, in room order: the first on a word carries its clue, the next says so.
   const shown = new Set<string>();
   const rows = r.row.members.map((m) => {
@@ -45,47 +63,44 @@ export function RollCall({ room, clues, qr }: LayoutProps) {
   const lines = height(2) <= ROLL_UNITS ? 2 : 1;
 
   return (
-    <div className="tvp-roll-stage">
-      <div className="tvp-roll" style={{ height: `calc(var(--u) * ${box.h})` }}>
-        <div className="tvp-roll-head">
-          <Head title={r.title} />
-          <div className="tvp-roll-clock">
-            <div className="tv-clock">{formatDuration(r.elapsed)}</div>
-            <div className="tv-line">
-              {Copy.party.progress({
-                solved: r.progress.solved,
-                total: r.progress.total,
-              })}
-            </div>
+    <div className="tvp-roll" style={{ height: `calc(var(--u) * ${units})` }}>
+      <div className="tvp-roll-head">
+        <Head title={r.title} />
+        <div className="tvp-roll-clock">
+          <div className="tv-clock">{formatDuration(r.elapsed)}</div>
+          <div className="tv-line">
+            {Copy.party.progress({
+              solved: r.progress.solved,
+              total: r.progress.total,
+            })}
           </div>
         </div>
-        <ol
-          className="tvp-roll-list"
-          style={{ "--lines": lines } as CSSProperties}
-        >
-          {rows.map(({ m, lit, first }) => (
-            <Row
-              key={m.userId}
-              initial={m.initial}
-              name={m.name}
-              color={r.onNight(m.color)}
-              lit={lit}
-              first={first}
-              glow={m.glow}
-            />
-          ))}
-          {qr && (
-            <li className="tvp-roll-row tvp-roll-seat">
-              <JoinQr />
-              <div>
-                <div className="tvp-join-title">{JOIN_TITLE}</div>
-                <div className="tvp-join-code">{JOIN_CODE}</div>
-              </div>
-            </li>
-          )}
-        </ol>
       </div>
-      <Board r={r} box={box} />
+      <ol
+        className="tvp-roll-list"
+        style={{ "--lines": lines } as CSSProperties}
+      >
+        {rows.map(({ m, lit, first }) => (
+          <Row
+            key={m.userId}
+            initial={m.initial}
+            name={m.name}
+            color={r.onNight(m.color)}
+            lit={lit}
+            first={first}
+            glow={m.glow}
+          />
+        ))}
+        {qr && (
+          <li className="tvp-roll-row tvp-roll-seat">
+            <JoinQr />
+            <div>
+              <div className="tvp-join-title">{JOIN_TITLE}</div>
+              <div className="tvp-join-code">{JOIN_CODE}</div>
+            </div>
+          </li>
+        )}
+      </ol>
     </div>
   );
 }
