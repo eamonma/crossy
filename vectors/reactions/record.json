@@ -1,0 +1,1357 @@
+[
+  {
+    "name": "a reaction opens a record that closes one second later",
+    "intent": "The record opens at the reaction's at and is taken once its second has passed, at + 1000 <= now. A record is taken once.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": 10999,
+        "records": []
+      },
+      {
+        "take": 11000,
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      },
+      {
+        "take": "all",
+        "records": []
+      }
+    ]
+  },
+  {
+    "name": "reactions within the second join one record and add their counts",
+    "intent": "Same user, emoji, square and afterSeq, under 1000 ms after the record opened: 1 + 5 + 2 = 8 at the first reaction's at.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 5,
+          "afterSeq": 4,
+          "at": 10400
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 2,
+          "afterSeq": 4,
+          "at": 10999
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": 11000,
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 8,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a reaction a full second after the record opened opens another",
+    "intent": "Joining needs at - opened < 1000. At exactly 1000 the reaction opens its own record.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 11000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 11000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "the second starts at the first reaction, not on a wall-clock grid",
+    "intent": "10900 and 11800 straddle a whole second of the clock but are 900 ms apart, so they are one record, taken at 11900.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10900
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 11800
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": 11899,
+        "records": []
+      },
+      {
+        "take": 11900,
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 2,
+            "afterSeq": 4,
+            "at": 10900
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "another emoji, square or person opens its own record",
+    "intent": "The record's key is user, emoji, square and afterSeq. Only the last reaction matches the first record. Records are taken in the order they opened.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🐐",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 4,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u2",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10100
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 2,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u1",
+            "emoji": "🐐",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 4,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u2",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a keystroke between two reactions splits them",
+    "intent": "afterSeq is part of the key, so a reaction never moves across a keystroke in the replay: the second reaction came after seq 5 was applied.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 5,
+          "at": 10300
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 5,
+            "at": 10300
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a taken record is closed for good",
+    "intent": "A drain takes every open record. A reaction after it opens a new record even inside the old one's second: a written record is never updated.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10200
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10200
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "take returns only the records whose second has passed, in opening order",
+    "intent": "Each take returns what closed since the last one. The third reaction is on the first one's square 1200 ms later, so it opens a new record.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 5,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10500
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 11200
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": 11000,
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      },
+      {
+        "take": 11500,
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 5,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10500
+          }
+        ]
+      },
+      {
+        "take": 12199,
+        "records": []
+      },
+      {
+        "take": 12200,
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 11200
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "recorded while ongoing and for ten minutes after completion",
+    "intent": "completedAt is 100000, so the window closes at 700000: 699999 is recorded and 700000 is not. A reaction at the completion instant is recorded.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 40,
+          "at": 90000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 41,
+          "at": 100000
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u2",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 41,
+          "at": 699999
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u2",
+          "emoji": "🐐",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 41,
+          "at": 700000
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 40,
+            "at": 90000
+          },
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 41,
+            "at": 100000
+          },
+          {
+            "userId": "u2",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 41,
+            "at": 699999
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "an abandoned game records nothing",
+    "intent": "An abandoned game has no replay. The reaction is still relayed; it is only not recorded.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 12,
+          "at": 50000
+        },
+        "room": {
+          "status": "abandoned",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": []
+      }
+    ]
+  },
+  {
+    "name": "nothing is recorded while the room's replay plays",
+    "intent": "A reaction during the room's playback is to the replay, not to the game. A paused room records again, inside the window.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 41,
+          "at": 120000
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": true
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 41,
+          "at": 125000
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 41,
+            "at": 125000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a reaction while the replay plays does not join an open record",
+    "intent": "Not recorded means not counted either: the open record keeps its count of 1.",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 41,
+          "at": 120000
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 5,
+          "afterSeq": 41,
+          "at": 120500
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": true
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 41,
+            "at": 120000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "the game cap turns away a new record",
+    "intent": "With gameRows 2, the third record is not opened. Joining the first record opens none, so it still counts.",
+    "given": {
+      "limits": {
+        "gameRows": 2,
+        "personRows": 300
+      }
+    },
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u2",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u3",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10500
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 2,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u2",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "the person cap turns away one person and no one else",
+    "intent": "With personRows 2, u1's third record is not opened, u2's first is, and u1 joining an open record still counts.",
+    "given": {
+      "limits": {
+        "gameRows": 2000,
+        "personRows": 2
+      }
+    },
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 1,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 2,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u2",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 2,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10600
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 1,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 2,
+            "count": 2,
+            "afterSeq": 4,
+            "at": 10000
+          },
+          {
+            "userId": "u2",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a cap counts records, not stickers",
+    "intent": "With gameRows 1, five frames of 20 in one second are one record of 100. The next second needs a second record, which the cap turns away.",
+    "given": {
+      "limits": {
+        "gameRows": 1,
+        "personRows": 300
+      }
+    },
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 20,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 20,
+          "afterSeq": 4,
+          "at": 10200
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 20,
+          "afterSeq": 4,
+          "at": 10400
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 20,
+          "afterSeq": 4,
+          "at": 10600
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 20,
+          "afterSeq": 4,
+          "at": 10800
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 100,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 20,
+          "afterSeq": 4,
+          "at": 11000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": []
+      }
+    ]
+  },
+  {
+    "name": "the caps count the records the game held before this recorder",
+    "intent": "The shipped caps, 2000 and 300, with the counts read on hydrate: u1 already holds 300 and is turned away; the game holds 1999, so u2's record is the 2000th and u3's is turned away.",
+    "given": {
+      "recorded": {
+        "rows": 1999,
+        "byUser": {
+          "u1": 300
+        }
+      }
+    },
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u2",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u3",
+          "emoji": "🔥",
+          "cell": 3,
+          "count": 1,
+          "afterSeq": 4,
+          "at": 10000
+        },
+        "room": {
+          "status": "ongoing",
+          "completedAt": null,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u2",
+            "emoji": "🔥",
+            "cell": 3,
+            "count": 1,
+            "afterSeq": 4,
+            "at": 10000
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a held spam at the finish is one record a second",
+    "intent": "Frames about 210 ms apart with the hold's ramp 1, 2, 2, 3, 5, 8, 11, 17, 20, 20. The first record opens at 100500 and takes the frames before 101500 (1 + 2 + 2 + 3 + 5 = 13); the second opens at 101550 and takes the rest (8 + 11 + 17 + 20 + 20 = 76).",
+    "given": {},
+    "steps": [
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 1,
+          "afterSeq": 50,
+          "at": 100500
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 2,
+          "afterSeq": 50,
+          "at": 100710
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 2,
+          "afterSeq": 50,
+          "at": 100920
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 3,
+          "afterSeq": 50,
+          "at": 101130
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 5,
+          "afterSeq": 50,
+          "at": 101340
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 8,
+          "afterSeq": 50,
+          "at": 101550
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 11,
+          "afterSeq": 50,
+          "at": 101760
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 17,
+          "afterSeq": 50,
+          "at": 101970
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 20,
+          "afterSeq": 50,
+          "at": 102180
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "react": {
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 7,
+          "count": 20,
+          "afterSeq": 50,
+          "at": 102390
+        },
+        "room": {
+          "status": "completed",
+          "completedAt": 100000,
+          "playing": false
+        }
+      },
+      {
+        "take": "all",
+        "records": [
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 7,
+            "count": 13,
+            "afterSeq": 50,
+            "at": 100500
+          },
+          {
+            "userId": "u1",
+            "emoji": "🔥",
+            "cell": 7,
+            "count": 76,
+            "afterSeq": 50,
+            "at": 101550
+          }
+        ]
+      }
+    ]
+  }
+]

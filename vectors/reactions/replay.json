@@ -1,0 +1,916 @@
+[
+  {
+    "name": "no records, no reactions",
+    "intent": "A room with nothing recorded projects to an empty list; the route then omits the field.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": []
+    },
+    "then": []
+  },
+  {
+    "name": "a reaction lands its offset after the keystroke before it",
+    "intent": "afterSeq 2 is keystroke 1. The record is 600 ms after its raw at (7000 - 6400), so it plays at 1.4 + 0.6 = 2, before keystroke 2 at 4. count and userId pass through. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 2,
+          "at": 7000,
+          "userId": "u3",
+          "emoji": "🐐",
+          "cell": 1,
+          "count": 6
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 1,
+        "atSeconds": 2,
+        "userId": "u3",
+        "emoji": "🐐",
+        "cell": 1,
+        "count": 6
+      }
+    ]
+  },
+  {
+    "name": "an afterSeq that is not a keystroke falls after the keystroke before it",
+    "intent": "Seq 4 was a check. The last keystroke with seq at most 4 is seq 3, index 2. Offset 10000 - 9000 = 1000 ms, so 4 + 1 = 5. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 4,
+          "at": 10000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 2,
+        "atSeconds": 5,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a reaction before the first keystroke is at zero",
+    "intent": "afterSeq 0: no keystroke had been applied, so afterEvent is -1 and the time is 0, whatever its at. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 0,
+          "at": 1000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": -1,
+        "atSeconds": 0,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a reaction never plays before the keystroke it follows",
+    "intent": "Clock skew: the record's at, 6000, is before keystroke 1's raw 6400. The offset is clamped to 0, so it plays at 1.4. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 2,
+          "at": 6000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 1,
+        "atSeconds": 1.4,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a reaction never plays past the next keystroke",
+    "intent": "afterSeq 2 is keystroke 1 at 1.4. Its offset, 9500 - 6400 = 3100 ms, would put it at 4.5, past keystroke 2 at 4, so it is clamped to 4. It still sorts before keystroke 2 by afterEvent. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 2,
+          "at": 9500,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 1,
+        "atSeconds": 4,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a seam holds every reaction in it at the seam",
+    "intent": "Keystrokes at raw 5000, 6000, 1806000 and 1807000. The gap from seq 2 to seq 3 is exactly SITTING_GAP_MS, so D29 collapses it: the clock reads 0, 1, 1, 2. Both reactions fall in that gap, one 500 ms in and one 900000 ms in, and both play at the seam, 1, in at order.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "at": 6000
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "at": 1806000
+        },
+        {
+          "seq": 4,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 1807000
+        }
+      ],
+      "records": [
+        {
+          "id": 2,
+          "afterSeq": 2,
+          "at": 906000,
+          "userId": "u2",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 1,
+          "afterSeq": 2,
+          "at": 6500,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 1,
+        "atSeconds": 1,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 1,
+        "atSeconds": 1,
+        "userId": "u2",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a gap just under the seam keeps its time",
+    "intent": "Keystrokes at raw 0 and 1799999: one ms short of SITTING_GAP_MS, so nothing collapses and keystroke 1 is at 1799.999. A reaction 1000000 ms after keystroke 0 plays at 1000.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 0
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "at": 1799999
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 1,
+          "at": 1000000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 0,
+        "atSeconds": 1000,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "the curtain call runs on from the end with long silences cut to two seconds",
+    "intent": "afterSeq 6 is after the last keystroke (seq 5, raw 12000, at 7): the curtain call. Silences in at order: 500 ms (12500), 8000 ms cut to 2000 (20500), 1000 ms (21500), and 0 for the tie at 21500, broken by id. So 7.5, 9.5, 10.5, 10.5. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 3,
+          "afterSeq": 6,
+          "at": 21500,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 1,
+          "afterSeq": 6,
+          "at": 12500,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 4,
+          "afterSeq": 6,
+          "at": 21500,
+          "userId": "u2",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 2,
+          "afterSeq": 6,
+          "at": 20500,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 2,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 3,
+        "atSeconds": 7.5,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 3,
+        "atSeconds": 9.5,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 2,
+        "count": 1
+      },
+      {
+        "afterEvent": 3,
+        "atSeconds": 10.5,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 3,
+        "atSeconds": 10.5,
+        "userId": "u2",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "the curtain call's first silence is cut too",
+    "intent": "The first curtain reaction came 188000 ms after the last keystroke; its silence is cut to 2000 ms, so it plays at 7 + 2 = 9. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 6,
+          "at": 200000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 3,
+        "atSeconds": 9,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a curtain reaction never plays before the end",
+    "intent": "Clock skew: at 11000 is before the last keystroke's raw 12000. The silence is clamped to 0, so it plays at the end, 7. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 6,
+          "at": 11000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 3,
+        "atSeconds": 7,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "playing order is afterEvent, then time, then at, then id",
+    "intent": "Records sent out of order. id 3: before the first keystroke, 0. ids 1 and 2: keystroke 0 plus 200 ms, 0.2, the tie broken by id. id 4: keystroke 1 plus 3200 ms, clamped to 4. id 6: keystroke 2 plus 0, 4, after id 4 because its afterEvent is later. id 5: the curtain call, 100 ms after the end, 7.1. The four keystrokes are at 0, 1.4, 4 and 7 on the solve clock (raw 5000, 6400, 9000, 12000; seq 4 was a check, not a keystroke), and durationSeconds is 7.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u2",
+          "value": "B",
+          "at": 6400
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u1",
+          "value": "C",
+          "at": 9000
+        },
+        {
+          "seq": 5,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 12000
+        }
+      ],
+      "records": [
+        {
+          "id": 5,
+          "afterSeq": 6,
+          "at": 12100,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 1,
+          "afterSeq": 1,
+          "at": 5200,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 4,
+          "afterSeq": 2,
+          "at": 9600,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 2,
+          "afterSeq": 1,
+          "at": 5200,
+          "userId": "u1",
+          "emoji": "🤔",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 3,
+          "afterSeq": 0,
+          "at": 4999,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 6,
+          "afterSeq": 3,
+          "at": 9000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": -1,
+        "atSeconds": 0,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 0,
+        "atSeconds": 0.2,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 0,
+        "atSeconds": 0.2,
+        "userId": "u1",
+        "emoji": "🤔",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 1,
+        "atSeconds": 4,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 2,
+        "atSeconds": 4,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 3,
+        "atSeconds": 7.1,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a reaction after a skewed keystroke starts from the clock's running maximum",
+    "intent": "Keystrokes at raw 5000, 8000, 7000 and 10000: seq 3 reads earlier than seq 2, so the clock holds it at 3 (0, 3, 3, 5). The reaction after seq 3 is 500 ms past its raw at 7000, so it plays at 3 + 0.5 = 3.5, under keystroke 3's 5.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        },
+        {
+          "seq": 2,
+          "cell": 1,
+          "userId": "u1",
+          "value": "B",
+          "at": 8000
+        },
+        {
+          "seq": 3,
+          "cell": 2,
+          "userId": "u2",
+          "value": "C",
+          "at": 7000
+        },
+        {
+          "seq": 4,
+          "cell": 3,
+          "userId": "u2",
+          "value": "D",
+          "at": 10000
+        }
+      ],
+      "records": [
+        {
+          "id": 1,
+          "afterSeq": 3,
+          "at": 7500,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": 2,
+        "atSeconds": 3.5,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  },
+  {
+    "name": "a one-keystroke game has a start and a curtain call",
+    "intent": "One keystroke at raw 5000, so durationSeconds is 0 and its index is both the first and the last. A reaction before it is at 0 with afterEvent -1; one 300 ms after it is the curtain call at 0.3.",
+    "given": {
+      "events": [
+        {
+          "seq": 1,
+          "cell": 0,
+          "userId": "u1",
+          "value": "A",
+          "at": 5000
+        }
+      ],
+      "records": [
+        {
+          "id": 2,
+          "afterSeq": 2,
+          "at": 5300,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        },
+        {
+          "id": 1,
+          "afterSeq": 0,
+          "at": 4000,
+          "userId": "u1",
+          "emoji": "🔥",
+          "cell": 0,
+          "count": 1
+        }
+      ]
+    },
+    "then": [
+      {
+        "afterEvent": -1,
+        "atSeconds": 0,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      },
+      {
+        "afterEvent": 0,
+        "atSeconds": 0.3,
+        "userId": "u1",
+        "emoji": "🔥",
+        "cell": 0,
+        "count": 1
+      }
+    ]
+  }
+]

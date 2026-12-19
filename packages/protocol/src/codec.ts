@@ -496,12 +496,25 @@ function decodeMoveCursor(o: Record<string, unknown>): MoveCursorMessage {
   };
 }
 
+// A reaction's optional `count` (PROTOCOL.md §9): absent stays absent, present must be an
+// integer. Shape only, like the emoji: the range 1 to 20 is the session's silent drop
+// (`reactionRelay`), so a newer server's wider bound would still decode here.
+function withCount<T extends object>(
+  base: T,
+  x: unknown,
+): T & { count?: number } {
+  return x === undefined ? base : { ...base, count: asInt(x, "count") };
+}
+
 function decodeReact(o: Record<string, unknown>): ReactMessage {
-  return {
-    type: "react",
-    emoji: asEmoji(o.emoji, "emoji"),
-    cell: asInt(o.cell, "cell"),
-  };
+  return withCount(
+    {
+      type: "react",
+      emoji: asEmoji(o.emoji, "emoji"),
+      cell: asInt(o.cell, "cell"),
+    },
+    o.count,
+  );
 }
 
 function decodeCheckPuzzle(o: Record<string, unknown>): CheckPuzzleMessage {
@@ -718,12 +731,15 @@ function decodeCursorMessage(o: Record<string, unknown>): CursorMessage {
 }
 
 function decodeReaction(o: Record<string, unknown>): ReactionNotice {
-  return {
-    type: "reaction",
-    userId: asString(o.userId, "userId"),
-    emoji: asEmoji(o.emoji, "emoji"),
-    cell: asInt(o.cell, "cell"),
-  };
+  return withCount(
+    {
+      type: "reaction",
+      userId: asString(o.userId, "userId"),
+      emoji: asEmoji(o.emoji, "emoji"),
+      cell: asInt(o.cell, "cell"),
+    },
+    o.count,
+  );
 }
 
 function decodePuzzleChecked(o: Record<string, unknown>): PuzzleCheckedEvent {

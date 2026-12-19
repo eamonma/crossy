@@ -617,6 +617,89 @@ describe("emoji reactions: shape only, receive-any (PROTOCOL.md §5, §6, §9)",
     if (!result.ok) expect(result.error.kind).toBe("malformed");
   });
 
+  it("decodes a react's count when present and leaves it absent when not (the finish spam, §9)", () => {
+    const spam = decodeClientMessage({
+      type: "react",
+      emoji: "🔥",
+      cell: 3,
+      count: 7,
+    });
+    assertOk(spam);
+    if (spam.ok) {
+      expect(spam.value).toEqual({
+        type: "react",
+        emoji: "🔥",
+        cell: 3,
+        count: 7,
+      });
+    }
+    const one = decodeClientMessage({ type: "react", emoji: "🔥", cell: 3 });
+    assertOk(one);
+    if (one.ok) expect(one.value).not.toHaveProperty("count");
+  });
+
+  it("passes an out-of-range integer count through: the range is the session's silent drop, not the codec's (§9)", () => {
+    for (const count of [0, 21, -4]) {
+      const result = decodeClientMessage({
+        type: "react",
+        emoji: "🔥",
+        cell: 3,
+        count,
+      });
+      assertOk(result);
+      if (result.ok && result.value.type === "react") {
+        expect(result.value.count).toBe(count);
+      }
+    }
+  });
+
+  it("rejects a react whose count is not an integer as malformed, like a mistyped cell (§9)", () => {
+    for (const count of [2.5, "3", null, true]) {
+      const result = decodeClientMessage({
+        type: "react",
+        emoji: "🔥",
+        cell: 3,
+        count,
+      });
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe("malformed");
+    }
+  });
+
+  it("decodes a reaction's count, and a reaction without one has none (absent reads as 1, §9)", () => {
+    const burst = decodeServerMessage({
+      type: "reaction",
+      userId: "u2",
+      emoji: "🔥",
+      cell: 3,
+      count: 20,
+    });
+    assertOk(burst);
+    if (burst.ok && burst.value.type === "reaction") {
+      expect(burst.value.count).toBe(20);
+    }
+    const one = decodeServerMessage({
+      type: "reaction",
+      userId: "u2",
+      emoji: "🔥",
+      cell: 3,
+    });
+    assertOk(one);
+    if (one.ok) expect(one.value).not.toHaveProperty("count");
+  });
+
+  it("rejects a reaction whose count is not an integer as malformed (§9)", () => {
+    const result = decodeServerMessage({
+      type: "reaction",
+      userId: "u2",
+      emoji: "🔥",
+      cell: 3,
+      count: "many",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe("malformed");
+  });
+
   it("accepts an emoji exactly at the 32 UTF-8 byte cap (§9)", () => {
     // Eight 🎉 graphemes are exactly 32 UTF-8 bytes, the inclusive boundary.
     const result = decodeClientMessage({
