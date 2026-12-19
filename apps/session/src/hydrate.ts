@@ -8,6 +8,7 @@
 import type { BoardState, Cell, CheckVote, Grid } from "@crossy/engine";
 import type { Clues, PuzzleWords, Stats } from "@crossy/protocol";
 import { serverPuzzleToSolution } from "@crossy/protocol";
+import type { RecordedCounts } from "./reactions/recorder";
 import type { PersistedCheckVote } from "./writer";
 
 /** The engine's comparator input: cell index to its full solution string. */
@@ -97,6 +98,11 @@ export interface HydratedGame {
    * (PROTOCOL.md §9a). Numbers only, never clue text or letters (INV-6).
    */
   readonly words: PuzzleWords;
+  /**
+   * The reaction records the game already holds (PROTOCOL.md §9, D34), so the recorder's caps
+   * count the game's whole life across passivation. Absent reads as none.
+   */
+  readonly reactionsRecorded?: RecordedCounts;
 }
 
 /** Each direction's clue numbers, ascending and once each (PROTOCOL.md §9a). */
@@ -139,6 +145,7 @@ export function hydrateGame(
   snapshot: PuzzleSnapshot,
   state: GameStateRow | null,
   roomName: string | null = null,
+  reactionsRecorded?: RecordedCounts,
 ): HydratedGame {
   const { grid, solution } = readPuzzle(snapshot);
 
@@ -216,5 +223,6 @@ export function hydrateGame(
     roomName,
     stats,
     words: wordsOf(snapshot.clues),
+    ...(reactionsRecorded === undefined ? {} : { reactionsRecorded }),
   };
 }

@@ -43,10 +43,12 @@ import type {
   PlaceLetterMessage,
   PlaybackContext,
   PuzzleWords,
+  ReactMessage,
   Role,
   ServerMessage,
   Stats,
 } from "@crossy/protocol";
+import { reactionRelay } from "@crossy/protocol";
 import {
   boardCells,
   buildBoard,
@@ -66,12 +68,14 @@ import type { EngineSolution, HydratedGame } from "./hydrate";
 import { Mailbox } from "./mailbox";
 import { PlaybackRoom } from "./party/playback";
 import { ScreensFold } from "./party/seat";
+import { ReactionRecorder } from "./reactions/recorder";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
 import { createInertEmitter } from "./push/emitter";
 import type {
   CheckEventRow,
   GamePersistence,
   PersistedCheckVote,
+  ReactionRecordRow,
   StateSnapshot,
   VoteEventRow,
 } from "./writer";
@@ -93,6 +97,13 @@ export const CHECK_VOTE_TTL_MS = 30_000;
  */
 export const FLUSH_EVENT_THRESHOLD = 25;
 export const FLUSH_INTERVAL_MS = 5_000;
+
+/**
+ * The most reaction records waiting on writes at once (D34: dropped first under pressure). Past it
+ * a batch is dropped rather than queued, so a slow or failing reaction write can never grow the
+ * actor's memory. A game's caps make it unreachable in health: it only bites when writes stall.
+ */
+export const REACTION_BACKLOG_MAX = 500;
 
 /** Human-readable text for each engine rejection, including the vote gates (PROTOCOL.md §11; D32). */
 const REJECTION_MESSAGE: Record<RejectionCode | VoteRejectionCode, string> = {
@@ -199,6 +210,11 @@ export interface ActorOptions {
   readonly checkVoteTtlMs?: number;
   /** The `board.screens` settle in ms; defaults to SCREENS_SETTLE_MS. Tests inject a small value. */
   readonly screensSettleMs?: number;
+  /**
+   * How often closed reaction records are written (D34), in ms; defaults to FLUSH_INTERVAL_MS, the
+   * letters' cadence. Tests inject a small value.
+   */
+  readonly reactionFlushMs?: number;
 }
 
 export class GameActor {
@@ -249,6 +265,17 @@ export class GameActor {
    */
   private pendingVoteEvents: VoteEventRow[] = [];
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * The reaction log (PROTOCOL.md §9, D34): what is kept, coalesced and capped. Its closed records
+   * go out on their own lane, `reactionWrites`, never through the mailbox or the letters' flush.
+   */
+  private readonly reactions: ReactionRecorder;
+  private reactionTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The chain of reaction writes in flight: each waits for the one before, none for a letter. */
+  private reactionWrites: Promise<void> = Promise.resolve();
+  /** Records handed to `reactionWrites` and not yet settled, for REACTION_BACKLOG_MAX. */
+  private reactionBacklog = 0;
+  private readonly reactionFlushMs: number;
   private readonly flushEventThreshold: number;
   private readonly flushIntervalMs: number;
   private readonly checkVoteTtlMs: number;
@@ -316,6 +343,11 @@ export class GameActor {
     this.flushIntervalMs = options.flushIntervalMs ?? FLUSH_INTERVAL_MS;
     this.checkVoteTtlMs = options.checkVoteTtlMs ?? CHECK_VOTE_TTL_MS;
     this.screensSettleMs = options.screensSettleMs ?? SCREENS_SETTLE_MS;
+    this.reactionFlushMs = options.reactionFlushMs ?? FLUSH_INTERVAL_MS;
+    this.reactions = new ReactionRecorder(
+      undefined,
+      hydrated.reactionsRecorded,
+    );
     this.pushEmitter = pushEmitter ?? createInertEmitter();
     this.analytics = analytics ?? createNoopAnalytics();
     this.reconcileHydratedVote();
@@ -615,6 +647,82 @@ export class GameActor {
    */
   setCursor(userId: string, cell: number, direction: Direction): void {
     this.cursors.set(userId, { userId, cell, direction });
+  }
+
+  /**
+   * A `react` that passed the server's emoji, cell and rate gates (PROTOCOL.md §9). The count gate
+   * (`reactionRelay`) drops a `count` outside 1 to 20 silently; otherwise the reaction is relayed to
+   * every other connection and offered to the reaction log. Presence family: no mailbox, no `seq`.
+   * It runs between mailbox tasks on the one thread, so `state.seq` is the last seq the room has
+   * been sent, which is what places the reaction on the replay (`afterSeq`, D34).
+   */
+  react(connection: Connection, message: ReactMessage): void {
+    const relay = reactionRelay(connection.userId, message);
+    if (relay === null) return;
+    this.broadcastExcept(connection, relay.notice);
+    const status = this.state.status;
+    const recorded = this.reactions.react(
+      {
+        userId: connection.userId,
+        emoji: message.emoji,
+        cell: message.cell,
+        count: relay.count,
+        afterSeq: this.state.seq,
+        at: this.now().getTime(),
+      },
+      {
+        status,
+        completedAt:
+          this.completedAt === null ? null : Date.parse(this.completedAt),
+        playing: this.playback.snapshot(status)?.state === "playing",
+      },
+    );
+    if (recorded) this.armReactionTimer();
+  }
+
+  /** Arm the reaction lane's timer while records are open, at the letters' cadence (D34). */
+  private armReactionTimer(): void {
+    if (this.reactionTimer !== null || this.reactions.openCount === 0) return;
+    this.reactionTimer = setTimeout(() => {
+      this.reactionTimer = null;
+      this.writeReactions(this.now().getTime());
+      this.armReactionTimer();
+    }, this.reactionFlushMs);
+    this.reactionTimer.unref?.();
+  }
+
+  /**
+   * Take the closed reaction records (all of them for `"all"`) and chain their write on the
+   * reaction lane. Never awaited by a mutation and never inside the letters' transaction. A write
+   * that fails is logged and its batch dropped; a batch over the backlog bound is dropped unsent
+   * (D34: a lost reaction is fine, a delayed letter is not).
+   */
+  private writeReactions(now: number | "all"): void {
+    const records = this.reactions.take(now);
+    const write = this.persistence.writeReactions;
+    if (records.length === 0 || write === undefined) return;
+    if (this.reactionBacklog + records.length > REACTION_BACKLOG_MAX) {
+      console.warn(
+        `session: reaction batch dropped game=${this.gameId} records=${records.length} (backlog)`,
+      );
+      return;
+    }
+    const rows: ReactionRecordRow[] = records.map((r) => ({
+      ...r,
+      at: new Date(r.at).toISOString(),
+    }));
+    this.reactionBacklog += rows.length;
+    this.reactionWrites = this.reactionWrites
+      .then(() => write.call(this.persistence, this.gameId, rows))
+      .catch((error: unknown) => {
+        console.error(
+          `reaction write dropped for game ${this.gameId} (${rows.length} records):`,
+          error,
+        );
+      })
+      .finally(() => {
+        this.reactionBacklog -= rows.length;
+      });
   }
 
   /** How many events are buffered but not yet flushed (drain and tests read this). */
@@ -1151,6 +1259,13 @@ export class GameActor {
   async drain(): Promise<void> {
     this.cancelFlushTimer();
     await this.mailbox.post(() => this.doFlush());
+    // The reaction lane drains after the letters, with every record still open (D34).
+    if (this.reactionTimer !== null) {
+      clearTimeout(this.reactionTimer);
+      this.reactionTimer = null;
+    }
+    this.writeReactions("all");
+    await this.reactionWrites;
   }
 
   /** Build the game_state snapshot to persist, with optional terminal stats. */

@@ -22,7 +22,7 @@ import type { ActorOptions } from "./actor";
 import type { Analytics } from "./analytics/analytics";
 import { hydrateGame } from "./hydrate";
 import type { ActivityPushEmitter, BoardFacts } from "./push/emitter";
-import { loadGameRow, loadGameState } from "./repo";
+import { loadGameRow, loadGameState, loadReactionCounts } from "./repo";
 import { createPgPersistence } from "./writer";
 import type { GamePersistence } from "./writer";
 
@@ -185,9 +185,13 @@ export class ActorRegistry {
     const gameRow = await loadGameRow(this.pool, gameId);
     if (gameRow === null) return null;
     const state = await loadGameState(this.pool, gameId);
+    // The reaction log's counts, so its caps hold across passivation (D34). A fresh game has none,
+    // and skips the read.
+    const reactions =
+      state === null ? undefined : await loadReactionCounts(this.pool, gameId);
     return new GameActor(
       gameId,
-      hydrateGame(gameRow.snapshot, state, gameRow.roomName),
+      hydrateGame(gameRow.snapshot, state, gameRow.roomName, reactions),
       this.persistence,
       this.now,
       this.actorOptions,

@@ -12,6 +12,7 @@ import type { Pool } from "pg";
 import type { Role } from "@crossy/protocol";
 import type { GameStateRow, PuzzleSnapshot, StoredBoard } from "./hydrate";
 import type { SeatFacts } from "./party/seat";
+import type { RecordedCounts } from "./reactions/recorder";
 
 /** A member of a game, for the participant payload (PROTOCOL.md §4). */
 export interface MemberRow {
@@ -68,6 +69,30 @@ export async function loadGameRow(
   const row = rows[0];
   if (row === undefined) return null;
   return { snapshot: row.puzzle_snapshot, roomName: row.name ?? null };
+}
+
+/**
+ * How many reaction records the game already holds, overall and per person (PROTOCOL.md §9, D34),
+ * so a hydrated actor's caps count the game's whole life, not just this actor's. One grouped read
+ * over the `(game_id, id)` primary key.
+ */
+export async function loadReactionCounts(
+  pool: Pool,
+  gameId: string,
+): Promise<RecordedCounts> {
+  const { rows } = await pool.query<{ user_id: string; n: string }>(
+    `select user_id::text as user_id, count(*)::text as n
+       from reaction_events where game_id = $1 group by user_id`,
+    [gameId],
+  );
+  const byUser: Record<string, number> = {};
+  let total = 0;
+  for (const row of rows) {
+    const n = Number(row.n);
+    byUser[row.user_id] = n;
+    total += n;
+  }
+  return { rows: total, byUser };
 }
 
 /** Read the `game_state` row, or `null` when no one has played the game yet. */
