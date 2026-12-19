@@ -7,7 +7,9 @@
 // The output has three scopes. @theme holds everything in a Tailwind namespace (fonts,
 // text, color, spacing, radius, shadow, ease), so utilities are generated from it. :root
 // holds the rest: durations, z-index, board paint, the shadcn variables. The dark block
-// re-points whatever carries a second value.
+// re-points whatever carries a second value. Each palette (Crossy pink) then adds two
+// blocks keyed on data-palette, light and dark, re-pointing only names the default look
+// already declares.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -42,6 +44,8 @@ export interface TokenDoc {
   motion: { duration: Scalars; ease: Scalars; animate: Scalars };
   z: Scalars;
   board: { geometry: Scalars; paint: Record<string, Themed> };
+  /** A look beside the default one: overrides of declared colors and paint, per mode. */
+  palette: Record<string, PaletteDoc>;
   deprecated: {
     /** --name, bridged to Tailwind as --color-name unless a role owns that name. */
     shadcn: Scalars;
@@ -53,12 +57,23 @@ export interface TokenDoc {
   };
 }
 
+export interface PaletteDoc {
+  primitives: Record<string, Record<string, Themed>>;
+  roles: Record<string, Themed>;
+  paint: Record<string, Themed>;
+}
+
 export type Declaration = [name: string, value: string];
 export interface Declarations {
   theme: Declaration[];
   root: Declaration[];
   dark: Declaration[];
+  /** Per palette: what it re-points in light, and in dark (the same names, in order). */
+  palettes: Record<string, { light: Declaration[]; dark: Declaration[] }>;
 }
+
+/** The default look's name. It has no block of its own: it is the base scopes. */
+export const DEFAULT_PALETTE = "studio";
 
 /** YAML scalars arrive as numbers or strings; CSS wants strings. Sections the doc omits
  * read as empty. */
@@ -119,6 +134,21 @@ export function parseTokens(markdown: string): TokenDoc {
       else to = (to[key] ??= {}) as Record<string, unknown>;
     });
   }
+  const palettes = (raw.palette ?? {}) as Record<string, unknown>;
+  doc.palette = Object.fromEntries(
+    Object.entries(palettes).map(([name, value]) => {
+      const p = (value ?? {}) as Record<string, unknown>;
+      return [
+        name,
+        Object.fromEntries(
+          ["primitives", "roles", "paint"].map((part) => [
+            part,
+            strings(p[part], `palette.${name}.${part}`),
+          ]),
+        ),
+      ];
+    }),
+  );
   return doc as unknown as TokenDoc;
 }
 
@@ -217,7 +247,55 @@ export function declarations(doc: TokenDoc): Declarations {
   plain(root, "", doc.deprecated.shadcn);
   plain(root, "", doc.deprecated.root);
 
-  return { theme, root, dark };
+  // ---- palettes
+  const declared = new Set([...theme, ...root, ...dark].map(([name]) => name));
+  const palettes: Declarations["palettes"] = {};
+  for (const [palette, p] of Object.entries(doc.palette)) {
+    if (palette === DEFAULT_PALETTE)
+      throw new Error(`TOKENS.md: palette ${palette} is the default look`);
+    const light: Declaration[] = [];
+    const darkOverrides: Declaration[] = [];
+    const override = (name: string, value: Themed): void => {
+      if (!declared.has(name))
+        throw new Error(
+          `TOKENS.md: palette ${palette} overrides ${name}, which the default look does not declare`,
+        );
+      const [l, d] = typeof value === "string" ? [value, value] : value;
+      light.push([name, css(l)]);
+      darkOverrides.push([name, css(d)]);
+    };
+    for (const [hue, steps] of Object.entries(p.primitives))
+      for (const [step, value] of Object.entries(steps))
+        override(`--color-${hue}-${step}`, value);
+    for (const [role, value] of Object.entries(p.roles))
+      override(`--color-${role}`, value);
+    for (const [name, value] of Object.entries(p.paint))
+      override(`--${name}`, value);
+    palettes[palette] = { light, dark: darkOverrides };
+  }
+
+  return { theme, root, dark, palettes };
+}
+
+/** Every property as one look paints it: a mode, in a palette (the default look or a named
+ *  one), with the cascade the generated blocks give it. */
+export function scopeOf(
+  decls: Declarations,
+  mode: "light" | "dark",
+  palette: string,
+): Map<string, string> {
+  const scope = new Map([...decls.theme, ...decls.root]);
+  const layer = (body: Declaration[]): void => {
+    for (const [name, value] of body) scope.set(name, value);
+  };
+  if (mode === "dark") layer(decls.dark);
+  if (palette !== DEFAULT_PALETTE) {
+    const p = decls.palettes[palette];
+    if (p === undefined) throw new Error(`no palette ${palette}`);
+    layer(p.light);
+    if (mode === "dark") layer(p.dark);
+  }
+  return scope;
 }
 
 const HEADER =
@@ -234,6 +312,10 @@ export function render(decls: Declarations): string {
     block("@theme", decls.theme),
     block(":root", decls.root),
     block(':root[data-theme="dark"]', decls.dark),
+    ...Object.entries(decls.palettes).flatMap(([palette, { light, dark }]) => [
+      block(`:root[data-palette="${palette}"]`, light),
+      block(`:root[data-palette="${palette}"][data-theme="dark"]`, dark),
+    ]),
   ].join("\n");
 }
 

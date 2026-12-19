@@ -1,4 +1,4 @@
-// Contrast floors computed from the TOKENS.md values, in both themes. tokens.test.ts holds
+// Contrast floors computed from the TOKENS.md values, in every look (each palette, light and dark). tokens.test.ts holds
 // the graph sound; this suite holds the colours legible. Each pair is one the kitchen sink
 // measured failing: the destructive button's label on its own tint (rest and hover), the
 // focus ring, border-strong as the only boundary of an input, and success-text.
@@ -10,32 +10,48 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { TOKENS_PATH, declarations, parseTokens } from "../scripts/ds-theme";
+import {
+  TOKENS_PATH,
+  declarations,
+  parseTokens,
+  scopeOf,
+} from "../scripts/ds-theme";
 import { contrastRatio } from "./ui/checkVote/voteView";
 
 const decls = declarations(parseTokens(readFileSync(TOKENS_PATH, "utf8")));
 
+// A look is a palette in a mode: the default Studio look and Crossy pink, each light and dark.
+// Every floor below holds in all four.
 type Theme = "light" | "dark";
-const THEMES: Theme[] = ["light", "dark"];
-const light = new Map([...decls.theme, ...decls.root]);
-const scopes: Record<Theme, Map<string, string>> = {
-  light,
-  dark: new Map([...light, ...decls.dark]),
-};
+type Palette = "studio" | "pink";
+type Look = `${Palette} ${Theme}`;
+const LOOKS: Look[] = [
+  "studio light",
+  "studio dark",
+  "pink light",
+  "pink dark",
+];
+const scopes = Object.fromEntries(
+  LOOKS.map((look) => {
+    const [palette, mode] = look.split(" ") as [Palette, Theme];
+    return [look, scopeOf(decls, mode, palette)];
+  }),
+) as Record<Look, Map<string, string>>;
+const modeOf = (look: Look): Theme => look.split(" ")[1] as Theme;
 
-/** A custom property resolved to its #rrggbb in a theme, chasing var() chains. */
-function hex(theme: Theme, name: string): string {
-  const value = scopes[theme].get(name);
+/** A custom property resolved to its #rrggbb in a look, chasing var() chains. */
+function hex(look: Look, name: string): string {
+  const value = scopes[look].get(name);
   if (value === undefined) throw new Error(`${name} is not declared`);
   const ref = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
-  if (ref !== undefined) return hex(theme, ref);
-  expect(value, `${theme} ${name} is an opaque hex colour`).toMatch(
+  if (ref !== undefined) return hex(look, ref);
+  expect(value, `${look} ${name} is an opaque hex colour`).toMatch(
     /^#[0-9a-f]{6}$/,
   );
   return value;
 }
 
-const role = (theme: Theme, name: string) => hex(theme, `--color-${name}`);
+const role = (look: Look, name: string) => hex(look, `--color-${name}`);
 
 /** `top` at `alpha` over an opaque `under`, the way Tailwind's `bg-x/10` composites. */
 function over(top: string, alpha: number, under: string): string {
@@ -60,56 +76,60 @@ describe("token contrast: the destructive button's label clears 4.5:1 on its own
     light: { rest: 0.1, hover: 0.2 },
     dark: { rest: 0.2, hover: 0.3 },
   };
-  for (const theme of THEMES)
+  for (const look of LOOKS)
     for (const state of ["rest", "hover"] as const)
-      it(`${theme}, ${state}`, () => {
-        const label = hex(theme, "--destructive");
+      it(`${look}, ${state}`, () => {
+        const label = hex(look, "--destructive");
         for (const surface of CONTROL_SURFACES) {
-          const face = over(label, tint[theme][state], role(theme, surface));
+          const face = over(
+            label,
+            tint[modeOf(look)][state],
+            role(look, surface),
+          );
           expect(
             contrastRatio(label, face),
-            `${theme} ${state} on ${surface}`,
+            `${look} ${state} on ${surface}`,
           ).toBeGreaterThanOrEqual(4.5);
         }
       });
 });
 
 describe("token contrast: the focus ring clears 3:1 against every surface it is drawn on (WCAG 1.4.11, 2.4.13)", () => {
-  for (const theme of THEMES)
-    it(theme, () => {
+  for (const look of LOOKS)
+    it(look, () => {
       for (const surface of CONTROL_SURFACES)
         expect(
-          contrastRatio(role(theme, "focus-ring"), role(theme, surface)),
-          `${theme} focus-ring on ${surface}`,
+          contrastRatio(role(look, "focus-ring"), role(look, surface)),
+          `${look} focus-ring on ${surface}`,
         ).toBeGreaterThanOrEqual(3);
     });
 });
 
 describe("token contrast: border-strong, an input's only boundary, clears 3:1 (WCAG 1.4.11)", () => {
-  for (const theme of THEMES)
-    it(theme, () => {
+  for (const look of LOOKS)
+    it(look, () => {
       for (const surface of CONTROL_SURFACES)
         expect(
-          contrastRatio(role(theme, "border-strong"), role(theme, surface)),
-          `${theme} border-strong on ${surface}`,
+          contrastRatio(role(look, "border-strong"), role(look, surface)),
+          `${look} border-strong on ${surface}`,
         ).toBeGreaterThanOrEqual(3);
       // The shadcn Input draws border-input, an alias of border-strong.
-      expect(hex(theme, "--input")).toBe(role(theme, "border-strong"));
+      expect(hex(look, "--input")).toBe(role(look, "border-strong"));
     });
 });
 
 describe("token contrast: success-text clears 4.5:1 on every surface it sits on (WCAG 1.4.3)", () => {
-  for (const theme of THEMES)
-    it(theme, () => {
+  for (const look of LOOKS)
+    it(look, () => {
       for (const surface of TEXT_SURFACES)
         expect(
-          contrastRatio(role(theme, "success-text"), role(theme, surface)),
-          `${theme} success-text on ${surface}`,
+          contrastRatio(role(look, "success-text"), role(look, surface)),
+          `${look} success-text on ${surface}`,
         ).toBeGreaterThanOrEqual(4.5);
       // The success badge: bg-green-3 text-success-text.
       expect(
-        contrastRatio(role(theme, "success-text"), role(theme, "green-3")),
-        `${theme} success-text on the success badge`,
+        contrastRatio(role(look, "success-text"), role(look, "green-3")),
+        `${look} success-text on the success badge`,
       ).toBeGreaterThanOrEqual(4.5);
     });
 });
@@ -142,21 +162,21 @@ describe("border-strong is reserved for control boundaries", () => {
 });
 
 // D33: a pencil letter is graphite, softer than ink and never faint. It holds 3:1 on the open
-// square, the active word and the check coat in both themes. The cursor coat is exempt by owner
+// square, the active word and the check coat in every look. The cursor coat is exempt by owner
 // ruling (brand.md, 2026-12-15); it is reported, not floored.
 describe("token contrast: pencil graphite clears 3:1 on the open, word and check coats, and reads softer than ink (D33)", () => {
-  for (const theme of THEMES)
-    it(theme, () => {
-      const graphite = hex(theme, "--letter-pencil");
+  for (const look of LOOKS)
+    it(look, () => {
+      const graphite = hex(look, "--letter-pencil");
       for (const coat of ["--cell-default", "--cell-word", "--cell-wrong"])
         expect(
-          contrastRatio(graphite, hex(theme, coat)),
-          `${theme} letter-pencil on ${coat}`,
+          contrastRatio(graphite, hex(look, coat)),
+          `${look} letter-pencil on ${coat}`,
         ).toBeGreaterThanOrEqual(3);
-      const open = hex(theme, "--cell-default");
+      const open = hex(look, "--cell-default");
       expect(
         contrastRatio(graphite, open),
-        `${theme} graphite reads softer than ink`,
-      ).toBeLessThan(contrastRatio(hex(theme, "--letter"), open) / 2);
+        `${look} graphite reads softer than ink`,
+      ).toBeLessThan(contrastRatio(hex(look, "--letter"), open) / 2);
     });
 });

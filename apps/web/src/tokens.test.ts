@@ -11,6 +11,7 @@ import {
   declarations,
   generate,
   parseTokens,
+  scopeOf,
 } from "../scripts/ds-theme";
 import { contrastRatio } from "./ui/checkVote/voteView";
 import { CELL_ROLES } from "./ui/CrosswordGrid";
@@ -263,4 +264,106 @@ describe("board paint: every cell role the grid paints has a token", () => {
       }
     },
   );
+});
+
+// Crossy pink: a palette is a set of overrides on tokens the default look already declares,
+// stamped as data-palette on <html> beside data-theme. It re-points the grounds, chrome,
+// surfaces and the board's paper, in both modes, and nothing else.
+describe("palettes: Crossy pink overrides the default look in both modes", () => {
+  const pink = doc.palette.pink;
+  const pinkScope = (mode: Theme) => scopeOf(decls, mode, "pink");
+  const studioScope = (mode: Theme) => scopeOf(decls, mode, "studio");
+
+  function resolveIn(
+    scope: Map<string, string>,
+    name: string,
+    seen: string[] = [],
+  ): string {
+    if (seen.includes(name))
+      throw new Error(`cycle: ${[...seen, name].join(" -> ")}`);
+    const value = scope.get(name);
+    if (value === undefined)
+      throw new Error(`${name} is not declared (via ${seen.join(" -> ")})`);
+    return value.replace(VAR, (_, ref: string) =>
+      resolveIn(scope, ref, [...seen, name]),
+    );
+  }
+
+  it("is declared, and emitted as a light and a dark block keyed on data-palette", () => {
+    expect(pink).toBeDefined();
+    const css = generate(source);
+    expect(css).toContain(':root[data-palette="pink"] {');
+    expect(css).toContain(':root[data-palette="pink"][data-theme="dark"] {');
+  });
+
+  it("names only tokens the default look declares, and sets each one in both modes", () => {
+    const base = new Set(scopes.dark.keys());
+    const { light, dark } = decls.palettes.pink!;
+    expect(light.length).toBeGreaterThan(0);
+    for (const [name] of light) expect(base.has(name), name).toBe(true);
+    expect(dark.map(([n]) => n)).toEqual(light.map(([n]) => n));
+    expect(light.map(([n]) => n)).toEqual([...new Set(light.map(([n]) => n))]);
+  });
+
+  it("no cycles and no dangling var() in either mode", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const scope = pinkScope(mode);
+      for (const name of scope.keys())
+        expect(() => resolveIn(scope, name), `${mode} ${name}`).not.toThrow();
+      for (const role of roles)
+        expect(resolveIn(scope, `--color-${role}`), `${mode} ${role}`).toMatch(
+          HEX,
+        );
+      for (const role of CELL_ROLES)
+        expect(resolveIn(scope, `--cell-${role}`), `${mode} ${role}`).toMatch(
+          /^#[0-9a-f]{6}$/,
+        );
+    }
+  });
+
+  it("changes the grounds, chrome, surfaces and the board's paper in both modes", () => {
+    for (const mode of ["light", "dark"] as const)
+      for (const name of [
+        "--color-background",
+        "--color-panel",
+        "--color-fill-quiet",
+        "--color-border",
+        "--color-text-muted",
+        "--cell-default",
+        "--stroke",
+      ])
+        expect(resolveIn(pinkScope(mode), name), `${mode} ${name}`).not.toBe(
+          resolveIn(studioScope(mode), name),
+        );
+  });
+
+  it("keeps ink, the gold cursor, the gold primary, the gold accents and the functional hues", () => {
+    const kept = [...studioScope("dark").keys()].filter(
+      (n) =>
+        /^--color-(gold|yellow|blue|amber-5|indigo|green|red)-/.test(n) ||
+        [
+          "--color-sand-12",
+          "--color-text",
+          "--color-solid",
+          "--color-solid-hover",
+          "--color-focus-ring",
+          "--primary-foreground",
+          "--letter",
+          "--letter-pencil",
+          "--cell-current",
+          "--teammate-coat",
+        ].includes(n),
+    );
+    expect(kept.length).toBeGreaterThan(20);
+    for (const mode of ["light", "dark"] as const)
+      for (const name of kept)
+        expect(resolveIn(pinkScope(mode), name), `${mode} ${name}`).toBe(
+          resolveIn(studioScope(mode), name),
+        );
+  });
+
+  it("the studio scope is the default look, untouched", () => {
+    for (const mode of ["light", "dark"] as const)
+      expect(studioScope(mode)).toEqual(scopes[mode]);
+  });
 });
