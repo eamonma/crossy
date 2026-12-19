@@ -467,6 +467,58 @@ export const checkVoteEvents = pgTable(
 );
 
 /**
+ * `reaction_events` (writer: session). The replay's reaction log (DESIGN.md §9, D34; PROTOCOL.md
+ * §9): one coalesced record per person, emoji, square, `after_seq` and second, written by the
+ * game actor and read whole, per game, by the keystrokes read. Not an event log: a record has no
+ * `seq` of its own, and `after_seq` only anchors it after the last `seq` the game had applied,
+ * so the replay places it exactly without it entering the sequenced order (D20, D24 as amended).
+ *
+ * `id` is a database identity, so the primary key `(game_id, id)` serves the one read, every
+ * record of one game, as an index range scan; there is no other index. Like the event logs the
+ * session holds INSERT + SELECT only (append-only at the grant layer), `user_id` is ON DELETE NO
+ * ACTION (tombstoned, never cascaded, §8) and `game_id` cascades with the game. The CHECKs are
+ * defense in depth: the actor shapes every record (count 1 or more, a square, an emoji within the
+ * §9 shape bound).
+ *
+ * Read-coupling (DESIGN.md §9): the API holds a SELECT-only grant (migration 0019) for
+ * `GET /games/{id}/keystrokes`. A record holds no letter (INV-6).
+ */
+export const reactionEvents = pgTable(
+  "reaction_events",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    // A database identity: write order, and the tie-break of the replay's order.
+    id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity(),
+    // The last seq the game had applied when the reaction was relayed (0 before any).
+    afterSeq: bigint("after_seq", { mode: "number" }).notNull(),
+    // When the record opened: its first reaction's server time (§2, INV-9 as data).
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    // The sender, spectators included. Tombstoned, never cascaded (§8).
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // The emoji grapheme as relayed (PROTOCOL.md §9).
+    emoji: text("emoji").notNull(),
+    // The square, a valid reaction target when relayed.
+    cell: integer("cell").notNull(),
+    // How many stickers the record stands for: the coalesced counts of its second.
+    count: integer("count").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.id] }),
+    check("reaction_events_after_seq_nonneg", sql`${t.afterSeq} >= 0`),
+    check("reaction_events_cell_nonneg", sql`${t.cell} >= 0`),
+    check("reaction_events_count_positive", sql`${t.count} >= 1`),
+    check(
+      "reaction_events_emoji_shape",
+      sql`octet_length(${t.emoji}) BETWEEN 1 AND 32`,
+    ),
+  ],
+);
+
+/**
  * `live_activity_tokens` (writer: API). The ActivityKit per-activity update tokens the emitter
  * pushes ContentState to (PROTOCOL.md "Live Activity push"). API-owned: the iOS client registers
  * and unregisters tokens through bearer-authed REST, so the single writer is `crossy_api` (INV-7).
