@@ -1,23 +1,21 @@
 // The Android runner for vectors/themes (its README is the format and the recipe). It reads
 // themes.json and floors.json off disk and holds Android to them three ways:
 //
-// - every theme Android carries (Theme.all, walked through GridGround) matches the vector's `native`
-//   block role by role, in light and dark, through the property each role names;
+// - every theme Android carries (Theme.all) matches the vector's `native` block role by role, in light
+//   and dark, through the property each role names;
 // - the vector and Android carry the same theme ids, so a theme added in one place and not the other
 //   is red, and each theme's name is a generated settings string;
 // - every floor whose `on` names `native` runs over every theme, in the modes it names.
 //
-// It lives in :ui, not :design, because two operands are :ui's: `$primary` is AnalysisPalette.gold and
-// `$coat` uses BoardMarkStyle.TINT's teammate alpha. Strict like CrosstopherVectorTests: a metric,
+// It lives in :design, which CI runs, so every operand is read from here: `$primary` is AnalysisGold
+// (what :ui's AnalysisPalette.gold paints) and `$coat` uses MarkCoats.TINT_TEAMMATE (BoardMarkStyle.TINT
+// in :ui); :ui's ThemeOperandsTests pins that wiring. Strict like CrosstopherVectorTests: a metric,
 // operand, role, floor key or native property this runner does not know fails, so a vector change
 // cannot land unrun. The metrics are restated here from the README; colours are 8-bit sRGB, a coat
 // composites in sRGB and rounds each channel.
 
-package crossy.ui
+package crossy.design
 
-import crossy.design.IdentityRoster
-import crossy.design.RGBColor
-import crossy.design.Theme
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -40,6 +38,15 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 class ThemeVectorTests {
+
+    /** One theme in one mode: what a floor runs on. */
+    private data class Ground(val theme: Theme, val isDark: Boolean) {
+        val look: ThemeLook get() = theme.look(isDark)
+        fun roster(identity: IdentityColor): RGBColor = if (isDark) identity.darkGround else identity.lightGround
+        override fun toString() = theme.id + if (isDark) "/dark" else "/light"
+    }
+
+    private val grounds: List<Ground> = Theme.all.flatMap { listOf(Ground(it, false), Ground(it, true)) }
 
     // The theme set
 
@@ -65,15 +72,13 @@ class ThemeVectorTests {
             assertEquals("settings.appearance.${theme.id}", theme.nameKey, "${theme.id}: README's key shape")
             val resource = snake(theme.nameKey)
             assertTrue(resource in generated, "${theme.id}: $resource is not in copy_settings.xml")
-            runCatching { crossy.ui.R.string::class.java.getField(resource) }
-                .onFailure { throw AssertionError("${theme.id}: R.string.$resource was not generated", it) }
         }
     }
 
     // Pinned to the vector, role by role
 
     @TestFactory
-    fun everyThemeMatchesItsNativeColumn_ID6(): List<DynamicTest> = GridGround.entries.map { ground ->
+    fun everyThemeMatchesItsNativeColumn_ID6(): List<DynamicTest> = grounds.map { ground ->
         dynamicTest("$ground") {
             val block = vectorTheme(ground.theme.id).obj(mode(ground)).obj("native")
             val seen = mutableSetOf<String>()
@@ -82,7 +87,7 @@ class ThemeVectorTests {
                     val name = "$section.$role"
                     seen += name
                     val property = nativeProperty(name)
-                    assertEquals(hex(value.jsonPrimitive.content), resolve(property, ground), "$ground $name ($property)")
+                    assertEquals(hex(value.jsonPrimitive.content), resolve(property, ground.look), "$ground $name ($property)")
                 }
             }
             assertEquals(nativeRoles, seen, "$ground: the native block carries exactly the native roles")
@@ -93,11 +98,12 @@ class ThemeVectorTests {
      *  (GroundTokens.block, which the vector has no role for) follows the silhouette's. */
     @Test
     fun inkStaysAndTheSurfaceBlockFollowsTheSilhouette_ID6() {
-        for (ground in GridGround.entries) {
-            val studio = if (ground.isDark) GridGround.OBSERVATORY else GridGround.STUDIO
-            assertEquals(studio.tokens.ink, ground.tokens.ink, "$ground: ink never moves with a theme")
-            assertEquals(ground.silhouette.block, ground.tokens.block, "$ground: GroundTokens.block")
-            assertEquals(studio.silhouette.terminalOpacity, ground.silhouette.terminalOpacity, "$ground: the done dim")
+        for (ground in grounds) {
+            val look = ground.look
+            val studio = Theme.studio.look(ground.isDark)
+            assertEquals(studio.ground.ink, look.ground.ink, "$ground: ink never moves with a theme")
+            assertEquals(look.silhouette.block, look.ground.block, "$ground: GroundTokens.block")
+            assertEquals(studio.silhouette.terminalOpacity, look.silhouette.terminalOpacity, "$ground: the done dim")
         }
     }
 
@@ -123,7 +129,7 @@ class ThemeVectorTests {
             for (mode in modes) require(mode == "light" || mode == "dark") { "${floor.string("id")}: unknown mode $mode" }
             for (theme in Theme.all) {
                 for (mode in modes) {
-                    val ground = GridGround(theme, isDark = mode == "dark")
+                    val ground = Ground(theme, isDark = mode == "dark")
                     tests += dynamicTest("${floor.string("id")} $ground") { runFloor(floor, ground) }
                 }
             }
@@ -131,10 +137,10 @@ class ThemeVectorTests {
         return tests
     }
 
-    private fun runFloor(floor: JsonObject, ground: GridGround) {
+    private fun runFloor(floor: JsonObject, ground: Ground) {
         val id = floor.string("id")
         val metric = floor.string("metric")
-        val studio = GridGround(Theme.studio, ground.isDark)
+        val studio = Ground(Theme.studio, ground.isDark)
         val aNames = names(floor["a"])
         val bNames = names(floor["b"])
         when (metric) {
@@ -190,7 +196,7 @@ class ThemeVectorTests {
 
     /** Every (a, b) pair, in a stable order so a theme lines up with Studio's same pair. A `$coat` on
      *  the a side is coated over each b. */
-    private fun pairs(aNames: List<String>, bNames: List<String>, ground: GridGround): List<Pair<RGBColor, RGBColor>> {
+    private fun pairs(aNames: List<String>, bNames: List<String>, ground: Ground): List<Pair<RGBColor, RGBColor>> {
         require(bNames.isNotEmpty()) { "a pairwise metric needs b" }
         val out = mutableListOf<Pair<RGBColor, RGBColor>>()
         for (bName in bNames) {
@@ -204,25 +210,25 @@ class ThemeVectorTests {
     }
 
     /** A role or an operand's values on [ground]. [over] is the b a `$coat` lands on. */
-    private fun operand(name: String, ground: GridGround, over: RGBColor?): List<RGBColor> = when (name) {
-        "\$ink" -> listOf(ground.tokens.ink)
-        "\$roster" -> IdentityRoster.colors.map { ground.rosterColor(it) }
+    private fun operand(name: String, ground: Ground, over: RGBColor?): List<RGBColor> = when (name) {
+        "\$ink" -> listOf(ground.look.ground.ink)
+        "\$roster" -> IdentityRoster.colors.map { ground.roster(it) }
         "\$coat" -> {
             val paper = requireNotNull(over) { "\$coat needs a b to land on" }
-            val alpha = BoardMarkStyle.TINT.teammateAlpha.toDouble()
-            IdentityRoster.colors.map { paper.mixed(ground.rosterColor(it), alpha) }
+            val alpha = MarkCoats.TINT_TEAMMATE.toDouble()
+            IdentityRoster.colors.map { paper.mixed(ground.roster(it), alpha) }
         }
-        "\$primary" -> listOf(AnalysisPalette.gold(ground))
+        "\$primary" -> listOf(AnalysisGold.line(ground.isDark))
         "\$cursor" -> throw AssertionError("\$cursor: native has no cursor operand (your cursor is your colour)")
         else -> {
             require(!name.startsWith("$")) { "unknown operand $name" }
-            listOf(resolve(nativeProperty(name), ground))
+            listOf(resolve(nativeProperty(name), ground.look))
         }
     }
 
     // Reading the vector
 
-    private fun mode(ground: GridGround) = if (ground.isDark) "dark" else "light"
+    private fun mode(ground: Ground) = if (ground.isDark) "dark" else "light"
 
     private fun vectorTheme(id: String): JsonObject =
         vectorThemes.firstOrNull { it.string("id") == id } ?: throw AssertionError("vectors/themes has no theme $id")
@@ -247,8 +253,9 @@ class ThemeVectorTests {
     private fun JsonObject.number(key: String): Double =
         (this[key] ?: throw AssertionError("${this["id"]}: missing $key")).jsonPrimitive.double
 
+    /** :ui's generated settings strings, read off disk (a declared input of this task). */
     private fun generatedSettingsStrings(): Set<String> {
-        val file = File("src/main/res/values/copy_settings.xml")
+        val file = File(dir, "../../apps/android/ui/src/main/res/values/copy_settings.xml")
         val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
         val strings = root.getElementsByTagName("string")
         return (0 until strings.length).map { (strings.item(it) as org.w3c.dom.Element).getAttribute("name") }.toSet()
@@ -261,20 +268,20 @@ class ThemeVectorTests {
         val CLIENTS = setOf("web", "native")
 
         /** The native property each role names, read off a ground. */
-        fun resolve(property: String, ground: GridGround): RGBColor = when (property) {
-            "GroundTokens.canvas" -> ground.tokens.canvas
-            "GroundTokens.cell" -> ground.tokens.cell
-            "GroundTokens.gridLine" -> ground.tokens.gridLine
-            "GroundTokens.number" -> ground.tokens.number
-            "BoardTokens.cell" -> ground.board.cell
-            "BoardTokens.block" -> ground.board.block
-            "BoardTokens.gridLine" -> ground.board.gridLine
-            "BoardTokens.number" -> ground.board.number
-            "BoardTokens.check" -> ground.board.check
-            "BoardTokens.graphite" -> ground.board.graphite
-            "SilhouetteTokens.open" -> ground.silhouette.open
-            "SilhouetteTokens.block" -> ground.silhouette.block
-            "SilhouetteTokens.line" -> ground.silhouette.line
+        fun resolve(property: String, look: ThemeLook): RGBColor = when (property) {
+            "GroundTokens.canvas" -> look.ground.canvas
+            "GroundTokens.cell" -> look.ground.cell
+            "GroundTokens.gridLine" -> look.ground.gridLine
+            "GroundTokens.number" -> look.ground.number
+            "BoardTokens.cell" -> look.board.cell
+            "BoardTokens.block" -> look.board.block
+            "BoardTokens.gridLine" -> look.board.gridLine
+            "BoardTokens.number" -> look.board.number
+            "BoardTokens.check" -> look.board.check
+            "BoardTokens.graphite" -> look.board.graphite
+            "SilhouetteTokens.open" -> look.silhouette.open
+            "SilhouetteTokens.block" -> look.silhouette.block
+            "SilhouetteTokens.line" -> look.silhouette.line
             else -> throw AssertionError("unknown native property $property")
         }
 

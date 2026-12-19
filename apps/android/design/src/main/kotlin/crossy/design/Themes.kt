@@ -2,7 +2,7 @@
 // apps/ios/Sources/CrossyDesign/Themes.swift). A theme picks the paper both modes are drawn on:
 // the grounds and surfaces, the board's squares, and the room-card silhouette. Light and dark still
 // follow the device. Ink, gold, the functional hues, the roster, Crosstopher and the icon never move
-// with a theme. Adding one is one entry in [Theme.all]; ThemeVectorTests in :ui fails until it
+// with a theme. Adding one is one entry in [Theme.all]; ThemeVectorTests (this module's tests) fails until it
 // matches vectors/themes/themes.json and meets every floor in floors.json.
 package crossy.design
 
