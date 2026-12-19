@@ -42,6 +42,7 @@ const MEMBER_TYPES: ReadonlySet<string> = new Set([
   "moveCursor",
   "react",
   "movePlayback",
+  "setScreenOptions",
   "heartbeat",
   "requestSync",
 ]);

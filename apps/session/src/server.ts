@@ -93,6 +93,7 @@ import {
   loadMayDrive,
   PlaybackRateLimiter,
 } from "./party/playback";
+import { ScreenOptionsRateLimiter } from "./party/screenOptions";
 import { clientIpKey } from "./party/client-ip";
 import {
   gateFrame,
@@ -583,6 +584,8 @@ function handleConnection(
   // keystrokes gate. Made on the socket's first movePlayback, read by the actor once the game is
   // completed, and kept for the socket's life.
   let mayDrive: (() => Promise<boolean>) | null = null;
+  // Per-socket screen options limit (PROTOCOL.md §9b): at most 10 a second, in front of the step.
+  const screenOptionsLimiter = new ScreenOptionsRateLimiter();
 
   /** Who this socket is, for a log line: ids only, never a token or a frame's contents. */
   const who = (): string =>
@@ -858,6 +861,22 @@ function handleConnection(
                 `playback fault for game ${gameId} (${message.via}):`,
                 error,
               );
+            });
+        }
+        return;
+      case "setScreenOptions":
+        // The TV's switches (PROTOCOL.md §9b): any member, rate-capped per socket, then posted to
+        // the actor's mailbox, which runs the step and fans the notice out to every connection and
+        // seat. Presence family: no seq, no write, and every drop is silent.
+        if (
+          actor !== null &&
+          connection !== null &&
+          screenOptionsLimiter.allow(Date.now())
+        ) {
+          actor
+            .setScreenOptions(connection, message)
+            .catch((error: unknown) => {
+              console.error(`screen options fault for game ${gameId}:`, error);
             });
         }
         return;
