@@ -21,13 +21,13 @@ export const TIMING = {
   /** On a finish seen live: the first title lands after the finish's bloom (0.35 s up, 2.4 s
    * held, as the party TV's) and a 1.5 s dimmed hold. */
   liveFirst: 0.35 + 2.4 + 1.5,
-  /** Later, alone: the room opens on the finished board, the stage comes up, and the first title
+  /** Played again on demand: the stage comes up over the finished board, and the first title
    * lands shortly after. */
-  laterFirst: 1.6,
+  againFirst: 1.6,
   /** The held beat before the name. */
   beat: 1,
-  /** Later and alone, the same sequence, quicker to the name. */
-  laterBeat: 0.4,
+  /** Played again, the same sequence, quicker to the name. */
+  againBeat: 0.4,
   /** The name's stand. */
   name: 1.5,
   /** Between one card and the next: its fade out. */

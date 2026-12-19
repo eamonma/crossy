@@ -1,11 +1,21 @@
-// Where the reveal plays and how (design/post-game/ENDGAME-SURFACE.md 2.8 rules 14 and 17, ENDGAME.md
-// 5.9 "Where it shows"). A room with a TV: the TV plays it big and the phones stay quiet, but for
-// their owner's buzz in the beat and their colour at their name. Together remotely: each screen is
-// its own stage, on the same clock from the finish. Later, alone: the same sequence the first time
-// the room is opened, with a shorter beat and no buzz. No titles, or a room opened again: nothing.
+// Where the reveal plays and how (design/post-game/ENDGAME-SURFACE.md 2.8 rules 14, 17 and 21,
+// ENDGAME.md 5.9 "Where it shows"). A room with a TV: the TV plays it big and the phones stay
+// quiet, but for their owner's buzz in the beat and their colour at their name. Together
+// remotely: each screen is its own stage, on the same clock from the finish. At the finish it is
+// a ceremony nobody steps out of; a room opened afterwards plays nothing by itself (owner ruling
+// 2026-12-19), and Play again is a person rewatching, so it can be stepped out of.
 import { describe, expect, it } from "vitest";
 import { CAST, DAILY, nameOf } from "./fixture.test-util";
-import { againScene, buzzOf, plainBoard, sceneFor } from "./scene";
+import { endOf } from "./light";
+import {
+  againScene,
+  anchorOf,
+  buzzOf,
+  caughtUpAt,
+  holdsPage,
+  plainBoard,
+  sceneFor,
+} from "./scene";
 import { TIMING, buildSequence, positionAt } from "./sequence";
 
 describe("which screen stages the reveal", () => {
@@ -15,7 +25,6 @@ describe("which screen stages the reveal", () => {
         surface: "tv",
         live: true,
         tvInRoom: true,
-        seen: false,
         solo: false,
       }),
     ).toEqual({
@@ -23,13 +32,13 @@ describe("which screen stages the reveal", () => {
       beat: TIMING.beat,
       first: TIMING.liveFirst,
       buzz: false,
+      skippable: false,
     });
     expect(
       sceneFor({
         surface: "tv",
         live: false,
         tvInRoom: true,
-        seen: false,
         solo: false,
       }),
     ).toBeNull();
@@ -41,7 +50,6 @@ describe("which screen stages the reveal", () => {
         surface: "page",
         live: true,
         tvInRoom: true,
-        seen: false,
         solo: false,
       }),
     ).toEqual({
@@ -49,6 +57,7 @@ describe("which screen stages the reveal", () => {
       beat: TIMING.beat,
       first: TIMING.liveFirst,
       buzz: true,
+      skippable: false,
     });
   });
 
@@ -58,7 +67,6 @@ describe("which screen stages the reveal", () => {
         surface: "page",
         live: true,
         tvInRoom: false,
-        seen: false,
         solo: false,
       }),
     ).toEqual({
@@ -66,33 +74,16 @@ describe("which screen stages the reveal", () => {
       beat: TIMING.beat,
       first: TIMING.liveFirst,
       buzz: true,
+      skippable: false,
     });
   });
 
-  it("later, alone: the first opening plays it with a shorter beat and no buzz; after that, nothing", () => {
-    expect(
-      sceneFor({
-        surface: "page",
-        live: false,
-        tvInRoom: false,
-        seen: false,
-        solo: false,
-      }),
-    ).toEqual({
-      role: "stage",
-      beat: TIMING.laterBeat,
-      first: TIMING.laterFirst,
-      buzz: false,
-    });
-    expect(
-      sceneFor({
-        surface: "page",
-        live: false,
-        tvInRoom: true,
-        seen: true,
-        solo: false,
-      }),
-    ).toBeNull();
+  it("a room opened afterwards plays nothing by itself, TV or not (ruling of 2026-12-19)", () => {
+    for (const tvInRoom of [false, true])
+      for (const solo of [false, true])
+        expect(
+          sceneFor({ surface: "page", live: false, tvInRoom, solo }),
+        ).toBeNull();
   });
 
   it("solo stages it with no buzz: there was never anyone to keep it from", () => {
@@ -101,7 +92,6 @@ describe("which screen stages the reveal", () => {
         surface: "page",
         live: true,
         tvInRoom: false,
-        seen: false,
         solo: true,
       })?.buzz,
     ).toBe(false);
@@ -139,7 +129,7 @@ describe("the buzz", () => {
 
 describe("the quiet phone hides the colours (ENDGAME.md ruling 50)", () => {
   const page = (live: boolean, tvInRoom: boolean) =>
-    sceneFor({ surface: "page", live, tvInRoom, seen: false, solo: false });
+    sceneFor({ surface: "page", live, tvInRoom, solo: false });
   const tvLive = { live: true, tvInRoom: true };
 
   it("keeps the board plain while a quiet phone's reveal runs, and gives the colours back after", () => {
@@ -169,13 +159,93 @@ describe("the quiet phone hides the colours (ENDGAME.md ruling 50)", () => {
 });
 
 describe("playing the titles again (ENDGAME.md 5.9, watching them again)", () => {
-  it("stages the same reveal on this page from the top, as a later visit does, with no buzz", () => {
-    for (const solo of [false, true])
-      expect(againScene(solo)).toEqual({
-        role: "stage",
-        beat: TIMING.laterBeat,
-        first: TIMING.laterFirst,
-        buzz: false,
-      });
+  it("stages the same reveal on this page from the top, quick to the name, with no buzz, and lets its person step out", () => {
+    expect(againScene()).toEqual({
+      role: "stage",
+      beat: TIMING.againBeat,
+      first: TIMING.againFirst,
+      buzz: false,
+      skippable: true,
+    });
+  });
+});
+
+describe("the ceremony at the finish holds the page (ENDGAME-SURFACE.md 2.8 rule 21)", () => {
+  const live = (tvInRoom: boolean, solo = false) =>
+    sceneFor({ surface: "page", live: true, tvInRoom, solo });
+
+  it("is never skippable at the live finish: a stage, a quiet phone, solo or not", () => {
+    for (const tvInRoom of [false, true])
+      for (const solo of [false, true])
+        expect(live(tvInRoom, solo)?.skippable).toBe(false);
+    expect(
+      sceneFor({ surface: "tv", live: true, tvInRoom: true, solo: false })
+        ?.skippable,
+    ).toBe(false);
+  });
+
+  it("holds the page while it plays, on a stage and on a quiet phone, and lets go when it is over", () => {
+    expect(holdsPage(live(false), false)).toBe(true);
+    expect(holdsPage(live(true), false)).toBe(true);
+    expect(holdsPage(live(false), true)).toBe(false);
+    expect(holdsPage(live(true), true)).toBe(false);
+  });
+
+  it("never holds the page for Play again, for no reveal, or before the scene is decided", () => {
+    expect(holdsPage(againScene(), false)).toBe(false);
+    expect(holdsPage(null, false)).toBe(false);
+    expect(holdsPage(undefined, false)).toBe(false);
+  });
+});
+
+describe("when the ceremony's clock starts on this screen", () => {
+  const seq = buildSequence({
+    titles: DAILY,
+    solo: false,
+    beat: TIMING.beat,
+    first: TIMING.liveFirst,
+    closing: "We solved it.",
+    cast: CAST,
+    nameOf,
+  })!;
+  const finish = 1_000_000;
+  const first = seq.cards[0]!.start;
+
+  it("runs from the finish this screen saw land, so every screen in the room plays together", () => {
+    expect(anchorOf(seq, finish, finish)).toBe(finish);
+    expect(anchorOf(seq, finish, finish + 1000)).toBe(finish);
+  });
+
+  it("titles that arrive after the first was due start a little after they arrive, so none is cut", () => {
+    const now = finish + first * 1000 + 3000;
+    const anchor = anchorOf(seq, finish, now);
+    expect(anchor).not.toBe("missed");
+    expect(now - (anchor as number)).toBeLessThan(first * 1000);
+  });
+
+  it("a screen that catches up after the ceremony is over never starts it: it is the moment of finish", () => {
+    expect(anchorOf(seq, finish, finish + endOf(seq) * 1000 + 1)).toBe(
+      "missed",
+    );
+    expect(anchorOf(seq, finish, finish + endOf(seq) * 1000 + 60_000)).toBe(
+      "missed",
+    );
+  });
+});
+
+describe("a page that caught up with the finish rather than saw it land", () => {
+  it("runs the ceremony from the server's finish, so a late reconnect never starts it afresh", () => {
+    expect(caughtUpAt(false, "2026-12-19T10:00:00Z")).toBe(
+      Date.parse("2026-12-19T10:00:00Z"),
+    );
+  });
+
+  it("a page that heard the finish land runs from its own moment", () => {
+    expect(caughtUpAt(true, "2026-12-19T10:00:00Z")).toBeNull();
+  });
+
+  it("with no readable finish time it runs from its own moment", () => {
+    expect(caughtUpAt(false, null)).toBeNull();
+    expect(caughtUpAt(false, "not a time")).toBeNull();
   });
 });

@@ -67,8 +67,9 @@ export interface EndgameProps {
   onClock?: ((seconds: number | null) => void) | undefined;
   /** Drawn at the head of the room, inside the player's context (the room's replay remote). */
   head?: ReactNode;
-  /** The room, so a reveal played here is not played again on this device. */
-  gameId?: string | undefined;
+  /** The wall clock (ms) of a finish this page caught up with rather than saw land (a
+   * reconnect): the titles' ceremony runs from it, and never starts once it is over. */
+  finishAt?: number | null | undefined;
   /** The member reading the room: their buzz and their colour at their own name. */
   selfId?: string | null | undefined;
   /** A TV is showing the room: it stages the titles, and this page stays quiet. */
@@ -81,6 +82,7 @@ export function Endgame(props: EndgameProps) {
   const dark = theme === "dark";
   // Read once: the handover belongs to the mount that saw the finish.
   const [handover] = useState(props.handover);
+  const [finishAt] = useState(props.finishAt);
   const initialClue = useRef(props.clue).current;
 
   // The roster arrives as a fresh array whenever the room's presence changes. The endgame reads
@@ -155,8 +157,9 @@ export function Endgame(props: EndgameProps) {
   const form: EndgameForm =
     data.kind === "play" ? "play" : data.kind === "list" ? "list" : data.kind;
 
-  // The titles (ENDGAME.md 5.9): the reveal after the last square, then the board resting with
-  // the earned squares glazed. A room with none, or an old one, is exactly as it was.
+  // The titles (ENDGAME.md 5.9): the reveal after the last square, a ceremony on the finish seen
+  // live, then the board resting with the earned squares glazed. A room opened finished plays
+  // none by itself. A room with none, or an old one, is exactly as it was.
   const wireTitles =
     data.kind === "play" || data.kind === "list" ? data.titles : undefined;
   const titles = useMemo(() => sayTitles(wireTitles ?? []), [wireTitles]);
@@ -215,7 +218,7 @@ export function Endgame(props: EndgameProps) {
       ready={data.kind !== "loading"}
       live={live}
       tvInRoom={props.tvInRoom === true}
-      gameId={props.gameId ?? null}
+      finishAt={finishAt}
       self={props.selfId ?? null}
       solo={solo}
       cast={cast}

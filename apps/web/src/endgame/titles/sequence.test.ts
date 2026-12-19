@@ -2,7 +2,7 @@
 // the server sends them, the rarest last, never re-sorted: people are never ranked
 // (ENDGAME-SURFACE.md 2.8 rule 19), and every title gets the same steps. One title is a delayed
 // reveal: its name, then its line (the deed) each for its reading time (0.5 s plus its words at 2.8
-// a second, 1.6 to 4.5 s), a held beat (1 s; 0.4 s later and alone), then who it is for 1.5 s.
+// a second, 1.6 to 4.5 s), a held beat (1 s; 0.4 s played again), then who it is for 1.5 s.
 // Alone it flips: the line, the beat, then the name of the title. After the last title, the
 // closing line. A room with no titles has no reveal.
 import { describe, expect, it } from "vitest";
@@ -100,8 +100,8 @@ describe("no guessing: the title, the deed, a neutral beat, then the name", () =
     expect(seq.restAt).toBeCloseTo(seq.cards.at(-1)!.end + TIMING.gap, 6);
   });
 
-  it("later and alone, the beat is 0.4 s", () => {
-    for (const card of daily(TIMING.laterBeat).cards.filter(
+  it("played again, the beat is 0.4 s", () => {
+    for (const card of daily(TIMING.againBeat).cards.filter(
       (c) => c.kind === "reveal",
     )) {
       const beat = card.steps.find((s) => s.step === "beat")!;

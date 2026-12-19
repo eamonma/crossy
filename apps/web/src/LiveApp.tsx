@@ -96,6 +96,7 @@ import { PartyRemote } from "./party/remote/PartyRemote";
 import { endgameOptedOut } from "./endgame/optOut";
 import { useEndgameData } from "./endgame/useEndgameData";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
+import { caughtUpAt } from "./endgame/titles/scene";
 import { useRoomTitles } from "./endgame/titles/useRoomTitles";
 import {
   useDelayedFlag,
@@ -1646,7 +1647,7 @@ function LiveGame({
             cursor={selection.cell}
             onClock={setEndgameClock}
             head={<PartyRemote store={store} selfId={ready.selfId} />}
-            gameId={gameId}
+            finishAt={caughtUpAt(store.finalCell !== null, store.completedAt)}
             selfId={ready.selfId}
             tvInRoom={tvInRoom}
             handover={

@@ -335,7 +335,6 @@ export function PartyTv({
             surface: "tv",
             live: sawFinish,
             tvInRoom: true,
-            seen: false,
             solo: writerSet.size <= 1,
           }),
     [titles, sawFinish, writerSet],

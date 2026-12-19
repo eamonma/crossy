@@ -2,20 +2,22 @@
 // square, from the moment the page saw it: as a stage over the finished room when no TV is in the
 // room, or, while a TV stages it, as a quiet phone that only buzzes in its owner's own beat and
 // takes their colour at their name; until it is over the page's board shows no one's colour
-// (ENDGAME.md ruling 50, scene.ts `plainBoard`). The first time a member opens a finished room it never saw
-// reveal, it plays once, later and alone. A click or Escape steps out of a stage early, on this
-// page only. When it is over the page's board keeps the earned squares glazed (GlazedRest.tsx).
+// (ENDGAME.md ruling 50, scene.ts `plainBoard`). At the finish it is a ceremony (owner ruling
+// 2026-12-19, ENDGAME-SURFACE.md 2.8 rule 21): no tap or Escape steps out of it, and it holds the
+// page (pageHold.ts) until it is over. When it is over the page's board keeps the earned squares
+// glazed (GlazedRest.tsx).
 //
-// A room with no titles, an old room, or one already seen on this device plays nothing: the endgame
-// is exactly as it was. Once it is over, the clue list's titles can play it again from the top
-// (`again`), staged on this page.
+// A room with no titles, an old room, or a room opened already finished plays nothing by itself:
+// the endgame is exactly as it was. The clue list's titles can play it again from the top
+// (`again`), staged on this page, and a click or Escape steps out of that.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Puzzle } from "../../domain/types";
 import { linesOf, mineOf } from "./light";
+import { useHoldPage } from "./pageHold";
 import type { SaidTitle } from "./reader";
-import { RevealStage } from "./RevealStage";
-import { againScene, buzzOf, sceneFor } from "./scene";
+import { RevealStage, spoken } from "./RevealStage";
+import { againScene, buzzOf, holdsPage, sceneFor } from "./scene";
 import type { Scene } from "./scene";
 import { positionAt } from "./sequence";
 import { useReveal } from "./useReveal";
@@ -24,25 +26,7 @@ import "./reveal.css";
 /** The haptic in the beat: two short taps. */
 const BUZZ: readonly number[] = [28, 70, 28];
 
-const seenKey = (gameId: string): string => `crossy.titles.seen.${gameId}`;
-
-function readSeen(gameId: string | null): boolean {
-  if (gameId === null) return false;
-  try {
-    return window.localStorage.getItem(seenKey(gameId)) !== null;
-  } catch {
-    return false;
-  }
-}
-
-function markSeen(gameId: string | null): void {
-  if (gameId === null) return;
-  try {
-    window.localStorage.setItem(seenKey(gameId), "1");
-  } catch {
-    // A page that cannot remember plays it again next time; nothing else depends on it.
-  }
-}
+const CONTENTS: CSSProperties = { display: "contents" };
 
 export interface TitlesRevealProps {
   /** The titles this build can say, in the order sent; empty for a room with none. */
@@ -53,7 +37,10 @@ export interface TitlesRevealProps {
   readonly live: boolean;
   /** A TV is showing the room. */
   readonly tvInRoom: boolean;
-  readonly gameId: string | null;
+  /** The wall clock (ms) the finish landed at, when this page caught up with it rather than saw it
+   * land (a reconnect): the ceremony runs from there, and never starts once it is over. Absent,
+   * it runs from this mount, the finish as this page saw it. */
+  readonly finishAt?: number | null | undefined;
   readonly self: string | null;
   readonly solo: boolean;
   /** Everyone in the room, for the room's moment and the closing line. */
@@ -73,9 +60,10 @@ export interface TitlesRevealProps {
 }
 
 export function TitlesReveal(props: TitlesRevealProps) {
-  const { titles, ready, gameId } = props;
-  const [startMs] = useState(() => Date.now());
-  const [seen] = useState(() => readSeen(gameId));
+  const { titles, ready } = props;
+  const [startMs] = useState(() =>
+    props.again === true ? Date.now() : (props.finishAt ?? Date.now()),
+  );
   // Decided once, the first time the titles are known, so a TV leaving the room or the roster
   // changing never turns a reveal into another halfway.
   const [scene, setScene] = useState<Scene | null | undefined>(undefined);
@@ -88,17 +76,16 @@ export function TitlesReveal(props: TitlesRevealProps) {
       titles.length === 0
         ? null
         : p.again === true
-          ? againScene(p.solo)
+          ? againScene()
           : sceneFor({
               surface: "page",
               live: p.live,
               tvInRoom: p.tvInRoom,
-              seen,
               solo: p.solo,
             });
     setScene(next);
     p.onScene?.(next);
-  }, [ready, scene, titles, seen]);
+  }, [ready, scene, titles]);
 
   const run = useReveal({
     titles,
@@ -113,21 +100,23 @@ export function TitlesReveal(props: TitlesRevealProps) {
   const done = useRef(props.onDone);
   done.current = props.onDone;
   useEffect(() => {
-    if (!finished) return;
-    if (scene !== null && scene !== undefined) markSeen(gameId);
-    done.current();
-  }, [finished, scene, gameId]);
+    if (finished) done.current();
+  }, [finished]);
 
-  // A stage steps aside on Escape, on this page only.
-  const skip = run?.skip;
+  // The finish's ceremony holds the page while it plays.
+  const hold = useRef<HTMLDivElement>(null);
+  useHoldPage(hold, run !== null && holdsPage(scene, finished));
+
+  // Play again steps aside on Escape, on this page only. The ceremony never does.
+  const skip = scene?.skippable === true ? run?.skip : undefined;
   useEffect(() => {
-    if (skip === undefined || finished || scene?.role !== "stage") return;
+    if (skip === undefined || finished) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") skip();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [skip, finished, scene]);
+  }, [skip, finished]);
 
   // The buzz: a private tap on this person's phone in their own title's beat.
   const pos = run === null ? null : positionAt(run.seq, run.t);
@@ -144,22 +133,26 @@ export function TitlesReveal(props: TitlesRevealProps) {
   if (run === null || finished || scene === null || scene === undefined)
     return null;
 
-  if (scene.role === "quiet") return <QuietReveal {...props} run={run} />;
-
   return (
-    <RevealStage
-      seq={run.seq}
-      t={run.t}
-      reduced={props.reduced}
-      form="page"
-      self={props.self}
-      puzzle={props.puzzle}
-      letters={props.letters}
-      writers={props.writers}
-      nameOf={props.nameOf}
-      colorOf={props.colorOf}
-      onSkip={run.skip}
-    />
+    <div ref={hold} style={CONTENTS}>
+      {scene.role === "quiet" ? (
+        <QuietReveal {...props} run={run} />
+      ) : (
+        <RevealStage
+          seq={run.seq}
+          t={run.t}
+          reduced={props.reduced}
+          form="page"
+          self={props.self}
+          puzzle={props.puzzle}
+          letters={props.letters}
+          writers={props.writers}
+          nameOf={props.nameOf}
+          colorOf={props.colorOf}
+          onSkip={skip}
+        />
+      )}
+    </div>
   );
 }
 
@@ -185,17 +178,24 @@ function QuietReveal({
   );
   const mine = mineOf(clock, self);
   const card = clock.pos.card;
-  if (mine <= 0 || self === null || card === null) return null;
+  // A screen reader hears each title as it lands, here as on the TV.
+  const said = (
+    <p className="sr-only" aria-live="polite">
+      {spoken(card, clock.pos.step, run.seq.cast, nameOf)}
+    </p>
+  );
+  if (mine <= 0 || self === null || card === null) return said;
   const { name } = linesOf(clock);
   return (
     <div
       className="tr-quiet"
       style={{ "--who": colorOf(self) } as CSSProperties}
-      aria-live="polite"
     >
+      {said}
       <div className="tr-mine" style={{ opacity: mine }} />
       <div
         className="tr-quiet-card"
+        aria-hidden
         style={{
           opacity: name,
           transform: reduced ? undefined : `scale(${0.94 + 0.06 * name})`,
