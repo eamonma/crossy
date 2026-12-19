@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- The stored look, stamped before the first paint so a reload never flashes the default
-         look: data-theme (light or dark) and data-palette (studio or pink), by themeModel.ts's
-         rules and keys. A classic script on purpose: a module would run after paint.
+         look: data-theme (light or dark) and data-palette (one of themeModel.ts's PALETTES), by
+         its rules and keys. A classic script on purpose: a module would run after paint.
          src/ui/themeBoot.test.ts runs this source against the model. -->
     <script id="theme-boot">
       (function () {
@@ -23,9 +23,10 @@
             window.matchMedia("(prefers-color-scheme: dark)").matches);
         var root = document.documentElement;
         root.setAttribute("data-theme", dark ? "dark" : "light");
+        var palettes = ["studio", "pink"];
         root.setAttribute(
           "data-palette",
-          palette === "pink" ? "pink" : "studio",
+          palettes.indexOf(palette) > 0 ? palette : palettes[0],
         );
       })();
     </script>

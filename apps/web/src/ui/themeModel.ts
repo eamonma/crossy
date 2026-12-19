@@ -10,8 +10,10 @@
 
 export type Theme = "light" | "dark";
 export type ThemePreference = "system" | "light" | "dark";
-/** The look beside the mode: Studio, the default, or Crossy pink. Either paints light and dark. */
-export type Palette = "studio" | "pink";
+/** The looks beside the mode, Studio (the default) first: the ids in vectors/themes/themes.json,
+ *  pinned by src/themeVector.test.ts. Each paints light and dark. */
+export const PALETTES = ["studio", "pink"] as const;
+export type Palette = (typeof PALETTES)[number];
 
 /** Where each choice persists. index.html's pre-paint script reads the same two keys. */
 export const THEME_KEY = "crossy-theme";
@@ -118,9 +120,9 @@ export function createThemeModel(
   };
 }
 
-/** Read a stored palette. Anything but pink is the default look. */
+/** Read a stored palette. Anything not in PALETTES is the default look. */
 export function parsePalette(raw: string | null): Palette {
-  return raw === "pink" ? "pink" : "studio";
+  return PALETTES.find((palette) => palette === raw) ?? PALETTES[0];
 }
 
 export interface PaletteModel {

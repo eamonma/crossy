@@ -364,6 +364,13 @@ as `[light, dark]`, and the generator emits `:root[data-palette="<name>"]` and
 `:root[data-palette="<name>"][data-theme="dark"]` blocks. Components keep asking for roles;
 none branches on the palette.
 
+The looks are a cross-client contract: `vectors/themes` holds every theme by id with the
+web's resolved roles in light and dark, and the floors every theme meets on every client.
+`src/themeVector.test.ts` pins each palette here to the vector's web column, requires
+`PALETTES` (`src/ui/themeModel.ts`) to carry exactly the vector's themes, and runs every
+floor bound to the web. This file stays the web's source; nothing generates it from the
+vector. Adding a look: `vectors/themes/README.md`.
+
 **Crossy pink** (`pink`) re-points the grounds, chrome, surfaces and the board's paper:
 
 - By day, rose plaster: Sand's steps in one rose hue (oklch H 12), the page `#ffeeef`, the
