@@ -68,7 +68,17 @@ class Player(
     var y: Double = centres.lastOrNull() ?: 0.0
         private set
 
-    data class PlayClock(val u0: Double, val t0: Double, val offset0: Double)
+    data class PlayClock(
+        val u0: Double,
+        val t0: Double,
+        val offset0: Double,
+        /** A follower's hold: play goes no further than this play second, still playing, until
+         *  released. Solo play never sets it. */
+        val cap: Double? = null,
+        /** A follower's catch-up: once play reaches `cap`, the end of a pick's floor, it travels to
+         *  this row and plays on ([settle]). */
+        val thenTo: Int? = null,
+    )
 
     data class Glide(
         val from: Double,
@@ -236,7 +246,8 @@ class Player(
                 val pos = tl.pos(u)
                 return Frame(
                     y = at, pos = pos, lit = tl.lit(u), ink = maxOf(0, rowCrossed(centres, at)), instant = false,
-                    forward = true, playing = true, playSecond = minOf(u, tl.total), finished = u >= tl.total,
+                    forward = true, playing = true, playSecond = minOf(u, tl.total),
+                    finished = u >= tl.total || (m.clock.thenTo != null && u >= (m.clock.cap ?: Double.POSITIVE_INFINITY) - 1e-9),
                     caption = tl.caption(u), stamp = tl.stamp(u), left = tl.wall(maxOf(0.0, tl.total - u)),
                     placed = placed(pos), clock = log.toSeconds(pos), partner = partner,
                     litAlso = if (partner != null && partner.reading) partner.row else -1,
@@ -276,8 +287,10 @@ class Player(
 
     private fun placed(pos: Double): Int = log.placedAt(log.indexAt(pos))
 
-    private fun playSecond(clock: PlayClock, tl: Timeline, t: Double): Double =
-        clock.u0 + maxOf(0.0, t - clock.t0) * tl.speed
+    private fun playSecond(clock: PlayClock, tl: Timeline, t: Double): Double {
+        val u = clock.u0 + maxOf(0.0, t - clock.t0) * tl.speed
+        return clock.cap?.let { minOf(u, it) } ?: u
+    }
 
     /** The correction melts away over the first frames. */
     private fun offset(clock: PlayClock, t: Double): Double {
@@ -479,6 +492,11 @@ class Player(
         if (!f.finished) return
         when (val m = motion) {
             is Motion.Playing -> {
+                // A follower's catch-up: the pick's floor is over, so travel on and play.
+                m.clock.thenTo?.let { row ->
+                    seek(row, glide = true, t)
+                    return
+                }
                 land(endRow)
                 f.caption?.let { finish = FinishUp(it.row, it.index, it.age, t, it.slot) }
             }
@@ -611,6 +629,72 @@ class Player(
         report(t)
     }
 
+    // ---- A follower's hold and catch-up ([PlayerHandle]) -------------------------------------------
+
+    /** Where a pick's floor ends on the running play: the end of its standing time, or its arrival
+     *  where it is not told (a pick this build cannot say, or one kept out of play). */
+    private fun floorEnd(row: Int, tl: Timeline): Double {
+        tl.captions.firstOrNull { it.row == row }?.let { return it.at + it.light }
+        return if (row in tl.arrivals.indices) tl.arrivals[row] else tl.total
+    }
+
+    /** Stand at the end of `row`'s floor once play gets there, still playing; never back. Nothing
+     *  while paused. */
+    fun hold(row: Int, t: Double) {
+        val m = motion as? Motion.Playing ?: return
+        val r = run ?: return
+        if (row !in rows.indices) return
+        val u = playSecond(m.clock, r.timeline, t)
+        motion = Motion.Playing(m.clock.copy(cap = maxOf(floorEnd(row, r.timeline), u), thenTo = null))
+    }
+
+    /** Wall seconds until a hold stands still: what is left of the pick's floor. Zero when standing,
+     *  or with no hold. */
+    fun holdLeft(t: Double): Double {
+        val m = motion as? Motion.Playing ?: return 0.0
+        val cap = m.clock.cap ?: return 0.0
+        if (m.clock.thenTo != null) return 0.0
+        val r = run ?: return 0.0
+        return maxOf(0.0, r.timeline.wall(cap - playSecond(m.clock, r.timeline, t)))
+    }
+
+    /** Play on from where a hold stood, with no jump. */
+    fun releaseHold(t: Double) {
+        val m = motion as? Motion.Playing ?: return
+        if (m.clock.cap == null) return
+        val r = run ?: return
+        val u = playSecond(m.clock, r.timeline, t)
+        val y = frame(t).y
+        motion = Motion.Playing(PlayClock(u, t, y - r.feed.y(u)))
+    }
+
+    /** Finish the floor of the pick being read, then travel to `row` and play on; onto the end row,
+     *  come to rest there. With no floor under way (or a hold whose floor is over), travel at once. */
+    fun catchUp(row: Int, t: Double) {
+        if (row !in rows.indices) return
+        val m = motion as? Motion.Playing
+        val r = run
+        if (m == null || r == null) {
+            if (playState != PlayState.PLAYING) play(t)
+            seek(row, glide = true, t)
+            return
+        }
+        val u = playSecond(m.clock, r.timeline, t)
+        var end = u
+        if (m.clock.cap == null) {
+            val up = r.timeline.caption(u)
+            if (up != null && up.reading) {
+                val c = r.timeline.captions[up.index]
+                end = c.at + c.light
+            }
+        }
+        if (end <= u + 1e-6) {
+            seek(row, glide = true, t)
+            return
+        }
+        motion = Motion.Playing(m.clock.copy(cap = end, thenTo = row))
+    }
+
     // ---- Listening ---------------------------------------------------------------------------------
 
     /** The subscribers and the row and state last reported to them. A player built again takes them
@@ -726,6 +810,9 @@ sealed interface Touch : PlayerEvent {
  * - `play()`, `pause()`: from the current position. Each does nothing in the state it asks for.
  * - `row`: the current row, an index into the log's rows ([Player.currentRow]). `state`: playing or
  *   paused.
+ * - `hold(row)`, `releaseHold()`, `catchUp(row)`, `holdLeft`: a follower's (vectors/party/README.md):
+ *   stand at the end of a pick's floor while the room's pace catches up, play on, or finish the floor
+ *   and travel to the room. Solo play never calls them.
  * - `subscribe(listener)`: hear [PlayerEvent.Moved] when the row or state changes (a row as play
  *   passes it, not every frame) and a [Touch] when the person does something. Returns the cancel.
  *
@@ -760,6 +847,34 @@ class PlayerHandle(
         if (player.playState == PlayState.PAUSED) return
         val t = clock()
         player.pause(t)
+        player.tick(t)
+        redraw()
+    }
+
+    /** A follower's hold: play goes on to the end of `row`'s pick floor (its caption's standing
+     *  time), then stands there, still playing, until released or moved. Nothing while paused. */
+    fun hold(row: Int) {
+        player.hold(row, clock())
+        redraw()
+    }
+
+    /** Wall seconds until a hold stands still, the rest of the pick's floor; zero when standing or
+     *  with no hold. */
+    val holdLeft: Double get() = player.holdLeft(clock())
+
+    /** Play on from where a hold stood. */
+    fun releaseHold() {
+        val t = clock()
+        player.releaseHold(t)
+        player.tick(t)
+        redraw()
+    }
+
+    /** A follower's catch-up: finish the pick floor under way, then travel to `row` and play on; onto
+     *  the end row, rest there. */
+    fun catchUp(row: Int) {
+        val t = clock()
+        player.catchUp(row, t)
         player.tick(t)
         redraw()
     }
