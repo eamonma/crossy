@@ -116,14 +116,23 @@ internal fun directionWire(direction: Direction): String = if (direction == Dire
 data class EndgamePerson(val userId: String, val name: String, val wireColor: String)
 
 /** The room's people on a ground: names for sentences, identity colours for squares, chips and dots,
- *  resolved the way the room bar resolves a dot (the wire colour's slot, else the identity hash). */
-class EndgamePeople(private val roster: List<EndgamePerson>, private val ground: GridGround) {
+ *  resolved the way the room bar resolves a dot (the wire colour's slot, else the identity hash).
+ *  [isPlain] draws no one's colour: everyone in the ground's number ink, the neutral someone unknown
+ *  gets, the quiet phone's page while the TV says the names (ENDGAME.md rulings 50 and 52). */
+class EndgamePeople(
+    private val roster: List<EndgamePerson>,
+    private val ground: GridGround,
+    val isPlain: Boolean = false,
+) {
     private val byId = roster.associateBy { it.userId }
+
+    /** The same people with no one's colour; every name kept. */
+    fun plain(): EndgamePeople = EndgamePeople(roster, ground, isPlain = true)
 
     fun nameOf(userId: String): String? = byId[userId]?.name
 
     fun colorOf(userId: String?): RGBColor {
-        if (userId == null) return ground.tokens.number
+        if (userId == null || isPlain) return ground.tokens.number
         val identity = byId[userId]?.let { IdentityRoster.colorForWireColor(it.wireColor) } ?: IdentityRoster.color(userId)
         return ground.rosterColor(identity)
     }

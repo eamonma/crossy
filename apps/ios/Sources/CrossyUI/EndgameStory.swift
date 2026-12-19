@@ -889,25 +889,27 @@ extension EndgameModel {
 
     /// The word `delta` from `word`, standing whole: the page beside the open one while Story's
     /// page is on the move.
-    func restingScene(beside word: EndgameWord, by delta: Int, at t: TimeInterval, ground: GridGround)
-        -> StoryScene?
-    {
+    func restingScene(
+        beside word: EndgameWord, by delta: Int, at t: TimeInterval, ground: GridGround,
+        people: EndgamePeople? = nil
+    ) -> StoryScene? {
         guard let next = self.word(after: word, by: delta), let parts = story(next) else { return nil }
         var detail = WordDetailState(opening: next, resumePlay: false, cell: nil, at: t)
         detail.rest(count: parts.count)
-        return storyScene(detail, parts: parts, step: parts.count, at: t, ground: ground)
+        return storyScene(detail, parts: parts, step: parts.count, at: t, ground: ground, people: people)
     }
 
+    /// `people` draws the scene's colours: the model's own unless the page is plain (ruling 52).
     func storyScene(
         _ detail: WordDetailState, parts: EndgameStoryParts, step: Int, at t: TimeInterval,
-        ground: GridGround
+        ground: GridGround, people: EndgamePeople? = nil
     ) -> StoryScene {
         StoryScene(
             word: detail.word, story: parts.story, rows: parts.rows, clock: parts.clock,
             detail: detail, step: step,
             position: detail.position(at: t, clock: parts.clock, count: parts.count),
             ring: EndgameWordRing(order: wordOrder.map(\.clue), at: detail.word.clue),
-            pick: picksOf(detail.word).first, people: people, ground: ground)
+            pick: picksOf(detail.word).first, people: people ?? self.people, ground: ground)
     }
 
     /// The word `delta` from `word` in the order the log meets them, as a ring.

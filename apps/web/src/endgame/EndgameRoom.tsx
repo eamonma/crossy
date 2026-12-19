@@ -20,12 +20,18 @@
 // shorter; nothing slides or scales. Today's completion drawing starts as the solve lifts and
 // lifts off the endgame's board at its settle beat (bloom.ts). A room opened finished has neither.
 import type { CSSProperties, ReactNode } from "react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Clue, Puzzle } from "../domain/types";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
 import { ClueBar, ClueStrip } from "../ui/Clues";
-import { LIFT_MS, bloomStart, bloomStep } from "./bloom";
+import { LIFT_MS, bloomPlain, bloomStart, bloomStep } from "./bloom";
 import type { BloomPhase } from "./bloom";
 import { EndgameBoard } from "./EndgameBoard";
 import { EndgameColumn } from "./EndgameColumn";
@@ -33,7 +39,8 @@ import { ListBoard } from "./EndgameList";
 import { pageFrom } from "./pager";
 import type { EndgamePlayer } from "./player";
 import { useMaybeEngine, useSnap } from "./playerContext";
-import { useRoomBits } from "./roomBits";
+import { plainPeople } from "./people";
+import { RoomContext, useRoomBits } from "./roomBits";
 import type { SolveHandover } from "./roomBits";
 import { StageBoard } from "./StageBoard";
 import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
@@ -147,6 +154,7 @@ export function EndgameRoom({
   initialClue,
   overlay,
   plain = false,
+  quietFinish = false,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -158,13 +166,21 @@ export function EndgameRoom({
   initialClue: Clue | undefined;
   /** Over the whole room: the titles reveal, while it plays (titles/TitlesReveal.tsx). */
   overlay?: ReactNode;
-  /** The board shows no one's colour: a quiet phone while the TV says the names
-   * (titles/scene.ts `plainBoard`, ENDGAME.md ruling 50). */
+  /** The page shows no one's colour: a quiet phone while the TV says the names
+   * (titles/scene.ts `plainBoard`, ENDGAME.md rulings 50 and 52). The board's colour layers stand
+   * down, and the log under it draws everyone in the neutral (people.ts `plainPeople`). */
   plain?: boolean;
+  /** A live finish with a TV in the room: the bloom plays in no one's colour (ruling 52). */
+  quietFinish?: boolean;
 }) {
   const engine = useMaybeEngine();
   const glaze = useRestGlaze();
-  const { options } = useRoomBits();
+  const bits = useRoomBits();
+  const { options } = bits;
+  const shown = useMemo(
+    () => (plain ? { ...bits, people: plainPeople(bits.people) } : bits),
+    [plain, bits],
+  );
   const desktop = useDesktop();
   const handover = useHandover(solve !== undefined, form !== "loading");
   const showSolve = solve !== undefined && handover !== "done";
@@ -176,6 +192,10 @@ export function EndgameRoom({
   // moment, whatever the endgame's data took to arrive.
   const showBloom =
     solve !== undefined && handover !== "solve" && bloom.phase !== "gone";
+  // Decided as the bloom starts to draw, then held: it never changes colour while it plays.
+  const [heldPlain, setHeldPlain] = useState<boolean | null>(null);
+  const bloomIsPlain = bloomPlain(heldPlain, showBloom, quietFinish);
+  if (bloomIsPlain !== heldPlain) setHeldPlain(bloomIsPlain);
   // The list form's chosen moment, shared by its column and its board; -1 is the finished board.
   const [chosen, setChosen] = useState(-1);
   const [cluesOpen, setCluesOpen] = useState(false);
@@ -183,134 +203,138 @@ export function EndgameRoom({
   const closeClues = useCallback(() => setCluesOpen(false), []);
 
   return (
-    <div
-      className="er-room"
-      data-testid="endgame"
-      data-form={form}
-      data-handover={handover}
-      data-bloom={bloom.phase}
-      data-replayed={replayed ? "" : undefined}
-      data-plain={plain ? "" : undefined}
-      style={
-        {
-          "--er-handover": `${HANDOVER_MS}ms`,
-          "--er-lift": `${LIFT_MS}ms`,
-        } as CSSProperties
-      }
-    >
-      {engine ? (
-        <EngineBand engine={engine} onList={openClues} />
-      ) : (
-        <Band clue={initialClue} />
-      )}
-      {/* LiveApp's solving grid, verbatim, the `ultra` rows and the board's raised cap there
+    <RoomContext.Provider value={shown}>
+      <div
+        className="er-room"
+        data-testid="endgame"
+        data-form={form}
+        data-handover={handover}
+        data-bloom={bloom.phase}
+        data-replayed={replayed ? "" : undefined}
+        data-plain={plain ? "" : undefined}
+        style={
+          {
+            "--er-handover": `${HANDOVER_MS}ms`,
+            "--er-lift": `${LIFT_MS}ms`,
+          } as CSSProperties
+        }
+      >
+        {engine ? (
+          <EngineBand engine={engine} onList={openClues} />
+        ) : (
+          <Band clue={initialClue} />
+        )}
+        {/* LiveApp's solving grid, verbatim, the `ultra` rows and the board's raised cap there
           included: from 2200px the solve docks its clues under the board, so the column takes
           the dock's row, at the dock's height, and the board keeps the solve's rect. */}
-      <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto] er-grid">
-        <div
-          className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center er-stage"
-          style={
-            {
-              "--board-cols": puzzle.cols,
-              "--board-aspect": `${puzzle.cols} / ${puzzle.rows}`,
-            } as CSSProperties
-          }
-        >
+        <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto] er-grid">
           <div
-            className="board-fit board-scroll er-fit"
-            style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
+            className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center er-stage"
+            style={
+              {
+                "--board-cols": puzzle.cols,
+                "--board-aspect": `${puzzle.cols} / ${puzzle.rows}`,
+              } as CSSProperties
+            }
           >
-            {engine ? (
-              <EndgameBoard cursor={cursor} />
-            ) : form === "list" && picks !== null ? (
-              <div className="relative">
-                <ListBoard
-                  puzzle={puzzle}
-                  letters={letters}
-                  picks={picks}
-                  chosen={chosen}
-                />
-                {chosen === -1 && <GlazedRest puzzle={puzzle} glaze={glaze} />}
-              </div>
-            ) : (
-              <div className="board-wrap relative">
-                <StageBoard
-                  puzzle={puzzle}
-                  log={null}
-                  letters={letters}
-                  colorOf={noColor}
-                  dots={NO_DOTS}
-                  interactive={false}
-                  label={Copy.solve.grid.name({
-                    cols: puzzle.cols,
-                    rows: puzzle.rows,
-                  })}
-                />
-                <GlazedRest puzzle={puzzle} glaze={glaze} />
-              </div>
-            )}
-            {showBloom && (
-              // Today's drawing, in the board's place: the room's own CompletedMosaic, unchanged.
-              <div
-                className="er-bloom"
-                data-lifting={bloom.phase === "lifting" ? "" : undefined}
-                aria-hidden
-              >
-                <div className="board-wrap relative">
-                  {solve.bloom(bloom.onSettled)}
+            <div
+              className="board-fit board-scroll er-fit"
+              style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
+            >
+              {engine ? (
+                <EndgameBoard cursor={cursor} />
+              ) : form === "list" && picks !== null ? (
+                <div className="relative">
+                  <ListBoard
+                    puzzle={puzzle}
+                    letters={letters}
+                    picks={picks}
+                    chosen={chosen}
+                  />
+                  {chosen === -1 && (
+                    <GlazedRest puzzle={puzzle} glaze={glaze} />
+                  )}
                 </div>
-              </div>
-            )}
-            {showSolve && (
-              <div className="er-handover er-handover-grid" aria-hidden>
-                <div className="board-wrap relative">{solve.grid}</div>
-              </div>
-            )}
-          </div>
-          {/* The tray's row. On desktop it stays, empty, so the board stays centred where it was;
+              ) : (
+                <div className="board-wrap relative">
+                  <StageBoard
+                    puzzle={puzzle}
+                    log={null}
+                    letters={letters}
+                    colorOf={noColor}
+                    dots={NO_DOTS}
+                    interactive={false}
+                    label={Copy.solve.grid.name({
+                      cols: puzzle.cols,
+                      rows: puzzle.rows,
+                    })}
+                  />
+                  <GlazedRest puzzle={puzzle} glaze={glaze} />
+                </div>
+              )}
+              {showBloom && (
+                // Today's drawing, in the board's place: the room's own CompletedMosaic, unchanged.
+                <div
+                  className="er-bloom"
+                  data-lifting={bloom.phase === "lifting" ? "" : undefined}
+                  aria-hidden
+                >
+                  <div className="board-wrap relative">
+                    {solve.bloom(bloom.onSettled, bloomIsPlain === true)}
+                  </div>
+                </div>
+              )}
+              {showSolve && (
+                <div className="er-handover er-handover-grid" aria-hidden>
+                  <div className="board-wrap relative">{solve.grid}</div>
+                </div>
+              )}
+            </div>
+            {/* The tray's row. On desktop it stays, empty, so the board stays centred where it was;
               on a phone the tray only fades where it stood, over the column. */}
-          <div
-            className={`${TRAY_ROW} er-trayslot`}
-            data-gone={showSolve ? undefined : ""}
-            aria-hidden
-            inert
-          >
-            <ReactionTray options={options} onReact={() => {}} />
+            <div
+              className={`${TRAY_ROW} er-trayslot`}
+              data-gone={showSolve ? undefined : ""}
+              aria-hidden
+              inert
+            >
+              <ReactionTray options={options} onReact={() => {}} />
+            </div>
           </div>
-        </div>
-        {/* The dock's row: below `ultra` it is no box at all (display: contents) and the column
+          {/* The dock's row: below `ultra` it is no box at all (display: contents) and the column
             is the grid's second cell; from `ultra` it is the solve's ClueDock frame (its class,
             height and dashed rule), and the column stands in it at the rail's width, centred
             under the board. During the handover the solve's dock lies over it, as the rail
             does over the column below `ultra`. */}
-        <div className="clue-dock er-dock contents ultra:flex min-h-0 border-t border-dashed border-border-dashed">
-          <EndgameColumn
-            form={form}
-            desktop={desktop}
-            picks={picks}
-            chosen={chosen}
-            onChoose={setChosen}
-            handover={showSolve ? solve.rail : null}
-            fading={handover === "fading"}
-            cluesOpen={cluesOpen}
-            onClues={openClues}
-            onCloseClues={closeClues}
-          />
-          {showSolve && (
-            <div className="er-handover er-handover-dock" aria-hidden>
-              {solve.dock}
-            </div>
-          )}
+          <div className="clue-dock er-dock contents ultra:flex min-h-0 border-t border-dashed border-border-dashed">
+            <EndgameColumn
+              form={form}
+              desktop={desktop}
+              picks={picks}
+              chosen={chosen}
+              onChoose={setChosen}
+              handover={showSolve ? solve.rail : null}
+              fading={handover === "fading"}
+              cluesOpen={cluesOpen}
+              onClues={openClues}
+              onCloseClues={closeClues}
+            />
+            {showSolve && (
+              <div className="er-handover er-handover-dock" aria-hidden>
+                {solve.dock}
+              </div>
+            )}
+          </div>
         </div>
+        {showSolve && solve.keyboard !== null && (
+          <div className="er-handover er-handover-keys" aria-hidden>
+            {solve.keyboard}
+          </div>
+        )}
+        {engine && <Keys engine={engine} />}
+        {overlay}
       </div>
-      {showSolve && solve.keyboard !== null && (
-        <div className="er-handover er-handover-keys" aria-hidden>
-          {solve.keyboard}
-        </div>
-      )}
-      {engine && <Keys engine={engine} />}
-      {overlay}
-    </div>
+    </RoomContext.Provider>
   );
 }
 

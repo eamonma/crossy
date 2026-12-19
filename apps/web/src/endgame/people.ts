@@ -22,6 +22,12 @@ export interface People {
 /** A person the roster cannot resolve is drawn in a neutral, never in someone else's colour. */
 export const UNKNOWN_COLOR = "var(--color-sand-8)";
 
+/** The same people with no one's colour: every name kept, everyone drawn in the neutral. The quiet
+ * phone's page while the TV says the names (ENDGAME.md rulings 50 and 52). */
+export function plainPeople(people: People): People {
+  return { nameOf: people.nameOf, colorOf: () => UNKNOWN_COLOR };
+}
+
 export function peopleOf(
   members: readonly RosterMember[],
   isDark: boolean,

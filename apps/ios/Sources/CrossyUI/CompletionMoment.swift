@@ -352,6 +352,12 @@ public struct MosaicWash: Equatable, Sendable {
         self.startedAt = startedAt
         self.settled = settled
     }
+
+    /// The same wash with every owned square in one neutral: the quiet phone's bloom while a TV in
+    /// the room has the names to say (ENDGAME.md ruling 52).
+    public func plain(_ neutral: RGBColor) -> MosaicWash {
+        MosaicWash(colors: colors.mapValues { _ in neutral }, startedAt: startedAt, settled: settled)
+    }
 }
 
 /// The completion beat's owner: the gate and the mosaic clock live here, apart

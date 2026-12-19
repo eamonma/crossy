@@ -88,6 +88,15 @@ enum EndgameTitlesReveal {
         scene?.quiet == true && !atRest
     }
 
+    /// Whether the room's bloom paints no one's colour now (ENDGAME.md ruling 52). `quietFinish` is
+    /// decided once, as the finish lands: seen live with a TV in the room. Its settled wash stands
+    /// under the endgame, so it stays plain until the reveal is at rest here; a room with no titles
+    /// to say gets its colours back once the bloom has settled, never while it plays.
+    static func plainBloom(quietFinish: Bool, atRest: Bool, noTitles: Bool, settled: Bool) -> Bool {
+        guard quietFinish, !atRest else { return false }
+        return !(noTitles && settled)
+    }
+
     static func scene(live: Bool, tv: Bool, solo: Bool) -> Scene {
         if solo { return .solo }
         if !live { return .later }

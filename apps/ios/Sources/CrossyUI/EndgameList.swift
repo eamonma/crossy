@@ -48,8 +48,12 @@ struct EndgameListForm: View {
     /// The list following the unseen player while a remote moves it.
     @State private var unfollow: (@MainActor () -> Void)?
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
+    /// The quiet phone's page while the TV says the names: no one's colour (ruling 52).
+    @Environment(\.endgamePlainBoard) private var plain
 
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
+    /// The people as the page under the board draws them: plain on a quiet phone mid-reveal.
+    private var people: EndgamePeople { plain ? model.people.plain : model.people }
     private var list: EndgameListModel { model.list }
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
@@ -108,7 +112,7 @@ struct EndgameListForm: View {
                     parts.map {
                         model.storyScene(
                             d, parts: $0, step: d.step(at: t, clock: $0.clock, count: $0.count),
-                            at: t, ground: ground)
+                            at: t, ground: ground, people: people)
                     }
                 }
                 if let scene, let parts {
@@ -129,7 +133,7 @@ struct EndgameListForm: View {
                 // A word up on the TV: its line floats over the bar while the list is up.
                 ZStack {
                     if let remote, remote.face != .hidden, detailNow == nil, let shown = remote.shown {
-                        RoomShownLine(shown: shown, people: model.people, ground: ground) {
+                        RoomShownLine(shown: shown, people: people, ground: ground) {
                             if let word = model.words.first(where: { $0.clue == shown.clue }) {
                                 show(word, cell: nil)
                             }
@@ -296,7 +300,7 @@ struct EndgameListForm: View {
                 Group {
                     if let pick = item.pick {
                         EndgameSentenceView(
-                            pick: pick, people: model.people, size: sentence, ink: ink,
+                            pick: pick, people: people, size: sentence, ink: ink,
                             deckSize: EndgameType.deck(of: sentence / p.type) * p.type)
                     } else {
                         Text(verbatim: Copy.endgame.log.finished)
@@ -347,7 +351,7 @@ struct EndgameListForm: View {
                     .transition(.opacity)
             } else if let remote {
                 RoomRemoteTransport(
-                    remote: remote, ground: ground, people: model.people, size: d.transport.size,
+                    remote: remote, ground: ground, people: people, size: d.transport.size,
                     still: true,
                     pressAt: { point in
                         let f = remoteSteps(width: d.transport.width)

@@ -179,7 +179,8 @@ export function Endgame(props: EndgameProps) {
   const reduced = useReducedMotion();
   const [revealing, setRevealing] = useState(true);
   const onRevealed = useCallback(() => setRevealing(false), []);
-  // The quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50).
+  // The quiet phone hides the colours until its reveal is over (ENDGAME.md rulings 50 and 52):
+  // the board, the log under it and, on a live finish with a TV in the room, the bloom.
   const [scene, setScene] = useState<Scene | null | undefined>(undefined);
   const live = handover !== undefined;
   const plain = plainBoard(
@@ -247,6 +248,7 @@ export function Endgame(props: EndgameProps) {
                   initialClue={initialClue}
                   overlay={reveal}
                   plain={plain}
+                  quietFinish={live && props.tvInRoom === true}
                 />
                 {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish

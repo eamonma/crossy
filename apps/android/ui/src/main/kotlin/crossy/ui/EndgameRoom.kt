@@ -226,6 +226,11 @@ fun EndgameRoom(
     val members = remember(roster) { roster.map { it.userId } }
     val reveal = rememberTitlesReveal(titles, members, settled)
     val restGlaze = if (reveal.over) reveal.rest else emptyList()
+    // The quiet phone's page shows no one's colour until its reveal is over (ENDGAME.md rulings 50
+    // and 52): the log under the board draws everyone in the neutral. The board under the reveal's
+    // own plain board keeps them, so they fade back in at rest as before; the reveal keeps them too.
+    val plainPeople = remember(people) { people.plain() }
+    val bayPeople = if (Reveal.plainPage(reveal.scene, reveal.over)) plainPeople else people
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val textSize = SlotTextSize.fromFontScale(LocalDensity.current.fontScale)
@@ -257,6 +262,7 @@ fun EndgameRoom(
                 restGlaze = restGlaze,
                 chosenSpeed = chosenSpeed,
                 onChooseSpeed = chooseSpeed,
+                bayPeople = bayPeople,
             )
         } else {
             ListForm(
@@ -269,6 +275,7 @@ fun EndgameRoom(
                 onReactionCellChanged = { reactionCell = it },
                 restGlaze = restGlaze,
                 reduceMotion = reduceMotion,
+                bayPeople = bayPeople,
             )
         }
         Box(boardModifier, content = boardOverlay)
@@ -346,6 +353,8 @@ private fun PlayForm(
     restGlaze: List<Reveal.RestTile>,
     chosenSpeed: Double,
     onChooseSpeed: (Double) -> Unit,
+    /** The people the bay draws: plain on a quiet phone mid-reveal (ENDGAME.md ruling 52). */
+    bayPeople: EndgamePeople = people,
 ) {
     val stage = remember(log) { StageState(log) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -471,7 +480,7 @@ private fun PlayForm(
         f.heard(r.now())
         r.frames.collect { f.heard(it) }
     }
-    PlayBay(controller, picks, words, people, ground, geometry.playableCellCount, onStepTick, bayModifier, follower, onChooseSpeed)
+    PlayBay(controller, picks, words, bayPeople, ground, geometry.playableCellCount, onStepTick, bayModifier, follower, onChooseSpeed)
 }
 
 /** The remote's one line over the bar (iOS RoomRemote): who is showing which word, a tap opening it
@@ -568,6 +577,8 @@ private fun ListForm(
     onReactionCellChanged: (Int?) -> Unit,
     restGlaze: List<Reveal.RestTile>,
     reduceMotion: Boolean,
+    /** The people the bay draws: plain on a quiet phone mid-reveal (ENDGAME.md ruling 52). */
+    bayPeople: EndgamePeople = people,
 ) {
     val stage = remember(log) { StageState(log) }
     val announce = rememberAnnouncer()
@@ -673,7 +684,7 @@ private fun ListForm(
             if (showMoments) MomentsBay(
                 moments = moments,
                 current = current,
-                people = people,
+                people = bayPeople,
                 ground = ground,
                 steps = log != null,
                 onChoose = { choose(it, aloud = false) },
@@ -702,7 +713,7 @@ private fun ListForm(
                 clueText = words[wordKey(open.clue)]?.text.orEmpty(),
                 log = log,
                 stage = stage,
-                people = people,
+                people = bayPeople,
                 picks = picksOfWord(picks, words[wordKey(open.clue)] ?: GridWord(open.clue, open.cells)),
                 ground = ground,
                 sweep = false,

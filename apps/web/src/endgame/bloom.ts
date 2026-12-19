@@ -24,6 +24,18 @@ export function bloomStart(live: boolean, hasBloom: boolean): BloomPhase {
   return live && hasBloom ? "drawing" : "gone";
 }
 
+/** Whether the bloom plays in no one's colour (ENDGAME.md ruling 52): decided as it starts to draw,
+ * from `quiet` (a live finish with a TV in the room), and held, so it never changes colour while it
+ * plays. `held` is what was decided, null before the bloom draws. */
+export function bloomPlain(
+  held: boolean | null,
+  drawing: boolean,
+  quiet: boolean,
+): boolean | null {
+  if (held !== null) return held;
+  return drawing ? quiet : null;
+}
+
 export function bloomStep(phase: BloomPhase, ev: BloomEvent): BloomPhase {
   switch (ev.kind) {
     case "beat":

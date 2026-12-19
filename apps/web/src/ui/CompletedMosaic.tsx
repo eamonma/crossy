@@ -29,6 +29,7 @@ import {
   lastWriterOwnerMap,
   NOTHING_SEEN,
   observeCompletion,
+  plainRoster,
   rosterOf,
   type WriterSource,
 } from "./completionAttribution";
@@ -254,6 +255,7 @@ export function CompletedMosaic({
   source,
   onSettledChange,
   ariaLabel,
+  plain = false,
 }: {
   store: WriterSource;
   puzzle: Puzzle;
@@ -276,6 +278,9 @@ export function CompletedMosaic({
    * completed board). Plain React state, so it can never re-arm the reveal. */
   onSettledChange?: ((settled: boolean) => void) | undefined;
   ariaLabel?: string | undefined;
+  /** Paint everyone in the one neutral: the quiet phone's bloom while a TV in the room has the
+   * names to say (plainRoster, ENDGAME.md ruling 52). */
+  plain?: boolean;
 }) {
   const cellCount = puzzle.cols * puzzle.rows;
   // The arc's phase, read off the mosaic's beat callback: `revealing` says this mount runs a
@@ -304,7 +309,10 @@ export function CompletedMosaic({
   // does not hand the mosaic a fresh roster identity every render, which would rebuild its `cells`
   // memo needlessly. `isDark` picks the identity palette's ground variant so the board matches iOS.
   const isDark = useTheme().theme === "dark";
-  const roster = useMemo(() => rosterOf(members, isDark), [members, isDark]);
+  const roster = useMemo(
+    () => (plain ? plainRoster(members) : rosterOf(members, isDark)),
+    [members, isDark, plain],
+  );
   return (
     <CompletedMosaicBoard
       puzzle={puzzle}

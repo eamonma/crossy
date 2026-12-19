@@ -28,6 +28,7 @@ import type { OwnerMap, Roster } from "./mosaicReveal";
 import type { Bearer } from "../net/authedFetch";
 import { authedFetch } from "../net/authedFetch";
 import { identityColor } from "./identityRoster";
+import { UNKNOWN_COLOR } from "../endgame/people";
 
 /** A minimal read surface over the store, so this stays testable without a real GameStore. */
 export interface WriterSource {
@@ -157,6 +158,17 @@ export function rosterOf(
   const roster: Record<string, { color: string }> = {};
   for (const m of members)
     roster[m.userId] = { color: identityColor(m.color, isDark) };
+  return roster;
+}
+
+/** The one neutral the quiet phone's bloom paints everyone in (ENDGAME.md ruling 52): the endgame's
+ * colour for a person it cannot resolve, so the bloom says no one. */
+export const PLAIN_COLOR = UNKNOWN_COLOR;
+
+/** The roster with no one's colour: every member painted in PLAIN_COLOR. */
+export function plainRoster(members: readonly StackMember[]): Roster {
+  const roster: Record<string, { color: string }> = {};
+  for (const m of members) roster[m.userId] = { color: PLAIN_COLOR };
   return roster;
 }
 

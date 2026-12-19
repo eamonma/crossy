@@ -17,6 +17,7 @@
 
 import CrossyCopy
 import CrossyDesign
+import CrossyParty
 import CrossyProtocol
 import CrossyStore
 import SwiftUI
@@ -137,6 +138,14 @@ public struct SolveScreen: View {
     @State private var endgameOpenWord: EndgameClue?
     /// The room's titles at rest, as the endgame reports them: the clue list heads with them.
     @State private var endgameTitlesAtRest: EndgameTitlesReveal.Credits?
+    /// The room's TVs, as the party's link last said (PROTOCOL.md §12b `board.screens`), and the
+    /// link's cancel while this room hears it.
+    @State private var roomScreens = 0
+    @State private var stopHearingScreens: (@MainActor () -> Void)?
+    /// A finish seen live with a TV in the room, decided as it lands: the bloom paints no one's
+    /// colour (ENDGAME.md ruling 52, EndgameTitlesReveal.plainBloom).
+    @State private var quietFinish = false
+    @Environment(\.roomParty) private var party
     @State private var endgameReplay: EndgameReplayClock?
     @State private var terminalPourBack = TerminalPourBackGate()
     @State private var hapticFold = SolveHapticFold()
@@ -481,6 +490,8 @@ public struct SolveScreen: View {
         .onChange(of: completion.celebrationFiredAt) { _, fired in
             guard fired != nil else { return }
             SolveHaptics.shared.play(.completion)
+            // With a TV in the room the TV has the names to say: the bloom says no one.
+            quietFinish = roomScreens > 0
             // The finish wake rides the same one firing (INV-3): the store's finishing square
             // names the block; a finish learned by snapshot names none, and he stays asleep.
             finishWake.observeEdge(
@@ -572,6 +583,7 @@ public struct SolveScreen: View {
             // the card, the haptics, and the reveal. Fired only for live sequenced events.
             wireCheckVoteBeats()
             wireMilestones()
+            hearScreens()
         }
         // The sink closes over the grid it validates against, so the live room's
         // retarget from the 1x1 stand-in must re-wire it (the stand-in would drop
@@ -589,6 +601,8 @@ public struct SolveScreen: View {
             fan = ReactionFanModel(emojis: slots)
         }
         .onDisappear {
+            stopHearingScreens?()
+            stopHearingScreens = nil
             relayTrailing?.cancel()
             relay.trailingCancelled()
             // Cancel the pending reconnect-grace wake (Track A-ios): no timer
@@ -786,6 +800,7 @@ public struct SolveScreen: View {
             // lands (owner ruling 2026-07-13); nil until then, where the grid
             // falls back to the event log's last writer (the absent fallback).
             mosaicOwners: analysis.bundle?.owners,
+            mosaicPlain: bloomPlain,
             // Once the envelope lands the wash STANDS and the grid's timeline
             // pauses (the flash-then-disappear fix: the settle returns the
             // letters to ink, never the board to plain).
@@ -925,6 +940,29 @@ public struct SolveScreen: View {
                 endgameCommand = EndgameCommand(
                     id: (endgameCommand?.id ?? 0) + 1, action: .playTitles)
             })
+    }
+
+    /// Hear the room's count of TVs from the party's link, once, while the room stands.
+    private func hearScreens() {
+        guard stopHearingScreens == nil, let link = party?.link else { return }
+        stopHearingScreens = link.listen { frame in
+            switch frame {
+            case .snapshot(_, let screens), .screens(let screens): roomScreens = screens
+            case .playback: break
+            }
+        }
+    }
+
+    /// The bloom in no one's colour (ENDGAME.md ruling 52): from a quiet finish until the reveal
+    /// is at rest on this phone, or, in a room with no titles to say, until the bloom has settled.
+    private var bloomPlain: Bool {
+        let loaded: Bool
+        if case .loading = endgameData { loaded = false } else { loaded = true }
+        return EndgameTitlesReveal.plainBloom(
+            quietFinish: quietFinish,
+            atRest: endgameTitlesAtRest?.rows.isEmpty == false,
+            noTitles: endgame == nil || (loaded && EndgameTitleWords.said(endgameTitles).isEmpty),
+            settled: completion.mosaicSettled)
     }
 
     /// The stage holds back while a live finish blooms on the uncovered board.
