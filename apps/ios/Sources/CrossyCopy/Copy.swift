@@ -2695,7 +2695,7 @@ public enum Copy {
         }
 
         public enum appearance {
-            /// Colors
+            /// Colours
             /// Note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
             public static var palette: String { CopyTable.string("settings.appearance.palette", "Settings") }
 

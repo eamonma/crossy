@@ -152,7 +152,7 @@
     <!-- Explanation under the outline switch when it is off. -->
     <string name="settings_solving_board_outline_off">Your square and word are tinted in your color.</string>
     <!-- Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark. -->
-    <string name="settings_appearance_palette">Colors</string>
+    <string name="settings_appearance_palette">Colours</string>
     <!-- Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title. -->
     <string name="settings_appearance_studio">Studio</string>
     <!-- Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it. -->

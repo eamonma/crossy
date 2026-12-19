@@ -413,7 +413,7 @@ messages:
     platforms: [ios]
     note: Shown under the icons when iOS refused to change the app icon. The previous icon stays.
 
-  # Appearance (the mode is web only; Colors is on every platform)
+  # Appearance (the mode is web only; Colours is on every platform)
 
   settings.appearance.title:
     text: Appearance
@@ -440,7 +440,7 @@ messages:
     platforms: [web]
     note: Label of the Appearance row that holds the System, Light and Dark options.
   settings.appearance.palette:
-    text: Colors
+    text: Colours
     platforms: [web, ios, android]
     note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
   settings.appearance.studio:
