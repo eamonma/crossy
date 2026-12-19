@@ -1606,6 +1606,11 @@ function LiveGame({
             voteOpen,
           }}
           pencil={pencilShown ? pencilToggle : null}
+          // The room's TV switches (PROTOCOL.md §9b): any member's, while the room is being solved.
+          tvOptions={{
+            value: store.screenOptions,
+            set: (patch) => store.setScreenOptions(patch),
+          }}
           onEnterParty={() => navigate(togglePartyHref(gameId, params, true))}
           // A solved room's Share… sends the solve's share link, the same mint the analysis
           // panel's "Copy share link" rides; the invite link's preview would read "You're invited".
