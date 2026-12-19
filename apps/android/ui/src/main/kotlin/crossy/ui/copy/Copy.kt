@@ -3341,7 +3341,7 @@ object Copy {
 
         object appearance {
             /**
-             * Colors
+             * Colours
              * Note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
              */
             val palette: String get() = CopyRuntime.string(R.string.settings_appearance_palette)

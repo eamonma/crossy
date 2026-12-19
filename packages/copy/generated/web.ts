@@ -4748,10 +4748,10 @@ export const settings = {
      */
     mode: "Light or dark",
     /**
-     * Colors
+     * Colours
      * Note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
      */
-    palette: "Colors",
+    palette: "Colours",
     /**
      * Studio
      * Note: Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title.
