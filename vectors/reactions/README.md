@@ -11,7 +11,8 @@ code it pins (CLAUDE.md, PROTOCOL.md section 13). The law is PROTOCOL.md section
 
 - `count.json` pins `count` on `react` and `reaction`: which counts the session relays,
   which it drops, the exact notice it relays, the count it records, and the count a receiver
-  reads. Its send cases are the session's; its receive cases are every decoder's, the web,
+  reads. Its send cases are read by `packages/protocol`'s `reactionRelay`, which the
+  session runs; its receive cases by every decoder, `packages/protocol` for the web, then
   iOS and Android.
 - `record.json` pins the session's shaping of a game's reaction log: the window, the
   playback exclusion, coalescing and the caps. Its one reader is the session.
