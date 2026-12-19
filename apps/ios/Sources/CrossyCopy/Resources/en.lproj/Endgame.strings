@@ -265,6 +265,18 @@
 /* Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles. */
 "endgame.reveal.again" = "Play again";
 
+/* Read by a screen reader only. Names the credits row at the head of a finished room, where each title the room earned stands as its name and who earned it, each a button that plays its moment again. */
+"endgame.reveal.marquee.label" = "The room's titles";
+
+/* Read by a screen reader only, on one title in the credits row at the head of a finished room. title is the title's name, like The proofreader; people is who earned it, like Mara and Ivo. Pressing it plays that one title's moment again on this screen. */
+"endgame.reveal.marquee.play" = "%1$@, %2$@. Play its moment.";
+
+/* Read by a screen reader only, on a title the whole room earned in the credits row at the head of a finished room; it names nobody. title is the title's name, like The hunt. Pressing it plays that title's moment again on this screen. */
+"endgame.reveal.marquee.playRoom" = "%1$@. Play its moment.";
+
+/* On a phone, beside the one title the credits row at the head of a finished room shows. count is how many more titles the room earned; pressing it opens them. Keep it this short. */
+"endgame.reveal.marquee.more" = "+%1$lld";
+
 /* Joins the sentences of one moment into a paragraph. before is every sentence so far and after is the next one, each already a whole sentence with its full stop. A language that sets no space between sentences removes the space. */
 "endgame.sentenceJoin" = "%1$@ %2$@";
 

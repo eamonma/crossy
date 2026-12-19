@@ -1397,6 +1397,36 @@ public enum Copy {
             /// Play again
             /// Note: Button beside the Titles heading in a finished room's clue list. Pressing it closes the list and plays the titles reveal from the top, the same reveal as after the last square. Only in a room that earned titles.
             public static var again: String { CopyTable.string("endgame.reveal.again", "Endgame") }
+
+            public enum marquee {
+                /// The room's titles
+                /// Note: Read by a screen reader only. Names the credits row at the head of a finished room, where each title the room earned stands as its name and who earned it, each a button that plays its moment again.
+                public static var label: String { CopyTable.string("endgame.reveal.marquee.label", "Endgame") }
+
+                /// {title}, {people}. Play its moment.
+                /// Note: Read by a screen reader only, on one title in the credits row at the head of a finished room. title is the title's name, like The proofreader; people is who earned it, like Mara and Ivo. Pressing it plays that one title's moment again on this screen.
+                public static func play(title: String, people: String) -> String {
+                    CopyTable.format("endgame.reveal.marquee.play", "Endgame", title, people)
+                }
+
+                /// {title}. Play its moment.
+                /// Note: Read by a screen reader only, on a title the whole room earned in the credits row at the head of a finished room; it names nobody. title is the title's name, like The hunt. Pressing it plays that title's moment again on this screen.
+                public static func playRoom(title: String) -> String {
+                    CopyTable.format("endgame.reveal.marquee.playRoom", "Endgame", title)
+                }
+
+                /// +{count}
+                /// Note: On a phone, beside the one title the credits row at the head of a finished room shows. count is how many more titles the room earned; pressing it opens them. Keep it this short.
+                public static func more(count: Int) -> String {
+                    CopyTable.format("endgame.reveal.marquee.more", "Endgame", count)
+                }
+
+                /// {count, plural, one {Show one more title} other {Show # more titles}}
+                /// Note: Read by a screen reader only, on the +N button beside the one title a phone's credits row shows. count is how many more titles the room earned. Pressing it opens them.
+                public static func moreLabel(count: Int) -> String {
+                    CopyTable.format("endgame.reveal.marquee.moreLabel", "Endgame", count)
+                }
+            }
         }
 
         /// {before} {after}

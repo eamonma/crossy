@@ -1739,6 +1739,38 @@ object Copy {
                  */
                 fun day(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_reveal_duration_day, count, count, amount)
             }
+
+            object marquee {
+                /**
+                 * The room's titles
+                 * Note: Read by a screen reader only. Names the credits row at the head of a finished room, where each title the room earned stands as its name and who earned it, each a button that plays its moment again.
+                 */
+                val label: String get() = CopyRuntime.string(R.string.endgame_reveal_marquee_label)
+
+                /**
+                 * {title}, {people}. Play its moment.
+                 * Note: Read by a screen reader only, on one title in the credits row at the head of a finished room. title is the title's name, like The proofreader; people is who earned it, like Mara and Ivo. Pressing it plays that one title's moment again on this screen.
+                 */
+                fun play(title: String, people: String): String = CopyRuntime.string(R.string.endgame_reveal_marquee_play, title, people)
+
+                /**
+                 * {title}. Play its moment.
+                 * Note: Read by a screen reader only, on a title the whole room earned in the credits row at the head of a finished room; it names nobody. title is the title's name, like The hunt. Pressing it plays that title's moment again on this screen.
+                 */
+                fun playRoom(title: String): String = CopyRuntime.string(R.string.endgame_reveal_marquee_play_room, title)
+
+                /**
+                 * +{count}
+                 * Note: On a phone, beside the one title the credits row at the head of a finished room shows. count is how many more titles the room earned; pressing it opens them. Keep it this short.
+                 */
+                fun more(count: Int): String = CopyRuntime.string(R.string.endgame_reveal_marquee_more, count)
+
+                /**
+                 * {count, plural, one {Show one more title} other {Show # more titles}}
+                 * Note: Read by a screen reader only, on the +N button beside the one title a phone's credits row shows. count is how many more titles the room earned. Pressing it opens them.
+                 */
+                fun moreLabel(count: Int): String = CopyRuntime.plural(R.plurals.endgame_reveal_marquee_more_label, count, count)
+            }
         }
 
         /**
