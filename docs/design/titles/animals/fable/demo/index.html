@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Porcelain penguin, glazed live</title>
+  <!-- The whole of how a figure ships: five stills (post.py) and the CSS below. No 3D, no canvas, no
+     blend mode. Serve this folder over http (python3 -m http.server): a mask image will not load
+     from file://. -->
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #121118;
+      color: #edeae2;
+      font:
+        15px/1.4 system-ui,
+        sans-serif;
+    }
+    main {
+      display: grid;
+      gap: 20px;
+      justify-items: center;
+      padding: 24px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* One figure. --who is the person's colour; --glaze runs 0 (bisque) to 1 (glazed). */
+    .figure {
+      position: relative;
+      width: 208px;
+      aspect-ratio: 1;
+      --glaze: 1;
+    }
+    .figure > *,
+    .glaze > * {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .glaze {
+      opacity: var(--glaze);
+    }
+    .cast {
+      opacity: 0.6;
+    }
+    .fill {
+      background: var(--who);
+      -webkit-mask: url(penguin/mask.webp) center / 100% 100%;
+      mask: url(penguin/mask.webp) center / 100% 100%;
+    }
+    /* The deep glaze: the same colour, darker and a touch warmer, where the shade still says. */
+    .deep {
+      background: oklch(from var(--who) calc(l * 0.5) c calc(h - 12));
+      opacity: 0.9;
+      -webkit-mask: url(penguin/shade.webp) center / 100% 100%;
+      mask: url(penguin/shade.webp) center / 100% 100%;
+    }
+    /* The satin, and the pale body showing where the glaze breaks thin. */
+    .satin {
+      background: #fff9f0;
+      -webkit-mask: url(penguin/sheen.webp) center / 100% 100%;
+      mask: url(penguin/sheen.webp) center / 100% 100%;
+    }
+
+    /* The name lands: the glaze runs down the figure. One gradient mask on the group. */
+    @property --pour {
+      syntax: "<percentage>";
+      inherits: false;
+      initial-value: 130%;
+    }
+    .pour .glaze {
+      -webkit-mask: linear-gradient(
+        #000 calc(var(--pour) - 22%),
+        #0000 var(--pour)
+      );
+      mask: linear-gradient(#000 calc(var(--pour) - 22%), #0000 var(--pour));
+      animation: pour 0.42s cubic-bezier(0.3, 0, 0.3, 1) both;
+    }
+    @keyframes pour {
+      from {
+        --pour: 15%;
+      }
+      to {
+        --pour: 130%;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pour .glaze {
+        animation: none;
+      }
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: #1d1c26;
+      border: 1px solid #4b4c58;
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+    button.swatch {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      background: var(--c);
+      border-color: transparent;
+    }
+    button:focus-visible {
+      outline: 2px solid #edeae2;
+      outline-offset: 2px;
+    }
+  </style>
+  <main>
+    <div class="row" id="figures">
+      <div class="figure" style="--glaze: 0">
+        <img class="cast" src="penguin/shadow.webp" alt="" /><img
+          src="penguin/bisque.webp"
+          alt="The penguin in bisque"
+        />
+      </div>
+    </div>
+    <div class="row" id="swatches"></div>
+    <button id="again" type="button">Glaze them again</button>
+  </main>
+  <script>
+    // The room's twelve identity colours on a night ground (apps/web/src/ui/identityRoster.ts).
+    const ROOM = [
+      "#3BC7B4",
+      "#FF7A50",
+      "#E0A93E",
+      "#9D95FF",
+      "#E06B9E",
+      "#6E93E8",
+      "#90B45E",
+      "#D97862",
+      "#B278C6",
+      "#4FBCCE",
+      "#F4917F",
+      "#8C99BA",
+    ];
+    // One glazed figure per colour: teal, poppy and amber, the last one live to the swatches.
+    const figures = document.getElementById("figures");
+    const made = ROOM.slice(0, 3).map((c) => {
+      const f = document.createElement("div");
+      f.className = "figure pour";
+      f.style.setProperty("--who", c);
+      f.innerHTML =
+        '<img class="cast" src="penguin/shadow.webp" alt=""><img src="penguin/bisque.webp" alt="The penguin, glazed">' +
+        '<div class="glaze"><div class="fill"></div><div class="deep"></div><div class="satin"></div></div>';
+      figures.append(f);
+      return f;
+    });
+    const live = made[2];
+    const pour = (f) => {
+      f.classList.remove("pour");
+      void f.offsetWidth;
+      f.classList.add("pour");
+    };
+    for (const c of ROOM) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch";
+      b.style.setProperty("--c", c);
+      b.setAttribute("aria-label", "Glaze the last one " + c);
+      b.onclick = () => {
+        live.style.setProperty("--who", c);
+        pour(live);
+      };
+      document.getElementById("swatches").append(b);
+    }
+    document.getElementById("again").onclick = () => made.forEach(pour);
+  </script>
+</html>
