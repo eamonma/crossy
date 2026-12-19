@@ -8,6 +8,7 @@
 //   list    rooms | puzzles | settings                          (default rooms)
 //   shape   rooms: live,solved,ended; puzzles: a count; omit it for nothing remembered
 //   hold    milliseconds before the data lands; omit it to hold forever
+//   page    settings only: colors opens the Colors page (the choice is stored and repaints the lab)
 //
 // The data that lands has the remembered shape (or the default plan's), so a hold then a landing
 // shows whether anything moves. Reduced motion is the system's own switch (animator duration scale
@@ -20,7 +21,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +41,7 @@ import crossy.ui.AccountIdentity
 import crossy.ui.AccountProvider
 import crossy.ui.AppVersion
 import crossy.ui.CrossyTheme
-import crossy.ui.GridGround
+import crossy.ui.groundFor
 import crossy.ui.LoadingPlan
 import crossy.ui.PuzzlesScreen
 import crossy.ui.ReactionSetEditorModel
@@ -49,6 +49,7 @@ import crossy.ui.ReactionSetOutcome
 import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
 import crossy.ui.SettingsLoading
+import crossy.ui.SettingsRoute
 import crossy.ui.SettingsScreen
 import crossy.ui.SolvingPrefs
 import crossy.ui.SwipeSensitivity
@@ -63,10 +64,12 @@ class LoadingLabActivity : ComponentActivity() {
         val list = intent.getStringExtra("list") ?: "rooms"
         val shape = intent.getStringExtra("shape")?.split(",")?.mapNotNull { it.trim().toIntOrNull() }
         val hold = if (intent.hasExtra("hold")) intent.getLongExtra("hold", 0L) else null
+        val page = if (intent.getStringExtra("page") == "colors") SettingsRoute.COLORS else null
         val version = AppVersion("0.1.0", "1")
 
         setContent {
-            val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+            val themeStore = rememberThemeSettingsStore()
+            val ground = groundFor(themeStore.theme)
             var landed by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 if (hold != null) {
@@ -116,6 +119,8 @@ class LoadingLabActivity : ComponentActivity() {
                                 onOutlinedMarksChange = {},
                                 onSignOut = {},
                                 onDone = {},
+                                onThemeChange = themeStore::updateTheme,
+                                initialRoute = page,
                                 reactions = remember {
                                     ReactionSetEditorModel(initialPersonal = null, save = { ReactionSetOutcome.Saved(it) })
                                 },

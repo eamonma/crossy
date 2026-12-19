@@ -102,10 +102,9 @@ class BoardContrastTests {
                 }
             }
         }
-        assertTrue(
-            setOf("STUDIO.ochre", "STUDIO.coral").containsAll(deepened),
-            "unexpected deepening: $deepened",
-        )
+        // Ochre and coral on a light ground, in every theme; nothing by night.
+        val allowed = GridGround.entries.filter { !it.isDark }.flatMap { listOf("$it.ochre", "$it.coral") }.toSet()
+        assertTrue(allowed.containsAll(deepened), "unexpected deepening: $deepened")
     }
 
     @Test

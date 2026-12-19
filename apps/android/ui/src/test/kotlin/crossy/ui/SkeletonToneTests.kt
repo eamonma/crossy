@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 // The loading blocks' paint (docs/design/loading.md, "blank paper"): the ground's own ink laid thin
 // over whatever surface the block sits on, so the block reads as paper waiting for ink on both
 // grounds and every surface, never a separate gray. Measured where the blocks really land: the room
-// and library cards (the M3 filled Card container CrossyTheme leaves at the baseline) and the
+// and library cards (the M3 filled Card container, the theme's card face) and the
 // Settings groups (the ground's cell). WCAG 2.x contrast; the coat composites in sRGB, the way an
 // alpha lands on screen.
 

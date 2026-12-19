@@ -17,14 +17,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import crossy.design.IdentityRoster
 
-/** Wrap shell and room content so M3 components read Crossy tokens. `ground` picks Studio or
- *  Observatory; the caller usually derives it from the system dark mode. The shell paints the ground
- *  itself with no Surface, so the theme also sets the default content colour: text that names none
- *  (a screen's heading) reads in the ground's ink instead of Compose's black. */
+/** Wrap shell and room content so M3 components read Crossy tokens. `ground` is the chosen theme in
+ *  the device's mode (the root builds it with [groundFor]); its theme is provided as
+ *  [LocalCrossyTheme], so every screen inside reads the same choice through [currentGround]. The shell
+ *  paints the ground itself with no Surface, so the theme also sets the default content colour: text
+ *  that names none (a screen's heading) reads in the ground's ink instead of Compose's black. */
 @Composable
 fun CrossyTheme(ground: GridGround, content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = crossyColorScheme(ground)) {
-        CompositionLocalProvider(LocalContentColor provides crossyContentColor(ground), content = content)
+        CompositionLocalProvider(
+            LocalContentColor provides crossyContentColor(ground),
+            LocalCrossyTheme provides ground.theme,
+            content = content,
+        )
     }
 }
 
@@ -32,8 +37,8 @@ fun CrossyTheme(ground: GridGround, content: @Composable () -> Unit) {
 fun crossyContentColor(ground: GridGround): Color = crossyColorScheme(ground).onBackground
 
 /** The M3 scheme CrossyTheme installs, a plain function so tests can read the colors a component
- *  really paints (SilhouetteContrastTests reads the filled Card's surfaceContainerHighest). Roles
- *  not named here keep the M3 baseline. */
+ *  really paints (SilhouetteContrastTests reads the filled Card's surfaceContainerHighest, set from
+ *  the theme's card face). Roles not named here keep the M3 baseline. */
 fun crossyColorScheme(ground: GridGround): ColorScheme {
     val t = ground.tokens
     val accent = ground.rosterColor(IdentityRoster.cobalt).toColor()
@@ -51,6 +56,7 @@ fun crossyColorScheme(ground: GridGround): ColorScheme {
             surfaceVariant = t.cell.toColor(),
             onSurfaceVariant = t.number.toColor(),
             outline = t.gridLine.toColor(),
+            surfaceContainerHighest = ground.cardFace.toColor(),
             error = danger,
             onError = Color.White,
         )
@@ -67,6 +73,7 @@ fun crossyColorScheme(ground: GridGround): ColorScheme {
             surfaceVariant = t.cell.toColor(),
             onSurfaceVariant = t.number.toColor(),
             outline = t.gridLine.toColor(),
+            surfaceContainerHighest = ground.cardFace.toColor(),
             error = danger,
             onError = Color.White,
         )

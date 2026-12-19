@@ -8,6 +8,7 @@
 
 package crossy.ui
 
+import crossy.design.AnalysisGold
 import crossy.design.RGBColor
 
 /** The analysis surface's gold, paired per ground (ID-8). The one warm note the completion panel
@@ -15,8 +16,7 @@ import crossy.design.RGBColor
 object AnalysisPalette {
     /** The gold for lines and marks: the momentum curve, the break dot and its halo, the stat frame's
      *  quiet accents. Brighter on the dark ground, where a muted gold would sink into the void. */
-    fun gold(ground: GridGround): RGBColor =
-        if (ground.isDark) RGBColor(0xC6A24E) else RGBColor(0xA6812F)
+    fun gold(ground: GridGround): RGBColor = AnalysisGold.line(ground.isDark)
 
     /** The gold for text: eyebrows and caps labels, a touch quieter than the line gold so a run of
      *  small caps reads as a label, not an alarm. */

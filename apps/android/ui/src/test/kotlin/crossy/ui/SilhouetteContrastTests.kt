@@ -2,7 +2,9 @@ package crossy.ui
 
 import androidx.compose.ui.graphics.toArgb
 import crossy.design.RGBColor
+import crossy.design.Theme
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.max
@@ -18,9 +20,10 @@ import kotlin.math.roundToInt
 // layer alpha lands on screen.
 //
 // The card face is the one Android really paints, not the ground's cell: PuzzleCard is a Material3
-// filled Card, whose container is the scheme's surfaceContainerHighest (FilledCardTokens), and
-// CrossyTheme leaves that role at the M3 baseline (#36343B dark, #E6E0E9 light). Reading it from the
-// scheme CrossyTheme builds keeps this test honest if the theme ever claims the role.
+// filled Card, whose container is the scheme's surfaceContainerHighest (FilledCardTokens).
+// CrossyTheme sets that role from the theme's card face: Studio keeps the M3 baseline it always
+// painted (#36343B dark, #E6E0E9 light), every other theme its own. Reading it from the scheme
+// CrossyTheme builds keeps this test on what is painted.
 class SilhouetteContrastTests {
     /** The face both room cards fill with (PuzzleCard, FeaturedRoomCard). */
     private fun cardFace(ground: GridGround): RGBColor =
@@ -43,15 +46,26 @@ class SilhouetteContrastTests {
     }
 
     @Test
-    fun darkOpenSquaresStandOffTheCardFace_ID6() {
+    fun everyThemeDressesItsCardsInItsOwnFace_ID6() {
+        // A theme picks the paper, cards included: a room card on Crossy pink is not Studio's grey.
+        for (ground in GridGround.entries) {
+            if (ground.theme.id == Theme.studio.id) continue
+            val studio = GridGround(Theme.studio, ground.isDark)
+            assertNotEquals(cardFace(studio), cardFace(ground), "$ground: its own card face, not Studio's")
+        }
+    }
+
+    @Test
+    fun darkOpenSquaresStandOffTheCardFace_onEveryDarkGround_ID6() {
         // Studio's open squares are white paper framed by the lattice; that is the light look and it
-        // stays. On Observatory the open squares are the lit object, so they must separate from the
-        // card they sit on.
-        val ground = GridGround.OBSERVATORY
-        assertTrue(
-            contrast(ground.silhouette.open, cardFace(ground)) >= 3.0,
-            "observatory: open squares vs card face",
-        )
+        // stays. By night the open squares are the lit object, so they must separate from the card
+        // they sit on, in every theme.
+        for (ground in GridGround.entries.filter { it.isDark }) {
+            assertTrue(
+                contrast(ground.silhouette.open, cardFace(ground)) >= 3.0,
+                "$ground: open squares vs card face",
+            )
+        }
     }
 
     @Test

@@ -22,7 +22,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,7 +89,10 @@ import crossy.ui.DisplayNameOnboardingScreen
 import crossy.ui.DisplayNameOutcome
 import crossy.ui.EmailOtpStep
 import crossy.ui.GridGround
+import crossy.ui.currentGround
+import crossy.ui.groundFor
 import crossy.design.IdentityRoster
+import crossy.design.Theme
 import crossy.ui.CodeAnswer
 import crossy.ui.CodeBottomSheet
 import crossy.ui.CodeSheetKind
@@ -256,7 +258,10 @@ fun CrossyApp(
     redirects: OAuthRedirects,
     pendingLinks: PendingLinks = PendingLinks(),
 ) {
-    val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+    // The chosen theme (Settings, Colors), one store for the whole app: the shell's ground is built
+    // from it, CrossyTheme provides it to every screen, and a choice repaints the app in place.
+    val themeStore = rememberThemeSettingsStore()
+    val ground = groundFor(themeStore.theme)
     // A cold start with a restored session (MainActivity called session.restore()) skips SignIn and
     // opens at the Arrival gate, which loads /me and routes on to Rooms; a signed-out start begins at
     // SignIn as before. Read once at composition, the initial route only: sign-out flips back to
@@ -429,6 +434,7 @@ fun CrossyApp(
                     // Settings, pushed over the shell from your puck; back and Done return to Rooms.
                     Screen.Settings -> SettingsHost(
                         session = session,
+                        onThemeChange = themeStore::updateTheme,
                         onBack = { screen = Screen.Shell },
                         onSignOut = {
                             scope.launch { runCatching { session.auth.signOut() } }
@@ -1069,6 +1075,7 @@ private fun OnboardingHost(session: AppSession, prefill: String, onDone: () -> U
 @Composable
 private fun SettingsHost(
     session: AppSession,
+    onThemeChange: (Theme) -> Unit,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
@@ -1123,13 +1130,14 @@ private fun SettingsHost(
         }
         return
     }
-    SettingsContent(session, loaded, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
+    SettingsContent(session, loaded, onThemeChange, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
 }
 
 @Composable
 private fun SettingsContent(
     session: AppSession,
     me: MeResponse,
+    onThemeChange: (Theme) -> Unit,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
@@ -1165,6 +1173,8 @@ private fun SettingsContent(
         onSwipeSensitivityChange = navPrefs::updateSwipeSensitivity,
         onOutlinedMarksChange = navPrefs::updateOutlinedMarks,
         onSpaceSwitchesDirectionChange = navPrefs::updateSpaceSwitchesDirection,
+        // Colors: the root's store, so the choice repaints the app the moment it is tapped.
+        onThemeChange = onThemeChange,
         onSignOut = onSignOut,
         onDone = onBack,
         // The two-beat delete: tombstone the account (DELETE /account), purge the local session the
@@ -1416,7 +1426,7 @@ private fun RoomHost(
     // report — the system share sheet and the clipboard (AD-2, the iOS split). A null shareLink means
     // no code (the demo room), so RoomBar shows no share affordance and the sheet never opens.
     val context = LocalContext.current
-    val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
+    val ground = currentGround()
     val shareLink = remember(inviteCode) { ShareInvite.url(AppConfig.inviteHost(), inviteCode) }
     var shareOpen by remember(puzzle) { mutableStateOf(false) }
     val onShare: (() -> Unit)? = shareLink?.let { { shareOpen = true } }
@@ -1556,8 +1566,8 @@ private fun RoomHost(
             // The completion share card (design/post-game/SHARE.md; Wave 14.6). The "Share card" header
             // affordance fires this: mint the game's public share link (POST /games/{id}/share, member +
             // completed gated server-side, idempotent), fetch the SERVER-rendered card PNG (the single
-            // visual source of truth, no native renderer) for the app's ground (Studio -> light,
-            // Observatory -> dark), and hand the image plus the link to the system share sheet through a
+            // visual source of truth, no native renderer) for the app's mode (a light ground -> light,
+            // a dark ground -> dark), and hand the image plus the link to the system share sheet through a
             // narrowly-scoped FileProvider (EXTRA_STREAM the card with a per-share read grant, EXTRA_TEXT
             // the share URL). Null for the demo room (no gameId), so no affordance appears there. Every
             // failure (a not-completed 404, offline, a card fetch fault) is logged and said by the room's
@@ -1568,7 +1578,7 @@ private fun RoomHost(
                         runCatching {
                             val share = session.api.mintShare(id)
                             val cardGround =
-                                if (ground == GridGround.OBSERVATORY) ShareCard.Ground.DARK else ShareCard.Ground.LIGHT
+                                if (ground.isDark) ShareCard.Ground.DARK else ShareCard.Ground.LIGHT
                             val cardUrl = ShareCard.pngUrl(share.shareUrl, cardGround)
                             val uri = withContext(Dispatchers.IO) {
                                 ShareCardExport.download(context, session.httpClient, cardUrl, ShareCard.FILE_NAME)

@@ -15,6 +15,7 @@
 
 package crossy.ui
 
+import crossy.design.MarkCoats
 import crossy.design.RGBColor
 
 enum class BoardMarkStyle {
@@ -42,7 +43,7 @@ enum class BoardMarkStyle {
      *  marks the square instead). */
     val teammateAlpha: Float
         get() = when (this) {
-            TINT -> 0.12f
+            TINT -> MarkCoats.TINT_TEAMMATE
             OUTLINED -> 0f
         }
 

@@ -2,7 +2,7 @@
 // the same on every platform. The root holds rows and each section is its own pushed page:
 //
 //   Profile                    puck + name ("Add your name"; "Guest" for a guest)
-//   Reactions, Solving         the five emoji trailing; Solving bare
+//   Reactions, Solving, Colors the five emoji trailing; Solving bare; the current theme's name
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             Custom Tabs (the composition root opens them)
 //   Crossy 0.1.0 (1)           the version footer
@@ -25,7 +25,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.design.Theme
 import crossy.ui.copy.Copy
 
 /** The app version and build the root's footer names ("Crossy 0.1.0 (1)"). Two values, not a prebuilt
@@ -60,7 +60,7 @@ import crossy.ui.copy.Copy
 data class AppVersion(val version: String, val build: String)
 
 /** The pushed pages of the Settings tree. */
-enum class SettingsRoute { PROFILE, REACTIONS, SOLVING, ACCOUNT }
+enum class SettingsRoute { PROFILE, REACTIONS, SOLVING, COLORS, ACCOUNT }
 
 /** The per-device solving preferences the Solving page renders, plain :ui data mapped by the
  *  composition root from the persisted NavigationSettingsStore. */
@@ -93,6 +93,9 @@ fun SettingsScreen(
     onOutlinedMarksChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onSpaceSwitchesDirectionChange: (Boolean) -> Unit = {},
+    // Colors: hand a chosen theme to the root's store, which repaints the app with it. Null is a
+    // harness composition: the row names the theme and opens nothing.
+    onThemeChange: ((Theme) -> Unit)? = null,
     // The root's Done: in a tab, a return to the home tab rather than a pop.
     onDone: () -> Unit,
     // Delete the account; the typed outcome the inline sentence keys on. Null renders no Delete row
@@ -114,7 +117,7 @@ fun SettingsScreen(
     initialRoute: SettingsRoute? = null,
     modifier: Modifier = Modifier,
 ) {
-    val g = SettingsGround(if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO)
+    val g = SettingsGround(currentGround())
     val reduceMotion = rememberReduceMotion()
     var route by rememberSaveable { mutableStateOf(initialRoute) }
     // The name as last saved here, seeded from the identity, so a save updates the root row and the
@@ -150,6 +153,7 @@ fun SettingsScreen(
                 avatar = avatar,
                 g = g,
                 onOpen = { route = it },
+                opensColors = onThemeChange != null,
                 onOpenLegal = onOpenLegal,
                 onDone = onDone,
             )
@@ -177,6 +181,12 @@ fun SettingsScreen(
                 g = g,
                 onBack = back,
             )
+            SettingsRoute.COLORS -> SettingsColorsPage(
+                current = LocalCrossyTheme.current,
+                onSelect = { onThemeChange?.invoke(it) },
+                g = g,
+                onBack = back,
+            )
             SettingsRoute.ACCOUNT -> SettingsAccountPage(
                 provider = identity.provider,
                 isGuest = identity.isGuest,
@@ -200,7 +210,7 @@ fun SettingsLoading(
     version: AppVersion? = null,
     modifier: Modifier = Modifier,
 ) {
-    val g = SettingsGround(if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO)
+    val g = SettingsGround(currentGround())
     CompositionLocalProvider(LocalSkeletonClock provides rememberSkeletonClock()) {
         Box(modifier) {
             SettingsRoot(
@@ -211,6 +221,7 @@ fun SettingsLoading(
                 avatar = null,
                 g = g,
                 onOpen = {},
+                opensColors = false,
                 onOpenLegal = onOpenLegal,
                 onDone = onDone,
             )
@@ -229,6 +240,7 @@ private fun SettingsRoot(
     avatar: ImageBitmap?,
     g: SettingsGround,
     onOpen: (SettingsRoute) -> Unit,
+    opensColors: Boolean,
     onOpenLegal: (LegalPage) -> Unit,
     onDone: () -> Unit,
 ) {
@@ -301,6 +313,20 @@ private fun SettingsRoot(
             SettingsRow(g, onClick = if (loading) null else { { onOpen(SettingsRoute.SOLVING) } }, pushes = true) {
                 SettingsLabel(Copy.settings.solving.title, g)
             }
+            SettingsDivider(g)
+            // Colors needs nothing from the person, so its value stands while /me is out.
+            SettingsRow(
+                g,
+                onClick = if (loading || !opensColors) null else { { onOpen(SettingsRoute.COLORS) } },
+                pushes = true,
+                trailing = {
+                    Text(
+                        LocalCrossyTheme.current.displayName,
+                        style = LocalTextStyle.current.merge(RowValueType),
+                        color = g.explanation,
+                    )
+                },
+            ) { SettingsLabel(Copy.settings.appearance.palette, g) }
         }
 
         val accountValue = when {

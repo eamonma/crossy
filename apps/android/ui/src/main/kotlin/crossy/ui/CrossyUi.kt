@@ -8,11 +8,11 @@ package crossy.ui
 
 import androidx.compose.ui.graphics.Color
 import crossy.design.BoardTokens
-import crossy.design.Ground
 import crossy.design.GroundTokens
 import crossy.design.IdentityColor
 import crossy.design.RGBColor
 import crossy.design.SilhouetteTokens
+import crossy.design.Theme
 import crossy.design.TypeScale
 
 /** The one color conversion: an opaque sRGB token to a Compose Color via the packed ARGB int
@@ -21,39 +21,30 @@ import crossy.design.TypeScale
 fun RGBColor.toColor(): Color = Color(argb)
 
 /**
- * The board ground (DESIGN.md §5, ID-6): Studio is the light chassis, Observatory the night. Two
- * renders of one drawing, driven by tokens, never two code paths. Carries the token set plus the
- * one bit the tokens do not: which side of the identity-color pairs this ground reads (ID-8).
- * Twin of the iOS GridGround.
+ * The board ground (DESIGN.md §5, ID-6): one theme (vectors/themes, :design Themes) in one mode.
+ * Studio's light ground is the chassis, its dark ground Observatory, the night; every other theme is
+ * two more grounds drawn the same way. Renders of one drawing, driven by tokens, never a code path per
+ * theme. Carries the token sets plus the one bit the tokens do not: which side of the identity-color
+ * pairs this ground reads (ID-8). Twin of the iOS GridGround.
  */
-enum class GridGround {
-    STUDIO,
-    OBSERVATORY,
-    ;
+class GridGround(val theme: Theme, val isDark: Boolean) {
+    private val look = theme.look(isDark)
 
     /** The paper tokens for this ground (:design Grounds). */
-    val tokens: GroundTokens
-        get() = when (this) {
-            STUDIO -> Ground.studio
-            OBSERVATORY -> Ground.observatory
-        }
+    val tokens: GroundTokens get() = look.ground
 
     /** The room-card face's own tones (:design Grounds, iOS GridGround.silhouette): apart from the
      *  board's so the dark card can light the open squares without moving the board. */
-    val silhouette: SilhouetteTokens
-        get() = when (this) {
-            STUDIO -> Ground.studioSilhouette
-            OBSERVATORY -> Ground.observatorySilhouette
-        }
+    val silhouette: SilhouetteTokens get() = look.silhouette
 
     /** The solving board's paper (:design Grounds, iOS GridGround.board), apart from the surfaces: the
      *  board draws its squares, blocks, lattice, numbers and check coat from here, and only ink and
      *  canvas from [tokens]. */
-    val board: BoardTokens
-        get() = when (this) {
-            STUDIO -> Ground.studioBoard
-            OBSERVATORY -> Ground.observatoryBoard
-        }
+    val board: BoardTokens get() = look.board
+
+    /** The room and library cards' face, the filled Card container (Android's own theme token;
+     *  CrossyTheme sets surfaceContainerHighest from it). */
+    val cardFace: RGBColor get() = look.cardFace
 
     /**
      * The stroke color for an identity rim on this board in the outlined mark style: your cursor, your
@@ -75,8 +66,6 @@ enum class GridGround {
         return tokens.ink
     }
 
-    val isDark: Boolean get() = this == OBSERVATORY
-
     /** The roster pair side for this ground (DESIGN.md §3: twelve colors, paired per ground). */
     fun rosterColor(identity: IdentityColor): RGBColor =
         if (isDark) identity.darkGround else identity.lightGround
@@ -93,4 +82,28 @@ enum class GridGround {
     /** A pencil letter's colour (D33), the board's graphite role. Also the pencil key's fill when
      *  pencil is on and the current square's underline, so the key wears what it will write. */
     val graphite: RGBColor get() = board.graphite
+
+    override fun equals(other: Any?): Boolean =
+        other is GridGround && other.theme.id == theme.id && other.isDark == isDark
+
+    override fun hashCode(): Int = theme.id.hashCode() * 31 + isDark.hashCode()
+
+    /** Studio's two keep their names, STUDIO and OBSERVATORY; any other reads as its id and mode. */
+    override fun toString(): String = when {
+        theme.id == Theme.studio.id -> if (isDark) "OBSERVATORY" else "STUDIO"
+        else -> theme.id + if (isDark) "/dark" else "/light"
+    }
+
+    companion object {
+        /** Studio by day: bone paper, ink glyphs. */
+        val STUDIO = GridGround(Theme.studio, isDark = false)
+
+        /** Studio by night: Observatory, the Moonlight room. */
+        val OBSERVATORY = GridGround(Theme.studio, isDark = true)
+
+        /** Every theme in both modes, light first, in [Theme.all] order: what the contrast suites
+         *  walk, so a new theme meets every floor the moment it lands. */
+        val entries: List<GridGround> =
+            Theme.all.flatMap { listOf(GridGround(it, isDark = false), GridGround(it, isDark = true)) }
+    }
 }
