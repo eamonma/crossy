@@ -41,7 +41,7 @@ class SettingsCopyRatchetTests {
         "displayNameError", "reactionSetError", "deleteFailure",
         "settingsProviderRowValue", "settingsSignedInLine",
         "settingsSkipFilledExplanation", "settingsEndOfWordExplanation", "settingsBackspaceExplanation",
-        "settingsOutlineMarksExplanation", "settingsSwipePresetName", "swipePadVerdictLine",
+        "settingsOutlineMarksExplanation", "settingsSpaceExplanation", "settingsSwipePresetName", "swipePadVerdictLine",
     )
 
     @Test

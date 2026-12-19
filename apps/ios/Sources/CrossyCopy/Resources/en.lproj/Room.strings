@@ -121,7 +121,7 @@
 /* Spoken label of the key that opens the person's reactions. The key shows a smiling face. */
 "room.reactions.react" = "React";
 
-/* Spoken state of the React key while the reactions stand open above it. */
+/* Spoken state of the React key while the reactions stand open in its row. */
 "room.reactions.isOpen" = "Open";
 
 /* Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name. */

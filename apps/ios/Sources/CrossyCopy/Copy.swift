@@ -2179,7 +2179,7 @@ public enum Copy {
             public static var react: String { CopyTable.string("room.reactions.react", "Room") }
 
             /// Open
-            /// Note: Spoken state of the React key while the reactions stand open above it.
+            /// Note: Spoken state of the React key while the reactions stand open in its row.
             public static var isOpen: String { CopyTable.string("room.reactions.isOpen", "Room") }
 
             /// React with {emoji}
@@ -2522,7 +2522,7 @@ public enum Copy {
 
             public enum space {
                 /// Space switches direction
-                /// Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. Android has no hardware-key path to the board, so the row is not offered there.
+                /// Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
                 public static var title: String { CopyTable.string("settings.solving.space.title", "Settings") }
 
                 /// On a hardware keyboard, Space switches between across and down. The square keeps its letter.
@@ -2830,7 +2830,7 @@ public enum Copy {
         public static var nextClue: String { CopyTable.string("solve.nextClue", "Solve") }
 
         /// No word here
-        /// Note: Shown in the clue bar, and spoken on iOS, when no word runs through the cursor's square in the current direction.
+        /// Note: Shown in the clue bar, and spoken on iOS and Android, when no word runs through the cursor's square in the current direction.
         public static var noWord: String { CopyTable.string("solve.noWord", "Solve") }
 
         public enum slot {
@@ -2933,7 +2933,7 @@ public enum Copy {
         }
 
         /// {direction, select, across {Switch to Across} other {Switch to Down}}
-        /// Note: A VoiceOver action on the clue bar. direction is the one it switches to, across or down.
+        /// Note: A VoiceOver action on the clue bar; on Android, what TalkBack says a double tap on the direction key does ("Double-tap to switch to Across"). direction is the one it switches to, across or down.
         public static func switchDirection(direction: String) -> String {
             switch direction {
             case "across": return CopyTable.string("solve.switchDirection#across", "Solve")

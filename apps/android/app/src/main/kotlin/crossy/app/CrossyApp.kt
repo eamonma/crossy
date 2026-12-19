@@ -1164,6 +1164,7 @@ private fun SettingsContent(
         onBackspaceIntoPreviousWordChange = navPrefs::updateBackspaceIntoPreviousWord,
         onSwipeSensitivityChange = navPrefs::updateSwipeSensitivity,
         onOutlinedMarksChange = navPrefs::updateOutlinedMarks,
+        onSpaceSwitchesDirectionChange = navPrefs::updateSpaceSwitchesDirection,
         onSignOut = onSignOut,
         onDone = onBack,
         // The two-beat delete: tombstone the account (DELETE /account), purge the local session the

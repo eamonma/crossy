@@ -222,24 +222,30 @@ messages:
     note: Explanation under the Backspace switch when it is off.
   settings.solving.space.title:
     text: Space switches direction
-    platforms: [web, ios]
-    note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. Android has no hardware-key path to the board, so the row is not offered there.
+    platforms: [web, ios, android]
+    note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
   settings.solving.space.on:
     text: Space switches between across and down. The square keeps its letter.
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Explanation under the Space switch when it is on.
     overrides:
       ios:
         text: On a hardware keyboard, Space switches between across and down. The square keeps its letter.
         why: On iOS Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
+      android:
+        text: On a hardware keyboard, Space switches between across and down. The square keeps its letter.
+        why: On Android Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
   settings.solving.space.off:
     text: Space clears the square and moves to the next one.
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Explanation under the Space switch when it is off.
     overrides:
       ios:
         text: On a hardware keyboard, Space clears the square and moves to the next one.
         why: On iOS Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
+      android:
+        text: On a hardware keyboard, Space clears the square and moves to the next one.
+        why: On Android Space reaches the board only from a hardware keyboard; the on-screen keys have no Space.
   settings.solving.replay:
     text: Replay
     note: Button that replays the animated diagram of the cursor's route.

@@ -100,6 +100,10 @@ object ArrivalCopy {
     fun settingsBackspaceExplanation(on: Boolean): String =
         if (on) Copy.settings.solving.backspace.on else Copy.settings.solving.backspace.off
 
+    /** The Space switch's one-line explanation, which follows its value. */
+    fun settingsSpaceExplanation(switchesDirection: Boolean): String =
+        if (switchesDirection) Copy.settings.solving.space.on else Copy.settings.solving.space.off
+
     /** The Outline switch's one-line explanation, which follows its value. */
     fun settingsOutlineMarksExplanation(on: Boolean): String =
         if (on) Copy.settings.solving.board.outline.on else Copy.settings.solving.board.outline.off
