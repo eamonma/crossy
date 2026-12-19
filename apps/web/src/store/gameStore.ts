@@ -6,6 +6,7 @@
 // so tests need no socket.
 import type {
   Board,
+  BoardScreenOptions,
   Cell,
   CheckVoteCastEvent,
   CheckVoteClosedEvent,
@@ -21,10 +22,12 @@ import type {
   PlaybackNotice,
   ReactionNotice,
   RoomPlayback,
+  ScreenOptions,
   ScreensNotice,
   ServerMessage,
   Stats,
 } from "@crossy/protocol";
+import { SCREEN_OPTIONS_OFF } from "@crossy/protocol";
 import type { GameTransport } from "./transport";
 
 /** The four non-fatal vote errors (PROTOCOL.md §11): they clear the optimistic intent, no drama. */
@@ -217,6 +220,9 @@ export class GameStore {
   private feedPlayback: PlaybackNotice | null = null;
   private feedScreens: ScreensNotice | null = null;
   private readonly feedListeners = new Set<(f: RoomFeedFrame) => void>();
+  // What the room's TV shows on demand (PROTOCOL.md §4, §9b): replaced by every snapshot and every
+  // notice, and by a local flip until the room answers. Not sequenced, never reconciled.
+  private screenOptionsValue: BoardScreenOptions = SCREEN_OPTIONS_OFF;
 
   private version = 0;
   private readonly listeners = new Set<() => void>();
@@ -292,6 +298,13 @@ export class GameStore {
   /** The open check vote (PROTOCOL.md §4, §10; D32), or null when none is open. Indices-free (INV-6). */
   get checkVote(): CheckVoteView | null {
     return this.checkVoteValue;
+  }
+  /**
+   * What the room's TV shows on demand (PROTOCOL.md §9b): the open clues and the join code, with
+   * the room's invite code while the join code is on. Both off until the room says otherwise.
+   */
+  get screenOptions(): BoardScreenOptions {
+    return this.screenOptionsValue;
   }
   /**
    * The local optimistic vote intent, or null. Lets the view settle the self chip and disable the
@@ -425,6 +438,30 @@ export class GameStore {
       if (f !== null) listener(f);
     this.feedListeners.add(listener);
     return () => this.feedListeners.delete(listener);
+  }
+
+  /**
+   * Flip the room's screen options (PROTOCOL.md §9b): the flags given, and only those, so a flip
+   * never undoes someone else's other switch. The flip shows at once; the room's next notice or
+   * snapshot is its answer and wins. Refused before the first snapshot and outside an ongoing game,
+   * where the server would drop it.
+   */
+  setScreenOptions(patch: Partial<ScreenOptions>): void {
+    if (this.syncValue === "connecting") return;
+    if (this.statusValue !== "ongoing") return;
+    const flags: { openClues?: boolean; joinCode?: boolean } = {};
+    if (patch.openClues !== undefined) flags.openClues = patch.openClues;
+    if (patch.joinCode !== undefined) flags.joinCode = patch.joinCode;
+    if (flags.openClues === undefined && flags.joinCode === undefined) return;
+    const { inviteCode, ...current } = this.screenOptionsValue;
+    const next = { ...current, ...flags };
+    // The code stays only while the join code stays on; a TV reads it, a phone never needs it.
+    this.screenOptionsValue =
+      next.joinCode && inviteCode !== undefined
+        ? { ...next, inviteCode }
+        : next;
+    this.transport.send({ type: "setScreenOptions", ...flags });
+    this.bump();
   }
 
   /** Send a `movePlayback` as given (PROTOCOL.md §9a). Presence family: no overlay, no reply. */
@@ -713,6 +750,13 @@ export class GameStore {
       case "screens":
         this.relayFeed(message);
         return;
+      case "screenOptions": {
+        const { type, ...options } = message;
+        void type;
+        this.screenOptionsValue = options;
+        this.bump();
+        return;
+      }
     }
   }
 
@@ -908,6 +952,8 @@ export class GameStore {
     // heal the check state with no delta replay.
     this.checkedWrongValue = new Set(board.checkedWrongCells);
     this.checkCountValue = board.checkCount;
+    // Additive (PROTOCOL.md §14): an older server omits them, read as both off.
+    this.screenOptionsValue = board.screenOptions ?? SCREEN_OPTIONS_OFF;
     // The open vote rides every snapshot too (PROTOCOL.md §4): replace it wholesale, like all
     // sequenced state, so a reconnect mid-vote reconstructs the whole vote (electorate, tallies,
     // expiry) from the snapshot with no delta replay. `checkVote` is optional only for pre-vote

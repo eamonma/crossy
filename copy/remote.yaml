@@ -178,6 +178,12 @@ messages:
   remote.tv.failed:
     text: Couldn't reach the TV. Try again.
     note: Error under the code field when the request failed for any other reason (no connection, a server error).
+  remote.tv.openClues:
+    text: Show open clues
+    note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room lists the clues that still have an empty square, each with who is on it, with the board small beside them. Off, a TV lists them only after the room has gone quiet for a minute. Any member may turn it on or off, and every member's menu follows.
+  remote.tv.joinCode:
+    text: Show the join code
+    note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room shows the room's QR code and invite code, so someone who arrives late can join. Any member may turn it on or off, and every member's menu follows.
   remote.tv.listName:
     text: TV
     note: A connected TV in the room menu. TVs have no names of their own.

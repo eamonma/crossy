@@ -128,6 +128,60 @@ describe("the room's door", () => {
   });
 });
 
+describe("the room's TV switches (PROTOCOL.md §9b)", () => {
+  async function door(
+    options: { openClues: boolean; joinCode: boolean } | null,
+    set = vi.fn(),
+  ): Promise<typeof set> {
+    act(() =>
+      root.render(
+        <ShowOnTv
+          api={api}
+          members={members}
+          selfId="u1"
+          onShow={() => {}}
+          options={options === null ? null : { value: options, set }}
+        />,
+      ),
+    );
+    await settle();
+    return set;
+  }
+
+  const switchFor = (label: string) =>
+    host.querySelector<HTMLButtonElement>(
+      `button[role="switch"][aria-label="${label}"]`,
+    );
+
+  it("§9b: under the room's TVs, two switches show what every TV shows on demand", async () => {
+    seats = [{ seatId: "s1", pairedBy: "u2" }];
+    await door({ openClues: false, joinCode: true });
+    const clues = switchFor(Copy.remote.tv.openClues)!;
+    const code = switchFor(Copy.remote.tv.joinCode)!;
+    expect(clues.getAttribute("aria-checked")).toBe("false");
+    expect(code.getAttribute("aria-checked")).toBe("true");
+    expect(text(host)).toContain(Copy.remote.tv.openClues);
+    expect(text(host)).toContain(Copy.remote.tv.joinCode);
+  });
+
+  it("§9b: any member flips one, and only that one is sent", async () => {
+    seats = [{ seatId: "s1", pairedBy: "u2" }];
+    const set = await door({ openClues: false, joinCode: false });
+    act(() => switchFor(Copy.remote.tv.openClues)!.click());
+    expect(set).toHaveBeenCalledWith({ openClues: true });
+    act(() => switchFor(Copy.remote.tv.joinCode)!.click());
+    expect(set).toHaveBeenLastCalledWith({ joinCode: true });
+  });
+
+  it("§9b: no switches with no TV in the room, or outside the solve", async () => {
+    await door({ openClues: false, joinCode: false });
+    expect(switchFor(Copy.remote.tv.openClues)).toBeNull();
+    seats = [{ seatId: "s1", pairedBy: "u2" }];
+    await door(null);
+    expect(switchFor(Copy.remote.tv.openClues)).toBeNull();
+  });
+});
+
 describe("the Show on a TV dialog", () => {
   let open: boolean;
   let usedHere: ReturnType<typeof vi.fn>;

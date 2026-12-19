@@ -3205,6 +3205,37 @@ export const party = {
    * Note: Shown in place of who is solving now while nobody else is in the room.
    */
   empty: "Waiting for the first solver to join.",
+  roll: {
+    /**
+     * {name} with {other}, {label}
+     * Note: A row in the TV's roll of who is solving, for a person on the same word as someone in a row above, who carries that word's clue. name is this person's first name, set in their colour; other is the other person's first name; label is the word's name, like 18 Across (solve.clueName).
+     */
+    with: (args: { name: string; other: string; label: string }): string => args.name + " with " + args.other + ", " + args.label,
+  },
+  openClues: {
+    /**
+     * Open clues
+     * Note: Spoken name of the TV's list of the clues that still have an empty square. It takes the screen when the room has gone quiet for a minute, or while someone has turned it on from their phone.
+     */
+    name: "Open clues",
+    /**
+     * {count, plural, one {# clue still open} other {# clues still open}}
+     * Note: Beside the clock on the TV while it lists the open clues. count is how many clues still have an empty square.
+     */
+    count: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " clue still open";
+        default:
+          return integer.format(args.count) + " clues still open";
+      }
+    },
+    /**
+     * {page} of {pages}
+     * Note: On the TV under the small board when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
+     */
+    page: (args: { page: number; pages: number }): string => integer.format(args.page) + " of " + integer.format(args.pages),
+  },
   qr: {
     /**
      * Scan to join
@@ -3728,6 +3759,16 @@ export const remote = {
      * Note: Error under the code field when the request failed for any other reason (no connection, a server error).
      */
     failed: "Couldn’t reach the TV. Try again.",
+    /**
+     * Show open clues
+     * Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room lists the clues that still have an empty square, each with who is on it, with the board small beside them. Off, a TV lists them only after the room has gone quiet for a minute. Any member may turn it on or off, and every member's menu follows.
+     */
+    openClues: "Show open clues",
+    /**
+     * Show the join code
+     * Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room shows the room's QR code and invite code, so someone who arrives late can join. Any member may turn it on or off, and every member's menu follows.
+     */
+    joinCode: "Show the join code",
     /**
      * TV
      * Note: A connected TV in the room menu. TVs have no names of their own.
