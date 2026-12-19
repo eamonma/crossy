@@ -1026,8 +1026,8 @@ nothing on the phone's page says who in colour before the TV names them:
   starts (a finish seen live with a TV in the room) and holds until the reveal is over, so it
   never changes colour while it plays.
 
-The colours come back at rest, all at once. The reveal's own colour at the phone owner's name
-stays theirs.
+The colours come back at rest. The reveal's own colour at the phone owner's name stays theirs.
+The room's bar and toolbar keep their avatars: they say who is in the room, not who earned what.
 
 **Watching them again.** The reveal plays once on a device, then the board rests on its glazed
 squares. The room's clue list keeps the titles: once the reveal is over on this device it opens
