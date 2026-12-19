@@ -47,6 +47,27 @@ class PlayControllerTests {
         }
     }
 
+    /** The speed control reads the controller's state (ENDGAME-SURFACE.md section 2.6): a choice at
+     *  rest, where the frame does not change, still reads at once, and a hold reads the doubled
+     *  speed while it lasts. A rebuilt controller keeps both. */
+    @Test
+    fun theSpeedControlReadsTheChoiceAndTheHold_atRestToo() {
+        val c = controller()
+        assertEquals(1.0, c.chosenSpeed)
+        c.choose(1.5)
+        assertEquals(1.5, c.chosenSpeed)
+        assertEquals(1.5, c.player.rate)
+        c.play()
+        c.boost(true)
+        assertTrue(c.held)
+        assertEquals(3.0, c.player.rate)
+        c.boost(false)
+        assertFalse(c.held)
+        val next = controller()
+        next.takeOver(c)
+        assertEquals(1.5, next.chosenSpeed)
+    }
+
     @Test
     fun aWordOpenedDuringPlayOwnsTheBoard_untilItCloses() {
         val c = controller()

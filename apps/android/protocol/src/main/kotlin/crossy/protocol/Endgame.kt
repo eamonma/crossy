@@ -81,7 +81,20 @@ public data class WirePick(
     /** The squares to light; the first is the one to look at. Empty for a vote. */
     val cells: List<Int>,
     val sentences: List<WireSentence>,
-)
+    /** Version 3, additive: a beat or a full moment. A pick without one, or with a tier this build
+     *  does not know, is full, as every pick was before. */
+    val tier: WireTier = WireTier.FULL,
+    /** Version 3, additive: the pick's one-line short form, when the server sent one this build can
+     *  read. A beat's sentences already say it. */
+    val short: WireSentence? = null,
+) {
+    /** Told in one line at its own moment, for that line's reading time, never told live. */
+    val isBeat: Boolean get() = tier == WireTier.BEAT
+}
+
+/** Picker version 3's two tiers (ENDGAME.md section 5.8). A full moment keeps today's treatment; a
+ *  beat is one short line at its own moment that never stops or slows the play. */
+public enum class WireTier { FULL, BEAT }
 
 /** One title (ENDGAME.md section 5.9): a moment and the people in it, said as a name over a line. */
 public data class WireTitle(
@@ -189,7 +202,10 @@ public object EndgameWire {
         val playFrom = seconds(p["playFromSeconds"]) ?: return null
         val cells = (p["cells"] as? JsonArray ?: return null).map { index(it) ?: return null }
         val sentences = (p["sentences"] as? JsonArray ?: return null).map { sentence(it) ?: return null }
-        return WirePick(slot, kind, at, playFrom, cells, sentences)
+        // Additive fields (PROTOCOL.md section 14): an unknown tier is full, and a short form that is
+        // not a sentence is none. Any field this build has never heard of is ignored.
+        val tier = if (string(p["tier"]) == "beat") WireTier.BEAT else WireTier.FULL
+        return WirePick(slot, kind, at, playFrom, cells, sentences, tier, sentence(p["short"]))
     }
 
     private fun value(raw: JsonElement): WireValue {

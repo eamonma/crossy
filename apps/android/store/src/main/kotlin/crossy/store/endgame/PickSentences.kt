@@ -51,6 +51,9 @@ data class RenderedPick(
     val text: String,
     val clues: List<ClueRef>,
     val said: Boolean = true,
+    /** The first sentence as rendered: the one line the strip says in play, and the words the clock
+     *  times its reading by (ENDGAME-SURFACE.md section 2.8, rule 5). */
+    val lead: String = text,
 )
 
 object PickSentences {
@@ -208,6 +211,7 @@ fun renderPick(wire: WirePick, nameOf: (String) -> String?, catalog: SentenceCat
     if (wire.sentences.isEmpty()) return null
     val clues = mutableListOf<ClueRef>()
     var parts: List<SentencePart> = emptyList()
+    var lead = ""
 
     wire.sentences.forEachIndexed { index, sentence ->
         val types = PickSentences.KEYS[sentence.key] ?: return null
@@ -246,6 +250,7 @@ fun renderPick(wire: WirePick, nameOf: (String) -> String?, catalog: SentenceCat
         // Sentences join through a catalog key, so a language that sets no space between sentences
         // can say so.
         parts = if (index == 0) {
+            lead = plain(merged(sentenceParts))
             sentenceParts
         } else {
             val before = parts
@@ -259,17 +264,15 @@ fun renderPick(wire: WirePick, nameOf: (String) -> String?, catalog: SentenceCat
     }
 
     val paragraph = merged(parts)
-    return RenderedPick(
-        pick = wire,
-        parts = paragraph,
-        text = paragraph.joinToString("") {
-            when (it) {
-                is SentencePart.Text -> it.text
-                is SentencePart.Person -> it.name
-            }
-        },
-        clues = clues,
-    )
+    return RenderedPick(pick = wire, parts = paragraph, text = plain(paragraph), clues = clues, lead = lead)
+}
+
+/** The pieces as plain text, each person by name. */
+private fun plain(parts: List<SentencePart>): String = parts.joinToString("") {
+    when (it) {
+        is SentencePart.Text -> it.text
+        is SentencePart.Person -> it.name
+    }
 }
 
 /** A pick this build cannot say: its squares and its moment, and no words. It plays as a moment

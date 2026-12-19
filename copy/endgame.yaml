@@ -991,7 +991,7 @@ messages:
   endgame.remote.liftOnTv:
     text: Show {label} on TV
     args: { label: string }
-    platforms: [ios]
+    platforms: [ios, android]
     note: Button under the board while the log rests on a moment and a TV is paired to the room. It puts the word that moment names up on the TV, as Show on TV does from the word's view. label is the word's name, like 17 Across (solve.clueName); its spoken label is endgame.remote.showOnTvSpoken.
   endgame.remote.closeOnTv:
     text: Close

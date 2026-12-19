@@ -88,6 +88,17 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
         backend.putBoolean(KEY_BACKSPACE_INTO_PREVIOUS_WORD, value)
     }
 
+    /** Off (the default everywhere): Space clears the square and moves on. On: Space switches between
+     *  across and down in place (owner ruling 2026-12-15). Only a hardware keyboard has a Space key.
+     *  The Solving page's Space switch writes it. */
+    var spaceSwitchesDirection by mutableStateOf(backend.getBoolean(KEY_SPACE_SWITCHES_DIRECTION, false))
+        private set
+
+    fun updateSpaceSwitchesDirection(value: Boolean) {
+        spaceSwitchesDirection = value
+        backend.putBoolean(KEY_SPACE_SWITCHES_DIRECTION, value)
+    }
+
     /** How readily a grid swipe turns the page (personal-settings; twin of iOS swipeSensitivity).
      *  Persisted as the enum case name; an absent or unrecognized stored value resolves to STANDARD,
      *  so an untouched device keeps the pre-tuning swipe grammar and the swipe tables stay pinned. */
@@ -128,6 +139,11 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
                 BoardNavigation.EndOfWord.FIRST_BLANK
             },
             backspaceIntoPreviousWord = backspaceIntoPreviousWord,
+            space = if (spaceSwitchesDirection) {
+                BoardNavigation.Space.SWITCH_DIRECTION
+            } else {
+                BoardNavigation.Space.CLEAR_AND_ADVANCE
+            },
         )
 
     /** The store's values as the plain data the Solving page renders (AAD-2: :ui sees values and
@@ -139,6 +155,7 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
             backspaceIntoPreviousWord = backspaceIntoPreviousWord,
             swipeSensitivity = swipeSensitivity,
             outlinedMarks = outlinedMarks,
+            spaceSwitchesDirection = spaceSwitchesDirection,
         )
 
     companion object {
@@ -147,6 +164,8 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
         const val KEY_END_OF_WORD_NEXT_CLUE = "nav.endOfWordIsNextClue"
         const val KEY_BACKSPACE_INTO_PREVIOUS_WORD = "nav.backspaceIntoPreviousWord"
         const val KEY_SWIPE_SENSITIVITY = "input.swipeSensitivity"
+        /** iOS's key name, so the two stores read alike. */
+        const val KEY_SPACE_SWITCHES_DIRECTION = "nav.spaceSwitchesDirection"
         /** The iOS key name, so the two stores read alike (UX.md "What syncs"). */
         const val KEY_OUTLINED_MARKS = "board.outlinedMarks"
 

@@ -8,29 +8,34 @@
 //   a beat        a keystroke GAP or more solve seconds after the one before takes the longer of
 //                 STEP and BEAT instead, and wears a "+M:SS" stamp. All beats together keep to
 //                 BEAT_SHARE of the keystrokes' play; past it each shrinks by the same factor.
-//   a caption     a pick's sentence appears on the first play second the board reaches its row's
-//                 position, and its squares stay lit for its read time: the longer of LIGHT_MIN and
-//                 its words over READ_RATE, in wall seconds. Then it fades over FADE. The last
-//                 caption never fades.
-//   two at once   a caption due while one other is read appears beside it, on time: both rows lit,
-//                 the board keeping pace (owner ruling 2026-12-13). The caption room is two fixed
-//                 halves; each caption keeps the half it appeared in (`slots`).
-//   a collision   a third caption, due while two are read, waits for the older of the two. The
-//                 keystrokes between it and the newer slow first, slow to quick, none past
-//                 OPEN_STEP; what is left holds the board on the keystroke before its own (or,
-//                 sharing the last one's keystroke, just after it), at most HOLD_CAP; past that the
-//                 older read is cut short by the rest. The only automatic stop.
-//   the end       the last RIT_KEYS keystrokes slow to RIT_STEP, a ritardando. The finished board
-//                 then holds, lit under the finish, until the captions up have been read and one
-//                 beside the finish has faded (at least END_MIN wall seconds), and play ends.
+//   quiet         a picked silence that is told rests the board QUIET_BEAT instead, and its line says
+//                 it, with no stamp. Its span lands in the first QUIET_COUNT of the rest and then
+//                 stands still. A silence told as a one-line beat takes the plain beat, opens as the
+//                 quiet begins and wears no stamp. A silence that is not told is a plain beat with its
+//                 stamp.
+//   a moment      a pick's line opens as play crosses its start going forward: its own position, or
+//                 where its stretch starts when it is told live ([Live]). It stands its reading time,
+//                 whatever its tier: READ_LEAD to find it and its words at READ_RATE, between
+//                 STAND_MIN and STAND_MAX wall seconds. Told live it also stands until RESOLVE after
+//                 its event. Then it fades over FADE. Nothing a moment does stops or slows the board.
+//   one at a time a line is never cut short of its reading time. A line due while another is read
+//                 waits for it, the board moving on, at most WAIT_MOST; a moment told live may open
+//                 partway into its stretch instead. Past that it is not told in this play and keeps
+//                 its row: a one-line beat gives way to a full moment, and of two of a tier the later
+//                 gives way. So faster play tells fewer lines, each one whole.
+//   the rewind    play started from a position tells only the moments whose start lies ahead of it.
+//   the end       the last RIT_KEYS keystrokes slow to RIT_STEP, a ritardando. No moment but the
+//                 finish stands in the end zone, the last END_KEYS keystrokes or the last END_ZONE
+//                 wall seconds, whichever is longer. Ten to go, the end's own countdown, is the
+//                 exception: it is told there when it can be read before the last letter lands. The
+//                 finished board then holds END_HOLD for the finish alone, and play ends.
 //
 // **Two clocks.** Play seconds move the board, the beats and the row glides; speed scales them.
 // Reading is in wall seconds and does not scale. A timeline is built for one speed, so a read time
 // is stored in its play seconds as `read * speed`, and a change of speed builds the play again
-// (which moves collisions) and goes on from the same position: `state(u)` says where the play
-// stands, and a timeline built with that [Resume] carries on from it with both captions and the
-// stamp keeping their age in wall seconds and their halves, so a read is never cut short or started
-// over, and a hold under way keeps what is left of HOLD_CAP.
+// and goes on from the same position: `state(u)` says where the play stands, and a timeline built
+// with that [Resume] carries on from it, the moment up and the stamp keeping their age in wall
+// seconds, so a read is never cut short or started over. Twin of iOS EndgameClock (2026-12-16).
 //
 // **Rows arrive like a chat feed** ([Feed]): each row glides in under the line over ROW_GLIDE,
 // ease-out, ending on the play second the board reaches its position; a pick row ends on its
@@ -64,10 +69,8 @@ data class ClockNumbers(
     val beatShare: Double,
     /** ROW_GLIDE: a row's arrival under the line, ease-out, in play seconds. */
     val rowGlide: Double,
-    /** READ_RATE: words a wall second a caption is read at. */
+    /** READ_RATE: words a wall second a line is read at. */
     val readRate: Double,
-    /** LIGHT_MIN: the shortest read time, in wall seconds. */
-    val lightMin: Double,
     /** ARRIVE: a caption's arrival, and the page giving way under it, in wall seconds. For a view. */
     val arrive: Double,
     /** FADE: a caption's dissolve after its read time, in wall seconds. */
@@ -88,16 +91,22 @@ data class ClockNumbers(
     /** HOLD_CAP: the most a collision holds the board once the keystrokes before it have slowed, in
      *  wall seconds. Past it the older read is cut short. */
     val holdCap: Double,
-    /** STAND: how long a moment told at an instant stands, in wall seconds (section 2.8, rule 5). */
-    val stand: Double = 2.4,
-    /** STAND_MIN: the least a moment stands before the next takes its place, in wall seconds. */
+    /** READ_LEAD: the time to find a line before reading it, its arrival and the eye's trip down
+     *  from the board, in wall seconds (section 2.8, rule 5). */
+    val readLead: Double = 0.5,
+    /** STAND_MIN: the least a line's reading time, in wall seconds. */
     val standMin: Double = 1.6,
-    /** STAND_MAX: the most a moment stands; a longer stretch is told at its end, in wall seconds. */
-    val standMax: Double = 3.5,
+    /** STAND_MAX: the most a line's reading time, and the longest stretch told whole, in wall
+     *  seconds. */
+    val standMax: Double = 4.5,
     /** RESOLVE: how long a moment told live stands once its stretch is over, in wall seconds. */
     val resolve: Double = 1.2,
-    /** QUIET_BEAT: a picked silence's beat, told while the board is quiet, in play seconds. */
-    val quietBeat: Double = 1.4,
+    /** WAIT_MOST: the most a line waits, after its event, for the line before it to be read, in
+     *  wall seconds (rule 6). */
+    val waitMost: Double = 1.0,
+    /** QUIET_BEAT: the board's rest for a picked silence that is told, about its line's reading
+     *  time, in play seconds (rule 12). */
+    val quietBeat: Double = 1.8,
     /** END_KEYS: the end zone's keystrokes. */
     val zoneKeys: Int = 12,
     /** END_ZONE: the end zone's wall seconds before the last letter; the longer of the two. */
@@ -106,21 +115,23 @@ data class ClockNumbers(
     val endHold: Double = 2.5,
 ) {
     companion object {
-        /** iOS's, which the owner approved on the phone (section 7.1). READ_RATE 2.8 was already
-         *  Android's: a caption at the phone's 17 sp wraps to three lines. */
+        /** iOS's (section 7.3), the reading numbers of 2026-12-16 among them. */
         val ANDROID = ClockNumbers(
             keyRate = 8.0, floor = 12.0, ceil = 75.0, start = 0.3, gap = 45.0, beat = 0.4, beatShare = 0.1,
-            rowGlide = 0.18, readRate = 2.8, lightMin = 2.0, arrive = 0.22, fade = 0.3, stamp = 1.2,
+            rowGlide = 0.18, readRate = 2.8, arrive = 0.22, fade = 0.3, stamp = 1.2,
             press = 0.12, openStep = 0.75, ritKeys = 6, ritStep = 0.5, endMin = 1.0, holdCap = 0.5,
         )
     }
 }
 
 object Clock {
-    /** A caption's read time in wall seconds: the longer of LIGHT_MIN and its words over READ_RATE.
-     *  Words are the rendered caption's runs of non-space characters. */
-    fun readTime(text: String, n: ClockNumbers = ClockNumbers.ANDROID): Double =
-        maxOf(n.lightMin, wordsIn(text) / n.readRate)
+    /** A line's reading time, in wall seconds: READ_LEAD to find it and its words at READ_RATE, held
+     *  between STAND_MIN and STAND_MAX (section 2.8, rule 5). */
+    fun readTime(words: Int, n: ClockNumbers = ClockNumbers.ANDROID): Double =
+        (n.readLead + words / maxOf(n.readRate, 1e-6)).coerceIn(n.standMin, n.standMax)
+
+    /** The same for a line of text: its words are its runs of non-space characters. */
+    fun readTime(text: String, n: ClockNumbers = ClockNumbers.ANDROID): Double = readTime(wordsIn(text), n)
 
     /** Each row's position: the keystrokes landed once its moment has passed. A pick's moment is its
      *  own `atSeconds`, wherever its row sits; a vote that closes between two keystrokes falls
@@ -138,18 +149,21 @@ object Clock {
         return out
     }
 
-    /** Ease-out cubic over 0 to 1: a row's glide, and the curve a caption arrives on. */
     /** How long a moment stands, in wall seconds, and whether it is told live (section 2.8, rule 5).
-     *  [liveSpan] is the wall seconds its stretch plays, null for a moment at an instant. A stretch is
-     *  told live when it and RESOLVE fit in STAND_MAX, standing at least STAND_MIN; otherwise it is
-     *  told at its end, as an instant. An instant stands STAND. Never set by the sentence's words. */
-    fun standTime(liveSpan: Double?, n: ClockNumbers = ClockNumbers.ANDROID): Pair<Double, Boolean> {
-        if (liveSpan == null || liveSpan + n.resolve > n.standMax + 1e-9) {
-            return n.stand.coerceIn(n.standMin, n.standMax) to false
-        }
-        return maxOf(n.standMin, liveSpan + n.resolve) to true
+     *  [need] is its line's reading time; [liveSpan] the wall seconds its stretch plays, null for a
+     *  moment at an instant. A stretch is told live when it and RESOLVE fit in STAND_MAX, and then
+     *  stands through both, never under its reading time; otherwise it is told at its end, as an
+     *  instant, for its reading time. */
+    fun standTime(need: Double, liveSpan: Double?, n: ClockNumbers = ClockNumbers.ANDROID): Pair<Double, Boolean> {
+        if (liveSpan == null || liveSpan + n.resolve > n.standMax + 1e-9) return need to false
+        return maxOf(need, liveSpan + n.resolve) to true
     }
 
+    /** Ten to go, the end's own countdown: the one moment beside the finish that may be told in the
+     *  end zone. */
+    fun isToGo(pick: RenderedPick): Boolean = pick.pick.kind == "ten-to-go"
+
+    /** Ease-out cubic over 0 to 1: a row's glide, and the curve a caption arrives on. */
     fun easeOut(x: Double): Double {
         val inv = 1 - x.coerceIn(0.0, 1.0)
         return 1 - inv * inv * inv
@@ -186,8 +200,11 @@ data class Beat(
     val pos: Double,
     /** The play second its stamp appears: `u0`, or earlier on a play resumed mid-stamp. */
     val shownAt: Double,
-    /** A picked silence told in this beat: the caption says it, so no stamp does (rule 12). */
+    /** A picked silence tells this gap in words, so it wears no stamp (rule 12). */
     val told: Boolean = false,
+    /** The board rests QUIET_BEAT here and the line counts the quiet: the clock runs with it
+     *  ([Timeline.clock]). */
+    val counted: Boolean = false,
 )
 
 /** A collision: the board held still from `u0` to `u1` for the caption on `row`. */
@@ -324,143 +341,157 @@ class Timeline(
         val start = resume?.from ?: from
         this.from = start
 
-        // Picked silences told in their own beat: before position p, the quiet from keystroke p - 1
-        // to keystroke p, when play will cross it and outside the end zone.
-        val quiet = HashSet<Int>()
-        rows.forEachIndexed { i, row ->
-            if (row !is LogRow.Pick || row.pick.pick.kind != "silence") return@forEachIndexed
-            val p = Math.round(minOf(at[i], count.toDouble())).toInt()
-            if (p >= 2 && p <= count - n.zoneKeys && p - 1 > start + 1e-9) quiet += p
-        }
-
         // Gaps that earn a beat: before position p, from keystroke p - 1 to keystroke p.
         val gaps = if (count < 2) emptyList() else (2..count).filter { ts[it - 1] - ts[it - 2] >= n.gap }
-        val shared = gaps.filter { it !in quiet }
-        val asked = shared.size * n.beat
-        val allowed = n.beatShare * keyPlay
-        val beat = if (asked > allowed && shared.isNotEmpty()) allowed / shared.size else n.beat
-        val isGap = gaps.toHashSet()
 
-        val us = arrayListOf(0.0)
-        val ps = arrayListOf(0.0)
-        var u = 0.0
-        for (p in 1..count) {
-            var rise = when {
-                p == 1 -> n.start
-                p in quiet -> maxOf(step, n.quietBeat)
-                p in isGap -> maxOf(step, beat)
-                else -> step
-            }
-            // The ritardando: the last RIT_KEYS keystrokes slow, quadratically, to RIT_STEP.
-            val j = p - (count - n.ritKeys)
-            if (p > 1 && j >= 1 && n.ritKeys > 0) {
-                val x = j.toDouble() / n.ritKeys
-                rise = maxOf(rise, step + (n.ritStep - step) * x * x)
-            }
-            // Every position keeps a moment of its own, so a resume can find it.
-            u += maxOf(rise, 1e-6)
-            us += u
-            ps += p.toDouble()
-        }
-        val landedAt = us.last()
-        val endZone = if (count == 0) 0.0 else minOf(uFirst(us, ps, maxOf(0, count - n.zoneKeys).toDouble()), landedAt - n.zone * s)
-        this.endZone = endZone
-        val resumedAt = resume?.let { uFirst(us, ps, it.pos) } ?: 0.0
-
-        // The moments play crosses, each standing for the screen's time (rules 1, 3, 5, 10).
-        var told = ArrayList<Caption>()
+        // Picked silences the board may rest for, by the position that breaks each: only one play will
+        // cross from where it started, and outside the end zone. A play built again keeps its start,
+        // so it rests for the same ones. A silence told as a one-line beat never slows the board: it
+        // keeps the plain beat.
+        val quiet = HashMap<Int, Int>()
+        val quietBeats = HashMap<Int, Int>()
         rows.forEachIndexed { i, row ->
-            // A pick this build cannot say has no caption: its row arrives with its position and
-            // lights its squares at rest, and it is never told in play.
-            if (row !is LogRow.Pick || !row.pick.said) return@forEachIndexed
-            val pick = row.pick.pick
-            val p = minOf(at[i], count.toDouble())
-            val finish = pick.slot == "finish"
-            val mark = resume?.caption
-            if (mark != null && mark.index == i) {
-                // The caption up when the play was built again: as it was told, with its age.
-                told += Caption(i, p, resumedAt - mark.age * s, mark.read, mark.read * s, mark.open, mark.live, finish)
-                return@forEachIndexed
+            if (row !is LogRow.Pick || !row.pick.said || row.pick.pick.kind != "silence") return@forEachIndexed
+            val p = Math.round(minOf(at[i], count.toDouble())).toInt()
+            if (row.pick.pick.isBeat) {
+                quietBeats[p] = i
+            } else if (p >= 2 && p <= count - n.zoneKeys && p - 1 > start + 1e-9) {
+                quiet[p] = i
             }
-            var open = p
-            var live = false
-            var read = if (finish) n.endHold else Clock.standTime(null, n).first
-            if (!finish) {
-                Live.span(pick, log)?.let { span ->
-                    // Told live from where the stretch opens; a stretch that runs on past its own
-                    // moment (a repair) and cannot be told whole is told live from that moment.
-                    val c = minOf(span.close, count.toDouble())
-                    for (o in listOf(minOf(span.open, p), p)) {
-                        if (o >= c - 1e-9) continue
-                        val wall = (uFirst(us, ps, c) - uFirst(us, ps, o)) / s
-                        val stood = Clock.standTime(wall, n)
-                        read = stood.first
-                        if (stood.second) {
-                            open = o
-                            live = true
-                            break
+        }
+        // A play built again has no use for a rest it has already passed.
+        if (resume != null) quiet.keys.removeAll { it <= resume.pos + 1e-9 }
+
+        // The board rests only for a silence that is told. One that cannot be (the line before it is
+        // still being read) goes back to a plain beat with its stamp, and the play is laid out again
+        // without its rest.
+        val untold = HashSet<Int>()
+        var us: MutableList<Double> = arrayListOf(0.0)
+        var ps: MutableList<Double> = arrayListOf(0.0)
+        var told: List<Due> = emptyList()
+        var endZone = 0.0
+        var landedAt = 0.0
+        var resumedAt = 0.0
+        for (attempt in 0..quiet.size) {
+            val knots = knots(count, step, quiet.keys, gaps, n)
+            us = knots.first
+            ps = knots.second
+            landedAt = us.last()
+            endZone = if (count == 0) 0.0 else minOf(uFirst(us, ps, maxOf(0, count - n.zoneKeys).toDouble()), landedAt - n.zone * s)
+            resumedAt = resume?.let { uFirst(us, ps, it.pos) } ?: 0.0
+
+            // The moments play crosses, each with the time its line needs.
+            var up: Due? = null
+            val dues = ArrayList<Due>()
+            rows.forEachIndexed { i, row ->
+                if (i in untold) return@forEachIndexed
+                // A pick this build cannot say has no caption: its row arrives with its position and
+                // lights its squares at rest, and it is never told in play.
+                if (row !is LogRow.Pick || !row.pick.said) return@forEachIndexed
+                val rendered = row.pick
+                val pick = rendered.pick
+                val p = minOf(at[i], count.toDouble())
+                val finish = pick.slot == "finish"
+                val need = if (finish) n.endHold else Clock.readTime(wordsIn(rendered.lead), n)
+                val mark = resume?.caption
+                if (mark != null && mark.index == i) {
+                    // The caption up when the play was built again: as it was told, with its age.
+                    val shown = resumedAt - mark.age * s
+                    up = Due(
+                        row = i, pos = p, open = mark.open, at = shown, need = mark.read, until = shown,
+                        latest = shown, live = mark.live, finish = finish, full = true, toGo = false,
+                        fixed = true, end = shown + mark.read * s,
+                    )
+                    return@forEachIndexed
+                }
+                var open = p
+                var live = false
+                var event: Double? = null
+                if (finish) {
+                    // The finish is told as the last letter lands.
+                } else if (pick.isBeat) {
+                    // A beat is told at its own moment. A silence's opens as the quiet begins, on the
+                    // plain beat, so its line says the rest the board takes.
+                    val q = Math.round(p).toInt()
+                    if (pick.kind == "silence" && q >= 2) open = (q - 1).toDouble()
+                } else {
+                    Live.span(pick, log)?.let { span ->
+                        // Told live from where the stretch opens; a stretch that runs on past its own
+                        // moment (a repair) and cannot be told whole is told live from that moment.
+                        val c = minOf(span.close, count.toDouble())
+                        val rests = quiet[Math.round(p).toInt()] == i
+                        for (o in listOf(minOf(span.open, p), p)) {
+                            if (o >= c - 1e-9) continue
+                            val wall = (uFirst(us, ps, c) - uFirst(us, ps, o)) / s
+                            // A silence the board rests for stands through its rest at any speed.
+                            if (rests || Clock.standTime(need, wall, n).second) {
+                                open = o
+                                live = true
+                                event = uFirst(us, ps, c)
+                                break
+                            }
                         }
                     }
                 }
+                // The rewind: only a moment whose start lies ahead plays.
+                if (open <= start + 1e-9) return@forEachIndexed
+                val shown = uFirst(us, ps, open)
+                val e = event
+                dues += Due(
+                    row = i, pos = p, open = open, at = shown, need = need,
+                    until = if (e != null) e + n.resolve * s else shown,
+                    latest = (e ?: shown) + n.waitMost * s, live = live, finish = finish,
+                    full = finish || !pick.isBeat, toGo = Clock.isToGo(rendered), fixed = false, end = shown,
+                )
             }
-            // The rewind: only a moment whose start lies ahead plays.
-            if (open <= start + 1e-9) return@forEachIndexed
-            val shown = uFirst(us, ps, open)
-            // The end belongs to the finish.
-            if (!finish && shown + read * s > endZone + 1e-9) return@forEachIndexed
-            told += Caption(i, p, shown, read, read * s, open, live, finish)
-        }
-        // One at a time: a moment opening while another stands takes its place, once that one has
-        // stood STAND_MIN. Until then it waits, the board keeping pace, and if the wait would carry
-        // it into the end zone it is not told (rule 6).
-        told.sortWith(compareBy<Caption>({ it.at }, { it.row }))
-        if (resume != null) {
-            val mark = resume.caption
-            val up = mark?.let { m -> told.firstOrNull { it.row == m.index } }
-            told = if (mark != null && up != null) {
-                // Built again: the moment up is told as it was; what opened after it may wait for it.
-                val since = uFirst(us, ps, mark.open)
-                ArrayList(listOf(up) + told.filter { it.row != mark.index && (it.at > since + 1e-9 || (abs(it.at - since) <= 1e-9 && it.row > mark.index)) })
-            } else {
-                ArrayList(told.filter { it.at > resumedAt + 1e-9 })
-            }
-        }
-        val strip = ArrayList<Caption>()
-        for (c0 in told) {
-            var c = c0
-            val last = strip.lastOrNull()
-            if (last != null && c.at < last.at + last.light - 1e-9) {
-                val free = last.at + minOf(last.light, n.standMin * s)
-                if (c.at < free) {
-                    if (!c.finish && free + c.light > endZone + 1e-9) continue
-                    c = c.copy(at = free)
+            var floor: Double? = null
+            var pending: List<Due> = dues
+            if (resume != null) {
+                // Built again: what has been and gone stays gone. The moment up is told as it was, and
+                // what opened after it may still be waiting for it.
+                val mark = resume.caption
+                pending = if (mark != null && up != null) {
+                    val since = uFirst(us, ps, mark.open)
+                    dues.filter { it.at > since + 1e-9 || (abs(it.at - since) <= 1e-9 && it.row > mark.index) }
+                } else {
+                    dues.filter { it.at > resumedAt + 1e-9 }
                 }
-                val light = maxOf(0.0, c.at - last.at)
-                strip[strip.size - 1] = last.copy(read = light / s, light = light)
+                floor = resumedAt
             }
-            strip += c
+            told = plan(pending, up, endZone, landedAt, floor, us, ps, s, n)
+            val missed = quiet.filter { (_, row) -> told.none { it.row == row } }
+            if (missed.isEmpty()) break
+            for ((p, row) in missed) {
+                quiet.remove(p)
+                untold += row
+            }
         }
-        val captions = strip
+        this.endZone = endZone
 
-        // The end: the finished board holds END_HOLD for the finish alone (rule 4). A play built
-        // again on the finished board keeps only what is left.
+        // The end: the finished board holds END_HOLD for the finish alone (rule 4). A play built again
+        // on the finished board keeps only what is left.
         if (count > 0) {
             val held = resume?.let { if (it.pos >= count - 1e-9) it.held else 0.0 } ?: 0.0
             val holdTo = landedAt + maxOf(0.0, n.endHold - held) * s
             if (holdTo > landedAt + 1e-9) {
-                us += holdTo
-                ps += count.toDouble()
+                us.add(holdTo)
+                ps.add(count.toDouble())
             }
         }
 
-        // Beats, read off the final knots. A silence told in its beat wears no stamp (rule 12).
-        val quietTold = captions.filter { it.live && Math.round(it.pos).toInt() in quiet }.map { Math.round(it.pos).toInt() }.toSet()
+        // Beats, read off the final knots. A silence its line tells wears no stamp, and the clock
+        // counts the one the board rests for.
+        val toldRows = told.map { it.row }.toHashSet()
         val beats = gaps.map { p ->
             val u0 = uLast(us, ps, (p - 1).toDouble())
-            Beat(u0, uFirst(us, ps, p.toDouble()), ts[p - 1] - ts[p - 2], p.toDouble(), u0, p in quietTold)
+            val rests = quiet[p]?.let { it in toldRows } ?: false
+            val line = quietBeats[p]?.let { it in toldRows } ?: false
+            // A play built again stamps no gap it has passed, save the stamp that was up.
+            val passed = resume?.let { p <= it.pos + 1e-9 } ?: false
+            Beat(u0, uFirst(us, ps, p.toDouble()), ts[p - 1] - ts[p - 2], p.toDouble(), u0, rests || line || passed, rests)
         }.toMutableList()
         resume?.stamp?.let { mark ->
-            if (mark.index in beats.indices) beats[mark.index] = beats[mark.index].copy(shownAt = resumedAt - mark.age * s)
+            if (mark.index in beats.indices) beats[mark.index] = beats[mark.index].copy(shownAt = resumedAt - mark.age * s, told = false)
         }
 
         // Each row arrives as the board reaches its position.
@@ -472,7 +503,9 @@ class Timeline(
 
         this.us = us.toDoubleArray()
         this.ps = ps.toDoubleArray()
-        this.captions = captions
+        this.captions = told.map {
+            Caption(it.row, it.pos, it.at, (it.end - it.at) / s, it.end - it.at, it.open, it.live, it.finish)
+        }
         this.holds = emptyList()
         this.collisions = emptyList()
         this.slots = List(captions.size) { 0 }
@@ -481,6 +514,43 @@ class Timeline(
         this.arrivals = arrivals
         this.resumedAt = resumedAt
         total = maxOf(us.last(), arrivals.lastOrNull() ?: 0.0)
+    }
+
+    /** A moment due in a play, while the play is laid out. */
+    private data class Due(
+        val row: Int,
+        /** Its row's position. */
+        val pos: Double,
+        /** The position it opens at. */
+        val open: Double,
+        /** The play second it is due, then the one it opens. */
+        val at: Double,
+        /** The wall seconds its line needs. */
+        val need: Double,
+        /** The play second it stands through at the least: RESOLVE past its event when told live,
+         *  else where it is due. */
+        val until: Double,
+        /** The last play second it may open: WAIT_MOST after its event, which for a moment told live
+         *  is the end of its stretch. */
+        val latest: Double,
+        val live: Boolean,
+        val finish: Boolean,
+        /** A full moment; a one-line beat is not. */
+        val full: Boolean,
+        /** Ten to go: it may be told in the end zone. */
+        val toGo: Boolean,
+        /** The caption up when the play was built again: it stands as it was told. */
+        val fixed: Boolean,
+        /** The play second it has been read. */
+        val end: Double,
+    )
+
+    /** The solve clock at position [pos], for the room's time. Through a silence the board rests for
+     *  it runs with the line's own count ([Live.quietShare]), so the two land together and stand
+     *  still for the rest of the quiet. */
+    fun clock(log: PlayLog, pos: Double): Double {
+        val b = beats.firstOrNull { it.counted && pos > it.pos - 1 && pos < it.pos } ?: return log.toSeconds(pos)
+        return log.toSeconds(b.pos - 1) + b.seconds * Live.quietShare(pos - (b.pos - 1))
     }
 
     /** Wall seconds for a span of play seconds. */
@@ -507,11 +577,11 @@ class Timeline(
     fun uLast(p: Double): Double = uLast(us.asList(), ps.asList(), p)
 
     /** The caption up at `u`: whole for its read time, then fading over FADE, then gone until the
-     *  next. The last caption never fades. */
+     *  next. The finish never fades. */
     fun caption(u: Double): CaptionUp? {
         val i = captions.indexOfLast { it.at <= u + 1e-9 }
         if (i < 0) return null
-        return up(i, u, last = i == captions.size - 1)
+        return up(i, u, last = captions[i].finish)
     }
 
     /** The caption up beside the newest at `u`: the one before it, while it is read or fading out.
@@ -551,24 +621,129 @@ class Timeline(
         return if (age < numbers.stamp) StampUp(i, beats[i].seconds, age) else null
     }
 
-    /** Where the play stands at `u`, to go on from on another timeline. */
+    /** Where the play stands at `u`, to go on from on another timeline: the moment up, as it was
+     *  told and with its age, and the stamp up. */
     fun state(u: Double): Resume {
-        val up = caption(u)
-        val last = captions.indexOfLast { it.at <= u + 1e-9 }
-        // A mark names its caption by row, so a timeline built again finds it among its own.
-        val caption = if (last >= 0) {
-            val c = captions[last]
-            Resume.Mark(c.row, maxOf(0.0, u - c.at) / speed, c.read, c.open, c.live, up?.index != last, slots[last])
-        } else {
-            null
+        val caption = caption(u)?.let { up ->
+            val c = captions[up.index]
+            Resume.Mark(c.row, up.age, c.read, c.open, c.live)
         }
         val stamp = stamp(u)?.let { Resume.Mark(it.index, it.age) }
         // What the finished board has held already, so a play built again on it keeps only the rest.
-        val held = if (u > landed + 1e-12) (u - landed) / speed else 0.0
+        val count = ps.last()
+        val held = if (pos(u) >= count - 1e-9) maxOf(0.0, u - uFirst(count)) / speed else 0.0
         return Resume(pos(u), caption, stamp, null, held, from)
     }
 
     private companion object {
+        /** The knots of (play second, position): one STEP a keystroke, START before the first, a beat
+         *  for a long gap, QUIET_BEAT for a silence the board rests for, and the ritardando. */
+        fun knots(count: Int, step: Double, quiet: Set<Int>, gaps: List<Int>, n: ClockNumbers): Pair<MutableList<Double>, MutableList<Double>> {
+            val shared = gaps.filter { it !in quiet }
+            val asked = shared.size * n.beat
+            val allowed = n.beatShare * step * count
+            val beat = if (asked > allowed && shared.isNotEmpty()) allowed / shared.size else n.beat
+            val isGap = gaps.toHashSet()
+            val us = arrayListOf(0.0)
+            val ps = arrayListOf(0.0)
+            var u = 0.0
+            for (p in 1..count) {
+                var rise = when {
+                    p == 1 -> n.start
+                    p in quiet -> maxOf(step, n.quietBeat)
+                    p in isGap -> maxOf(step, beat)
+                    else -> step
+                }
+                // The ritardando: the last RIT_KEYS keystrokes slow, quadratically, to RIT_STEP.
+                val j = p - (count - n.ritKeys)
+                if (p > 1 && j >= 1 && n.ritKeys > 0) {
+                    val x = j.toDouble() / n.ritKeys
+                    rise = maxOf(rise, step + (n.ritStep - step) * x * x)
+                }
+                // Every position keeps a moment of its own, so a resume can find it.
+                u += maxOf(rise, 1e-6)
+                us += u
+                ps += p.toDouble()
+            }
+            return us to ps
+        }
+
+        /** The position the knots stand at on play second `u`. */
+        fun posAt(us: List<Double>, ps: List<Double>, u: Double): Double {
+            if (u <= us[0]) return ps[0]
+            if (u >= us[us.size - 1]) return ps[ps.size - 1]
+            var lo = 0
+            var hi = us.size - 1
+            while (lo < hi) {
+                val mid = (lo + hi + 1) / 2
+                if (us[mid] <= u) lo = mid else hi = mid - 1
+            }
+            val span = us[lo + 1] - us[lo]
+            return if (span > 0) ps[lo] + (ps[lo + 1] - ps[lo]) * (u - us[lo]) / span else ps[lo + 1]
+        }
+
+        /**
+         * One at a time, each read whole (section 2.8, rule 6). Full moments are laid first, in time
+         * order, then the one-line beats in what is left, then the finish, which takes the strip as the
+         * last letter lands. A line due while another is read opens as that one ends, when that is at
+         * most WAIT_MOST after its event: for a moment told live that is the end of its stretch, so it
+         * opens partway into it. Otherwise it is not told. A beat never moves a full moment, save to
+         * let one told live open partway, and then only when that one still fits before the line after
+         * it. No moment but the finish ends past `zone`, save ten to go, which ends by `landed`.
+         */
+        fun plan(
+            dues: List<Due>,
+            up: Due?,
+            zone: Double,
+            landed: Double,
+            floor: Double?,
+            us: List<Double>,
+            ps: List<Double>,
+            s: Double,
+            n: ClockNumbers,
+        ): List<Due> {
+            val told = ArrayList<Due>()
+            if (up != null) told += up
+            fun place(due: Due) {
+                var d = due
+                if (d.finish) {
+                    // The end belongs to the finish: whatever is up gives way to it.
+                    val kept = told.filter { it.at < d.at - 1e-9 }.map { it.copy(end = minOf(it.end, d.at)) }
+                    told.clear()
+                    told += kept
+                    told += d.copy(end = d.at + d.need * s)
+                    return
+                }
+                // A play built again opens nothing in its past.
+                var t = maxOf(d.at, floor ?: d.at)
+                while (true) {
+                    val x = told.firstOrNull { it.at <= t + 1e-9 && it.end > t + 1e-9 } ?: break
+                    t = x.end
+                }
+                if (t > d.latest + 1e-9) return
+                val end = maxOf(d.until, t + d.need * s)
+                if (end > (if (d.toGo) landed else zone) + 1e-9) return
+                val next = told.indexOfFirst { it.at > t + 1e-9 && it.at < end - 1e-9 }
+                if (next >= 0) {
+                    // The line after it would cut it short. One told live opens partway instead, when
+                    // it can still be read whole before whatever follows it.
+                    val y = told[next]
+                    val after = maxOf(y.until, end + y.need * s)
+                    if (!y.live || y.fixed || y.finish || end > y.latest + 1e-9 || after > zone + 1e-9) return
+                    if (told.any { it.at > y.at + 1e-9 && it.at < after - 1e-9 }) return
+                    told[next] = y.copy(at = end, end = after, open = maxOf(y.open, posAt(us, ps, end)))
+                }
+                if (t > d.at + 1e-9) d = d.copy(open = maxOf(d.open, posAt(us, ps, t)))
+                told += d.copy(at = t, end = end)
+                told.sortBy { it.at }
+            }
+            val order = dues.sortedWith(compareBy<Due>({ it.at }, { it.row }))
+            for (d in order) if (d.full && !d.finish) place(d)
+            for (d in order) if (!d.full) place(d)
+            for (d in order) if (d.finish) place(d)
+            return told
+        }
+
         /** The first play second the knots reach position `p`. Positions never fall. */
         fun uFirst(us: List<Double>, ps: List<Double>, p: Double): Double {
             var lo = 0

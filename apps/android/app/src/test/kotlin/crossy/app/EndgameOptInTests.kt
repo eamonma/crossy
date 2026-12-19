@@ -100,6 +100,23 @@ class EndgameOptInTests {
         assertTrue(endgameHostFor(optedIn = true, gameId = "g-1", reads = routes, titles = ledger)!!.titlesPlayed())
     }
 
+    /** The play's chosen speed rides the host to the room, so a step chosen in one room is where the
+     *  next room's play starts (ENDGAME-SURFACE.md section 2.6). */
+    @Test
+    fun theChosenSpeedIsRememberedAcrossRooms() {
+        val routes = EndgameReads(keystrokes = { RouteResult.Absent }, picks = { RouteResult.Absent })
+        val memory = object : crossy.ui.EndgameSpeedMemory {
+            var value: Double? = null
+            override fun read(): Double? = value
+            override fun write(speed: Double) { value = speed }
+        }
+        val one = endgameHostFor(optedIn = true, gameId = "g-1", reads = routes, speed = memory)!!
+        crossy.ui.EndgameSpeed.store(1.5, one.speedMemory)
+        val two = endgameHostFor(optedIn = true, gameId = "g-2", reads = routes, speed = memory)!!
+        assertEquals(1.5, crossy.ui.EndgameSpeed.stored(two.speedMemory))
+        assertEquals(1.0, crossy.ui.EndgameSpeed.stored(endgameHostFor(optedIn = true, gameId = "g-3", reads = routes)!!.speedMemory))
+    }
+
     @Test
     fun theLedgerKeepsTheMostRecentRooms() {
         val ledger = MemoryTitlesLedger(most = 3)

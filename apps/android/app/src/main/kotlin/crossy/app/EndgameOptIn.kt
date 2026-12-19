@@ -24,6 +24,8 @@ import crossy.protocol.PicksResponse
 import crossy.store.endgame.OpeningSlot
 import crossy.store.endgame.RoomOpening
 import crossy.ui.EndgameHost
+import crossy.ui.EndgameSpeed
+import crossy.ui.EndgameSpeedMemory
 import java.net.URI
 
 /** Where the flag is kept. The app's is SharedPreferences; tests pass their own. */
@@ -141,6 +143,7 @@ fun endgameHostFor(
     reads: EndgameReads,
     opening: RoomOpening = RoomOpening.ROOM,
     titles: TitlesLedger = MemoryTitlesLedger(),
+    speed: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
 ): EndgameHost? {
     if (!optedIn || gameId == null) return null
     return EndgameHost(
@@ -149,5 +152,32 @@ fun endgameHostFor(
         opening = OpeningSlot(opening),
         titlesPlayed = { titles.played(gameId) },
         markTitlesPlayed = { titles.markPlayed(gameId) },
+        speedMemory = speed,
     )
+}
+
+/** The play's chosen speed, in the app's private preferences beside the endgame's flag, under iOS's
+ *  key. A float, as UserDefaults keeps a double; the steps are exact in it. */
+class SharedPrefsEndgameSpeed(context: Context) : EndgameSpeedMemory {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    override fun read(): Double? = if (prefs.contains(EndgameSpeed.KEY)) {
+        runCatching { prefs.getFloat(EndgameSpeed.KEY, 1f).toDouble() }.getOrNull()
+    } else {
+        null
+    }
+
+    override fun write(speed: Double) {
+        prefs.edit().putFloat(EndgameSpeed.KEY, speed.toFloat()).apply()
+    }
+
+    private companion object {
+        const val PREFS = "crossy.endgame"
+    }
+}
+
+@Composable
+fun rememberEndgameSpeed(): EndgameSpeedMemory {
+    val context = LocalContext.current
+    return remember(context) { SharedPrefsEndgameSpeed(context) }
 }

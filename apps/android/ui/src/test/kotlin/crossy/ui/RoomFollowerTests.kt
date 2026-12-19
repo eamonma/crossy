@@ -28,6 +28,22 @@ private class FakeHandle : RemoteHandle {
     override var state = PlayState.PAUSED
     val seeks = ArrayList<Int>()
     var listener: ((PlayerEvent) -> Unit)? = null
+    val holds = ArrayList<Int>()
+    var releases = 0
+    val catchUps = ArrayList<Int>()
+    override var holdLeft = 0.0
+
+    override fun hold(row: Int) {
+        holds += row
+    }
+
+    override fun releaseHold() {
+        releases += 1
+    }
+
+    override fun catchUp(row: Int) {
+        catchUps += row
+    }
 
     override fun seek(row: Int, glide: Boolean) {
         this.row = row
@@ -48,6 +64,33 @@ private class FakeHandle : RemoteHandle {
     }
 
     fun touch(t: Touch) = listener?.invoke(t)
+
+    /** Play reaches `row`. */
+    fun reach(row: Int) {
+        this.row = row
+        state = PlayState.PLAYING
+        listener?.invoke(PlayerEvent.Moved(row, PlayState.PLAYING))
+    }
+}
+
+/** The follower's timers on a clock the test turns. */
+private class Timers {
+    var now = 0L
+    private val due = ArrayList<Pair<Long, () -> Unit>>()
+
+    fun schedule(ms: Long, block: () -> Unit) {
+        due += (now + ms) to block
+    }
+
+    fun run(to: Long) {
+        while (true) {
+            val next = due.filter { it.first <= to }.minByOrNull { it.first } ?: break
+            due.remove(next)
+            now = maxOf(now, next.first)
+            next.second()
+        }
+        now = to
+    }
 }
 
 class RoomFollowerTests {
@@ -57,20 +100,33 @@ class RoomFollowerTests {
     private val said = ArrayList<String>()
     private var nonces = 0
     private val handle = FakeHandle()
+    private val timers = Timers()
 
-    private fun follower() = RoomFollower(
+    /** The solve clock at each row. */
+    private val times = listOf(30.0, 95.0, 160.0, 401.0, 600.0)
+
+    private fun follower(reduceMotion: Boolean = false) = RoomFollower(
         me = "u-me",
         fp = fp,
         kinds = kinds,
         handle = handle,
         send = { sent += it },
-        reduceMotion = false,
+        reduceMotion = reduceMotion,
         nameOf = { mapOf("u-bo" to "Bo", "u-me" to "Ada")[it] },
         clueName = { "${it.num} ${if (it.dir == WordDirection.Across) "Across" else "Down"}" },
-        schedule = { _, _ -> },
+        schedule = timers::schedule,
         newNonce = { "n${nonces++}" },
         say = { said += it },
+        times = times,
+        now = { timers.now },
     )
+
+    /** A room with a TV, this phone following it paused at row 1. */
+    private fun following(reduceMotion: Boolean = false): RoomFollower {
+        val f = follower(reduceMotion)
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 1, PlaybackState.PAUSED, "u-bo"), 1))
+        return f
+    }
 
     private fun notice(rev: Int, row: Int, by: String, state: PlaybackState = PlaybackState.PLAYING, nonce: String = "x$rev", word: crossy.protocol.PlaybackWord? = null) =
         PartyFrame.Notice(PlaybackMessage(rev, rev, fp, row, state, by, PlaybackVia.PRESS, nonce, word))
@@ -141,5 +197,173 @@ class RoomFollowerTests {
         val f = follower()
         f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, "9-ffffffff", 4, PlaybackState.PAUSED, "u-bo"), 1))
         assertNull(f.wordControl(PlaybackWord(WordDirection.Across, 1)))
+    }
+
+    // ---- Watching together, the TV menu's line ------------------------------------------------
+
+    @Test
+    fun watchingOffIsThePersonsOwn_sendingNothing() {
+        val f = following()
+        assertEquals(RemoteFace.FOLLOWING, f.face)
+        f.setWatching(false)
+        assertEquals(RemoteFace.ALONE, f.face)
+        sent.clear()
+        handle.touch(Touch.Press(3, PlayState.PAUSED))
+        assertEquals(emptyList<MovePlaybackMessage>(), sent)
+        f.heard(notice(9, 0, "u-bo", PlaybackState.PAUSED))
+        assertEquals(1, handle.row, "the room no longer moves this phone")
+    }
+
+    @Test
+    fun theLastScreenLeavingTurnsWatchingOff_PROTOCOL12b() {
+        val f = following()
+        f.heard(PartyFrame.Screens(0))
+        assertEquals(RemoteFace.HIDDEN, f.face)
+        assertEquals(false, f.watching)
+    }
+
+    @Test
+    fun theTvMenusLineSaysTheRoomsStateAndTime_thenTheWordUp_thenAlone_PROTOCOL9a() {
+        val f = following()
+        val paused = Copy.endgame.remote.tvState(state = "paused", time = "1:35")
+        assertEquals("1:35", f.roomTime)
+        assertEquals(paused, f.stateLine)
+        f.heard(notice(2, 1, "u-bo", PlaybackState.PAUSED, word = crossy.protocol.PlaybackWord(crossy.protocol.Direction.DOWN, 2)))
+        assertEquals(Copy.endgame.remote.showing(name = "Bo", label = "2 Down"), f.stateLine, "another member's word, by name")
+        f.heard(notice(3, 1, "u-bo", PlaybackState.PAUSED))
+        assertEquals(paused, f.stateLine, "the word down, the pause again")
+        f.heard(notice(4, 3, "u-bo", PlaybackState.PLAYING))
+        assertEquals(Copy.endgame.remote.tvState(state = "playing", time = "6:41"), f.stateLine)
+        f.setWatching(false)
+        assertEquals(Copy.endgame.remote.alone, f.stateLine, "off, the line says this phone is its own")
+    }
+
+    @Test
+    fun beforeAnyPressTheRoomStandsAtTheEnd() {
+        val f = follower()
+        f.heard(PartyFrame.Snapshot(null, 1))
+        assertEquals("10:00", f.roomTime)
+    }
+
+    // ---- The TV stages, the phones glance (ENDGAME-SURFACE.md 2.8 rule 17) ---------------------
+
+    @Test
+    fun quietWhileTheRoomPlaysOnATv_andThePhonesWhenItPauses() {
+        val f = following()
+        assertEquals(false, f.quiet, "paused: the page is the phone's")
+        f.heard(notice(2, 1, "u-bo", PlaybackState.PLAYING))
+        assertEquals(true, f.quiet, "the room plays on the TV: board, strip and bar")
+        f.heard(notice(3, 1, "u-bo", PlaybackState.PAUSED))
+        assertEquals(false, f.quiet)
+        f.heard(notice(4, 1, "u-bo", PlaybackState.PLAYING))
+        f.setWatching(false)
+        assertEquals(false, f.quiet, "Watching together off: the page is the phone's")
+    }
+
+    @Test
+    fun quietEndsWhenThePlayRunsOutToTheEnd() {
+        val f = following()
+        f.heard(notice(2, 1, "u-bo", PlaybackState.PLAYING))
+        assertEquals(true, f.quiet)
+        f.heard(notice(3, kinds.size - 1, "u-bo", PlaybackState.PLAYING))
+        assertEquals(false, f.quiet, "the room's play stays playing on the end row: the page is the phone's")
+    }
+
+    @Test
+    fun quietNeverWithNoTv() {
+        val f = following()
+        f.heard(notice(2, 1, "u-bo", PlaybackState.PLAYING))
+        f.heard(PartyFrame.Screens(0))
+        assertEquals(false, f.quiet)
+    }
+
+    // ---- Scrubs --------------------------------------------------------------------------------
+
+    @Test
+    fun scrubsGoOutAtMostEvery250ms_andTheReleaseAtOnce_PROTOCOL9a() {
+        following()
+        sent.clear()
+        handle.touch(Touch.Scrub(2))
+        handle.touch(Touch.Scrub(3))
+        handle.touch(Touch.Scrub(4))
+        assertEquals(listOf(2), sent.filter { it.via == PlaybackVia.SCRUB }.map { it.row }, "one scrub in the first 250 ms")
+        timers.run(260)
+        assertEquals(listOf(2, 4), sent.filter { it.via == PlaybackVia.SCRUB }.map { it.row }, "the window sends the latest row")
+        handle.touch(Touch.Release(3, PlayState.PAUSED))
+        assertEquals(1, sent.count { it.via == PlaybackVia.RELEASE })
+    }
+
+    // ---- Pacing: the hold and the catch-up -------------------------------------------------------
+
+    @Test
+    fun aPickReachedHoldsForTheTvsCue_thenPlaysOnWhenTheHoldLapses() {
+        val f = following()
+        f.heard(notice(2, 0, "u-bo", PlaybackState.PLAYING))
+        handle.holdLeft = 1.5
+        handle.reach(1)
+        assertEquals(listOf(1), handle.holds, "the player holds at the pick's floor")
+        assertEquals(1, f.state.holding)
+        timers.run(1_500 + RoomFollower.HOLD_WAIT_MS - 10)
+        assertEquals(0, handle.releases, "still waiting for the TV")
+        timers.run(1_500 + RoomFollower.HOLD_WAIT_MS + 10)
+        assertEquals(1, handle.releases, "the wait lapses and it plays on")
+        assertNull(f.state.holding)
+    }
+
+    @Test
+    fun theTvsCueAtTheHeldPickReleasesTheHold() {
+        val f = following()
+        f.heard(notice(2, 0, "u-bo", PlaybackState.PLAYING))
+        handle.reach(1)
+        f.heard(PartyFrame.Notice(PlaybackMessage(3, 2, fp, 1, PlaybackState.PLAYING, "tv", PlaybackVia.CUE, "c", null)))
+        assertEquals(1, handle.releases)
+        assertNull(f.state.holding)
+    }
+
+    @Test
+    fun aCueAheadCatchesUpAfterTheFloor() {
+        val f = following()
+        f.heard(notice(2, 0, "u-bo", PlaybackState.PLAYING))
+        handle.reach(1)
+        f.heard(PartyFrame.Notice(PlaybackMessage(3, 2, fp, 3, PlaybackState.PLAYING, "tv", PlaybackVia.CUE, "c", null)))
+        assertEquals(listOf(3), handle.catchUps)
+    }
+
+    @Test
+    fun underReduceMotionACatchUpStepsToThePickAndNeverPlays() {
+        val f = following(reduceMotion = true)
+        f.heard(notice(2, 0, "u-bo", PlaybackState.PLAYING))
+        handle.state = PlayState.PLAYING
+        handle.reach(1)
+        f.heard(PartyFrame.Notice(PlaybackMessage(3, 2, fp, 3, PlaybackState.PLAYING, "tv", PlaybackVia.CUE, "c", null)))
+        assertEquals(emptyList<Int>(), handle.catchUps)
+        assertEquals(3, handle.row)
+        assertEquals(PlayState.PAUSED, handle.state)
+    }
+
+    // ---- Lift a moment to the TV (ENDGAME-SURFACE.md 2.8, rule 18) ------------------------------
+
+    @Test
+    fun liftAMoment_offersTheWordItNamesFirst_andNothingForOneThatNamesNone() {
+        val wire = crossy.protocol.WirePick("run", "run", 10.0, 8.0, listOf(1), emptyList())
+        val clues = listOf(crossy.protocol.ClueRef(17, crossy.protocol.Direction.ACROSS), crossy.protocol.ClueRef(3, crossy.protocol.Direction.DOWN))
+        val named = crossy.store.endgame.LogRow.Pick(10.0, crossy.store.endgame.RenderedPick(wire, emptyList(), "Ana ran.", clues))
+        assertEquals(clues.first(), EndgameLift.word(named))
+        val none = crossy.store.endgame.LogRow.Pick(10.0, crossy.store.endgame.RenderedPick(wire, emptyList(), "Quiet.", emptyList()))
+        assertNull(EndgameLift.word(none), "a moment that names no word offers nothing")
+        assertNull(EndgameLift.word(crossy.store.endgame.LogRow.End(12.0)), "the end row is no moment")
+        assertNull(EndgameLift.word(null))
+    }
+
+    @Test
+    fun liftAMoment_sendsTodaysShowAWordPress_forItsWord_PROTOCOL9a() {
+        val f = following()
+        val word = crossy.protocol.ClueRef(17, crossy.protocol.Direction.ACROSS).tvWord()
+        assertEquals(WordControl.SHOW, f.wordControl(word))
+        sent.clear()
+        f.show(word)
+        assertEquals(1, sent.size)
+        assertEquals(PlaybackState.PAUSED, sent[0].state)
+        assertEquals(crossy.protocol.PlaybackWord(crossy.protocol.Direction.ACROSS, 17), sent[0].word)
     }
 }

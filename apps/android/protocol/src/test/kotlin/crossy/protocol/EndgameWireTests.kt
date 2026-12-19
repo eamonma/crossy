@@ -100,10 +100,10 @@ class EndgameWireTests {
     }
 
     /** Picker version 3 (ENDGAME.md section 5.8) adds `tier` and `short` to a pick, additively
-     *  (PROTOCOL.md section 14). This build reads neither: an unknown field is ignored, and every
-     *  pick reads as it did, a full one by its sentences. */
+     *  (PROTOCOL.md section 14). A beat reads as one; an unknown tier, or none, is full; a short form
+     *  that is not a sentence is none; any other unknown field is ignored. */
     @Test
-    fun aVersion3PicksTierShortFormAndAnyOtherUnknownFieldAreIgnored() {
+    fun aVersion3PicksTierAndShortFormAreRead_andAnyOtherUnknownFieldIgnored() {
         val v3 = picks
             .replace(
                 "\"kind\": \"no-placement\",",
@@ -111,8 +111,17 @@ class EndgameWireTests {
                     " \"short\": { \"key\": \"quiet.beatTyped\", \"args\": { \"span\": { \"duration\": 94.4 } } },",
             )
             .replace("\"kind\": \"last-square\",", "\"kind\": \"last-square\", \"tier\": \"full\", \"short\": \"a line\",")
-        assertEquals(true, v3.contains("\"tier\": \"beat\""))
-        assertEquals(EndgameWire.readPicks(picks), EndgameWire.readPicks(v3))
+        val read = EndgameWire.readPicks(v3)!!
+        val before = EndgameWire.readPicks(picks)!!
+        assertEquals(WireTier.BEAT, read[0].tier)
+        assertEquals(true, read[0].isBeat)
+        assertEquals(WireSentence("quiet.beatTyped", mapOf("span" to WireValue.Duration(94.4))), read[0].short)
+        assertEquals(WireTier.FULL, read[1].tier)
+        assertNull(read[1].short, "a short form that is not a sentence is none")
+        assertEquals(before.map { it.copy(tier = WireTier.FULL, short = null) }, read.map { it.copy(tier = WireTier.FULL, short = null) })
+        assertEquals(WireTier.FULL, before[0].tier, "a pick without a tier is full")
+        val odd = picks.replace("\"kind\": \"no-placement\",", "\"kind\": \"no-placement\", \"tier\": \"aside\",")
+        assertEquals(WireTier.FULL, EndgameWire.readPicks(odd)!![0].tier, "a tier this build does not know is full")
     }
 
     @Test

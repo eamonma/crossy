@@ -2164,6 +2164,12 @@ object Copy {
             fun showOnTvSpoken(label: String): String = CopyRuntime.string(R.string.endgame_remote_show_on_tv_spoken, label)
 
             /**
+             * Show {label} on TV
+             * Note: Button under the board while the log rests on a moment and a TV is paired to the room. It puts the word that moment names up on the TV, as Show on TV does from the word's view. label is the word's name, like 17 Across (solve.clueName); its spoken label is endgame.remote.showOnTvSpoken.
+             */
+            fun liftOnTv(label: String): String = CopyRuntime.string(R.string.endgame_remote_lift_on_tv, label)
+
+            /**
              * Close
              * Note: The same button while this word is up on the TV, beside a filled TV symbol. It takes the word off the TV; the room's replay stays paused. Not the word view's own close, which is an x at the end of the same line.
              */
@@ -2721,6 +2727,12 @@ object Copy {
             val react: String get() = CopyRuntime.string(R.string.room_reactions_react)
 
             /**
+             * Open
+             * Note: Spoken state of the React key while the reactions stand open in its row.
+             */
+            val isOpen: String get() = CopyRuntime.string(R.string.room_reactions_is_open)
+
+            /**
              * React with {emoji}
              * Note: Spoken label of a reaction button. emoji is the reaction itself; a screen reader says its name.
              */
@@ -3172,6 +3184,26 @@ object Copy {
                 val off: String get() = CopyRuntime.string(R.string.settings_solving_backspace_off)
             }
 
+            object space {
+                /**
+                 * Space switches direction
+                 * Note: Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.settings_solving_space_title)
+
+                /**
+                 * On a hardware keyboard, Space switches between across and down. The square keeps its letter.
+                 * Note: Explanation under the Space switch when it is on.
+                 */
+                val on: String get() = CopyRuntime.string(R.string.settings_solving_space_on)
+
+                /**
+                 * On a hardware keyboard, Space clears the square and moves to the next one.
+                 * Note: Explanation under the Space switch when it is off.
+                 */
+                val off: String get() = CopyRuntime.string(R.string.settings_solving_space_off)
+            }
+
             /**
              * Replay
              * Note: Button that replays the animated diagram of the cursor's route.
@@ -3484,6 +3516,12 @@ object Copy {
          */
         val nextClue: String get() = CopyRuntime.string(R.string.solve_next_clue)
 
+        /**
+         * No word here
+         * Note: Shown in the clue bar, and spoken on iOS and Android, when no word runs through the cursor's square in the current direction.
+         */
+        val noWord: String get() = CopyRuntime.string(R.string.solve_no_word)
+
         object clueList {
             /**
              * Show all clues
@@ -3550,6 +3588,23 @@ object Copy {
              * Note: Spoken label of the key that clears the square and steps back. It shows a backspace arrow.
              */
             val delete: String get() = CopyRuntime.string(R.string.solve_keys_delete)
+        }
+
+        object directionKey {
+            /**
+             * Direction
+             * Note: Spoken name of the key between the clue arrows, which switches between Across and Down. Its value is the current direction. Voice Control answers to it.
+             */
+            val name: String get() = CopyRuntime.string(R.string.solve_direction_key_name)
+        }
+
+        /**
+         * {direction, select, across {Switch to Across} other {Switch to Down}}
+         * Note: A VoiceOver action on the clue bar; on Android, what TalkBack says a double tap on the direction key does ("Double-tap to switch to Across"). direction is the one it switches to, across or down.
+         */
+        fun switchDirection(direction: String): String = when (direction) {
+            "across" -> CopyRuntime.string(R.string.solve_switch_direction__across)
+            else -> CopyRuntime.string(R.string.solve_switch_direction__other)
         }
 
         object rebus {

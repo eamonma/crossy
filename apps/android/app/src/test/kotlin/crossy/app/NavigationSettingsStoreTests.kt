@@ -103,6 +103,7 @@ class NavigationSettingsStoreTests {
                 backspaceIntoPreviousWord = true,
                 swipeSensitivity = SwipeSensitivity.STANDARD,
                 outlinedMarks = false,
+                spaceSwitchesDirection = false,
             ),
             store.solvingPrefs,
         )
@@ -112,6 +113,7 @@ class NavigationSettingsStoreTests {
         store.updateEndOfWordIsNextClue(true)
         store.updateSwipeSensitivity(SwipeSensitivity.PRECISE)
         store.updateOutlinedMarks(true)
+        store.updateSpaceSwitchesDirection(true)
         assertEquals(
             SolvingPrefs(
                 skipFilledInWord = false,
@@ -119,9 +121,23 @@ class NavigationSettingsStoreTests {
                 backspaceIntoPreviousWord = false,
                 swipeSensitivity = SwipeSensitivity.PRECISE,
                 outlinedMarks = true,
+                spaceSwitchesDirection = true,
             ),
             store.solvingPrefs,
         )
+    }
+
+    @Test
+    fun space_defaultsToClearAndAdvance_andTheSwitchPersistsUnderTheIosKey() {
+        // Off by default everywhere (owner ruling 2026-12-15), stored under iOS's key name, and mapped
+        // to the plain pref the room's keys read (space-switch-direction.json).
+        val backend = FakeBackend()
+        val store = NavigationSettingsStore(backend)
+        assertFalse(store.spaceSwitchesDirection)
+        assertEquals(BoardNavigation.Space.CLEAR_AND_ADVANCE, store.navigationPrefs.space)
+        store.updateSpaceSwitchesDirection(true)
+        assertEquals(true, backend.map["nav.spaceSwitchesDirection"])
+        assertEquals(BoardNavigation.Space.SWITCH_DIRECTION, NavigationSettingsStore(backend).navigationPrefs.space)
     }
 
     @Test

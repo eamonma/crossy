@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -126,6 +127,8 @@ import crossy.store.endgame.logTarget
 import crossy.store.endgame.wordKey
 import crossy.store.endgame.wordUnderLine
 import crossy.store.endgame.wordsInOrder
+import crossy.store.endgame.StoryParts
+import crossy.store.endgame.WordRing
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -188,11 +191,13 @@ internal class PlayController(
     runUp: Double,
     // How the room was opened; Watch replay presses play once the log first stands.
     private val arrival: OpeningSlot? = null,
+    // The chosen speed the play starts at (section 2.6): the device's remembered step.
+    speed: Double = EndgameSpeed.STANDARD,
     private val onReplayFinish: (Int) -> Unit = {},
 ) {
     val endRow = rows.size - 1
     val openable: List<RowWord> = wordsInOrder(rows)
-    val player = Player(log, rows, numbers, glideSeconds = PlayFeel.GLIDE_S, runUp = runUp, atRest = PlayFeel.AT_REST_PX)
+    val player = Player(log, rows, numbers, speed = speed, glideSeconds = PlayFeel.GLIDE_S, runUp = runUp, atRest = PlayFeel.AT_REST_PX)
 
     /** The play's one door for code that drives it: a move through it is drawn here and reports no
      *  touch. */
@@ -271,6 +276,8 @@ internal class PlayController(
     fun takeOver(old: PlayController) {
         detail = old.detail
         lastCell = old.lastCell
+        chosenSpeed = old.chosenSpeed
+        held = old.held
         if (old.laidOut && old.rows.size == rows.size) {
             centres = old.centres.copyOf()
             measured.fill(true)
@@ -365,8 +372,22 @@ internal class PlayController(
     /** A still touch on the board during play: twice the chosen speed while it lasts. */
     fun boost(on: Boolean) {
         player.boost(on, now())
+        held = player.boosted
         refresh()
     }
+
+    /** The speed control's choice (section 2.6), taken up at once; a play goes on from where it is. */
+    fun choose(speed: Double) {
+        player.choose(speed, now())
+        chosenSpeed = player.chosenSpeed
+        refresh()
+    }
+
+    /** What the speed control reads, as state: the frame alone does not change at rest. */
+    var chosenSpeed by mutableStateOf(player.chosenSpeed)
+        private set
+    var held by mutableStateOf(false)
+        private set
 
     // ---- The log under a finger, and steps -------------------------------------------------------
 
@@ -504,6 +525,8 @@ internal fun PlayBay(
     modifier: Modifier = Modifier,
     // The phone remote, with a TV in the room: the word's Show on TV and Close.
     follower: RoomFollower? = null,
+    // The speed control's choice (section 2.6); the room keeps it and remembers it.
+    onChooseSpeed: (Double) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -562,6 +585,19 @@ internal fun PlayBay(
                 announce(row)
             })
         }
+        // The TV stages, the phones glance (section 2.8, rule 17): while this phone follows a room
+        // that plays on a TV the log steps away, laid out still so it comes back where it was; the
+        // board, the strip and the controls stay.
+        val quiet = follower?.quiet == true
+        val logShown by androidx.compose.animation.core.animateFloatAsState(if (quiet) 0f else 1f, androidx.compose.animation.core.tween(220))
+        // At rest on a moment that names a word, with a TV in the room, the strip offers that word to
+        // the TV (rule 18). Nothing while playing or in a word's view.
+        val frame = controller.frame
+        val lift = if (detail == null && !frame.playing) {
+            EndgameLift.word(controller.rows.getOrNull(frame.lit))?.takeIf { follower?.wordControl(it.tvWord()) != null }
+        } else {
+            null
+        }
         // The log stays composed beneath the detail, hidden and inert.
         Column(
             modifier = Modifier
@@ -570,31 +606,60 @@ internal fun PlayBay(
                 .then(if (detail == null) Modifier else Modifier.clearAndSetSemantics {}),
         ) {
             // The phone strip: the moment up, one line under the board (section 2.8, rule 7).
-            CaptionStrip(controller, ink)
+            if (lift != null && follower != null) {
+                Box(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    val control = follower.wordControl(lift.tvWord()) ?: WordControl.SHOW
+                    TvWordAction(
+                        control,
+                        Copy.solve.clueName(number = lift.number, direction = directionWire(lift.direction)),
+                        ground,
+                        named = true,
+                    ) {
+                        if (control == WordControl.CLOSE) follower.closeShown() else follower.show(lift.tvWord())
+                    }
+                }
+            } else {
+                CaptionStrip(controller, people, ink)
+            }
             PlayHead(
                 controller, ground, playable,
                 onToggle = { if (controller.detail == null) controller.toggle() },
                 onStep = { dir, travel -> if (controller.detail == null) step(dir, travel) },
+                onChooseSpeed = onChooseSpeed,
             )
             PlayLogView(
                 controller, people, ground, ink, muted,
                 pageHeight = pageHeight,
                 onStep = { step(it, true) },
-                enabled = detail == null,
-                modifier = Modifier.weight(1f),
+                enabled = detail == null && !quiet,
+                modifier = Modifier
+                    .weight(1f)
+                    .graphicsLayer { alpha = logShown }
+                    .then(if (quiet) Modifier.clearAndSetSemantics {} else Modifier),
             )
         }
         if (detail != null) {
-            WordDetail(
+            // Story (section 5): the word's goes, its tape and its replay take the bay.
+            val parts = remember(detail, controller) { StoryParts(detail.clue, detail.cells, controller.log, controller.rows) }
+            val ring = remember(detail, controller) { WordRing.of(controller.openable.map { it.clue }, detail.clue) }
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val talkBack = remember(context) {
+                (context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager)
+                    ?.isTouchExplorationEnabled == true
+            }
+            WordStoryView(
                 word = detail,
                 clueText = words[wordKey(detail.clue)]?.text.orEmpty(),
+                parts = parts,
+                ring = ring,
                 log = controller.log,
                 stage = controller.stage,
                 people = people,
                 picks = crossy.store.endgame.picksOfWord(picks, words[wordKey(detail.clue)] ?: crossy.store.endgame.GridWord(detail.clue, detail.cells)),
                 ground = ground,
-                sweep = true,
-                backLabel = Copy.endgame.word.back,
+                rate = controller.chosenSpeed,
+                instant = talkBack,
+                onMove = { clue, _ -> controller.openable.firstOrNull { it.clue == clue }?.let { controller.openDetail(it) } },
                 onClose = { controller.closeDetail() },
                 modifier = Modifier.fillMaxSize(),
                 tvControl = follower?.wordControl(detail.clue.tvWord()),
@@ -616,6 +681,7 @@ private fun PlayHead(
     playable: Int,
     onToggle: () -> Unit,
     onStep: (Int, Boolean) -> Unit,
+    onChooseSpeed: (Double) -> Unit,
 ) {
     val tokens = ground.tokens
     val frame = controller.frame
@@ -624,6 +690,13 @@ private fun PlayHead(
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = PlayFeel.READER_STRIP_DP.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The speed leads the transport (section 2.6), reading the doubled speed while a finger holds.
+        SpeedControl(
+            chosen = controller.chosenSpeed,
+            held = controller.held,
+            ground = ground,
+            onChoose = onChooseSpeed,
+        )
         RoundControl(
             glyph = if (frame.playing) Glyph.PAUSE else Glyph.PLAY,
             label = if (frame.playing) Copy.endgame.play.pause else Copy.endgame.play.start,
@@ -662,22 +735,24 @@ private fun HoldRepeatControl(
     onStep: (travel: Boolean) -> Unit,
 ) {
     val tokens = ground.tokens
+    // The gesture loop outlives recompositions, so it steps through the latest handler.
+    val currentStep by rememberUpdatedState(onStep)
     Box(
         modifier = Modifier
             .size(48.dp)
             .semantics {
                 contentDescription = label
                 role = Role.Button
-                onClick { onStep(false); true }
+                onClick { currentStep(false); true }
             }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
-                    onStep(true)
+                    currentStep(true)
                     val repeat = scope.launch {
                         delay(PlayFeel.STEP_REPEAT_FIRST_MS)
                         while (true) {
-                            onStep(true)
+                            currentStep(true)
                             delay(PlayFeel.STEP_REPEAT_MS)
                         }
                     }
@@ -1134,21 +1209,19 @@ private fun MomentsForReader(controller: PlayController, onChoose: (Int) -> Unit
     }
 }
 
+/** Lift a moment to the TV (ENDGAME-SURFACE.md 2.8, rule 18; iOS EndgameLift): the word a row's
+ *  moment names, the first its sentences name. Null for a word row, the end row, or a moment that
+ *  names no word. */
+internal object EndgameLift {
+    fun word(row: LogRow?): crossy.protocol.ClueRef? = (row as? LogRow.Pick)?.pick?.clues?.firstOrNull()
+}
+
 /** A clue as the room's shown word. */
 internal fun crossy.protocol.ClueRef.tvWord(): crossy.party.PlaybackWord =
     crossy.party.PlaybackWord(if (direction == Direction.ACROSS) crossy.party.WordDirection.Across else crossy.party.WordDirection.Down, number)
 
 /** The strip's type steps: one line at 17, 16 or 15 sp, two lines at 15 only when nothing else fits. */
 private val StripSteps = listOf(17, 16, 15)
-
-/** The moment's first sentence, what the strip says. */
-internal fun firstSentence(text: String): String {
-    val t = text.trim()
-    for (i in 0 until t.length - 1) {
-        if ((t[i] == '.' || t[i] == '!' || t[i] == '?') && t[i + 1].isWhitespace()) return t.substring(0, i + 1)
-    }
-    return t
-}
 
 /**
  * The phone strip (ENDGAME-SURFACE.md section 2.8, rule 7): the moment up as one line in a band under
@@ -1157,9 +1230,16 @@ internal fun firstSentence(text: String): String {
  * dim. Empty, it keeps its height, so nothing below it moves.
  */
 @Composable
-private fun CaptionStrip(controller: PlayController, ink: androidx.compose.ui.graphics.Color) {
+private fun CaptionStrip(controller: PlayController, people: EndgamePeople, ink: androidx.compose.ui.graphics.Color) {
     val up = controller.frame.caption
-    val text = up?.let { (controller.rows.getOrNull(it.row) as? LogRow.Pick)?.pick?.text }?.let(::firstSentence)
+    val sent = up?.let { (controller.rows.getOrNull(it.row) as? LogRow.Pick)?.pick }?.takeIf { it.said }
+    // Told while it happens, its count and span tick up with the board (rule 11), never past what
+    // was sent; otherwise the line as sent.
+    val pos = controller.frame.pos
+    val told = sent?.let { s ->
+        val now = crossy.store.endgame.Live.told(s.pick, controller.log, pos)
+        if (now == s.pick) s.lead else crossy.store.endgame.renderPick(now, people::nameOf, EndgameSentenceCatalog)?.lead ?: s.lead
+    }
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     BoxWithConstraints(
         Modifier
@@ -1169,18 +1249,26 @@ private fun CaptionStrip(controller: PlayController, ink: androidx.compose.ui.gr
             .clearAndSetSemantics {},
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (text == null) return@BoxWithConstraints
+        if (sent == null || told == null) return@BoxWithConstraints
         val width = constraints.maxWidth
+        // A line that counts holds still (rule 24): sized for the sentence as sent, digits of one
+        // width, so only the figures change.
         val fit = StripSteps.firstOrNull { size ->
-            val m = measurer.measure(text, androidx.compose.ui.text.TextStyle(fontSize = size.sp), maxLines = 1, constraints = androidx.compose.ui.unit.Constraints(maxWidth = width))
+            val m = measurer.measure(
+                sent.lead,
+                androidx.compose.ui.text.TextStyle(fontSize = size.sp).withTabularNumerals(),
+                maxLines = 1,
+                constraints = androidx.compose.ui.unit.Constraints(maxWidth = width),
+            )
             !m.hasVisualOverflow
         }
         val shown = CaptionRoom.shown(up.age, up.opacity, controller.numbers.arrive).toFloat()
         Text(
-            text,
+            told,
             color = ink,
             fontSize = (fit ?: 15).sp,
             lineHeight = ((fit ?: 15) * 1.15f).sp,
+            style = androidx.compose.ui.text.TextStyle().withTabularNumerals(),
             maxLines = if (fit != null) 1 else 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.graphicsLayer { alpha = shown },

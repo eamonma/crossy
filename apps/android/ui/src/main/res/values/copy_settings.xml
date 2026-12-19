@@ -103,6 +103,12 @@
     <string name="settings_solving_backspace_on">On an empty first square, Backspace moves to the end of the previous clue and clears that square.</string>
     <!-- Explanation under the Backspace switch when it is off. -->
     <string name="settings_solving_backspace_off">Backspace stops at the start of the word.</string>
+    <!-- Switch. Space is the key name. Off, Space clears the square and moves on; on, it switches between across and down. -->
+    <string name="settings_solving_space_title">Space switches direction</string>
+    <!-- Explanation under the Space switch when it is on. -->
+    <string name="settings_solving_space_on">On a hardware keyboard, Space switches between across and down. The square keeps its letter.</string>
+    <!-- Explanation under the Space switch when it is off. -->
+    <string name="settings_solving_space_off">On a hardware keyboard, Space clears the square and moves to the next one.</string>
     <!-- Button that replays the animated diagram of the cursor's route. -->
     <string name="settings_solving_replay">Replay</string>
     <!-- Footer of the Solving page. The settings are stored locally, not on the account. -->

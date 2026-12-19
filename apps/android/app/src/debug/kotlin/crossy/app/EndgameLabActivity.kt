@@ -18,6 +18,12 @@
 //   scene   how this phone stages them (default remote); viewer, whose phone it is (default the
 //           first person the first title names); at, the reveal held at that second for a still
 //
+// With a TV paired in the room, the phone remote over a stand-in party: the room's TV count is one,
+// and every movePlayback this phone sends comes straight back as the room's notice, as the session
+// would echo it. Nobody else presses and no TV paces, so a hold at a pick lapses after its wait.
+//
+//   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity --es room seven --es party tv
+//
 // `list` is a person who joined after the game completed: the picks with no keystrokes. Reduced
 // motion follows the device setting. Reactions echo locally and the share-card action reports
 // its invocation, so neither requires a live room or a signed-in account.
@@ -53,7 +59,12 @@ import crossy.protocol.EndgameWire
 import crossy.protocol.GameStatus
 import crossy.protocol.Participant
 import crossy.protocol.ProtocolJson
+import crossy.protocol.PlaybackMessage
+import crossy.protocol.PlaybackVia
 import crossy.protocol.Role
+import crossy.protocol.RoomPlayback
+import crossy.store.PartyFrame
+import crossy.ui.EndgameRemote
 import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
 import crossy.ui.AnalysisModel
@@ -116,6 +127,7 @@ class EndgameLabActivity : ComponentActivity() {
         val finish = firstFill.plusMillis((keystrokes.durationSeconds * 1000).toLong())
         val geometry = GridGeometry.from(puzzle)
         val reactionCell = keystrokes.events.last().cell
+        val remote = if (intent.getStringExtra("party") == "tv") partyStandIn(members.first().first, members) else null
         setContent {
             val ground = if (isSystemInDarkTheme()) GridGround.OBSERVATORY else GridGround.STUDIO
             val reduceMotion = rememberReduceMotion()
@@ -184,11 +196,34 @@ class EndgameLabActivity : ComponentActivity() {
                                     replayWake = it to reactionNow()
                                 }
                             },
+                            remote = remote,
                         )
                     }
                 }
             }
         }
+    }
+
+    /** The room's party with one TV paired and nobody else pressing: each movePlayback comes back at
+     *  once as the room's notice from this member, as the session echoes it (PROTOCOL.md §9a). */
+    private fun partyStandIn(me: String, members: List<Triple<String, String, String>>): EndgameRemote {
+        val frames = kotlinx.coroutines.flow.MutableSharedFlow<PartyFrame>(extraBufferCapacity = 64)
+        var rev = 0
+        var room: RoomPlayback? = null
+        return EndgameRemote(
+            me = me,
+            frames = frames,
+            now = { PartyFrame.Snapshot(room, 1) },
+            send = { m ->
+                if (m.via != PlaybackVia.CUE) {
+                    rev += 1
+                    val notice = PlaybackMessage(rev, rev, m.fp, m.row, m.state, me, m.via, m.nonce, m.word)
+                    room = notice.playback
+                    frames.tryEmit(PartyFrame.Notice(notice))
+                }
+            },
+            nameOf = { id -> members.firstOrNull { it.first == id }?.second },
+        )
     }
 
     /** A titled room at rest, its titles staged as [scene] says. */

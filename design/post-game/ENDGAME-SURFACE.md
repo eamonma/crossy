@@ -27,8 +27,9 @@ Terms in bold in `ENDGAME.md` section 4 mean the same here.
 4. **The web's ending.** The web holds the finished board END_HOLD for the finish alone
    (2.8) and plays no ritardando (7.1). Port the ritardando, or keep the web's ending?
 5. **Android.** Since 2026-12-16 every finished room opens the endgame, as on iOS and the
-   web, and it plays the replay rules of 2.8. Its word view, layout and screen reader order
-   are still the 2026-12-10 surface (Appendix A).
+   web, and it plays the replay rules of 2.8. Since 2026-12-19 it has the speed of 2.6 and,
+   in the play, Story for its word view (section 5). Its head, layout and screen reader order
+   are still the 2026-12-10 surface (Appendix A), and its list forms keep the A.4 detail.
 6. **Prototype defaults no one ruled on**, shipped as the prototype had them: names always
    on, with no switch; a go ends after 20 s of quiet; the speed remembered on the device
    (iOS; the web starts at 1× every load); the Paper and Story slider values (section 7);
@@ -261,7 +262,7 @@ reads the step's time while Story is open; iOS's reads the final time then. **An
 keeps the 2026-12-10 head (A.3).
 
 **Android** keeps the controls of A.3 where they differ: a first board tap opens across,
-there is no speed control and no hover. Its bar has the clue list, the share card, the
+and there is no hover. The speed control (2.6) leads its head. Its bar has the clue list, the share card, the
 analysis and the reaction fan (5.1). With a TV in the room the play is the room's remote:
 its own controls drive the shared replay and follow it, a line over the bar says who moved
 it or who is showing which word, and stepped out it offers Back to the room and Play from
@@ -348,7 +349,10 @@ This replaces the 2026-12-10 rule that pressing and holding pauses.
   its own: the speed control reads the doubled speed in full ink and goes back when the
   finger lifts. One object that changes, in a slot that already fits it. A touch that
   travels becomes a drag and ends the hold. **The web** also holds from 250 ms on the log,
-  and with Shift. **Android** has the hold on the board during play only, with no tick.
+  and with Shift. **Android** has the hold on the board during play only, with no tick. Its
+  control leads the play's head; a long press lists the steps, the choice is remembered on
+  the device under iOS's key, a change gives a light tick, and TalkBack adjusts it a step at
+  a time as a slider. With a TV in the room the TV menu holds the speed too.
 - **What scales.** Play seconds: keystrokes, beats, glides, the time left and a word's
   replay. Not reading: a caption's read time and fade, and the stamp, stay in wall
   seconds. So faster play, and a hold, tell fewer lines, each for its whole reading time
@@ -663,7 +667,11 @@ in units of a 36-unit square.
 
 ## 5. The word view
 
-**Story**, on iOS and the web. **Android** keeps the 2026-12-10 word detail (A.4).
+**Story**, on iOS and the web, and on Android in the play since 2026-12-19. **Android** draws
+Story in the bay the log leaves: the pager head and the close, the clue and the word's times,
+play and the tape on one line under them, then the rows, the counts and the pick. It has no
+stamp over the playhead and no sideways page turn; the pager moves between words. The hold
+does not reach Story's replay. Its list forms keep the 2026-12-10 word detail (A.4).
 
 Story is a page and a tape: the page lists each go at the word, and the tape in the bar is
 the replay's time axis. A go is presentation: one person's run of keystrokes in the word,
@@ -837,30 +845,30 @@ board keeps its place. Paper, Story and the clue page are one column in one fram
 
 From the prototype, tuned in device review. Provisional. The picker's numbers, the lead-in's
 start among them, are in `ENDGAME.md` section 5.7. The clock's are in 7.1 and Story's
-sheet's in 7.2. A dash is a part the platform does not have; Android's word detail and
-layout numbers are A.6 and A.5.
+sheet's in 7.2. A dash is a part the platform does not have; Android's list forms' word
+detail and its layout numbers are A.6 and A.5.
 
 | Part  | Name        | iOS                          | The web                                                           | Android             | Meaning                                                        |
 | ----- | ----------- | ---------------------------- | ----------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
 | touch | DRAG_START  | 6 pt                         | 6 px                                                              | the platform's slop | a touch on the log becomes a drag                              |
 | touch | TAP         | 10 pt, 250 ms                | 10 px; 250 ms on the log (a mouse, any time), 290 ms on the board | 10 dp, 250 ms       | the most a clear tap travels and lasts                         |
 | touch | HOLD_AFTER  | 350 ms                       | 350 ms on the board, 250 ms on the log                            | 350 ms              | a still touch becomes a hold                                   |
-| speed | SPEEDS      | 0.5, 0.75, 1, 1.5 and 2×     | the same                                                          | -                   | the control's steps                                            |
+| speed | SPEEDS      | 0.5, 0.75, 1, 1.5 and 2×     | the same                                                          | the same            | the control's steps                                            |
 | speed | HOLD        | twice the chosen, at most 4× | the same                                                          | the same            | a held press during play or a replay                           |
 | play  | GLIDE       | 0.36 s                       | 0.36 s                                                            | 0.3 s               | travel to a stepped pick; a pause glides forward in 0.6 of it  |
 | play  | STEP_REPEAT | 400 ms, then 240 ms          | the same                                                          | the same            | a held step button repeats after the first, then at the second |
 | play  | SWIPE       | 36 pt, or 90 pt projected    | -                                                                 | 40 dp               | a sideways swipe on the log that steps                         |
-| word  | TAKE_GAP    | 20 s                         | 20 s                                                              | -                   | solve-clock quiet that ends a go                               |
-| word  | WORD_STEP   | 0.25 s                       | 0.25 s                                                            | -                   | a keystroke in a word's replay                                 |
-| word  | GO_BEAT     | 0.25 s                       | 0.25 s                                                            | -                   | a change of go in a word's replay                              |
-| word  | WORD_CAP    | 12 s                         | 12 s                                                              | -                   | the longest a word's replay runs                               |
-| word  | WORD_FLOOR  | 0.08 s                       | 0.08 s                                                            | -                   | the shortest step a long replay takes                          |
-| word  | ROW_CAP     | 2 s                          | 2 s                                                               | -                   | the longest a tapped row's go plays                            |
-| word  | REST_INK    | 0.2                          | 0.2                                                               | -                   | the ink of letters a go left alone                             |
-| word  | AHEAD       | 0.4                          | -                                                                 | -                   | the ink of rows not played yet                                 |
-| word  | TAPE_AHEAD  | 0.3                          | 0.3                                                               | -                   | the ink of ticks not played yet                                |
-| word  | TICK        | 24 pt                        | 16 px                                                             | -                   | a tick's height                                                |
-| word  | WORD_SQUARE | 26 pt                        | 26 px                                                             | -                   | a row's squares, at most                                       |
+| word  | TAKE_GAP    | 20 s                         | 20 s                                                              | the same            | solve-clock quiet that ends a go                               |
+| word  | WORD_STEP   | 0.25 s                       | 0.25 s                                                            | the same            | a keystroke in a word's replay                                 |
+| word  | GO_BEAT     | 0.25 s                       | 0.25 s                                                            | the same            | a change of go in a word's replay                              |
+| word  | WORD_CAP    | 12 s                         | 12 s                                                              | the same            | the longest a word's replay runs                               |
+| word  | WORD_FLOOR  | 0.08 s                       | 0.08 s                                                            | the same            | the shortest step a long replay takes                          |
+| word  | ROW_CAP     | 2 s                          | 2 s                                                               | the same            | the longest a tapped row's go plays                            |
+| word  | REST_INK    | 0.2                          | 0.2                                                               | the same            | the ink of letters a go left alone                             |
+| word  | AHEAD       | 0.4                          | -                                                                 | the same            | the ink of rows not played yet                                 |
+| word  | TAPE_AHEAD  | 0.3                          | 0.3                                                               | the same            | the ink of ticks not played yet                                |
+| word  | TICK        | 24 pt                        | 16 px                                                             | 24 dp               | a tick's height                                                |
+| word  | WORD_SQUARE | 26 pt                        | 26 px                                                             | 26 dp               | a row's squares, at most                                       |
 | page  | SENTENCE    | 22 pt                        | 17 px phone, 19 px desktop                                        | -                   | the step a sentence takes on the page                          |
 | page  | ROW         | 44 pt a line of words        | 48 px phone, 52 px desktop                                        | -                   | a row's height                                                 |
 | page  | SQUARE      | 22 pt                        | 18 px                                                             | -                   | a word row's squares, at most                                  |
@@ -1177,8 +1185,9 @@ The prototype is throwaway; none of its chrome ships.
 
 ## Appendix A. The 2026-12-10 surface
 
-The rules the surface had before the redesign. **Android** keeps A.3 to A.6 for its head,
-screen reader order, word view and layout, with the board tap of 2.7 rules 1 to 3; its clock
+The rules the surface had before the redesign. **Android** keeps A.3, A.5 and A.6 for its
+head, screen reader order and layout, and A.4 for the word view of its list forms (the play
+opens Story, section 5), with the board tap of 2.7 rules 1 to 3; its clock
 is section 2.3's with the rules of 2.8. No platform plays A.1 and A.2 any more: they stay as the record of Wave 18.3 and of
 the requirement that the board and the log are one position. Code written to the
 2026-12-10 numbering cites its sections 2.2 and 2.3 for A.1 and A.2, its 2.4 for 2.4 with
@@ -1254,7 +1263,8 @@ captions that stay until read.
 - **The head.** The log's head shows the play button, the clock at the playhead (also
   during play), one line under it ("plays in 0:48" at rest, "0:31 left" during play) and
   the count of squares in place over the total.
-- No speed control, no hover, no stamp drawn. The reaction fan sits at the bar's end.
+- No hover, no stamp drawn. The reaction fan sits at the bar's end. Since 2026-12-19 the
+  speed control of 2.6 leads the head.
 - **Reduce Motion** (an animator duration scale of 0) shows the stepped list with the next
   and previous steps; choosing a pick sets the board with a short fade, and the word detail
   opens with every try shown and does not sweep.

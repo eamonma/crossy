@@ -389,8 +389,8 @@ messages:
     note: Spoken label of the key that opens the person's reactions. The key shows a smiling face.
   room.reactions.isOpen:
     text: Open
-    platforms: [ios]
-    note: Spoken state of the React key while the reactions stand open above it.
+    platforms: [ios, android]
+    note: Spoken state of the React key while the reactions stand open in its row.
   room.reactions.tray:
     text: Send a reaction
     platforms: [web]
