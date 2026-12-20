@@ -3244,7 +3244,7 @@ export const party = {
   openClues: {
     /**
      * Open clues
-     * Note: Spoken name of the TV's list of the clues that still have an empty square. It takes the screen when the room has gone quiet for a minute, or while someone has turned it on from their phone.
+     * Note: Spoken name of the TV's list of the clues that still have an empty square. It takes the screen when the room has gone quiet for a while (a minute on a small grid, up to three on a big one), or while someone has turned it on from their phone.
      */
     name: "Open clues",
     /**
@@ -3264,6 +3264,28 @@ export const party = {
      * Note: On the TV under the small board when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
      */
     page: (args: { page: number; pages: number }): string => integer.format(args.page) + " of " + integer.format(args.pages),
+  },
+  reason: {
+    /**
+     * The room went quiet, so here are the clues still open.
+     * Note: A short line on the TV, the first time in a room that it switches from who is solving what to the list of clues that still have an empty square, because nobody has typed for a while. Leaves on its own after a few seconds. Never shown again in that room.
+     */
+    quiet: "The room went quiet, so here are the clues still open.",
+    /**
+     * Typing picked up again, so back to who's solving what.
+     * Note: A short line on the TV, the first time in a room that it switches from the list of clues still open back to who is solving what, because people are typing steadily again. Leaves on its own after a few seconds. Never shown again in that room.
+     */
+    typing: "Typing picked up again, so back to who’s solving what.",
+    /**
+     * Someone turned on the open clues from their phone.
+     * Note: A short line on the TV, the first time in a room that it switches to the list of clues still open because a member turned on Show open clues in their room menu. The TV does not know who. Leaves on its own after a few seconds. Never shown again in that room.
+     */
+    openOn: "Someone turned on the open clues from their phone.",
+    /**
+     * Someone turned off the open clues from their phone.
+     * Note: A short line on the TV, the first time in a room that it switches back from the list of clues still open because a member turned off Show open clues in their room menu. The TV does not know who. Leaves on its own after a few seconds. Never shown again in that room.
+     */
+    openOff: "Someone turned off the open clues from their phone.",
   },
   qr: {
     /**
@@ -3790,7 +3812,7 @@ export const remote = {
     failed: "Couldn’t reach the TV. Try again.",
     /**
      * Show open clues
-     * Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room lists the clues that still have an empty square, each with who is on it, with the board small beside them. Off, a TV lists them only after the room has gone quiet for a minute. Any member may turn it on or off, and every member's menu follows.
+     * Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room lists the clues that still have an empty square, each with who is on it, with the board small beside them. Off, a TV lists them only after the room has gone quiet for a while (a minute on a small grid, up to three on a big one), until typing picks up again. Any member may turn it on or off, and every member's menu follows.
      */
     openClues: "Show open clues",
     /**

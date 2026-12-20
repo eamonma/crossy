@@ -225,10 +225,15 @@ fun EndgameRoom(
     // The titles (ENDGAME.md section 5.9): the finish's ceremony over the settled board, then kept
     // glazed on it.
     val members = remember(roster) { roster.map { it.userId } }
-    val reveal = rememberTitlesReveal(titles, members, settled)
+    val kilnBoard = remember(geometry) { crossy.store.endgame.Kiln.Board(geometry.cols, geometry.rows, geometry.blocks) }
+    val reveal = rememberTitlesReveal(titles, members, settled, kilnBoard)
     val ceremony = rememberUpdatedState(onCeremony)
     LaunchedEffect(reveal.holding) { ceremony.value(reveal.holding) }
-    val restGlaze = if (reveal.over) reveal.rest else emptyList()
+    val restGlaze = if (reveal.over) reveal.rest else RestScene.NONE
+    // Whose each square is, for the closing wave's glaze: the log's first right letters, else the
+    // analysis's owners.
+    val fallback = titles?.owners
+    val owners = remember(log, fallback) { { cell: Int -> log?.ownerOf(cell) ?: fallback?.invoke(cell) } }
     // The quiet phone's page shows no one's colour until its reveal is over (ENDGAME.md rulings 50
     // and 52): the log under the board draws everyone in the neutral. The board under the reveal's
     // own plain board keeps them, so they fade back in at rest as before; the reveal keeps them too.
@@ -312,10 +317,14 @@ fun EndgameRoom(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 4.dp),
             )
         }
+        // The Marquee: the room's titles as credits in its head, once the reveal is not playing.
+        if (settled && reveal.said.isNotEmpty() && !reveal.showing && reveal.moment == null) {
+            EndgameMarquee(reveal, people, ground, frame, Modifier.fillMaxWidth())
+        }
         if (settled) {
             TitlesRevealLayer(
                 reveal, frame, maxWidth, geometry, ground, people, letters, reduceMotion,
-                owners = { cell -> log?.ownerOf(cell) },
+                owners = owners,
             )
         }
     }
@@ -353,7 +362,7 @@ private fun PlayForm(
     remote: EndgameRemote?,
     onFollower: (RoomFollower?) -> Unit,
     letters: Map<Int, String>,
-    restGlaze: List<Reveal.RestTile>,
+    restGlaze: RestScene,
     chosenSpeed: Double,
     onChooseSpeed: (Double) -> Unit,
     /** The people the bay draws: plain on a quiet phone mid-reveal (ENDGAME.md ruling 52). */
@@ -450,7 +459,7 @@ private fun PlayForm(
         dots = dots,
         description = controller.boardLabel,
     )
-    RestGlazeOver(restGlaze, stage, log, geometry, letters, people, boardModifier, animate = true)
+    RestGlazeOver(restGlaze, stage, log, geometry, ground, letters, people, boardModifier, animate = true)
     // With a TV in the room, the play is the room's remote (RoomFollower over the follow fold).
     val scope = rememberCoroutineScope()
     val view = androidx.compose.ui.platform.LocalView.current
@@ -578,7 +587,7 @@ private fun ListForm(
     onClueHandled: () -> Unit,
     onOpenClueChanged: (ClueRef?) -> Unit,
     onReactionCellChanged: (Int?) -> Unit,
-    restGlaze: List<Reveal.RestTile>,
+    restGlaze: RestScene,
     reduceMotion: Boolean,
     /** The people the bay draws: plain on a quiet phone mid-reveal (ENDGAME.md ruling 52). */
     bayPeople: EndgamePeople = people,
@@ -680,7 +689,7 @@ private fun ListForm(
         dots = dots,
         description = label,
     )
-    RestGlazeOver(restGlaze, stage, log, geometry, letters, people, boardModifier, animate = !reduceMotion)
+    RestGlazeOver(restGlaze, stage, log, geometry, ground, letters, people, boardModifier, animate = !reduceMotion)
     Box(bayModifier) {
         val open = detail
         if (open == null) {
@@ -730,23 +739,22 @@ private fun ListForm(
     }
 }
 
-/** The earned squares, glazed, while the board shows the finished grid: not while play or a step
- *  stands earlier in the log, and not under an open word. */
+/** The earned squares, glazed, and the animals, while the board shows the finished grid: not while
+ *  play or a step stands earlier in the log, and not under an open word. */
 @Composable
 private fun RestGlazeOver(
-    rest: List<Reveal.RestTile>,
+    rest: RestScene,
     stage: StageState,
     log: PlayLog?,
     geometry: GridGeometry,
+    ground: GridGround,
     letters: Map<Int, String>,
     people: EndgamePeople,
     boardModifier: Modifier,
     animate: Boolean,
 ) {
-    if (rest.isEmpty()) return
+    if (rest.empty) return
     val finished = stage.override == null && !stage.strong && (log == null || stage.pos >= log.count - 1e-9)
     val shown by androidx.compose.animation.core.animateFloatAsState(if (finished) 1f else 0f, tween(if (animate) 200 else 0))
-    BoxWithConstraints(boardModifier.graphicsLayer { alpha = shown }) {
-        RestGlaze(rest, geometry, maxWidth / geometry.cols, letters, people, Modifier.fillMaxSize())
-    }
+    RestKiln(rest, geometry, ground, people, letters, boardModifier.graphicsLayer { alpha = shown })
 }

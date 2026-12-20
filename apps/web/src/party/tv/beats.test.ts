@@ -11,7 +11,7 @@ import {
   stallDim,
   wakes,
 } from "./beats";
-import { BLOOM_UP_MS, STALL_MS } from "./phase";
+import { BLOOM_UP_MS, stallMs } from "./phase";
 import type { TvPhase } from "./phase";
 
 const ALL: readonly TvPhase[] = [
@@ -62,22 +62,30 @@ describe("blinksOnJoin", () => {
 });
 
 describe("stallDim (the doze: the lights go down through a stall)", () => {
+  const STALL = stallMs(15, 15);
+
   it("is full light until the room stalls", () => {
-    expect(stallDim(0, false)).toBe(1);
-    expect(stallDim(STALL_MS - 1, false)).toBe(1);
-    expect(stallDim(STALL_MS - 1, true)).toBe(1);
+    expect(stallDim(0, STALL, false)).toBe(1);
+    expect(stallDim(STALL - 1, STALL, false)).toBe(1);
+    expect(stallDim(STALL - 1, STALL, true)).toBe(1);
   });
 
   it("dims slowly over the next hundred seconds, to half", () => {
-    expect(stallDim(STALL_MS, false)).toBe(1);
-    expect(stallDim(STALL_MS + 50_000, false)).toBeCloseTo(0.75);
-    expect(stallDim(STALL_MS + 100_000, false)).toBeCloseTo(0.5);
-    expect(stallDim(STALL_MS + 900_000, false)).toBeCloseTo(0.5);
+    expect(stallDim(STALL, STALL, false)).toBe(1);
+    expect(stallDim(STALL + 50_000, STALL, false)).toBeCloseTo(0.75);
+    expect(stallDim(STALL + 100_000, STALL, false)).toBeCloseTo(0.5);
+    expect(stallDim(STALL + 900_000, STALL, false)).toBeCloseTo(0.5);
+  });
+
+  it("waits for the grid's own quiet: a mini dims sooner than a daily", () => {
+    const mini = stallMs(5, 5);
+    expect(stallDim(mini + 50_000, mini, false)).toBeCloseTo(0.75);
+    expect(stallDim(mini + 50_000, STALL, false)).toBe(1);
   });
 
   it("under Reduce Motion is one still level for the whole stall, no ramp", () => {
-    expect(stallDim(STALL_MS, true)).toBe(DOZE_STILL);
-    expect(stallDim(STALL_MS + 900_000, true)).toBe(DOZE_STILL);
+    expect(stallDim(STALL, STALL, true)).toBe(DOZE_STILL);
+    expect(stallDim(STALL + 900_000, STALL, true)).toBe(DOZE_STILL);
   });
 });
 

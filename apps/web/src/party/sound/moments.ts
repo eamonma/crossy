@@ -7,7 +7,7 @@
 import { COALESCE_MS, RECONNECT_MS } from "../../crosstopher/joinBlink";
 import type { Puzzle } from "../../domain/types";
 import type { GameStore } from "../../store/gameStore";
-import { blinksOnJoin, wakes } from "../tv/beats";
+import { blinksOnJoin } from "../tv/beats";
 import type { TvPhase } from "../tv/phase";
 
 /** Where a square sits across the board, -1 at the left edge to 1 at the right. */
@@ -31,10 +31,6 @@ export type Moment =
       words: number;
       first: boolean;
     }
-  /** The room went quiet: the lights begin to go down. */
-  | { k: "doze" }
-  /** The letter that ends a stall. `eyes` is true when the mark opens its eyes on screen. */
-  | { k: "wake"; eyes: boolean }
   | { k: "voteOpen" }
   /** A ballot cast; `n` counts the ballots so far, the proposal's own included. */
   | { k: "ballot"; n: number }
@@ -74,17 +70,12 @@ export function wordsFilled(
   return n;
 }
 
-/** The sound a turn of the TV's phase makes, if any: the lights going down, the letter that
- * brings them back, the finish. */
-export function phaseMoment(
-  before: TvPhase,
-  after: TvPhase,
-  reduced: boolean,
-): Moment | null {
+/** The sound a turn of the TV's phase makes, if any: only the finish. A stall and the letter that
+ * ends it are seen, never heard: the lights go down and Crosstopher wakes in silence, because a
+ * tone there jarred the room. */
+export function phaseMoment(before: TvPhase, after: TvPhase): Moment | null {
   if (after === before) return null;
   if (after === "finish") return { k: "finish" };
-  if (after === "stall") return { k: "doze" };
-  if (wakes(before, after)) return { k: "wake", eyes: !reduced };
   return null;
 }
 
@@ -223,7 +214,7 @@ export function watchRoom(
   return {
     phaseChanged(before, after) {
       if (!live) return;
-      const m = phaseMoment(before, after, o.reduced());
+      const m = phaseMoment(before, after);
       if (m !== null) emit(m, 0);
     },
     stop() {

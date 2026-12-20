@@ -36,7 +36,7 @@ messages:
     note: A row in the TV's roll of who is solving, for a person on the same word as someone in a row above, who carries that word's clue. name is this person's first name, set in their colour; other is the other person's first name; label is the word's name, like 18 Across (solve.clueName).
   party.openClues.name:
     text: Open clues
-    note: Spoken name of the TV's list of the clues that still have an empty square. It takes the screen when the room has gone quiet for a minute, or while someone has turned it on from their phone.
+    note: Spoken name of the TV's list of the clues that still have an empty square. It takes the screen when the room has gone quiet for a while (a minute on a small grid, up to three on a big one), or while someone has turned it on from their phone.
   party.openClues.count:
     text: "{count, plural, one {# clue still open} other {# clues still open}}"
     args: { count: number }
@@ -45,6 +45,18 @@ messages:
     text: "{page} of {pages}"
     args: { page: number, pages: number }
     note: On the TV under the small board when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
+  party.reason.quiet:
+    text: The room went quiet, so here are the clues still open.
+    note: A short line on the TV, the first time in a room that it switches from who is solving what to the list of clues that still have an empty square, because nobody has typed for a while. Leaves on its own after a few seconds. Never shown again in that room.
+  party.reason.typing:
+    text: Typing picked up again, so back to who's solving what.
+    note: A short line on the TV, the first time in a room that it switches from the list of clues still open back to who is solving what, because people are typing steadily again. Leaves on its own after a few seconds. Never shown again in that room.
+  party.reason.openOn:
+    text: Someone turned on the open clues from their phone.
+    note: A short line on the TV, the first time in a room that it switches to the list of clues still open because a member turned on Show open clues in their room menu. The TV does not know who. Leaves on its own after a few seconds. Never shown again in that room.
+  party.reason.openOff:
+    text: Someone turned off the open clues from their phone.
+    note: A short line on the TV, the first time in a room that it switches back from the list of clues still open because a member turned off Show open clues in their room menu. The TV does not know who. Leaves on its own after a few seconds. Never shown again in that room.
   party.qr.title:
     text: Scan to join
     note: Heading beside the room's QR code, for people in front of the shared screen.

@@ -157,6 +157,7 @@ function TvRoomView({
       <PartyTv
         store={store}
         puzzle={room.puzzle}
+        gameId={room.gameId}
         code={room.inviteCode}
         name={room.name}
         screening={screening}

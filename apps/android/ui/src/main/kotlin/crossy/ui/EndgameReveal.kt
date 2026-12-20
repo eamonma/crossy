@@ -1,37 +1,40 @@
 // The titles reveal on a phone (design/post-game/ENDGAME.md section 5.9; ENDGAME-SURFACE.md rules 17
 // and 19), drawn from :store's Reveal clock over the endgame's board after the last square.
 //
-// A staging phone (together remotely, solo): the board where it stood, plain and stepped back; the
-// title landing big over it, holding, then settling into the band under the board as the deed's
-// squares rise as bisque porcelain; the beat; the name on the squares, the tiles glazing in the
-// person's colour and dropping back flush, and the owner's own screen washed in it. The log and its
-// controls step away while it plays and come back at rest.
+// The board is fired late (owner ruling 2026-12-19, :store's Kiln): the finish turned it to bisque;
+// through the reveal each title glazes its own squares at the name, its animal thrown from the deed's
+// last tile (:store's Animals); under the closing line the rest glazes in one wave; then the board
+// rests on the flat mosaic with the titles' squares kept glazed and each animal on its black square.
+// All of the board is one canvas (KilnCanvas).
 //
-// A phone in a room with a TV stays quiet while the TV stages (rule 17): its page stays, the board
-// plain, and only its owner's buzz in the beat and colour at their name are its own.
+// A staging phone (together remotely, solo): the bisque board stepped back; the title landing big
+// over it, holding, then settling into the band under the board as the deed's squares rise; the
+// beat; the name on the squares, the tiles glazing in the person's colour and dropping back flush,
+// and the owner's own screen washed in it. The log and its controls step away while it plays and come
+// back at rest.
+//
+// A phone in a room with a TV stays quiet while the TV stages (rule 17): its page stays, the board in
+// bisque, and only its owner's buzz in the beat and colour at their name are its own. When the TV's
+// titles are over its board glazes in one wave and rests.
 //
 // It plays only at the finish, and there it is a ceremony (owner ruling 2026-12-19, ENDGAME-SURFACE.md
 // 2.8 rule 21): on a stage or a quiet phone, no tap moves it, nothing under it takes a touch or a
 // scroll, system back does nothing, and a screen reader hears each title as it lands, until it is
-// over. A room opened afterwards plays nothing by itself.
+// over. A room opened afterwards plays nothing by itself; the Marquee plays one title's moment again
+// on request, and a tap or system back steps out of that.
 //
-// At rest, and on every later visit, the board keeps each earned square glazed ([RestGlaze]).
-//
-// The porcelain is four stills of one tile rendered in Blender, shared with the web and iOS reveals:
-// the bisque, the glazed body's shading, the satin and the shadow. A person's colour is a flat fill
-// clipped to the tile, darkened by the shading and lit by the satin laid over it, so no blend mode is
-// needed. Only transform and opacity move (graphicsLayer); the board's light is per-square opacity.
-// The sound is silent (Reveal.cue keeps its cue points).
+// At rest, and on every later visit, the board keeps each earned square glazed and the animals
+// standing ([RestKiln]). The sound is silent (Reveal.cue keeps its cue points).
 
 package crossy.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -43,37 +46,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -88,7 +82,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.WireTitles
+import crossy.store.endgame.Animals
+import crossy.store.endgame.Kiln
 import crossy.store.endgame.Reveal
+import crossy.store.endgame.SaidTitle
 import crossy.store.endgame.TitleWords
 import kotlin.math.max
 import kotlin.math.min
@@ -98,7 +95,7 @@ class TitlesStaging(
     /** The titles as sent; null for a room without them, or while the picks are on their way. */
     val titles: WireTitles?,
     /** How this phone stages them; null for a room opened after its finish, which plays nothing by
-     *  itself and only keeps the resting board's glaze. */
+     *  itself and only keeps the resting board's glaze and animals. */
     val scene: Reveal.Scene?,
     /** This phone's owner, for their buzz and their colour. */
     val me: String?,
@@ -109,7 +106,39 @@ class TitlesStaging(
     val finishAt: Double? = null,
     /** The review lab's stills: the reveal held at this second instead of running. */
     val holdAt: Double? = null,
+    /** Whose each square is, where the endgame's own log cannot say (the analysis's owners). */
+    val owners: ((Int) -> String?)? = null,
+    /** The review lab's stills: once the reveal is over, this title's moment played again, held at
+     *  this second. */
+    val holdMoment: Pair<Int, Double>? = null,
 )
+
+/** The board at rest: each earned square glazed, and each title's animal where it stands. */
+internal class RestScene(val tiles: List<Kiln.Tile>, val animals: List<AnimalAt>) {
+    val empty: Boolean get() = tiles.isEmpty() && animals.isEmpty()
+
+    companion object {
+        val NONE = RestScene(emptyList(), emptyList())
+
+        fun of(said: List<SaidTitle>, members: List<String>, board: Kiln.Board): RestScene {
+            val shown = said.take(Reveal.MOST)
+            val tiles = Reveal.restTiles(shown).map { Kiln.Tile(it.cell, 1.0, 0.0, 1.0, Kiln.Coat.Worn(it.who), 0.0) }
+            val places = Animals.rest(shown.map { it.title.kind to it.title.cells }, board)
+            val animals = shown.zip(places).mapNotNull { (t, place) ->
+                val spot = when (val p = place ?: return@mapNotNull null) {
+                    is Animals.Place.Block -> AnimalSpot.OnSquare(p.cell)
+                    is Animals.Place.Shelf -> AnimalSpot.OnShelf(p.index)
+                }
+                AnimalAt(
+                    t.title.kind, spot, frame = null, opacity = 1.0, shadow = 1.0, pour = 1.0,
+                    wears = Animals.wears(t.title.kind, t.title.userIds, members),
+                    scale = Animals.REST_SCALE, sit = Animals.REST_SIT,
+                )
+            }
+            return RestScene(tiles, animals)
+        }
+    }
+}
 
 /** The reveal's clock and what it plays. */
 @Stable
@@ -117,69 +146,130 @@ internal class TitlesRevealState(
     val seq: Reveal.Sequence?,
     val scene: Reveal.Scene?,
     val me: String?,
-    /** The earned squares, glazed, for the resting board. */
-    val rest: List<Reveal.RestTile>,
+    /** The titles as said, in the order they played: the Marquee's credits and moments. */
+    val said: List<SaidTitle>,
+    /** The board at rest: the earned squares glazed and the animals. */
+    val rest: RestScene,
+    /** The room's people, in the roster's order. */
+    val members: List<String>,
+    private val solo: Boolean,
 ) {
     var t by mutableDoubleStateOf(0.0)
-    var started by mutableStateOf(false)
     var over by mutableStateOf(seq == null)
+    /** A phone that caught up once the ceremony was over: it never starts. */
+    var missed by mutableStateOf(false)
+    var settled by mutableStateOf(false)
 
     /** Playing over the page now. */
-    val showing: Boolean get() = seq != null && started && !over
+    val showing: Boolean get() = seq != null && settled && !missed && !over
 
     /** The finish's ceremony holds the room now: nothing under it takes a touch or system back. */
     val holding: Boolean get() = showing && holdAt == null
 
     /** The review lab's stills hold no room. */
     var holdAt: Double? = null
+
+    /** When this phone's own part of the reveal is over: a quiet phone glazes its board after the
+     *  TV's titles. */
+    fun done(t: Double): Boolean {
+        val s = seq ?: return true
+        return if (scene?.quiet == true) t >= Kiln.quietEnd(s) - 1e-9 else Reveal.done(s, t)
+    }
+
+    /** One title's moment, played again alone from the Marquee; null while none plays. */
+    var moment by mutableStateOf<Reveal.Sequence?>(null)
+        private set
+    var momentT by mutableDoubleStateOf(0.0)
+
+    /** The review lab's stills: a moment held at this second. */
+    var momentHold: Double? = null
+
+    /** Play the title at [index] (in the order they played) again, alone on this phone's stage. */
+    fun play(index: Int) {
+        val title = said.getOrNull(index) ?: return
+        if (showing) return
+        momentT = 0.0
+        moment = Reveal.moment(title, members, solo)
+    }
+
+    /** Step out of a moment played again. */
+    fun stepOut() {
+        moment = null
+    }
 }
 
 @Composable
-internal fun rememberTitlesReveal(staging: TitlesStaging?, members: List<String>, settled: Boolean): TitlesRevealState {
+internal fun rememberTitlesReveal(staging: TitlesStaging?, members: List<String>, settled: Boolean, board: Kiln.Board): TitlesRevealState {
     val said = remember(staging?.titles) { TitleWords.sayAll(staging?.titles, EndgameTitleCatalog) }
     val scene = staging?.scene
     val solveSeconds = staging?.solveSeconds
+    val solo = scene == Reveal.Scene.SOLO || members.size <= 1
     val seq = remember(said, scene, members, solveSeconds) {
         if (scene == null) {
             null
         } else {
-            val solo = scene == Reveal.Scene.SOLO
+            val alone = scene == Reveal.Scene.SOLO
             Reveal.sequence(
-                said, members, solo, Reveal.BEAT,
-                closing = EndgameTitleCatalog.closing(solo),
+                said, members, alone, Reveal.BEAT,
+                closing = EndgameTitleCatalog.closing(alone),
                 closingLine = solveSeconds?.let { TitleWords.duration(it, EndgameTitleCatalog) },
             )
         }
     }
-    val state = remember(seq, said) { TitlesRevealState(seq, scene, staging?.me, Reveal.restTiles(said)) }
-    val finishAt = rememberUpdatedState(staging?.finishAt)
+    val rest = remember(said, members, board) { RestScene.of(said, members, board) }
+    val state = remember(seq, said, rest) { TitlesRevealState(seq, scene, staging?.me, said, rest, members, solo) }
     val holdAt = staging?.holdAt
     state.holdAt = holdAt
+    // Decided as the board settles, in the same frame, so the page under never shows between.
+    if (settled && !state.settled) {
+        val s = state.seq
+        val finish = staging?.finishAt
+        if (s != null && holdAt == null && finish != null && Reveal.missed(s, System.currentTimeMillis() / 1000.0 - finish)) {
+            state.missed = true
+            state.over = true
+        }
+        state.settled = true
+    }
     LaunchedEffect(state, settled, holdAt) {
         val s = state.seq ?: return@LaunchedEffect
-        if (!settled) return@LaunchedEffect
+        if (!settled || state.missed) return@LaunchedEffect
         if (holdAt != null) {
             state.t = holdAt
-            state.started = true
-            state.over = Reveal.done(s, holdAt)
+            state.over = state.done(holdAt)
             return@LaunchedEffect
         }
         if (state.over) return@LaunchedEffect
-        if (!state.started) {
-            // A phone that caught up once the ceremony was over never starts it.
-            val finish = finishAt.value
-            if (finish != null && Reveal.missed(s, System.currentTimeMillis() / 1000.0 - finish)) {
-                state.over = true
-                return@LaunchedEffect
-            }
-            state.started = true
-        }
         val begin = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
             state.t = (now - begin) / 1e9
-            if (Reveal.done(s, state.t)) {
+            if (state.done(state.t)) {
                 state.over = true
+                break
+            }
+        }
+    }
+    // The lab's held moment, once the reveal is over.
+    val heldMoment = staging?.holdMoment
+    LaunchedEffect(state, heldMoment, state.over) {
+        if (heldMoment == null || !state.over) return@LaunchedEffect
+        state.momentHold = heldMoment.second
+        state.play(heldMoment.first)
+    }
+    // A moment played again runs its own clock, and gives the page back when it is over.
+    val moment = state.moment
+    LaunchedEffect(moment) {
+        val m = moment ?: return@LaunchedEffect
+        state.momentHold?.let {
+            state.momentT = it
+            return@LaunchedEffect
+        }
+        val begin = withFrameNanos { it }
+        while (state.moment === m) {
+            val now = withFrameNanos { it }
+            state.momentT = (now - begin) / 1e9
+            if (Reveal.done(m, state.momentT)) {
+                state.stepOut()
                 break
             }
         }
@@ -193,12 +283,12 @@ private const val BIG_FONT = 58f
 private val TITLE = TextStyle(fontSize = BAND_FONT.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp, lineHeight = 34.sp, textAlign = TextAlign.Center)
 private val DEED = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
 private val NAMES = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-/** The quiet phone's board steps back this far while the TV stages. */
-private const val QUIET_VEIL = 0.35
+/** A squareless title's spare tile in the band: its side. */
+private val SPARE = 40.dp
 
 /**
  * The reveal over the endgame: [frame] places the board and the bay as the endgame does. [owners]
- * says whose each square is, for the closing line's colours; null where it is not known.
+ * says whose each square is, for the closing wave's glaze; null where it is not known.
  */
 @Composable
 internal fun TitlesRevealLayer(
@@ -212,21 +302,34 @@ internal fun TitlesRevealLayer(
     reduceMotion: Boolean,
     owners: (Int) -> String?,
 ) {
+    val moment = state.moment
+    if (!state.showing && moment != null) {
+        // A title's moment played again: staged on this phone whatever else is in the room, no buzz,
+        // and a person rewatching, so a tap or system back steps out of it.
+        val scene = if (moment.solo) Reveal.Scene.SOLO else Reveal.Scene.REMOTE
+        val t = state.momentT
+        val view = Reveal.ScreenView(Reveal.position(moment, t), buzz = false, mine = false)
+        val ctx = RevealCtx(moment, view.pos, t, reduceMotion, ground, people, view, null, geometry, owners, state.rest)
+        BackHandler { state.stepOut() }
+        Box(Modifier.fillMaxSize().pointerInput(moment) { detectTapGestures { state.stepOut() } }) {
+            StagedReveal(ctx, scene, frame, width, letters)
+        }
+        return
+    }
     val seq = state.seq ?: return
     val scene = state.scene ?: return
     if (!state.showing) return
     val t = state.t
     val view = Reveal.view(scene, seq, t, state.me)
-    val pos = view.pos
     val haptics = LocalHapticFeedback.current
     // The owner's private buzz in the beat of their own title: no colour, nothing anyone else sees.
     LaunchedEffect(view.buzz) { if (view.buzz) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
-    val ctx = RevealCtx(seq, pos, t, reduceMotion, ground, people, view, state.me)
+    val ctx = RevealCtx(seq, view.pos, t, reduceMotion, ground, people, view, state.me, geometry, owners, state.rest)
     // The ceremony holds the room: system back does nothing, and no touch reaches what is under it.
     BackHandler(enabled = state.holding) {}
     Box(Modifier.fillMaxSize().then(if (state.holding) Modifier.swallowTouches() else Modifier)) {
-        if (scene.quiet) QuietReveal(ctx, state, frame, width, geometry, letters)
-        else StagedReveal(ctx, state, frame, width, geometry, letters, owners)
+        if (scene.quiet) QuietReveal(ctx, frame, width, letters)
+        else StagedReveal(ctx, scene, frame, width, letters)
     }
 }
 
@@ -248,29 +351,57 @@ private class RevealCtx(
     val view: Reveal.ScreenView,
     /** This phone's owner. */
     val me: String?,
+    val geometry: GridGeometry,
+    val owners: (Int) -> String?,
+    /** The board at rest, for the animals' places as the reveal ends. */
+    val rest: RestScene = RestScene.NONE,
 ) {
     val lines = Reveal.lines(seq, pos, t, reduced)
     val ink: Color = ground.tokens.ink.toColor()
     val canvas: Color = ground.tokens.canvas.toColor()
+    val board = Kiln.Board(geometry.cols, geometry.rows, geometry.blocks)
     fun color(id: String?): Color = people.colorOf(id).toColor()
     fun name(id: String): String = people.nameOf(id) ?: crossy.ui.copy.Copy.analysis.unknownSolver
+}
+
+/** The animals the reveal draws at [t]: the card on screen's, thrown and glazed; and at rest, each on
+ *  its black square, coming up as the board settles. */
+private fun animalsAt(ctx: RevealCtx, restSince: Double?, frame: EndgameFrame, density: androidx.compose.ui.unit.Density): List<AnimalAt> {
+    val out = mutableListOf<AnimalAt>()
+    if (restSince != null) {
+        val up = if (ctx.reduced) 1.0 else Reveal.easeOut(restSince / Animals.REST_UP)
+        if (up > 0) ctx.rest.animals.forEach { out += it.copy(opacity = up, shadow = up) }
+        return out
+    }
+    val card = ctx.pos.card ?: return out
+    val a = Animals.arrival(ctx.seq, card, ctx.t, ctx.seq.members, ctx.reduced) ?: return out
+    val kind = card.titleKind ?: return out
+    val spot = a.cell?.let { AnimalSpot.OnSquare(it) } ?: spareSpot(frame, density)
+    out += AnimalAt(kind, spot, a.frame, a.opacity, a.shadow, a.pour, a.wears, a.sx, a.sy)
+    return out
+}
+
+/** Where a squareless title's spare tile stands: at the band's left, beside the title. */
+private fun spareSpot(frame: EndgameFrame, density: androidx.compose.ui.unit.Density): AnimalSpot.InBand = with(density) {
+    AnimalSpot.InBand((20.dp + SPARE * 0.75f).toPx(), (frame.bayY + 18.dp + 17.dp).toPx(), SPARE.toPx())
 }
 
 @Composable
 private fun StagedReveal(
     ctx: RevealCtx,
-    state: TitlesRevealState,
+    scene: Reveal.Scene,
     frame: EndgameFrame,
     width: Dp,
-    geometry: GridGeometry,
     letters: Map<Int, String>,
-    owners: (Int) -> String?,
 ) {
     val density = LocalDensity.current
     val seq = ctx.seq
     val pos = ctx.pos
     val card = pos.card
-    val cover = Reveal.cover(state.scene!!, seq, ctx.t, ctx.reduced).toFloat()
+    val cover = Reveal.cover(scene, seq, ctx.t, ctx.reduced).toFloat()
+    // At the finish the board was already fired to bisque, so the stage's board is there at once; a
+    // moment played again comes up over the resting board.
+    val boardCover = if (!seq.moment && ctx.t < seq.restAt) 1f else cover
     val title = card?.takeIf { it.kind == Reveal.CardKind.TITLE }
     val pose = title?.step(Reveal.Step.TITLE)?.let { step ->
         Reveal.pose(ctx.t - title.start, step.start - title.start, Reveal.settleAt(title, seq.solo), ctx.reduced)
@@ -278,7 +409,9 @@ private fun StagedReveal(
     val bigNow = if (title == null) 0.0 else if (ctx.reduced) 1 - pose.cross else pose.big
     val heightPx = with(density) { (frame.bayY + frame.bayH).toPx() }
     val flinchPx = (pose.flinch * heightPx).toFloat()
+    val geometry = ctx.geometry
     val cell = frame.boardW / geometry.cols
+    val cellPx = with(density) { cell.toPx() }
 
     Box(Modifier.fillMaxSize()) {
         // The log steps away under the band while the titles play.
@@ -287,24 +420,49 @@ private fun StagedReveal(
                 .graphicsLayer { alpha = cover }.background(ctx.canvas),
         )
         MineWash(ctx)
-        // The endgame's own board steps out under the stage's, so the flinch never shows it.
+        // The endgame's own board steps out under the stage's, so the flinch never shows it, and so do
+        // the resting animals' shadows past its edge.
         Box(
-            Modifier.offset(frame.boardX - 2.dp, frame.boardY - 2.dp).size(frame.boardW + 4.dp, frame.boardH + 4.dp)
-                .graphicsLayer { alpha = cover }.background(ctx.canvas),
+            Modifier.offset(frame.boardX - cell, frame.boardY - cell).size(frame.boardW + cell * 2, frame.boardH + cell * 2)
+                .graphicsLayer { alpha = boardCover }.background(ctx.canvas),
         )
-        Box(
-            Modifier.offset(frame.boardX, frame.boardY).size(frame.boardW, frame.boardH)
-                .graphicsLayer { alpha = cover; translationY = flinchPx },
+        val coats = remember(seq, ctx.owners, geometry) { coatsOf(seq, ctx.owners, geometry.cols * geometry.rows) }
+        val kinds = remember(seq) { seq.cards.mapNotNull { c -> c.titleKind?.let { it to Animals.wears(it, c.userIds, seq.members) } } }
+        val restSince = if (pos.phase == Reveal.Phase.REST) pos.since else null
+        KilnCanvas(
+            geometry, ctx.ground, ctx.people, letters,
+            boardX = with(density) { frame.boardX.toPx() }, boardY = with(density) { frame.boardY.toPx() }, cellPx = cellPx,
+            coats = coats, kinds = kinds,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (seq.moment) cover else 1f },
         ) {
-            PlainBoard(geometry, ctx, letters, Modifier.fillMaxSize())
-            BoardLight(geometry, ctx, Reveal.light(seq, pos, ctx.t, ctx.reduced, owners), Modifier.fillMaxSize())
+            val kiln = Kiln.stage(ctx.board, seq, ctx.t, ctx.owners, ctx.reduced)
+            val light = Reveal.light(seq, pos, ctx.t, ctx.reduced) { null }
+            // The deed's last tile is the animal's clay: it goes as the animal comes.
+            val made = title?.cells?.lastOrNull()
+            val left = if (title != null) Animals.clayLeft(title, ctx.t, ctx.reduced) else 1.0
+            val over = if (made == null || left >= 1.0) kiln.over else kiln.over.map {
+                if (it.cell == made) it.copy(opacity = it.opacity * left, glaze = 0.0) else it
+            }
+            val spare = title?.takeIf { it.cells.isEmpty() }?.let { c ->
+                val s = Animals.spare(c, ctx.t, ctx.reduced)
+                val at = spareSpot(frame, density)
+                SpareAt(at.x, at.y, at.side, s.opacity, s.lift)
+            }
+            KilnPicture(
+                Kiln.Frame(kiln.under, over),
+                // By day the blocks keep their full weight; by night their ink porcelain steps back with
+                // the rest, so it never reads lighter than the squares around it.
+                veil = { c -> if (c in geometry.blocks && !ctx.ground.isDark) 0.0 else light(c).veil * boardCover },
+                boardAlpha = boardCover,
+                animals = animalsAt(ctx, restSince, frame, density),
+                spare = spare,
+                flinch = flinchPx,
+            )
         }
-        // The tiles keep their own light: at rest they stay as the board under them comes back.
         Box(
             Modifier.offset(frame.boardX, frame.boardY).size(frame.boardW, frame.boardH)
                 .graphicsLayer { translationY = flinchPx },
         ) {
-            GlazeTiles(Reveal.tiles(seq, pos, ctx.t, ctx.reduced), geometry, cell, letters, ctx::color, Modifier.fillMaxSize())
             val tag = title?.let { Reveal.nameTag(it.cells, geometry.cols, geometry.rows) }
             if (title != null && !seq.solo && tag != null) NameTag(ctx, title, tag, geometry, cell)
         }
@@ -316,38 +474,40 @@ private fun StagedReveal(
     }
 }
 
-/** The quiet phone in a room with a TV: its page stays, the board plain and stepped back a little; its
- *  owner's colour and their title at their name. */
+/** The quiet phone in a room with a TV: its page stays, the board in bisque, saying no one's colour,
+ *  until the TV's titles are over; then it glazes in one wave and rests. Its owner's colour and their
+ *  title at their name. */
 @Composable
 private fun QuietReveal(
     ctx: RevealCtx,
-    state: TitlesRevealState,
     frame: EndgameFrame,
     width: Dp,
-    geometry: GridGeometry,
     letters: Map<Int, String>,
 ) {
+    val density = LocalDensity.current
     val seq = ctx.seq
     val pos = ctx.pos
-    val on = when (pos.phase) {
-        Reveal.Phase.LEAD -> if (ctx.reduced) 1.0 else Reveal.easeInOut(pos.progress)
-        Reveal.Phase.REST -> if (ctx.reduced) 0.0 else 1 - Reveal.easeInOut(pos.since / Reveal.REST_IN)
-        else -> 1.0
-    }.toFloat()
-    val cell = frame.boardW / geometry.cols
+    val geometry = ctx.geometry
+    val cellPx = with(density) { (frame.boardW / geometry.cols).toPx() }
+    val settled = Kiln.quietSettled(seq)
+    val left = Kiln.porcelain(ctx.t - settled, ctx.reduced).toFloat()
     Box(Modifier.fillMaxSize()) {
         MineWash(ctx)
-        Box(Modifier.offset(frame.boardX, frame.boardY).size(frame.boardW, frame.boardH).graphicsLayer { alpha = on }) {
-            PlainBoard(geometry, ctx, letters, Modifier.fillMaxSize())
-            BoardLight(geometry, ctx, { Reveal.Light(veil = QUIET_VEIL) }, Modifier.fillMaxSize())
-        }
-        if (pos.phase == Reveal.Phase.REST) {
-            Box(Modifier.offset(frame.boardX, frame.boardY).size(frame.boardW, frame.boardH)) {
-                GlazeTiles(Reveal.tiles(seq, pos, ctx.t, ctx.reduced), geometry, cell, letters, ctx::color, Modifier.fillMaxSize())
-            }
+        val coats = remember(seq, ctx.owners, geometry) { coatsOf(seq, ctx.owners, geometry.cols * geometry.rows) }
+        val kinds = remember(ctx.rest) { ctx.rest.animals.map { it.kind to it.wears } }
+        KilnCanvas(
+            geometry, ctx.ground, ctx.people, letters,
+            boardX = with(density) { frame.boardX.toPx() }, boardY = with(density) { frame.boardY.toPx() }, cellPx = cellPx,
+            coats = coats, kinds = kinds, modifier = Modifier.fillMaxSize(),
+        ) {
+            KilnPicture(
+                Kiln.quiet(ctx.board, seq, ctx.t, ctx.owners, ctx.reduced),
+                boardAlpha = left,
+                animals = if (ctx.t > settled) animalsAt(ctx, ctx.t - settled, frame, density) else emptyList(),
+            )
         }
         val card = pos.card
-        val me = state.me
+        val me = ctx.me
         // A screen reader hears each title as it lands, here as on the TV.
         if (card != null) {
             val lines = ctx.lines
@@ -516,158 +676,16 @@ private fun MineWash(ctx: RevealCtx) {
     )
 }
 
-/** The board as it stands, in ink alone: no one's colour on it. */
+/** The board at rest, on this and every later visit: each earned square glazed, and each title's
+ *  animal on its black square (or the shelf), over the endgame's own board. */
 @Composable
-private fun PlainBoard(geometry: GridGeometry, ctx: RevealCtx, letters: Map<Int, String>, modifier: Modifier) {
-    val stage = remember { StageState(null) }
-    EndgameBoard(geometry, ctx.ground, null, stage, ctx.people, modifier, letters = letters)
-}
-
-/** Each square's light: the ground's veil stepping it back, a person's colour over it. */
-@Composable
-private fun BoardLight(geometry: GridGeometry, ctx: RevealCtx, light: (Int) -> Reveal.Light, modifier: Modifier) = Canvas(modifier) {
-    val cols = geometry.cols
-    val side = size.width / cols
-    for (c in 0 until cols * geometry.rows) {
-        if (c in geometry.blocks) continue
-        val l = light(c)
-        val o = Offset((c % cols) * side, (c / cols) * side)
-        if (l.tint > 0 && l.who != null) drawRect(ctx.color(l.who), o, Size(side, side), alpha = l.tint.toFloat())
-        if (l.veil > 0) drawRect(ctx.canvas, o, Size(side, side), alpha = l.veil.toFloat())
-    }
-}
-
-/** The board at rest: every earned square glazed, while the board shows the finished grid. */
-@Composable
-internal fun RestGlaze(rest: List<Reveal.RestTile>, geometry: GridGeometry, cell: Dp, letters: Map<Int, String>, people: EndgamePeople, modifier: Modifier) {
-    if (rest.isEmpty()) return
-    val tiles = remember(rest) { rest.map { Reveal.Tile(it.cell, 1.0, 0.0, 1.0, it.who, 0.0) } }
-    GlazeTiles(tiles, geometry, cell, letters, { people.colorOf(it).toColor() }, modifier)
-}
-
-// The porcelain
-
-/** Half a tile's side and its corner: the render's own. */
-private const val HALF = 0.47f
-private const val CORNER = 0.11f
-/** The render's frame: 1.6 squares across, centred on the tile. */
-private const val FRAME = 1.6f
-/** Up, a tile grows toward the eye and leans away from the key light, at the upper left. */
-private const val GROW = 0.12f
-private const val LEAN_X = -0.03f
-private const val LEAN_Y = -0.06f
-/** Its shadow lies this far down and right of a tile all the way up. */
-private const val CAST = 0.13f
-/** The letter on a tile: dark on bisque and on every glaze. */
-private val TILE_INK = Color(0xFF17161A)
-
-private class Stills(val bisque: ImageBitmap, val shade: ImageBitmap, val sheen: ImageBitmap, val shadow: ImageBitmap)
-
-@Composable
-private fun rememberStills(): Stills {
-    val bisque = ImageBitmap.imageResource(R.drawable.kiln_bisque)
-    val shade = ImageBitmap.imageResource(R.drawable.kiln_shade)
-    val sheen = ImageBitmap.imageResource(R.drawable.kiln_sheen)
-    val shadow = ImageBitmap.imageResource(R.drawable.kiln_shadow)
-    return remember(bisque, shade, sheen, shadow) { Stills(bisque, shade, sheen, shadow) }
-}
-
-/** Tiles over the board, each the size of a square over the square it rose out of. The shadows go
- *  under every tile, so a lifted tile never shades its neighbour's face; the highest tiles last. */
-@Composable
-private fun GlazeTiles(
-    tiles: List<Reveal.Tile>,
-    geometry: GridGeometry,
-    cell: Dp,
-    letters: Map<Int, String>,
-    color: (String) -> Color,
-    modifier: Modifier,
-) {
-    if (tiles.isEmpty()) return
-    val stills = rememberStills()
-    val cellPx = with(LocalDensity.current) { cell.toPx() }
-    val f = cell * FRAME
-    fun at(c: Int) = Pair(cell * ((c % geometry.cols) + 0.5f) - f / 2, cell * ((c / geometry.cols) + 0.5f) - f / 2)
-    Box(modifier.clearAndSetSemantics {}) {
-        for (tile in tiles) {
-            if (tile.lift <= 0 || tile.opacity <= 0) continue
-            val (x, y) = at(tile.cell)
-            val off = CAST * (tile.lift.toFloat() - 1) * cellPx
-            key(tile.cell, 0) {
-                Image(
-                    stills.shadow, null,
-                    Modifier.offset(x, y).size(f).graphicsLayer {
-                        translationX = off
-                        translationY = off
-                        alpha = (tile.opacity * tile.lift).toFloat()
-                    },
-                    contentScale = ContentScale.FillBounds,
-                )
-            }
-        }
-        for (tile in tiles.filter { it.opacity > 0 }.sortedBy { it.lift }) {
-            val (x, y) = at(tile.cell)
-            val lift = tile.lift.toFloat()
-            key(tile.cell, 1) {
-                Box(
-                    Modifier.offset(x, y).size(f).graphicsLayer {
-                        val s = 1 + GROW * lift
-                        scaleX = s
-                        scaleY = s
-                        rotationZ = tile.turn.toFloat()
-                        translationX = LEAN_X * lift * cellPx
-                        translationY = LEAN_Y * lift * cellPx
-                        alpha = tile.opacity.toFloat()
-                    },
-                ) { TileFace(tile, cell, letters[tile.cell], stills, color) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TileFace(tile: Reveal.Tile, cell: Dp, letter: String?, stills: Stills, color: (String) -> Color) {
-    Image(stills.bisque, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-    if (tile.glaze > 0 && tile.who.isNotEmpty()) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = tile.glaze.toFloat() }) {
-            GlazeBands(
-                tile.who.map(color),
-                Modifier.align(Alignment.Center).size(cell * (HALF * 2)).clip(RoundedCornerShape(cell * CORNER)),
-            )
-            Image(stills.shade, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, alpha = 0.75f)
-            Image(stills.sheen, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        }
-    }
-    if (!letter.isNullOrEmpty()) {
-        val units = Stage.letterUnits(letter.length) / GridModule.UNIT
-        val size = with(LocalDensity.current) { (cell * units).toSp() }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(letter, color = TILE_INK, fontSize = size, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-    }
-}
-
-/** The glaze's colour: one person's flat, or a shared title's people in equal diagonal bands, top left
- *  to bottom right. */
-@Composable
-private fun GlazeBands(colors: List<Color>, modifier: Modifier) = Canvas(modifier) {
-    val s = size.width
-    if (colors.size == 1) {
-        drawRect(colors[0])
-        return@Canvas
-    }
-    // A band holds the points whose x + y falls in its share of the diagonal's 2s.
-    val big = s * 2
-    for ((band, c) in Reveal.bands(colors.size).zip(colors)) {
-        val a = band.from.toFloat() * 2 * s
-        val b = band.to.toFloat() * 2 * s + s * 0.004f
-        val p = Path().apply {
-            moveTo(a + big, -big)
-            lineTo(b + big, -big)
-            lineTo(b - big, big)
-            lineTo(a - big, big)
-            close()
-        }
-        drawPath(p, c)
+internal fun RestKiln(rest: RestScene, geometry: GridGeometry, ground: GridGround, people: EndgamePeople, letters: Map<Int, String>, modifier: Modifier) {
+    if (rest.empty) return
+    BoxWithConstraints(modifier) {
+        val cellPx = with(LocalDensity.current) { (maxWidth / geometry.cols).toPx() }
+        val kinds = remember(rest) { rest.animals.map { it.kind to it.wears } }
+        val coats = remember(rest) { rest.tiles.map { it.coat }.toSet() }
+        val picture = remember(rest) { KilnPicture(Kiln.Frame(rest.tiles, emptyList()), boardAlpha = 0f, animals = rest.animals) }
+        KilnCanvas(geometry, ground, people, letters, 0f, 0f, cellPx, coats, kinds, Modifier.fillMaxSize()) { picture }
     }
 }

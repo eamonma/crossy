@@ -2417,7 +2417,7 @@ object Copy {
 
             /**
              * Show open clues
-             * Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room lists the clues that still have an empty square, each with who is on it, with the board small beside them. Off, a TV lists them only after the room has gone quiet for a minute. Any member may turn it on or off, and every member's menu follows.
+             * Note: Switch in the room menu, under the room's TVs, while the puzzle is being solved. On, every TV in the room lists the clues that still have an empty square, each with who is on it, with the board small beside them. Off, a TV lists them only after the room has gone quiet for a while (a minute on a small grid, up to three on a big one), until typing picks up again. Any member may turn it on or off, and every member's menu follows.
              */
             val openClues: String get() = CopyRuntime.string(R.string.remote_tv_open_clues)
 
