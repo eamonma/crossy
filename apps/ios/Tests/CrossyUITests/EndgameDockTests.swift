@@ -99,6 +99,23 @@ final class EndgameDockTests: XCTestCase {
         XCTAssertEqual(EndgameDock.faces(wordOpen: true, closing: true, steps: true), .steps)
     }
 
+    // A word up on the TV (WORD-ON-TV.md): the bar is the room's play key alone, a circle the
+    // bar's height in the bar's middle, in place of react and the transport.
+    func test_aWordUpOnTheTV_theBarIsThePlayKeyAlone_inTheBarsMiddle() {
+        for phone in phones {
+            for size in sizes {
+                let (d, _) = dock(phone, size)
+                let place = "\(phone.name), \(size)"
+                XCTAssertEqual(d.foldKey.width, d.bar.height, "a circle: \(place)")
+                XCTAssertEqual(d.foldKey.height, d.bar.height, place)
+                XCTAssertEqual(d.foldKey.midX, d.bar.midX, place)
+                XCTAssertEqual(d.foldKey.minY, d.bar.minY, place)
+            }
+        }
+        let (e, _) = dock(phones[0], .large)
+        XCTAssertEqual(e.foldKey, CGRect(x: 169, y: 756, width: 52, height: 52))
+    }
+
     // Paper: the speed at the leading end, a hairline, then previous, play and next sharing the
     // rest, each a whole target.
     func test_papersFaces_speedLeads_thenPreviousPlayNextShareTheRest() {

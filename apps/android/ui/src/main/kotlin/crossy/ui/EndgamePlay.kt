@@ -369,6 +369,16 @@ internal class PlayController(
     /** Pause, driven by code: through [handle], so no touch. */
     fun pause() = handle.pause()
 
+    /** The fold's play key, while the open word is up on the TV (WORD-ON-TV.md): the room plays on
+     *  from where it rests, which takes the word down; this phone closes the word and follows. */
+    fun playOnFromFold() {
+        closeDetail()
+        // A close that resumed this phone's own play told the room nothing: hold it, then press
+        // play as a person would, which the follower sends.
+        if (player.isPlaying) pause()
+        toggle()
+    }
+
     /** A still touch on the board during play: twice the chosen speed while it lasts. */
     fun boost(on: Boolean) {
         player.boost(on, now())
@@ -659,21 +669,18 @@ internal fun PlayBay(
                 ground = ground,
                 rate = controller.chosenSpeed,
                 instant = talkBack,
-                onMove = { clue, _ -> controller.openable.firstOrNull { it.clue == clue }?.let { controller.openDetail(it) } },
+                onMove = { clue, _ ->
+                    // Up on the TV, the new word goes up in this one's place (RoomFollower.turned).
+                    follower?.turned(from = detail.clue.tvWord(), to = clue.tvWord())
+                    controller.openable.firstOrNull { it.clue == clue }?.let { controller.openDetail(it) }
+                },
                 onClose = { controller.closeDetail() },
                 modifier = Modifier.fillMaxSize(),
                 tvControl = follower?.wordControl(detail.clue.tvWord()),
                 folded = follower?.folds(detail.clue.tvWord()) == true,
-                // The room's transport while the word is up: play closes the word's view and plays
-                // the room, which takes the word down; the steps move the room.
-                transport = {
-                    PlayHead(
-                        controller, ground, playable,
-                        onToggle = { controller.closeDetail(); controller.toggle() },
-                        onStep = { dir, travel -> step(dir, travel) },
-                        onChooseSpeed = onChooseSpeed,
-                    )
-                },
+                // The room's play key while the word is up: it closes the word's view and plays the
+                // room, which takes the word down.
+                onPlayRoom = { controller.playOnFromFold() },
                 onTv = { key ->
                     val f = follower
                     if (f != null) {

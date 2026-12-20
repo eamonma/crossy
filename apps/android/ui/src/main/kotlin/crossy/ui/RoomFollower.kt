@@ -249,10 +249,19 @@ class RoomFollower(
     }
 
     /** While [word] is the word up on the room's TVs and this phone may move it, the word's view keeps
-     *  only the word's controls: its name, the pager, Show again, Close and the transport. Story's
-     *  rows, tape and replay fold away until the word closes. The phone that showed it folds at once;
-     *  another member's line opens the same (iOS RoomFollower.folds). */
+     *  only the word's controls: its name, the pager, Show again, Close, the clue and the room's play
+     *  key (WORD-ON-TV.md). Story's rows, tape, its own close and replay fold away until the word
+     *  closes. The phone that showed it folds at once; another member's line opens the same (iOS
+     *  RoomFollower.folds). */
     fun folds(word: PlaybackWord): Boolean = wordControl(word) == WordControl.CLOSE
+
+    /** The word's view turned from [from] to [to] (the pager). Folded, the new word goes up on the
+     *  TV in the last one's place, so the view stays folded on it; unfolded the pager only turns the
+     *  page (WORD-ON-TV.md, iOS RoomFollower.turned). */
+    fun turned(from: PlaybackWord, to: PlaybackWord) {
+        if (to == from || !folds(from)) return
+        show(to)
+    }
 
     /** Show a word on the room's TVs. */
     fun show(word: PlaybackWord) {

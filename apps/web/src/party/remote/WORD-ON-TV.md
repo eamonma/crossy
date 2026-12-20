@@ -1,9 +1,17 @@
 # A word up on the TV: the remote's word controls
 
-The spec every member device follows (web, iOS, Android) when a word is up on the room's TV. The
-web is the reference: `endgame/wordFold.ts` (the column's fold), `party/remote/fold.ts` (when it
-folds) and `party/remote/PartyRemote.tsx` (what each control sends). The wire is PROTOCOL.md §9a,
+The spec every member device follows (web, iOS, Android) when a word is up on the room's TV. All
+three draw the same fold; where they differ, this file decides. The wire is PROTOCOL.md §9a,
 "Showing a word"; nothing here adds to it.
+
+Where each lives:
+
+- **Web**: `endgame/wordFold.ts` (the column's fold), `party/remote/fold.ts` (when it folds) and
+  `party/remote/PartyRemote.tsx` (what each control sends).
+- **iOS**: `RoomFollower.folds` and `RoomFollower.turned` (when it folds, what the pager sends),
+  `EndgameStory.swift` (the head and the clue), `EndgameDock.foldKey` (the bar).
+- **Android**: `RoomFollower.folds` and `RoomFollower.turned`, `WordStoryView` in
+  `EndgameStory.kt` (the head, the clue and the play key).
 
 Why: the TV now tells a shown word in full (its page of goes, its tape, its replay, the cast key).
 A person watching the TV holds the phone as a remote and cannot read both, so while the word is up
@@ -38,18 +46,19 @@ Otherwise it is Story, unchanged. In particular:
 Top to bottom:
 
 1. **The header row**: the previous key (chevron left), the word's name (`solve.clueName`, for
-   example `6 Down`), the next key (chevron right), then **Show again** and **Close**
-   (`remote.word.again`, `remote.word.close`; spoken `remote.word.againLabel`,
-   `remote.word.closeLabel`). The word view's own close (the cross) is not shown.
-2. **One line where Story's page was**, centred, in the muted text colour:
-   `remote.shown.you` ("You're showing 6 Down") when this member showed it, else
-   `remote.shown.them` ("Sena is showing 6 Down", the shower's display name, or `remote.someone`).
+   example `6 Down`), the next key (chevron right), then **Show again** and **Close** (see Copy).
+   The word view's own close (the cross) is hidden while folded: Close here is the TV's, and a
+   second close beside it would read as the same key. It comes back when the fold ends.
+2. **The clue**: the clue's text as Story sets its title (the word's name where the puzzle has
+   none), and the word's times under it, where Story keeps them. Nothing in the word view says who
+   is showing the word: on the web the band's line just above says it, and a second line would only
+   repeat it.
 3. **The bar**: the room's play key alone, centred, spoken `endgame.play.start`. No reactions key,
-   no clue list key, no tape.
+   no clue list key, no steps, no speed, no tape.
 4. **The board**: this device's own replay of the word stops and the word rests whole (every one
    of its keystrokes applied; on web, the story replay at rest on its last step).
 
-Folded away: Story's rows of goes, the clue title, the times, the counts, the tape and this
+Folded away: Story's rows of goes, the counts, the tape, the word view's own close and this
 device's replay of the word.
 
 ## What each control does
@@ -61,7 +70,9 @@ device's replay of the word.
 | Close           | A `paused` press at the same row with no `word`           | The fold ends: Story for the open word comes back (rows, clue, tape, its replay at rest whole). The word view stays open |
 | Play            | A `playing` press at the row the room rests on, no `word` | Closes the word view, then follows the room as it plays. Every TV sets the word down, since a play clears it             |
 
-The pager never sends the same word twice; Show again is the only way to replay one.
+The pager never sends the same word twice; Show again is the only way to replay one. A swipe that
+turns the page (iOS) is the pager: it sends the new word up the same way. Unfolded, the pager only
+turns the page and sends nothing.
 
 ## Other members
 
@@ -81,6 +92,8 @@ send as them.
 
 ## Copy
 
-`remote.word.show`, `remote.word.again` and `remote.word.close` are `platforms: [web]` today. A
-native remote that draws them adds its platform to those keys in `copy/remote.yaml`; the spoken
-labels and `remote.shown.*` are already shared.
+The web draws `remote.word.show`, `remote.word.again` and `remote.word.close` (spoken
+`remote.word.showLabel`, `remote.word.againLabel`, `remote.word.closeLabel`). iOS and Android draw
+`endgame.remote.showOnTv`, `remote.word.again` and `endgame.remote.closeOnTv` (spoken
+`endgame.remote.showOnTvSpoken`, `remote.word.againLabel`, `endgame.remote.closeOnTvSpoken`). The
+fold adds no copy of its own: the clue, the times and the play key are Story's and the room's.

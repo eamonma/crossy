@@ -230,10 +230,19 @@ struct EndgamePaperForm: View {
 
                 // The room's bar, over the page and Story alike: a pull down moves the sheet and
                 // never the bar.
-                // While the open word is up on the TV the tape folds away with its page, and the
-                // bar holds the room's transport (RoomFollower.folds).
-                dockView(f, scene: folded ? nil : scene, parts: parts)
-                    .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
+                // While the open word is up on the TV the bar is the room's play key alone
+                // (RoomFollower.folds, EndgameFoldBar).
+                Group {
+                    if folded {
+                        EndgameFoldBar(dock: dock, ground: ground) { playFromFold() }
+                            .transition(.opacity)
+                    } else {
+                        dockView(f, scene: scene, parts: parts)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(reduceMotion ? .easeOut(duration: 0.15) : .crossyChrome, value: folded)
+                .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 // A word up on the TV: its line floats over the bar while the log is up.
                 shownLine
@@ -540,6 +549,16 @@ struct EndgamePaperForm: View {
     private var folded: Bool {
         guard let d = detail, let remote = liveRemote else { return false }
         return remote.folds(d.word.clue)
+    }
+
+    /// The fold's play key: the room plays on from where it rests, which takes the word down; this
+    /// phone closes the word and follows.
+    private func playFromFold() {
+        closeDetail()
+        // A close that resumed this phone's own play told the room nothing: hold it, then press
+        // play as a person would, which the remote sends.
+        if player.isPlaying { player.pause(at: now) }
+        toggle()
     }
 
     /// The word went up on the TV: its replay here stops and the word stands whole, as the TV
@@ -1357,6 +1376,8 @@ struct EndgamePaperForm: View {
     /// pages and asks for the word alone; a key cross-fades (`animated`).
     private func moveDetail(_ delta: Int, animated: Bool = true) {
         guard let d = detail, let word = model.word(after: d.word, by: delta) else { return }
+        // Up on the TV, the new word goes up in this one's place (RoomFollower.turned).
+        liveRemote?.turned(from: d.word.clue, to: word.clue)
         model.memory.detailStep = 0
         SolveHaptics.shared.play(.travelTick)
         let next = WordDetailState(

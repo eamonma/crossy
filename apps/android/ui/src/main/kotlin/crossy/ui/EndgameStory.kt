@@ -10,10 +10,12 @@
 // the order the log meets them. Under Reduce Motion or TalkBack the word opens whole and a row tap
 // lands on its go's end. The speed control's choice scales play seconds here too.
 //
-// With a TV paired, while the open word is up on the TV (RoomFollower.folds), Story folds: the head
-// keeps the word's name, the pager, Show again and Close, and the clue under them; play, the tape and
-// the rows give way to the room's transport, and the word's replay here stops with the word whole.
-// The page comes back when the word closes.
+// With a TV paired, while the open word is up on the TV (RoomFollower.folds), Story folds
+// (apps/web/src/party/remote/WORD-ON-TV.md): the head keeps the word's name, the pager, Show again
+// and Close, and the clue and its times under them; Story's own close steps aside for the TV's; play,
+// the tape and the rows give way to the room's play key alone, and the word's replay here stops with
+// the word whole. A turn of the page sends the new word up (RoomFollower.turned). The page comes
+// back when the fold ends.
 
 package crossy.ui
 
@@ -183,10 +185,11 @@ internal fun WordStoryView(
     modifier: Modifier = Modifier,
     tvControl: WordControl? = null,
     onTv: (WordKey) -> Unit = {},
-    /** The word is up on the TV: only the word's controls, and [transport] in place of the tape. */
+    /** The word is up on the TV: only the word's controls, the clue, and the room's play key in place
+     *  of play and the tape. */
     folded: Boolean = false,
-    /** The room's transport, drawn while [folded]. */
-    transport: @Composable () -> Unit = {},
+    /** The room's play key, while [folded]: it plays the room on, which takes the word down. */
+    onPlayRoom: () -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -277,7 +280,8 @@ internal fun WordStoryView(
                 TvWordAction(tvControl, label, ground, onKey = onTv)
             }
             Spacer(Modifier.weight(1f))
-            CloseButton(Copy.endgame.word.close(label = label), muted, onClose)
+            // Up on the TV the close steps aside: Close beside the name is the TV's.
+            if (!folded) CloseButton(Copy.endgame.word.close(label = label), muted, onClose)
         }
         // The title and the word's times.
         Column(
@@ -292,8 +296,18 @@ internal fun WordStoryView(
             }
         }
         if (folded) {
-            // The room's transport, under the word's controls; the page is folded away.
-            Box(Modifier.padding(top = 8.dp)) { transport() }
+            // The room's play key alone, under the clue; the page is folded away. It always reads as
+            // play: playing the room takes the word down.
+            Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+                RoundControl(
+                    glyph = Glyph.PLAY,
+                    label = Copy.endgame.play.start,
+                    ground = ground,
+                    filled = true,
+                    diameter = 44.dp,
+                    onClick = onPlayRoom,
+                )
+            }
             return@Column
         }
         // Play and the tape.

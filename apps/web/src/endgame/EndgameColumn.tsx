@@ -255,7 +255,7 @@ function Frame({
         aria-hidden
       />
       {story && folded !== null ? (
-        <FoldPage line={folded.line} under={cluesOpen} />
+        <FoldPage parts={story} under={cluesOpen} />
       ) : story ? (
         <StoryPage
           key={wordKey(story.word)}
@@ -324,12 +324,34 @@ function PaperStamp() {
   );
 }
 
-/** The word's page while it is up on a TV: one line where the page was, saying so. */
-function FoldPage({ line, under }: { line: string; under: boolean }) {
+/** The word's page while it is up on a TV: the clue and its times where Story sets them, and no
+ * rows. Who is showing it is the band's line, just above; the page does not repeat it. */
+function FoldPage({ parts, under }: { parts: StoryParts; under: boolean }) {
   return (
-    <div className="ec-page" data-story="" data-fold="" inert={under}>
-      <p className="ec-fold" data-part="word-fold" role="status">
-        {line}
+    <div
+      className="ec-page"
+      data-story=""
+      data-fold=""
+      data-part="word-fold"
+      inert={under}
+    >
+      <StoryClue parts={parts} />
+    </div>
+  );
+}
+
+/** Story's clue, the title, and the word's times under it, over the top of the page. */
+function StoryClue({ parts }: { parts: StoryParts }) {
+  return (
+    <div className="ec-slot ec-slot-story">
+      <ClueTitle word={parts.word} />
+      <p className="ec-times">
+        {storyTimes(parts).map((t, i) => (
+          <span key={i}>
+            {i > 0 && " · "}
+            <span className="ec-nowrap">{t}</span>
+          </span>
+        ))}
       </p>
     </div>
   );
@@ -1144,17 +1166,7 @@ function StoryPage({
           <span className="ec-body ec-counts">{storyCounts(parts)}</span>
         </div>
       </div>
-      <div className="ec-slot ec-slot-story">
-        <ClueTitle word={parts.word} />
-        <p className="ec-times">
-          {storyTimes(parts).map((t, i) => (
-            <span key={i}>
-              {i > 0 && " · "}
-              <span className="ec-nowrap">{t}</span>
-            </span>
-          ))}
-        </p>
-      </div>
+      <StoryClue parts={parts} />
     </div>
   );
 }

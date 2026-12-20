@@ -115,8 +115,8 @@ not a band. The wire messages are the same. Each cell reads before, then after, 
 | A word up: the sender keeps the word's controls, Story's rows, tape and replay fold away; other phones' line opens the same | in flight     | absent, now yes (RoomFollower.folds)             | absent, now yes (RoomFollower.folds)       | the endgame's word view on each                                        |
 
 Left open: Android's Back to the room and Play from here lack iOS's two small lines ("The TV is
-at 6:41", "for everyone"); the web has neither. The word-up fold was built to its description
-before the web's landed: it folds whenever the open word is the word up on the TV and this phone
-may move it, the pager only turns the page, and play in the room's transport closes the word's
-view and plays the room. Align with the web's once it lands. Emulator-verified 2026-12-19 on the
+at 6:41", "for everyone"); the web has neither. The word-up fold now follows
+`apps/web/src/party/remote/WORD-ON-TV.md` on all three: the clue stays, the pager sends the new
+word up, the bar is the room's play key alone, and the word view's own close is hidden while
+folded. Emulator-verified 2026-12-19 on the
 share lab (`ShareLabActivity`) and the endgame lab's stand-in TV, light and dark for the sheet.

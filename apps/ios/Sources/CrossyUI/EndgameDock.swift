@@ -60,6 +60,12 @@ struct EndgameDock: Equatable {
         return CGRect(x: x, y: bar.minY, width: max(0, bar.maxX - x), height: bar.height)
     }
 
+    /// A word up on the TV (RoomFollower.folds): the room's play key alone, a circle the bar's
+    /// height in the bar's middle, in place of react and the transport.
+    var foldKey: CGRect {
+        CGRect(x: bar.midX - bar.height / 2, y: bar.minY, width: bar.height, height: bar.height)
+    }
+
     /// The same bar with its origin at the bar's top leading corner: the view's own space.
     var local: EndgameDock { EndgameDock(bar: CGRect(origin: .zero, size: bar.size)) }
 
