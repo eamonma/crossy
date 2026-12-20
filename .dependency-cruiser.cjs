@@ -252,6 +252,12 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
+    // Build output git ignores: a local web build's chunks import each other in cycles, and
+    // gradle's reports carry generated JS. Anchored to our own folders: an npm package's
+    // node_modules/x/dist/ must stay visible, or the purity rules lose sight of it.
+    exclude: {
+      path: "^(apps|packages)/[^/]+/(dist|dist-firefox|coverage)/|^apps/android/.+/build/",
+    },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.base.json" },
   },
