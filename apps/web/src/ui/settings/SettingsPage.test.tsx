@@ -272,21 +272,30 @@ describe("Settings, signed in", () => {
     expect(page).toContain(C.appearance.footer);
   });
 
-  it("Appearance: the look beside the mode, Studio chosen and Crossy pink offered, before the scope footer", () => {
+  it("Appearance: Colours by day then by night beside the mode, Studio chosen in each, OLED only by night, before the scope footer", () => {
     expect(
       inOrder(page, [
         C.appearance.mode,
         C.appearance.dark,
-        C.appearance.palette,
+        C.appearance.day,
         C.appearance.studio,
         C.appearance.pink,
+        C.appearance.night,
+        C.appearance.studio,
+        C.appearance.pink,
+        C.appearance.oled,
         C.appearance.footer,
       ]),
     ).toBe(true);
-    expect(html).toMatch(
-      /aria-labelledby="appearance-palette-label"[^>]*>\s*<button[^>]*aria-checked="true"[^>]*data-value="studio"/,
-    );
-    expect(html).toMatch(/aria-checked="false"[^>]*data-value="pink"/);
+    for (const row of ["day", "night"])
+      expect(html).toMatch(
+        new RegExp(
+          `aria-labelledby="appearance-${row}-label"[^>]*>\\s*<button[^>]*aria-checked="true"[^>]*data-value="studio"`,
+        ),
+      );
+    expect(html).not.toContain('data-value="straw"');
+    expect(html).not.toContain('data-value="umber"');
+    expect(html).toContain(`aria-label="${C.appearance.crosstopher}"`);
   });
 
   it("Keyboard: lists every shortcut in the catalog as keycaps, reactions linked to their section", () => {

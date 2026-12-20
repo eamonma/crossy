@@ -148,7 +148,7 @@ class EndgameLabActivity : ComponentActivity() {
         // A baseline for the kiln's frame times: today's play, its first seconds of replay.
         if (intent.getStringExtra("perf") == "1") KilnPerf(reactionNow(), mapOf("replay" to 2.0..12.0)).start(window)
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             val reduceMotion = rememberReduceMotion()
             var stickers by remember { mutableStateOf(emptyList<ReactionSticker>()) }
             var replayWake by remember { mutableStateOf<Pair<FinishWake, Double>?>(null) }
@@ -267,7 +267,7 @@ class EndgameLabActivity : ComponentActivity() {
         val firedAt = reactionNow()
         if (finish && intent.getStringExtra("perf") == "1") KilnPerf(room, scene, firedAt).start(window)
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             val reduceMotion = rememberReduceMotion()
             var settled by remember { mutableStateOf(!finish) }
             LaunchedEffect(finish, finishHold) {

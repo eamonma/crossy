@@ -45,7 +45,7 @@ class PencilLabActivity : ComponentActivity() {
         enableEdgeToEdge()
         val solved = intent.getStringExtra("state") == "solved"
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             val store = remember { benchStore(solved) }
             CrossyTheme(ground) {
                 Box(

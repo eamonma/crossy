@@ -1,4 +1,4 @@
-// Ground selection: a theme (Studio, Crossy pink; CrossyDesign Themes) in light or dark. Every
+// Ground selection: a theme (CrossyDesign Themes) in light or dark. Every
 // pairing is two renders of one drawing, driven by CrossyDesign tokens, never two code paths
 // (apps/ios/DESIGN.md §5, ID-6). This type carries the theme's paper for one mode plus the one
 // bit the tokens do not: which side of the identity-color pairs this ground reads (roster
@@ -19,9 +19,12 @@ public struct GridGround: CaseIterable, Hashable, Sendable, CustomStringConverti
     /// Studio by day and by night, the grounds the app had before themes.
     public static let studio = GridGround(theme: .studio, dark: false)
     public static let observatory = GridGround(theme: .studio, dark: true)
-    /// Every theme in both modes, so every suite over the grounds runs over every theme.
+    /// Every theme in each mode it offers, so every suite over the grounds runs over every
+    /// ground a person can see (a night-only theme has no day ground).
     public static var allCases: [GridGround] {
-        Theme.all.flatMap { [GridGround(theme: $0, dark: false), GridGround(theme: $0, dark: true)] }
+        Theme.all.flatMap { theme in
+            [false, true].filter(theme.offers(dark:)).map { GridGround(theme: theme, dark: $0) }
+        }
     }
 
     public init(theme: Theme, dark: Bool) {

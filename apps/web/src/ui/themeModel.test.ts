@@ -4,10 +4,16 @@
 // value. Pure: storage and the media query are injected fakes, so this runs under node.
 import { describe, expect, it } from "vitest";
 import {
+  DAY_PALETTE_KEY,
+  HIDDEN_PALETTES,
+  NIGHT_PALETTE_KEY,
   PALETTE_KEY,
+  PALETTE_MODES,
   THEME_KEY,
+  UNLOCKED_KEY,
   createPaletteModel,
   createThemeModel,
+  palettesFor,
   parsePalette,
   parseThemePreference,
   resolveTheme,
@@ -188,62 +194,170 @@ describe("createThemeModel: the account menu's quick toggle writes an explicit v
   });
 });
 
-// Crossy pink: the palette is a second axis beside light and dark. It is stored in its own key,
-// so the mode's System, Light and Dark keep their meaning, and either palette paints both modes.
-describe("parsePalette: the stored palette", () => {
-  it("reads pink", () => {
-    expect(parsePalette("pink")).toBe("pink");
+// The palette is a second axis beside light and dark, chosen apart for each mode: the day palette
+// paints light, the night palette dark (design/settings/UX.md, "Appearance"). Each is stored in
+// its own key, so the mode's System, Light and Dark keep their meaning. A palette that offers one
+// mode only (OLED, night) never applies to the other. A choice stored before the split (one key)
+// reads as both. Hidden palettes are listed only once the device has unlocked them.
+describe("parsePalette: a stored palette for one mode", () => {
+  it("reads a palette that offers the mode", () => {
+    expect(parsePalette("pink", "light")).toBe("pink");
+    expect(parsePalette("pink", "dark")).toBe("pink");
+    expect(parsePalette("oled", "dark")).toBe("oled");
+    expect(parsePalette("straw", "light")).toBe("straw");
+  });
+
+  it("reads a night-only palette by day as Studio", () => {
+    expect(parsePalette("oled", "light")).toBe("studio");
   });
 
   it("treats nothing stored, studio, or anything unknown as Studio, the default look", () => {
-    expect(parsePalette(null)).toBe("studio");
-    expect(parsePalette("studio")).toBe("studio");
-    expect(parsePalette("Pink")).toBe("studio");
-    expect(parsePalette("dark")).toBe("studio");
+    for (const mode of ["light", "dark"] as const) {
+      expect(parsePalette(null, mode)).toBe("studio");
+      expect(parsePalette("studio", mode)).toBe("studio");
+      expect(parsePalette("Pink", mode)).toBe("studio");
+      expect(parsePalette("dark", mode)).toBe("studio");
+    }
   });
 });
 
-describe("createPaletteModel: the palette persists like the mode", () => {
-  it("starts from the stored palette", () => {
-    expect(createPaletteModel(memoryStorage("pink")).getSnapshot()).toBe(
+describe("palettesFor: what each picker lists", () => {
+  it("lists every palette that offers the mode, Studio first, hidden ones only once unlocked", () => {
+    expect(palettesFor("light", false)).toEqual(["studio", "pink"]);
+    expect(palettesFor("dark", false)).toEqual(["studio", "pink", "oled"]);
+    expect(palettesFor("light", true)).toEqual([
+      "studio",
       "pink",
-    );
-    expect(createPaletteModel(memoryStorage()).getSnapshot()).toBe("studio");
+      "straw",
+      "umber",
+    ]);
+    expect(palettesFor("dark", true)).toEqual([
+      "studio",
+      "pink",
+      "straw",
+      "umber",
+      "oled",
+    ]);
   });
 
-  it("choosing a palette stores it and notifies", () => {
-    const storage = memoryStorage();
+  it("hides straw and umber until unlocked, and OLED offers only the night", () => {
+    expect([...HIDDEN_PALETTES]).toEqual(["straw", "umber"]);
+    expect(PALETTE_MODES.oled).toEqual(["dark"]);
+    expect(PALETTE_MODES.studio).toEqual(["light", "dark"]);
+  });
+});
+
+function paletteStorage(
+  initial: Partial<
+    Record<"day" | "night" | "legacy" | "unlocked", string>
+  > = {},
+) {
+  const day = memoryStorage(initial.day ?? null);
+  const night = memoryStorage(initial.night ?? null);
+  const legacy = memoryStorage(initial.legacy ?? null);
+  const unlocked = memoryStorage(initial.unlocked ?? null);
+  return { day, night, legacy, unlocked };
+}
+
+describe("createPaletteModel: a day palette and a night palette, chosen apart", () => {
+  it("starts from Studio for both, locked, on an untouched browser", () => {
+    expect(createPaletteModel(paletteStorage()).getSnapshot()).toEqual({
+      light: "studio",
+      dark: "studio",
+      unlocked: false,
+    });
+  });
+
+  it("migrates a choice made before the split to both modes", () => {
+    expect(
+      createPaletteModel(paletteStorage({ legacy: "pink" })).getSnapshot(),
+    ).toEqual({ light: "pink", dark: "pink", unlocked: false });
+  });
+
+  it("reads each mode's own key over the old one", () => {
+    const model = createPaletteModel(
+      paletteStorage({ legacy: "pink", day: "studio", night: "oled" }),
+    );
+    expect(model.getSnapshot()).toMatchObject({
+      light: "studio",
+      dark: "oled",
+    });
+  });
+
+  it("pink by day and OLED by night: each choice stores its own key and notifies", () => {
+    const storage = paletteStorage();
     const model = createPaletteModel(storage);
     let calls = 0;
     model.subscribe(() => {
       calls += 1;
     });
-    model.setPalette("pink");
-    expect(storage.value).toBe("pink");
-    expect(model.getSnapshot()).toBe("pink");
-    model.setPalette("pink");
-    expect(calls).toBe(1);
-    model.setPalette("studio");
-    expect(storage.value).toBe("studio");
+    model.setPalette("light", "pink");
+    model.setPalette("dark", "oled");
+    expect(storage.day.value).toBe("pink");
+    expect(storage.night.value).toBe("oled");
+    expect(storage.legacy.value).toBeNull();
+    expect(model.getSnapshot()).toMatchObject({ light: "pink", dark: "oled" });
+    expect(calls).toBe(2);
+    model.setPalette("dark", "oled");
     expect(calls).toBe(2);
   });
 
+  it("refuses a palette for a mode it does not offer", () => {
+    const storage = paletteStorage();
+    const model = createPaletteModel(storage);
+    model.setPalette("light", "oled");
+    expect(model.getSnapshot().light).toBe("studio");
+    expect(storage.day.value).toBeNull();
+  });
+
+  it("the unlock is stored and stays; a stored hidden palette paints whether or not it is listed", () => {
+    const storage = paletteStorage();
+    const model = createPaletteModel(storage);
+    model.setUnlocked(true);
+    expect(storage.unlocked.value).toBe("1");
+    expect(createPaletteModel(storage).getSnapshot().unlocked).toBe(true);
+    model.setPalette("light", "straw");
+    model.setUnlocked(false);
+    expect(createPaletteModel(storage).getSnapshot()).toEqual({
+      light: "straw",
+      dark: "studio",
+      unlocked: false,
+    });
+  });
+
   it("blocked storage keeps the in-memory choice", () => {
-    const model = createPaletteModel({
+    const blocked: ThemeStorage = {
       get: () => {
         throw new Error("blocked");
       },
       set: () => {
         throw new Error("blocked");
       },
+    };
+    const model = createPaletteModel({
+      day: blocked,
+      night: blocked,
+      legacy: blocked,
+      unlocked: blocked,
     });
-    expect(model.getSnapshot()).toBe("studio");
-    model.setPalette("pink");
-    expect(model.getSnapshot()).toBe("pink");
+    expect(model.getSnapshot().light).toBe("studio");
+    model.setPalette("light", "pink");
+    model.setUnlocked(true);
+    expect(model.getSnapshot()).toMatchObject({
+      light: "pink",
+      unlocked: true,
+    });
   });
 
-  it("keeps its own key, apart from the mode's", () => {
-    expect(PALETTE_KEY).not.toBe(THEME_KEY);
+  it("keeps its own keys, apart from the mode's", () => {
+    const keys = [
+      PALETTE_KEY,
+      DAY_PALETTE_KEY,
+      NIGHT_PALETTE_KEY,
+      UNLOCKED_KEY,
+    ];
+    expect(new Set([...keys, THEME_KEY]).size).toBe(5);
     expect(THEME_KEY).toBe("crossy-theme");
+    expect(PALETTE_KEY).toBe("crossy-palette");
   });
 });

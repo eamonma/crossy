@@ -260,7 +260,22 @@
 /* Shown under the icons when iOS refused to change the app icon. The previous icon stays. */
 "settings.appIcon.error" = "The icon didn't change. Try again.";
 
-/* Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark. */
+/* Title of the Appearance section, which chooses light or dark colors. */
+"settings.appearance.title" = "Appearance";
+
+/* Appearance option that follows the device's light or dark setting. */
+"settings.appearance.system" = "System";
+
+/* Appearance option for light colors. */
+"settings.appearance.light" = "Light";
+
+/* Appearance option for dark colors. */
+"settings.appearance.dark" = "Dark";
+
+/* Label of the Appearance row that holds the System, Light and Dark options. */
+"settings.appearance.mode" = "Light or dark";
+
+/* Label of the row that chooses the app's colors, Studio, Crossy pink and the rest, and on iOS and Android the title of the page that lists them, one choice for light and one for dark. */
 "settings.appearance.palette" = "Colours";
 
 /* Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title. */
@@ -269,8 +284,35 @@
 /* Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it. */
 "settings.appearance.pink" = "Crossy pink";
 
-/* Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode. */
-"settings.appearance.colorsFooter" = "Applies to this device. Light or dark follows your device's setting.";
+/* Colors option that turns the app's backgrounds and panels a pale straw yellow by day and a dark olive by night. A name; translate it as a short title. */
+"settings.appearance.straw" = "Straw";
+
+/* Colors option that turns the app's backgrounds and panels a pale coffee brown by day and a deep chocolate by night. A name, the earth pigment; translate it as a short title. */
+"settings.appearance.umber" = "Umber";
+
+/* Colors option for dark mode only, true black behind everything, for OLED screens. Keep the abbreviation. */
+"settings.appearance.oled" = "OLED";
+
+/* Label of the choice of colors the app uses when it is light. On iOS and Android, a heading on the Colours page above the list of options. */
+"settings.appearance.day" = "Colours by day";
+
+/* Label of the choice of colors the app uses when it is dark. On iOS and Android, a heading on the Colours page above the list of options. */
+"settings.appearance.night" = "Colours by night";
+
+/* Spoken label of the small picture of Crosstopher, the black square with eyes and the app's mascot, at the foot of the Colours options. His name; keep it. */
+"settings.appearance.crosstopher" = "Crosstopher";
+
+/* Asked after a long press on the Straw or Umber option. Hiding takes both off the Colours lists on this device; a theme already in use stays until changed. */
+"settings.appearance.hideHidden.title" = "Hide Straw and Umber?";
+
+/* Button that hides Straw and Umber from the Colours lists. */
+"settings.appearance.hideHidden.confirm" = "Hide";
+
+/* Button that closes the question and keeps Straw and Umber listed. */
+"settings.appearance.hideHidden.cancel" = "Cancel";
+
+/* Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies. */
+"settings.appearance.colorsFooter" = "Applies to this device. System follows your device's light or dark setting.";
 
 /* Title of the Account page and of its row and section in Settings. */
 "settings.account.title" = "Account";

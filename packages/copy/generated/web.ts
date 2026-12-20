@@ -4914,7 +4914,7 @@ export const settings = {
     mode: "Light or dark",
     /**
      * Colours
-     * Note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
+     * Note: Label of the row that chooses the app's colors, Studio, Crossy pink and the rest, and on iOS and Android the title of the page that lists them, one choice for light and one for dark.
      */
     palette: "Colours",
     /**
@@ -4927,6 +4927,53 @@ export const settings = {
      * Note: Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it.
      */
     pink: "Crossy pink",
+    /**
+     * Straw
+     * Note: Colors option that turns the app's backgrounds and panels a pale straw yellow by day and a dark olive by night. A name; translate it as a short title.
+     */
+    straw: "Straw",
+    /**
+     * Umber
+     * Note: Colors option that turns the app's backgrounds and panels a pale coffee brown by day and a deep chocolate by night. A name, the earth pigment; translate it as a short title.
+     */
+    umber: "Umber",
+    /**
+     * OLED
+     * Note: Colors option for dark mode only, true black behind everything, for OLED screens. Keep the abbreviation.
+     */
+    oled: "OLED",
+    /**
+     * Colours by day
+     * Note: Label of the choice of colors the app uses when it is light. On iOS and Android, a heading on the Colours page above the list of options.
+     */
+    day: "Colours by day",
+    /**
+     * Colours by night
+     * Note: Label of the choice of colors the app uses when it is dark. On iOS and Android, a heading on the Colours page above the list of options.
+     */
+    night: "Colours by night",
+    /**
+     * Crosstopher
+     * Note: Spoken label of the small picture of Crosstopher, the black square with eyes and the app's mascot, at the foot of the Colours options. His name; keep it.
+     */
+    crosstopher: "Crosstopher",
+    hideHidden: {
+      /**
+       * Hide Straw and Umber?
+       * Note: Asked after a long press on the Straw or Umber option. Hiding takes both off the Colours lists on this device; a theme already in use stays until changed.
+       */
+      title: "Hide Straw and Umber?",
+      /**
+       * Hide
+       * Note: Button that hides Straw and Umber from the Colours lists.
+       */
+      confirm: "Hide",
+      /**
+       * Cancel
+       * Note: Button that closes the question and keeps Straw and Umber listed.
+       */
+      cancel: "Cancel",
+    },
     /**
      * Applies to this browser.
      * Note: Footer of the Appearance section. The choice is stored in this browser only.

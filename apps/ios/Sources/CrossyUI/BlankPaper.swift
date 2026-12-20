@@ -26,10 +26,16 @@ extension GridGround {
     public var blankPaper: BlankPaperTones {
         let paper = tokens
         if isDark {
-            // Observatory: #23262D on the dark card, 1.18:1; the sheen lifts it toward the bone.
+            // Observatory: #23262D on the dark card, 1.18:1; the sheen lifts it 5% toward the
+            // bone. On a night dark enough that 5% would glint past 1.15:1 (Straw's olive card),
+            // it eases back in half-percent steps until it is one slow sheen again.
             let block = paper.cell.mixed(toward: paper.ink, amount: 0.07)
-            return BlankPaperTones(
-                block: block, sheen: block.mixed(toward: paper.ink, amount: 0.05))
+            let sheen =
+                stride(from: 0.05, through: 0.03, by: -0.005).lazy
+                .map { block.mixed(toward: paper.ink, amount: $0) }
+                .first { $0.contrast(with: block) <= 1.15 }
+                ?? block.mixed(toward: paper.ink, amount: 0.03)
+            return BlankPaperTones(block: block, sheen: sheen)
         } else {
             // Studio: #EEEDE8 on the white card, 1.17:1; the sheen crests at #F8F8F6.
             let block = paper.canvas.mixed(toward: paper.ink, amount: 0.02)

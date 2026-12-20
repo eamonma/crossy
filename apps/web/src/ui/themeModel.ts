@@ -1,7 +1,7 @@
 // The theme as a small external store (design/settings/UX.md, "Appearance"). Three stored
 // preferences: System keeps tracking the device's prefers-color-scheme live, Light and Dark are
-// explicit. The painted theme is always light or dark. Beside it sits the palette (Studio or
-// Crossy pink), a second store under its own key. Storage and the media query are injected
+// explicit. The painted theme is always light or dark. Beside it sit the palettes, one for the day
+// and one for the night, chosen apart in a second store under their own keys. Storage and the media query are injected
 // so the rules run under node in tests; useTheme wires the browser's localStorage and matchMedia.
 //
 // Migration: the old binary toggle stored "light" or "dark" under the same key; both read back
@@ -11,13 +11,29 @@
 export type Theme = "light" | "dark";
 export type ThemePreference = "system" | "light" | "dark";
 /** The looks beside the mode, Studio (the default) first: the ids in vectors/themes/themes.json,
- *  pinned by src/themeVector.test.ts. Each paints light and dark. */
-export const PALETTES = ["studio", "pink"] as const;
+ *  pinned by src/themeVector.test.ts. */
+export const PALETTES = ["studio", "pink", "straw", "umber", "oled"] as const;
 export type Palette = (typeof PALETTES)[number];
 
-/** Where each choice persists. index.html's pre-paint script reads the same two keys. */
+const BOTH: readonly Theme[] = ["light", "dark"];
+/** The modes each look offers (the vector's `modes`). OLED is a night look only. */
+export const PALETTE_MODES: Record<Palette, readonly Theme[]> = {
+  studio: BOTH,
+  pink: BOTH,
+  straw: BOTH,
+  umber: BOTH,
+  oled: ["dark"],
+};
+/** Looks carried but listed only once this browser has unlocked them (the vector's `hidden`). */
+export const HIDDEN_PALETTES: readonly Palette[] = ["straw", "umber"];
+
+/** Where each choice persists. index.html's pre-paint script reads the same keys. PALETTE_KEY is
+ *  the one choice stored before day and night were picked apart: read, never written. */
 export const THEME_KEY = "crossy-theme";
 export const PALETTE_KEY = "crossy-palette";
+export const DAY_PALETTE_KEY = "crossy-palette-day";
+export const NIGHT_PALETTE_KEY = "crossy-palette-night";
+export const UNLOCKED_KEY = "crossy-palettes-unlocked";
 
 export interface ThemeSnapshot {
   readonly preference: ThemePreference;
@@ -120,41 +136,95 @@ export function createThemeModel(
   };
 }
 
-/** Read a stored palette. Anything not in PALETTES is the default look. */
-export function parsePalette(raw: string | null): Palette {
-  return PALETTES.find((palette) => palette === raw) ?? PALETTES[0];
+/** Read a stored palette for one mode. Anything not in PALETTES, or a look that does not offer
+ *  the mode, is the default look. */
+export function parsePalette(raw: string | null, mode: Theme): Palette {
+  const found = PALETTES.find((palette) => palette === raw);
+  return found !== undefined && PALETTE_MODES[found].includes(mode)
+    ? found
+    : PALETTES[0];
+}
+
+/** What a mode's picker lists: every look that offers it, in order, hidden ones once unlocked. */
+export function palettesFor(mode: Theme, unlocked: boolean): Palette[] {
+  return PALETTES.filter(
+    (palette) =>
+      PALETTE_MODES[palette].includes(mode) &&
+      (unlocked || !HIDDEN_PALETTES.includes(palette)),
+  );
+}
+
+export interface PaletteSnapshot {
+  /** The day palette, painted in light. */
+  readonly light: Palette;
+  /** The night palette, painted in dark. */
+  readonly dark: Palette;
+  /** Whether this browser lists the hidden looks. A stored hidden look paints either way. */
+  readonly unlocked: boolean;
+}
+
+export interface PaletteStorage {
+  day: ThemeStorage;
+  night: ThemeStorage;
+  /** The single choice from before the split: read when a mode's own key is absent. */
+  legacy: ThemeStorage;
+  unlocked: ThemeStorage;
 }
 
 export interface PaletteModel {
-  getSnapshot(): Palette;
+  getSnapshot(): PaletteSnapshot;
   subscribe(listener: () => void): () => void;
-  setPalette(palette: Palette): void;
+  /** Choose the look for one mode. A look that does not offer the mode is refused. */
+  setPalette(mode: Theme, palette: Palette): void;
+  setUnlocked(unlocked: boolean): void;
 }
 
-/** The palette as its own small store: stored under its own key, independent of the mode, so
- *  the quick light/dark toggle never touches it. */
-export function createPaletteModel(storage: ThemeStorage): PaletteModel {
-  let palette = parsePalette(safeGet(storage));
+/** The palettes as their own small store, independent of the mode, so the quick light/dark
+ *  toggle never touches them. */
+export function createPaletteModel(storage: PaletteStorage): PaletteModel {
+  const legacy = safeGet(storage.legacy);
+  let snapshot: PaletteSnapshot = {
+    light: parsePalette(safeGet(storage.day) ?? legacy, "light"),
+    dark: parsePalette(safeGet(storage.night) ?? legacy, "dark"),
+    unlocked: safeGet(storage.unlocked) === "1",
+  };
   const listeners = new Set<() => void>();
+  function commit(next: PaletteSnapshot): void {
+    if (
+      next.light === snapshot.light &&
+      next.dark === snapshot.dark &&
+      next.unlocked === snapshot.unlocked
+    )
+      return;
+    snapshot = next;
+    for (const listener of listeners) listener();
+  }
   return {
-    getSnapshot: () => palette,
+    getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
-    setPalette(next) {
-      try {
-        storage.set(next);
-      } catch {
-        // Private mode or blocked storage: keep the in-memory choice, skip persistence.
-      }
-      if (next === palette) return;
-      palette = next;
-      for (const listener of listeners) listener();
+    setPalette(mode, palette) {
+      if (!PALETTE_MODES[palette].includes(mode)) return;
+      safeSet(mode === "dark" ? storage.night : storage.day, palette);
+      commit({ ...snapshot, [mode]: palette });
+    },
+    setUnlocked(unlocked) {
+      safeSet(storage.unlocked, unlocked ? "1" : "0");
+      commit({ ...snapshot, unlocked });
     },
   };
+}
+
+function safeSet(storage: ThemeStorage, value: string): void {
+  try {
+    storage.set(value);
+  } catch {
+    // Private mode or blocked storage: keep the in-memory choice, skip persistence.
+  }
 }
 
 function safeGet(storage: ThemeStorage): string | null {

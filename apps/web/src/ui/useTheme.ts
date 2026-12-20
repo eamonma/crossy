@@ -2,8 +2,9 @@
 // @custom-variant both key off). One provider owns the state so a change on any surface (the
 // Settings Appearance control, the account menu's quick toggle, the top bar) stays in sync.
 // The rules live in themeModel.ts: System tracks prefers-color-scheme live, Light and Dark are
-// explicit, and the quick toggle writes an explicit value. The palette (Studio or Crossy pink) is
-// stamped beside it as data-palette, which TOKENS.md's palette blocks key on. index.html stamps
+// explicit, and the quick toggle writes an explicit value. The painted mode's palette (the day
+// one in light, the night one in dark) is stamped beside it as data-palette, which TOKENS.md's
+// palette blocks key on. index.html stamps
 // both before first paint; this keeps them current after. Display concern only.
 import {
   createContext,
@@ -15,13 +16,17 @@ import {
   type ReactNode,
 } from "react";
 import {
+  DAY_PALETTE_KEY,
+  NIGHT_PALETTE_KEY,
   PALETTE_KEY,
   THEME_KEY,
+  UNLOCKED_KEY,
   createPaletteModel,
   createThemeModel,
   type ColorSchemeQuery,
   type Palette,
   type PaletteModel,
+  type PaletteSnapshot,
   type Theme,
   type ThemeModel,
   type ThemePreference,
@@ -38,9 +43,13 @@ interface ThemeValue {
   setPreference: (p: ThemePreference) => void;
   /** Flip what is painted, stored as an explicit Light or Dark. */
   toggle: () => void;
-  /** The look: Studio or Crossy pink, in whichever mode is painted. */
+  /** The look painted now: the day palette in light, the night palette in dark. */
   palette: Palette;
-  setPalette: (p: Palette) => void;
+  /** Both choices and whether this browser lists the hidden looks. */
+  palettes: PaletteSnapshot;
+  /** Choose one mode's look. */
+  setPalette: (mode: Theme, p: Palette) => void;
+  setUnlocked: (unlocked: boolean) => void;
 }
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -74,10 +83,21 @@ function inertModel(): ThemeModel {
   );
 }
 
+const inertStorage = (): ThemeStorage => ({ get: () => null, set: () => {} });
 const inertPalette = (): PaletteModel =>
-  createPaletteModel({ get: () => null, set: () => {} });
+  createPaletteModel({
+    day: inertStorage(),
+    night: inertStorage(),
+    legacy: inertStorage(),
+    unlocked: inertStorage(),
+  });
 
 const ThemeContext = createContext<ThemeValue | null>(null);
+const STUDIO_BOTH: PaletteSnapshot = {
+  light: "studio",
+  dark: "studio",
+  unlocked: false,
+};
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [model] = useState<ThemeModel>(() =>
@@ -88,7 +108,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [paletteModel] = useState<PaletteModel>(() =>
     typeof window === "undefined"
       ? inertPalette()
-      : createPaletteModel(browserStorage(PALETTE_KEY)),
+      : createPaletteModel({
+          day: browserStorage(DAY_PALETTE_KEY),
+          night: browserStorage(NIGHT_PALETTE_KEY),
+          legacy: browserStorage(PALETTE_KEY),
+          unlocked: browserStorage(UNLOCKED_KEY),
+        }),
   );
   const { theme, preference } = useSyncExternalStore(
     model.subscribe,
@@ -96,11 +121,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     model.getSnapshot,
   );
 
-  const palette = useSyncExternalStore(
+  const palettes = useSyncExternalStore(
     paletteModel.subscribe,
     paletteModel.getSnapshot,
     paletteModel.getSnapshot,
   );
+  const palette = palettes[theme];
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -119,7 +145,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setPreference: model.setPreference,
         toggle: model.toggle,
         palette,
+        palettes,
         setPalette: paletteModel.setPalette,
+        setUnlocked: paletteModel.setUnlocked,
       },
     },
     children,
@@ -135,7 +163,9 @@ export function useTheme(): ThemeValue {
       setPreference: () => {},
       toggle: () => {},
       palette: "studio",
+      palettes: STUDIO_BOTH,
       setPalette: () => {},
+      setUnlocked: () => {},
     }
   );
 }

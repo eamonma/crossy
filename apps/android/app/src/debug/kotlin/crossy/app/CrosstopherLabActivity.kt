@@ -58,7 +58,7 @@ class CrosstopherLabActivity : ComponentActivity() {
         val moment = intent.getStringExtra("moment")?.let { m -> WelcomeWake.Moment.entries.firstOrNull { it.name.equals(m, ignoreCase = true) } }
         val phase = intent.getStringExtra("phase") ?: "waking"
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             CrossyTheme(ground) {
                 Box(
                     Modifier

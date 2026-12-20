@@ -1,11 +1,13 @@
 // The Android runner for vectors/themes (its README is the format and the recipe). It reads
 // themes.json and floors.json off disk and holds Android to them three ways:
 //
-// - every theme Android carries (Theme.all) matches the vector's `native` block role by role, in light
-//   and dark, through the property each role names;
-// - the vector and Android carry the same theme ids, so a theme added in one place and not the other
-//   is red, and each theme's name is a generated settings string;
-// - every floor whose `on` names `native` runs over every theme, in the modes it names.
+// - every theme Android carries (Theme.all) matches the vector's `native` block role by role, in each
+//   mode it offers, through the property each role names;
+// - the vector and Android carry the same theme ids, offer the same modes (`modes`, absent = both) and
+//   hide the same themes (`hidden`), so a theme added in one place and not the other is red, and each
+//   theme's name is a generated settings string;
+// - every floor whose `on` names `native` runs over every theme, in the modes it names that the theme
+//   offers.
 //
 // It lives in :design, which CI runs, so every operand is read from here: `$primary` is AnalysisGold
 // (what :ui's AnalysisPalette.gold paints) and `$coat` uses MarkCoats.TINT_TEAMMATE (BoardMarkStyle.TINT
@@ -46,7 +48,9 @@ class ThemeVectorTests {
         override fun toString() = theme.id + if (isDark) "/dark" else "/light"
     }
 
-    private val grounds: List<Ground> = Theme.all.flatMap { listOf(Ground(it, false), Ground(it, true)) }
+    /** Every theme in each mode it offers: what the pins and the floors walk. */
+    private val grounds: List<Ground> =
+        Theme.all.flatMap { theme -> listOf(false, true).filter(theme::offers).map { Ground(theme, it) } }
 
     // The theme set
 
@@ -61,6 +65,34 @@ class ThemeVectorTests {
         )
         assertEquals(Theme.studio.id, androidIds.first(), "Studio leads: the default and the kept floors' baseline")
         assertEquals(androidIds.size, androidIds.toSet().size, "theme ids are unique")
+    }
+
+    @Test
+    fun eachThemeOffersTheVectorsModes_andCarriesABlockForEachAndNoOther_ID6() {
+        for (theme in Theme.all) {
+            val vector = vectorTheme(theme.id)
+            val unknown = vector.keys - THEME_KEYS
+            assertTrue(unknown.isEmpty(), "${theme.id}: unknown theme keys $unknown")
+            val modes = vector["modes"]?.jsonArray?.map { it.jsonPrimitive.content } ?: listOf("light", "dark")
+            for (mode in modes) require(mode == "light" || mode == "dark") { "${theme.id}: unknown mode $mode" }
+            assertTrue(modes.isNotEmpty(), "${theme.id}: a theme offers at least one mode")
+            for ((mode, isDark) in listOf("light" to false, "dark" to true)) {
+                assertEquals(mode in modes, theme.offers(isDark), "${theme.id}: offers $mode")
+                assertEquals(mode in modes, mode in vector, "${theme.id}: the vector holds a $mode block exactly when it offers $mode")
+            }
+        }
+        assertTrue(Theme.studio.offers(false) && Theme.studio.offers(true), "Studio offers both: every picker's default")
+    }
+
+    @Test
+    fun androidHidesExactlyTheVectorsHiddenThemes_ID6() {
+        val vectorHidden = vectorThemes.filter { it["hidden"]?.jsonPrimitive?.content == "true" }.map { it.string("id") }.toSet()
+        for (entry in vectorThemes) {
+            val flag = entry["hidden"] ?: continue
+            assertTrue(flag.jsonPrimitive.content == "true" || flag.jsonPrimitive.content == "false", "${entry.string("id")}: hidden is a boolean")
+        }
+        assertEquals(vectorHidden, Theme.all.filter { it.hidden }.map { it.id }.toSet())
+        assertTrue(!Theme.studio.hidden, "Studio is always listed")
     }
 
     @Test
@@ -129,6 +161,7 @@ class ThemeVectorTests {
             for (mode in modes) require(mode == "light" || mode == "dark") { "${floor.string("id")}: unknown mode $mode" }
             for (theme in Theme.all) {
                 for (mode in modes) {
+                    if (!theme.offers(mode == "dark")) continue
                     val ground = Ground(theme, isDark = mode == "dark")
                     tests += dynamicTest("${floor.string("id")} $ground") { runFloor(floor, ground) }
                 }
@@ -265,6 +298,7 @@ class ThemeVectorTests {
         val METRICS = setOf("contrast", "chroma", "louder", "distanceKept", "contrastKept")
         val KNOWN_OPERANDS = setOf("\$ink", "\$roster", "\$coat", "\$cursor", "\$primary")
         val FLOOR_KEYS = setOf("id", "note", "metric", "a", "b", "min", "max", "floor", "on")
+        val THEME_KEYS = setOf("id", "name", "modes", "hidden", "light", "dark")
         val CLIENTS = setOf("web", "native")
 
         /** The native property each role names, read off a ground. */

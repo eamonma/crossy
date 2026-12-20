@@ -59,7 +59,7 @@ class ShareLabActivity : ComponentActivity() {
         val status = if (intent.getStringExtra("status") == "completed") GameStatus.COMPLETED else GameStatus.ONGOING
         val cameraOpen = intent.getStringExtra("camera") == "open"
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             val scope = rememberCoroutineScope()
             var options by remember { mutableStateOf(start) }
             var tvSheetOpen by remember { mutableStateOf(cameraOpen) }

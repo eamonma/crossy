@@ -12,7 +12,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -91,9 +94,9 @@ import crossy.ui.DisplayNameOutcome
 import crossy.ui.EmailOtpStep
 import crossy.ui.GridGround
 import crossy.ui.currentGround
+import crossy.ui.ColoursControl
 import crossy.ui.groundFor
 import crossy.design.IdentityRoster
-import crossy.design.Theme
 import crossy.ui.CodeAnswer
 import crossy.ui.CodeBottomSheet
 import crossy.ui.CodeScannerFeed
@@ -262,10 +265,12 @@ fun CrossyApp(
     redirects: OAuthRedirects,
     pendingLinks: PendingLinks = PendingLinks(),
 ) {
-    // The chosen theme (Settings, Colors), one store for the whole app: the shell's ground is built
-    // from it, CrossyTheme provides it to every screen, and a choice repaints the app in place.
+    // The colours (Settings, Colours), one store for the whole app: Appearance's mode and the day or
+    // night theme it picks build the shell's ground, CrossyTheme provides it to every screen, and a
+    // choice repaints the app in place.
     val themeStore = rememberThemeSettingsStore()
-    val ground = groundFor(themeStore.theme)
+    val ground = groundFor(themeStore.choice)
+    SystemBarsFollow(ground.isDark)
     // A cold start with a restored session (MainActivity called session.restore()) skips SignIn and
     // opens at the Arrival gate, which loads /me and routes on to Rooms; a signed-out start begins at
     // SignIn as before. Read once at composition, the initial route only: sign-out flips back to
@@ -438,7 +443,7 @@ fun CrossyApp(
                     // Settings, pushed over the shell from your puck; back and Done return to Rooms.
                     Screen.Settings -> SettingsHost(
                         session = session,
-                        onThemeChange = themeStore::updateTheme,
+                        colours = themeStore,
                         onBack = { screen = Screen.Shell },
                         onSignOut = {
                             scope.launch { runCatching { session.auth.signOut() } }
@@ -603,6 +608,25 @@ private fun PuzzlesTabGlyph() {
             drawLine(tint, Offset(inset + step * i, inset), Offset(inset + step * i, inset + side), strokeWidth = stroke.width)
             drawLine(tint, Offset(inset, inset + step * i), Offset(inset + side, inset + step * i), strokeWidth = stroke.width)
         }
+    }
+}
+
+/** The system bars' icons follow the app's mode, not the device's: with Appearance on Dark over a
+ *  light device, the status bar's icons turn light. Only this activity's bars; the rest of the system
+ *  keeps the device's mode. */
+@Composable
+private fun SystemBarsFollow(isDark: Boolean) {
+    val activity = LocalContext.current as? ComponentActivity ?: return
+    LaunchedEffect(isDark) {
+        // enableEdgeToEdge's own defaults (MainActivity), with the mode read from the app.
+        val transparent = android.graphics.Color.TRANSPARENT
+        activity.enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(transparent, transparent) { isDark },
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
+                android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+            ) { isDark },
+        )
     }
 }
 
@@ -1079,7 +1103,7 @@ private fun OnboardingHost(session: AppSession, prefill: String, onDone: () -> U
 @Composable
 private fun SettingsHost(
     session: AppSession,
-    onThemeChange: (Theme) -> Unit,
+    colours: ColoursControl,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
@@ -1134,14 +1158,14 @@ private fun SettingsHost(
         }
         return
     }
-    SettingsContent(session, loaded, onThemeChange, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
+    SettingsContent(session, loaded, colours, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
 }
 
 @Composable
 private fun SettingsContent(
     session: AppSession,
     me: MeResponse,
-    onThemeChange: (Theme) -> Unit,
+    colours: ColoursControl,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
@@ -1172,8 +1196,8 @@ private fun SettingsContent(
         ),
         solving = navPrefs.solvingPrefs,
         onSolvingChange = navPrefs::update,
-        // Colors: the root's store, so the choice repaints the app the moment it is tapped.
-        onThemeChange = onThemeChange,
+        // Colours: the root's store, so a choice repaints the app the moment it is tapped.
+        colours = colours,
         onSignOut = onSignOut,
         onDone = onBack,
         // The two-beat delete: tombstone the account (DELETE /account), purge the local session the

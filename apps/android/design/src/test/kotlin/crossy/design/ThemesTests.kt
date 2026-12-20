@@ -1,6 +1,7 @@
 package crossy.design
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,12 +10,12 @@ import org.junit.jupiter.api.Test
 class ThemesTests {
     @Test
     fun studioIsTodaysGrounds_unchanged_ID6() {
-        assertEquals(Ground.studio, Theme.studio.light.ground)
-        assertEquals(Ground.studioBoard, Theme.studio.light.board)
-        assertEquals(Ground.studioSilhouette, Theme.studio.light.silhouette)
-        assertEquals(Ground.observatory, Theme.studio.dark.ground)
-        assertEquals(Ground.observatoryBoard, Theme.studio.dark.board)
-        assertEquals(Ground.observatorySilhouette, Theme.studio.dark.silhouette)
+        assertEquals(Ground.studio, Theme.studio.look(isDark = false).ground)
+        assertEquals(Ground.studioBoard, Theme.studio.look(isDark = false).board)
+        assertEquals(Ground.studioSilhouette, Theme.studio.look(isDark = false).silhouette)
+        assertEquals(Ground.observatory, Theme.studio.look(isDark = true).ground)
+        assertEquals(Ground.observatoryBoard, Theme.studio.look(isDark = true).board)
+        assertEquals(Ground.observatorySilhouette, Theme.studio.look(isDark = true).silhouette)
     }
 
     // Owner ruling 2026-12-19: Studio's room cards take Crossy's warm grey, not Material's lavender
@@ -23,11 +24,11 @@ class ThemesTests {
     // theme's step still holds.
     @Test
     fun studiosCardFaceIsCrossysGrey_notMaterialsLavender_ID6() {
-        assertEquals(RGBColor(0xE4E3DE), Theme.studio.light.cardFace)
-        assertEquals(RGBColor(0x33353D), Theme.studio.dark.cardFace)
-        val day = Theme.studio.light
+        assertEquals(RGBColor(0xE4E3DE), Theme.studio.look(isDark = false).cardFace)
+        assertEquals(RGBColor(0x33353D), Theme.studio.look(isDark = true).cardFace)
+        val day = Theme.studio.look(isDark = false)
         assertEquals(hue(day.ground.canvas), hue(day.cardFace), 6.0, "by day the hue of Studio's canvas: sand")
-        val night = Theme.studio.dark
+        val night = Theme.studio.look(isDark = true)
         assertEquals(hue(night.ground.canvas), hue(night.cardFace), 6.0, "by night the hue of Moonlight's canvas")
         for (look in listOf(day, night)) {
             assertTrue(ThemeVectorTests.chroma(look.cardFace) < 0.016, "a grey, no lavender: ${look.cardFace.hexString}")
@@ -42,7 +43,7 @@ class ThemesTests {
     @Test
     fun everyCardFaceIsPaleAndSitsOffItsCanvasAsStudiosDoes_ID6_ID8() {
         for (theme in Theme.all) {
-            for (isDark in listOf(false, true)) {
+            for (isDark in listOf(false, true).filter(theme::offers)) {
                 val look = theme.look(isDark)
                 val studio = Theme.studio.look(isDark)
                 val name = theme.id + if (isDark) "/dark" else "/light"
@@ -56,8 +57,8 @@ class ThemesTests {
 
     @Test
     fun pinksCardFaceIsRoseByDayAndBerryByNight_ID6() {
-        assertEquals(12.0, hue(Theme.pink.light.cardFace), 3.0, "rose, H 12")
-        assertEquals(350.0, hue(Theme.pink.dark.cardFace), 3.0, "berry, H 350")
+        assertEquals(12.0, hue(Theme.pink.look(false).cardFace), 3.0, "rose, H 12")
+        assertEquals(350.0, hue(Theme.pink.look(true).cardFace), 3.0, "berry, H 350")
     }
 
     private fun lightness(color: RGBColor): Double = ThemeVectorTests.oklab(color)[0]
@@ -83,8 +84,39 @@ class ThemesTests {
     fun everyThemesPencilIsItsInkThinnedTowardItsSquare_D33() {
         for (theme in Theme.all) {
             for ((look, amount) in listOf(theme.light to 0.60, theme.dark to 0.55)) {
+                if (look == null) continue
                 assertEquals(look.board.cell.mixed(look.ground.ink, amount), look.board.graphite, theme.id)
             }
         }
+    }
+
+    // Day and night are chosen apart (vectors/themes README, `modes`): a theme applies only in a mode
+    // it offers. A stored id for a mode the theme does not offer, or one this build does not carry,
+    // reads as Studio for that mode.
+    @Test
+    fun aThemeAppliesOnlyInAModeItOffers_elseStudio_ID6() {
+        assertSame(Theme.oled, Theme.forMode("oled", isDark = true))
+        assertSame(Theme.studio, Theme.forMode("oled", isDark = false))
+        assertSame(Theme.pink, Theme.forMode("pink", isDark = false))
+        assertSame(Theme.pink, Theme.forMode("pink", isDark = true))
+        assertSame(Theme.studio, Theme.forMode(null, isDark = true))
+        assertSame(Theme.studio, Theme.forMode("retired-look", isDark = false))
+        assertTrue(!Theme.oled.offers(false) && Theme.oled.offers(true), "OLED is a night look only")
+        assertNull(Theme.oled.light)
+    }
+
+    // A hidden theme is carried, and listed only once the device has unlocked hidden themes. A theme
+    // already chosen stays listed where it applies, so a choice never vanishes from under its check.
+    @Test
+    fun hiddenThemesAreListedOnlyOnceUnlocked_andOnlyInTheModesTheyOffer_ID6() {
+        assertEquals(listOf("studio", "pink"), Theme.listed(isDark = false, unlocked = false).map { it.id })
+        assertEquals(listOf("studio", "pink", "oled"), Theme.listed(isDark = true, unlocked = false).map { it.id })
+        assertEquals(listOf("studio", "pink", "straw", "umber"), Theme.listed(isDark = false, unlocked = true).map { it.id })
+        assertEquals(listOf("studio", "pink", "straw", "umber", "oled"), Theme.listed(isDark = true, unlocked = true).map { it.id })
+        assertEquals(
+            listOf("studio", "pink", "straw"),
+            Theme.listed(isDark = false, unlocked = false, current = Theme.straw).map { it.id },
+        )
+        assertTrue(Theme.straw.hidden && Theme.umber.hidden && !Theme.oled.hidden && !Theme.pink.hidden)
     }
 }

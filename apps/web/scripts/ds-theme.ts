@@ -57,7 +57,13 @@ export interface TokenDoc {
   };
 }
 
+export type Mode = "light" | "dark";
+export const MODES: readonly Mode[] = ["light", "dark"];
+
 export interface PaletteDoc {
+  /** The modes the look offers (vectors/themes `modes`): both unless it names one. A
+   *  one-mode look gives one value per name and is emitted for that mode only. */
+  modes: Mode[];
   primitives: Record<string, Record<string, Themed>>;
   roles: Record<string, Themed>;
   paint: Record<string, Themed>;
@@ -69,7 +75,10 @@ export interface Declarations {
   root: Declaration[];
   dark: Declaration[];
   /** Per palette: what it re-points in light, and in dark (the same names, in order). */
-  palettes: Record<string, { light: Declaration[]; dark: Declaration[] }>;
+  palettes: Record<
+    string,
+    { modes: Mode[]; light: Declaration[]; dark: Declaration[] }
+  >;
 }
 
 /** The default look's name. It has no block of its own: it is the base scopes. */
@@ -138,14 +147,27 @@ export function parseTokens(markdown: string): TokenDoc {
   doc.palette = Object.fromEntries(
     Object.entries(palettes).map(([name, value]) => {
       const p = (value ?? {}) as Record<string, unknown>;
+      const modes = (p.modes ?? MODES) as unknown;
+      if (
+        !Array.isArray(modes) ||
+        modes.length === 0 ||
+        modes.some((m) => !MODES.includes(m as Mode)) ||
+        new Set(modes).size !== modes.length
+      )
+        throw new Error(
+          `TOKENS.md: palette.${name}.modes must name light, dark or both`,
+        );
       return [
         name,
-        Object.fromEntries(
-          ["primitives", "roles", "paint"].map((part) => [
-            part,
-            strings(p[part], `palette.${name}.${part}`),
-          ]),
-        ),
+        {
+          modes: MODES.filter((m) => modes.includes(m)),
+          ...Object.fromEntries(
+            ["primitives", "roles", "paint"].map((part) => [
+              part,
+              strings(p[part], `palette.${name}.${part}`),
+            ]),
+          ),
+        },
       ];
     }),
   );
@@ -260,7 +282,16 @@ export function declarations(doc: TokenDoc): Declarations {
         throw new Error(
           `TOKENS.md: palette ${palette} overrides ${name}, which the default look does not declare`,
         );
+      if (p.modes.length === 1 && typeof value !== "string")
+        throw new Error(
+          `TOKENS.md: palette ${palette} offers ${p.modes[0]} only, so ${name} takes one value`,
+        );
       const [l, d] = typeof value === "string" ? [value, value] : value;
+      if (p.modes.length === 1) {
+        // One mode: its block carries every override, and no other block exists.
+        (p.modes[0] === "light" ? light : darkOverrides).push([name, css(l)]);
+        return;
+      }
       light.push([name, css(l)]);
       darkOverrides.push([name, css(d)]);
     };
@@ -271,7 +302,7 @@ export function declarations(doc: TokenDoc): Declarations {
       override(`--color-${role}`, value);
     for (const [name, value] of Object.entries(p.paint))
       override(`--${name}`, value);
-    palettes[palette] = { light, dark: darkOverrides };
+    palettes[palette] = { modes: p.modes, light, dark: darkOverrides };
   }
 
   return { theme, root, dark, palettes };
@@ -292,6 +323,8 @@ export function scopeOf(
   if (palette !== DEFAULT_PALETTE) {
     const p = decls.palettes[palette];
     if (p === undefined) throw new Error(`no palette ${palette}`);
+    if (!p.modes.includes(mode))
+      throw new Error(`palette ${palette} offers no ${mode} look`);
     layer(p.light);
     if (mode === "dark") layer(p.dark);
   }
@@ -312,10 +345,16 @@ export function render(decls: Declarations): string {
     block("@theme", decls.theme),
     block(":root", decls.root),
     block(':root[data-theme="dark"]', decls.dark),
-    ...Object.entries(decls.palettes).flatMap(([palette, { light, dark }]) => [
-      block(`:root[data-palette="${palette}"]`, light),
-      block(`:root[data-palette="${palette}"][data-theme="dark"]`, dark),
-    ]),
+    ...Object.entries(decls.palettes).flatMap(
+      ([palette, { modes, light, dark }]) => [
+        ...(modes.includes("light")
+          ? [block(`:root[data-palette="${palette}"]`, light)]
+          : []),
+        ...(modes.includes("dark")
+          ? [block(`:root[data-palette="${palette}"][data-theme="dark"]`, dark)]
+          : []),
+      ],
+    ),
   ].join("\n");
 }
 

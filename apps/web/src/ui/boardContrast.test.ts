@@ -1,5 +1,5 @@
-// The dark solving board must read by tone (the Moonlight board, owner 2026-12-15), in both
-// palettes: Crossy pink's night board holds every floor the Moonlight board does. The web twin
+// The dark solving board must read by tone (the Moonlight board, owner 2026-12-15), in every
+// palette: each night board holds every floor the Moonlight board does. The web twin
 // of iOS and Android BoardContrastTests: the same paper floors, resolved from the TOKENS.md
 // values, plus two steps the Moonlight study added. Your word must sit a felt step off the
 // square, and the selected square (the gold lamp) a felt step off your word, or the marks read
@@ -18,12 +18,13 @@ import {
 } from "../../scripts/ds-theme";
 import { contrastRatio } from "./checkVote/voteView";
 import { IDENTITY_ROSTER } from "./identityRoster";
+import { PALETTES as ALL, PALETTE_MODES, type Palette } from "./themeModel";
 
 const decls = declarations(parseTokens(readFileSync(TOKENS_PATH, "utf8")));
 
-// Both palettes' night boards hold the same floors: the Moonlight board and Crossy pink's.
-const PALETTES = ["studio", "pink"] as const;
-type Palette = (typeof PALETTES)[number];
+// Every night board holds the same floors: the Moonlight board and each palette's that offers
+// the night.
+const PALETTES = ALL.filter((p) => PALETTE_MODES[p].includes("dark"));
 const darkOf = (palette: Palette) => scopeOf(decls, "dark", palette);
 
 /** A custom property's dark value, chasing var() chains to the literal. */

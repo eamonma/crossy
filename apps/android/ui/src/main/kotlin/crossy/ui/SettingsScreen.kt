@@ -2,7 +2,7 @@
 // the same on every platform. The root holds rows and each section is its own pushed page:
 //
 //   Profile                    puck + name ("Add your name"; "Guest" for a guest)
-//   Reactions, Solving, Colors the five emoji trailing; Solving bare; the current theme's name
+//   Reactions, Solving, Colours the five emoji trailing; Solving bare; the theme painting now
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             Custom Tabs (the composition root opens them)
 //   Crossy 0.1.0 (1)           the version footer
@@ -52,7 +52,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import crossy.design.Theme
 import crossy.ui.copy.Copy
 
 /** The app version and build the root's footer names ("Crossy 0.1.0 (1)"). Two values, not a prebuilt
@@ -107,9 +106,12 @@ fun SettingsScreen(
     // under its registry key).
     onSolvingChange: (SolvingPrefs) -> Unit,
     onSignOut: () -> Unit,
-    // Colors: hand a chosen theme to the root's store, which repaints the app with it. Null is a
-    // harness composition: the row names the theme and opens nothing.
-    onThemeChange: ((Theme) -> Unit)? = null,
+    // Colours: the root's store (Appearance's mode, the day and night themes, the unlock), which
+    // repaints the app on every write. Null is a harness composition: the row names the theme and
+    // opens nothing.
+    colours: ColoursControl? = null,
+    // The Colours page's unlock clock; tests hand in their own.
+    unlockClock: (() -> Long)? = null,
     // The root's Done: in a tab, a return to the home tab rather than a pop.
     onDone: () -> Unit,
     // Delete the account; the typed outcome the inline sentence keys on. Null renders no Delete row
@@ -167,7 +169,7 @@ fun SettingsScreen(
                 avatar = avatar,
                 g = g,
                 onOpen = { route = it },
-                opensColors = onThemeChange != null,
+                opensColors = colours != null,
                 onOpenLegal = onOpenLegal,
                 onDone = onDone,
             )
@@ -190,12 +192,13 @@ fun SettingsScreen(
                 g = g,
                 onBack = back,
             )
-            SettingsRoute.COLORS -> SettingsColorsPage(
-                current = LocalCrossyTheme.current,
-                onSelect = { onThemeChange?.invoke(it) },
-                g = g,
-                onBack = back,
-            )
+            SettingsRoute.COLORS -> if (colours != null) {
+                if (unlockClock != null) {
+                    SettingsColorsPage(colours = colours, g = g, onBack = back, clock = unlockClock)
+                } else {
+                    SettingsColorsPage(colours = colours, g = g, onBack = back)
+                }
+            }
             SettingsRoute.ACCOUNT -> SettingsAccountPage(
                 provider = identity.provider,
                 isGuest = identity.isGuest,
@@ -323,7 +326,7 @@ private fun SettingsRoot(
                 SettingsLabel(Copy.settings.solving.title, g)
             }
             SettingsDivider(g)
-            // Colors needs nothing from the person, so its value stands while /me is out.
+            // Colours needs nothing from the person, so its value stands while /me is out.
             SettingsRow(
                 g,
                 onClick = if (loading || !opensColors) null else { { onOpen(SettingsRoute.COLORS) } },
