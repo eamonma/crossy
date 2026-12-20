@@ -172,6 +172,10 @@ public final class GameStore {
     public private(set) var finalCell: Int?
     /// The last sequenced `cellSet`'s square since the last snapshot.
     @ObservationIgnored private var lastSetCell: Int?
+    /// The local cursor as last relayed, off the render path. The session holds cursors in
+    /// memory only, so a redeploy forgets them; the reconnect welcome re-sends this one
+    /// (PROTOCOL.md §9). The web store's `ownCursor`.
+    @ObservationIgnored private var ownCursor: MoveCursorMessage?
     /// The standing room-check marks (PROTOCOL.md §4, §10; D27): indices only,
     /// never values or answers (INV-6). Replaced wholesale by every accepted
     /// `puzzleChecked` and by every snapshot; a mark clears only when the cell's
@@ -317,9 +321,14 @@ public final class GameStore {
     /// Relay the local cursor to the room (PROTOCOL.md §5, §9). Ephemeral: no overlay,
     /// no seq, best-effort. Refused before the first snapshot (`connecting`), since
     /// there is no authoritative game to move a cursor over yet; the 10/s throttle is
-    /// the caller's job (§9).
+    /// the caller's job (§9). Held while `reconnecting`: the reconnect welcome sends the
+    /// newest position instead (`resendCursor`).
     public func moveCursor(cell: Int, direction: Direction) {
         if sync == .connecting { return }
+        ownCursor = MoveCursorMessage(cell: cell, direction: direction)
+        // While reconnecting there is no socket past its hello; a frame queued now would reach
+        // the next socket ahead of the welcome, and the welcome sends the newest position anyway.
+        if sync == .reconnecting { return }
         emit(.moveCursor(MoveCursorMessage(cell: cell, direction: direction)))
     }
 
@@ -587,6 +596,7 @@ public final class GameStore {
         case .welcome(let welcome):
             selfUserId = welcome.selfIdentity.userId
             applySnapshot(welcome.board)
+            resendCursor(role: welcome.selfIdentity.role)
         case .sync(let snapshot):
             applySnapshot(snapshot.board)
         case .cellSet(let event):
@@ -789,6 +799,16 @@ public final class GameStore {
     /// accepted and rolled back to, INV-5), then per still-pending command: confirmed
     /// by recentCommandIds drops; aged out drops without re-send; otherwise re-add
     /// and re-send (MUST, not MAY). Duplicates drop by commandId.
+    /// A welcome opens a fresh connection, possibly to a session that just restarted and forgot
+    /// every cursor: put this person back where they are without waiting for them to move
+    /// (PROTOCOL.md §9). A spectator has no cursor (§5), so its welcome forgets this one. A
+    /// resync `sync` never calls this: the socket never dropped, so the session still has it.
+    private func resendCursor(role: Role) {
+        if role == .spectator { ownCursor = nil }
+        guard let ownCursor else { return }
+        emit(.moveCursor(ownCursor))
+    }
+
     private func applySnapshot(_ board: Board) {
         lastSetCell = nil
         finalCell = nil

@@ -1588,7 +1588,8 @@ public struct SolveScreen: View {
     /// coalesced trailing send that always carries the latest position (the web's
     /// posture, PROTOCOL.md §9). Spectators never send (their cursors are
     /// suppressed by default, root DESIGN.md §15); the store refuses sends while
-    /// `connecting`.
+    /// `connecting`, holds them while `reconnecting` and re-sends the newest after
+    /// every reconnect welcome, so someone who sits still is placed again.
     private func relayCursor(_ selection: GridSelection, spectating: Bool) {
         if spectating { return }
         switch relay.selectionChanged(now: Date.now.timeIntervalSinceReferenceDate) {
