@@ -76,6 +76,8 @@ interface Props {
   /** True when a press on the board does something. */
   interactive: boolean;
   label: string;
+  /** The wash's weight under a right letter. The TV sets its own; a phone keeps WASH_ALPHA. */
+  wash?: number;
 }
 
 /** The letter size steps down as a rebus entry grows. */
@@ -84,7 +86,16 @@ const letterSize = (length: number): number =>
 
 export const StageBoard = memo(
   forwardRef<StageBoardApi, Props>(function StageBoard(
-    { puzzle, log, letters, colorOf, dots, interactive, label },
+    {
+      puzzle,
+      log,
+      letters,
+      colorOf,
+      dots,
+      interactive,
+      label,
+      wash: washAlpha = WASH_ALPHA,
+    },
     ref,
   ) {
     const svgRef = useRef<SVGSVGElement>(null);
@@ -107,13 +118,17 @@ export const StageBoard = memo(
     });
     const { cols, rows } = puzzle;
     // Kept in a ref so the imperative API always paints with the current rules.
-    const rules = useRef({ log, colorOf, puzzle });
-    rules.current = { log, colorOf, puzzle };
+    const rules = useRef({ log, colorOf, puzzle, washAlpha });
+    rules.current = { log, colorOf, puzzle, washAlpha };
 
     const api = useMemo<StageBoardApi>(() => {
       const n = nodes.current;
       const set = (cell: number, ev: Keystroke | null): void => {
-        const { log: playLog, colorOf: color } = rules.current;
+        const {
+          log: playLog,
+          colorOf: color,
+          washAlpha: alpha,
+        } = rules.current;
         let key = "";
         let fill = "";
         let ring = "";
@@ -123,7 +138,7 @@ export const StageBoard = memo(
           if (ev.correct) fill = color(playLog?.ownerOf(cell) ?? ev.userId);
           else ring = color(ev.userId);
           value = ev.value;
-          key = `${value}|${fill}|${ring}`;
+          key = `${value}|${fill}|${ring}|${alpha}`;
         }
         if (n.cache[cell] === key) return;
         n.cache[cell] = key;
@@ -132,7 +147,7 @@ export const StageBoard = memo(
         const text = n.text[cell];
         if (!wash || !ringEl || !text) return;
         if (fill) wash.setAttribute("fill", fill);
-        wash.style.opacity = fill ? String(WASH_ALPHA) : "0";
+        wash.style.opacity = fill ? String(alpha) : "0";
         if (ring) ringEl.setAttribute("stroke", ring);
         ringEl.style.opacity = ring ? "1" : "0";
         if (text.textContent !== value) {

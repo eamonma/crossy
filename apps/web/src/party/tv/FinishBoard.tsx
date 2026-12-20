@@ -14,6 +14,7 @@ import type { StageBoardApi } from "../../endgame/StageBoard";
 import type { BloomPhase } from "../../endgame/bloom";
 import { GlazedRest } from "../../endgame/titles/GlazedRest";
 import type { RestGlaze } from "../../endgame/titles/GlazedRest";
+import { TV_WASH_ALPHA } from "./tvColor";
 
 const CELL = 36;
 const NO_DOTS: ReadonlySet<number> = new Set();
@@ -100,6 +101,7 @@ export function FinishBoard({
         colorOf={colorOf}
         dots={NO_DOTS}
         interactive={false}
+        wash={TV_WASH_ALPHA}
         label={label}
       />
       <GlazedRest puzzle={puzzle} glaze={glaze} />

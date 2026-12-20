@@ -10,6 +10,7 @@ import type { Puzzle } from "../../domain/types";
 import { StageBoard } from "../../endgame/StageBoard";
 import type { StageBoardApi } from "../../endgame/StageBoard";
 import type { ScreenPlayer } from "../follower/screen";
+import { TV_WASH_ALPHA } from "./tvColor";
 
 const NO_DOTS: ReadonlySet<number> = new Set();
 
@@ -62,6 +63,7 @@ export function ScreeningBoard({
         colorOf={colorOf}
         dots={NO_DOTS}
         interactive={false}
+        wash={TV_WASH_ALPHA}
         label={Copy.party.screening.name}
       />
     </div>

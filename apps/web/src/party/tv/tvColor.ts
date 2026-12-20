@@ -16,6 +16,10 @@ const GROUND_RGB = [0x12, 0x11, 0x18] as const;
 export const TV_GROUND = `#${GROUND_RGB.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 /** The lightest-but-one slots sit at about 0.72; the floor is just under them. */
 export const LIGHTNESS_FLOOR = 0.7;
+/** The weight of each person's wash on the TV board, over the moonlit cell. A phone's is 0.3
+ * (mosaicReveal WASH_ALPHA); from a sofa that reads as grey with a cast, cobalt as dull blue, so the
+ * TV's is stronger. Letters still stand at least 3.7:1 on every person's wash (tvWash.test.tsx). */
+export const TV_WASH_ALPHA = 0.5;
 /** A resting name's least contrast on the ground: WCAG AA for body text, read at 2.4 units. */
 export const RESTING_MIN_CONTRAST = 4.5;
 /** Where every resting name stands: just over that, the same quiet for everyone. */

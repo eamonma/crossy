@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Clue, Puzzle } from "../../domain/types";
-import { SETTLED_WASH_ALPHA, WASH_ALPHA } from "../../ui/mosaicReveal";
+import { SETTLED_WASH_ALPHA } from "../../ui/mosaicReveal";
 import type { ShownWord } from "../follower/follower";
 import type { ScreenPlayer } from "../follower/screen";
 import { momentAt } from "../follower/wordPage";
@@ -30,6 +30,7 @@ import {
 import type { Face, Frame, Screening } from "../follower/wordScreening";
 import { flight, lifted, onBoard, placeOf, squares } from "./lifted";
 import type { Box, Rect } from "./lifted";
+import { TV_WASH_ALPHA } from "./tvColor";
 
 /** One show of a word: its clue, when it arrived and whether it was up. */
 interface Take {
@@ -42,6 +43,8 @@ interface Take {
 
 /** How dark the board goes under a lifted word. */
 export const VEIL = 0.8;
+/** A held word's wash: the endgame's settled weight, never lighter than the TV's own wash. */
+const SETTLED_WASH = Math.max(SETTLED_WASH_ALPHA, TV_WASH_ALPHA);
 
 /** The finished board, for a TV with no tries to play: each square's letter and its writer. */
 export interface FinishedWord {
@@ -388,7 +391,7 @@ function WordSquares({
                 className="tv-lifted-wash"
                 fill={colorOf(f.by)}
                 style={{
-                  opacity: settled ? SETTLED_WASH_ALPHA : WASH_ALPHA * ink,
+                  opacity: settled ? SETTLED_WASH : TV_WASH_ALPHA * ink,
                 }}
               />
             )}
