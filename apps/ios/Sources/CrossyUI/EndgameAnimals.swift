@@ -82,7 +82,7 @@ enum EndgameAnimals {
         "rush-hour": Kind(animal: "bee", wears: .room, squares: true, glazed: 0.2305...0.7214),
         "wave": Kind(animal: "caterpillar", wears: .room, squares: true, glazed: 0.2122...0.7826),
         "slow-burn": Kind(animal: "camel", wears: .room, squares: false, glazed: 0.2305...0.7682),
-        "full-house": Kind(animal: "chicks", wears: .room, squares: false, glazed: 0.2305...0.7682),
+        "full-house": Kind(animal: "chicks", wears: .room, squares: true, glazed: 0.2305...0.7682),
         "veto": Kind(animal: "ram", wears: .nobody, squares: false, glazed: 0.2435...0.7331),
     ]
 

@@ -31,6 +31,7 @@ final class EndgameAnimalsTests: XCTestCase {
         XCTAssertEqual(A.kinds["proofreader"]?.animal, "owl")
         XCTAssertEqual(A.kinds["seesaw"]?.wears, .shared)
         XCTAssertEqual(A.kinds["slow-cooker"]?.squares, false)
+        XCTAssertEqual(A.kinds["full-house"]?.squares, true, "each person's first square")
         XCTAssertEqual(A.kinds["veto"]?.wears, .nobody)
         XCTAssertNil(A.kinds["a-kind-from-the-future"])
     }
