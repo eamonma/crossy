@@ -63,6 +63,34 @@ class ReplayRulesTests {
     }
 
     @Test
+    fun aPlayBuiltAgainMidMoment_keepsItUp_withItsAge() {
+        val b = built(listOf(150))
+        val tl = Timeline(b.rows, b.log, n)
+        val run = tl.captions.first { it.row == row(b, 150) }
+        val next = Timeline(b.rows, b.log, n, speed = 2.0, resume = tl.state(run.at + 1))
+        val up = next.caption(next.resumedAt)
+        assertEquals(run.row, up?.row)
+        close(1.0, up!!.age, 1e-6, "in wall seconds")
+        close(run.read, next.captions.first { it.row == run.row }.read)
+    }
+
+    @Test
+    fun playAtRestAfterAMoment_neverShowsIt() {
+        val b = built(listOf(150))
+        val p = Player(b.log, b.rows).also { it.layout(b.centres) }
+        val run = row(b, 150)
+        val after = b.rows.indexOfFirst { it is LogRow.Word && it.t > b.log.events[150].atSeconds }
+        p.land(after)
+        p.pressToggle(10.0)
+        for (t in stride(10.0, 70.0, 1.0 / 30)) {
+            val f = p.frame(t)
+            if (f.finished) break
+            assertNotEquals(run, f.caption?.row, "at $t")
+            assertNotEquals(run, f.lit, "at $t")
+        }
+    }
+
+    @Test
     fun playAtRestOnAMomentsRowReplaysItFromItsLeadIn() {
         val b = built(listOf(150))
         val p = Player(b.log, b.rows).also { it.layout(b.centres) }
@@ -113,6 +141,20 @@ class ReplayRulesTests {
         assertEquals(2.5, n.endHold)
     }
 
+    @Test
+    fun everyRoomsFinishedBoardHoldsEndHold_andNoOtherLineReachesTheEndZone() {
+        for (key in EndgameRooms.keys) {
+            val b = ClockRooms.room(key)
+            val tl = Timeline(b.rows, b.log, n)
+            close(n.endHold, tl.wall(tl.total - tl.landed), message = key)
+            for (c in tl.captions) {
+                val pick = (b.rows[c.row] as LogRow.Pick).pick
+                if (pick.pick.slot == "finish" || Clock.isToGo(pick)) continue
+                assertTrue(c.at + c.light <= tl.endZone + 1e-9, "$key row ${c.row}")
+            }
+        }
+    }
+
     // ---- How long a moment stands -----------------------------------------------------------------
 
     @Test
@@ -129,6 +171,36 @@ class ReplayRulesTests {
         val long = built(listOf(150), "Ana and Bo placed twelve squares in a run of a minute and wrote it over twice.")
         close(1.6, Timeline(short.rows, short.log, n).captions.first { it.row == row(short, 150) }.read)
         close(4.5, Timeline(long.rows, long.log, n).captions.first { it.row == row(long, 150) }.read)
+    }
+
+    @Test
+    fun inEveryRoom_aLineStandsBetweenStandMinAndStandMax_aToldSilenceThroughItsRestAndResolve() {
+        assertEquals(1.6, n.standMin)
+        assertEquals(4.5, n.standMax)
+        val most = maxOf(n.standMax, n.quietBeat + n.resolve)
+        for (key in EndgameRooms.keys) {
+            val b = ClockRooms.room(key)
+            val tl = Timeline(b.rows, b.log, n)
+            for (c in tl.captions) {
+                assertTrue(c.read >= n.standMin - 1e-9, "$key row ${c.row}")
+                assertTrue(c.read <= most + 1e-9, "$key row ${c.row}")
+            }
+        }
+    }
+
+    @Test
+    fun inEveryRoom_noMomentStopsOrSlowsTheBoard() {
+        // Between two keystrokes landing there is at most a step, a beat, a told silence's rest,
+        // START or the ritardando's RIT_STEP.
+        for (key in EndgameRooms.keys) {
+            val b = ClockRooms.room(key)
+            val tl = Timeline(b.rows, b.log, n)
+            val most = maxOf(tl.step, n.beat, n.quietBeat, n.start, n.ritStep) + 1e-9
+            val lands = ClockRooms.lands(tl, b.log.count)
+            assertTrue(lands[0] <= most, key)
+            for (k in 1 until lands.size) assertTrue(lands[k] - lands[k - 1] <= most, "$key keystroke ${k + 1}")
+            assertTrue(tl.holds.isEmpty(), key)
+        }
     }
 
     @Test

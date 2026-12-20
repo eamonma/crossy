@@ -51,6 +51,13 @@ class ClockTests {
         assertEquals(0.5, n.ritStep)
         assertEquals(1.0, n.endMin)
         assertEquals(0.5, n.holdCap)
+        // The reading numbers (section 7.3), the same as iOS's and the web's.
+        assertEquals(1.6, n.standMin)
+        assertEquals(1.2, n.resolve)
+        assertEquals(0.6, Live.QUIET_COUNT)
+        assertEquals(12, n.zoneKeys)
+        assertEquals(4.0, n.zone)
+        assertEquals(2.5, n.endHold)
     }
 
     // ---- The opening (owner ruling 2026-12-13: one row, the first keystroke) -------------------
