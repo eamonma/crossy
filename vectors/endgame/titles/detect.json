@@ -7630,7 +7630,7 @@
     },
     {
       "name": "full house: six of us placed a square",
-      "intent": "Six people take turns. The floor alone decides.",
+      "intent": "Six people take turns. The floor alone decides. Its squares are each person's first placement, in the order each got in: u1's 0 to u6's 5.",
       "given": {
         "grid": { "rows": 5, "cols": 5 },
         "solution": [
@@ -7710,7 +7710,100 @@
             "kind": "full-house",
             "userIds": [],
             "atSeconds": 72,
-            "cells": [],
+            "cells": [0, 1, 2, 3, 4, 5],
+            "measure": 6,
+            "facts": { "people": 6 }
+          }
+        ],
+        "qualifies": [true]
+      }
+    },
+    {
+      "name": "full house: each person's first square, in the order they got in",
+      "intent": "u2 places 7 first. u1's first letter in 0 is wrong, so u1 gets in with the right one after it. u4 erases u2's 7 and types it again, which places nothing: 7 stays u2's, and wears u2 on the finished board. u4 gets in at 13; u3, u5 and u6 at 20, 24 and 2; u1 fills the rest. The squares are each person's first placement in the order they got in: u2's 7, u1's 0, u3's 20, u4's 13, u5's 24, u6's 2.",
+      "given": {
+        "grid": { "rows": 5, "cols": 5 },
+        "solution": [
+          [0, "A"],
+          [1, "A"],
+          [2, "A"],
+          [3, "A"],
+          [4, "A"],
+          [5, "A"],
+          [6, "A"],
+          [7, "A"],
+          [8, "A"],
+          [9, "A"],
+          [10, "A"],
+          [11, "A"],
+          [12, "A"],
+          [13, "A"],
+          [14, "A"],
+          [15, "A"],
+          [16, "A"],
+          [17, "A"],
+          [18, "A"],
+          [19, "A"],
+          [20, "A"],
+          [21, "A"],
+          [22, "A"],
+          [23, "A"],
+          [24, "A"]
+        ],
+        "words": [
+          { "number": 1, "direction": "across", "cells": [0, 1, 2, 3, 4] },
+          { "number": 6, "direction": "across", "cells": [5, 6, 7, 8, 9] },
+          { "number": 7, "direction": "across", "cells": [10, 11, 12, 13, 14] },
+          { "number": 8, "direction": "across", "cells": [15, 16, 17, 18, 19] },
+          { "number": 9, "direction": "across", "cells": [20, 21, 22, 23, 24] },
+          { "number": 1, "direction": "down", "cells": [0, 5, 10, 15, 20] },
+          { "number": 2, "direction": "down", "cells": [1, 6, 11, 16, 21] },
+          { "number": 3, "direction": "down", "cells": [2, 7, 12, 17, 22] },
+          { "number": 4, "direction": "down", "cells": [3, 8, 13, 18, 23] },
+          { "number": 5, "direction": "down", "cells": [4, 9, 14, 19, 24] }
+        ],
+        "events": [
+          { "seq": 1, "cell": 7, "userId": "u2", "value": "A", "at": 0 },
+          { "seq": 2, "cell": 0, "userId": "u1", "value": "B", "at": 2000 },
+          { "seq": 3, "cell": 0, "userId": "u1", "value": "A", "at": 4000 },
+          { "seq": 4, "cell": 20, "userId": "u3", "value": "A", "at": 6000 },
+          { "seq": 5, "cell": 7, "userId": "u4", "value": null, "at": 8000 },
+          { "seq": 6, "cell": 7, "userId": "u4", "value": "A", "at": 10000 },
+          { "seq": 7, "cell": 13, "userId": "u4", "value": "A", "at": 12000 },
+          { "seq": 8, "cell": 24, "userId": "u5", "value": "A", "at": 14000 },
+          { "seq": 9, "cell": 2, "userId": "u6", "value": "A", "at": 16000 },
+          { "seq": 10, "cell": 1, "userId": "u1", "value": "A", "at": 18000 },
+          { "seq": 11, "cell": 3, "userId": "u1", "value": "A", "at": 20000 },
+          { "seq": 12, "cell": 4, "userId": "u1", "value": "A", "at": 22000 },
+          { "seq": 13, "cell": 5, "userId": "u1", "value": "A", "at": 24000 },
+          { "seq": 14, "cell": 6, "userId": "u1", "value": "A", "at": 26000 },
+          { "seq": 15, "cell": 8, "userId": "u1", "value": "A", "at": 28000 },
+          { "seq": 16, "cell": 9, "userId": "u1", "value": "A", "at": 30000 },
+          { "seq": 17, "cell": 10, "userId": "u1", "value": "A", "at": 32000 },
+          { "seq": 18, "cell": 11, "userId": "u1", "value": "A", "at": 34000 },
+          { "seq": 19, "cell": 12, "userId": "u1", "value": "A", "at": 36000 },
+          { "seq": 20, "cell": 14, "userId": "u1", "value": "A", "at": 38000 },
+          { "seq": 21, "cell": 15, "userId": "u1", "value": "A", "at": 40000 },
+          { "seq": 22, "cell": 16, "userId": "u1", "value": "A", "at": 42000 },
+          { "seq": 23, "cell": 17, "userId": "u1", "value": "A", "at": 44000 },
+          { "seq": 24, "cell": 18, "userId": "u1", "value": "A", "at": 46000 },
+          { "seq": 25, "cell": 19, "userId": "u1", "value": "A", "at": 48000 },
+          { "seq": 26, "cell": 21, "userId": "u1", "value": "A", "at": 50000 },
+          { "seq": 27, "cell": 22, "userId": "u1", "value": "A", "at": 52000 },
+          { "seq": 28, "cell": 23, "userId": "u1", "value": "A", "at": 54000 }
+        ],
+        "checks": [],
+        "votes": [],
+        "members": ["u1", "u2", "u3", "u4", "u5", "u6"]
+      },
+      "kinds": ["full-house"],
+      "then": {
+        "candidates": [
+          {
+            "kind": "full-house",
+            "userIds": [],
+            "atSeconds": 54,
+            "cells": [7, 0, 20, 13, 24, 2],
             "measure": 6,
             "facts": { "people": 6 }
           }
