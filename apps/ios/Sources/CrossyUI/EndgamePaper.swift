@@ -230,7 +230,9 @@ struct EndgamePaperForm: View {
 
                 // The room's bar, over the page and Story alike: a pull down moves the sheet and
                 // never the bar.
-                dockView(f, scene: scene, parts: parts)
+                // While the open word is up on the TV the tape folds away with its page, and the
+                // bar holds the room's transport (RoomFollower.folds).
+                dockView(f, scene: folded ? nil : scene, parts: parts)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 // A word up on the TV: its line floats over the bar while the log is up.
@@ -304,6 +306,7 @@ struct EndgamePaperForm: View {
         .onChange(of: reactions?.fan.wrappedValue.isOpen ?? false) { _, open in
             if !open { reactPress = nil }
         }
+        .onChange(of: folded) { _, now in if now { foldReplay() } }
         .onDisappear {
             holdTask?.cancel()
             repeatTask?.cancel()
@@ -531,6 +534,22 @@ struct EndgamePaperForm: View {
 
     /// The remote, while a TV is paired to the room.
     private var liveRemote: RoomFollower? { remote.flatMap { $0.face == .hidden ? nil : $0 } }
+
+    /// The open word is up on the room's TV: Story keeps the word's controls alone, and the word's
+    /// own replay on this board folds away with its tape (RoomFollower.folds).
+    private var folded: Bool {
+        guard let d = detail, let remote = liveRemote else { return false }
+        return remote.folds(d.word.clue)
+    }
+
+    /// The word went up on the TV: its replay here stops and the word stands whole, as the TV
+    /// plays its tries.
+    private func foldReplay() {
+        guard var d = detail, d.running, let parts = model.story(d.word) else { return }
+        d.rest(count: parts.count)
+        detail = d
+        wake()
+    }
 
     /// The word a moment names, at rest on that moment with a TV paired and the press offered
     /// (EndgameLift): the running line lifts it to the TV. Nil while playing or in a word's view.

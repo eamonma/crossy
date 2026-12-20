@@ -184,6 +184,11 @@ public final class GameStore {
     /// reconstructed wholesale from every snapshot so a reconnect mid-vote heals fully. The
     /// vote events are sequenced, so this rides the §7 seq gate exactly like `checkedWrong`.
     public private(set) var checkVote: CheckVoteState?
+    /// What the room's TV shows on demand (PROTOCOL.md §4, §9b): the open clues and the join
+    /// code, with the room's invite code while the join code is on. Replaced by every snapshot
+    /// and every `screenOptions` notice, and by a local flip until the room answers. Not
+    /// sequenced, never reconciled. Both off until the room says otherwise.
+    public private(set) var screenOptions: BoardScreenOptions = .off
     public private(set) var selfUserId: String?
     /// The last non-fatal rejection, surfaced for the UI (PROTOCOL.md §8: a non-fatal
     /// error clears the matching overlay entry and surfaces the rejection).
@@ -329,6 +334,24 @@ public final class GameStore {
     public func react(emoji: String, cell: Int) {
         if sync == .connecting { return }
         emit(.react(ReactMessage(emoji: emoji, cell: cell)))
+    }
+
+    /// Flip the room's screen options (PROTOCOL.md §9b): the flags given, and only those, so a
+    /// flip never undoes someone else's other switch. The flip shows at once; the room's next
+    /// notice or snapshot is its answer and wins. Refused before the first snapshot and outside
+    /// an ongoing game, where the server would drop it. Presence family: no overlay, no seq, and
+    /// never re-sent, so a flip made offline is lost.
+    public func setScreenOptions(openClues: Bool? = nil, joinCode: Bool? = nil) {
+        if sync == .connecting { return }
+        if status != .ongoing { return }
+        if openClues == nil && joinCode == nil { return }
+        var next = screenOptions
+        if let openClues { next.openClues = openClues }
+        if let joinCode { next.joinCode = joinCode }
+        // The code stays only while the join code stays on; a TV reads it, a phone never needs it.
+        if !next.joinCode { next.inviteCode = nil }
+        screenOptions = next
+        emit(.setScreenOptions(SetScreenOptionsMessage(openClues: openClues, joinCode: joinCode)))
     }
 
     /// Drop a participant from the roster after a host kick the server has confirmed
@@ -629,6 +652,9 @@ public final class GameStore {
             // carry one. Hand the notice to the sticker layer and return.
             onReaction?(notice)
             return
+        case .screenOptions(let notice):
+            // The room's answer to any member's flip (PROTOCOL.md §9b), applied as it arrives.
+            screenOptions = notice.options
         case .playback, .screens:
             // The room's replay is not the store's (PROTOCOL.md §9a, §12b): CrossySession hands
             // these to the party's link before the store sees them. Ordered by rev, never seq.
@@ -781,6 +807,8 @@ public final class GameStore {
         // expiresAt), null when none is open. No beat callback fires: this is history healing,
         // not a live transition (the onCheckVote* callbacks are for the §7 gate only).
         checkVote = board.checkVote.map(CheckVoteState.init)
+        // Additive (PROTOCOL.md §14): an older server omits them, read as both off.
+        screenOptions = board.screenOptions
         participants = board.participants
         cursors = Dictionary(
             board.cursors.map { ($0.userId, $0) },

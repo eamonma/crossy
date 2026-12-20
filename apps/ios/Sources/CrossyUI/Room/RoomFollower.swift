@@ -92,6 +92,22 @@ public struct RoomShownWord: Equatable, Sendable {
 public enum RoomWordControl: Equatable, Sendable {
     case show
     case close
+
+    /// The keys the view holds: Show on TV; while the word is up, Show again, which plays its
+    /// tries on the TV again, and Close.
+    public var keys: [RoomWordKey] {
+        switch self {
+        case .show: [.show]
+        case .close: [.again, .close]
+        }
+    }
+}
+
+/// One key of a word's TV control.
+public enum RoomWordKey: Equatable, Sendable {
+    case show
+    case again
+    case close
 }
 
 /// What the bar shows.
@@ -242,6 +258,14 @@ public final class RoomFollower {
     public func wordControl(for clue: EndgameClue) -> RoomWordControl? {
         guard state.screens > 0, !outOfDate else { return nil }
         return shown?.clue == clue ? .close : .show
+    }
+
+    /// While `clue` is the word up on the room's TV and this phone may move it, the word's view
+    /// keeps only the word's controls: its name, the pager, Show again, Close and the transport.
+    /// Story's rows, tape and replay fold away until the word closes. The phone that showed it
+    /// folds at once; another member's line opens the same.
+    public func folds(_ clue: EndgameClue) -> Bool {
+        wordControl(for: clue) == .close
     }
 
     /// Show on TV: the room rests where it stands and the TV opens `clue`.
