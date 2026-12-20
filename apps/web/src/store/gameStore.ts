@@ -681,11 +681,15 @@ export class GameStore {
           role: message.role,
           connected: true,
         };
+        // Copy-on-write, never in place: views memoize on the roster's identity (the party TV's
+        // roll and board), and one changed under the memo would never place who just arrived.
         const index = this.participantsValue.findIndex(
           (p) => p.userId === message.userId,
         );
-        if (index === -1) this.participantsValue.push(joined);
-        else this.participantsValue[index] = joined;
+        this.participantsValue =
+          index === -1
+            ? [...this.participantsValue, joined]
+            : this.participantsValue.map((p, i) => (i === index ? joined : p));
         this.bump();
         for (const listener of this.presenceListeners)
           listener({ kind: "connected", userId: message.userId });
@@ -698,7 +702,10 @@ export class GameStore {
         const present =
           index === -1 ? undefined : this.participantsValue[index];
         if (present !== undefined) {
-          this.participantsValue[index] = { ...present, connected: false };
+          // Copy-on-write, as playerConnected.
+          this.participantsValue = this.participantsValue.map((p, i) =>
+            i === index ? { ...present, connected: false } : p,
+          );
           this.cursorsValue.delete(message.userId);
           this.bump();
         }

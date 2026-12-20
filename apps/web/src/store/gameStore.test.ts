@@ -512,6 +512,26 @@ describe("presence notices (PROTOCOL.md section 6), relayed for the header's joi
     expect(heard).toEqual([]);
   });
 
+  it("hands out a new roster on every arrival and departure, never the old one changed in place", () => {
+    // The party TV memoizes on the roster's identity: one changed in place left everyone who
+    // arrived after the TV's snapshot off its roll and its board.
+    const { store } = makeStore(board());
+    const before = store.participants;
+    store.receive({ type: "playerConnected", ...friend });
+    const joined = store.participants;
+    expect(joined).not.toBe(before);
+    expect(before.map((p) => p.userId)).not.toContain("u-friend");
+    expect(joined.map((p) => p.userId)).toContain("u-friend");
+    store.receive({ type: "playerDisconnected", userId: "u-friend" });
+    const left = store.participants;
+    expect(left).not.toBe(joined);
+    expect(joined.find((p) => p.userId === "u-friend")?.connected).toBe(true);
+    expect(left.find((p) => p.userId === "u-friend")?.connected).toBe(false);
+    store.receive({ type: "playerConnected", ...friend });
+    expect(store.participants).not.toBe(left);
+    expect(left.find((p) => p.userId === "u-friend")?.connected).toBe(false);
+  });
+
   it("stops relaying once unsubscribed", () => {
     const { store } = makeStore(board());
     const heard: unknown[] = [];
