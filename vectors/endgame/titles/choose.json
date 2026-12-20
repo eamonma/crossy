@@ -544,6 +544,98 @@
       "then": ["c1", "c3"]
     },
     {
+      "name": "the blitz's two squares meet the lifted-squares guard like any card's",
+      "intent": "In a pair, the sprinter lifts 0 to 9 and the closer 143. The blitz's squares are the first and last placed, 0 and 143, both already lifted: it does not play, with no exemption for being the room's.",
+      "given": {
+        "placers": ["u1", "u2"],
+        "squares": 189,
+        "bars": {
+          "tables": {
+            "t": {
+              "rooms": 32,
+              "kinds": {
+                "sprinter": {
+                  "bar": 9,
+                  "rate": 0.2,
+                  "cuts": [
+                    [0.1, 12],
+                    [0.05, 15]
+                  ]
+                },
+                "proofreader": { "bar": 5, "rate": 0.25, "cuts": [[0.15, 6]] },
+                "ice-breaker": {
+                  "bar": 360,
+                  "rate": 0.15,
+                  "cuts": [[0.1, 600]]
+                },
+                "can-opener": { "bar": 23, "rate": 0.2, "cuts": [] },
+                "bloodhound": { "bar": 103, "rate": 0.18, "cuts": [] },
+                "safecracker": { "bar": 6, "rate": 0.18, "cuts": [] },
+                "cavalry": { "bar": 27, "rate": 0.18, "cuts": [] },
+                "seesaw": { "bar": 3, "rate": 0.18, "cuts": [] },
+                "jinx": { "bar": 872, "rate": 0.15, "cuts": [[0.05, 950]] },
+                "potluck": { "bar": null, "rate": 0.12, "cuts": [] },
+                "hinge": { "bar": 16, "rate": 0.15, "cuts": [] },
+                "hunt": { "bar": 519.97, "rate": 0.15, "cuts": [] },
+                "blitz": { "bar": 13.67, "rate": 0.15, "cuts": [[0.07, 19]] },
+                "slow-burn": { "bar": 69, "rate": 0.15, "cuts": [] },
+                "full-house": {
+                  "bar": null,
+                  "rate": 0.19,
+                  "cuts": [[0.05, 8]]
+                },
+                "closer": { "bar": 20, "rate": 0.1, "cuts": [] }
+              }
+            }
+          },
+          "buckets": {
+            "solo/mini": "t",
+            "solo/midi": "t",
+            "solo/daily": "t",
+            "pair/mini": "t",
+            "pair/midi": "t",
+            "pair/daily": "t",
+            "group/mini": "t",
+            "group/midi": "t",
+            "group/daily": "t"
+          }
+        },
+        "candidates": [
+          {
+            "id": "c1",
+            "kind": "sprinter",
+            "userIds": ["u1"],
+            "atSeconds": 100,
+            "cells": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            "measure": 15,
+            "facts": { "count": 15, "spanSeconds": 20 }
+          },
+          {
+            "id": "c2",
+            "kind": "closer",
+            "userIds": ["u2"],
+            "atSeconds": 576,
+            "cells": [143],
+            "measure": 30,
+            "facts": {
+              "clue": { "number": 60, "direction": "down" },
+              "heldSeconds": 30
+            }
+          },
+          {
+            "id": "c3",
+            "kind": "blitz",
+            "userIds": [],
+            "atSeconds": 576,
+            "cells": [0, 143],
+            "measure": 15,
+            "facts": { "squares": 144, "spanSeconds": 576 }
+          }
+        ]
+      },
+      "then": ["c2", "c1"]
+    },
+    {
       "name": "nobody twice in a room of three or more",
       "intent": "u1's sprinter plays; u1's proofreader names only someone already named, so in a room of three it does not. The jinx names two people not yet named.",
       "given": {

@@ -22,6 +22,73 @@ function owned(f: EndgameFixture): Map<string, number[]> {
   return out;
 }
 
+/**
+ * The room's own moments that lift a few squares (`titles=room`): the slow cooker, the slow burn,
+ * the veto and the blitz. The lab's log keeps no wall clock, so the sittings are hand-rolled: the
+ * slow cooker's are four starts spread over the placements, the slow burn's the last of them.
+ */
+export function fixtureRoomTitles(f: EndgameFixture): WireTitle[] {
+  const placed = f.keystrokes.events.filter((ev) => ev.first);
+  const n = placed.length;
+  if (n === 0) return [];
+  const nth = (share: number) => placed[Math.floor(share * (n - 1))]!;
+  const end = f.keystrokes.durationSeconds;
+  // The veto: the wrong letters standing halfway through.
+  const half = f.keystrokes.events.filter((ev) => ev.atSeconds <= end / 2);
+  const board = new Map<number, boolean>();
+  for (const ev of half)
+    if (ev.value === null) board.delete(ev.cell);
+    else board.set(ev.cell, ev.correct);
+  const wrong = [...board]
+    .filter(([, ok]) => !ok)
+    .map(([cell]) => cell)
+    .sort((a, b) => a - b);
+  return [
+    {
+      kind: "slow-cooker",
+      userIds: [],
+      atSeconds: end,
+      cells: [0, 0.3, 0.55, 0.8].map((s) => nth(s).cell),
+      name: { key: "slowCooker.name", args: {} },
+      line: {
+        key: "slowCooker.line",
+        args: {
+          count: { count: 4 },
+          amount: { numeral: 4 },
+          span: { duration: 3 * 86400 },
+        },
+      },
+    },
+    {
+      kind: "veto",
+      userIds: [],
+      atSeconds: end / 2,
+      cells: wrong,
+      name: { key: "veto.name", args: {} },
+      line: { key: "veto.line", args: { time: { time: end / 2 } } },
+    },
+    {
+      kind: "slow-burn",
+      userIds: [],
+      atSeconds: end,
+      cells: [nth(0.8).cell, nth(1).cell],
+      name: { key: "slowBurn.name", args: {} },
+      line: { key: "slowBurn.line", args: { span: { duration: 3120 } } },
+    },
+    {
+      kind: "blitz",
+      userIds: [],
+      atSeconds: end,
+      cells: [nth(0).cell, nth(1).cell],
+      name: { key: "blitz.name", args: {} },
+      line: {
+        key: "blitz.line",
+        args: { squares: { number: n }, span: { duration: end } },
+      },
+    },
+  ];
+}
+
 export function fixtureTitles(f: EndgameFixture): WireTitle[] {
   const ids = f.members.map((m) => m.userId);
   const mine = owned(f);

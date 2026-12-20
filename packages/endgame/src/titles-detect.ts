@@ -647,26 +647,33 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
       });
   }
 
-  // The slow cooker: many sittings.
-  if (log.sittings >= floor("slow-cooker", "sittings"))
+  // The slow cooker: many sittings. Its squares are the first placed in each sitting, one for
+  // each time we came back; a sitting that placed nothing has none.
+  if (log.sittings >= floor("slow-cooker", "sittings")) {
+    const firsts: number[] = [];
+    for (let sit = 0; sit < log.sittings; sit++) {
+      const first = placements.find((k) => k.sitting === sit);
+      if (first !== undefined) firsts.push(first.cell);
+    }
     out.push({
       kind: "slow-cooker",
       userIds: [],
       atSeconds: secs(end.t),
-      cells: [],
+      cells: firsts,
       measure: log.sittings,
       facts: { sittings: log.sittings, wallSeconds: secs(end.wall) },
     });
+  }
 
   // The blitz: squares a minute of play over the whole grid, a daily's only. Squares a minute do
   // not carry across grid sizes, and minis and midis read the dailies' bars until they have their
-  // own.
+  // own. Its squares are the run's two ends: the first and last placed.
   if (log.lengthMs > 0 && N >= floor("blitz", "squares"))
     out.push({
       kind: "blitz",
       userIds: [],
       atSeconds: secs(end.t),
-      cells: [],
+      cells: [placements[0]!.cell, placements[placements.length - 1]!.cell],
       measure: N / (log.lengthMs / 60000),
       facts: { squares: N, spanSeconds: secs(log.lengthMs) },
     });
@@ -735,19 +742,30 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
     }
   }
 
-  // The slow burn: the longest single sitting, on the wall clock.
+  // The slow burn: the longest single sitting, on the wall clock, the earlier of two as long. Its
+  // squares are the first and last placed in that sitting.
   {
     let longest = 0;
+    let longestAt = 0;
     for (let sit = 0; sit < log.sittings; sit++) {
       const inIt = keys.filter((k) => k.sitting === sit);
-      longest = Math.max(longest, inIt[inIt.length - 1]!.wall - inIt[0]!.wall);
+      const span = inIt[inIt.length - 1]!.wall - inIt[0]!.wall;
+      if (span > longest) {
+        longest = span;
+        longestAt = sit;
+      }
     }
+    const placed = placements.filter((k) => k.sitting === longestAt);
     if (longest >= floor("slow-burn", "minutes") * 60000)
       out.push({
         kind: "slow-burn",
         userIds: [],
         atSeconds: secs(end.t),
-        cells: [],
+        cells: uniq(
+          placed.length === 0
+            ? []
+            : [placed[0]!.cell, placed[placed.length - 1]!.cell],
+        ),
         measure: longest / 60000,
         facts: { spanSeconds: secs(longest) },
       });
@@ -766,13 +784,14 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
       facts: { people: placers.length },
     });
 
-  // The veto: a check was called and voted down. It names nobody.
-  for (const t of log.vetoes)
+  // The veto: a check was called and voted down. It names nobody. Its squares are the wrong ones
+  // the check would have marked, standing when the vote closed; none when nothing was wrong.
+  for (const v of log.vetoes)
     out.push({
       kind: "veto",
       userIds: [],
-      atSeconds: secs(t),
-      cells: [],
+      atSeconds: secs(v.t),
+      cells: [...v.wrong],
       measure: 1,
       facts: {},
     });

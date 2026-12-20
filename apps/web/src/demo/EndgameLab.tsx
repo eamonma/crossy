@@ -17,7 +17,10 @@
 //                                                 page, the ceremony) or quiet (a TV in the
 //                                                 room); by default the room is opened afterwards
 //                                                 and plays none until Play again; self=<n> is
-//                                                 whose page it is, by roster place
+//                                                 whose page it is, by roster place;
+//                                                 titles=room plays the room's own moments that
+//                                                 lift a few squares (the slow cooker, the veto,
+//                                                 the slow burn, the blitz) instead
 //   screen=tv                                     the party TV on the room instead, seeing the
 //                                                 last square land (tvLabStore.ts)
 //   reactions=1                                   the room's recorded reactions in the replay,
@@ -45,7 +48,7 @@ import { useTheme } from "../ui/useTheme";
 import { endgameFixture } from "./endgameFixtures";
 import type { EndgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
-import { fixtureTitles } from "./titlesFixture";
+import { fixtureRoomTitles, fixtureTitles } from "./titlesFixture";
 import { tvLabStore } from "./tvLabStore";
 import { fixtureReactions, teammateSpam } from "./reactionsFixture";
 
@@ -61,11 +64,17 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   }, [roomName, prose]);
   const as = params.get("as") ?? "member";
   const longest = params.get("names") === "longest";
-  const withTitles = params.get("titles") === "1";
+  const titlesParam = params.get("titles");
+  const withTitles = titlesParam === "1" || titlesParam === "room";
   const scene = params.get("scene") ?? "afterwards";
   const titles = useMemo(
-    () => (withTitles ? fixtureTitles(fixture) : []),
-    [withTitles, fixture],
+    () =>
+      titlesParam === "room"
+        ? fixtureRoomTitles(fixture)
+        : withTitles
+          ? fixtureTitles(fixture)
+          : [],
+    [titlesParam, withTitles, fixture],
   );
   const recorded = params.get("reactions") === "1";
   const spam = params.get("spam") === "1";

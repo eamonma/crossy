@@ -58,6 +58,12 @@ export interface TitleCheck {
   readonly marked: readonly number[];
 }
 
+/** A check vote closed failed: when on the solve clock, and the wrong squares standing then. */
+export interface TitleVeto {
+  readonly t: number;
+  readonly wrong: readonly number[];
+}
+
 export interface TitleLog {
   readonly squares: number;
   /** The clue list, across first, then by number. */
@@ -76,8 +82,8 @@ export interface TitleLog {
   /** The solve clock at the last keystroke. */
   readonly lengthMs: number;
   readonly checks: readonly TitleCheck[];
-  /** Votes closed failed, on the solve clock. */
-  readonly vetoes: readonly number[];
+  /** Votes closed failed, in the order they closed. */
+  readonly vetoes: readonly TitleVeto[];
   /** Every square stood right after the last keystroke. */
   readonly complete: boolean;
 }
@@ -181,6 +187,20 @@ export function titleLog(
     const next = keys[i + 1];
     return next === undefined ? t : Math.min(t, next.t);
   };
+  /** The squares standing wrong just before `seq`, in square order. */
+  const wrongAt = (seq: number): number[] => {
+    const last = before(seq);
+    const board = new Map<number, boolean>();
+    for (const k of keys) {
+      if (k.i > last) break;
+      if (k.letter) board.set(k.cell, k.correct);
+      else board.delete(k.cell);
+    }
+    return [...board]
+      .filter(([, ok]) => !ok)
+      .map(([cell]) => cell)
+      .sort((a, b) => a - b);
+  };
   const opened = votes.filter((v) => v.kind === "opened");
   const titleChecks: TitleCheck[] = checks.map((check) => {
     // Its vote: the passing vote that closed at the seq just before it. The proposer called it.
@@ -194,25 +214,15 @@ export function titleLog(
       closed === undefined
         ? undefined
         : opened.find((v) => v.seq === closed.voteSeq)?.userId;
-    const last = before(check.seq);
-    const board = new Map<number, boolean>();
-    for (const k of keys) {
-      if (k.i > last) break;
-      if (k.letter) board.set(k.cell, k.correct);
-      else board.delete(k.cell);
-    }
     return {
       caller: proposer ?? check.userId,
       t: clockAt(check.seq, check.at),
-      marked: [...board]
-        .filter(([, ok]) => !ok)
-        .map(([cell]) => cell)
-        .sort((a, b) => a - b),
+      marked: wrongAt(check.seq),
     };
   });
-  const vetoes = votes
+  const vetoes: TitleVeto[] = votes
     .filter((v) => v.kind === "closed" && v.outcome === "failed")
-    .map((v) => clockAt(v.seq, v.at));
+    .map((v) => ({ t: clockAt(v.seq, v.at), wrong: wrongAt(v.seq) }));
 
   const last = keys[keys.length - 1];
   return {

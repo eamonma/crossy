@@ -136,13 +136,13 @@
     "slow-cooker": {
       "animal": "snail",
       "wears": "room",
-      "squares": false,
+      "squares": true,
       "glazed": [0.388, 0.7266]
     },
     "blitz": {
       "animal": "roadrunner",
       "wears": "room",
-      "squares": false,
+      "squares": true,
       "glazed": [0.2266, 0.7734]
     },
     "rush-hour": {
@@ -160,7 +160,7 @@
     "slow-burn": {
       "animal": "camel",
       "wears": "room",
-      "squares": false,
+      "squares": true,
       "glazed": [0.2305, 0.7682]
     },
     "full-house": {
@@ -172,7 +172,7 @@
     "veto": {
       "animal": "ram",
       "wears": "nobody",
-      "squares": false,
+      "squares": true,
       "glazed": [0.2435, 0.7331]
     }
   }

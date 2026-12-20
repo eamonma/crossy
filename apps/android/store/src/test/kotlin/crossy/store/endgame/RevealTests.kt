@@ -290,6 +290,29 @@ class RevealTests {
     }
 
     @Test
+    fun theRoomsMomentsLiftTheirSquaresInBisqueAndRestNoTile() {
+        // vectors/endgame/titles/detect.json: each sitting's first, the longest sitting's first and
+        // last, the wrong squares when the check was voted down, the run's first and last.
+        val four = listOf(
+            "slow-cooker" to listOf(0, 6, 12, 18),
+            "slow-burn" to listOf(5, 24),
+            "veto" to listOf(3, 11),
+            "blitz" to listOf(70, 100),
+        )
+        for ((kind, cells) in four) {
+            assertTrue(Animals.KINDS.getValue(kind).squares, kind)
+            val list = listOf(said(kind, emptyList(), cells, "The $kind", "A line."))
+            val s = seq(list = list)
+            val card = s.cards.first { it.kind == Reveal.CardKind.TITLE }
+            val beat = card.step(Reveal.Step.BEAT)!!.let { (it.start + it.end) / 2 }
+            val up = Reveal.tiles(s, Reveal.position(s, beat), beat, false)
+            assertEquals(cells, up.map { it.cell }, kind)
+            assertTrue(up.all { it.lift > 0.99 && it.who.isEmpty() }, kind)
+            assertEquals(emptyList<Reveal.RestTile>(), Reveal.restTiles(list), kind)
+        }
+    }
+
+    @Test
     fun namesGoInTheBandWhenTheSquaresLeaveTheBoardNoRoom() {
         // On a 5 by 5: the full house's squares run from the top row to the bottom one.
         assertNull(Reveal.nameTag(listOf(7, 0, 20, 13, 24, 2), cols = 5, rows = 5))

@@ -894,6 +894,17 @@ owns its square for good, so each of them wears its person's colour on the finis
 even where someone typed over it later. It names nobody, and its squares go through the
 selection's lifted-squares guard like any title's.
 
+**The other room moments lift squares too**, each a few that tell its story:
+
+- **The slow cooker:** the first square placed in each sitting, one for each time we came back.
+  A sitting that placed nothing has none.
+- **The slow burn:** the first and last squares placed in its longest sitting (the earlier of two
+  as long).
+- **The veto:** the squares standing wrong when the vote closed, the ones the check would have
+  marked; none when nothing was wrong.
+- **The blitz:** the first and last squares placed, the run's two ends. Two squares make an easy
+  majority for the lifted-squares guard, and the blitz gets no exemption from it.
+
 **Bunched keystrokes earn no speed.** Keystrokes are stamped by the server, so a client that
 sends a burst at once looks like fast hands. Two of one person's placements less than 0.05 s
 apart (`minKeyGapSeconds`) were sent together, not typed. Such a pair never joins a

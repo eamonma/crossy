@@ -56,13 +56,13 @@ object Animals {
         "all-hands" to k("octopus", ROOM, true, 0.2109, 0.7878),
         "hunt" to k("pig", ROOM, true, 0.2383, 0.7565),
         "second-wind" to k("whale", ROOM, true, 0.25, 0.7917),
-        "slow-cooker" to k("snail", ROOM, false, 0.388, 0.7266),
-        "blitz" to k("roadrunner", ROOM, false, 0.2266, 0.7734),
+        "slow-cooker" to k("snail", ROOM, true, 0.388, 0.7266),
+        "blitz" to k("roadrunner", ROOM, true, 0.2266, 0.7734),
         "rush-hour" to k("bee", ROOM, true, 0.2305, 0.7214),
         "wave" to k("caterpillar", ROOM, true, 0.2122, 0.7826),
-        "slow-burn" to k("camel", ROOM, false, 0.2305, 0.7682),
-        "full-house" to k("chicks", ROOM, false, 0.2305, 0.7682),
-        "veto" to k("ram", Wears.NOBODY, false, 0.2435, 0.7331),
+        "slow-burn" to k("camel", ROOM, true, 0.2305, 0.7682),
+        "full-house" to k("chicks", ROOM, true, 0.2305, 0.7682),
+        "veto" to k("ram", Wears.NOBODY, true, 0.2435, 0.7331),
     )
 
     /** The stills' frame: 1.6 squares across, centred on the square. */
