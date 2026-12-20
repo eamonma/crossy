@@ -318,6 +318,10 @@ class GameStore(
     private var abandonedAt: String? = null
     private var stats: Stats? = null
     private var selfUserId: String? = null
+    // The local cursor as last relayed, off the render model. The session holds cursors in memory
+    // only, so a redeploy forgets them; the reconnect welcome re-sends this one (PROTOCOL.md §9).
+    // The web store's `ownCursor`, iOS `ownCursor`.
+    private var ownCursor: MoveCursorMessage? = null
     private var lastRejection: ErrorMessage? = null
     private var checkedWrong: Set<Int> = emptySet()
     private var checkCount: Int = 0
@@ -464,9 +468,13 @@ class GameStore(
 
     /** Relay the local cursor to the room (PROTOCOL.md §5, §9). Ephemeral: no overlay, no seq,
      * best-effort. Refused before the first snapshot (`connecting`); the 10/s throttle is the
-     * caller's job (§9). Nothing here mutates state, so no render model is published. */
+     * caller's job (§9). Nothing here mutates rendered state, so no render model is published.
+     * While reconnecting it is held, not sent (no socket is past its hello), and the reconnect
+     * welcome sends the newest position ([resendCursor]). */
     fun moveCursor(cell: Int, direction: Direction) {
         if (sync == SyncState.CONNECTING) return
+        ownCursor = MoveCursorMessage(cell, direction)
+        if (sync == SyncState.RECONNECTING) return
         emit(ClientMessage.MoveCursor(MoveCursorMessage(cell, direction)))
     }
 
@@ -675,6 +683,7 @@ class GameStore(
             is ServerMessage.Welcome -> {
                 selfUserId = message.message.self.userId
                 applySnapshot(message.message.board)
+                resendCursor(message.message.self.role)
             }
             is ServerMessage.Sync -> applySnapshot(message.message.board)
             is ServerMessage.CellSet ->
@@ -926,6 +935,16 @@ class GameStore(
      * to, INV-5), then per still-pending command: confirmed by recentCommandIds drops; aged out
      * drops without re-send; otherwise re-add and re-send (MUST, not MAY). Duplicates drop by
      * commandId. */
+    /** A welcome opens a fresh connection, possibly to a session that just restarted and forgot
+     * every cursor: put this person back where they are without waiting for them to move
+     * (PROTOCOL.md §9). A spectator has no cursor (§5), so its welcome forgets this one. A resync
+     * `sync` never calls this: the socket never dropped, so the session still has it. */
+    private fun resendCursor(role: Role) {
+        if (role == Role.SPECTATOR) ownCursor = null
+        val cursor = ownCursor ?: return
+        emit(ClientMessage.MoveCursor(cursor))
+    }
+
     private fun applySnapshot(board: Board) {
         lastSetCell = null
         finalCell = null

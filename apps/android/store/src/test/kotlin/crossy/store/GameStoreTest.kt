@@ -522,6 +522,67 @@ class GameStoreTest {
         assertTrue(store.render.value.overlay.isEmpty())
     }
 
+    // The session holds cursors in memory only, so a redeploy forgets them. A person who sits still
+    // through it must still be placed on every other screen once they are back (PROTOCOL.md §9).
+    // Twins of the web store's re-send tests.
+
+    private fun welcome(board: Board, role: Role): ServerMessage = ServerMessage.Welcome(
+        WelcomeMessage(1, WelcomeMessage.SelfIdentity("me", role), board),
+    )
+
+    @Test
+    fun reSendsTheCurrentCursorAfterAReconnectWelcomeWithNoMove_PROTOCOL9() {
+        val (store, _) = makeLiveStore()
+        store.moveCursor(4, Direction.ACROSS)
+        store.connectionLost()
+        store.receive(welcome(board()))
+        assertEquals(listOf<ClientMessage>(ClientMessage.MoveCursor(MoveCursorMessage(4, Direction.ACROSS))), store.outbox)
+    }
+
+    @Test
+    fun holdsAMoveMadeWhileReconnectingAndSendsTheNewestAfterTheWelcome_PROTOCOL9() {
+        val (store, _) = makeLiveStore()
+        store.moveCursor(4, Direction.ACROSS)
+        store.connectionLost()
+        store.moveCursor(9, Direction.DOWN)
+        assertEquals(emptyList<ClientMessage>(), store.outbox, "held while reconnecting: the welcome sends the newest")
+        store.receive(welcome(board()))
+        assertEquals(listOf<ClientMessage>(ClientMessage.MoveCursor(MoveCursorMessage(9, Direction.DOWN))), store.outbox)
+    }
+
+    @Test
+    fun reSendsNothingAfterAWelcomeWhenNoCursorWasEverSet_PROTOCOL9() {
+        val (store, _) = makeLiveStore()
+        store.connectionLost()
+        store.receive(welcome(board()))
+        assertEquals(emptyList<ClientMessage>(), store.outbox)
+    }
+
+    @Test
+    fun reSendsNothingWhenTheWelcomeSaysThisUserIsNowASpectator_PROTOCOL5() {
+        val (store, _) = makeLiveStore()
+        store.moveCursor(4, Direction.ACROSS)
+        store.connectionLost()
+        store.receive(welcome(board(), Role.SPECTATOR))
+        assertEquals(emptyList<ClientMessage>(), store.outbox)
+        // The spectator welcome forgot it: a later solver welcome has nothing to put back.
+        store.connectionLost()
+        store.receive(welcome(board(), Role.SOLVER))
+        assertEquals(emptyList<ClientMessage>(), store.outbox)
+    }
+
+    @Test
+    fun doesNotReSendOnAResyncSnapshot_PROTOCOL9() {
+        val (store, _) = makeLiveStore()
+        store.moveCursor(4, Direction.ACROSS)
+        store.receive(ServerMessage.Sync(SyncMessage(board())))
+        assertEquals(
+            listOf<ClientMessage>(ClientMessage.MoveCursor(MoveCursorMessage(4, Direction.ACROSS))),
+            store.outbox,
+            "the socket never dropped, so the session still has it: only the original move",
+        )
+    }
+
     @Test
     fun heartbeatEmitsThroughTheSingleOutboundPath_PROTOCOL9() {
         val (store, _) = makeLiveStore()
