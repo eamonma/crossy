@@ -222,3 +222,48 @@ final class ShareMenuLinkTests: XCTestCase {
     }
 }
 
+
+// The preview the share sheet is handed with the link (ShareSheet.swift). Supplied whole, the
+// sheet's header draws at once and Messages sends it as it is, with no fetch of the page. An
+// invite carries the words and picture its own page serves (join.link.title, og-invite.jpg); a
+// solved room's share carries the solve's words and, where the link is a share link, its card.
+final class ShareLinkPreviewTests: XCTestCase {
+    private let invite = URL(string: "https://crossy.ing/ABCD2345")!
+    private let solved = URL(string: "https://crossy.ing/s/tok-123")!
+
+    func test_anInvite_carriesTheInvitePagesTitleAndPicture() {
+        let preview = ShareInvite.preview(url: invite, message: nil)
+        XCTAssertEqual(preview.title, Copy.join.link.title)
+        XCTAssertEqual(preview.title, "Saved you a seat")
+        XCTAssertEqual(preview.picture, .invite)
+    }
+
+    func test_aSolvedRoomsShareLink_carriesTheSolveAndItsCard() {
+        let preview = ShareInvite.preview(url: solved, message: "Solved together in 20:37")
+        XCTAssertEqual(preview.title, "Solved together in 20:37")
+        XCTAssertEqual(
+            preview.picture, .card(URL(string: "https://crossy.ing/s/tok-123/card.png")!))
+    }
+
+    // A failed mint passes on the invite link with the solve's words: no card to show, and not
+    // the invite's seat either, which would invite someone to a puzzle that is over.
+    func test_aSolvedRoomOnItsInviteLink_carriesTheSolveAndNoPicture() {
+        let preview = ShareInvite.preview(url: invite, message: "Solved together in 20:37")
+        XCTAssertEqual(preview.title, "Solved together in 20:37")
+        XCTAssertEqual(preview.picture, .none)
+    }
+
+    // The bundled picture is the web's own file, byte for byte, so the sheet and the page it
+    // previews never drift apart.
+    func test_theBundledInvitePicture_isTheWebsOwn() throws {
+        let repo = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let web = try Data(contentsOf: repo.appendingPathComponent("apps/web/public/og-invite.jpg"))
+        let app = try Data(
+            contentsOf: repo.appendingPathComponent(
+                "apps/ios/Crossy/Crossy/Assets.xcassets/\(ShareLinkPreview.invitePicture).imageset/og-invite.jpg"
+            ))
+        XCTAssertEqual(app, web)
+    }
+}

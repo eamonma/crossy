@@ -34,6 +34,41 @@ public enum ShareInvite {
         guard status == .completed else { return nil }
         return Copy.room.clock.solved(company: company.rawValue, time: time)
     }
+
+    /// The preview the share sheet is handed with `url`, so its header draws at once and Messages
+    /// sends it as it is, with no fetch of the page. An invite (no `message`) carries what its own
+    /// page serves every previewer: join.link.title and the invite picture. A solved room's share
+    /// carries the solve's words, and its card where `url` is a share link (`/s/{token}`); on the
+    /// invite link a failed mint passes on, no picture, since the seat would invite someone to a
+    /// puzzle that is over.
+    public static func preview(url: URL, message: String?) -> ShareLinkPreview {
+        guard let message else {
+            return ShareLinkPreview(title: Copy.join.link.title, picture: .invite)
+        }
+        let path = url.pathComponents
+        guard path.count == 3, path[1] == "s" else {
+            return ShareLinkPreview(title: message, picture: .none)
+        }
+        return ShareLinkPreview(title: message, picture: .card(url.appendingPathComponent("card.png")))
+    }
+}
+
+/// A shared link's preview as the app supplies it (ShareInvite.preview): its title and its
+/// picture. The app target turns it into LinkPresentation's metadata (ShareSheet.swift).
+public struct ShareLinkPreview: Equatable, Sendable {
+    public enum Picture: Equatable, Sendable {
+        case none
+        /// The invite's picture, bundled in the app as `invitePicture`.
+        case invite
+        /// A solve's card, the picture its share link's page shows, loaded when asked.
+        case card(URL)
+    }
+
+    /// The app's image asset holding the invite's picture: the web's og-invite.jpg, byte for byte.
+    public static let invitePicture = "InvitePreview"
+
+    public let title: String
+    public let picture: Picture
 }
 
 /// Which link the share menu passes on. While the room invites, and once a host ended it, that

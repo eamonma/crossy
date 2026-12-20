@@ -61,6 +61,14 @@ struct EndgameLab: View {
 
     private var fixture: EndgameFixture { Self.wired ?? EndgameFixtures.room(roomKey) }
 
+    /// The analysis's first-correct owners, as a room fetches them: what colours a later
+    /// joiner's finished board.
+    private var owners: [Int: String] {
+        var out: [Int: String] = [:]
+        for e in fixture.keystrokes.events where e.first && out[e.cell] == nil { out[e.cell] = e.userId }
+        return out
+    }
+
     /// -endgameWire: the room a server would have sent, read once from a file on the host.
     private static let wired: EndgameFixture? = argument("-endgameWire").flatMap {
         FileManager.default.contents(atPath: $0).flatMap(EndgameFixtures.wired)
@@ -106,7 +114,8 @@ struct EndgameLab: View {
                         reduceMotionOverride: state == .reduced ? true : nil,
                         command: command,
                         reactions: EndgameReactionKey(
-                            fan: $fan, isEnabled: true, cursor: 0, send: { _, _ in }))
+                            fan: $fan, isEnabled: true, cursor: 0, send: { _, _ in }),
+                        owners: owners)
                     .id("\(roomKey)-\(state.rawValue)")
                 }
                 .frame(width: layout.screen.width, height: layout.screen.height)

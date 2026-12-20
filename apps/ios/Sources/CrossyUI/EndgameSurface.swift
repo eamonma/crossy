@@ -41,6 +41,9 @@ final class EndgameModel {
     let painter: StagePainter
     /// The finished board as the room holds it, for a person without the keystrokes.
     let letters: [Int: String]
+    /// Who put each square right first, as the analysis sends it to every member: the colours of
+    /// the finished board for a person without the keystrokes. Empty until it lands.
+    private let analysisOwners: [Int: String]
     let memory = StageMemory()
     /// The words a row can open, in the order the log meets them.
     let wordOrder: [EndgameRowWord]
@@ -53,12 +56,13 @@ final class EndgameModel {
 
     init(
         data: EndgameData, puzzle: GridPuzzle, words: [EndgameWord], people: EndgamePeople,
-        letters: [Int: String]
+        letters: [Int: String], owners: [Int: String] = [:]
     ) {
         self.puzzle = puzzle
         self.words = words
         self.people = people
         self.letters = letters
+        self.analysisOwners = owners
         let wire: [EndgamePick]
         var keystrokes: EndgameKeystrokes?
         switch data {
@@ -97,14 +101,13 @@ final class EndgameModel {
         painter = StagePainter(log: log, colorOf: people.color)
     }
 
-    /// Who put each square right first: the closing wave glazes each in its solver's colour. Empty
-    /// without the keystrokes.
+    /// Who put each square right first: the closing wave glazes each in its solver's colour. Read
+    /// off the keystrokes, or without them from the analysis (empty until it lands).
     var owners: [Int: String] {
         if let ownersCache { return ownersCache }
+        guard let log else { return analysisOwners }
         var out: [Int: String] = [:]
-        if let log {
-            for e in log.events where e.first && out[e.cell] == nil { out[e.cell] = e.userId }
-        }
+        for e in log.events where e.first && out[e.cell] == nil { out[e.cell] = e.userId }
         ownersCache = out
         return out
     }
@@ -114,17 +117,20 @@ final class EndgameModel {
     /// kiln lets go to.
     var finishedPaints: [StagePaint?] {
         if let paintsCache { return paintsCache }
-        let paints = log.map { painter.board(index: $0.count, puzzle: puzzle) } ?? plainBoard()
+        let paints = log.map { painter.board(index: $0.count, puzzle: puzzle) } ?? restingBoard()
         paintsCache = paints
         return paints
     }
     private var paintsCache: [StagePaint?]?
 
-    /// The finished board for a person without the keystrokes: the letters, in ink, unmarked,
-    /// since who placed what is not theirs to see.
-    func plainBoard() -> [StagePaint?] {
+    /// The finished board for a person without the keystrokes: the letters, each square in the
+    /// colour of the person who put it right first, as the share card and the share page draw it.
+    /// In ink until the analysis lands. Who typed what, and when, stays with the keystrokes.
+    func restingBoard() -> [StagePaint?] {
         (0..<puzzle.cellCount).map { cell in
-            letters[cell].map { StagePaint(value: $0, wash: nil, ring: nil) }
+            letters[cell].map {
+                StagePaint(value: $0, wash: analysisOwners[cell].map(people.color), ring: nil)
+            }
         }
     }
 
@@ -151,7 +157,7 @@ final class EndgameModel {
 
     func board(atIndex index: Int) -> [StagePaint?] {
         if let cached, cached.index == index { return cached.paints }
-        let paints = log == nil ? plainBoard() : painter.board(index: index, puzzle: puzzle)
+        let paints = log == nil ? restingBoard() : painter.board(index: index, puzzle: puzzle)
         cached = (index, paints)
         return paints
     }
@@ -180,11 +186,14 @@ extension EndgameMember {
 /// What a model is built from that can change under it. The model holds the roster of its build
 /// (names in its sentences, colours on its squares) and the ground's colours, so any change here
 /// builds it again. On a cold open of a finished room the play data can land while the roster is
-/// still the REST seed's, with no names and no colours; the welcome's roster is a new build.
+/// still the REST seed's, with no names and no colours; the welcome's roster is a new build. So is
+/// the analysis's owners landing, which colour a later joiner's finished board.
 struct EndgameBuild: Equatable {
     let data: EndgameData
     let members: [EndgameMember]
     let ground: GridGround
+    /// The analysis's first-correct owners, for a person without the keystrokes; empty otherwise.
+    var owners: [Int: String] = [:]
 }
 
 /// A moment a rig can stop the drawing on: a caption landed, a stamp pressed down, a hold on, a
@@ -328,6 +337,9 @@ public struct EndgameSurface: View {
     /// caught up with by a reconnect: then the server's finish time); nil for a room opened after
     /// its finish, which plays no reveal by itself. The reveal of a live finish meets the TV's on it.
     let liveFinishAt: TimeInterval?
+    /// Who put each square right first (`GET /games/{id}/analysis`), nil until it lands: a person
+    /// without the keystrokes sees the finished board in its solvers' colours from it.
+    let owners: [Int: String]?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// The room's party, where the room is wired (Room/RoomRemote.swift).
@@ -362,8 +374,10 @@ public struct EndgameSurface: View {
         bay: CGRect, page: EndgamePageFrame? = nil, takesBoard: Bool = true,
         reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil,
         reactions: EndgameReactionKey? = nil, takeOpening: (() -> RoomOpening)? = nil,
-        titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil
+        titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil,
+        owners: [Int: String]? = nil
     ) {
+        self.owners = owners
         self.titles = titles
         self.liveFinishAt = liveFinishAt
         self.page =
@@ -480,7 +494,13 @@ public struct EndgameSurface: View {
             nameOf: model.people.name)
     }
 
-    private var build: EndgameBuild { EndgameBuild(data: data, members: members, ground: ground) }
+    /// The owners count only where there are no keystrokes, so their landing never builds a play
+    /// again.
+    private var build: EndgameBuild {
+        var build = EndgameBuild(data: data, members: members, ground: ground)
+        if case .list = data { build.owners = owners ?? [:] }
+        return build
+    }
 
     /// What the board shows once the answer is in and the surface has taken it: true for the
     /// play, false for the list a person without the keystrokes reads; nil before.
@@ -712,7 +732,8 @@ public struct EndgameSurface: View {
             model = nil
         case .play, .list:
             let built = EndgameModel(
-                data: data, puzzle: puzzle, words: words, people: people, letters: letters)
+                data: data, puzzle: puzzle, words: words, people: people, letters: letters,
+                owners: next.owners)
             if sameAnswer, let model {
                 built.takeUp(from: model, at: Date().timeIntervalSinceReferenceDate)
             }
