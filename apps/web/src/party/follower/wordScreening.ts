@@ -1,6 +1,6 @@
 // A word shown on the party TV (PROTOCOL.md section 9a, "Showing a word"; brand log 2026-12-15,
-// Lifted), screened: its keystrokes cut as the endgame's word detail cuts them (WordStory) and
-// paced by the endgame's Steady clock at the TV's own numbers, and what each square shows at each
+// Lifted), screened: its keystrokes cut by the endgame's own word detail (EndgamePlayer.partsOf,
+// the call Story makes) and paced by the endgame's Steady clock at the TV's own numbers, and what each square shows at each
 // step. No time is on the wire: the TV is told a word and who showed it, and paces the rest itself.
 // It lives with the follower because the TV reads the endgame only through this folder
 // (party-tv-reads-the-endgame-stage-only). Pure.
@@ -9,9 +9,11 @@
 // owner (the author of its first correct entry), a wrong one inside a ring in the typist's colour.
 // An erasure shows its struck letter in the eraser's colour for a moment, as the word detail's
 // row does.
+import type { StoryParts } from "../../endgame/player";
 import type { PlayLog } from "../../endgame/playLog";
 import type { Keystroke } from "../../endgame/wire";
-import { SteadyClock, WordStory } from "../../endgame/wordStory";
+import { SteadyClock } from "../../endgame/wordStory";
+import type { WordStory } from "../../endgame/wordStory";
 
 /** The screening's numbers. Ms unless named. */
 export const SCREENING = {
@@ -52,11 +54,17 @@ export interface Screening {
   readonly owners: readonly (string | null)[];
 }
 
-export function screenWord(
-  keys: readonly Keystroke[],
-  cells: readonly number[],
-): Screening {
-  const story = new WordStory(keys, cells, null);
+/** The parts of a word the screening reads: the phone's own Story (EndgamePlayer.partsOf, through
+ * ScreenPlayer.storyOf), so the TV's tries, rows and counts are the phone's to the keystroke. */
+export type ScreenParts = Pick<StoryParts, "story"> & {
+  readonly word: Pick<StoryParts["word"], "cells">;
+};
+
+/** Pace a word's story at the TV's numbers. The story is the one it is given; this cuts none. */
+export function screenWord(parts: ScreenParts): Screening {
+  const { story } = parts;
+  const keys = story.keys;
+  const cells = parts.word.cells;
   const clock = new SteadyClock(
     story,
     SCREENING.step,
@@ -183,12 +191,6 @@ export function firstWrongMs(s: Screening, o: FrameOptions): number | null {
   const land = s.clock.lands(0)[i];
   if (land === undefined) return null;
   return triesStart(o) + land * 1000 + (s.clock.step * 1000) / 3;
-}
-
-/** The word's own keystrokes in the play, in order. */
-export function wordKeys(log: PlayLog, cells: readonly number[]): Keystroke[] {
-  const mine = new Set(cells);
-  return log.events.filter((e) => mine.has(e.cell));
 }
 
 /** Each of the word's squares as the board stands at position `pos`: what the paused board

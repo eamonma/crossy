@@ -78,3 +78,23 @@ export function openBoard(cols: number, rows: number): Box {
   const { w, h } = fitBox(cols, rows, { w: OPEN.side, h: OPEN.side });
   return { x: RIGHT - w, y: OPEN.boardY, w, h };
 }
+
+// ---- The screening's Page (owner ruling 2026-12-19, "page is good for tv endgame") -----------
+// The board on the left, lit in place under a shown word; the right column the screening's side
+// (clock, who moved it, the subtitle) until a word goes up, when it is Story's page for that word;
+// the cast key, every member in their colour, along the foot.
+
+export const PAGE = {
+  head: { x: 3.5, y: 2.5, w: 50, h: 4 },
+  board: { x: 3.5, y: 7.5, w: 49, h: 49 },
+  column: { x: 58.5, y: 2.5, w: 58, h: 54 },
+  // Clear of the row of controls' hint, which stands 1.3 units off the foot (Footlights.tsx).
+  cast: { x: 3.5, y: 58.5, w: 113, h: 4.6 },
+} as const;
+
+/** The Page's board: as large as its room allows, its aspect kept, centred across that room. */
+export function pageBoard(cols: number, rows: number): Box {
+  const room = PAGE.board;
+  const { w, h } = fitBox(cols, rows, room);
+  return { x: room.x + (room.w - w) / 2, y: room.y, w, h };
+}

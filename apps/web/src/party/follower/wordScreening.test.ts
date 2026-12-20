@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPlayLog } from "../../endgame/playLog";
 import type { Keystroke } from "../../endgame/wire";
+import { WordStory } from "../../endgame/wordStory";
 import {
   SCREENING,
   facesAt,
@@ -11,7 +12,6 @@ import {
   ownersInOrder,
   screenWord,
   standingFaces,
-  wordKeys,
 } from "./wordScreening";
 
 const k = (
@@ -34,14 +34,28 @@ const KEYS: Keystroke[] = [
   k(12, "ivo", "W", 90, true, true),
 ];
 
+/** A word's parts as the phone's Story cuts them (EndgamePlayer.partsOf), screened. */
+const screen = (keys: readonly Keystroke[], cells: readonly number[]) =>
+  screenWord({ story: new WordStory(keys, cells, null), word: { cells } });
+
+describe("the TV screens the phone's own story of a word", () => {
+  it("screenWord paces the parts it is given and cuts no story of its own", () => {
+    const story = new WordStory(KEYS, CELLS, 95);
+    const s = screenWord({ story, word: { cells: CELLS } });
+    expect(s.story).toBe(story);
+    expect(s.keys).toBe(story.keys);
+    expect(s.cells).toEqual(CELLS);
+  });
+});
+
 describe("the TV screens a word's tries", () => {
   it("before the first try every square is empty", () => {
-    const s = screenWord(KEYS, CELLS);
+    const s = screen(KEYS, CELLS);
     expect(facesAt(s, 0).every((f) => f.k === "empty")).toBe(true);
   });
 
   it("a wrong try shows in the typist's colour, marked wrong", () => {
-    const s = screenWord(KEYS, CELLS);
+    const s = screen(KEYS, CELLS);
     expect(facesAt(s, 2)[1]).toMatchObject({
       k: "letter",
       letter: "X",
@@ -52,7 +66,7 @@ describe("the TV screens a word's tries", () => {
 
   it("an erasure shows the struck letter for a moment, then the empty square", () => {
     // Nothing lands in the third square after Mara's erasure.
-    const s = screenWord(
+    const s = screen(
       [
         ...KEYS.slice(0, 5),
         k(10, "mara", "N", 42, true),
@@ -72,7 +86,7 @@ describe("the TV screens a word's tries", () => {
   });
 
   it("the finished word wears each square's owner, whoever typed its standing letter", () => {
-    const s = screenWord(
+    const s = screen(
       [...KEYS, k(10, "mara", "N", 95, true)], // a correct retype by someone else
       CELLS,
     );
@@ -90,7 +104,7 @@ describe("the TV screens a word's tries", () => {
   });
 
   it("the newest keystroke's square is marked fresh", () => {
-    const s = screenWord(KEYS, CELLS);
+    const s = screen(KEYS, CELLS);
     expect(facesAt(s, 2).map((f) => f.k !== "empty" && f.fresh)).toEqual([
       false,
       true,
@@ -99,13 +113,13 @@ describe("the TV screens a word's tries", () => {
   });
 
   it("names the people who own its squares, once each, in square order", () => {
-    expect(ownersInOrder(screenWord(KEYS, CELLS))).toEqual(["ivo", "mara"]);
+    expect(ownersInOrder(screen(KEYS, CELLS))).toEqual(["ivo", "mara"]);
   });
 });
 
 describe("the TV paces the word itself (no time on the wire)", () => {
   it("opens, clears, replays every try, then holds the finished word", () => {
-    const s = screenWord(KEYS, CELLS);
+    const s = screen(KEYS, CELLS);
     expect(frameAt(s, 0, {}).phase).toBe("opening");
     expect(frameAt(s, SCREENING.openMs + 1, {}).phase).toBe("lead");
     const triesAt = SCREENING.openMs + SCREENING.leadMs;
@@ -118,18 +132,18 @@ describe("the TV paces the word itself (no time on the wire)", () => {
     const long = Array.from({ length: 200 }, (_, i) =>
       k(10 + (i % 3), "ivo", i % 2 ? "A" : null, i * 400, false),
     );
-    expect(screenWord(long, CELLS).triesMs).toBeLessThanOrEqual(
+    expect(screen(long, CELLS).triesMs).toBeLessThanOrEqual(
       SCREENING.cap * 1000 + 1,
     );
   });
 
   it("sent again, it skips the opening and replays the tries", () => {
-    const s = screenWord(KEYS, CELLS);
+    const s = screen(KEYS, CELLS);
     expect(frameAt(s, 0, { again: true }).phase).toBe("lead");
   });
 
   it("under Reduce Motion it cuts open: no travelling, the tries still replay", () => {
-    const s = screenWord(KEYS, CELLS);
+    const s = screen(KEYS, CELLS);
     const f = frameAt(s, 0, { reduced: true });
     expect(f.open).toBe(1);
     expect(f.phase).not.toBe("opening");
@@ -140,7 +154,7 @@ describe("the TV paces the word itself (no time on the wire)", () => {
   });
 
   it("finds a moment with a wrong letter standing, for the stills", () => {
-    const s = screenWord(KEYS, CELLS);
+    const s = screen(KEYS, CELLS);
     const ms = firstWrongMs(s, {});
     expect(ms).not.toBeNull();
     const f = frameAt(s, ms as number, {});
@@ -159,10 +173,6 @@ describe("the word as the paused board holds it, and its keystrokes in the play"
       ...KEYS.slice(3),
     ],
     rows: [],
-  });
-
-  it("takes only the word's own keystrokes, in order", () => {
-    expect(wordKeys(log, CELLS)).toEqual(KEYS);
   });
 
   it("shows each square as the board stands at the position, before the screening clears it", () => {

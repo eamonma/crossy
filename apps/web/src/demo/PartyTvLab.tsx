@@ -12,22 +12,72 @@
 //   phone=1               a member's room toolbar instead, its room door holding the TV list and
 //                         the two switches (the TV list is the API's; with no backend it reads
 //                         empty unless the page's requests are answered, as the proof script does)
+//   screening=1           the finished room's screening, as a Page (party/tv/ScreeningPage.tsx), on
+//                         the 21 by 21 folded to six people (partyTvScreening.ts); with
+//     word=6D|46A|48D|40D a word shown, or none for the replay paused part way
+//     play=1              the plain replay playing, no word up
+//     at=0.55             where the replay stands, as a share of its rows
+//                         `window.partyTvLab.show("6D" | null)` and `.play(row)` move it from a script.
 //
 // The panel flips the two switches the way a member's phone would, by the room's notice. Reduced
 // motion follows the app's setting. No networking happens here.
 import { useEffect, useMemo, useState } from "react";
+import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import type { ScreenOptions } from "@crossy/protocol";
 import { PartyTv } from "../party/tv/PartyTv";
 import { buildShareUrl } from "../domain/invite";
 import { GameToolbar } from "../ui/GameToolbar";
 import { endgameFixture } from "./endgameFixtures";
 import { LAB_CODE, LAB_NAME, labRoom } from "./partyTvRoom";
+import { SCREENING_WORDS, screeningLab } from "./partyTvScreening";
+import type { ScreeningWordKey } from "./partyTvScreening";
 
 const OPEN_PRESETS = ["", "60", "25", "8"] as const;
 /** How often someone in the room types or moves while the driver runs. */
 const STEP_MS = 1400;
 
 export default function PartyTvLab({ params }: { params: URLSearchParams }) {
+  if (params.get("screening") === "1") return <ScreeningLab params={params} />;
+  return <SolveLab params={params} />;
+}
+
+/** The finished room's screening: a word up, or the plain replay. */
+function ScreeningLab({ params }: { params: URLSearchParams }) {
+  const reduced = useReducedMotion();
+  const at = Number(params.get("at") ?? "0.55");
+  const lab = useMemo(
+    () => screeningLab({ reduced, at: Number.isFinite(at) ? at : 0.55 }),
+    [reduced, at],
+  );
+  useEffect(() => () => lab.dispose(), [lab]);
+  useEffect(() => {
+    (
+      window as {
+        partyTvLab?: {
+          show(word: ScreeningWordKey | null): void;
+          play(row: number): void;
+        };
+      }
+    ).partyTvLab = { show: lab.show, play: lab.play };
+    const word = params.get("word");
+    if (params.get("play") === "1")
+      lab.play(Math.floor(lab.screening.player.log.rows.length * at));
+    else if (word !== null && word in SCREENING_WORDS)
+      lab.show(word as ScreeningWordKey);
+    else lab.show(null);
+  }, [lab, params, at]);
+  return (
+    <PartyTv
+      store={lab.store}
+      puzzle={lab.puzzle}
+      code={LAB_CODE}
+      name={lab.name}
+      screening={lab.screening}
+    />
+  );
+}
+
+function SolveLab({ params }: { params: URLSearchParams }) {
   const [open, setOpen] = useState(params.get("open") ?? "");
   const [drive, setDrive] = useState(params.get("drive") !== "0");
   const [options, setOptions] = useState<ScreenOptions>({

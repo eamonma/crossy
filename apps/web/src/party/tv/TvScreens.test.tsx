@@ -12,6 +12,7 @@ import { endgameFixture } from "../../demo/endgameFixtures";
 import { GameStore } from "../../store/gameStore";
 import { createFollower, roomFeedOf } from "../follower/follower";
 import { createScreenPlayer, TV_TIMING } from "../follower/screen";
+import { storyCounts, storyTimes } from "../follower/wordPage";
 import { pairingLink, PairingScreen } from "./PairingScreen";
 import type { PairingShown } from "./PairingScreen";
 import { PartyTv } from "./PartyTv";
@@ -183,7 +184,7 @@ describe("the screening", () => {
     expect(host.querySelector(".tv-strip")).not.toBeNull();
   });
 
-  it("plays with the room: lights down, one subtitle line where the strip was, the mover named", () => {
+  it("plays with the room as a Page: the board on the left, the screening's side beside it, the cast key along the foot", () => {
     const { store, screening } = screeningRoom({
       rev: 1,
       touchRev: 1,
@@ -202,8 +203,13 @@ describe("the screening", () => {
       />,
     );
     expect(tvOf().getAttribute("data-screening")).toBe("playing");
-    expect(host.querySelector(".tv-subtitle")).not.toBeNull();
+    expect(host.querySelector(".tv-page .tv-board")).not.toBeNull();
+    expect(host.querySelector(".tv-screening-side")).not.toBeNull();
     expect(host.querySelector(".tv-strip")).toBeNull();
+    // Every member, in room order, by first name.
+    expect(
+      [...host.querySelectorAll(".tv-cast-name")].map((n) => n.textContent),
+    ).toEqual(fixture.members.map((m) => m.name.split(" ")[0]));
     expect(host.querySelector(".tv-mover")?.textContent).toBe(
       Copy.remote.mover.them({ verb: "play", name: MOVER.name }),
     );
@@ -286,6 +292,70 @@ describe("the screening", () => {
 });
 
 // ---- A word shown on a TV with no screening ------------------------------------------------
+
+describe("a shown word on a TV that screens the replay: Page", () => {
+  const word = puzzle.acrossClues[0]!;
+  const shown = (): RoomPlayback => ({
+    rev: 3,
+    touchRev: 3,
+    fp: fp(),
+    row: 3,
+    state: "paused",
+    by: MOVER.userId,
+    word: { dir: "across", num: word.number },
+  });
+
+  it("§9a: the column turns into Story's page for the word, the phone's own rows and counts", () => {
+    const { store, screening } = screeningRoom(shown());
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    const parts = screening.player.storyOf(word);
+    const page = host.querySelector(".tv-page-word")!;
+    expect(page.querySelector(".tv-word-label")?.textContent).toBe(
+      Copy.solve.clueName({ number: word.number, direction: "across" }),
+    );
+    expect(page.querySelector(".tv-word-by")?.textContent).toBe(
+      Copy.party.screening.shownBy({ name: MOVER.name }),
+    );
+    expect(page.querySelectorAll(".tv-page-row")).toHaveLength(
+      parts.rows.length,
+    );
+    expect(page.querySelectorAll(".tv-page-tape i")).toHaveLength(parts.count);
+    expect(page.textContent).toContain(storyCounts(parts));
+    for (const t of storyTimes(parts)) expect(page.textContent).toContain(t);
+    expect(host.querySelector(".tv-lifted")).not.toBeNull();
+  });
+
+  it("the cast key lights the word's people and leaves everyone else resting", () => {
+    const { store, screening } = screeningRoom(shown());
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    const typed = new Set(
+      screening.player.storyOf(word).story.keys.map((k) => k.userId),
+    );
+    const names = [...host.querySelectorAll(".tv-cast-who")];
+    expect(names).toHaveLength(fixture.members.length);
+    fixture.members.forEach((m, i) =>
+      expect(names[i]?.hasAttribute("data-lit"), m.name).toBe(
+        typed.has(m.userId),
+      ),
+    );
+  });
+});
 
 describe("a shown word on a TV that cannot screen the replay", () => {
   const clue = puzzle.acrossClues[0]!;

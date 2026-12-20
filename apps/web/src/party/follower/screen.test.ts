@@ -309,6 +309,25 @@ describe("the TV stages (ENDGAME-SURFACE.md 2.8)", () => {
   });
 });
 
+describe("a word's story on the TV", () => {
+  it("storyOf is the phone's own partsOf: the same rows, times and counts, keystroke for keystroke", () => {
+    const tv = screen();
+    const p = phone();
+    for (const word of [
+      ...fixture.puzzle.acrossClues,
+      ...fixture.puzzle.downClues,
+    ]) {
+      const a = tv.storyOf(word);
+      const b = p.partsOf(word);
+      expect(a.rows).toEqual(b.rows);
+      expect(a.story.keys).toEqual(b.story.keys);
+      expect(a.story.finishedAt).toBe(b.story.finishedAt);
+      expect(a.count).toBe(b.count);
+    }
+    tv.stop();
+  });
+});
+
 describe("readScreenPlay", () => {
   const ok = (b: unknown) => new Response(JSON.stringify(b), { status: 200 });
   it("reads the picks and the play log with the fetch it is handed", async () => {

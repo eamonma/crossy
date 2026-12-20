@@ -14,9 +14,11 @@
 // letter that ends it.
 //
 // Once the room is solved and someone in it presses play, the TV screens the replay with the room
-// (screening.ts): lights down, the board played back, one subtitle line under it, who moved it on
-// the right, and Front row seeing the room out at the end. A paired TV hands that in (TvApp.tsx);
-// a member's `?party=1` screen has none and rests on the finished board.
+// (screening.ts) as a Page (ScreeningPage.tsx): the board on the left, the clock, who moved it and
+// the subtitle beside it, the cast key along the foot; a word a member shows lifts in place and
+// the column turns into Story's page for it, the phone's own. Front row sees the room out at the
+// end. A paired TV hands the screening in (TvApp.tsx); a member's `?party=1` screen has none and
+// rests on the finished board, where a shown word still lifts with its finished answer.
 //
 // The room's reactions land on whichever board stands, as the phones draw them, larger and
 // longer (TvStickers.tsx), under a word a member lifts.
@@ -52,7 +54,6 @@ import {
 } from "../../hooks/useDelayedFlag";
 import { proposalLine } from "../../ui/checkVote/voteView";
 import { formatDuration, useRoomClockSeconds } from "../../ui/gameTime";
-import { identityColor } from "../../ui/identityRoster";
 import { Logo } from "../../ui/primitives";
 import { visibleCheckMarks } from "../../ui/roomActions";
 import { connectionLine, roomTitle } from "../../ui/roomLines";
@@ -79,11 +80,12 @@ import { FinishBoard } from "./FinishBoard";
 import { Footlights } from "./Footlights";
 import { FrontRow } from "./FrontRow";
 import { boardBox, joinShown, spacedCode } from "./layout";
-import { LiftedWord } from "./LiftedWord";
+import { Lifted, useWordShow } from "./LiftedWord";
 import { LiveBoard } from "./LiveBoard";
 import { partyProgress } from "./partyProgress";
 import { PeopleStrip } from "./PeopleStrip";
 import { ScreeningBoard } from "./ScreeningBoard";
+import { ScreeningPage } from "./ScreeningPage";
 import { moverWords, screeningShot, shownWordLines } from "./screening";
 import {
   useFollowerView,
@@ -93,13 +95,14 @@ import {
 import type { TvScreening } from "./useScreening";
 import { FINISH_MS, tvBloom, tvPhase } from "./phase";
 import type { TvPhase } from "./phase";
-import { herePeople, strip } from "./strip";
+import { castOf, herePeople, strip } from "./strip";
 import { NO_ACTIVITY, activeAt, cursorMoves, noteActive } from "./activity";
 import type { Activity } from "./activity";
 import { openClues, solveMode } from "./openClues";
 import { litClues, rollRows } from "./roll";
 import { SolveFrame } from "./SolveFrame";
 import { TvStickers, useTvReactions } from "./TvStickers";
+import { tvColor } from "./tvColor";
 import { EMPTY_MEMORY, newestWords, noteFill } from "./words";
 import "./tv.css";
 
@@ -247,14 +250,14 @@ export function PartyTv({
     return (userId: string | null): string => {
       const wire = userId === null ? undefined : byId.get(userId);
       // Someone the roster no longer holds is drawn in a neutral, never another's colour.
-      return wire === undefined
-        ? "var(--tv-subtle)"
-        : identityColor(wire, true);
+      return wire === undefined ? "var(--tv-subtle)" : tvColor(wire);
     };
   }, [people]);
-  const onNight = useMemo(
-    () => (wireColor: string) => identityColor(wireColor, true),
-    [],
+  // The roster's night colours, the darker lifted for the TV (tvColor.ts).
+  const onNight = useMemo(() => (wireColor: string) => tvColor(wireColor), []);
+  const cast = useMemo(
+    () => castOf(people, store.selfUserId),
+    [people, store.selfUserId],
   );
 
   const here = useMemo(
@@ -338,6 +341,14 @@ export function PartyTv({
   const shownWord = solved
     ? shownWordLines(puzzle, follow?.shown ?? null, nameOf)
     : null;
+  // The shown word's one clock: its rise, its tries, its rows and its tape (LiftedWord.tsx).
+  const show = useWordShow({
+    shown: solved ? (follow?.shown ?? null) : null,
+    puzzle,
+    player: shot !== null ? (screening?.player ?? null) : null,
+    finished: { letters: fills, writers },
+    reduced,
+  });
   const subtitle =
     shownWord !== null
       ? shownWord.subtitle
@@ -457,6 +468,29 @@ export function PartyTv({
     />
   ) : null;
 
+  // The screening as a Page (ScreeningPage.tsx): the board left, the screening's side or a shown
+  // word's Story beside it, the cast key along the foot.
+  const page =
+    (shot === "playing" || shot === "paused") &&
+    screening !== null &&
+    replay !== null ? (
+      <ScreeningPage
+        puzzle={puzzle}
+        title={title}
+        unit={unit}
+        player={screening.player}
+        replay={replay}
+        shot={shot}
+        mover={mover}
+        show={show}
+        lines={shownWord}
+        cast={cast}
+        colorOf={colorOf}
+        stickers={stickers}
+        reduced={reduced}
+      />
+    ) : null;
+
   return (
     <div
       className="tv"
@@ -467,7 +501,7 @@ export function PartyTv({
       data-mode={solving ? mode : undefined}
       style={{ "--tv-dim": dim } as CSSProperties}
     >
-      {solveFrame ?? (
+      {solveFrame ?? page ?? (
         <div className="tv-stage">
           <div
             className="tv-side tv-left"
@@ -525,14 +559,15 @@ export function PartyTv({
                   colorOf={colorOf}
                 />
                 {stickers}
-                <LiftedWord
-                  shown={follow?.shown ?? null}
-                  puzzle={puzzle}
-                  player={screening.player}
-                  box={box}
-                  colorOf={colorOf}
-                  reduced={reduced}
-                />
+                {show !== null && (
+                  <Lifted
+                    show={show}
+                    puzzle={puzzle}
+                    box={box}
+                    colorOf={colorOf}
+                    reduced={reduced}
+                  />
+                )}
               </>
             ) : solved ? (
               <>
@@ -560,15 +595,15 @@ export function PartyTv({
                   }
                 />
                 {stickers}
-                <LiftedWord
-                  shown={follow?.shown ?? null}
-                  puzzle={puzzle}
-                  player={null}
-                  finished={{ letters: fills, writers }}
-                  box={box}
-                  colorOf={colorOf}
-                  reduced={reduced}
-                />
+                {show !== null && (
+                  <Lifted
+                    show={show}
+                    puzzle={puzzle}
+                    box={box}
+                    colorOf={colorOf}
+                    reduced={reduced}
+                  />
+                )}
               </>
             ) : (
               <>
