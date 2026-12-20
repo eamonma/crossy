@@ -91,6 +91,18 @@ describe("Appearance: Colours by day and by night, chosen apart", () => {
     ]);
   });
 
+  it("a Colours row wraps its looks onto more lines rather than running off a narrow screen", () => {
+    mount();
+    for (const row of ["day", "night"] as const) {
+      const group = host.querySelector(
+        `[aria-labelledby="appearance-${row}-label"]`,
+      )!;
+      expect(group.className).toContain("flex-wrap");
+      // The row's control may shrink to the row's width, so the wrap can happen.
+      expect(group.closest(".ml-auto")?.className).toContain("max-w-full");
+    }
+  });
+
   it("pink by day and OLED by night are stored apart", () => {
     mount();
     act(() =>
