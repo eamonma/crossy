@@ -681,10 +681,11 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
   await still(tv, "23-tv-word-held");
   await still(bare, "24-tv-no-screening-word");
 
-  // The sender's word view folds to the word's controls: no rows, no tape, no close of its own.
-  await expect(phone.locator("[data-part=word-fold]")).toHaveText(
-    "You’re showing 1 Across",
-  );
+  // The sender's word view folds to the word's controls and its clue: no rows, no tape, no close
+  // of its own, and no line repeating the band's.
+  const fold = phone.locator("[data-part=word-fold]");
+  await expect(fold.locator(".er-cluetitle")).toBeVisible();
+  await expect(fold).not.toContainText("showing");
   await expect(phone.locator(".ec-rows")).toHaveCount(0);
   await expect(phone.locator(".ec-close")).toHaveCount(0);
   await expect(phone.locator(".er-bar[data-fold] .er-play")).toBeVisible();
@@ -695,9 +696,9 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
   // The other member's line opens the same controls on their screen.
   await other.locator("[data-part=shown-word]").click();
   await expect(other.locator(".ec-header .ec-label")).toHaveText("1 Across");
-  await expect(other.locator("[data-part=word-fold]")).toHaveText(
-    "Ada is showing 1 Across",
-  );
+  await expect(
+    other.locator("[data-part=word-fold] .er-cluetitle"),
+  ).toBeVisible();
 
   // Show again: the screening TV plays the word's tries again, without rising again.
   const again = phone.getByRole("button", {
@@ -723,9 +724,10 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
   await expect(tv.locator(".tv-word-label")).toHaveText(next, {
     timeout: 20_000,
   });
-  await expect(phone.locator("[data-part=word-fold]")).toHaveText(
+  await expect(phone.locator("[data-part=shown-word]")).toHaveText(
     `You’re showing ${next}`,
   );
+  await expect(fold).toBeVisible();
   await phone.locator(".ec-prev").click();
   await expect(tv.locator(".tv-word-label")).toHaveText("1 Across", {
     timeout: 20_000,

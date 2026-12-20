@@ -14,7 +14,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Copy } from "@crossy/copy/web";
 import type { PlaybackWord } from "@crossy/protocol";
 import { useOfferQuiet } from "../../endgame/pageQuiet";
 import { useMaybeEngine } from "../../endgame/playerContext";
@@ -138,31 +137,12 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
         : { dir: openParts.word.direction, num: openParts.word.number },
     [openParts],
   );
-  const shown = view?.shown ?? null;
   const folded = folds(view, open);
-  const line =
-    !folded || shown === null || open === null
-      ? null
-      : shown.by === selfId
-        ? Copy.remote.shown.you({
-            label: Copy.solve.clueName({
-              number: open.num,
-              direction: open.dir,
-            }),
-          })
-        : Copy.remote.shown.them({
-            name: people.nameOf(shown.by) ?? Copy.remote.someone,
-            label: Copy.solve.clueName({
-              number: open.num,
-              direction: open.dir,
-            }),
-          });
   const fold = useMemo<WordFold | null>(
     () =>
-      line === null || engine === null || follower === null
+      !folded || engine === null || follower === null
         ? null
         : {
-            line,
             // The pager opens the next word here and sends it up in this one's place.
             page(delta) {
               engine.moveWord(delta);
@@ -179,7 +159,7 @@ export function PartyRemote({ store, selfId }: PartyRemoteProps) {
               engine.toggle();
             },
           },
-    [line, engine, follower],
+    [folded, engine, follower],
   );
   useOfferWordFold(fold);
 

@@ -656,21 +656,10 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* The word is up on a TV (wordFold.ts): one line where its page was. The TV tells the word; the
-   phone in a hand keeps its controls. */
+/* The word is up on a TV (wordFold.ts): the clue and its times stay, the rows go. The TV tells
+   the word; the phone in a hand keeps its controls. */
 .ec-page[data-fold] {
-  display: grid;
-  place-items: center;
-  padding: 0 var(--c-inset);
   touch-action: auto;
-}
-.ec-fold {
-  margin: 0;
-  font-size: var(--text-ui);
-  line-height: 1.4;
-  color: var(--color-text-muted);
-  text-align: center;
-  text-wrap: balance;
 }
 .ec-times {
   margin: 6px 0 0;

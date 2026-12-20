@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 // The word view folded to a remote (wordFold.ts): while the word open here is up on a TV, the
-// column keeps only the word's controls (its name, the pager, the word action) and a transport
-// that plays the room on. Story's rows, its clue, its tape and the board's replay of the word
-// step away; without the fold, Story is as it was.
+// column keeps only the word's controls (its name, the pager, the word action), the clue and its
+// times, and a transport that plays the room on. Story's rows, its tape, its close and the
+// board's replay of the word step away; without the fold, Story is as it was
+// (party/remote/WORD-ON-TV.md).
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -113,7 +114,6 @@ function mount(fold: WordFold | null) {
 }
 
 const fold = (over: Partial<WordFold> = {}): WordFold => ({
-  line: "You’re showing 1 Across",
   page: () => {},
   play: () => {},
   ...over,
@@ -130,7 +130,7 @@ describe("Story, unfolded", () => {
 });
 
 describe("the word view folded to a remote while its word is up on a TV", () => {
-  it("keeps the word's name and pager; the rows, clue, tape and close fold away", () => {
+  it("keeps the word's name, pager, clue and times; the rows, counts, tape and close fold away", () => {
     mount(fold());
     expect(host.querySelector(".ec-header .ec-label")?.textContent).toBe(
       "1 Across",
@@ -138,12 +138,23 @@ describe("the word view folded to a remote while its word is up on a TV", () => 
     expect(host.querySelector(".ec-prev")).not.toBeNull();
     expect(host.querySelector(".ec-next")).not.toBeNull();
     expect(host.querySelector(".ec-rows")).toBeNull();
-    expect(host.querySelector(".ec-slot-story")).toBeNull();
+    expect(host.querySelector(".ec-counts")).toBeNull();
     expect(host.querySelector(".er-face[data-face=story]")).toBeNull();
     expect(host.querySelector(".ec-close")).toBeNull();
-    expect(host.querySelector("[data-part=word-fold]")?.textContent).toBe(
-      "You’re showing 1 Across",
-    );
+    const folded = host.querySelector("[data-part=word-fold]");
+    // The title binds short words with no-break spaces.
+    expect(
+      folded?.querySelector(".er-cluetitle")?.textContent?.replace(/\s/g, " "),
+    ).toBe(word.text);
+    expect(folded?.querySelector(".ec-times")).not.toBeNull();
+  });
+
+  it("says nothing of who is showing it: the band's line above already does", () => {
+    mount(fold());
+    expect(
+      host.querySelector("[data-part=word-fold]")?.textContent,
+    ).not.toMatch(/showing/);
+    expect(host.querySelector(".ec-fold")).toBeNull();
   });
 
   it("the bar is the transport alone: no reactions, no clue list", () => {

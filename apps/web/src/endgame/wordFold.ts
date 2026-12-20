@@ -1,9 +1,9 @@
 // The word view folded to a remote: a slot the endgame does not own. While the word open here is
 // up on a TV in the room, whatever is mounted inside the endgame (the room's remote, party/remote)
 // offers a fold, and the column keeps only the word's controls: its name, the pager, the word
-// action (Show again and Close) and a transport that plays the room on. Story's rows, its tape
-// and this screen's own replay of the word step away, because the TV is telling the word and the
-// phone in a hand is its remote. Taking the fold away brings Story back. The endgame knows nothing
+// action (Show again and Close), the clue with its times, and a transport that plays the room on.
+// Story's rows, its tape, its close and this screen's own replay of the word step away, because
+// the TV is telling the word and the phone in a hand is its remote. Taking the fold away brings Story back. The endgame knows nothing
 // of rooms or TVs; a slot, as the word action (wordAction.ts) and the page's quiet
 // (pageQuiet.ts) are.
 import {
@@ -14,8 +14,6 @@ import {
 } from "react";
 
 export interface WordFold {
-  /** Said where the word's page was: what is up, and where. */
-  readonly line: string;
   /** The pager: the previous or next word, which goes up on the TV in this one's place. */
   page(delta: number): void;
   /** The transport: play the room on from where it rests, which takes the word down. */
