@@ -45,6 +45,7 @@ import { TitlesReveal } from "./titles/TitlesReveal";
 import { RestingTitlesContext } from "./titles/TitlesSection";
 import type { RestingTitles } from "./titles/TitlesSection";
 import { WordActionContext, createWordActionSlot } from "./wordAction";
+import { WordFoldContext, createWordFoldSlot } from "./wordFold";
 
 export type { SolveHandover };
 
@@ -156,6 +157,7 @@ export function Endgame(props: EndgameProps) {
   const [wordSlot] = useState(createWordActionSlot);
   // The page's quiet, turned on by whatever the head mounts while a TV plays the room.
   const [quietSlot] = useState(createQuietSlot);
+  const [foldSlot] = useState(createWordFoldSlot);
 
   const form: EndgameForm =
     data.kind === "play" ? "play" : data.kind === "list" ? "list" : data.kind;
@@ -300,38 +302,40 @@ export function Endgame(props: EndgameProps) {
       <EngineContext.Provider value={player}>
         <WordActionContext.Provider value={wordSlot}>
           <QuietContext.Provider value={quietSlot}>
-            <RestGlazeContext.Provider value={restGlaze}>
-              <RestingTitlesContext.Provider value={resting}>
-                {props.head}
-                <EndgameRoom
-                  form={form}
-                  puzzle={puzzle}
-                  letters={props.letters}
-                  picks={data.kind === "list" ? data.picks : null}
-                  solve={handover}
-                  cursor={props.cursor}
-                  initialClue={initialClue}
-                  overlay={reveal}
-                  plain={plain}
-                  quietFinish={live && props.tvInRoom === true}
-                  finish={finish}
-                  marquee={marquee}
-                />
-                {/* The finish wake in the replay: every time play runs the game through to the finish,
+            <WordFoldContext.Provider value={foldSlot}>
+              <RestGlazeContext.Provider value={restGlaze}>
+                <RestingTitlesContext.Provider value={resting}>
+                  {props.head}
+                  <EndgameRoom
+                    form={form}
+                    puzzle={puzzle}
+                    letters={props.letters}
+                    picks={data.kind === "list" ? data.picks : null}
+                    solve={handover}
+                    cursor={props.cursor}
+                    initialClue={initialClue}
+                    overlay={reveal}
+                    plain={plain}
+                    quietFinish={live && props.tvInRoom === true}
+                    finish={finish}
+                    marquee={marquee}
+                  />
+                  {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish
             (crosstopher/replayWake.ts). A layer over the board, never in it. */}
-                {player && (
-                  <ReplayWakeMount
-                    replay={player}
-                    count={player.log.count}
-                    finalCell={
-                      player.log.events[player.log.count - 1]?.cell ?? null
-                    }
-                    board={puzzle}
-                  />
-                )}
-              </RestingTitlesContext.Provider>
-            </RestGlazeContext.Provider>
+                  {player && (
+                    <ReplayWakeMount
+                      replay={player}
+                      count={player.log.count}
+                      finalCell={
+                        player.log.events[player.log.count - 1]?.cell ?? null
+                      }
+                      board={puzzle}
+                    />
+                  )}
+                </RestingTitlesContext.Provider>
+              </RestGlazeContext.Provider>
+            </WordFoldContext.Provider>
           </QuietContext.Provider>
         </WordActionContext.Provider>
       </EngineContext.Provider>

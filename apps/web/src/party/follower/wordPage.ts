@@ -1,0 +1,103 @@
+// The TV's page for a shown word (party/tv/WordPage.tsx), read from the endgame through the
+// follower folder, the TV's one door to it (party-tv-reads-the-endgame-stage-only). The page
+// says what the phone's word view says: its rows, times and counts are the phone's own
+// (ScreenPlayer.storyOf is EndgamePlayer.partsOf; storyLines.ts is the phone's text), and one
+// clock, the screening's, moves the lifted word, the rows and the tape together. Pure.
+import type { PlayLog } from "../../endgame/playLog";
+import type { StoryParts } from "../../endgame/player";
+import { TapeLayout, rowAtStep } from "../../endgame/wordStory";
+import { SCREENING, frameAt } from "./wordScreening";
+import type { Frame, FrameOptions, Screening } from "./wordScreening";
+
+export { storyCounts, storyTimes } from "../../endgame/storyLines";
+export { clockDigits } from "../../endgame/sentences";
+export type { StoryParts } from "../../endgame/player";
+export type { Mark, StoryRow } from "../../endgame/wordStory";
+
+/** Where a shown word stands `ms` after it was sent up. */
+export interface WordMoment {
+  readonly frame: Frame;
+  /** The row whose go is playing; null before the first keystroke and once the word is held. */
+  readonly row: number | null;
+  /** Rows wholly played. */
+  readonly played: number;
+  /** The tape's playhead, in keystrokes (SteadyClock.head): past the count once the run is over. */
+  readonly head: number;
+  readonly held: boolean;
+}
+
+export function momentAt(
+  parts: StoryParts,
+  s: Screening,
+  ms: number,
+  o: FrameOptions,
+): WordMoment {
+  const frame = frameAt(s, ms, o);
+  const held = frame.phase === "held";
+  if (held)
+    return {
+      frame,
+      row: null,
+      played: parts.rows.length,
+      head: s.keys.length + 1,
+      held,
+    };
+  if (frame.phase !== "tries")
+    return { frame, row: null, played: 0, head: 0, held };
+  const start =
+    (o.reduced === true || o.again === true ? 0 : SCREENING.openMs) +
+    SCREENING.leadMs;
+  const elapsed = Math.max(0, (ms - start) / 1000);
+  const row = rowAtStep(parts.rows, parts.story, frame.step);
+  return {
+    frame,
+    row,
+    played: row ?? 0,
+    head: s.clock.head(elapsed, 0),
+    held,
+  };
+}
+
+/** The tape at TV size. TapeLayout works in phone pixels (a 22 px pitch at most, a 3 px bar); the
+ * TV lays it out at 8 px a unit, so a bar is at most 0.375 units, about 6 px at 1080p. */
+const TAPE_PX = 8;
+
+export interface TvTape {
+  readonly ticks: readonly { readonly x: number; readonly w: number }[];
+  readonly width: number;
+  /** The playhead at a paced position, in units. */
+  x(head: number): number;
+}
+
+export function tapeOf(
+  parts: StoryParts,
+  s: Screening,
+  widthUnits: number,
+): TvTape {
+  const tape = new TapeLayout(
+    parts.story,
+    widthUnits * TAPE_PX,
+    s.clock.beatRatio,
+  );
+  return {
+    ticks: tape.ticks.map((t) => ({ x: t.x / TAPE_PX, w: t.width / TAPE_PX })),
+    width: tape.width / TAPE_PX,
+    x: (head) => tape.x(head) / TAPE_PX,
+  };
+}
+
+/** How far back the plain replay's cast key looks: who typed in this much solve clock. */
+export const LATELY_SECONDS = 30;
+
+/** Everyone who typed in the `window` seconds of solve clock up to `second`. */
+export function typedWithin(
+  log: PlayLog,
+  second: number,
+  window: number = LATELY_SECONDS,
+): Set<string> {
+  const out = new Set<string>();
+  for (const e of log.events)
+    if (e.atSeconds <= second && e.atSeconds > second - window)
+      out.add(e.userId);
+  return out;
+}

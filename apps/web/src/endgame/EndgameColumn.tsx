@@ -51,6 +51,8 @@ import type { RowMark } from "./reactionMarks";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { usePageQuiet } from "./pageQuiet";
 import { useWordAction } from "./wordAction";
+import { useWordFold } from "./wordFold";
+import type { WordFold } from "./wordFold";
 import { StoryScroll } from "./storyScroll";
 import {
   Chips,
@@ -62,6 +64,7 @@ import {
   tag,
 } from "./textParts";
 import type { ClueRef, WirePick } from "./wire";
+import { storyCounts, storyTimes } from "./storyLines";
 import { STORY } from "./wordStory";
 import type { StoryRow } from "./wordStory";
 
@@ -232,6 +235,16 @@ function Frame({
   // While a TV plays the room, the TV tells each moment big: here it is one line, even on a desktop.
   const quiet = usePageQuiet();
   const strip = !desktop || quiet;
+  // The word is up on a TV: the column keeps only its controls (wordFold.ts).
+  const fold = useWordFold();
+  const folded = story ? fold : null;
+  const restKey = folded === null || !story ? null : wordKey(story.word);
+  // This screen's own replay of the word folds away with its page: the word rests whole.
+  useEffect(() => {
+    if (restKey === null) return;
+    const parts = engine.story?.parts;
+    if (parts) engine.storyScrub(parts.count);
+  }, [engine, restKey]);
   // A phone's moments stand shorter: a glance under the board (ENDGAME-SURFACE.md 2.8).
   useEffect(() => engine.setPhone(!desktop), [engine, desktop]);
   return (
@@ -241,7 +254,9 @@ function Frame({
         data-paper={story ? undefined : ""}
         aria-hidden
       />
-      {story ? (
+      {story && folded !== null ? (
+        <FoldPage line={folded.line} under={cluesOpen} />
+      ) : story ? (
         <StoryPage
           key={wordKey(story.word)}
           parts={story}
@@ -256,13 +271,18 @@ function Frame({
       {!story && strip && <PaperSlot g={g} desktop={false} />}
       {/* At rest on a moment, the word it names, for whatever fills the word action (Show on TV). */}
       {!story && <MomentLift desktop={!strip} />}
-      {story ? <StoryHead parts={story} under={cluesOpen} /> : <PaperStamp />}
+      {story ? (
+        <StoryHead parts={story} under={cluesOpen} fold={folded} />
+      ) : (
+        <PaperStamp />
+      )}
       <CluePage open={cluesOpen} onClose={onCloseClues} opener={cluesKey} />
       <div className="ec-foot">
         <EndgameBar
           cluesOpen={cluesOpen}
           cluesKey={cluesKey}
           onClues={onClues}
+          fold={folded}
         />
       </div>
     </>
@@ -304,8 +324,30 @@ function PaperStamp() {
   );
 }
 
-function StoryHead({ parts, under }: { parts: StoryParts; under: boolean }) {
+/** The word's page while it is up on a TV: one line where the page was, saying so. */
+function FoldPage({ line, under }: { line: string; under: boolean }) {
+  return (
+    <div className="ec-page" data-story="" data-fold="" inert={under}>
+      <p className="ec-fold" data-part="word-fold" role="status">
+        {line}
+      </p>
+    </div>
+  );
+}
+
+function StoryHead({
+  parts,
+  under,
+  fold,
+}: {
+  parts: StoryParts;
+  under: boolean;
+  /** Up on a TV: the pager sends the next word up, and the close steps aside for the TV's. */
+  fold: WordFold | null;
+}) {
   const engine = useEngine();
+  const page = (delta: number) =>
+    fold === null ? engine.moveWord(delta) : fold.page(delta);
   const w = parts.word;
   const prev = pageFrom(engine.pager, w, -1);
   const next = pageFrom(engine.pager, w, 1);
@@ -318,7 +360,7 @@ function StoryHead({ parts, under }: { parts: StoryParts; under: boolean }) {
         aria-label={
           prev ? Copy.endgame.word.previous({ label: label(prev) }) : undefined
         }
-        onClick={() => engine.moveWord(-1)}
+        onClick={() => page(-1)}
       >
         <ChevronLeftIcon aria-hidden />
       </button>
@@ -331,20 +373,22 @@ function StoryHead({ parts, under }: { parts: StoryParts; under: boolean }) {
           aria-label={
             next ? Copy.endgame.word.next({ label: label(next) }) : undefined
           }
-          onClick={() => engine.moveWord(1)}
+          onClick={() => page(1)}
         >
           <ChevronRightIcon aria-hidden />
         </button>
       </span>
       {action !== null && <span className="ec-action">{action(w)}</span>}
-      <button
-        type="button"
-        className="ec-key ec-close"
-        aria-label={Copy.endgame.word.close({ label: label(w) })}
-        onClick={() => engine.closeWord()}
-      >
-        <Cross2Icon aria-hidden />
-      </button>
+      {fold === null && (
+        <button
+          type="button"
+          className="ec-key ec-close"
+          aria-label={Copy.endgame.word.close({ label: label(w) })}
+          onClick={() => engine.closeWord()}
+        >
+          <Cross2Icon aria-hidden />
+        </button>
+      )}
     </header>
   );
 }
@@ -972,27 +1016,6 @@ export function Strip({
 }
 
 // ---- Story: one word's goes, on the same page --------------------------------------------------
-
-/** "First letter 0:42 · Finished 6:10", and "Last change 8:01" when touched after. */
-function storyTimes(parts: StoryParts): string[] {
-  const s = parts.story;
-  const out: string[] = [];
-  if (s.firstAt !== null)
-    out.push(Copy.endgame.word.firstLetter({ time: digits(s.firstAt) }));
-  if (s.finishedAt !== null)
-    out.push(Copy.endgame.word.finishedAt({ time: digits(s.finishedAt) }));
-  if (s.changedAfterFinish && s.lastAt !== null)
-    out.push(Copy.endgame.word.lastChange({ time: digits(s.lastAt) }));
-  return out;
-}
-
-function storyCounts(parts: StoryParts): string {
-  return [
-    Copy.endgame.word.squares({ count: parts.word.cells.length }),
-    Copy.endgame.word.typed({ count: parts.story.typed }),
-    Copy.endgame.word.people({ count: parts.story.people }),
-  ].join(" · ");
-}
 
 const GoRow = memo(function GoRow({
   row,

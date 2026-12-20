@@ -11,7 +11,8 @@
 import type { Puzzle } from "../../domain/types";
 import type { Bearer } from "../../net/authedFetch";
 import { EndgamePlayer, GLIDE } from "../../endgame/player";
-import type { PlayerRoom } from "../../endgame/player";
+import type { PlayerRoom, StoryParts } from "../../endgame/player";
+import type { GridWord } from "../../endgame/logRows";
 import type { HandleListener, PlayerHandle } from "../../endgame/playerHandle";
 import { buildPlayLog } from "../../endgame/playLog";
 import type { PlayLog } from "../../endgame/playLog";
@@ -135,6 +136,9 @@ export interface ScreenPlayer {
   onFrame(listener: (f: ScreenFrame) => void): () => void;
   subscribe(listener: () => void): () => void;
   snapshot(): ScreenSnapshot;
+  /** A word's story as the phone's word view tells it (EndgamePlayer.partsOf): its keystrokes, its
+   * goes as rows, its times and counts. The TV's page and its lifted word read only this. */
+  storyOf(word: GridWord): StoryParts;
 }
 
 /** The endgame player's handle, with the TV's glide. The seek mirrors the player's own: play
@@ -258,5 +262,6 @@ export function createScreenPlayer(opts: {
     },
     subscribe: (listener) => player.subscribe(listener),
     snapshot,
+    storyOf: (word) => player.partsOf(word),
   };
 }
