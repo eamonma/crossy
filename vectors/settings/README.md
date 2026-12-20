@@ -61,8 +61,10 @@ One entry per place; a test fails until every place has it.
    (`apps/ios/Sources/CrossyUI/SolvingSettingsRegistry.swift`) and its stored property in
    `NavigationSettingsStore`. `SolvingSettingsRegistryTests` pins it.
 6. **Android.** An entry in `SolvingSettingsRegistry.all`
-   (`apps/android/app/src/main/kotlin/crossy/app/SolvingSettingsRegistry.kt`) and its state
-   in `NavigationSettingsStore`. `SolvingSettingsRegistryTests` pins it.
+   (`apps/android/ui/src/main/kotlin/crossy/ui/SolvingSettingsRegistry.kt`, in `:ui` because
+   the page renders it) and its field in `SolvingPrefs` (`SettingsScreen.kt`); the store
+   loads and saves through the registry, so it needs no change. `SolvingSettingsRegistryTests`
+   (`:app`) pins it to this file and `SolvingSettingsRegistryCopyTests` (`:ui`) its copy.
 
 The pages render every registry entry in its group, so nothing else moves. A setting whose
 demo should replay when it changes says so in its registry entry.
@@ -71,7 +73,8 @@ demo should replay when it changes says so in its registry entry.
 
 - Web: `apps/web/src/ui/settings/solvingRegistry.test.ts`.
 - iOS: `apps/ios/Tests/CrossyUITests/SolvingSettingsRegistryTests.swift`.
-- Android: `apps/android/app/src/test/kotlin/crossy/app/SolvingSettingsRegistryTests.kt`.
+- Android: `apps/android/app/src/test/kotlin/crossy/app/SolvingSettingsRegistryTests.kt`, and
+  `apps/android/ui/src/test/kotlin/crossy/ui/SolvingSettingsRegistryCopyTests.kt` for the copy.
 - The catalog: `packages/copy/src/settingsManifest.test.ts`.
 
 Each test fails on a missing, extra or misordered setting, a wrong group, kind, option list,

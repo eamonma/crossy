@@ -73,7 +73,24 @@ data class SolvingPrefs(
     val outlinedMarks: Boolean,
     /** The Space switch: Space switches across and down instead of clearing and moving on. */
     val spaceSwitchesDirection: Boolean = false,
-)
+    /** Skip finished clues: Next clue, Tab and the clue swipes pass over full clues (owner ruling
+     *  2026-12-19). */
+    val skipFinishedClues: Boolean = true,
+) {
+    companion object {
+        /** The Android defaults an untouched device reads (vectors/settings/solving.json): Backspace
+         *  into previous word on, as on the NYT mobile player. */
+        val DEFAULT = SolvingPrefs(
+            skipFilledInWord = true,
+            endOfWordIsNextClue = false,
+            backspaceIntoPreviousWord = true,
+            swipeSensitivity = SwipeSensitivity.STANDARD,
+            outlinedMarks = false,
+            spaceSwitchesDirection = false,
+            skipFinishedClues = true,
+        )
+    }
+}
 
 /** The result of the injected delete call: success (the parent navigates to sign-in), or a failure
  *  carrying the stable §12 code the inline sentence keys on (null is network weather). */
@@ -86,13 +103,10 @@ sealed interface DeleteAccountResult {
 fun SettingsScreen(
     identity: AccountIdentity,
     solving: SolvingPrefs,
-    onSkipFilledChange: (Boolean) -> Unit,
-    onEndOfWordNextClueChange: (Boolean) -> Unit,
-    onBackspaceIntoPreviousWordChange: (Boolean) -> Unit,
-    onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
-    onOutlinedMarksChange: (Boolean) -> Unit,
+    // The Solving page's one writer: the next prefs after a change (the store saves what changed
+    // under its registry key).
+    onSolvingChange: (SolvingPrefs) -> Unit,
     onSignOut: () -> Unit,
-    onSpaceSwitchesDirectionChange: (Boolean) -> Unit = {},
     // Colors: hand a chosen theme to the root's store, which repaints the app with it. Null is a
     // harness composition: the row names the theme and opens nothing.
     onThemeChange: ((Theme) -> Unit)? = null,
@@ -171,12 +185,7 @@ fun SettingsScreen(
             }
             SettingsRoute.SOLVING -> SettingsSolvingPage(
                 prefs = solving,
-                onSkipFilledChange = onSkipFilledChange,
-                onEndOfWordNextClueChange = onEndOfWordNextClueChange,
-                onBackspaceIntoPreviousWordChange = onBackspaceIntoPreviousWordChange,
-                onSwipeSensitivityChange = onSwipeSensitivityChange,
-                onOutlinedMarksChange = onOutlinedMarksChange,
-                onSpaceSwitchesDirectionChange = onSpaceSwitchesDirectionChange,
+                onPrefsChange = onSolvingChange,
                 accent = g.accent(puckIdentity(identity.userId, null)),
                 g = g,
                 onBack = back,
