@@ -101,32 +101,56 @@ export function castOf(
   participants: readonly Participant[],
   selfUserId: string | null,
 ): CastMember[] {
-  return participants
-    .filter((p) => p.userId !== selfUserId && p.role !== "spectator")
-    .map((p) => {
-      const name = firstWord(p.displayName);
-      return {
-        userId: p.userId,
-        name,
-        initial: asciiUpper([...name][0] ?? ""),
-        color: p.color,
-      };
-    });
+  return roomPeople(participants, selfUserId).map((p) => {
+    const name = firstWord(p.displayName);
+    return {
+      userId: p.userId,
+      name,
+      initial: asciiUpper([...name][0] ?? ""),
+      color: p.color,
+    };
+  });
 }
 
-/** The people in the strip and how each is lit, capped at `cap` with the rest counted. */
+/** Everyone in the room, here or gone, never the TV's own seat or a watcher. Room order. */
+function roomPeople(
+  participants: readonly Participant[],
+  selfUserId: string | null,
+): readonly Participant[] {
+  return participants.filter(
+    (p) => p.userId !== selfUserId && p.role !== "spectator",
+  );
+}
+
+/** Who a finished room credits, its titles' cast (the closing line's names): everyone in the
+ * room, here or gone, as the phones' own reveal reads its roster. Never who happens to be
+ * connected, which churns all evening as phones lock in pockets. Room order. */
+export function roomCredits(
+  participants: readonly Participant[],
+  selfUserId: string | null,
+): string[] {
+  return roomPeople(participants, selfUserId).map((p) => p.userId);
+}
+
+/** The people in the strip and how each is lit, capped at `cap` with the rest counted. At the
+ * finish and after, the strip is the credits: who wrote the board, else the whole room; never
+ * who is connected, so a phone that locks takes no one out of them. */
 export function strip(
   i: StripInputs,
   cap: number = STRIP_CAP,
 ): { members: readonly StripMember[]; extra: number } {
-  const here = herePeople(i.participants, i.selfUserId);
-  const credited =
-    i.phase === "finish" || i.phase === "rest"
-      ? i.participants.filter(
-          (p) => p.userId !== i.selfUserId && i.writers.has(p.userId),
-        )
-      : [];
-  const people = credited.length > 0 ? credited : here;
+  const finished = i.phase === "finish" || i.phase === "rest";
+  const credited = finished
+    ? i.participants.filter(
+        (p) => p.userId !== i.selfUserId && i.writers.has(p.userId),
+      )
+    : [];
+  const people =
+    credited.length > 0
+      ? credited
+      : finished
+        ? roomPeople(i.participants, i.selfUserId)
+        : herePeople(i.participants, i.selfUserId);
   const members = people.slice(0, cap).map((p): StripMember => {
     const name = firstWord(p.displayName);
     const first = [...name][0] ?? "";

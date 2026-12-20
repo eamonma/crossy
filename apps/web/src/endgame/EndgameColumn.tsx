@@ -50,6 +50,7 @@ import { reactionMarks } from "./reactionMarks";
 import type { RowMark } from "./reactionMarks";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { usePageQuiet } from "./pageQuiet";
+import { inkAt } from "./goRows";
 import { useWordAction } from "./wordAction";
 import { useWordFold } from "./wordFold";
 import type { WordFold } from "./wordFold";
@@ -69,7 +70,6 @@ import { STORY } from "./wordStory";
 import type { StoryRow } from "./wordStory";
 
 /** Ink off the line: a row reads in full only on the line (Paper's rule, Story's too). */
-const QUIET = 0.42;
 const FADE_PX = 40;
 /** A still press held this long during play plays at twice the speed until it lifts. */
 const HOLD_MS = 250;
@@ -497,9 +497,7 @@ function useTrack(
     el.style.transform = `translate3d(0, ${(lineInPage - at).toFixed(2)}px, 0)`;
     const list = kids.current;
     for (let i = 0; i < list.length; i++) {
-      const d = Math.abs((centres.current[i] as number) - at);
-      const t = Math.min(1, d / FADE_PX);
-      let ink = 1 - (1 - QUIET) * (t * t * (3 - 2 * t));
+      let ink = inkAt((centres.current[i] as number) - at, FADE_PX);
       // A caption's own row steps back while the caption says it, and comes back as it fades.
       if (said !== null && said.row === i) ink *= 1 - said.up;
       if (Math.abs((inks.current[i] as number) - ink) > 0.01) {

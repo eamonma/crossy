@@ -247,6 +247,39 @@ describe("the screening", () => {
   it("sees the room out at the end with Front row in gold", () => {
     const { store, screening } = screeningRoom(null);
     const end = screening.player.log.rows.length - 1;
+    // Played out: the cues that carry a playing room to its end row keep it playing (§9a).
+    act(() =>
+      store.receive({
+        type: "sync",
+        board: completedBoard({
+          rev: 3,
+          touchRev: 3,
+          fp: fp(),
+          row: end,
+          state: "playing",
+          by: MOVER.userId,
+        }),
+      }),
+    );
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    expect(tvOf().getAttribute("data-screening")).toBe("end");
+    expect(host.querySelector(".tv-front-row img[data-on]")).not.toBeNull();
+    expect(host.textContent).toContain(
+      Copy.completion.solved({ company: "solo" }),
+    );
+  });
+
+  it("§9a: a room paused on its end row stays on the page, never seen out: a word closed there", () => {
+    const { store, screening } = screeningRoom(null);
+    const end = screening.player.log.rows.length - 1;
     act(() =>
       store.receive({
         type: "sync",
@@ -269,11 +302,10 @@ describe("the screening", () => {
         screening={screening}
       />,
     );
-    expect(tvOf().getAttribute("data-screening")).toBe("end");
-    expect(host.querySelector(".tv-front-row img[data-on]")).not.toBeNull();
-    expect(host.textContent).toContain(
-      Copy.completion.solved({ company: "solo" }),
-    );
+    expect(tvOf().getAttribute("data-screening")).toBe("paused");
+    expect(host.querySelector(".tv-page")).not.toBeNull();
+    expect(host.querySelector(".tv-cast")).not.toBeNull();
+    expect(host.querySelector(".tv-front-row")).toBeNull();
   });
 
   it("shows the TV's own notice when it has one", () => {

@@ -12,7 +12,7 @@
 // differently) has no tries to play: the word rises out of the finished board holding its
 // finished answer, each square in its writer's wash, and a show of the same word again leaves it
 // standing.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Clue, Puzzle } from "../../domain/types";
 import { SETTLED_WASH_ALPHA, WASH_ALPHA } from "../../ui/mosaicReveal";
@@ -127,12 +127,13 @@ export function useWordShow({
   const upRef = useRef<Take | null>(null);
   upRef.current = up;
 
-  // A new show opens its word (or plays it again); none sets the word back down.
+  // A new show opens its word (or plays it again); none sets the word back down. Before paint, so
+  // the frame a show lands on already draws the word, never a frame of what stood before it.
   const key =
     shown === null
       ? null
       : `${shown.take}:${shown.word.dir}:${String(shown.word.num)}`;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const was = upRef.current;
     const clues =
       shown?.word.dir === "across" ? puzzle.acrossClues : puzzle.downClues;

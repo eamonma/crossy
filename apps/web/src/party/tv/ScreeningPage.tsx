@@ -1,9 +1,9 @@
 // The screening as a Page (owner ruling 2026-12-19, "page is good for tv endgame"; brand log
 // 2026-12-19-tv-word-page). The board stands on the left, the room's lamp. The right column is the
 // screening's side (the clock, who moved it, the subtitle) until a member shows a word, when the
-// word lifts in place on the board and the column turns into Story's page for it, as the phones
-// tell it: its name and who showed it, the clue, the times, the tape, a row for each go and the
-// counts. Along the foot, the cast key: every member's face and name in their colour, so the room
+// word lifts in place on the board and the column turns into Story's page for it, the phone's word
+// view set again for the room: its name and who showed it, the clue, the times, a row for each go
+// with the counts as the last, and the tape at the foot. Along the foot, the cast key: every member's face and name in their colour, so the room
 // knows who is who without looking down at a phone. The word's people are lit and whoever's go is
 // playing wears a ring; in the plain replay, whoever typed in the last half minute of solve clock
 // is lit.
@@ -19,19 +19,23 @@ import { ClueText } from "../../ui/ClueText";
 import { Logo } from "../../ui/primitives";
 import type { ScreenPlayer, ScreenSnapshot } from "../follower/screen";
 import {
+  QUIET,
   clockDigits,
+  clueLength,
+  inkAt,
+  squareFaces,
   storyCounts,
   storyTimes,
   tapeOf,
   typedWithin,
 } from "../follower/wordPage";
-import type { Mark, StoryParts, StoryRow } from "../follower/wordPage";
+import type { SquareFace, StoryParts, StoryRow } from "../follower/wordPage";
 import type { Screening } from "../follower/wordScreening";
-import { PAGE, pageBoard } from "./layout";
+import { PAGE, castForm, pageBoard } from "./layout";
 import type { Box } from "./layout";
 import { Lifted } from "./LiftedWord";
 import type { WordShow } from "./LiftedWord";
-import { rowWindow } from "./pageRows";
+import { rowTrack } from "./pageRows";
 import type { ShownWordLines } from "./screening";
 import { ScreeningBoard } from "./ScreeningBoard";
 import type { CastMember } from "./strip";
@@ -183,9 +187,9 @@ function place(b: Box): CSSProperties {
 
 // ---- The cast key -----------------------------------------------------------------------------
 
-/** Every member, always, in their colour. Lit: in the word up, or typing at the replay's moment.
- * The one whose go is playing also wears a ring. The rest rest: the face unlit, the name quieter
- * (tvColor.ts restingName), never faint. */
+/** Every member, always, in their colour, every name whole (layout.ts castForm). Lit: in the word
+ * up, or typing at the replay's moment. The one whose go is playing also wears a ring. The rest
+ * rest: the face unlit, the name quieter (tvColor.ts restingName), never faint. */
 function CastKey({
   cast,
   lit,
@@ -197,8 +201,9 @@ function CastKey({
   playing: string | null;
   colorOf: (userId: string | null) => string;
 }) {
+  const form = useMemo(() => castForm(cast.map((m) => m.name)), [cast]);
   return (
-    <ul className="tv-cast" style={place(PAGE.cast)}>
+    <ul className="tv-cast" data-form={form} style={place(PAGE.cast)}>
       {cast.map((m) => {
         const color = colorOf(m.userId);
         const on = lit.has(m.userId);
@@ -216,7 +221,7 @@ function CastKey({
             }
           >
             <span className="tv-cast-face" aria-hidden>
-              {m.initial}
+              {form === "faces" ? m.initial : null}
             </span>
             <span className="tv-cast-name">{m.name}</span>
           </li>
@@ -227,6 +232,12 @@ function CastKey({
 }
 
 // ---- Story's page -----------------------------------------------------------------------------
+// The phone's word view, set again for the room (owner ruling 2026-12-20: mirror the web's word
+// view, laid out for the TV). Story's order, top to bottom: the word's name where Story's pager
+// names it, the clue as its title, the times, the rows of goes on their track with the counts as
+// the last row, and the tape at the foot where Story keeps its bar. What a go shows and how a row
+// steps back from the line are the phone's own (goRows.ts, through the follower); the sizes here
+// are the TV's.
 
 /** The column's inset for the playing row's bar, the time column, and the gaps between. */
 const ROW_INSET = 1.4;
@@ -252,10 +263,11 @@ export function rowSquares(n: number): { side: number; stacked: boolean } {
   };
 }
 
-/** The clue as a title, a step down the scale only when it runs long (Story's own rule). */
+/** The clue as Story's title, at the TV's sizes, a step down the scale as it runs long
+ * (storyLines.ts clueLength, the phone's own steps). */
 export function clueSize(text: string): number {
-  const n = text.length;
-  return n <= 50 ? 3.2 : n <= 110 ? 2.72 : 2.4;
+  const length = clueLength(text);
+  return length === "longest" ? 2.5 : length === "long" ? 2.9 : 3.6;
 }
 
 function WordStoryPage({
@@ -315,6 +327,16 @@ function WordStoryPage({
           </span>
         ))}
       </p>
+      <GoList
+        parts={parts}
+        show={show}
+        side={side}
+        stacked={stacked}
+        colorOf={colorOf}
+        nameOf={nameOf}
+        counts={counts}
+        unit={unit}
+      />
       <div
         className="tv-page-tape"
         aria-hidden
@@ -340,16 +362,6 @@ function WordStoryPage({
           />
         )}
       </div>
-      <GoList
-        parts={parts}
-        show={show}
-        side={side}
-        stacked={stacked}
-        colorOf={colorOf}
-        nameOf={nameOf}
-        unit={unit}
-      />
-      <p className="tv-page-facts">{counts}</p>
     </section>
   );
 }
@@ -364,8 +376,18 @@ function rowState(show: WordShow, i: number): RowState {
   return i < m.row ? "played" : "ahead";
 }
 
-/** The rows, in a window that shows whole rows only (pageRows.ts), the playing row kept near
- * the top. A list that fits never moves. */
+/** A row's ink, Story's rule (goRows.ts inkAt): full on the line, stepping back a row away. At
+ * rest every row reads in full; before the first keystroke every row waits, quiet. */
+function rowInk(show: WordShow, i: number): number {
+  const m = show.moment;
+  if (m === null || m.held) return 1;
+  if (m.row === null) return QUIET;
+  return inkAt(i - m.row, 1);
+}
+
+/** The rows on their track (pageRows.ts), the playing row kept near the line, and the counts as
+ * the last row, as Story ends its page. Every row is one pitch, the box a whole number of them:
+ * at rest no row is cut, and no row is ever hidden or shown by itself. */
 function GoList({
   parts,
   show,
@@ -373,6 +395,7 @@ function GoList({
   stacked,
   colorOf,
   nameOf,
+  counts,
   unit,
 }: {
   parts: StoryParts;
@@ -381,49 +404,64 @@ function GoList({
   stacked: boolean;
   colorOf: (userId: string | null) => string;
   nameOf: (userId: string) => string;
+  counts: string;
   unit: number;
 }) {
-  const box = useRef<HTMLDivElement>(null);
+  const room = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
-  const [win, setWin] = useState({ y: 0, first: 0, last: Infinity });
+  const [geo, setGeo] = useState({ pitch: 0, room: 0 });
   const m = show.moment;
-  const target = m === null || m.held ? parts.rows.length - 1 : (m.row ?? 0);
+  const n = parts.rows.length + 1;
+  const target = m === null || m.held ? n - 1 : (m.row ?? 0);
+  // Measure the rows as they set themselves, then hold every row to the tallest.
   useLayoutEffect(() => {
-    const b = box.current;
+    const r = room.current;
     const l = list.current;
-    if (b === null || l === null) return;
-    const rows = [...l.children].map((el) => {
-      const r = el as HTMLElement;
-      return { top: r.offsetTop, height: r.offsetHeight };
-    });
-    const next = rowWindow(rows, b.clientHeight, target);
-    setWin((w) =>
-      w.y === next.y && w.first === next.first && w.last === next.last
-        ? w
-        : next,
+    if (r === null || l === null) return;
+    l.style.removeProperty("--pitch");
+    const pitch = Math.max(
+      0,
+      ...[...l.children].map((el) => el.getBoundingClientRect().height),
     );
-  }, [target, parts, side, stacked, unit]);
+    if (pitch > 0) l.style.setProperty("--pitch", `${pitch}px`);
+    const next = { pitch, room: r.clientHeight };
+    setGeo((g) => (g.pitch === next.pitch && g.room === next.room ? g : next));
+  }, [parts, side, stacked, unit]);
+  const track = rowTrack(n, geo.pitch, geo.room, target);
   return (
-    <div ref={box} className="tv-page-list">
-      <ol
-        ref={list}
-        className="tv-page-rows"
-        aria-label={Copy.endgame.word.history}
-        style={{ transform: `translateY(${-win.y}px)` }}
+    <div ref={room} className="tv-page-room">
+      <div
+        className="tv-page-list"
+        data-above={track.first > 0 || undefined}
+        data-below={track.first + track.fits < n || undefined}
+        style={geo.pitch > 0 ? { height: track.height } : undefined}
       >
-        {parts.rows.map((r, i) => (
-          <GoRow
-            key={r.id}
-            row={r}
-            state={rowState(show, i)}
-            out={i < win.first || i > win.last}
-            side={side}
-            stacked={stacked}
-            colorOf={colorOf}
-            name={nameOf(r.userId)}
-          />
-        ))}
-      </ol>
+        <ol
+          ref={list}
+          className="tv-page-rows"
+          aria-label={Copy.endgame.word.history}
+          style={
+            {
+              transform: `translateY(${-track.y}px)`,
+              ...(geo.pitch > 0 ? { "--pitch": `${geo.pitch}px` } : {}),
+            } as CSSProperties
+          }
+        >
+          {parts.rows.map((r, i) => (
+            <GoRow
+              key={r.id}
+              row={r}
+              state={rowState(show, i)}
+              ink={rowInk(show, i)}
+              side={side}
+              stacked={stacked}
+              colorOf={colorOf}
+              name={nameOf(r.userId)}
+            />
+          ))}
+          <li className="tv-page-end">{counts}</li>
+        </ol>
+      </div>
     </div>
   );
 }
@@ -433,7 +471,7 @@ function GoList({
 function GoRow({
   row,
   state,
-  out,
+  ink,
   side,
   stacked,
   colorOf,
@@ -441,8 +479,7 @@ function GoRow({
 }: {
   row: StoryRow;
   state: RowState;
-  /** Outside the window: hidden, never cut. */
-  out: boolean;
+  ink: number;
   side: number;
   stacked: boolean;
   colorOf: (userId: string | null) => string;
@@ -453,12 +490,12 @@ function GoRow({
     <li
       className="tv-page-row"
       data-state={state}
-      data-out={out || undefined}
       data-stacked={stacked || undefined}
       style={
         {
           "--who": colorOf(row.userId),
           "--who-rest": restingName(colorOf(row.userId)),
+          "--ink": ink.toFixed(3),
         } as CSSProperties
       }
     >
@@ -472,9 +509,8 @@ function GoRow({
         )}
       </span>
       <RowSquares
-        marks={row.marks}
+        faces={squareFaces(row.marks, row.userId)}
         side={side}
-        by={row.userId}
         colorOf={colorOf}
       />
       <span className="tv-page-who">
@@ -485,17 +521,16 @@ function GoRow({
   );
 }
 
-/** The phone's squares (endgame/textParts.tsx Squares), in TV units on the night board. Letters a
- * go left alone sit quiet, a little above the phone's weight so they survive three metres. */
+/** The phone's squares (goRows.ts squareFaces, as textParts.tsx Squares draws them), in TV units
+ * on the night board. Letters a go left alone sit quiet, a little above the phone's weight so they
+ * survive three metres. */
 function RowSquares({
-  marks,
+  faces,
   side,
-  by,
   colorOf,
 }: {
-  marks: readonly Mark[];
+  faces: readonly SquareFace[];
   side: number;
-  by: string;
   colorOf: (userId: string | null) => string;
 }) {
   return (
@@ -504,28 +539,20 @@ function RowSquares({
       aria-hidden
       style={{ "--side": side } as CSSProperties}
     >
-      {marks.map((m, i) => {
-        const letter = m.k === "empty" ? "" : m.letter;
-        const colour = m.k === "stands" ? colorOf(m.by) : colorOf(by);
-        return (
-          <span
-            key={i}
-            className="tv-page-sq"
-            data-k={m.k}
-            data-right={
-              m.k !== "empty" && m.k !== "erased"
-                ? String(m.correct)
-                : undefined
-            }
-            data-long={letter.length > 1 || undefined}
-            style={{ "--c": colour } as CSSProperties}
-          >
-            {m.k === "typed" && m.correct && <i className="tv-page-wash" />}
-            {m.k === "typed" && !m.correct && <i className="tv-page-ring" />}
-            <b>{letter}</b>
-          </span>
-        );
-      })}
+      {faces.map((f, i) => (
+        <span
+          key={i}
+          className="tv-page-sq"
+          data-k={f.k}
+          data-right={f.right}
+          data-long={f.long || undefined}
+          style={{ "--c": colorOf(f.owner) } as CSSProperties}
+        >
+          {f.wash && <i className="tv-page-wash" />}
+          {f.ring && <i className="tv-page-ring" />}
+          <b>{f.letter}</b>
+        </span>
+      ))}
     </span>
   );
 }

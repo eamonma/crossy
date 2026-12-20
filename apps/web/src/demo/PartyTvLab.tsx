@@ -16,7 +16,10 @@
 //                         the 21 by 21 folded to six people (partyTvScreening.ts); with
 //     word=6D|46A|48D|40D a word shown, or none for the replay paused part way
 //     play=1              the plain replay playing, no word up
-//     at=0.55             where the replay stands, as a share of its rows
+//     at=0.55             where the replay stands, as a share of its rows; 1 is the end row
+//     fresh=1             nobody has pressed: the TV rests on the finished board until a word
+//                         goes up, at the end row, as a room's first Show on TV does
+//     names=long          every member's name long
 //                         `window.partyTvLab.show("6D" | null)` and `.play(row)` move it from a script.
 //
 // The panel flips the two switches the way a member's phone would, by the room's notice. Reduced
@@ -45,9 +48,16 @@ export default function PartyTvLab({ params }: { params: URLSearchParams }) {
 function ScreeningLab({ params }: { params: URLSearchParams }) {
   const reduced = useReducedMotion();
   const at = Number(params.get("at") ?? "0.55");
+  const fresh = params.get("fresh") === "1";
+  const longNames = params.get("names") === "long";
   const lab = useMemo(
-    () => screeningLab({ reduced, at: Number.isFinite(at) ? at : 0.55 }),
-    [reduced, at],
+    () =>
+      screeningLab({
+        reduced,
+        at: fresh ? 1 : Number.isFinite(at) ? at : 0.55,
+        longNames,
+      }),
+    [reduced, at, fresh, longNames],
   );
   useEffect(() => () => lab.dispose(), [lab]);
   useEffect(() => {
@@ -64,8 +74,8 @@ function ScreeningLab({ params }: { params: URLSearchParams }) {
       lab.play(Math.floor(lab.screening.player.log.rows.length * at));
     else if (word !== null && word in SCREENING_WORDS)
       lab.show(word as ScreeningWordKey);
-    else lab.show(null);
-  }, [lab, params, at]);
+    else if (!fresh) lab.show(null);
+  }, [lab, params, at, fresh]);
   return (
     <PartyTv
       store={lab.store}

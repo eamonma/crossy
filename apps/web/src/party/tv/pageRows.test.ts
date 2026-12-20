@@ -1,74 +1,55 @@
-// The TV page's rows of goes (WordPage.tsx) scroll by whole rows: the window over them never cuts
-// a row at its top or bottom edge, and the row on the playhead is always in it.
+// The TV page's rows of goes (ScreeningPage.tsx) ride a track, as Story's page does on the phone:
+// the row on the playhead is kept near the line, and the track glides one row at a time. Every
+// row is one pitch tall and the box holds a whole number of them, so at rest no row is cut at the
+// box's edge, and no row is ever hidden or shown by itself: nothing blinks.
 import { describe, expect, it } from "vitest";
-import { rowWindow } from "./pageRows";
-import type { RowBox } from "./pageRows";
+import { rowTrack } from "./pageRows";
 
-/** Rows of `heights`, `gap` apart, from the list's top. */
-function rows(heights: readonly number[], gap = 10): RowBox[] {
-  let top = 0;
-  return heights.map((height) => {
-    const r = { top, height };
-    top += height + gap;
-    return r;
+describe("the rows' track", () => {
+  it("the box holds a whole number of rows, at least one", () => {
+    expect(rowTrack(10, 50, 260, 0)).toMatchObject({ fits: 5, height: 250 });
+    expect(rowTrack(10, 50, 30, 0)).toMatchObject({ fits: 1, height: 50 });
   });
-}
 
-function whole(list: readonly RowBox[], box: number, target: number) {
-  const w = rowWindow(list, box, target);
-  for (let i = 0; i < list.length; i++) {
-    const r = list[i]!;
-    const top = r.top - w.y;
-    const bottom = top + r.height;
-    const shown = i >= w.first && i <= w.last;
-    if (shown) {
-      expect(top, `row ${i} top`).toBeGreaterThanOrEqual(-1e-9);
-      expect(bottom, `row ${i} bottom`).toBeLessThanOrEqual(box + 1e-9);
+  it("a list that fits never moves, wherever the playhead is", () => {
+    for (let t = 0; t < 4; t++) expect(rowTrack(4, 50, 260, t).first).toBe(0);
+  });
+
+  it("keeps the playing row in the box, near the line, for every row of a long word", () => {
+    const n = 33;
+    for (let t = 0; t < n; t++) {
+      const { first, fits } = rowTrack(n, 50, 400, t);
+      expect(t).toBeGreaterThanOrEqual(first);
+      expect(t).toBeLessThan(first + fits);
     }
-  }
-  expect(target).toBeGreaterThanOrEqual(w.first);
-  expect(target).toBeLessThanOrEqual(w.last);
-  return w;
-}
-
-describe("the rows' window", () => {
-  it("a list that fits never moves and shows every row", () => {
-    const list = rows([40, 40, 40]);
-    expect(rowWindow(list, 200, 2)).toEqual({ y: 0, first: 0, last: 2 });
+    // Mid-list the playing row stands on the line, the next goes in sight under it.
+    const mid = rowTrack(n, 50, 400, 16);
+    expect(16 - mid.first).toBe(Math.floor((mid.fits - 1) * 0.4));
   });
 
-  it("whole rows only, wherever the playhead is, for rows of mixed heights", () => {
-    const list = rows([40, 64, 40, 40, 64, 40, 40, 40, 64, 40, 40, 40]);
-    for (const box of [130, 157, 200, 251])
-      for (let t = 0; t < list.length; t++) whole(list, box, t);
+  it("never runs past the list's end: the last rows fill the box", () => {
+    const { first, fits } = rowTrack(33, 50, 400, 32);
+    expect(first + fits).toBe(33);
   });
 
-  it("the window's top is a row's top, so the first row shown is never cut", () => {
-    const list = rows(Array.from({ length: 32 }, (_, i) => (i % 3 ? 40 : 64)));
-    for (let t = 0; t < list.length; t++) {
-      const w = whole(list, 300, t);
-      expect(w.y).toBe(list[w.first]!.top);
+  it("glides one row at a time as the playhead steps on, never jumping a row", () => {
+    let was = rowTrack(33, 50, 400, 0).first;
+    for (let t = 1; t < 33; t++) {
+      const now = rowTrack(33, 50, 400, t).first;
+      expect(now - was).toBeGreaterThanOrEqual(0);
+      expect(now - was).toBeLessThanOrEqual(1);
+      was = now;
     }
   });
 
-  it("the playhead's row sits near the line it is kept on, early in the window", () => {
-    const list = rows(Array.from({ length: 20 }, () => 40));
-    const w = rowWindow(list, 300, 10, 0.4);
-    const mid = list[10]!.top + 20 - w.y;
-    expect(mid).toBeGreaterThan(300 * 0.2);
-    expect(mid).toBeLessThan(300 * 0.6);
+  it("rests on a whole row: the track is moved by whole pitches only", () => {
+    for (let t = 0; t < 33; t++) {
+      const { y } = rowTrack(33, 47.5, 400, t);
+      expect(y / 47.5).toBe(Math.round(y / 47.5));
+    }
   });
 
-  it("at the end the window stands on the last row", () => {
-    const list = rows(Array.from({ length: 20 }, () => 40));
-    const w = whole(list, 300, 19);
-    expect(w.last).toBe(19);
-  });
-
-  it("a row taller than the window is shown from its top", () => {
-    const list = rows([40, 400, 40]);
-    const w = rowWindow(list, 300, 1);
-    expect(w.first).toBe(1);
-    expect(w.y).toBe(list[1]!.top);
+  it("an unmeasured list stands still", () => {
+    expect(rowTrack(5, 0, 400, 3)).toMatchObject({ first: 0, y: 0 });
   });
 });
