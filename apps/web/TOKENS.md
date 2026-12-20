@@ -226,11 +226,13 @@ board:
     silhouette-frame: sand-7 # the old border-strong: a frame, not a control boundary
     silhouette-terminal-opacity: 0.5
 
-# Looks beside the default one (Studio), chosen in Settings and stamped as data-palette on
-# <html>. A palette re-points tokens the default look already declares and declares none of its
-# own. Each value is [light, dark], or one value for both; scripts/ds-theme.ts emits a light and a
-# dark block for each. src/tokenContrast.test.ts and src/ui/boardContrast.test.ts hold every
-# palette to the default look's floors; src/ui/pinkContrast.test.ts holds what pink adds.
+# Looks beside the default one (Studio), chosen in Settings, one for the day and one for the
+# night, and stamped as data-palette on <html> for the mode painted. A palette re-points tokens the
+# default look already declares and declares none of its own. Each value is [light, dark], or one
+# value for both; scripts/ds-theme.ts emits a light and a dark block for each. A palette with
+# `modes: [dark]` offers the night only: one value per name, and only the dark block.
+# src/tokenContrast.test.ts and src/ui/boardContrast.test.ts hold every palette, in each mode it
+# offers, to the default look's floors; src/themeVector.test.ts runs vectors/themes' floors.
 palette:
   # Crossy pink. By day, rose plaster: Panton's warm pinks thinned to a ground, one hue (oklch
   # H 12) from the board's blush paper down to the muted text. By night, a pink night by moonlight:
@@ -272,6 +274,84 @@ palette:
       silhouette-open: [cell-default, "#b399a4"] # dark: oklch(0.710 0.034 350)
       silhouette-block: [cell-block, "#080305"] # dark: oklch(0.110 0.018 350)
       silhouette-line: [border, "#9b858f"] # dark: oklch(0.640 0.030 350)
+  # Straw, hidden until a device unlocks it. By day, a pale straw room (oklch H 97) over a board
+  # that stays paper: the gold lamp must stay unmistakable on it, and the cursor floor (95% of
+  # Studio's OKLab distance) allows a square no warmer than chroma 0.008, so the straw lives in
+  # the page, the panels and the lattice, never the squares. By night, a dark olive (H 112),
+  # never amber: the lamp is amber, and the board's squares hold chroma 0.02 so it keeps its
+  # distance. Your word and the crossing clue take a cool slate step (H 250), the moonlight.
+  straw:
+    primitives:
+      sand:
+        1: ["#fffef8", "#141503"] # oklch(0.996 0.008 99) / oklch(0.189 0.034 112)
+        2: ["#f8f1cf", "#1b1d06"] # oklch(0.955 0.045 98) / oklch(0.222 0.039 114)
+        3: ["#f5eecb", "#25260e"] # oklch(0.946 0.046 98) / oklch(0.261 0.040 111)
+        4: ["#eee5c0", "#2d2f17"] # oklch(0.920 0.049 96) / oklch(0.296 0.040 113)
+        6: ["#ded6b1", "#3c3e25"] # oklch(0.873 0.050 97) / oklch(0.355 0.040 112)
+        7: ["#d2caa5", "#4f5239"] # oklch(0.836 0.050 97) / oklch(0.429 0.039 114)
+        8: ["#beb692", "#62644d"] # oklch(0.774 0.050 97) / oklch(0.495 0.035 112)
+        9: ["#908866", "#6f715a"] # oklch(0.625 0.049 96) / oklch(0.540 0.035 112)
+        10: ["#847c5a", "#7c7e68"] # oklch(0.585 0.050 97) / oklch(0.585 0.032 112)
+        11: ["#635d3f", "#a8aa95"] # oklch(0.476 0.046 98) / oklch(0.731 0.030 112)
+        25: ["#fffdf5", sand-2] # oklch(0.993 0.011 95): the card face, a breath of straw
+      amber:
+        3: ["#fff7c2", "#2d3f52"] # dark: oklch(0.361 0.040 250)
+    roles:
+      panel-feature: [sand-1, sand-3]
+    paint:
+      cell-default: [sand-1, "#323328"] # dark: oklch(0.316 0.019 112), the olive square
+      cell-block: [sand-12, "#030302"] # dark: oklch(0.096 0.005 107)
+      cell-word: [blue-3, "#364b61"] # dark: oklch(0.405 0.046 250), the moonlight on your word
+      letter-pencil: ["#7a7974", "#969897"] # the ink thinned toward each square (D33)
+      silhouette-open: [cell-default, "#a1a48f"] # dark: oklch(0.710 0.030 114)
+      silhouette-block: [cell-block, "#050503"] # dark: oklch(0.113 0.008 108)
+      silhouette-line: [border, "#8c8e7b"] # dark: oklch(0.640 0.028 112)
+  # Umber, hidden until a device unlocks it. By day, a coffee-pale room (oklch H 70) over a
+  # board that stays paper, as Straw's does and for the same lamp. By night, deep chocolate
+  # (H 47): the squares a milk-chocolate step at chroma 0.027 so the lamp keeps its distance,
+  # your word and the crossing clue the cool slate moonlight (H 250).
+  umber:
+    primitives:
+      sand:
+        1: ["#fffbf7", "#1f0f07"] # oklch(0.990 0.007 68) / oklch(0.189 0.031 48)
+        2: ["#ffedd7", "#28160d"] # oklch(0.955 0.035 73) / oklch(0.222 0.034 47)
+        3: ["#ffebd2", "#331f15"] # oklch(0.950 0.039 73) / oklch(0.262 0.036 47)
+        4: ["#f4dfc8", "#3d271c"] # oklch(0.915 0.038 70) / oklch(0.297 0.038 47)
+        6: ["#e7cfb4", "#4d362b"] # oklch(0.867 0.045 71) / oklch(0.356 0.038 47)
+        7: ["#dcc3a7", "#604a3e"] # oklch(0.831 0.047 70) / oklch(0.429 0.036 50)
+        8: ["#c9af94", "#735c51"] # oklch(0.770 0.048 68) / oklch(0.495 0.035 47)
+        9: ["#9b8368", "#7f695f"] # oklch(0.625 0.049 70) / oklch(0.539 0.032 46)
+        10: ["#8f775d", "#8b776d"] # oklch(0.585 0.048 69) / oklch(0.585 0.029 48)
+        11: ["#6d5840", "#baa69c"] # oklch(0.475 0.046 70) / oklch(0.740 0.027 48)
+        25: ["#fffcf8", sand-2] # oklch(0.992 0.006 75): the card face
+      amber:
+        3: ["#fff7c2", "#2d3f52"] # dark: oklch(0.361 0.040 250)
+    roles:
+      panel-feature: [sand-1, sand-3]
+    paint:
+      cell-default: [sand-1, "#3e2e27"] # dark: oklch(0.317 0.027 45), the chocolate square
+      cell-block: [sand-12, "#040202"] # dark: oklch(0.091 0.008 19)
+      cell-word: [blue-3, "#364b61"] # dark: oklch(0.405 0.046 250), the moonlight on your word
+      letter-pencil: ["#7a7874", "#9c9696"] # the ink thinned toward each square (D33)
+      silhouette-open: [cell-default, "#b29c92"] # dark: oklch(0.709 0.030 46)
+      silhouette-block: [cell-block, "#060303"] # dark: oklch(0.104 0.010 19)
+      silhouette-line: [border, "#9b877e"] # dark: oklch(0.639 0.028 46)
+  # OLED, a night-only look (modes: [dark]; the day picker never lists it). The lights out: the
+  # room, the page and the blocks true black, the panels and fills a breath above it in
+  # Moonlight's hue, the Moonlight board unchanged on top (its squares 1.72:1 off the black).
+  # One value per name: there is no light half.
+  oled:
+    modes: [dark]
+    primitives:
+      sand:
+        1: "#000000"
+        2: "#0b0c10" # oklch(0.155 0.009 274)
+        3: "#16191e" # oklch(0.212 0.011 261)
+        4: "#1e2127" # oklch(0.247 0.012 264)
+        6: "#2a2e36" # oklch(0.301 0.016 264)
+    paint:
+      cell-block: "#000000"
+      silhouette-block: "#000000"
 
 # Old names that still resolve. Do not use them in new code.
 deprecated:
@@ -354,10 +434,18 @@ components ask for a role and never branch on the theme.
 
 ## Palettes
 
-A palette is a second look beside the default one, Studio, chosen in Settings under
-Appearance and stamped as `data-palette` on `<html>` next to `data-theme`. Each works in
-light and in dark. `index.html` stamps both before the first paint, so a reload never
-flashes the default look (`src/ui/themeBoot.test.ts`).
+A palette is a look beside the default one, Studio, chosen in Settings under Appearance,
+one for the day and one for the night (Colours by day, Colours by night), and stamped as
+`data-palette` on `<html>` next to `data-theme`: the day palette while light is painted,
+the night palette while dark is. `index.html` stamps both before the first paint, so a
+reload never flashes the default look (`src/ui/themeBoot.test.ts`). A choice stored before
+day and night were split (`crossy-palette`) reads as both.
+
+A palette offers light and dark unless it names one mode (`modes: [dark]`), as OLED does;
+the generator then emits that mode's block alone, and the other mode's picker never lists
+it. Straw and Umber are hidden (`HIDDEN_PALETTES`): carried and painted, but listed only on
+a browser that has unlocked them (five taps on Crosstopher at the foot of the Colours rows,
+each within two seconds; a long press on either hides them again).
 
 A palette declares no tokens of its own. It re-points ones the default look declares, each
 as `[light, dark]`, and the generator emits `:root[data-palette="<name>"]` and
@@ -386,6 +474,31 @@ vector. Adding a look: `vectors/themes/README.md`.
   louder than the room. `src/ui/pinkContrast.test.ts` measures the roster against the pink
   paper and the gold against the pink ground; the default look's contrast suites run on
   pink too.
+
+**Straw** (`straw`, hidden):
+
+- By day, a pale straw room in one hue (oklch H 97): the page `#f8f1cf`, the card face
+  `#fffdf5`, the lattice and hairlines `#ded6b1`, the muted text `#635d3f`.
+- The board stays paper, `#fffef8` (chroma 0.008). The gold cursor is yellow too, and its
+  floor (95% of Studio's OKLab distance from the square) allows no warmer square, so the
+  straw lives around the board, never on its squares.
+- By night, a dark olive (H 112), never amber, since the lamp is amber: the room `#141503`,
+  the square `#323328` at chroma 0.02, blocks `#030302`. Your word and the crossing clue
+  take a cool slate step (H 250), the moonlight.
+
+**Umber** (`umber`, hidden):
+
+- By day, a coffee-pale room (H 70): the page `#ffedd7`, the card `#fffcf8`, hairlines
+  `#e7cfb4`, the muted text `#6d5840`. The board's paper is `#fffbf7`, for the lamp's sake.
+- By night, deep chocolate (H 47): the room `#1f0f07`, the square `#3e2e27`, blocks
+  `#040202`, your word and the crossing clue the slate moonlight.
+
+**OLED** (`oled`, night only): the room, the page and the blocks true black `#000000`, the
+panels and fills a breath above it in Moonlight's hue (`#0b0c10`, `#16191e`), and the
+Moonlight board unchanged on top, its squares `#303640` at 1.72:1 off the black.
+
+All three keep ink, every gold, the functional hues and the player colours. No ground,
+panel, fill or paper passes oklch chroma 0.05.
 
 ## Color roles
 

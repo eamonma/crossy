@@ -4,16 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- The stored look, stamped before the first paint so a reload never flashes the default
-         look: data-theme (light or dark) and data-palette (one of themeModel.ts's PALETTES), by
-         its rules and keys. A classic script on purpose: a module would run after paint.
-         src/ui/themeBoot.test.ts runs this source against the model. -->
+         look: data-theme (light or dark) and data-palette, the painted mode's own (one of
+         themeModel.ts's PALETTES that offers it), by its rules and keys. A classic script on
+         purpose: a module would run after paint. src/ui/themeBoot.test.ts runs this source
+         against the model. -->
     <script id="theme-boot">
       (function () {
         var mode = null;
-        var palette = null;
+        var day = null;
+        var night = null;
+        var before = null;
         try {
           mode = localStorage.getItem("crossy-theme");
-          palette = localStorage.getItem("crossy-palette");
+          day = localStorage.getItem("crossy-palette-day");
+          night = localStorage.getItem("crossy-palette-night");
+          before = localStorage.getItem("crossy-palette");
         } catch (e) {
           // Blocked storage: the device's mode in the default look.
         }
@@ -23,7 +28,12 @@
             window.matchMedia("(prefers-color-scheme: dark)").matches);
         var root = document.documentElement;
         root.setAttribute("data-theme", dark ? "dark" : "light");
-        var palettes = ["studio", "pink"];
+        // Each mode's looks, the default first; a choice from before the split reads as both.
+        var palettes = dark
+          ? ["studio", "pink", "straw", "umber", "oled"]
+          : ["studio", "pink", "straw", "umber"];
+        var palette = dark ? night : day;
+        if (palette === null) palette = before;
         root.setAttribute(
           "data-palette",
           palettes.indexOf(palette) > 0 ? palette : palettes[0],

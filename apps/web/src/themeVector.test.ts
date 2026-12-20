@@ -20,7 +20,7 @@ import {
   scopeOf,
 } from "../scripts/ds-theme";
 import { IDENTITY_ROSTER } from "./ui/identityRoster";
-import { PALETTES } from "./ui/themeModel";
+import { HIDDEN_PALETTES, PALETTES, PALETTE_MODES } from "./ui/themeModel";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const vector = (file: string): unknown =>
@@ -34,8 +34,10 @@ type Block = Record<string, Record<string, string>>;
 interface ThemeEntry {
   id: string;
   name: string;
-  light: Record<Client, Block>;
-  dark: Record<Client, Block>;
+  modes?: Mode[];
+  hidden?: boolean;
+  light?: Record<Client, Block>;
+  dark?: Record<Client, Block>;
 }
 interface ThemesDoc {
   clients: Client[];
@@ -62,6 +64,9 @@ const THEMES = vector("themes.json") as ThemesDoc;
 const FLOORS = vector("floors.json") as FloorsDoc;
 const MODES: Mode[] = ["light", "dark"];
 const decls = declarations(parseTokens(readFileSync(TOKENS_PATH, "utf8")));
+
+/** The modes a theme offers: its `modes`, or both. */
+const offered = (theme: ThemeEntry): Mode[] => theme.modes ?? MODES;
 
 /** A custom property as one look paints it, chasing var() to an opaque hex. */
 function token(palette: string, mode: Mode, name: string): string {
@@ -94,7 +99,32 @@ describe("themes vector: the web carries exactly the vector's themes", () => {
 
   it("Studio is the default look and comes first: the Kept floors measure against it", () => {
     expect(THEMES.themes[0]?.id).toBe(DEFAULT_PALETTE);
+    expect(offered(THEMES.themes[0]!)).toEqual(MODES);
+    expect(THEMES.themes[0]?.hidden).toBeUndefined();
   });
+
+  it("each look offers the vector's modes, in the model and in the generated scopes", () => {
+    for (const theme of THEMES.themes) {
+      expect([
+        ...PALETTE_MODES[theme.id as keyof typeof PALETTE_MODES],
+      ]).toEqual(offered(theme));
+      if (theme.id !== DEFAULT_PALETTE)
+        expect(decls.palettes[theme.id]?.modes).toEqual(offered(theme));
+    }
+  });
+
+  it("the hidden looks are exactly the vector's", () => {
+    expect([...HIDDEN_PALETTES]).toEqual(
+      THEMES.themes.filter((t) => t.hidden === true).map((t) => t.id),
+    );
+  });
+
+  for (const theme of THEMES.themes)
+    it(`${theme.id}: holds a block for exactly the modes it offers`, () => {
+      expect(MODES.filter((mode) => theme[mode] !== undefined)).toEqual(
+        offered(theme),
+      );
+    });
 
   for (const theme of THEMES.themes)
     it(`${theme.id}: its name is the web's Colors option, from the copy key ${theme.name}`, () => {
@@ -111,8 +141,8 @@ describe("themes vector: the web carries exactly the vector's themes", () => {
 
 describe("themes vector: each web look equals the vector's web column", () => {
   for (const theme of THEMES.themes)
-    for (const mode of MODES) {
-      const block = theme[mode].web;
+    for (const mode of offered(theme)) {
+      const block = theme[mode]!.web;
       it(`${theme.id} ${mode}: the block carries exactly the web's roles`, () => {
         const carried = Object.entries(block).flatMap(([section, roles]) =>
           Object.keys(roles).map((r) => `${section}.${r}`),
@@ -202,7 +232,7 @@ function values(name: string, theme: string, mode: Mode): string[] {
       if (name.startsWith("$")) throw new Error(`unknown operand ${name}`);
       if (THEMES.roles[name]?.web === undefined)
         throw new Error(`${name} is not a role the web carries`);
-      const value = lookup(entry[mode].web, name);
+      const value = lookup(entry[mode]!.web, name);
       if (value === undefined) throw new Error(`${theme} lacks ${name}`);
       return [value.toLowerCase()];
     }
@@ -239,7 +269,9 @@ describe("themes vector: every floor bound to the web holds on every theme", () 
   const studio = THEMES.themes[0]!.id;
   for (const floor of FLOORS.floors)
     for (const mode of floor.on.web ?? [])
-      for (const theme of THEMES.themes)
+      for (const theme of THEMES.themes.filter((t) =>
+        offered(t).includes(mode),
+      ))
         it(`${floor.id}: ${theme.id} ${mode}`, () => {
           const got = pairs(floor, theme.id, mode);
           const base = pairs(floor, studio, mode);

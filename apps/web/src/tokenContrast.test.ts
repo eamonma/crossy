@@ -17,20 +17,17 @@ import {
   scopeOf,
 } from "../scripts/ds-theme";
 import { contrastRatio } from "./ui/checkVote/voteView";
+import { PALETTES, PALETTE_MODES, type Palette } from "./ui/themeModel";
 
 const decls = declarations(parseTokens(readFileSync(TOKENS_PATH, "utf8")));
 
-// A look is a palette in a mode: the default Studio look and Crossy pink, each light and dark.
-// Every floor below holds in all four.
+// A look is a palette in a mode: every palette in each mode it offers (themeModel.ts's
+// PALETTE_MODES). Every floor below holds in all of them.
 type Theme = "light" | "dark";
-type Palette = "studio" | "pink";
 type Look = `${Palette} ${Theme}`;
-const LOOKS: Look[] = [
-  "studio light",
-  "studio dark",
-  "pink light",
-  "pink dark",
-];
+const LOOKS: Look[] = PALETTES.flatMap((palette) =>
+  PALETTE_MODES[palette].map((mode): Look => `${palette} ${mode}`),
+);
 const scopes = Object.fromEntries(
   LOOKS.map((look) => {
     const [palette, mode] = look.split(" ") as [Palette, Theme];
