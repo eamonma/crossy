@@ -90,8 +90,16 @@ interface TagFit {
   readonly top: number | null;
 }
 
+/** Whether the band's names stack one to a line, keyed by who they are, and whether the band has
+ * risen past its own height to hold them. */
+interface BandFit {
+  readonly key: string;
+  readonly stack: boolean;
+  readonly risen: boolean;
+}
+
 /** Names in their colours, a quiet dot between; each name with its dot is one `.tr-who`, so a tag
- * can stack them one to a line. */
+ * or the band can stack them one to a line. */
 function Names({
   ids,
   nameOf,
@@ -161,20 +169,30 @@ export function RevealStage(props: StageProps) {
   const layerBox = useRef<HTMLDivElement>(null);
   const tagBox = useRef<HTMLDivElement>(null);
   const rowBox = useRef<HTMLDivElement>(null);
+  const bandRow = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState(0);
   const [m, setM] = useState<Measure | null>(null);
   const [fit, setFit] = useState<TagFit | null>(null);
+  const [bandFit, setBandFit] = useState<BandFit | null>(null);
 
   useLayoutEffect(() => {
     const el = stage.current;
     if (el === null || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => setSize((n) => n + 1));
     ro.observe(el);
-    return () => ro.disconnect();
+    // Names set in a face still loading measure again once it is in.
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live) setSize((n) => n + 1);
+    });
+    return () => {
+      live = false;
+      ro.disconnect();
+    };
   }, []);
 
   // Offsets and rects of untransformed boxes, so the measure is the band's own layout whatever
-  // the pose. Once per title, and again on a resize.
+  // the pose. Once per title, and again on a resize or when the band's names stack and it rises.
   const titleText = reveal?.title ?? null;
   const squareless = reveal !== null && reveal.cells.length === 0;
   useLayoutEffect(() => {
@@ -187,6 +205,7 @@ export function RevealStage(props: StageProps) {
       return;
     }
     const big = Math.min(BIG_FONT / BAND_FONT, (s.width * BIG_MAX_W) / w);
+    const bandEl = bandBox.current;
     setM({
       dx: b.left + b.width / 2 - (tb.left + tb.width / 2),
       dy: b.top + b.height / 2 - (tb.top + tb.height / 2),
@@ -196,13 +215,14 @@ export function RevealStage(props: StageProps) {
         ? bandSpot(
             s,
             b,
-            bandBox.current?.getBoundingClientRect() ?? null,
+            bandEl?.getBoundingClientRect() ?? null,
+            bandEl ? parseFloat(getComputedStyle(bandEl).minHeight) : NaN,
             Math.max(w, deedBox.current?.offsetWidth ?? 0),
             puzzle.cols,
           )
         : null,
     });
-  }, [titleText, size, squareless, puzzle.cols]);
+  }, [titleText, size, squareless, puzzle.cols, bandFit]);
 
   const transformAt = (b: number, p: Pose): string | undefined => {
     if (m === null) return undefined;
@@ -266,6 +286,10 @@ export function RevealStage(props: StageProps) {
   let tagKey: string | null = null;
   let bandNames: readonly string[] | null = null;
   if (card !== null && card.kind === "closing" && !seq.solo) bandNames = cast;
+  // A moment with no squares names its people in the band from its start, unseen until its name
+  // lands, so the band has its height before the title flies from it.
+  if (reveal !== null && !seq.solo && spot === null)
+    bandNames = namedBy(reveal, cast);
   if (reveal !== null && !seq.solo && lines.name > 0) {
     const ids = namedBy(reveal, cast);
     const at = spot;
@@ -349,6 +373,31 @@ export function RevealStage(props: StageProps) {
       setFit({ ...fit, left, top });
   }, [tagKey, spot, size, fit, cols, rows]);
 
+  // The band's names: a row while it fits the band at full size, else one to a line, never cut
+  // short or shrunk (tagFit.ts, as the tag's). Where they stack past its foot the band rises over
+  // the board (reveal.css).
+  const bandKey = bandNames === null ? null : bandNames.join(",");
+  useLayoutEffect(() => {
+    const band = bandBox.current;
+    const row = bandRow.current;
+    if (bandKey === null || !band || !row) return;
+    const stack = tagStacks(row.offsetWidth, band.clientWidth);
+    if (
+      bandFit === null ||
+      bandFit.key !== bandKey ||
+      bandFit.stack !== stack
+    ) {
+      setBandFit({ key: bandKey, stack, risen: false });
+      return;
+    }
+    // Laid out so: has the band grown past its own height, over the board?
+    const risen =
+      band.offsetHeight > parseFloat(getComputedStyle(band).minHeight) + 1;
+    if (risen !== bandFit.risen) setBandFit({ ...bandFit, risen });
+  }, [bandKey, size, bandFit]);
+  const bandNow = bandFit !== null && bandFit.key === bandKey ? bandFit : null;
+  const bandStack = bandNow?.stack === true;
+
   const title = card?.title ?? null;
   const said = spoken(card, pos.step, cast, nameOf);
 
@@ -405,7 +454,16 @@ export function RevealStage(props: StageProps) {
             style={{ opacity: SCRIM * bigNow * lines.title }}
           />
         )}
-        <div ref={bandBox} className="tr-band">
+        <div
+          ref={bandBox}
+          className="tr-band"
+          data-risen={bandNow?.risen || undefined}
+          style={
+            {
+              "--veil": Math.max(lines.title, lines.name),
+            } as CSSProperties
+          }
+        >
           {title !== null && (
             <span
               ref={titleBox}
@@ -457,9 +515,20 @@ export function RevealStage(props: StageProps) {
             </span>
           )}
           {bandNames !== null && (
-            <span className="tr-names" style={{ opacity: lines.name }}>
-              <Names ids={bandNames} nameOf={nameOf} colorOf={colorOf} />
-            </span>
+            <>
+              <span
+                className="tr-names"
+                data-stack={bandStack || undefined}
+                aria-hidden={lines.name === 0 || undefined}
+                style={{ opacity: lines.name }}
+              >
+                <Names ids={bandNames} nameOf={nameOf} colorOf={colorOf} />
+              </span>
+              {/* The names as one row, unseen: how wide the row would be. */}
+              <span ref={bandRow} className="tr-names tr-names-row" aria-hidden>
+                <Names ids={bandNames} nameOf={nameOf} colorOf={colorOf} />
+              </span>
+            </>
           )}
         </div>
         <p className="sr-only" aria-live="polite">
@@ -472,15 +541,26 @@ export function RevealStage(props: StageProps) {
 
 /** Where a squareless title's spare tile stands (ENDGAME.md ruling 57): in the caption band, left of
  * its words, or where they fill the band's width (a phone), above the band, centred. In squares from
- * the board's top left. */
+ * the board's top left. Its size is the band's own height's share (`base`), however far stacked
+ * names raise the band. */
 function bandSpot(
   stage: DOMRect,
   box: DOMRect,
-  band: DOMRect | null,
+  bandRect: DOMRect | null,
+  base: number,
   words: number,
   cols: number,
 ): BandSpot | null {
-  if (band === null || box.width <= 0) return null;
+  if (bandRect === null || box.width <= 0) return null;
+  const band = {
+    left: bandRect.left,
+    top: bandRect.top,
+    width: bandRect.width,
+    height:
+      Number.isFinite(base) && base > 0
+        ? Math.min(bandRect.height, base)
+        : bandRect.height,
+  };
   const u = box.width / (cols + 0.06);
   const x0 = box.left + 0.03 * u;
   const y0 = box.top + 0.03 * u;

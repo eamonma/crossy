@@ -1096,6 +1096,29 @@ export function endgameFixtures(): readonly EndgameFixture[] {
       ["silence", "wrong-letter", "written-over", "run", "check"],
     ),
     room(
+      "long",
+      "Six people, each with a long name: names that never fit one line",
+      "Long names",
+      {
+        seed: 6606,
+        solved: MOSAIC_15_FOUR,
+        players: [
+          P("Bartholomew Featherstonehaugh", 50, 0.22, 0.3, [0.2, 0.2]),
+          P("Wilhelmina Cholmondeley", 58, 0.3, 0.5, [0.25, 0.8]),
+          P("Maximiliana Wolfeschlegel", 52, 0.16, 0.2, [0.8, 0.25]),
+          P("Ignatius Throckmorton-Vane", 64, 0.26, 0.4, [0.8, 0.8]),
+          P("Persephone Marchbanks", 60, 0.2, 0.3, [0.5, 0.5]),
+          P("Montgomery Abercrombie", 62, 0.24, 0.3, [0.5, 0.2], {
+            joinAfter: 90,
+          }),
+        ],
+        pauses: [{ atFill: 0.6, seconds: 160 }],
+        eraseRate: 0.25,
+        fixRate: 0.2,
+      },
+      ["silence", "run"],
+    ),
+    room(
       "big",
       "Eight people on a synthetic 21 by 21: 441 squares, the performance worst case",
       "The big one",

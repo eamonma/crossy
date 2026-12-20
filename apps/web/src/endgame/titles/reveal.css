@@ -141,13 +141,17 @@
   pointer-events: none;
 }
 
-/* The caption band: the title, its line, and names where a moment has no squares to land on. */
+/* The caption band: the title, its line, and names where a moment has no squares to land on. Its
+   foot stays put: names stacked past its height raise its top over the board, never past the
+   stage's. */
 .tr-band {
   position: absolute;
   left: calc(var(--u) * 6);
   right: calc(var(--u) * 6);
   bottom: calc(var(--u) * 2.5);
-  height: calc(var(--u) * 13.5);
+  min-height: calc(var(--u) * 13.5);
+  max-height: calc(100% - var(--u) * 4.5);
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -159,8 +163,27 @@
     left: calc(var(--u) * 2.5);
     right: calc(var(--u) * 2.5);
     bottom: calc(var(--u) * 5);
-    height: calc(var(--u) * 19);
+    min-height: calc(var(--u) * 19);
+    max-height: calc(100% - var(--u) * 7);
   }
+}
+/* Risen over the board, the band brings the ground with it, so its words never sit on the tiles. It
+   fades up from the board across the stage's width, and comes and goes with the band's words. */
+.tr-band[data-risen]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--u) * -4);
+  bottom: calc(var(--u) * -6);
+  left: -100vw;
+  right: -100vw;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklch, var(--tr-ground) 94%, transparent) calc(var(--u) * 4)
+  );
+  opacity: var(--veil, 1);
+  pointer-events: none;
 }
 .tr-title {
   position: relative;
@@ -194,6 +217,29 @@
 .tr-names {
   font-size: calc(var(--u) * 2.8);
   font-weight: 600;
+  white-space: nowrap;
+}
+/* One to a line at full size when their row is wider than the band (RevealStage, tagFit.ts). A
+   name wider than the band wraps; none is cut short or shrunk. */
+.tr-names[data-stack] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  line-height: 1.2;
+  white-space: normal;
+}
+.tr-names[data-stack] .tr-sep {
+  display: none;
+}
+/* The names as one row, unseen: only its width is read. */
+.tr-names-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
 }
 @container tr-stage (aspect-ratio < 0.85) {
   .tr-title-text {

@@ -3,7 +3,8 @@
 // wears, with no backend. It exists so every state can be looked at and measured without a
 // finished game to hand. Query parameters pick the room and the state:
 //
-//   room=four | solo | sittings | seven | big     which synthetic room (endgameFixtures.ts)
+//   room=four | five | solo | sittings | seven    which synthetic room (endgameFixtures.ts)
+//        | long | big
 //   as=member | late | nobody | loading           what the two routes answered: both, picks
 //                                                 only (a later joiner), neither, not yet
 //   title=<text>                                  the room's name, in place of the fixture's
@@ -20,7 +21,9 @@
 //                                                 whose page it is, by roster place;
 //                                                 titles=room plays the room's own moments that
 //                                                 lift a few squares (the slow cooker, the veto,
-//                                                 the slow burn, the blitz) instead
+//                                                 the slow burn, the blitz) instead;
+//                                                 bare=1 strips every title's squares, so each
+//                                                 moment names its people in the caption band
 //   screen=tv                                     the party TV on the room instead, seeing the
 //                                                 last square land (tvLabStore.ts)
 //   reactions=1                                   the room's recorded reactions in the replay,
@@ -67,15 +70,16 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   const titlesParam = params.get("titles");
   const withTitles = titlesParam === "1" || titlesParam === "room";
   const scene = params.get("scene") ?? "afterwards";
-  const titles = useMemo(
-    () =>
+  const bare = params.get("bare") === "1";
+  const titles = useMemo(() => {
+    const all =
       titlesParam === "room"
         ? fixtureRoomTitles(fixture)
         : withTitles
           ? fixtureTitles(fixture)
-          : [],
-    [titlesParam, withTitles, fixture],
-  );
+          : [];
+    return bare ? all.map((x) => ({ ...x, cells: [] })) : all;
+  }, [titlesParam, withTitles, fixture, bare]);
   const recorded = params.get("reactions") === "1";
   const spam = params.get("spam") === "1";
   // The room's own reactions, live on this page and sent nowhere (no session).
