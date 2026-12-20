@@ -205,54 +205,60 @@ describe("Settings, signed in", () => {
 
   it("Solving: the Backspace switch is a real switch, named by its title, described by its explanation", () => {
     const tag =
-      /<button[^>]*aria-labelledby="backspace-previous-word-label"[^>]*>/.exec(
+      /<button[^>]*aria-labelledby="solving-backspaceIntoPreviousWord-label"[^>]*>/.exec(
         html,
       )?.[0];
     expect(tag).toBeDefined();
     expect(tag).toContain('role="switch"');
     expect(tag).toContain('aria-checked="false"');
     expect(tag).toContain(
-      'aria-describedby="backspace-previous-word-explanation"',
+      'aria-describedby="solving-backspaceIntoPreviousWord-explanation"',
     );
     expect(html).toMatch(
       new RegExp(
-        `id="backspace-previous-word-label"[^>]*>${escape(C.solving.backspace.title)}<`,
+        `id="solving-backspaceIntoPreviousWord-label"[^>]*>${escape(C.solving.backspace.title)}<`,
       ),
     );
     expect(html).toMatch(
       new RegExp(
-        `id="backspace-previous-word-explanation"[^>]*>${escape(C.solving.backspace.off)}<`,
+        `id="solving-backspaceIntoPreviousWord-explanation"[^>]*>${escape(C.solving.backspace.off)}<`,
       ),
     );
   });
 
-  it("Solving: the Space switch sits below the Backspace switch, off by default, before the scope footer", () => {
+  it("Solving: Within a word (Skip filled, End of word, Space), then Between clues (Skip finished, Backspace), then the scope footer", () => {
     expect(
       inOrder(page, [
-        C.solving.backspace.title,
+        C.solving.group.withinWord,
+        C.solving.skipFilled.title,
+        C.solving.endOfWord.title,
         C.solving.space.title,
         C.solving.space.off,
+        C.solving.group.betweenClues,
+        C.solving.skipFinished.title,
+        C.solving.skipFinished.on,
+        C.solving.backspace.title,
         C.solving.footer,
       ]),
     ).toBe(true);
     const tag =
-      /<button[^>]*aria-labelledby="space-switches-direction-label"[^>]*>/.exec(
+      /<button[^>]*aria-labelledby="solving-spaceSwitchesDirection-label"[^>]*>/.exec(
         html,
       )?.[0];
     expect(tag).toBeDefined();
     expect(tag).toContain('role="switch"');
     expect(tag).toContain('aria-checked="false"');
     expect(tag).toContain(
-      'aria-describedby="space-switches-direction-explanation"',
+      'aria-describedby="solving-spaceSwitchesDirection-explanation"',
     );
     expect(html).toMatch(
       new RegExp(
-        `id="space-switches-direction-label"[^>]*>${escape(C.solving.space.title)}<`,
+        `id="solving-spaceSwitchesDirection-label"[^>]*>${escape(C.solving.space.title)}<`,
       ),
     );
     expect(html).toMatch(
       new RegExp(
-        `id="space-switches-direction-explanation"[^>]*>${escape(C.solving.space.off)}<`,
+        `id="solving-spaceSwitchesDirection-explanation"[^>]*>${escape(C.solving.space.off)}<`,
       ),
     );
   });
@@ -359,7 +365,7 @@ describe("Solving: the Backspace switch reads the browser's stored choice", () =
 
   function backspaceSwitch(html: string): string {
     return (
-      /<button[^>]*aria-labelledby="backspace-previous-word-label"[^>]*>/.exec(
+      /<button[^>]*aria-labelledby="solving-backspaceIntoPreviousWord-label"[^>]*>/.exec(
         html,
       )?.[0] ?? ""
     );

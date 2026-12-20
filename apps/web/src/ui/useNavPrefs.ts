@@ -1,5 +1,6 @@
 // Personal navigation preferences, per device and client-local (localStorage, the `crossy:`
-// namespace the other client-local keys use). No wire call, no server state: these steer only
+// namespace the other client-local keys use; each key and its encoding live in the Solving
+// registry, settings/solvingRegistry.ts). No wire call, no server state: these steer only
 // where the local cursor lands after a keystroke. One provider owns the state so a change in
 // Settings applies live everywhere (the game board reads the same context) without a reload.
 // Storage failures (private mode, blocked storage) cost persistence only, never the in-memory
@@ -19,26 +20,21 @@ import {
   type NavPrefs,
   type SpaceBehavior,
 } from "../input/prefs";
-
-const SKIP_KEY = "crossy:nav:skip-filled";
-const END_KEY = "crossy:nav:end-of-word";
-const BACKSPACE_KEY = "crossy:nav:backspace-into-previous-word";
-const SPACE_KEY = "crossy:nav:space";
+import {
+  SOLVING_SETTINGS,
+  solvingSetting,
+  type SolvingSetting,
+} from "./settings/solvingRegistry";
 
 interface NavPrefsValue {
   readonly prefs: NavPrefs;
+  /** Set one Solving setting by its registry entry (vectors/settings/solving.json id). */
+  readonly setSetting: (entry: SolvingSetting, value: boolean | string) => void;
   readonly setSkipFilledInWord: (on: boolean) => void;
   readonly setEndOfWord: (value: EndOfWord) => void;
   readonly setBackspaceIntoPreviousWord: (on: boolean) => void;
   readonly setSpace: (value: SpaceBehavior) => void;
-}
-
-/** A stored boolean: "1" or "0", anything else (absent included) keeps the default. */
-function readFlag(key: string, fallback: boolean): boolean {
-  const raw = window.localStorage.getItem(key);
-  if (raw === "1") return true;
-  if (raw === "0") return false;
-  return fallback;
+  readonly setSkipFinishedClues: (on: boolean) => void;
 }
 
 /** Whether the primary pointer is coarse (touch). The one device signal the defaults use; false
@@ -54,35 +50,35 @@ function primaryPointerIsCoarse(): boolean {
   }
 }
 
-/** The prefs for this browser: each stored value, else the default for this device. */
+/** Apply one setting's value through its registry entry. */
+function applied(
+  prefs: NavPrefs,
+  entry: SolvingSetting,
+  value: boolean | string,
+): NavPrefs {
+  return entry.kind === "switch"
+    ? entry.write(prefs, value as boolean)
+    : entry.write(prefs, value as string);
+}
+
+/** The prefs for this browser: each stored value (read through its registry entry), else the
+ *  default for this device. A stored value that does not decode keeps the default. */
 export function readStoredNavPrefs(): NavPrefs {
   if (typeof window === "undefined") return DEFAULT_NAV_PREFS;
   const defaults = navPrefsDefaultsFor({
     coarsePointer: primaryPointerIsCoarse(),
   });
-  let { skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space } =
-    defaults;
+  let prefs = defaults;
   try {
-    skipFilledInWord = readFlag(SKIP_KEY, skipFilledInWord);
-    const end = window.localStorage.getItem(END_KEY);
-    if (end === "next-clue" || end === "first-blank") endOfWord = end;
-    backspaceIntoPreviousWord = readFlag(
-      BACKSPACE_KEY,
-      backspaceIntoPreviousWord,
-    );
-    const stored = window.localStorage.getItem(SPACE_KEY);
-    if (stored === "clear-and-advance" || stored === "switch-direction")
-      space = stored;
+    for (const entry of SOLVING_SETTINGS) {
+      const value = entry.decode(window.localStorage.getItem(entry.storedKey));
+      if (value !== undefined) prefs = applied(prefs, entry, value);
+    }
   } catch {
     // Blocked storage: fall back to this device's defaults.
+    return defaults;
   }
-  return {
-    ...defaults,
-    skipFilledInWord,
-    endOfWord,
-    backspaceIntoPreviousWord,
-    space,
-  };
+  return prefs;
 }
 
 function write(key: string, value: string): void {
@@ -98,35 +94,44 @@ const NavPrefsContext = createContext<NavPrefsValue | null>(null);
 export function NavPrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<NavPrefs>(readStoredNavPrefs);
 
-  const setSkipFilledInWord = useCallback((on: boolean) => {
-    setPrefs((cur) => ({ ...cur, skipFilledInWord: on }));
-    write(SKIP_KEY, on ? "1" : "0");
-  }, []);
+  const setSetting = useCallback(
+    (entry: SolvingSetting, value: boolean | string) => {
+      setPrefs((cur) => applied(cur, entry, value));
+      write(
+        entry.storedKey,
+        entry.kind === "switch"
+          ? entry.encode(value as boolean)
+          : entry.encode(value as string),
+      );
+    },
+    [],
+  );
 
-  const setEndOfWord = useCallback((value: EndOfWord) => {
-    setPrefs((cur) => ({ ...cur, endOfWord: value }));
-    write(END_KEY, value);
-  }, []);
-
-  const setBackspaceIntoPreviousWord = useCallback((on: boolean) => {
-    setPrefs((cur) => ({ ...cur, backspaceIntoPreviousWord: on }));
-    write(BACKSPACE_KEY, on ? "1" : "0");
-  }, []);
-
-  const setSpace = useCallback((value: SpaceBehavior) => {
-    setPrefs((cur) => ({ ...cur, space: value }));
-    write(SPACE_KEY, value);
-  }, []);
+  const by = useCallback(
+    (id: string) => (value: boolean | string) =>
+      setSetting(solvingSetting(id), value),
+    [setSetting],
+  );
 
   return createElement(
     NavPrefsContext.Provider,
     {
       value: {
         prefs,
-        setSkipFilledInWord,
-        setEndOfWord,
-        setBackspaceIntoPreviousWord,
-        setSpace,
+        setSetting,
+        setSkipFilledInWord: by("skipFilledInWord"),
+        setEndOfWord: (value: EndOfWord) =>
+          setSetting(
+            solvingSetting("endOfWord"),
+            value === "next-clue" ? "nextClue" : "firstBlank",
+          ),
+        setBackspaceIntoPreviousWord: by("backspaceIntoPreviousWord"),
+        setSpace: (value: SpaceBehavior) =>
+          setSetting(
+            solvingSetting("spaceSwitchesDirection"),
+            value === "switch-direction",
+          ),
+        setSkipFinishedClues: by("skipFinishedClues"),
       },
     },
     children,
@@ -139,10 +144,12 @@ export function useNavPrefs(): NavPrefsValue {
   return (
     useContext(NavPrefsContext) ?? {
       prefs: DEFAULT_NAV_PREFS,
+      setSetting: () => {},
       setSkipFilledInWord: () => {},
       setEndOfWord: () => {},
       setBackspaceIntoPreviousWord: () => {},
       setSpace: () => {},
+      setSkipFinishedClues: () => {},
     }
   );
 }

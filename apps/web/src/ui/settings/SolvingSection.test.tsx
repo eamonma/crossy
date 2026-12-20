@@ -25,6 +25,7 @@ const SPACE_KEY = "crossy:nav:space";
 
 function renderWith(stored: Record<string, string>): {
   space: SwitchProps | undefined;
+  finished: SwitchProps | undefined;
   writes: [string, string][];
 } {
   const writes: [string, string][] = [];
@@ -48,9 +49,12 @@ function renderWith(stored: Record<string, string>): {
     </NavPrefsProvider>,
   );
   const space = switches.find(
-    (s) => s["aria-labelledby"] === "space-switches-direction-label",
+    (s) => s["aria-labelledby"] === "solving-spaceSwitchesDirection-label",
   );
-  return { space, writes };
+  const finished = switches.find(
+    (s) => s["aria-labelledby"] === "solving-skipFinishedClues-label",
+  );
+  return { space, finished, writes };
 }
 
 describe("SolvingSection, the Space switch", () => {
@@ -75,6 +79,29 @@ describe("SolvingSection, the Space switch", () => {
     expect(writes).toEqual([
       [SPACE_KEY, "switch-direction"],
       [SPACE_KEY, "clear-and-advance"],
+    ]);
+  });
+});
+
+describe("SolvingSection, the Skip finished clues switch", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("is on for an unset browser, and off when 0 is stored", () => {
+    expect(renderWith({}).finished?.checked).toBe(true);
+    expect(
+      renderWith({ "crossy:nav:skip-finished-clues": "0" }).finished?.checked,
+    ).toBe(false);
+  });
+
+  it("flipping it writes its own key as 1 or 0", () => {
+    const { finished, writes } = renderWith({});
+    finished?.onCheckedChange?.(false);
+    finished?.onCheckedChange?.(true);
+    expect(writes).toEqual([
+      ["crossy:nav:skip-finished-clues", "0"],
+      ["crossy:nav:skip-finished-clues", "1"],
     ]);
   });
 });

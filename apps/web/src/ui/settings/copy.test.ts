@@ -14,7 +14,6 @@ import {
   deleteFailureOf,
   reactionAriaLabel,
   reactionSetErrorOf,
-  solvingCopyOf,
 } from "./copy";
 
 const C = Copy.settings;
@@ -101,31 +100,5 @@ describe("Account: delete failures", () => {
       C.account.deleteError.unauthorized,
     );
     expect(deleteFailureOf("unknown")).toBe(C.account.deleteError.unknown);
-  });
-});
-
-describe("Solving: the explanation follows the value", () => {
-  it("skip filled squares, on and off", () => {
-    expect(solvingCopyOf.skip(true)).toBe(C.solving.skipFilled.on);
-    expect(solvingCopyOf.skip(false)).toBe(C.solving.skipFilled.off);
-  });
-
-  it("at the end of a word, each option", () => {
-    expect(solvingCopyOf.end("first-blank")).toBe(
-      C.solving.endOfWord.firstBlankExplanation,
-    );
-    expect(solvingCopyOf.end("next-clue")).toBe(
-      C.solving.endOfWord.nextClueExplanation,
-    );
-  });
-
-  it("backspace into previous word, on and off", () => {
-    expect(solvingCopyOf.backspace(true)).toBe(C.solving.backspace.on);
-    expect(solvingCopyOf.backspace(false)).toBe(C.solving.backspace.off);
-  });
-
-  it("space switches direction, on and off", () => {
-    expect(solvingCopyOf.space("switch-direction")).toBe(C.solving.space.on);
-    expect(solvingCopyOf.space("clear-and-advance")).toBe(C.solving.space.off);
   });
 });
