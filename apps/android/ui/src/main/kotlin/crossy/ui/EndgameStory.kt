@@ -177,7 +177,7 @@ internal fun WordStoryView(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     tvControl: WordControl? = null,
-    onTv: () -> Unit = {},
+    onTv: (WordKey) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -263,7 +263,7 @@ internal fun WordStoryView(
             }
             if (tvControl != null) {
                 Spacer(Modifier.width(6.dp))
-                TvWordAction(tvControl, label, ground, onClick = onTv)
+                TvWordAction(tvControl, label, ground, onKey = onTv)
             }
             Spacer(Modifier.weight(1f))
             CloseButton(Copy.endgame.word.close(label = label), muted, onClose)

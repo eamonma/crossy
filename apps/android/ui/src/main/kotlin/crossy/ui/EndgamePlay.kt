@@ -614,8 +614,8 @@ internal fun PlayBay(
                         Copy.solve.clueName(number = lift.number, direction = directionWire(lift.direction)),
                         ground,
                         named = true,
-                    ) {
-                        if (control == WordControl.CLOSE) follower.closeShown() else follower.show(lift.tvWord())
+                    ) { key ->
+                        if (key == WordKey.CLOSE) follower.closeShown() else follower.show(lift.tvWord())
                     }
                 }
             } else {
@@ -663,10 +663,10 @@ internal fun PlayBay(
                 onClose = { controller.closeDetail() },
                 modifier = Modifier.fillMaxSize(),
                 tvControl = follower?.wordControl(detail.clue.tvWord()),
-                onTv = {
+                onTv = { key ->
                     val f = follower
                     if (f != null) {
-                        if (f.wordControl(detail.clue.tvWord()) == WordControl.CLOSE) f.closeShown() else f.show(detail.clue.tvWord())
+                        if (key == WordKey.CLOSE) f.closeShown() else f.show(detail.clue.tvWord())
                     }
                 },
             )

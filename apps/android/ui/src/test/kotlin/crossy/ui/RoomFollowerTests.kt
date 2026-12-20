@@ -182,6 +182,33 @@ class RoomFollowerTests {
     }
 
     @Test
+    fun whileTheWordIsUpItsViewHoldsShowAgainAndClose_PROTOCOL9a() {
+        val f = follower()
+        val word = PlaybackWord(WordDirection.Across, 1)
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))
+        assertEquals(listOf(WordKey.SHOW), f.wordControl(word)?.keys)
+        f.show(word)
+        assertEquals(listOf(WordKey.AGAIN, WordKey.CLOSE), f.wordControl(word)?.keys)
+        assertEquals(listOf(WordKey.SHOW), f.wordControl(PlaybackWord(WordDirection.Down, 2))?.keys, "another word is only shown")
+    }
+
+    @Test
+    fun showAgainSendsTheWordAgain_PROTOCOL9a() {
+        val f = follower()
+        val word = PlaybackWord(WordDirection.Across, 1)
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))
+        f.show(word)
+        val first = sent.last()
+        f.heard(notice(2, 4, "u-me", PlaybackState.PAUSED, nonce = first.nonce, word = first.word))
+        f.show(word)
+        val again = sent.last()
+        assertEquals(PlaybackState.PAUSED, again.state)
+        assertEquals(first.word, again.word, "the same word, pressed again")
+        assertTrue(again.nonce != first.nonce)
+        assertEquals(WordControl.CLOSE, f.wordControl(word))
+    }
+
+    @Test
     fun anotherMembersWordIsSaidAndNamed() {
         val f = follower()
         f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))

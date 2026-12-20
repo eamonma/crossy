@@ -91,7 +91,22 @@ data class RoomMover(val userId: String, val name: String, val verb: String, val
 data class RoomShownWord(val word: PlaybackWord, val by: String, val mine: Boolean, val line: String)
 
 /** What a word's view offers for the TV. */
-enum class WordControl { SHOW, CLOSE }
+enum class WordControl {
+    SHOW,
+    CLOSE,
+    ;
+
+    /** The keys the view holds: Show on TV; while the word is up, Show again, which plays its tries
+     *  on the TV again, and Close (web WordOnTv, iOS RoomWordControl.keys). */
+    val keys: List<WordKey>
+        get() = when (this) {
+            SHOW -> listOf(WordKey.SHOW)
+            CLOSE -> listOf(WordKey.AGAIN, WordKey.CLOSE)
+        }
+}
+
+/** One key of a word's TV control. */
+enum class WordKey { SHOW, AGAIN, CLOSE }
 
 /** What the bar shows (iOS RoomRemoteFace). */
 enum class RemoteFace {
