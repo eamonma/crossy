@@ -41,3 +41,8 @@ jobs:
       - name: UI unit tests (:ui, Robolectric)
         working-directory: apps/android
         run: ./gradlew --no-daemon :ui:testDebugUnitTest
+      # The composition root's JVM tests (session restore, deep links, Back, the settings stores).
+      # One flavor is enough: dev and prod differ only in the public origins they dial.
+      - name: App unit tests (:app, devDebug)
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :app:testDevDebugUnitTest
