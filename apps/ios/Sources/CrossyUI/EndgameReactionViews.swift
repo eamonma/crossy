@@ -6,6 +6,7 @@
 // under the finger), and the fan rides the chrome spring. Nothing travels under Reduce Motion:
 // the glass cuts and only the faces cross-fade.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -287,6 +288,40 @@ struct EndgameDockView<Faces: View>: View {
                 let onKey = d.react.insetBy(dx: -8, dy: -8).contains(value.location)
                 react.ended(d.slot(at: value.location, count: react.emojis.count), onKey)
             }
+    }
+}
+
+// MARK: - The bar while a word is up on the TV
+
+/// The room's bar while the open word is up on the TV (RoomFollower.folds,
+/// apps/web/src/party/remote/WORD-ON-TV.md): the room's play key alone, one glass circle in the
+/// bar's middle (EndgameDock.foldKey), with no react, steps, speed or tape. It plays the room on,
+/// which takes the word down, so it always reads as play.
+struct EndgameFoldBar: View {
+    /// The bar, measured in the room's space.
+    let dock: EndgameDock
+    let ground: GridGround
+    let play: () -> Void
+
+    var body: some View {
+        let key = dock.foldKey
+        let spoken = Copy.endgame.play.start
+        Button(action: play) {
+            EndgamePlayGlyph(playing: false)
+                .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .frame(width: key.width, height: key.height)
+                .contentShape(Circle())
+                .modifier(EndgameReactGlass(corner: key.height / 2))
+        }
+        .buttonStyle(RoomPress())
+        .accessibilityLabel(Text(verbatim: spoken))
+        .accessibilityShowsLargeContentViewer {
+            Image(systemName: "play.fill")
+            Text(verbatim: spoken)
+        }
+        .environment(\.colorScheme, ground.isDark ? .dark : .light)
+        .frame(width: key.width, height: key.height)
+        .offset(x: key.minX, y: key.minY)
     }
 }
 

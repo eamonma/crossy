@@ -593,6 +593,40 @@ final class RoomFollowerTests: XCTestCase {
         XCTAssertFalse(r.follower.folds(clue()), "a phone that cannot send keeps its own Story")
     }
 
+    // Folded, the pager sends the word it turns to up on the TV in the last one's place
+    // (WORD-ON-TV.md); unfolded it only turns the page.
+
+    func test_turningThePage_whileTheWordIsUp_sendsTheNewWordUp_PROTOCOL9a() {
+        let (r, at) = following()
+        r.follower.show(clue())
+        link.deliver(notice(r, row: at, .paused, by: r.me.userId, nonce: "x1", word: wire(clue())))
+        r.follower.turned(from: clue(), to: clue(1))
+        XCTAssertEqual(
+            link.sent.last,
+            .touch(MovePlaybackTouch(fp: r.rows.fp, row: at, state: .paused, via: .press, nonce: "x2", word: wire(clue(1)))))
+        XCTAssertEqual(r.follower.shown?.clue, clue(1))
+        XCTAssertTrue(r.follower.folds(clue(1)), "the view folds onto the new word")
+    }
+
+    func test_turningThePage_ofAnotherMembersWord_sendsItUpAsThisMember_PROTOCOL9a() {
+        let (r, at) = following()
+        link.deliver(notice(r, row: at, .paused, word: wire(clue())))
+        r.follower.turned(from: clue(), to: clue(1))
+        XCTAssertEqual(r.follower.shown?.clue, clue(1))
+        XCTAssertEqual(r.follower.shown?.by, r.me.userId)
+    }
+
+    func test_turningThePage_unfolded_sendsNothing_PROTOCOL9a() {
+        let (r, at) = following()
+        let before = link.sent.count
+        r.follower.turned(from: clue(), to: clue(1))
+        XCTAssertEqual(link.sent.count, before, "nothing is up: the pager only turns the page")
+        link.deliver(notice(r, row: at, .paused, word: wire(clue(2))))
+        r.follower.turned(from: clue(), to: clue(1))
+        XCTAssertEqual(link.sent.count, before, "another word is up: this view was never folded")
+        XCTAssertEqual(r.follower.shown?.clue, clue(2))
+    }
+
     func test_anotherMembersWord_isSaidAsTheirs_notAsAPause_PROTOCOL9a() {
         let (r, at) = following()
         link.deliver(notice(r, row: at, .paused, word: wire(clue())))

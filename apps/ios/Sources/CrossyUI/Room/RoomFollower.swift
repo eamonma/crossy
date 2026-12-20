@@ -261,11 +261,20 @@ public final class RoomFollower {
     }
 
     /// While `clue` is the word up on the room's TV and this phone may move it, the word's view
-    /// keeps only the word's controls: its name, the pager, Show again, Close and the transport.
-    /// Story's rows, tape and replay fold away until the word closes. The phone that showed it
-    /// folds at once; another member's line opens the same.
+    /// keeps only the word's controls: its name, the pager, Show again, Close, the clue and the
+    /// room's play key (apps/web/src/party/remote/WORD-ON-TV.md). Story's rows, tape, its own
+    /// close and the replay fold away until the word closes. The phone that showed it folds at
+    /// once; another member's line opens the same.
     public func folds(_ clue: EndgameClue) -> Bool {
         wordControl(for: clue) == .close
+    }
+
+    /// The word's view turned from `from` to `to` (the pager or a swipe). Folded, the new word goes
+    /// up on the TV in the last one's place, so the view stays folded on it; unfolded the pager
+    /// only turns the page.
+    public func turned(from: EndgameClue, to: EndgameClue) {
+        guard to != from, folds(from) else { return }
+        show(to)
     }
 
     /// Show on TV: the room rests where it stands and the TV opens `clue`.

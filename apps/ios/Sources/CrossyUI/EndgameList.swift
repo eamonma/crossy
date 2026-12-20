@@ -127,9 +127,18 @@ struct EndgameListForm: View {
                 }
 
                 // The room's bar, in the play's frames. While the open word is up on the TV the
-                // tape folds away with Story's page, and the bar holds the room's steps.
-                dockView(scene: folded ? nil : scene, parts: parts)
-                    .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
+                // bar is the room's play key alone (RoomFollower.folds, EndgameFoldBar).
+                Group {
+                    if folded {
+                        EndgameFoldBar(dock: dock, ground: ground) { playFromFold() }
+                            .transition(.opacity)
+                    } else {
+                        dockView(scene: scene, parts: parts)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.15), value: folded)
+                .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 // A word up on the TV: its line floats over the bar while the list is up.
                 ZStack {
@@ -639,6 +648,8 @@ struct EndgameListForm: View {
             tap: { row, instant in tapRow(row, instant: instant) },
             move: { delta in
                 guard let d = detail, let word = model.word(after: d.word, by: delta) else { return }
+                // Up on the TV, the new word goes up in this one's place (RoomFollower.turned).
+                if let remote, remote.face != .hidden { remote.turned(from: d.word.clue, to: word.clue) }
                 SolveHaptics.shared.play(.travelTick)
                 withAnimation(.easeOut(duration: 0.22)) { show(word, cell: nil, direction: delta) }
             })
@@ -666,6 +677,16 @@ struct EndgameListForm: View {
         let rate = model.player?.chosenSpeed ?? EndgameSpeed.standard
         if d.tap(go, instant: instant, at: now, rate: rate) == .play { model.memory.detailStep = go.from }
         detail = d
+        wake()
+    }
+
+    /// The fold's play key: the room plays on from where it rests, which takes the word down; the
+    /// word closes here and the list follows the room.
+    private func playFromFold() {
+        close()
+        guard let player = model.player else { return }
+        if player.isPlaying { player.pause(at: now) }
+        player.toggle(at: now)
         wake()
     }
 

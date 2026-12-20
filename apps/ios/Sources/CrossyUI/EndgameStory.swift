@@ -25,9 +25,11 @@
 // Story draws what it is handed. The form holds the state (WordDetailState) and the clock, and
 // every row is the values it is handed, so a name or a colour that lands late redraws it.
 //
-// With a TV paired, while the open word is up on the TV (RoomFollower.folds), the page folds away:
-// the head keeps the word's name, the pager, Show again and Close, and the clue under them, and
-// the bar holds the room's transport, not the tape. The page comes back when the word closes.
+// With a TV paired, while the open word is up on the TV (RoomFollower.folds), the page folds away
+// (apps/web/src/party/remote/WORD-ON-TV.md): the head keeps the word's name, the pager, Show again
+// and Close, and the clue and its times under them; Story's own close steps aside for the TV's, and
+// the bar is the room's play key alone (EndgameFoldBar). A turn of the page sends the new word up in
+// the last one's place (RoomFollower.turned). The page comes back when the fold ends.
 
 import CrossyCopy
 import CrossyDesign
@@ -258,6 +260,9 @@ struct EndgameStory: View {
     /// page a turn left, or the neighbour, set at rest.
     private func pages(x: CGFloat) -> some View {
         let side = x < -0.5 ? 1 : x > 0.5 ? -1 : 0
+        // A page turned while the word is up goes up in its place, so the page beside it and the
+        // page a turn left are folded with it.
+        let folded = self.folded
         var shown = [StoryLeafItem(scene: scene, side: 0)]
         if side != 0, let beside = besideScene(side), beside.word.clue != scene.word.clue {
             shown.append(StoryLeafItem(scene: beside, side: side))
@@ -269,7 +274,8 @@ struct EndgameStory: View {
                     scene: item.scene, width: width, height: pagesHeight, sizes: sizes,
                     live: item.side == 0, reduceMotion: reduceMotion,
                     scrollLocked: axis == .across || pulling,
-                    tap: actions.tap, step: step, onTop: { atTop = $0 }, remote: remote
+                    tap: actions.tap, step: step, onTop: { atTop = $0 }, remote: remote,
+                    folded: folded
                 )
                 .offset(x: x + CGFloat(item.side) * width)
                 .transition(.opacity)
@@ -290,10 +296,14 @@ struct EndgameStory: View {
         return settle?.offset(at: t) ?? 0
     }
 
+    /// The open word is up on the room's TV: Story keeps the word's controls alone.
+    private var folded: Bool { remote?.folds(scene.word.clue) == true }
+
     // MARK: The grabber and the close
 
     /// A grabber at the top edge says the page pulls down; the close sits at the end of the head's
-    /// first line. Both stay put while the page turns: they belong to Story, not to a word.
+    /// first line. Both stay put while the page turns: they belong to Story, not to a word. While
+    /// the word is up on the TV the close steps aside: Close in the head is the TV's.
     private var chrome: some View {
         let quiet = scene.ink.opacity(StoryType.quiet)
         return ZStack(alignment: .top) {
@@ -305,21 +315,25 @@ struct EndgameStory: View {
                 .accessibilityHidden(true)
             HStack {
                 Spacer(minLength: 0)
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: min(sizes.small, 22) * 0.92, weight: .semibold))
-                        .foregroundStyle(quiet)
-                        .frame(width: StoryMetrics.line, height: StoryMetrics.line)
-                        .contentShape(Rectangle())
+                if !folded {
+                    Button(action: close) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: min(sizes.small, 22) * 0.92, weight: .semibold))
+                            .foregroundStyle(quiet)
+                            .frame(width: StoryMetrics.line, height: StoryMetrics.line)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(StoryPress())
+                    .accessibilityLabel(Text(verbatim: Copy.endgame.word.close(label: scene.label)))
+                    .accessibilitySortPriority(7)
+                    .transition(.opacity)
                 }
-                .buttonStyle(StoryPress())
-                .accessibilityLabel(Text(verbatim: Copy.endgame.word.close(label: scene.label)))
-                .accessibilitySortPriority(7)
             }
             .padding(.trailing, max(0, margin - 17))
             .padding(.top, StoryMetrics.lineTop)
         }
         .frame(width: size.width, alignment: .top)
+        .animation(reduceMotion ? nil : .crossyChrome, value: folded)
     }
 
     // MARK: Turning and closing
@@ -583,6 +597,9 @@ private struct StoryLeaf: View {
     let onTop: (Bool) -> Void
     /// The remote, for the head's Show on TV.
     var remote: RoomFollower? = nil
+    /// The open word is up on the TV (RoomFollower.folds): this page keeps the word's controls
+    /// alone, as does the page beside it while a turn is on the move.
+    var folded = false
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// The row a finger just chose, which is in sight already and stays where it is.
@@ -601,8 +618,6 @@ private struct StoryLeaf: View {
         // room, and scrolls with the page once it would squeeze them (EndgameStoryHead.pins).
         let pinned = EndgameStoryHead.pins(
             facts: factsHeight, page: EndgameStoryHead.pageFloor(height), stacked: sizes.stacked)
-        // The word is up on the TV: its view keeps the word's controls alone.
-        let folded = remote?.folds(scene.word.clue) == true
         VStack(alignment: .leading, spacing: 0) {
             pager
             if pinned || folded { facts.padding(.horizontal, margin) }
@@ -677,8 +692,9 @@ private struct StoryLeaf: View {
                     )
                     .accessibilitySortPriority(7.5)
                 }
-                // The close's place, which Story holds still over every page.
-                Color.clear.frame(width: StoryMetrics.line + max(0, margin - 17), height: 1)
+                // The close's place, which Story holds still over every page; while the word is
+                // up the close steps aside and the TV's keys end at the margin.
+                Color.clear.frame(width: folded ? margin : StoryMetrics.line + max(0, margin - 17), height: 1)
                     .accessibilityHidden(true)
             }
         }
