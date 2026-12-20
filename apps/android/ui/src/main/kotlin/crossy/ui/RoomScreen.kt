@@ -564,8 +564,8 @@ fun RoomScreen(
     var confettiStartedAt by remember(puzzle) { mutableStateOf<Double?>(null) }
     var celebrationFired by remember(puzzle) { mutableStateOf(false) }
     // A finish seen live with a TV in the room, decided as it lands: the TV has the names to say, so
-    // the bloom paints no one's colour (ENDGAME.md ruling 52). It plays only before the endgame
-    // settles, which is before any reveal, so it never needs to give the colours back.
+    // the board turns to bisque and says no one's colour (ENDGAME.md ruling 52; fired late, owner
+    // ruling 2026-12-19). The quiet reveal keeps it bisque until the TV's titles are over.
     var quietFinish by remember(puzzle) { mutableStateOf(false) }
     // The finish the titles ceremony runs from, in wall seconds (Reveal.finishClock): the moment this
     // phone heard the last square land, or the server's finish time when it caught up by a reconnect.
@@ -1060,11 +1060,21 @@ fun RoomScreen(
                         me = render.selfUserId,
                         solveSeconds = (endgameState as? EndgameData.Play)?.keystrokes?.durationSeconds,
                         finishAt = finishAt,
+                        owners = analysisModel.bundle?.owners?.let { owners -> { cell: Int -> owners[cell] } },
                     )
                 },
                 onCeremony = { held -> ceremony = held },
                 bloomBoard = { boardModifier ->
-                    Box(boardModifier) {
+                    // Fired late (owner ruling 2026-12-19): where the titles will play, or a TV in the
+                    // room will stage them, the finish turns the board to bisque in place of the bloom.
+                    // The bisque is the quiet phone's plain state, in place of the grey bloom.
+                    val firedAt = moment.startedAt
+                    if (firedAt != null && celebrationFired && (quietFinish || revealScene != null)) {
+                        KilnFinish(
+                            geometry, ground, remember(endgameRoster, ground) { EndgamePeople(endgameRoster, ground) },
+                            values, firedAt, reduceMotion, boardModifier,
+                        )
+                    } else Box(boardModifier) {
                         CrossyGrid(
                             geometry = geometry,
                             values = values,
@@ -1074,7 +1084,7 @@ fun RoomScreen(
                             ground = ground,
                             cursorTint = cursorTint,
                             flashes = flashes,
-                            mosaic = if (quietFinish) mosaic?.plain(ground.tokens.number) else mosaic,
+                            mosaic = mosaic,
                             reduceMotion = reduceMotion,
                             gridContentDescription = gridA11yLabel,
                             markStyle = markStyle,

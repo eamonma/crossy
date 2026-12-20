@@ -80,8 +80,6 @@ export const RENDERS: readonly Render[] = [
     name: "letter-over-another",
     moments: [at0(key({ i: 4, over: true, x: -1 }))],
   },
-  { name: "quiet", moments: [at0({ k: "doze" })] },
-  { name: "quiet-ends", moments: [at0({ k: "wake", eyes: true })] },
   { name: "vote-opens", moments: [at0({ k: "voteOpen" })] },
   { name: "ballot", moments: [at0({ k: "ballot", n: 2 })] },
   {
@@ -149,9 +147,7 @@ const evening: { m: Moment; delay: number }[] = [
   { m: key({ i: 33, x: col(62), over: true }), delay: 17.5 },
   ...correction(19, 34),
   { m: { k: "leave", order: 3 }, delay: 23.5 },
-  { m: { k: "doze" }, delay: 25 },
   { m: key({ i: 46, x: col(90) }), delay: 40 },
-  { m: { k: "wake", eyes: true }, delay: 40 },
   ...run(40.4, 47, 91, 5, 0.24),
   ...run(42.6, 52, 120, 4, 0.3),
   { m: { k: "voteOpen" }, delay: 46 },
@@ -171,7 +167,7 @@ const evening: { m: Moment; delay: number }[] = [
 
 /** An evening in miniature, about 70 seconds: people arriving one by one and two together, a
  * word, three people typing at once, a letter over another's and a run of erasures, someone
- * leaving, a quiet stretch and the letter that ends it, a vote called and carried with its marks,
+ * leaving, a quiet stretch heard as silence, a vote called and carried with its marks,
  * the last words and the finish. For hearing Gilt as one piece rather than a set of sounds. */
 export const EVENING: Render = {
   name: "evening",

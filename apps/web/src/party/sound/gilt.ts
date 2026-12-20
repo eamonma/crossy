@@ -53,7 +53,6 @@ export const SOUND_NAMES = [
   "clack",
   "heavy0",
   "heavy1",
-  "lid",
   "blink",
   "cup",
   "bisque",
@@ -548,8 +547,6 @@ export function buildSound(sr: number, name: SoundName): Sound {
       ]);
       return done(out);
     }
-    case "lid":
-      return done(lid(sr, 600, 4300));
     case "blink":
       return done(
         hits(sr, 0.3, [
@@ -696,13 +693,6 @@ const CARRIED: readonly Step[] = [
   ["c5", 0.18, 0],
 ];
 
-// The letter that ends a silence: up the chord and left open on G, because the solve is not over.
-const ACQUIRED: readonly Step[] = [
-  ["c5", 0, -5, 0.25],
-  ["e5", 0.06, -3, 0.3],
-  ["g5", 0.12, 0],
-];
-
 /** What Gilt plays for a moment at `at`. */
 export function cues(m: Moment, at: number, x: CueCtx): Play[] {
   switch (m.k) {
@@ -804,15 +794,6 @@ export function cues(m: Moment, at: number, x: CueCtx): Play[] {
           pan,
         },
       ];
-    }
-    case "doze":
-      // Quiet means quiet: the lights go down in silence.
-      return [];
-    case "wake": {
-      const plays: Play[] = m.eyes
-        ? [{ name: "lid", at: at + 0.07, db: -13, rate: 1.16 }]
-        : [];
-      return [...plays, ...phrase(at + 0.03, ACQUIRED, { db: -11, room: -8 })];
     }
     case "voteOpen":
       return [0, 0.21, 0.42].map((dt, i) => ({

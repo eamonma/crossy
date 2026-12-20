@@ -1,0 +1,61 @@
+/* Why the solve screen switched (SwitchToast.tsx): one short line, low and centred in the band
+   under the board, on the raised colour of the TV's keys. It comes up as the switch settles,
+   holds long enough to read from a sofa, and goes. 2.2u type, larger than the TV's 1.8u lines,
+   since it is read once. Reduce Motion: a cut both ways. */
+
+.tv-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 0.7);
+  z-index: 3;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(var(--u) * 100);
+  margin: 0;
+  padding: calc(var(--u) * 0.85) calc(var(--u) * 2.6);
+  border-radius: 999px;
+  background: var(--tv-raised);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    0 calc(var(--u) * 0.6) calc(var(--u) * 3) rgb(0 0 0 / 0.35);
+  color: var(--tv-ink);
+  font-size: calc(var(--u) * 2.2);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  transform: translateX(-50%);
+  /* TOAST_DELAY_MS, then TOAST_MS. */
+  animation: tv-toast 7000ms linear 1600ms both;
+}
+
+@keyframes tv-toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(var(--u) * 0.8));
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  11% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  87% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+.tv-toast[data-reduced] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-toast {
+    animation: none;
+  }
+}

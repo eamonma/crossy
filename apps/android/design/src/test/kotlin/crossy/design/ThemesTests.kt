@@ -10,15 +10,31 @@ import org.junit.jupiter.api.Test
 class ThemesTests {
     @Test
     fun studioIsTodaysGrounds_unchanged_ID6() {
-        // The card faces are the M3 baseline Studio's filled Cards have always painted.
-        assertEquals(
-            ThemeLook(Ground.studio, Ground.studioBoard, Ground.studioSilhouette, RGBColor(0xE6E0E9)),
-            Theme.studio.light,
-        )
-        assertEquals(
-            ThemeLook(Ground.observatory, Ground.observatoryBoard, Ground.observatorySilhouette, RGBColor(0x36343B)),
-            Theme.studio.dark,
-        )
+        assertEquals(Ground.studio, Theme.studio.light.ground)
+        assertEquals(Ground.studioBoard, Theme.studio.light.board)
+        assertEquals(Ground.studioSilhouette, Theme.studio.light.silhouette)
+        assertEquals(Ground.observatory, Theme.studio.dark.ground)
+        assertEquals(Ground.observatoryBoard, Theme.studio.dark.board)
+        assertEquals(Ground.observatorySilhouette, Theme.studio.dark.silhouette)
+    }
+
+    // Owner ruling 2026-12-19: Studio's room cards take Crossy's warm grey, not Material's lavender
+    // (#E6E0E9 by day, #36343B by night). Sand by day, Moonlight by night, as iOS and the web dress
+    // their cards; at the lightness Studio's cards have always lifted off the room, so every other
+    // theme's step still holds.
+    @Test
+    fun studiosCardFaceIsCrossysGrey_notMaterialsLavender_ID6() {
+        assertEquals(RGBColor(0xE4E3DE), Theme.studio.light.cardFace)
+        assertEquals(RGBColor(0x33353D), Theme.studio.dark.cardFace)
+        val day = Theme.studio.light
+        assertEquals(hue(day.ground.canvas), hue(day.cardFace), 6.0, "by day the hue of Studio's canvas: sand")
+        val night = Theme.studio.dark
+        assertEquals(hue(night.ground.canvas), hue(night.cardFace), 6.0, "by night the hue of Moonlight's canvas")
+        for (look in listOf(day, night)) {
+            assertTrue(ThemeVectorTests.chroma(look.cardFace) < 0.016, "a grey, no lavender: ${look.cardFace.hexString}")
+        }
+        assertEquals(lightness(RGBColor(0xE6E0E9)) - lightness(day.ground.canvas), lightness(day.cardFace) - lightness(day.ground.canvas), 0.003)
+        assertEquals(lightness(RGBColor(0x36343B)) - lightness(night.ground.canvas), lightness(night.cardFace) - lightness(night.ground.canvas), 0.003)
     }
 
     // The card face is Android's own token (no vector role), so its rules live here: it stays pale
