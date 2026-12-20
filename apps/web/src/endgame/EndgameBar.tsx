@@ -20,6 +20,7 @@ import { STORY, TapeLayout } from "./wordStory";
 import { useEngine, useFrame, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
 import { digits } from "./textParts";
+import type { WordFold } from "./wordFold";
 
 export function speedLabel(s: number): string {
   return Copy.endgame.play.speedValue({
@@ -232,17 +233,45 @@ function CluesKey({
   );
 }
 
+/** The room's play key while the open word is up on a TV (wordFold.ts): it plays the room on,
+ * which takes the word down, so it always reads as play. */
+function FoldPlayKey({ fold }: { fold: WordFold }) {
+  return (
+    <button
+      type="button"
+      className="er-key er-play"
+      aria-label={Copy.endgame.play.start}
+      onClick={() => fold.play()}
+    >
+      <PlayGlyph />
+    </button>
+  );
+}
+
 export function EndgameBar({
   cluesOpen,
   cluesKey,
   onClues,
+  fold = null,
 }: {
   cluesOpen: boolean;
   cluesKey: RefObject<HTMLButtonElement | null>;
   onClues: () => void;
+  /** The open word is up on a TV: the bar is the room's transport alone. */
+  fold?: WordFold | null;
 }) {
   const snap = useSnap();
   const story = snap.storyKey !== null;
+  if (fold !== null)
+    return (
+      <div className="er-bar" data-fold="">
+        <div className="er-transport">
+          <div key="fold" className="er-face" data-face="fold">
+            <FoldPlayKey fold={fold} />
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div className="er-bar" data-story={story ? "" : undefined}>
       <ReactKey />
