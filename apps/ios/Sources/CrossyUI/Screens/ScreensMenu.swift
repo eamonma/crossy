@@ -2,6 +2,10 @@
 // there, opening to Disconnect; then Show on a TV, which opens the sheet. A menu row cannot present
 // its own sheet (the menu closes on the tap), so the row reports and the pill presents, the QR
 // row's pattern next door (ShareMenuPill). Any member sees every TV and may disconnect it.
+//
+// While the room is being solved, the room's two TV switches (PROTOCOL.md §9b) follow the TVs as
+// the menu's own toggles, a check beside each one that is on: Show open clues and Show the join
+// code. They are the room's: any member flips them and every member's menu follows.
 
 import CrossyCopy
 import CrossyDesign
@@ -14,6 +18,9 @@ struct ScreensMenu: View {
     static let showSymbol = "tv"
     static let connectedSymbol = "tv.fill"
     static let disconnectSymbol = "xmark"
+    /// The room's TV switches: the open clues as a list, the join code as its QR.
+    static let openCluesSymbol = "list.bullet.rectangle"
+    static let joinCodeSymbol = "qrcode"
 
     let screens: ScreensModel
     let onShow: () -> Void
@@ -36,9 +43,25 @@ struct ScreensMenu: View {
                 .accessibilityLabel(Text(verbatim: row.title))
                 .accessibilityValue(Text(verbatim: row.byline))
             }
+            ForEach(screens.switches) { option in
+                Toggle(
+                    isOn: Binding(
+                        get: { option.isOn },
+                        set: { screens.flip(option.option, to: $0) })
+                ) {
+                    Label(option.title, systemImage: Self.symbol(option.option))
+                }
+            }
             Button(action: onShow) {
                 Label(Copy.remote.tv.show, systemImage: Self.showSymbol)
             }
+        }
+    }
+
+    static func symbol(_ option: ScreenSwitch.Option) -> String {
+        switch option {
+        case .openClues: openCluesSymbol
+        case .joinCode: joinCodeSymbol
         }
     }
 }

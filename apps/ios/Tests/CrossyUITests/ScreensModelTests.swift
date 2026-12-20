@@ -226,4 +226,71 @@ final class ScreensModelTests: XCTestCase {
 
         XCTAssertEqual(screens.seats.map(\.seatId), ["s-1"])
     }
+
+    // MARK: - The room's TV switches (PROTOCOL.md §9b)
+
+    /// A model over a room whose switches stand at `options` (nil: the room is not being solved),
+    /// recording every flip it is asked to send.
+    private func switched(
+        _ port: StubScreensPort, options: BoardScreenOptions?
+    ) -> (ScreensModel, () -> [SetScreenOptionsMessage]) {
+        var room = options
+        var sent: [SetScreenOptionsMessage] = []
+        let screens = ScreensModel(
+            port: port, me: { "u-me" }, nameOf: { _ in nil },
+            options: { room },
+            setOptions: { openClues, joinCode in
+                sent.append(SetScreenOptionsMessage(openClues: openClues, joinCode: joinCode))
+                if var now = room {
+                    if let openClues { now.openClues = openClues }
+                    if let joinCode { now.joinCode = joinCode }
+                    room = now
+                }
+            })
+        return (screens, { sent })
+    }
+
+    func test_section9b_underTheRoomsTVs_twoSwitchesSayWhatEveryTVShowsOnDemand() async {
+        let port = StubScreensPort()
+        await port.set(seats: [seat("s1", by: "u-ana")])
+        let (screens, _) = switched(port, options: BoardScreenOptions(openClues: false, joinCode: true))
+        await screens.refresh()
+
+        XCTAssertEqual(
+            screens.switches,
+            [
+                ScreenSwitch(option: .openClues, title: Copy.remote.tv.openClues, isOn: false),
+                ScreenSwitch(option: .joinCode, title: Copy.remote.tv.joinCode, isOn: true),
+            ])
+    }
+
+    func test_section9b_noSwitchesWithoutATV() async {
+        let port = StubScreensPort()
+        await port.set(seats: [])
+        let (screens, _) = switched(port, options: .off)
+        await screens.refresh()
+
+        XCTAssertEqual(screens.switches, [])
+    }
+
+    func test_section9b_noSwitchesWhileTheRoomIsNotBeingSolved() async {
+        let port = StubScreensPort()
+        await port.set(seats: [seat("s1", by: "u-me")])
+        let (screens, _) = switched(port, options: nil)
+        await screens.refresh()
+
+        XCTAssertEqual(screens.switches, [])
+    }
+
+    func test_section9b_anyMemberFlipsOne_andOnlyThatOneIsSent() async {
+        let port = StubScreensPort()
+        await port.set(seats: [seat("s1", by: "u-ana")])
+        let (screens, sent) = switched(port, options: .off)
+        await screens.refresh()
+
+        screens.flip(.joinCode, to: true)
+
+        XCTAssertEqual(sent(), [SetScreenOptionsMessage(joinCode: true)])
+        XCTAssertEqual(screens.switches.map(\.isOn), [false, true], "the flip shows at once")
+    }
 }

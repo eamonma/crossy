@@ -8,6 +8,10 @@
 // Disconnect. A TV joins the list once it has collected its credential, a poll or two after its
 // code is accepted, so the list is read again shortly after.
 //
+// While the room is being solved and a TV is listed, two switches sit under the list: Show open
+// clues and Show the join code (PROTOCOL.md §9b). They are the room's, not this phone's: any member
+// may flip them, every TV follows, and every member's menu shows where the room stands.
+//
 // AD-2: the calls are a port (ScreensPort) the composition root answers over the REST client;
 // the camera is the app target's, handed in as CodeCamera (the camera sheet's, CodeSheetModel).
 // This file holds the decisions: what is sent, which words each refusal gets, how each TV is
@@ -82,6 +86,20 @@ public struct ScreenRow: Equatable, Identifiable, Sendable {
     public var id: String { seatId }
 }
 
+/// One of the room's TV switches (PROTOCOL.md §9b): which, its words, and where the room stands.
+public struct ScreenSwitch: Equatable, Identifiable, Sendable {
+    public enum Option: Equatable, Sendable {
+        case openClues
+        case joinCode
+    }
+
+    public let option: Option
+    public let title: String
+    public let isOn: Bool
+
+    public var id: String { title }
+}
+
 // MARK: - The model
 
 @MainActor
@@ -104,6 +122,8 @@ public final class ScreensModel {
     @ObservationIgnored private let nameOf: @MainActor (String) -> String?
     @ObservationIgnored private let myColor: @MainActor () -> IdentityColor?
     @ObservationIgnored private let onConnected: @MainActor () -> Void
+    @ObservationIgnored private let options: @MainActor () -> BoardScreenOptions?
+    @ObservationIgnored private let setOptions: @MainActor (_ openClues: Bool?, _ joinCode: Bool?) -> Void
     @ObservationIgnored private let relistAfter: [Duration]
     @ObservationIgnored private var relist: Task<Void, Never>?
 
@@ -114,10 +134,15 @@ public final class ScreensModel {
     ///   - relistAfter: when to read the list again after a code is accepted; the TV polls
     ///     every 2 s (§12b), so two reads catch it.
     ///   - onConnected: the room says the TV is on its way, once Show on a TV has closed.
+    ///   - options: the room's TV switches (PROTOCOL.md §9b) while it is being solved; nil
+    ///     otherwise, and the menu offers none.
+    ///   - setOptions: flip the room's switches, sending only the flag given.
     public init(
         port: any ScreensPort,
         me: @escaping @MainActor () -> String?,
         nameOf: @escaping @MainActor (String) -> String?,
+        options: @escaping @MainActor () -> BoardScreenOptions? = { nil },
+        setOptions: @escaping @MainActor (_ openClues: Bool?, _ joinCode: Bool?) -> Void = { _, _ in },
         myColor: @escaping @MainActor () -> IdentityColor? = { nil },
         relistAfter: [Duration] = [.milliseconds(2500), .seconds(6)],
         camera: CodeCamera? = nil,
@@ -130,6 +155,27 @@ public final class ScreensModel {
         self.relistAfter = relistAfter
         self.camera = camera
         self.onConnected = onConnected
+        self.options = options
+        self.setOptions = setOptions
+    }
+
+    /// The room's TV switches, under its TVs: none while no TV is listed or the room is not
+    /// being solved.
+    public var switches: [ScreenSwitch] {
+        guard !seats.isEmpty, let now = options() else { return [] }
+        return [
+            ScreenSwitch(option: .openClues, title: Copy.remote.tv.openClues, isOn: now.openClues),
+            ScreenSwitch(option: .joinCode, title: Copy.remote.tv.joinCode, isOn: now.joinCode),
+        ]
+    }
+
+    /// Flip one of the room's switches. Only that flag is sent, so a flip never undoes another
+    /// member's other switch.
+    public func flip(_ option: ScreenSwitch.Option, to on: Bool) {
+        switch option {
+        case .openClues: setOptions(on, nil)
+        case .joinCode: setOptions(nil, on)
+        }
     }
 
     /// This member's colour, for the cursor in the code's squares; nil is ink.

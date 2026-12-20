@@ -1103,6 +1103,8 @@ public enum ClientMessage: Sendable, Equatable, Codable {
     case requestSync(RequestSyncMessage)
     /// The room's replay (§9a), presence family: no seq, no commandId, no error reply.
     case movePlayback(MovePlaybackMessage)
+    /// What the room's TV shows on demand (§9b), presence family: no seq, no commandId, no reply.
+    case setScreenOptions(SetScreenOptionsMessage)
 
     /// The wire `type` of the wrapped message.
     public var type: String {
@@ -1117,6 +1119,7 @@ public enum ClientMessage: Sendable, Equatable, Codable {
         case .heartbeat: return HeartbeatMessage.wireType
         case .requestSync: return RequestSyncMessage.wireType
         case .movePlayback: return MovePlaybackMessage.wireType
+        case .setScreenOptions: return SetScreenOptionsMessage.wireType
         }
     }
 
@@ -1144,6 +1147,8 @@ public enum ClientMessage: Sendable, Equatable, Codable {
             self = .requestSync(try RequestSyncMessage(from: decoder))
         case MovePlaybackMessage.wireType:
             self = .movePlayback(try MovePlaybackMessage(from: decoder))
+        case SetScreenOptionsMessage.wireType:
+            self = .setScreenOptions(try SetScreenOptionsMessage(from: decoder))
         default:
             throw WireDecodingError.unknownType(type)
         }
@@ -1161,6 +1166,7 @@ public enum ClientMessage: Sendable, Equatable, Codable {
         case .heartbeat(let message): try message.encode(to: encoder)
         case .requestSync(let message): try message.encode(to: encoder)
         case .movePlayback(let message): try message.encode(to: encoder)
+        case .setScreenOptions(let message): try message.encode(to: encoder)
         }
     }
 }
@@ -1188,6 +1194,8 @@ public enum ServerMessage: Sendable, Equatable, Codable {
     case playback(PlaybackNotice)
     /// The count of screen seats changed (§12b).
     case screens(ScreensMessage)
+    /// What the room's TV shows on demand changed (§9b). Applied as it arrives, never sequenced.
+    case screenOptions(ScreenOptionsNotice)
     case kicked(KickedMessage)
     case error(ErrorMessage)
 
@@ -1209,6 +1217,7 @@ public enum ServerMessage: Sendable, Equatable, Codable {
         case .reaction: return ReactionMessage.wireType
         case .playback: return PlaybackNotice.wireType
         case .screens: return ScreensMessage.wireType
+        case .screenOptions: return ScreenOptionsNotice.wireType
         case .kicked: return KickedMessage.wireType
         case .error: return ErrorMessage.wireType
         }
@@ -1227,7 +1236,7 @@ public enum ServerMessage: Sendable, Equatable, Codable {
         case .checkVoteClosed(let message): return message.seq
         case .gameAbandoned(let message): return message.seq
         case .welcome, .sync, .playerConnected, .playerDisconnected, .cursor,
-            .reaction, .playback, .screens, .kicked, .error:
+            .reaction, .playback, .screens, .screenOptions, .kicked, .error:
             return nil
         }
     }
@@ -1266,6 +1275,8 @@ public enum ServerMessage: Sendable, Equatable, Codable {
             self = .playback(try PlaybackNotice(from: decoder))
         case ScreensMessage.wireType:
             self = .screens(try ScreensMessage(from: decoder))
+        case ScreenOptionsNotice.wireType:
+            self = .screenOptions(try ScreenOptionsNotice(from: decoder))
         case KickedMessage.wireType:
             self = .kicked(try KickedMessage(from: decoder))
         case ErrorMessage.wireType:
@@ -1292,6 +1303,7 @@ public enum ServerMessage: Sendable, Equatable, Codable {
         case .reaction(let message): try message.encode(to: encoder)
         case .playback(let message): try message.encode(to: encoder)
         case .screens(let message): try message.encode(to: encoder)
+        case .screenOptions(let message): try message.encode(to: encoder)
         case .kicked(let message): try message.encode(to: encoder)
         case .error(let message): try message.encode(to: encoder)
         }

@@ -271,6 +271,10 @@ extension DemoRoomView {
                         ? other?.displayName
                         : store.participants.first { $0.userId == id }?.displayName
                 },
+                options: { store.status == .ongoing ? store.screenOptions : nil },
+                setOptions: { openClues, joinCode in
+                    store.setScreenOptions(openClues: openClues, joinCode: joinCode)
+                },
                 myColor: { ScreensModel.color(of: store.selfUserId, in: store) },
                 camera: .launch,
                 onConnected: onConnected)
