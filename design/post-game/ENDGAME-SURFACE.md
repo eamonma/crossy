@@ -199,6 +199,8 @@ waits for no earlier moment. Play tells only what lies ahead of where it began, 
 person's play at rest on a moment's row starts at its lead-in (`playFromSeconds`), the one
 place iOS reads it. The follower's play never leads in. LIGHT_MIN, OPEN_STEP, HOLD_CAP,
 SLOT_GAP and END_MIN are not iOS's any more (`EndgameClock.swift`, `EndgameLive.swift`).
+**Android** plays them the same, with the same numbers, since 2026-12-18 (`Clock.kt`,
+`Live.kt`); `ClockNumbers` still carries OPEN_STEP, HOLD_CAP and END_MIN, and reads none.
 
 The arithmetic of the keystrokes alone: 41 keystrokes play in 12 s; the real games' median
 of 372 in about 50 s with beats and START; 1,871 reach the ceiling at 75 s, and at most
@@ -609,7 +611,8 @@ is one line in a 48 dp band under the board, at 17, 16 or 15 sp, two lines at 15
 nothing else fits, its first sentence alone; the moment's row in the log steps back while
 the strip says it. The board's veil (`StageState.veiled`) is off while playing. The board
 fits the solve's frame, so the whole grid is on screen. A counted moment's count and span
-do not yet tick up as it is told: the strip shows the sentence as sent.
+tick up as it is told (`Live.told`), never past what was sent; the strip is sized for the
+sentence as sent and sets its figures tabular, so only the figures change (rule 24).
 
 ## 3. The list, reduced motion and screen readers
 
@@ -936,9 +939,7 @@ beat; a caption reads in wall seconds; two captions can be up at once; a third c
 wait is the one automatic stop. Values are `EndgameClockNumbers.ios`, the web's `NUMBERS`
 and `ClockNumbers.ANDROID`, the same on all three except where marked. The reading numbers
 (READ_LEAD, WAIT_MOST and QUIET_COUNT, with STAND_MAX and QUIET_BEAT as changed) are iOS's
-and the web's since 2026-12-16. **Android** still stands a moment STAND (2 s) and a beat
-BEAT_STAND (1.6 s), between 1.6 and 3.5 s, with a QUIET_BEAT of 1.4 s, until it takes rules
-5, 6, 12, 21, 24 and 25 of 2.8.
+and the web's since 2026-12-16, and Android's since 2026-12-18.
 
 | Name        | Value                    | Meaning                                                                                                                       |
 | ----------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -951,7 +952,7 @@ BEAT_STAND (1.6 s), between 1.6 and 3.5 s, with a QUIET_BEAT of 1.4 s, until it 
 | BEAT_SHARE  | 10%                      | all beats together, as a share of the keystrokes' play                                                                        |
 | ROW_GLIDE   | 0.18 s                   | a row's arrival under the line, ease-out                                                                                      |
 | READ_RATE   | 2.8                      | words a wall second a line is read at (2.8, rule 5)                                                                           |
-| LIGHT_MIN   | 2 s                      | the shortest read (Android only; iOS and the web read by 2.8)                                                                 |
+| LIGHT_MIN   | 2 s                      | the shortest read before 2.8 rule 5; no platform reads it now                                                                 |
 | ARRIVE      | 0.22 s                   | a caption's arrival, and the page giving way under it                                                                         |
 | FADE        | 0.3 s                    | a caption's dissolve after its read time                                                                                      |
 | STAMP       | 1.2 s                    | how long a "+M:SS" stamp stays                                                                                                |
@@ -1164,10 +1165,12 @@ A line of 3 words stands 1.6 s, 6 words 2.6 s, 8 words 3.4 s, 9 words 3.7 s and 
 
 ### 7.4 Android: the replay rules' numbers
 
-Since 2026-12-16 (`ClockNumbers.ANDROID`, `CaptionStrip`). The same as 7.3 but for the strip:
-STAND 2.4 s, STAND_MIN 1.6 s, STAND_MAX 3.5 s, RESOLVE 1.2 s, QUIET_BEAT 1.4 s, END_KEYS 12,
-END_ZONE 4 s, END_HOLD 2.5 s. The strip is a 48 dp band at 17, 16 or 15 sp, two lines at 15
-the last resort. Seen on an emulator, not yet on a phone.
+Since 2026-12-18 (`ClockNumbers.ANDROID`, `Live.QUIET_COUNT`, `CaptionStrip`). The reading
+numbers are 7.3's: READ_LEAD 0.5 s, READ_RATE 2.8, STAND_MIN 1.6 s, STAND_MAX 4.5 s, RESOLVE
+1.2 s, WAIT_MOST 1 s, QUIET_BEAT 1.8 s, QUIET_COUNT 60%, END_KEYS 12, END_ZONE 4 s, END_HOLD
+2.5 s. Only the strip differs: a 48 dp band at 17, 16 or 15 sp, two lines at 15 the last
+resort, sized for the sentence as sent with tabular figures. Seen on an emulator, not yet on a
+phone.
 
 ## 8. Type
 
