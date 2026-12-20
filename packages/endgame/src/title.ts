@@ -109,22 +109,22 @@ export interface TitleFacts {
   readonly hunt: { readonly wrong: number; readonly huntSeconds: number };
   /** A break of `gapSeconds` of wall clock, leading into the last sitting. */
   readonly "second-wind": { readonly gapSeconds: number };
-  /** `sittings` sittings over `wallSeconds` of wall clock. */
+  /** `sittings` sittings over `wallSeconds` of wall clock; its squares are each sitting's first. */
   readonly "slow-cooker": {
     readonly sittings: number;
     readonly wallSeconds: number;
   };
-  /** All `squares` squares in `spanSeconds` of play. */
+  /** All `squares` squares in `spanSeconds` of play; its squares are the first and last placed. */
   readonly blitz: { readonly squares: number; readonly spanSeconds: number };
   /** `squares` placements in one minute, from `people` people. */
   readonly "rush-hour": { readonly squares: number; readonly people: number };
   /** Placements in a row from `people` different people, inside `spanSeconds`. */
   readonly wave: { readonly people: number; readonly spanSeconds: number };
-  /** The longest sitting, `spanSeconds` of wall clock. */
+  /** The longest sitting, `spanSeconds` of wall clock; its squares are its first and last placed. */
   readonly "slow-burn": { readonly spanSeconds: number };
   /** `people` people placed a square; its squares are each one's first, in the order they got in. */
   readonly "full-house": { readonly people: number };
-  /** A check was voted down. */
+  /** A check was voted down; its squares are the wrong ones standing then. */
   readonly veto: Readonly<Record<string, never>>;
 }
 
