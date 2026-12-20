@@ -1910,6 +1910,18 @@ public enum Copy {
     }
 
     public enum remote {
+        public enum word {
+            /// Show again
+            /// Note: remote.word.show while this word is already up on the TV. The TV plays its tries again. On iOS and Android it sits before endgame.remote.closeOnTv in the word's view while the word is up.
+            public static var again: String { CopyTable.string("remote.word.again", "Remote") }
+
+            /// Show {label} on the TV again
+            /// Note: Spoken name of remote.word.again. label is the word's name, like 17 Across (solve.clueName).
+            public static func againLabel(label: String) -> String {
+                CopyTable.format("remote.word.againLabel", "Remote", label)
+            }
+        }
+
         /// Someone
         /// Note: Stands in for a member's name in the band's second line when the room no longer lists them.
         public static var someone: String { CopyTable.string("remote.someone", "Remote") }

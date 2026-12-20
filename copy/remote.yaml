@@ -4,7 +4,8 @@
 # types the code a TV shows to put the room on it. On iOS and Android, Show on a TV is a row in the
 # room's share menu that opens a sheet: a camera that scans the TV's QR code, with the code's six
 # squares under it. The sheet closes once the code is accepted, and the room's TVs are listed in
-# the share menu with Disconnect; the band is web's alone.
+# the share menu with Disconnect, and while the room is being solved, the room's two TV switches
+# under them; the band is web's alone.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
@@ -90,12 +91,12 @@ messages:
     note: Button at the top of a finished room's log while it rests on a moment and a TV shows the room. Puts the word that moment names up on every TV in the room, as remote.word.show does from the word view. label is the word's name, like 17 Across (solve.clueName); its spoken name is remote.word.showLabel.
   remote.word.again:
     text: Show again
-    platforms: [web]
-    note: remote.word.show while this word is already up on the TV. The TV plays its tries again.
+    platforms: [web, ios, android]
+    note: remote.word.show while this word is already up on the TV. The TV plays its tries again. On iOS and Android it sits before endgame.remote.closeOnTv in the word's view while the word is up.
   remote.word.againLabel:
     text: "Show {label} on the TV again"
     args: { label: string }
-    platforms: [web]
+    platforms: [web, ios, android]
     note: Spoken name of remote.word.again. label is the word's name, like 17 Across (solve.clueName).
   remote.word.close:
     text: Close

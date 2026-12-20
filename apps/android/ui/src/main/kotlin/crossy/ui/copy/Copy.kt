@@ -2342,6 +2342,20 @@ object Copy {
     }
 
     object remote {
+        object word {
+            /**
+             * Show again
+             * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again. On iOS and Android it sits before endgame.remote.closeOnTv in the word's view while the word is up.
+             */
+            val again: String get() = CopyRuntime.string(R.string.remote_word_again)
+
+            /**
+             * Show {label} on the TV again
+             * Note: Spoken name of remote.word.again. label is the word's name, like 17 Across (solve.clueName).
+             */
+            fun againLabel(label: String): String = CopyRuntime.string(R.string.remote_word_again_label, label)
+        }
+
         /**
          * Someone
          * Note: Stands in for a member's name in the band's second line when the room no longer lists them.

@@ -3671,7 +3671,7 @@ export const remote = {
     lift: (args: { label: string }): string => "Show " + args.label + " on TV",
     /**
      * Show again
-     * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again.
+     * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again. On iOS and Android it sits before endgame.remote.closeOnTv in the word's view while the word is up.
      */
     again: "Show again",
     /**
