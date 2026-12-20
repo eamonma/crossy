@@ -27,6 +27,11 @@
             android:name=".WireLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The share sheet's lab (ShareLabActivity): the room's TVs and switches over a stand-in. -->
+        <activity
+            android:name=".ShareLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The local stack's door (StackSeedActivity): signs in with a token the stack minted. -->
         <activity
             android:name=".StackSeedActivity"

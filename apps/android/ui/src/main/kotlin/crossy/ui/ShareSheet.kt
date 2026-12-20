@@ -112,7 +112,9 @@ fun ShareSheet(
     onShowOnTv: () -> Unit = {},
 ) {
     val tokens = ground.tokens
-    val sheetState = rememberModalBottomSheetState()
+    // Opens to its whole height: with the room's TVs and their switches the rows run past a half
+    // sheet, and Show on a TV, the last row, would sit under the fold.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showQr by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(screens) { screens?.refresh() }
