@@ -10,12 +10,12 @@ import org.junit.jupiter.api.Test
 class ThemesTests {
     @Test
     fun studioIsTodaysGrounds_unchanged_ID6() {
-        assertEquals(Ground.studio, Theme.studio.light.ground)
-        assertEquals(Ground.studioBoard, Theme.studio.light.board)
-        assertEquals(Ground.studioSilhouette, Theme.studio.light.silhouette)
-        assertEquals(Ground.observatory, Theme.studio.dark.ground)
-        assertEquals(Ground.observatoryBoard, Theme.studio.dark.board)
-        assertEquals(Ground.observatorySilhouette, Theme.studio.dark.silhouette)
+        assertEquals(Ground.studio, Theme.studio.look(isDark = false).ground)
+        assertEquals(Ground.studioBoard, Theme.studio.look(isDark = false).board)
+        assertEquals(Ground.studioSilhouette, Theme.studio.look(isDark = false).silhouette)
+        assertEquals(Ground.observatory, Theme.studio.look(isDark = true).ground)
+        assertEquals(Ground.observatoryBoard, Theme.studio.look(isDark = true).board)
+        assertEquals(Ground.observatorySilhouette, Theme.studio.look(isDark = true).silhouette)
     }
 
     // Owner ruling 2026-12-19: Studio's room cards take Crossy's warm grey, not Material's lavender
@@ -24,11 +24,11 @@ class ThemesTests {
     // theme's step still holds.
     @Test
     fun studiosCardFaceIsCrossysGrey_notMaterialsLavender_ID6() {
-        assertEquals(RGBColor(0xE4E3DE), Theme.studio.light.cardFace)
-        assertEquals(RGBColor(0x33353D), Theme.studio.dark.cardFace)
-        val day = Theme.studio.light
+        assertEquals(RGBColor(0xE4E3DE), Theme.studio.look(isDark = false).cardFace)
+        assertEquals(RGBColor(0x33353D), Theme.studio.look(isDark = true).cardFace)
+        val day = Theme.studio.look(isDark = false)
         assertEquals(hue(day.ground.canvas), hue(day.cardFace), 6.0, "by day the hue of Studio's canvas: sand")
-        val night = Theme.studio.dark
+        val night = Theme.studio.look(isDark = true)
         assertEquals(hue(night.ground.canvas), hue(night.cardFace), 6.0, "by night the hue of Moonlight's canvas")
         for (look in listOf(day, night)) {
             assertTrue(ThemeVectorTests.chroma(look.cardFace) < 0.016, "a grey, no lavender: ${look.cardFace.hexString}")
