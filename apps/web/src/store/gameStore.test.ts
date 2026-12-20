@@ -321,6 +321,63 @@ describe("moveCursor relay (PROTOCOL.md sections 5, 9)", () => {
     store.moveCursor(7, "down");
     expect(store.getVersion()).toBe(before);
   });
+
+  // The session holds cursors in memory only, so a redeploy forgets them. A person who sits still
+  // through it must still be placed on every other screen once they are back.
+  const welcome = (role: "solver" | "spectator" = "solver") =>
+    ({
+      type: "welcome",
+      protocolVersion: 1,
+      self: { userId: "me", role },
+      board: board(),
+    }) as const;
+
+  it("re-sends the current cursor after a reconnect welcome, with no move", () => {
+    const { store, sent } = makeStore(board());
+    store.moveCursor(4, "across");
+    store.connectionLost();
+    sent.length = 0;
+    store.receive(welcome());
+    expect(sent).toEqual([
+      { type: "moveCursor", cell: 4, direction: "across" },
+    ]);
+  });
+
+  it("holds a move made while reconnecting and sends the newest after the welcome, never before the hello", () => {
+    const { store, sent } = makeStore(board());
+    store.moveCursor(4, "across");
+    store.connectionLost();
+    sent.length = 0;
+    store.moveCursor(9, "down");
+    expect(sent).toEqual([]);
+    store.receive(welcome());
+    expect(sent).toEqual([{ type: "moveCursor", cell: 9, direction: "down" }]);
+  });
+
+  it("re-sends nothing after a welcome when no cursor was ever set", () => {
+    const { store, sent } = makeStore(board());
+    store.connectionLost();
+    sent.length = 0;
+    store.receive(welcome());
+    expect(sent).toEqual([]);
+  });
+
+  it("re-sends nothing when the welcome says this user is now a spectator (PROTOCOL.md section 5)", () => {
+    const { store, sent } = makeStore(board());
+    store.moveCursor(4, "across");
+    store.connectionLost();
+    sent.length = 0;
+    store.receive(welcome("spectator"));
+    expect(sent).toEqual([]);
+  });
+
+  it("does not re-send on a resync snapshot: the socket never dropped, so the session still has it", () => {
+    const { store, sent } = makeStore(board());
+    store.moveCursor(4, "across");
+    sent.length = 0;
+    store.receive({ type: "sync", board: board() });
+    expect(sent).toEqual([]);
+  });
 });
 
 // The outbound room check (PROTOCOL.md sections 5 and 10; D27) and its rejection posture
