@@ -76,6 +76,11 @@ import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 // The party TV's solve screen on a synthetic room, behind `?demo=party-tv`.
 const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
+// PROTO tv-story: dev-only prototype mount, `?proto=tv-story`. Revert with the prototype.
+const ProtoTvStory = import.meta.env.DEV
+  ? lazy(() => import("./proto/tv-story/Harness"))
+  : null;
+// /PROTO tv-story
 
 type Theme = "light" | "dark";
 
@@ -188,6 +193,16 @@ function Router({
       setWontOpen({ at: loc, message, retry }),
     [loc],
   );
+
+  // PROTO tv-story
+  if (ProtoTvStory !== null && params.get("proto") === "tv-story") {
+    return (
+      <Suspense fallback={null}>
+        <ProtoTvStory params={params} />
+      </Suspense>
+    );
+  }
+  // /PROTO tv-story
 
   if (route.kind === "demo") {
     return <DemoApp config={config} identity={identity} />;
