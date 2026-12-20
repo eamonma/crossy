@@ -3495,6 +3495,18 @@ object Copy {
             val pink: String get() = CopyRuntime.string(R.string.settings_appearance_pink)
 
             /**
+             * Library
+             * Note: Colors option that turns the app's backgrounds and panels a pale sage green by day, like a reading room, and a deep bottle green by night, like a green glass desk lamp. A name; translate it as a short title.
+             */
+            val library: String get() = CopyRuntime.string(R.string.settings_appearance_library)
+
+            /**
+             * Blueprint
+             * Note: Colors option that turns the app's backgrounds a pale drafting blue by day, with the crossword's black squares in dark blue, and a deep Prussian blue by night, like an architect's blueprint. A name; translate it as a short title.
+             */
+            val blueprint: String get() = CopyRuntime.string(R.string.settings_appearance_blueprint)
+
+            /**
              * Straw
              * Note: Colors option that turns the app's backgrounds and panels a pale straw yellow by day and a dark olive by night. A name; translate it as a short title.
              */
@@ -3511,6 +3523,12 @@ object Copy {
              * Note: Colors option for dark mode only, true black behind everything, for OLED screens. Keep the abbreviation.
              */
             val oled: String get() = CopyRuntime.string(R.string.settings_appearance_oled)
+
+            /**
+             * Dusk
+             * Note: Colors option for dark mode only, a dim warm brown with no blue in the backgrounds, for solving late by a bedside lamp. A name; translate it as a short title.
+             */
+            val dusk: String get() = CopyRuntime.string(R.string.settings_appearance_dusk)
 
             /**
              * Colours by day

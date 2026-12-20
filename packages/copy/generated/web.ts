@@ -4928,6 +4928,16 @@ export const settings = {
      */
     pink: "Crossy pink",
     /**
+     * Library
+     * Note: Colors option that turns the app's backgrounds and panels a pale sage green by day, like a reading room, and a deep bottle green by night, like a green glass desk lamp. A name; translate it as a short title.
+     */
+    library: "Library",
+    /**
+     * Blueprint
+     * Note: Colors option that turns the app's backgrounds a pale drafting blue by day, with the crossword's black squares in dark blue, and a deep Prussian blue by night, like an architect's blueprint. A name; translate it as a short title.
+     */
+    blueprint: "Blueprint",
+    /**
      * Straw
      * Note: Colors option that turns the app's backgrounds and panels a pale straw yellow by day and a dark olive by night. A name; translate it as a short title.
      */
@@ -4942,6 +4952,11 @@ export const settings = {
      * Note: Colors option for dark mode only, true black behind everything, for OLED screens. Keep the abbreviation.
      */
     oled: "OLED",
+    /**
+     * Dusk
+     * Note: Colors option for dark mode only, a dim warm brown with no blue in the backgrounds, for solving late by a bedside lamp. A name; translate it as a short title.
+     */
+    dusk: "Dusk",
     /**
      * Colours by day
      * Note: Label of the choice of colors the app uses when it is light. On iOS and Android, a heading on the Colours page above the list of options.
