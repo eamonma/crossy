@@ -333,6 +333,27 @@ describe("a shown word on a TV that screens the replay: Page", () => {
     expect(host.querySelector(".tv-lifted")).not.toBeNull();
   });
 
+  it("§9a: a word shown with the replay run out to its end is the Page too", () => {
+    const last = createScreenPlayer({
+      play: { keystrokes: fixture.keystrokes, picks: fixture.picks },
+      puzzle,
+      members: [],
+      reduceMotion: true,
+    }).log.rows.length;
+    const { store, screening } = screeningRoom({ ...shown(), row: last - 1 });
+    render(
+      <PartyTv
+        store={store}
+        puzzle={puzzle}
+        code={null}
+        name="Friday"
+        screening={screening}
+      />,
+    );
+    expect(host.querySelector(".tv-page-word")).not.toBeNull();
+    expect(host.querySelector(".tv-front-row")).toBeNull();
+  });
+
   it("the cast key lights the word's people and leaves everyone else resting", () => {
     const { store, screening } = screeningRoom(shown());
     render(

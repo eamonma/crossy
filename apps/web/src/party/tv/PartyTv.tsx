@@ -469,9 +469,11 @@ export function PartyTv({
   ) : null;
 
   // The screening as a Page (ScreeningPage.tsx): the board left, the screening's side or a shown
-  // word's Story beside it, the cast key along the foot.
+  // word's Story beside it, the cast key along the foot. A word shown with the replay run out to
+  // its end is the Page too, until it has gone back down; then Front row sees the room out.
   const page =
-    (shot === "playing" || shot === "paused") &&
+    shot !== null &&
+    (shot !== "end" || show !== null) &&
     screening !== null &&
     replay !== null ? (
       <ScreeningPage
@@ -480,7 +482,7 @@ export function PartyTv({
         unit={unit}
         player={screening.player}
         replay={replay}
-        shot={shot}
+        shot={shot === "playing" ? "playing" : "paused"}
         mover={mover}
         show={show}
         lines={shownWord}
