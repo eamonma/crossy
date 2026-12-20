@@ -77,13 +77,13 @@ enum EndgameAnimals {
         "all-hands": Kind(animal: "octopus", wears: .room, squares: true, glazed: 0.2109...0.7878),
         "hunt": Kind(animal: "pig", wears: .room, squares: true, glazed: 0.2383...0.7565),
         "second-wind": Kind(animal: "whale", wears: .room, squares: true, glazed: 0.25...0.7917),
-        "slow-cooker": Kind(animal: "snail", wears: .room, squares: false, glazed: 0.388...0.7266),
-        "blitz": Kind(animal: "roadrunner", wears: .room, squares: false, glazed: 0.2266...0.7734),
+        "slow-cooker": Kind(animal: "snail", wears: .room, squares: true, glazed: 0.388...0.7266),
+        "blitz": Kind(animal: "roadrunner", wears: .room, squares: true, glazed: 0.2266...0.7734),
         "rush-hour": Kind(animal: "bee", wears: .room, squares: true, glazed: 0.2305...0.7214),
         "wave": Kind(animal: "caterpillar", wears: .room, squares: true, glazed: 0.2122...0.7826),
-        "slow-burn": Kind(animal: "camel", wears: .room, squares: false, glazed: 0.2305...0.7682),
+        "slow-burn": Kind(animal: "camel", wears: .room, squares: true, glazed: 0.2305...0.7682),
         "full-house": Kind(animal: "chicks", wears: .room, squares: true, glazed: 0.2305...0.7682),
-        "veto": Kind(animal: "ram", wears: .nobody, squares: false, glazed: 0.2435...0.7331),
+        "veto": Kind(animal: "ram", wears: .nobody, squares: true, glazed: 0.2435...0.7331),
     ]
 
     // MARK: - What each wears
