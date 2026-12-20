@@ -20,9 +20,14 @@
 // as tall as what it holds: the squares, up with the keyboard's own rise, the line saying the
 // camera is off, and the way to Settings where there is one.
 //
+// The window zooms and focuses by hand (CodeZoom): a pinch, a double-tap between 1x and 2x, a tap
+// to focus and meter. Nothing stands over the picture but a readout while two fingers pinch and a
+// small mark where a tap landed, each gone within a second.
+//
 // Chrome carries no colour of its own (DESIGN.md §3). The one colour is the cursor in the
 // squares, which is yours.
 
+import CrossyCopy
 import CrossyDesign
 import SwiftUI
 
@@ -182,7 +187,12 @@ public struct CodeSheet: View {
             if windowed {
                 CodeWindow(mark: mark, ground: ground) {
                     if model.camera == .live, let scanner = model.scanner {
-                        scanner.view { payload in model.scanned(payload) }
+                        CodeScannerPicture(model: model, scanner: scanner)
+                    }
+                }
+                .overlay {
+                    if model.camera == .live {
+                        CodeZoomSurface(model: model)
                     }
                 }
                 .frame(
@@ -252,6 +262,7 @@ public struct CodeSheet: View {
         .sensoryFeedback(.error, trigger: model.refusals)
         .sensoryFeedback(.success, trigger: model.phase == .done) { _, done in done }
         .task {
+            model.opened()
             if model.camera == .none { focused = true }
             await model.lookForCamera()
         }
@@ -375,6 +386,119 @@ public struct CodeSheet: View {
         #if os(iOS)
             AccessibilityNotification.Announcement(sentence).post()
         #endif
+    }
+}
+
+// MARK: - The window's zoom and focus
+
+/// The live scanner, fed the model's zoom and focus. Its own view, so a pinch redraws the picture
+/// and not the sheet around it.
+@available(iOS 17.0, macOS 14.0, *)
+private struct CodeScannerPicture: View {
+    let model: CodeSheetModel
+    let scanner: CodeCamera
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        scanner.view(
+            CodeCameraFeed(
+                intake: { payload in model.scanned(payload) },
+                zoom: model.zoom.factor,
+                // Reduced motion: the lens jumps, no ramp.
+                ramp: model.zoom.ramps && !reduceMotion,
+                focus: model.focus,
+                reach: { most in model.zoomReached(most) }))
+    }
+}
+
+/// Over the live picture: a pinch zooms, a double-tap toggles 1x and 2x, a tap focuses and meters
+/// there at once (never waiting to see whether a second tap follows: the first tap of a
+/// double-tap focusing is harmless). VoiceOver meets one adjustable element, Zoom, whose value is
+/// the factor.
+@available(iOS 17.0, macOS 14.0, *)
+private struct CodeZoomSurface: View {
+    let model: CodeSheetModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Bone on the night ground: the window is dark whatever the sheet's own ground.
+    private var bone: Color { Color(rgb: GridGround.observatory.tokens.ink) }
+    private var fade: Animation? { reduceMotion ? nil : .easeOut(duration: 0.2) }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Color.clear.contentShape(Rectangle())
+                if let mark = model.focusMark {
+                    CodeFocusMark(line: bone)
+                        .frame(width: CodeZoomLayout.mark, height: CodeZoomLayout.mark)
+                        .position(mark)
+                        .id(model.focus?.serial)
+                        .transition(
+                            reduceMotion
+                                ? .identity : .opacity.combined(with: .scale(scale: 1.25)))
+                }
+                if model.readoutShown {
+                    readout
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, CodeZoomLayout.readoutInset)
+                        .transition(reduceMotion ? .identity : .opacity)
+                }
+            }
+            .animation(fade, value: model.focus)
+            .animation(fade, value: model.readoutShown)
+            .gesture(
+                MagnifyGesture()
+                    .onChanged { value in model.pinched(Double(value.magnification)) }
+                    .onEnded { _ in model.pinchEnded() }
+            )
+            .simultaneousGesture(
+                SpatialTapGesture().onEnded { tap in
+                    model.tapped(at: tap.location, in: proxy.size)
+                }
+            )
+            .simultaneousGesture(TapGesture(count: 2).onEnded { model.doubleTapped() })
+        }
+        .clipShape(RoundedRectangle(cornerRadius: CodeWindowLayout.cornerRadius, style: .continuous))
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: Copy.join.zoom.label))
+        .accessibilityValue(Text(verbatim: Copy.join.zoom.factor(factor: model.zoom.readout)))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: model.zoomIn()
+            case .decrement: model.zoomOut()
+            @unknown default: break
+            }
+        }
+    }
+
+    /// The factor, small, low in the window, while two fingers pinch.
+    private var readout: some View {
+        Text(verbatim: Copy.join.zoom.factor(factor: model.zoom.readout))
+            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+            .foregroundStyle(bone)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(Capsule().fill(.black.opacity(0.45)))
+    }
+}
+
+enum CodeZoomLayout {
+    /// The tap's mark: a small square of the board, smaller than the window's own mark.
+    static let mark: CGFloat = 54
+    static let readoutInset: CGFloat = 14
+}
+
+/// Where a tap landed: one square of the board in a hairline of bone, gone within a second.
+private struct CodeFocusMark: View {
+    let line: Color
+
+    var body: some View {
+        RoundedRectangle(
+            cornerRadius: CodeZoomLayout.mark * CodeWindowLayout.markCornerRatio,
+            style: .continuous
+        )
+        .strokeBorder(line, lineWidth: 1.5)
+        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
     }
 }
 

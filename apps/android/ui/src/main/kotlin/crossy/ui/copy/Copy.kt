@@ -2270,6 +2270,20 @@ object Copy {
          */
         val openSettings: String get() = CopyRuntime.string(R.string.join_open_settings)
 
+        object zoom {
+            /**
+             * Zoom
+             * Note: Spoken label of the camera view in Join a room and Show on a TV. The view zooms with a pinch or a double-tap; a screen reader adjusts it instead (swipe up or down on iOS, the volume keys or a swipe on Android). Its value is join.zoom.factor.
+             */
+            val label: String get() = CopyRuntime.string(R.string.join_zoom_label)
+
+            /**
+             * {factor}×
+             * Note: How far the camera view is zoomed in, shown small over the view only while two fingers pinch it, and spoken as the view's value. factor is a number from 1 to 8 with at most one decimal (1, 2, 2.6). The sign is the multiplication sign, read as "times", as the phone's own camera writes it.
+             */
+            fun factor(factor: String): String = CopyRuntime.string(R.string.join_zoom_factor, factor)
+        }
+
         /**
          * Join
          * Note: Button that joins the room whose code is in the field.

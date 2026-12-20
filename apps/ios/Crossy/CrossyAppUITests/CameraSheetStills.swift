@@ -137,6 +137,31 @@ final class CameraSheetStills: XCTestCase {
         app.terminate()
     }
 
+    // MARK: Zoom and focus
+
+    /// The window zoomed and focused by hand, over the TV stand-in: at 1x as it opens, a
+    /// double-tap to 2x (its first tap leaves the focus mark), a pinch with its readout, and a
+    /// tap's mark on the QR. -demoCodeHold lengthens the readout's and the mark's beats so each
+    /// still catches them.
+    func test_zoomAndFocus() throws {
+        try begin()
+        _ = openShowOnATV(["-demoCamera", "tv", "-demoCodeHold", "4000"])
+        let window = app.descendants(matching: .any)["Zoom"].firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "the window has no zoom")
+        sleep(2)
+        save("zoom-1-open")
+        window.doubleTap()
+        sleep(1)
+        save("zoom-2-double-tap")
+        window.pinch(withScale: 1.4, velocity: 1)
+        save("zoom-3-pinched")
+        sleep(5)
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.35)).tap()
+        usleep(400_000)
+        save("zoom-4-tap-focus")
+        app.terminate()
+    }
+
     /// Launch the fixture shell with Join a room open.
     private func openJoin(_ arguments: [String]) -> XCUIElement {
         app = XCUIApplication()

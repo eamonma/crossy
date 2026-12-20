@@ -83,22 +83,48 @@ public enum CodeAnswer: Equatable, Sendable {
 // MARK: - The camera
 
 /// The camera, from the app target (AD-2: AVFoundation stays there). `authority` asks for the
-/// camera and says whether scanning can happen; `view` builds the live scanner around the
-/// sheet's intake; `openSettings` opens the phone's Settings at this app, where the camera can be
-/// turned back on.
+/// camera and says whether scanning can happen; `view` builds the live scanner around what the
+/// sheet feeds it (CodeCameraFeed); `openSettings` opens the phone's Settings at this app, where
+/// the camera can be turned back on.
 public struct CodeCamera {
     public let authority: @MainActor () async -> Bool
-    public let view: @MainActor (@escaping (String) -> Void) -> AnyView
+    public let view: @MainActor (CodeCameraFeed) -> AnyView
     public let openSettings: (@MainActor () -> Void)?
 
     public init(
         authority: @escaping @MainActor () async -> Bool,
-        view: @escaping @MainActor (@escaping (String) -> Void) -> AnyView,
+        view: @escaping @MainActor (CodeCameraFeed) -> AnyView,
         openSettings: (@MainActor () -> Void)? = nil
     ) {
         self.authority = authority
         self.view = view
         self.openSettings = openSettings
+    }
+}
+
+/// What the sheet hands the live scanner each time it draws: where codes go, and what the lens is
+/// asked to do (CodeZoom). The scanner says back how far it zooms.
+public struct CodeCameraFeed {
+    /// A payload the camera read.
+    public let intake: (String) -> Void
+    /// The zoom factor, 1 the wide lens's own picture.
+    public let zoom: Double
+    /// Ease to the factor, or take it at once (a pinch, or reduced motion).
+    public let ramp: Bool
+    /// Where to focus and meter, or nil to find both by itself.
+    public let focus: CodeFocus?
+    /// The camera's most zoom, in the wide lens's factors.
+    public let reach: (Double) -> Void
+
+    public init(
+        intake: @escaping (String) -> Void, zoom: Double = 1, ramp: Bool = false,
+        focus: CodeFocus? = nil, reach: @escaping (Double) -> Void = { _ in }
+    ) {
+        self.intake = intake
+        self.zoom = zoom
+        self.ramp = ramp
+        self.focus = focus
+        self.reach = reach
     }
 }
 
@@ -150,6 +176,14 @@ public final class CodeSheetModel {
     public private(set) var locks = 0
     /// Refusals so far: each is felt, and shakes the squares once.
     public private(set) var refusals = 0
+    /// The window's zoom (CodeZoom).
+    public private(set) var zoom = CodeZoom()
+    /// The factor shows over the picture while a pinch is in progress and a beat after.
+    public private(set) var readoutShown = false
+    /// Where a tap asked the camera to focus and meter; nil while it finds both by itself.
+    public private(set) var focus: CodeFocus?
+    /// Where the tap's mark shows, in the window's points, for a beat.
+    public private(set) var focusMark: CGPoint?
 
     public let rule: CodeRule
     /// The scanner's view, while the camera is live.
@@ -166,6 +200,10 @@ public final class CodeSheetModel {
     /// Codes a final refusal judged, each with its sentence.
     @ObservationIgnored private var dead: [String: String] = [:]
     @ObservationIgnored private var gone = false
+    @ObservationIgnored private var readoutWork: Task<Void, Never>?
+    @ObservationIgnored private var focusWork: Task<Void, Never>?
+    @ObservationIgnored private var pinches = 0
+    @ObservationIgnored private var taps = 0
 
     /// - Parameters:
     ///   - incomplete: what return says on a short code; nil where the sheet has no words for it.
@@ -258,6 +296,94 @@ public final class CodeSheetModel {
     /// Wait out what is in flight (tests).
     func settle() async {
         await work?.value
+    }
+
+    // MARK: Zoom and focus
+
+    /// The sheet has come up: the window opens at 1x, the lens finding its own focus.
+    public func opened() {
+        var fresh = CodeZoom()
+        fresh.reached(zoom.reach)
+        zoom = fresh
+        readoutShown = false
+        focus = nil
+        focusMark = nil
+        pinches += 1
+        taps += 1
+    }
+
+    /// The camera says how far it zooms, in the wide lens's factors.
+    public func zoomReached(_ most: Double) {
+        zoom.reached(most)
+    }
+
+    public func pinchBegan() {
+        pinches += 1
+        zoom.pinchBegan()
+        readoutShown = true
+    }
+
+    /// The fingers' spread against where they began.
+    public func pinched(_ scale: Double) {
+        if !zoom.pinching { pinchBegan() }
+        zoom.pinched(scale)
+    }
+
+    /// The fingers lifted: the readout stays a beat, unless another pinch starts in it.
+    public func pinchEnded() {
+        zoom.pinchEnded()
+        let mine = pinches
+        readoutWork = Task { [weak self] in
+            guard let self else { return }
+            // A debug launch line may lengthen the beat, for a still (CodeSheetLayout.hold).
+            await wait(CodeSheetLayout.hold(CodeZoom.readoutLinger))
+            guard pinches == mine, !zoom.pinching else { return }
+            readoutShown = false
+        }
+    }
+
+    public func doubleTapped() {
+        zoom.doubleTapped()
+    }
+
+    /// A screen reader's step in.
+    public func zoomIn() {
+        zoom.stepIn()
+    }
+
+    /// A screen reader's step out.
+    public func zoomOut() {
+        zoom.stepOut()
+    }
+
+    /// A tap on the picture: focus and meter there at once, mark it for a beat, and after the
+    /// hold let the lens find both by itself again. A later tap is a new focus with its own beat.
+    public func tapped(at location: CGPoint, in size: CGSize) {
+        guard let point = CodeFocus.point(at: location, in: size) else { return }
+        taps += 1
+        let mine = taps
+        focus = CodeFocus(x: point.x, y: point.y, serial: mine)
+        focusMark = location
+        focusWork = Task { [weak self] in
+            guard let self else { return }
+            await wait(CodeSheetLayout.hold(CodeFocus.markLinger))
+            guard taps == mine else { return }
+            focusMark = nil
+            await wait(CodeFocus.hold - CodeFocus.markLinger)
+            guard taps == mine else { return }
+            focus = nil
+        }
+    }
+
+    /// Wait out the readout's and the focus's beats, including any started meanwhile (tests).
+    func settleCamera() async {
+        while true {
+            let readout = readoutWork
+            let focusing = focusWork
+            await readout?.value
+            await focusing?.value
+            if readout == readoutWork, focusing == focusWork { return }
+        }
     }
 
     private func dispatch() {

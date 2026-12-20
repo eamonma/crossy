@@ -13,6 +13,10 @@
     <string name="join_scan_denied">The camera\'s off for Crossy. Type the code, or turn it on in Settings.</string>
     <!-- Button under join.scanDenied, in Join a room and Show on a TV. It opens the phone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple and Android give that app. -->
     <string name="join_open_settings">Open Settings</string>
+    <!-- Spoken label of the camera view in Join a room and Show on a TV. The view zooms with a pinch or a double-tap; a screen reader adjusts it instead (swipe up or down on iOS, the volume keys or a swipe on Android). Its value is join.zoom.factor. -->
+    <string name="join_zoom_label">Zoom</string>
+    <!-- How far the camera view is zoomed in, shown small over the view only while two fingers pinch it, and spoken as the view's value. factor is a number from 1 to 8 with at most one decimal (1, 2, 2.6). The sign is the multiplication sign, read as "times", as the phone's own camera writes it. -->
+    <string name="join_zoom_factor">%1$s×</string>
     <!-- Button that joins the room whose code is in the field. -->
     <string name="join_submit">Join</string>
     <!-- Shown while the join is under way, as the line under the code's squares, which send themselves once the last is filled. -->
