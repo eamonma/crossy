@@ -166,7 +166,7 @@
     "full-house": {
       "animal": "chicks",
       "wears": "room",
-      "squares": false,
+      "squares": true,
       "glazed": [0.2305, 0.7682]
     },
     "veto": {

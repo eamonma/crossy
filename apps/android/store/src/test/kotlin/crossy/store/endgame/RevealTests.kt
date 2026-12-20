@@ -275,6 +275,30 @@ class RevealTests {
         assertEquals(emptyList<Reveal.RestTile>(), Reveal.restTiles(emptyList()))
     }
 
+    @Test
+    fun theFullHouseLiftsEachPersonsFirstSquareInBisqueAndRestsNoTile() {
+        // Each person's first square, in the order they got in (vectors/endgame/titles/detect.json).
+        val firsts = listOf(7, 0, 20, 13, 24, 2)
+        val list = listOf(said("full-house", emptyList(), firsts, "The full house", "All six of us solved this one."))
+        val s = seq(list = list)
+        val card = s.cards.first { it.kind == Reveal.CardKind.TITLE }
+        val beat = card.step(Reveal.Step.BEAT)!!.let { (it.start + it.end) / 2 }
+        val up = Reveal.tiles(s, Reveal.position(s, beat), beat, false)
+        assertEquals(firsts, up.map { it.cell })
+        assertTrue(up.all { it.lift > 0.99 && it.who.isEmpty() })
+        assertEquals(emptyList<Reveal.RestTile>(), Reveal.restTiles(list))
+    }
+
+    @Test
+    fun namesGoInTheBandWhenTheSquaresLeaveTheBoardNoRoom() {
+        // On a 5 by 5: the full house's squares run from the top row to the bottom one.
+        assertNull(Reveal.nameTag(listOf(7, 0, 20, 13, 24, 2), cols = 5, rows = 5))
+        assertNull(Reveal.nameTag(emptyList(), cols = 5, rows = 5))
+        // Near the top and clear of the bottom: under the squares. Lower down: above them.
+        assertEquals(Reveal.NameTag(x = 1.5, row = 2, below = true), Reveal.nameTag(listOf(1, 6), cols = 5, rows = 5))
+        assertEquals(Reveal.NameTag(x = 1.5, row = 3, below = false), Reveal.nameTag(listOf(16, 21), cols = 5, rows = 5))
+    }
+
     // Each scene
 
     @Test

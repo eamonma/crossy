@@ -463,13 +463,14 @@ private fun StagedReveal(
             Modifier.offset(frame.boardX, frame.boardY).size(frame.boardW, frame.boardH)
                 .graphicsLayer { translationY = flinchPx },
         ) {
-            if (title != null && !seq.solo && title.cells.isNotEmpty()) NameTag(ctx, title, geometry, cell)
+            val tag = title?.let { Reveal.nameTag(it.cells, geometry.cols, geometry.rows) }
+            if (title != null && !seq.solo && tag != null) NameTag(ctx, title, tag, geometry, cell)
         }
         // The room steps back further while the title stands big.
         if (bigNow > 0) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (0.55 * bigNow * ctx.lines.title).toFloat() }.background(ctx.canvas))
         }
-        if (card != null) Band(ctx, card, pose, width, frame, flinchPx)
+        if (card != null) Band(ctx, card, pose, width, frame, geometry, flinchPx)
     }
 }
 
@@ -542,12 +543,15 @@ private fun QuietReveal(
 /** The band under the board: the title (landing big, then settling here), the deed, and for a card
  *  whose squares cannot carry it, the names. */
 @Composable
-private fun Band(ctx: RevealCtx, card: Reveal.Card, pose: Reveal.Pose, width: Dp, frame: EndgameFrame, flinchPx: Float) {
+private fun Band(
+    ctx: RevealCtx, card: Reveal.Card, pose: Reveal.Pose, width: Dp, frame: EndgameFrame, geometry: GridGeometry, flinchPx: Float,
+) {
     val bandW = width - 40.dp
     val top = frame.bayY + 18.dp
     val boardCentre = frame.boardY + frame.boardH / 2
     val lines = ctx.lines
-    val named = card.kind == Reveal.CardKind.CLOSING || (card.cells.isEmpty() && !ctx.seq.solo)
+    val named = card.kind == Reveal.CardKind.CLOSING ||
+        (!ctx.seq.solo && Reveal.nameTag(card.cells, geometry.cols, geometry.rows) == null)
     val who = if (card.kind == Reveal.CardKind.CLOSING) card.userIds else Reveal.named(card, ctx.seq.members)
     // What a screen reader hears: what the band shows now, the name once it has landed.
     val spoken = buildList {
@@ -638,22 +642,17 @@ private fun Names(ctx: RevealCtx, ids: List<String>, modifier: Modifier = Modifi
     }
 }
 
-/** The name on the squares that earned it: above them, or under them near the top edge. For a room's
- *  moment, the whole cast, in no one's ring. */
+/** The name on the squares that earned it: above them, or under them near the top edge
+ *  ([Reveal.nameTag]). For a room's moment, the whole cast, in no one's ring. */
 @Composable
-private fun NameTag(ctx: RevealCtx, card: Reveal.Card, geometry: GridGeometry, cell: Dp) {
+private fun NameTag(ctx: RevealCtx, card: Reveal.Card, at: Reveal.NameTag, geometry: GridGeometry, cell: Dp) {
     val k = ctx.lines.name.toFloat()
     if (k <= 0f) return
     val named = Reveal.named(card, ctx.seq.members)
-    val cols = geometry.cols
-    val rows = card.cells.map { it / cols }
-    val cx = card.cells.map { (it % cols) + 0.5f }.average().toFloat()
-    val top = rows.min()
-    val below = top < 3
-    val boardW = cell * cols
+    val boardW = cell * geometry.cols
     val w = min(boardW.value, if (named.size > 2) 320f else 200f).dp
-    val x = (cell * cx).coerceIn(w / 2, boardW - w / 2)
-    val y = if (below) cell * (rows.max() + 1) + 6.dp else cell * top - 44.dp
+    val x = (cell * at.x.toFloat()).coerceIn(w / 2, boardW - w / 2)
+    val y = if (at.below) cell * at.row + 6.dp else cell * at.row - 44.dp
     val ring = if (card.userIds.size == 1) ctx.color(card.userIds[0]) else ctx.ink.copy(alpha = 0.25f)
     Box(Modifier.offset(x = x - w / 2, y = y).width(w).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         Box(

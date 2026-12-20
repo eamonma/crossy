@@ -122,7 +122,7 @@ export interface TitleFacts {
   readonly wave: { readonly people: number; readonly spanSeconds: number };
   /** The longest sitting, `spanSeconds` of wall clock. */
   readonly "slow-burn": { readonly spanSeconds: number };
-  /** `people` people placed a square. */
+  /** `people` people placed a square; its squares are each one's first, in the order they got in. */
   readonly "full-house": { readonly people: number };
   /** A check was voted down. */
   readonly veto: Readonly<Record<string, never>>;
