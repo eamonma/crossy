@@ -103,18 +103,35 @@ class ThemesTests {
         assertSame(Theme.studio, Theme.forMode("retired-look", isDark = false))
         assertTrue(!Theme.oled.offers(false) && Theme.oled.offers(true), "OLED is a night look only")
         assertNull(Theme.oled.light)
+        assertSame(Theme.dusk, Theme.forMode("dusk", isDark = true))
+        assertSame(Theme.studio, Theme.forMode("dusk", isDark = false))
+        assertTrue(!Theme.dusk.offers(false) && Theme.dusk.offers(true), "Dusk is a night look only")
+        assertNull(Theme.dusk.light)
+        assertEquals(listOf("oled", "dusk"), Theme.all.filter { !it.offers(false) }.map { it.id })
     }
 
     // A hidden theme is carried, and listed only once the device has unlocked hidden themes. A theme
     // already chosen stays listed where it applies, so a choice never vanishes from under its check.
     @Test
     fun hiddenThemesAreListedOnlyOnceUnlocked_andOnlyInTheModesTheyOffer_ID6() {
-        assertEquals(listOf("studio", "pink"), Theme.listed(isDark = false, unlocked = false).map { it.id })
-        assertEquals(listOf("studio", "pink", "oled"), Theme.listed(isDark = true, unlocked = false).map { it.id })
-        assertEquals(listOf("studio", "pink", "straw", "umber"), Theme.listed(isDark = false, unlocked = true).map { it.id })
-        assertEquals(listOf("studio", "pink", "straw", "umber", "oled"), Theme.listed(isDark = true, unlocked = true).map { it.id })
         assertEquals(
-            listOf("studio", "pink", "straw"),
+            listOf("studio", "pink", "library", "blueprint"),
+            Theme.listed(isDark = false, unlocked = false).map { it.id },
+        )
+        assertEquals(
+            listOf("studio", "pink", "library", "blueprint", "oled", "dusk"),
+            Theme.listed(isDark = true, unlocked = false).map { it.id },
+        )
+        assertEquals(
+            listOf("studio", "pink", "library", "blueprint", "straw", "umber"),
+            Theme.listed(isDark = false, unlocked = true).map { it.id },
+        )
+        assertEquals(
+            listOf("studio", "pink", "library", "blueprint", "straw", "umber", "oled", "dusk"),
+            Theme.listed(isDark = true, unlocked = true).map { it.id },
+        )
+        assertEquals(
+            listOf("studio", "pink", "library", "blueprint", "straw"),
             Theme.listed(isDark = false, unlocked = false, current = Theme.straw).map { it.id },
         )
         assertTrue(Theme.straw.hidden && Theme.umber.hidden && !Theme.oled.hidden && !Theme.pink.hidden)

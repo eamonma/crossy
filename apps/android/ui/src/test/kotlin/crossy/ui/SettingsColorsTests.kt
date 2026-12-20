@@ -80,9 +80,12 @@ class SettingsColorsTests {
     fun aThemesNameIsItsCopyKeysString_ID6() {
         assertEquals(Copy.settings.appearance.studio, Theme.studio.displayName)
         assertEquals(Copy.settings.appearance.pink, Theme.pink.displayName)
+        assertEquals(Copy.settings.appearance.library, Theme.library.displayName)
+        assertEquals(Copy.settings.appearance.blueprint, Theme.blueprint.displayName)
         assertEquals(Copy.settings.appearance.straw, Theme.straw.displayName)
         assertEquals(Copy.settings.appearance.umber, Theme.umber.displayName)
         assertEquals(Copy.settings.appearance.oled, Theme.oled.displayName)
+        assertEquals(Copy.settings.appearance.dusk, Theme.dusk.displayName)
     }
 
     @Test
@@ -104,16 +107,18 @@ class SettingsColorsTests {
     }
 
     @Test
-    fun dayAndNightEachListTheirThemes_OLEDOnlyByNight_hiddenOnesAbsent_ID6() {
+    fun dayAndNightEachListTheirThemes_OLEDAndDuskOnlyByNight_hiddenOnesAbsent_ID6() {
         show(ThemeChoice(), route = SettingsRoute.COLORS)
         compose.onNodeWithText(Copy.settings.appearance.day).assertExists()
         compose.onNodeWithText(Copy.settings.appearance.night).assertExists()
-        for (id in listOf("studio", "pink")) {
+        for (id in listOf("studio", "pink", "library", "blueprint")) {
             compose.onNodeWithTag("colours.day.$id").assertExists()
             compose.onNodeWithTag("colours.night.$id").assertExists()
         }
-        compose.onNodeWithTag("colours.day.oled").assertDoesNotExist()
-        compose.onNodeWithTag("colours.night.oled").assertExists()
+        for (id in listOf("oled", "dusk")) {
+            compose.onNodeWithTag("colours.day.$id").assertDoesNotExist()
+            compose.onNodeWithTag("colours.night.$id").assertExists()
+        }
         for (id in listOf("straw", "umber")) {
             compose.onNodeWithTag("colours.day.$id").assertDoesNotExist()
             compose.onNodeWithTag("colours.night.$id").assertDoesNotExist()
