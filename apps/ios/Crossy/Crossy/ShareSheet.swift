@@ -22,11 +22,13 @@
 //  seconds against crossy.ing, measured with LPMetadataProvider) and Messages fetches again.
 //  Supplied (activityViewControllerLinkMetadata), the header draws at once and Messages takes
 //  the metadata as it is, fetching nothing: a preview with no image sends as a small bubble.
-//  So a supplied preview always carries the app's icon and, where the link has one, its card.
-//  The invite is left to fetch: its words (join.link) live in the server's copy table, not the
-//  app's, and the page serves them with the invite card to every previewer.
+//  So every share supplies its preview (ShareInvite.preview): the app's icon, the title, and a
+//  picture. The invite carries its page's own title (join.link.title) and picture (og-invite.jpg,
+//  bundled as the InvitePreview asset); a solved room's share link carries the solve's words and
+//  its card. LPLinkMetadata has no public description, so the page's description is not sent.
 //
 
+import CrossyUI
 import LinkPresentation
 import SwiftUI
 import UIKit
@@ -42,18 +44,13 @@ struct ShareSheet: UIViewControllerRepresentable {
     }
 
     /// The invite payload: the shareable URL alone while the room invites; with the solve's
-    /// words, which also title the link's preview, once it is solved.
+    /// words, which also title the link's preview, once it is solved. Either way the link carries
+    /// its preview, so the sheet's header draws at once.
     init(invite: ShareInvitePayload) {
-        if let message = invite.message {
-            self.activityItems = [
-                message,
-                ShareLinkItemSource(
-                    url: invite.url, title: message,
-                    image: SolveCardImage.provider(for: invite.url)),
-            ]
-        } else {
-            self.activityItems = [invite.url]
-        }
+        let preview = ShareInvite.preview(url: invite.url, message: invite.message)
+        let link = ShareLinkItemSource(
+            url: invite.url, title: preview.title, image: PreviewPicture.provider(preview.picture))
+        self.activityItems = invite.message.map { [$0, link] } ?? [link]
     }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
@@ -71,7 +68,7 @@ struct ShareInvitePayload: Equatable {
 }
 
 /// The link as an activity item with its preview supplied: `title`, the app's icon, and `image`
-/// when the link has a card. The sheet's header draws it at once, and Messages sends it as it
+/// when the link has a picture. The sheet's header draws it at once, and Messages sends it as it
 /// is, a large card when there is an image.
 final class ShareLinkItemSource: NSObject, UIActivityItemSource {
     let url: URL
@@ -109,30 +106,37 @@ final class ShareLinkItemSource: NSObject, UIActivityItemSource {
     }
 }
 
-/// The solve's card, the picture its share link's own page shows (`/s/{token}/card.png`, the
-/// landscape card the server renders for link previews), loaded only when the preview asks. Off
-/// the main actor: the load runs on whatever thread LinkPresentation and URLSession call it on.
-nonisolated enum SolveCardImage {
-    /// The card for a solve's share link, or nil for any other link (the invite a failed mint
-    /// passes on has no card).
-    static func provider(for url: URL) -> NSItemProvider? {
-        let path = url.pathComponents
-        guard path.count == 3, path[1] == "s" else { return nil }
-        let card = url.appendingPathComponent("card.png")
-        let provider = NSItemProvider()
-        provider.registerObject(ofClass: UIImage.self, visibility: .all) { @Sendable done in
-            let task = URLSession.shared.dataTask(with: card) { @Sendable data, response, error in
-                let ok = (response as? HTTPURLResponse)?.statusCode == 200
-                if ok, let data, let image = UIImage(data: data) {
-                    done(image, nil)
-                } else {
-                    done(nil, error ?? URLError(.badServerResponse))
-                }
+/// A preview's picture (ShareLinkPreview.Picture) as LinkPresentation takes it. The invite's is
+/// the bundled InvitePreview asset, the web's og-invite.jpg. A solve's card is the picture its
+/// share link's own page shows (`/s/{token}/card.png`, the landscape card the server renders for
+/// link previews), loaded only when the preview asks. Off the main actor: the load runs on
+/// whatever thread LinkPresentation and URLSession call it on.
+nonisolated enum PreviewPicture {
+    static func provider(_ picture: ShareLinkPreview.Picture) -> NSItemProvider? {
+        switch picture {
+        case .none:
+            return nil
+        case .invite:
+            return UIImage(named: ShareLinkPreview.invitePicture).map {
+                NSItemProvider(object: $0)
             }
-            task.resume()
-            return task.progress
+        case .card(let card):
+            let provider = NSItemProvider()
+            provider.registerObject(ofClass: UIImage.self, visibility: .all) { @Sendable done in
+                let task = URLSession.shared.dataTask(with: card) {
+                    @Sendable data, response, error in
+                    let ok = (response as? HTTPURLResponse)?.statusCode == 200
+                    if ok, let data, let image = UIImage(data: data) {
+                        done(image, nil)
+                    } else {
+                        done(nil, error ?? URLError(.badServerResponse))
+                    }
+                }
+                task.resume()
+                return task.progress
+            }
+            return provider
         }
-        return provider
     }
 }
 

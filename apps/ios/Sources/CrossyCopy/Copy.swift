@@ -1889,6 +1889,12 @@ public enum Copy {
             /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
             public static var title: String { CopyTable.string("join.failed.title", "Join") }
         }
+
+        public enum link {
+            /// Saved you a seat
+            /// Note: The title in the link preview of an invite link, and the heading of the plain page behind it. iOS supplies it to the share sheet with the same picture (og-invite.jpg, bundled), so the sheet's header and the bubble Messages sends draw at once with no fetch of the page. Spoken by whoever sent the link, to the person they sent it to; the preview's picture shows the seat, a gold square pulled out of a wall of crossword squares like a chair from a table. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
+            public static var title: String { CopyTable.string("join.link.title", "Join") }
+        }
     }
 
     public enum puzzles {
