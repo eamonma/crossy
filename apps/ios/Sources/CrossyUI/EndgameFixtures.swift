@@ -1035,6 +1035,22 @@ public enum EndgameFixtures {
                     pauses: [(0.45, 80), (0.97, 40)], eraseRate: 0.25, fixRate: 0.2),
                 [.silence, .run]),
             room(
+                "long",
+                "Six people with long names on a daily, the titles reveal at its widest: no name fits a row",
+                "Saturday six",
+                Spec(
+                    seed: 6106, solved: mosaic15,
+                    players: [
+                        P("Maximiliana Oyelaran-Whitcombe", 40, 0.2, 0.3, (0.2, 0.2)),
+                        P("Bartholomew Featherstonehaugh", 56, 0.3, 0.5, (0.25, 0.8)),
+                        P("Anastasiya Villalobos-Okonkwo", 48, 0.16, 0.2, (0.8, 0.25)),
+                        P("Christabel Adeyemi-Lindqvist", 62, 0.26, 0.4, (0.8, 0.8)),
+                        P("Guinevere Montgomery-Achebe", 52, 0.22, 0.3, (0.5, 0.5), joinAfter: 60),
+                        P("Leopoldina Szczepanowska-Reyes", 58, 0.24, 0.3, (0.5, 0.15), joinAfter: 90),
+                    ],
+                    pauses: [(0.45, 80), (0.97, 40)], eraseRate: 0.25, fixRate: 0.2),
+                [.silence, .run]),
+            room(
                 "solo", "One person, the 5 by 5 starter with real clues", "Warm-up",
                 Spec(
                     seed: 51, solved: starter5, players: [P("Noor", 11, 0.3, 0, (0.5, 0.5))],

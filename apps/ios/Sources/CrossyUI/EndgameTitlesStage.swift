@@ -312,6 +312,8 @@ private struct EndgameTitlesSpotlight: View {
     static let socket = 0.92
 
     @State private var titleSize: CGSize = .zero
+    /// The band's height as laid out: the title, the deed and the names, however many lines.
+    @State private var bandHeight: CGFloat = 0
 
     var body: some View {
         let W = ctx.size.width
@@ -330,7 +332,12 @@ private struct EndgameTitlesSpotlight: View {
         let big = reveal == nil ? 0 : ctx.reduced ? 1 - pose.cross : pose.big
         let flinch = pose.flinch * H
         let viewport = ctx.frame.viewport
-        let bandTop = ctx.page.frame.minY + 26
+        // Under the board, unless the names stack past the page's foot: then the band rises over
+        // the veiled board until it fits.
+        let bandTop = EndgameTitlesBand.top(
+            under: ctx.page.frame.minY + 26, height: bandHeight,
+            floor: ctx.page.frame.maxY - ctx.page.safeBottom - EndgameTitlesBand.foot,
+            ceiling: viewport.minY + EndgameTitlesBand.foot)
 
         ZStack(alignment: .topLeading) {
             // The page under the board, cleared for the band.
@@ -422,6 +429,7 @@ private struct EndgameTitlesSpotlight: View {
         }
         .foregroundStyle(ctx.ink)
         .frame(width: W - 40)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bandHeight = $0 }
         .offset(x: 20, y: top)
     }
 
@@ -475,21 +483,33 @@ private struct EndgameTitlesSpotlight: View {
     }
 }
 
-/// The names a card lands on, each in their colour.
+/// Where the band stands on the stage.
+enum EndgameTitlesBand {
+    /// The least clear space kept at the page's foot, and over the board's top, in points.
+    static let foot: CGFloat = 16
+
+    /// The band's top: `under` the board, unless a band `height` tall would run past `floor`; then
+    /// as high as its foot needs, but never over `ceiling`.
+    static func top(under: CGFloat, height: CGFloat, floor: CGFloat, ceiling: CGFloat) -> CGFloat {
+        max(ceiling, min(under, floor - height))
+    }
+}
+
+/// The names a card lands on, each in their colour: a row while it fits, else one to a line.
 private struct Names: View {
     let ctx: EndgameTitlesContext
     let ids: [String]
 
     var body: some View {
         // Each name in its own colour, set apart by space alone.
-        HStack(spacing: 16) {
+        EndgameNameStack(alignment: .center, spacing: 16, lineSpacing: 2) {
             ForEach(Array(ids.enumerated()), id: \.offset) { _, id in
                 Text(verbatim: ctx.name(id)).foregroundStyle(ctx.color(id))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .font(.system(size: EndgameType.sentence, weight: .semibold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.55)
     }
 }
 
