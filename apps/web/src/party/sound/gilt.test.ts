@@ -17,7 +17,9 @@ import {
   WEIGHTS,
 } from "./gilt";
 import type { CueCtx, Play, SoundName } from "./gilt";
+import { phaseMoment } from "./moments";
 import type { Moment } from "./moments";
+import type { TvPhase } from "../tv/phase";
 
 // Synthesis is CPU-bound: a full build takes a few seconds on a shared CI runner, and several
 // tests here build again. The default 5 s timeout failed green tests on slow runners.
@@ -249,7 +251,6 @@ describe("Gilt's sounds", () => {
     lift: [-20.5, -16],
     clack: [-19.5, -16.5],
     heavy: [-18.5, -15],
-    lid: [-20.5, -17.5],
     blink: [-25, -22],
     cup: [-14, -11],
     bisque: [-18, -15],
@@ -427,8 +428,23 @@ describe("less: what does not sound", () => {
     expect(cues({ k: "leave", order: 1 }, 0, ctx())).toEqual([]);
   });
 
-  it("lets the room go quiet in silence", () => {
-    expect(cues({ k: "doze" }, 0, ctx())).toEqual([]);
+  it("no sound marks a stall or its end: every turn into or out of a stall is silent, short of the finish", () => {
+    const phases: TvPhase[] = [
+      "lobby",
+      "solving",
+      "vote",
+      "stall",
+      "finish",
+      "rest",
+    ];
+    for (const before of phases)
+      for (const after of phases) {
+        if (before !== "stall" && after !== "stall") continue;
+        if (after === "finish") continue;
+        const m = phaseMoment(before, after);
+        const plays = m === null ? [] : cues(m, 0, ctx());
+        expect(plays, `${before} to ${after}`).toEqual([]);
+      }
   });
 
   it("sounds a run of erasures once", () => {
@@ -443,10 +459,6 @@ describe("less: what does not sound", () => {
     const x = ctx();
     const two = [0, 3].flatMap((at, i) => cues(key({ erase: true, i }), at, x));
     expect(names(two)).toEqual(["lift0", "lift1"]);
-  });
-
-  it("keeps the finish tune free of any lid: his eyes opening inside it make no sound", () => {
-    expect(names(cues({ k: "finish" }, 0, ctx()))).not.toContain("lid");
   });
 });
 
@@ -667,16 +679,6 @@ describe("Gilt's cues", () => {
     });
   });
 
-  it("the letter that ends a stall lifts three notes and leaves the chord open on G", () => {
-    const plays = cues({ k: "wake", eyes: true }, 0, ctx());
-    expect(names(plays)).toEqual(["lid", "bell_c5", "bell_e5", "bell_g5"]);
-  });
-
-  it("a wake with his eyes held still (Reduce Motion) keeps the tune and drops the lid", () => {
-    const plays = cues({ k: "wake", eyes: false }, 0, ctx());
-    expect(names(plays)).toEqual(["bell_c5", "bell_e5", "bell_g5"]);
-  });
-
   it("a letter that fills a word sets a tile flat with a bloom; filling two sets a second tile and lifted bloom after", () => {
     const x = ctx();
     expect(names(cues(key({ words: 1, i: 4 }), 0, x))).toEqual([
@@ -750,10 +752,6 @@ describe("Gilt's cues", () => {
     expect(names(cues({ k: "ballot", n: 2 }, 0, ctx()))).toEqual(["heavy0"]);
   });
 
-  it("the room going quiet schedules nothing", () => {
-    expect(cues({ k: "doze" }, 0, ctx())).toEqual([]);
-  });
-
   it("the greeting when sound comes on is a blink and the gold's middle C", () => {
     expect(names(greet(0))).toEqual(["blink", "bell_c5"]);
   });
@@ -766,8 +764,6 @@ describe("Gilt's cues", () => {
       key({ erase: true }),
       key({ over: true }),
       key({ words: 2 }),
-      { k: "doze" },
-      { k: "wake", eyes: true },
       { k: "voteOpen" },
       { k: "ballot", n: 2 },
       { k: "votePass" },
