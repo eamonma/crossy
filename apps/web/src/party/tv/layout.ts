@@ -92,6 +92,28 @@ export const PAGE = {
   cast: { x: 3.5, y: 58.5, w: 113, h: 4.6 },
 } as const;
 
+/** How the cast key sets its people so every name stands whole (names are never elided): each
+ * with a face while they fit along the foot, with a dot and a step smaller once faces would crowd
+ * them, and on a second line past that. */
+export type CastForm = "faces" | "dots" | "lines";
+
+/** A name's width per character, in units, at the cast key's sizes (a generous average for the
+ * semibold sans); and each form's mark, mark gap and gap between people. */
+const CAST = {
+  faces: { em: 2.4, mark: 3.6 + 1.2, gap: 3 },
+  dots: { em: 2.25, mark: 1.2 + 0.8, gap: 2.4 },
+  char: 0.55,
+} as const;
+
+export function castForm(names: readonly string[]): CastForm {
+  const width = (f: { em: number; mark: number; gap: number }): number =>
+    names.reduce((w, n) => w + f.mark + [...n].length * CAST.char * f.em, 0) +
+    Math.max(0, names.length - 1) * f.gap;
+  if (width(CAST.faces) <= PAGE.cast.w) return "faces";
+  if (width(CAST.dots) <= PAGE.cast.w) return "dots";
+  return "lines";
+}
+
 /** The Page's board: as large as its room allows, its aspect kept, centred across that room. */
 export function pageBoard(cols: number, rows: number): Box {
   const room = PAGE.board;

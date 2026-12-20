@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
 import { buildPlayLog } from "./playLog";
 import { EndgamePlayer } from "./player";
-import { storyCounts, storyTimes } from "./storyLines";
+import { clueLength, storyCounts, storyTimes } from "./storyLines";
 
 function parts() {
   const f = endgameFixture("four");
@@ -43,5 +43,14 @@ describe("story lines", () => {
     expect(counts.split(" · ")).toHaveLength(3);
     expect(counts).toContain(String(p.word.cells.length));
     expect(counts).toContain(String(p.story.typed));
+  });
+});
+
+describe("clueLength", () => {
+  it("steps a clue's title down past 70 characters, and again past 110, on every screen", () => {
+    expect(clueLength("x".repeat(70))).toBeUndefined();
+    expect(clueLength("x".repeat(71))).toBe("long");
+    expect(clueLength("x".repeat(110))).toBe("long");
+    expect(clueLength("x".repeat(111))).toBe("longest");
   });
 });

@@ -9,6 +9,8 @@ import type { ClueRef } from "./wire";
 import { WASH_ALPHA } from "../ui/mosaicReveal";
 import { sentencesOf } from "./told";
 import type { Mark } from "./wordStory";
+import { squareFaces } from "./goRows";
+import { clueLength } from "./storyLines";
 import { useRoomBits } from "./roomBits";
 
 export const tag = (c: ClueRef) =>
@@ -107,36 +109,26 @@ export const Squares = memo(function Squares({
       aria-hidden
       style={{ height: side }}
     >
-      {marks.map((m, i) => {
-        const letter = m.k === "empty" ? "" : m.letter;
-        const own = m.k === "typed";
-        const colour =
-          m.k === "stands" ? people.colorOf(m.by) : people.colorOf(by);
-        return (
-          <span
-            key={i}
-            className="pw-sq"
-            data-k={m.k}
-            data-right={
-              m.k !== "empty" && m.k !== "erased"
-                ? String(m.correct)
-                : undefined
-            }
-            style={{
-              width: side,
-              height: side,
-              fontSize: side * (letter.length > 1 ? 0.42 : 0.6),
-              ["--c" as string]: colour,
-              ["--wash" as string]: WASH_ALPHA,
-              ["--quiet" as string]: quietInk,
-            }}
-          >
-            {own && m.correct && <i className="pw-sq-wash" />}
-            {own && !m.correct && <i className="pw-sq-ring" />}
-            <b>{letter}</b>
-          </span>
-        );
-      })}
+      {squareFaces(marks, by).map((f, i) => (
+        <span
+          key={i}
+          className="pw-sq"
+          data-k={f.k}
+          data-right={f.right}
+          style={{
+            width: side,
+            height: side,
+            fontSize: side * (f.long ? 0.42 : 0.6),
+            ["--c" as string]: people.colorOf(f.owner),
+            ["--wash" as string]: WASH_ALPHA,
+            ["--quiet" as string]: quietInk,
+          }}
+        >
+          {f.wash && <i className="pw-sq-wash" />}
+          {f.ring && <i className="pw-sq-ring" />}
+          <b>{f.letter}</b>
+        </span>
+      ))}
     </span>
   );
 });
@@ -181,12 +173,8 @@ export const Chips = memo(function Chips({
 export function ClueTitle({ word }: { word: GridWord }) {
   const text = word.text;
   if (!text) return null;
-  const n = text.length;
   return (
-    <h2
-      className="er-cluetitle"
-      data-length={n > 110 ? "longest" : n > 70 ? "long" : undefined}
-    >
+    <h2 className="er-cluetitle" data-length={clueLength(text)}>
       {bind(text)}
     </h2>
   );

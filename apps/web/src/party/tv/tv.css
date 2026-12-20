@@ -1160,14 +1160,26 @@
   text-wrap: balance;
 }
 
+/* Story's order (ScreeningPage.tsx): the word's name where Story's pager names it, the clue as
+   the title, the times, the rows, the tape at the foot. */
 .tv-page-word {
   gap: calc(var(--u) * 1.2);
 }
 .tv-page-wordhead {
   display: flex;
   flex: none;
-  flex-direction: column;
-  gap: calc(var(--u) * 0.7);
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(var(--u) * 1.6);
+  row-gap: calc(var(--u) * 0.4);
+}
+.tv-page-wordhead .tv-word-label {
+  font-family: var(--font-sans);
+  font-size: calc(var(--u) * 2.6);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .tv-page-wordhead .tv-word-by {
   margin-top: 0;
@@ -1192,12 +1204,14 @@
   white-space: nowrap;
 }
 
-/* Story's tape: a tick a keystroke in its typist's colour, cut into goes; lit as they land. */
+/* Story's tape, at the column's foot where Story keeps its bar: a tick a keystroke in its
+   typist's colour, cut into goes; lit as they land. */
 .tv-page-tape {
   position: relative;
   flex: none;
   height: calc(var(--u) * 1.6);
-  margin-top: calc(var(--u) * 0.8);
+  margin-top: calc(var(--u) * 0.6);
+  margin-bottom: calc(var(--u) * 0.6);
 }
 .tv-page-tape i {
   position: absolute;
@@ -1220,21 +1234,45 @@
   background: var(--tv-ink);
 }
 
-/* The rows: a window of whole rows (pageRows.ts). A row outside it is hidden, never cut. */
-.tv-page-list {
-  position: relative;
+/* The rows on their track (pageRows.ts): every row one pitch tall, the box a whole number of
+   them, so at rest no row is cut; the track glides a row at a time and a row comes or goes only
+   by sliding past the box's edge, under a short feather. No row is ever hidden by itself. */
+.tv-page-room {
   flex: 1 1 0;
   min-height: 0;
+}
+.tv-page-list {
+  position: relative;
   overflow: hidden;
+  --feather: calc(var(--u) * 0.9);
+}
+.tv-page-list[data-above] {
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--feather));
+}
+.tv-page-list[data-below] {
+  mask-image: linear-gradient(to top, transparent, #000 var(--feather));
+}
+.tv-page-list[data-above][data-below] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--feather),
+    #000 calc(100% - var(--feather)),
+    transparent
+  );
 }
 .tv-page-rows {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 0.9);
   margin: 0;
   padding: 0 0 0 calc(var(--u) * 1.4);
   list-style: none;
-  transition: transform 700ms var(--tv-page-glide);
+  transition: transform 450ms var(--tv-page-glide);
+}
+.tv-page-rows > li {
+  box-sizing: border-box;
+  height: var(--pitch, auto);
+  padding-block: calc(var(--u) * 0.45);
 }
 .tv-page-row {
   position: relative;
@@ -1243,10 +1281,16 @@
   grid-template-areas: "time sq who";
   align-items: center;
   column-gap: calc(var(--u) * 1.5);
-  /* A row coming into the window waits for the glide to land, so it never shows cut mid-way. */
-  transition:
-    opacity 300ms ease-out 700ms,
-    visibility 0s linear 700ms;
+}
+/* Story's counts, the page's last row, in the rows' body column. */
+.tv-page-end {
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--u) * 8.5);
+  font-size: calc(var(--u) * 2.25);
+  line-height: 1.25;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
 }
 .tv-page-row[data-stacked] {
   grid-template-columns: calc(var(--u) * 7) minmax(0, 1fr);
@@ -1264,23 +1308,16 @@
 .tv-page-row > .tv-page-who {
   grid-area: who;
 }
-/* Rows not playing step back by their squares, never by their names: a name off the playhead
-   takes its resting colour (tvColor.ts restingName, at least 4.5:1 on the ground), so a dark
-   colour still reads from the sofa. */
-.tv-page-row[data-state="ahead"] .tv-page-squares {
-  opacity: 0.45;
-}
-.tv-page-row[data-state="played"] .tv-page-squares {
-  opacity: 0.8;
+/* Rows off the line step back by their squares and times, Story's ink (goRows.ts inkAt), never by
+   their names: a name off the playhead takes its resting colour (tvColor.ts restingName, at least
+   4.5:1 on the ground), so a dark colour still reads from the sofa. */
+.tv-page-row > .tv-page-squares,
+.tv-page-row > .tv-page-time {
+  opacity: var(--ink, 1);
+  transition: opacity 300ms ease-out;
 }
 .tv-page-row:is([data-state="ahead"], [data-state="played"]) .tv-page-name {
   color: var(--who-rest);
-}
-/* A row leaving the window goes at once, before the glide moves it across the edge. */
-.tv-page-row[data-out] {
-  visibility: hidden;
-  opacity: 0;
-  transition: none;
 }
 /* The row on the playhead: a bar in its typist's colour. */
 .tv-page-row[data-state="now"]::before {
@@ -1317,13 +1354,14 @@
   border-radius: 999px;
   background: var(--who);
 }
+/* A name is never elided: one too long for its place wraps, whole. */
 .tv-page-name {
-  overflow: hidden;
+  min-width: 0;
   font-size: calc(var(--u) * 2.4);
   font-weight: 600;
+  line-height: 1.15;
   color: var(--who);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* The phone's squares (endgame.css .pw-sq), in TV units. */
@@ -1408,7 +1446,7 @@
 }
 .tv-cast-who {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: calc(var(--u) * 1.2);
   min-width: 0;
@@ -1438,14 +1476,34 @@
   outline-color: var(--tv-ink);
 }
 .tv-cast-name {
-  overflow: hidden;
   font-size: calc(var(--u) * 2.4);
   font-weight: 600;
   line-height: 1.2;
   color: var(--who-rest);
-  text-overflow: ellipsis;
   white-space: nowrap;
   transition: color 900ms ease-out;
+}
+/* Every name whole (layout.ts castForm): a crowded room gives up its faces for dots, a step
+   smaller; a crowd past that takes a second line. */
+.tv-cast:is([data-form="dots"], [data-form="lines"]) {
+  gap: calc(var(--u) * 0.8) calc(var(--u) * 2.4);
+}
+.tv-cast[data-form="lines"] {
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.tv-cast:is([data-form="dots"], [data-form="lines"]) .tv-cast-who {
+  flex: none;
+  gap: calc(var(--u) * 0.8);
+}
+.tv-cast:is([data-form="dots"], [data-form="lines"]) .tv-cast-face {
+  width: calc(var(--u) * 1.2);
+  height: calc(var(--u) * 1.2);
+  outline-width: calc(var(--u) * 0.18);
+  outline-offset: calc(var(--u) * 0.2);
+}
+.tv-cast:is([data-form="dots"], [data-form="lines"]) .tv-cast-name {
+  font-size: calc(var(--u) * 2.25);
 }
 .tv-cast-who[data-lit] .tv-cast-name {
   color: var(--who);

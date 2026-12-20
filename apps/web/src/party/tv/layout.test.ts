@@ -6,6 +6,7 @@ import {
   OPEN,
   PAGE,
   boardBox,
+  castForm,
   fitBox,
   joinShown,
   openBoard,
@@ -115,5 +116,31 @@ describe("the screening's Page (owner ruling 2026-12-19)", () => {
     // Footlights.tsx's hint: 1.8 units of type, 1.3 units off the foot.
     const hintTop = 67.5 - 1.3 - 1.8 * 1.25;
     expect(PAGE.cast.y + PAGE.cast.h).toBeLessThanOrEqual(hintTop);
+  });
+});
+
+describe("the cast key's form: every name whole, never elided", () => {
+  const six = (name: string) => Array.from({ length: 6 }, () => name);
+  it("a room of short names wears faces", () => {
+    expect(castForm(six("Mara"))).toBe("faces");
+  });
+
+  it("six long first names give up their faces for dots before any name is cut", () => {
+    expect(
+      castForm([
+        "Bartholomew",
+        "Maximiliana",
+        "Konstantinos",
+        "Wilhelmina",
+        "Christabelle",
+        "Alessandro",
+      ]),
+    ).toBe("dots");
+  });
+
+  it("a room too wide even for dots takes a second line, still whole", () => {
+    expect(castForm(Array.from({ length: 12 }, () => "Konstantinos"))).toBe(
+      "lines",
+    );
   });
 });

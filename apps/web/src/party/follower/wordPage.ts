@@ -1,7 +1,8 @@
-// The TV's page for a shown word (party/tv/WordPage.tsx), read from the endgame through the
+// The TV's page for a shown word (party/tv/ScreeningPage.tsx), read from the endgame through the
 // follower folder, the TV's one door to it (party-tv-reads-the-endgame-stage-only). The page
 // says what the phone's word view says: its rows, times and counts are the phone's own
-// (ScreenPlayer.storyOf is EndgamePlayer.partsOf; storyLines.ts is the phone's text), and one
+// (ScreenPlayer.storyOf is EndgamePlayer.partsOf; storyLines.ts is the phone's text; goRows.ts
+// draws each go's squares and steps a row back from the line on both), and one
 // clock, the screening's, moves the lifted word, the rows and the tape together. Pure.
 import type { PlayLog } from "../../endgame/playLog";
 import type { StoryParts } from "../../endgame/player";
@@ -9,7 +10,9 @@ import { TapeLayout, rowAtStep } from "../../endgame/wordStory";
 import { SCREENING, frameAt } from "./wordScreening";
 import type { Frame, FrameOptions, Screening } from "./wordScreening";
 
-export { storyCounts, storyTimes } from "../../endgame/storyLines";
+export { clueLength, storyCounts, storyTimes } from "../../endgame/storyLines";
+export { QUIET, inkAt, squareFaces } from "../../endgame/goRows";
+export type { SquareFace } from "../../endgame/goRows";
 export { clockDigits } from "../../endgame/sentences";
 export type { StoryParts } from "../../endgame/player";
 export type { Mark, StoryRow } from "../../endgame/wordStory";

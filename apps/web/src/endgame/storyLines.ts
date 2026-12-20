@@ -1,5 +1,5 @@
 // Story's facts about one word, in words: when it started and finished, and how many squares,
-// letters and people went into it. One reader for the phone's word view (EndgameColumn) and the
+// letters and people went into it, and how long its clue runs. One reader for the phone's word view (EndgameColumn) and the
 // party TV's page (party/tv/WordPage.tsx, through the follower), so a word reads the same on both.
 // Pure.
 import { Copy } from "@crossy/copy/web";
@@ -26,4 +26,11 @@ export function storyCounts(parts: StoryParts): string {
     Copy.endgame.word.typed({ count: parts.story.typed }),
     Copy.endgame.word.people({ count: parts.story.people }),
   ].join(" · ");
+}
+
+/** How long a clue runs, for its title's step down the scale: none, `long` past 70 characters,
+ * `longest` past 110. */
+export function clueLength(text: string): "long" | "longest" | undefined {
+  const n = text.length;
+  return n > 110 ? "longest" : n > 70 ? "long" : undefined;
 }
