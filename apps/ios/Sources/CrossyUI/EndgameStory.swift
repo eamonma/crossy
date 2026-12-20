@@ -24,6 +24,10 @@
 //
 // Story draws what it is handed. The form holds the state (WordDetailState) and the clock, and
 // every row is the values it is handed, so a name or a colour that lands late redraws it.
+//
+// With a TV paired, while the open word is up on the TV (RoomFollower.folds), the page folds away:
+// the head keeps the word's name, the pager, Show again and Close, and the clue under them, and
+// the bar holds the room's transport, not the tape. The page comes back when the word closes.
 
 import CrossyCopy
 import CrossyDesign
@@ -597,11 +601,17 @@ private struct StoryLeaf: View {
         // room, and scrolls with the page once it would squeeze them (EndgameStoryHead.pins).
         let pinned = EndgameStoryHead.pins(
             facts: factsHeight, page: EndgameStoryHead.pageFloor(height), stacked: sizes.stacked)
+        // The word is up on the TV: its view keeps the word's controls alone.
+        let folded = remote?.folds(scene.word.clue) == true
         VStack(alignment: .leading, spacing: 0) {
             pager
-            if pinned { facts.padding(.horizontal, margin) }
-            page(pinned: pinned, current: current)
+            if pinned || folded { facts.padding(.horizontal, margin) }
+            if !folded {
+                page(pinned: pinned, current: current)
+                    .transition(.opacity)
+            }
         }
+        .animation(reduceMotion ? nil : .crossyChrome, value: folded)
         .foregroundStyle(scene.ink)
         .frame(width: width, height: height, alignment: .topLeading)
         .background(alignment: .topLeading) {
@@ -625,7 +635,8 @@ private struct StoryLeaf: View {
 
     /// The head's first line: the label as a pager, in quiet type. The chevrons step through the
     /// ring of words, each a whole target; the label between them is the page's heading. With a TV
-    /// paired, Show on TV (or Close) is the word's, so it rides this line and turns with the page.
+    /// paired, Show on TV (or Show again and Close) is the word's, so it rides this line and turns
+    /// with the page.
     /// The end of the line is left for the close, which Story holds still.
     private var pager: some View {
         let quiet = scene.ink.opacity(StoryType.quiet)

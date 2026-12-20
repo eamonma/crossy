@@ -260,6 +260,14 @@ public final class RoomFollower {
         return shown?.clue == clue ? .close : .show
     }
 
+    /// While `clue` is the word up on the room's TV and this phone may move it, the word's view
+    /// keeps only the word's controls: its name, the pager, Show again, Close and the transport.
+    /// Story's rows, tape and replay fold away until the word closes. The phone that showed it
+    /// folds at once; another member's line opens the same.
+    public func folds(_ clue: EndgameClue) -> Bool {
+        wordControl(for: clue) == .close
+    }
+
     /// Show on TV: the room rests where it stands and the TV opens `clue`.
     public func show(_ clue: EndgameClue) {
         guard wordControl(for: clue) != nil else { return }
