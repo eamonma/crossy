@@ -90,7 +90,9 @@ public struct Theme: Hashable, Sendable, Identifiable {
 
     /// Every look, in the order Settings lists them. Studio first: it is the default and the
     /// baseline the vector's `Kept` floors measure against.
-    public static let all: [Theme] = [.studio, .pink, .straw, .umber, .oled]
+    public static let all: [Theme] = [
+        .studio, .pink, .library, .blueprint, .straw, .umber, .oled, .dusk,
+    ]
 
     /// The theme a stored id names. Anything unknown (nothing stored yet, an id from a later
     /// build) reads as Studio.
@@ -197,6 +199,141 @@ extension Theme {
                 fill: RGBColor(0x472E3A), rim: RGBColor(0x867079),
                 pressedInk: Ground.observatoryKeyPaper.pressedInk),
             featureCard: RGBColor(0x341B27)))
+
+    /// Library: the reading room by day, pale sage walls (OKLCH hue 140, the canvas
+    /// oklch(0.958 0.021 141)) round a square that stays paper, oklch(0.993 0.006 140), with blocks
+    /// in bottle green, oklch(0.190 0.018 165); by night, under the green shade, deep bottle green
+    /// (hue 165, the canvas oklch(0.186 0.037 166), the square oklch(0.327 0.039 166)). iOS's day
+    /// square and block sit a step lighter and darker than the web's, as Studio's do. The vector's
+    /// native column; ink is Studio's in each mode. The iOS-only tokens follow pink's recipe:
+    /// Increase Contrast numbers in the theme's hue at Studio's ratios (light
+    /// oklch(0.453 0.034 140): 6.5:1 on the canvas, 7.1:1 on the square; dark
+    /// oklch(0.767 0.032 165): 8.9:1 on the canvas, 5.9:1 on the square), paper keys that are the
+    /// board's square with a rim at Studio's ratio on the canvas (light oklch(0.514 0.031 140),
+    /// 4.96:1; dark oklch(0.561 0.027 166), 4.03:1). The feature card is the web's feature panel
+    /// face.
+    public static let library = Theme(
+        id: "library",
+        nameKey: "settings.appearance.library",
+        light: ThemePaper(
+            ground: GroundTokens(
+                canvas: RGBColor(0xEAF5E8),
+                cell: RGBColor(0xFAFDF9),
+                ink: Ground.studio.ink,
+                gridLine: RGBColor(0xCAD9C7),
+                number: RGBColor(0x738370)),
+            board: BoardTokens(
+                cell: RGBColor(0xFBFEFA),
+                block: RGBColor(0x0C1612),
+                gridLine: RGBColor(0xCAD9C7),
+                number: RGBColor(0x738370),
+                check: RGBColor(0xF5DAD6),
+                // Ink 0x1D1B18 mixed 40% toward the square, Studio's step.
+                graphite: RGBColor(0x767672)),
+            silhouette: SilhouetteTokens(
+                open: RGBColor(0xFBFEFA),
+                block: RGBColor(0x0C1612),
+                line: RGBColor(0xCAD9C7),
+                terminalOpacity: Ground.studioSilhouette.terminalOpacity),
+            numberIncreased: RGBColor(0x4C5B49),
+            boardNumberIncreased: RGBColor(0x4C5B49),
+            keyPaper: KeyPaperTokens(
+                fill: RGBColor(0xFBFEFA), rim: RGBColor(0x5E6C5B),
+                pressedInk: Ground.studioKeyPaper.pressedInk),
+            featureCard: RGBColor(0xF6FBF4)),
+        dark: ThemePaper(
+            ground: GroundTokens(
+                canvas: RGBColor(0x01180F),
+                cell: RGBColor(0x062016),
+                ink: Ground.observatory.ink,
+                gridLine: RGBColor(0x0F291F),
+                number: RGBColor(0x6A8176)),
+            board: BoardTokens(
+                cell: RGBColor(0x203B30),
+                block: RGBColor(0x010704),
+                gridLine: RGBColor(0x3B5549),
+                number: RGBColor(0x9DB4A9),
+                check: RGBColor(0x67333A),
+                // Cool bone 0xE8EBF1 mixed 45% toward the square, Moonlight's step.
+                graphite: RGBColor(0x8E9C9A)),
+            silhouette: SilhouetteTokens(
+                open: RGBColor(0x9DB9AC),
+                block: RGBColor(0x010704),
+                line: RGBColor(0x82988E),
+                terminalOpacity: Ground.observatorySilhouette.terminalOpacity),
+            numberIncreased: RGBColor(0xA1BAAE),
+            boardNumberIncreased: RGBColor(0xA1BAAE),
+            keyPaper: KeyPaperTokens(
+                fill: RGBColor(0x203B30), rim: RGBColor(0x667A71),
+                pressedInk: Ground.observatoryKeyPaper.pressedInk),
+            featureCard: RGBColor(0x0F291F)))
+
+    /// Blueprint: drafting vellum by day, pale cyan paper (OKLCH hue 222, the canvas
+    /// oklch(0.958 0.022 222)) with blocks inked in Prussian blue, oklch(0.255 0.060 255); by
+    /// night, Prussian (hue 245): a room deeper than Moonlight's (the canvas
+    /// oklch(0.150 0.038 246)), blue-black ink blocks oklch(0.111 0.060 264) and a cyan drafting
+    /// lattice, oklch(0.439 0.075 222). iOS's day square and block sit a step lighter and darker
+    /// than the web's, as Studio's do. The vector's native column; ink is Studio's in each mode.
+    /// The iOS-only tokens follow pink's recipe: Increase Contrast numbers (light
+    /// oklch(0.453 0.037 222): 6.5:1 on the canvas, 7.0:1 on the square; dark
+    /// oklch(0.751 0.045 244): 8.9:1 on the canvas, 5.8:1 on the square) and key rims at Studio's
+    /// ratio on the canvas (light oklch(0.514 0.034 221), 4.97:1; dark oklch(0.548 0.039 245),
+    /// 4.05:1). The feature card is the web's feature panel face.
+    public static let blueprint = Theme(
+        id: "blueprint",
+        nameKey: "settings.appearance.blueprint",
+        light: ThemePaper(
+            ground: GroundTokens(
+                canvas: RGBColor(0xE2F5FC),
+                cell: RGBColor(0xF9FDFF),
+                ink: Ground.studio.ink,
+                gridLine: RGBColor(0xBAD7E2),
+                number: RGBColor(0x66838E)),
+            board: BoardTokens(
+                cell: RGBColor(0xF3FCFF),
+                block: RGBColor(0x0C233F),
+                gridLine: RGBColor(0xBAD7E2),
+                number: RGBColor(0x66838E),
+                check: RGBColor(0xF5DAD6),
+                // Ink 0x1D1B18 mixed 40% toward the square, Studio's step.
+                graphite: RGBColor(0x737574)),
+            silhouette: SilhouetteTokens(
+                open: RGBColor(0xF3FCFF),
+                block: RGBColor(0x0C233F),
+                line: RGBColor(0xBAD7E2),
+                terminalOpacity: Ground.studioSilhouette.terminalOpacity),
+            numberIncreased: RGBColor(0x3F5B65),
+            boardNumberIncreased: RGBColor(0x3F5B65),
+            keyPaper: KeyPaperTokens(
+                fill: RGBColor(0xF3FCFF), rim: RGBColor(0x526C75),
+                pressedInk: Ground.studioKeyPaper.pressedInk),
+            featureCard: RGBColor(0xF2FBFE)),
+        dark: ThemePaper(
+            ground: GroundTokens(
+                canvas: RGBColor(0x000C1A),
+                cell: RGBColor(0x001425),
+                ink: Ground.observatory.ink,
+                gridLine: RGBColor(0x041D30),
+                number: RGBColor(0x657E94)),
+            board: BoardTokens(
+                cell: RGBColor(0x1B354A),
+                block: RGBColor(0x00021A),
+                gridLine: RGBColor(0x125B70),
+                number: RGBColor(0x99B2C1),
+                check: RGBColor(0x67333A),
+                // Cool bone 0xE8EBF1 mixed 45% toward the square, Moonlight's step.
+                graphite: RGBColor(0x8C99A6)),
+            silhouette: SilhouetteTokens(
+                open: RGBColor(0xAFCDD7),
+                block: RGBColor(0x00021A),
+                line: RGBColor(0x84A4B1),
+                terminalOpacity: Ground.observatorySilhouette.terminalOpacity),
+            numberIncreased: RGBColor(0x97B2C9),
+            boardNumberIncreased: RGBColor(0x97B2C9),
+            keyPaper: KeyPaperTokens(
+                fill: RGBColor(0x1B354A), rim: RGBColor(0x5E7487),
+                pressedInk: Ground.observatoryKeyPaper.pressedInk),
+            featureCard: RGBColor(0x041D30)))
 
     /// Straw: a pale straw room by day (OKLCH hue 97, the canvas oklch(0.955 0.045 97)), a
     /// dark olive night (hue 112, the canvas oklch(0.19 0.035 112)). Hidden until this device
@@ -370,5 +507,43 @@ extension Theme {
                 fill: Ground.observatoryBoard.cell, rim: RGBColor(0x696D74),
                 pressedInk: Ground.observatoryKeyPaper.pressedInk),
             featureCard: RGBColor(0x1A1915)),
+        modes: [.dark])
+
+    /// Dusk: a night-only look (the vector's `modes: ["dark"]`), the bedside lamp. A dim warm room
+    /// with no blue in the paper (OKLCH hue 60, the canvas oklch(0.165 0.020 57)), the square a
+    /// low-chroma warm grey, oklch(0.321 0.018 60), so the gold keeps its distance. Its `light` is
+    /// Studio's and never painted. Increase Contrast numbers oklch(0.757 0.018 62) (8.9:1 on the
+    /// canvas, 5.8:1 on the square); the key rim oklch(0.554 0.017 64), 4.04:1 on the canvas,
+    /// Studio's ratio. The feature card is the web's feature panel face.
+    public static let dusk = Theme(
+        id: "dusk",
+        nameKey: "settings.appearance.dusk",
+        light: Theme.studio.light,
+        dark: ThemePaper(
+            ground: GroundTokens(
+                canvas: RGBColor(0x150C06),
+                cell: RGBColor(0x1D130C),
+                ink: Ground.observatory.ink,
+                gridLine: RGBColor(0x261C15),
+                number: RGBColor(0x837970)),
+            board: BoardTokens(
+                cell: RGBColor(0x3A312A),
+                block: RGBColor(0x060402),
+                gridLine: RGBColor(0x574C43),
+                number: RGBColor(0xB8A597),
+                check: RGBColor(0x67333A),
+                // Cool bone 0xE8EBF1 mixed 45% toward the square, Moonlight's step.
+                graphite: RGBColor(0x9A9797)),
+            silhouette: SilhouetteTokens(
+                open: RGBColor(0xC3B19D),
+                block: RGBColor(0x070403),
+                line: RGBColor(0xA29282),
+                terminalOpacity: Ground.observatorySilhouette.terminalOpacity),
+            numberIncreased: RGBColor(0xB9AEA5),
+            boardNumberIncreased: RGBColor(0xB9AEA5),
+            keyPaper: KeyPaperTokens(
+                fill: RGBColor(0x3A312A), rim: RGBColor(0x7A7169),
+                pressedInk: Ground.observatoryKeyPaper.pressedInk),
+            featureCard: RGBColor(0x261C15)),
         modes: [.dark])
 }

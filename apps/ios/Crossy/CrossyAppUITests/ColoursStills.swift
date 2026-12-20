@@ -57,16 +57,29 @@ final class ColoursStills: XCTestCase {
         app.terminate()
     }
 
+    /// Every theme beside Studio, with the modes it offers. `CROSSY_STILLS_ONLY` (ids, comma
+    /// separated) narrows a run to some of them.
+    private static let themes: [(id: String, modes: [String])] = [
+        ("pink", ["light", "dark"]), ("library", ["light", "dark"]),
+        ("blueprint", ["light", "dark"]), ("straw", ["light", "dark"]),
+        ("umber", ["light", "dark"]), ("oled", ["dark"]), ("dusk", ["dark"]),
+    ]
+
     func test_everyLook() throws {
         try prepare()
+        let only = ProcessInfo.processInfo.environment["CROSSY_STILLS_ONLY"]
+            .map { Set($0.split(separator: ",").map(String.init)) }
         var looks: [(String, String, String, String)] = []  // name, day, night, mode
-        for id in ["straw", "umber"] {
-            looks.append(("\(id)-light", id, "studio", "light"))
-            looks.append(("\(id)-dark", "studio", id, "dark"))
+        for (id, modes) in Self.themes where only?.contains(id) ?? true {
+            for mode in modes {
+                let dark = mode == "dark"
+                looks.append(("\(id)-\(mode)", dark ? "studio" : id, dark ? id : "studio", mode))
+            }
         }
-        looks.append(("oled-dark", "studio", "oled", "dark"))
-        looks.append(("pink-day-oled-night-light", "pink", "oled", "light"))
-        looks.append(("pink-day-oled-night-dark", "pink", "oled", "dark"))
+        if only == nil {
+            looks.append(("pink-day-oled-night-light", "pink", "oled", "light"))
+            looks.append(("pink-day-oled-night-dark", "pink", "oled", "dark"))
+        }
         for (name, day, night, mode) in looks {
             let keys = look(day, night, mode: mode)
             shoot("ios-\(name)-room", Self.room + keys) { $0.windows.firstMatch }
