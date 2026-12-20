@@ -629,6 +629,7 @@ export function LiveApp({
       <PartyTv
         store={state.ready.connection.store}
         puzzle={state.ready.puzzle}
+        gameId={state.ready.gameId}
         code={state.ready.code}
         name={state.ready.name}
         solvedShareLink={solvedShareLink}

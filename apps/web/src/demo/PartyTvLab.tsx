@@ -6,7 +6,7 @@
 //   open=60 | 25 | 8      build the board with that many clues still open (default: mid-solve)
 //   clues=1               the room's Show open clues is on (PROTOCOL.md §9b)
 //   join=1                the room's Show the join code is on
-//   drive=0               nobody types: the room goes quiet, and after a minute the TV stalls
+//   drive=0               nobody types: the room goes quiet, and the TV stalls (phase.ts stallMs)
 //   rest=Ivo              that person stops after warming up, so their glow fades a minute later
 //   chrome=0              no panel, for a clean screen
 //   phone=1               a member's room toolbar instead, its room door holding the TV list and

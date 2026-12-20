@@ -8,6 +8,7 @@
 //
 //   room   four | seven | big | solo | sittings          (default four)
 //   form   play | list | rest | loading                  (default play)
+//   perf   1: the frame times of the replay's first seconds, a baseline for KilnPerf's
 //
 // The titles reveal over a room of apps/android/fixtures/titles, the finished board at rest:
 //
@@ -17,6 +18,17 @@
 //   titles  a room key in titles/rooms.json (solo-daily for a solver alone)
 //   scene   how this phone stages them (default remote); viewer, whose phone it is (default the
 //           first person the first title names); at, the reveal held at that second for a still
+//   finish  1: the live finish first, the board fired to bisque in place of the bloom, then the
+//           reveal (finishAt holds the finish's wave at that second for a still)
+//   extra   slow-cooker: a squareless room title added last, its animal on a spare tile
+//   moment  the index of a title whose moment the Marquee plays again once the reveal is over, held
+//           at momentAt
+//   atName  a named moment in place of at: lead, thrown, beat, pour, named (of the title at index
+//           card, default 0), closing, quietglaze, rest
+//   perf    1: with finish, logs each frame's time (FrameMetrics) through the finish's wave and the
+//           closing wave, tagged KilnPerf, and a summary of each once it ends
+//
+// The squares' owners in these rooms are invented: each across answer one person's.
 //
 // With a TV paired in the room, the phone remote over a stand-in party: the room's TV count is one,
 // and every movePlayback this phone sends comes straight back as the room's notice, as the session
@@ -66,11 +78,15 @@ import crossy.store.PartyFrame
 import crossy.ui.EndgameRemote
 import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
+import crossy.store.endgame.OpeningSlot
+import crossy.store.endgame.RoomOpening
 import crossy.ui.AnalysisModel
 import crossy.ui.AnalysisPanel
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgamePerson
 import crossy.ui.EndgameRoom
+import crossy.ui.EndgamePeople
+import crossy.ui.KilnFinish
 import crossy.ui.TitlesStaging
 import crossy.store.endgame.Reveal
 import crossy.ui.FinishWakeLayer
@@ -94,7 +110,9 @@ class EndgameLabActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CopyRuntime.install(this)
         enableEdgeToEdge()
-        val titled = intent.getStringExtra("titles")?.let { TitlesLabRoom.read(assets.open("titles/rooms.json").bufferedReader().readText(), it) }
+        val titled = intent.getStringExtra("titles")?.let {
+            TitlesLabRoom.read(assets.open("titles/rooms.json").bufferedReader().readText(), it, intent.getStringExtra("extra"))
+        }
         if (titled != null) {
             showTitles(titled)
             return
@@ -127,6 +145,8 @@ class EndgameLabActivity : ComponentActivity() {
         val geometry = GridGeometry.from(puzzle)
         val reactionCell = keystrokes.events.last().cell
         val remote = if (intent.getStringExtra("party") == "tv") partyStandIn(members.first().first, members) else null
+        // A baseline for the kiln's frame times: today's play, its first seconds of replay.
+        if (intent.getStringExtra("perf") == "1") KilnPerf(reactionNow(), mapOf("replay" to 2.0..12.0)).start(window)
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().theme)
             val reduceMotion = rememberReduceMotion()
@@ -196,6 +216,8 @@ class EndgameLabActivity : ComponentActivity() {
                                 }
                             },
                             remote = remote,
+                            // The baseline plays the replay from the top, as Watch replay does.
+                            opening = if (intent.getStringExtra("perf") == "1") OpeningSlot(RoomOpening.REPLAY) else null,
                         )
                     }
                 }
@@ -225,20 +247,34 @@ class EndgameLabActivity : ComponentActivity() {
         )
     }
 
-    /** A titled room at rest, its titles staged as [scene] says. */
+    /** A titled room, its titles staged as [scene] says: at rest, or from a live finish. */
     private fun showTitles(room: TitlesLabRoom) {
         val scene = Reveal.Scene.entries.firstOrNull { it.name.lowercase() == intent.getStringExtra("scene") }
             ?: if (room.people.size == 1) Reveal.Scene.SOLO else Reveal.Scene.REMOTE
         val viewer = intent.getStringExtra("viewer") ?: room.titles.reveal.firstOrNull { it.userIds.isNotEmpty() }?.userIds?.first()
-        val holdAt = if (intent.hasExtra("at")) intent.getFloatExtra("at", 0f).toDouble() else null
+        val named = intent.getStringExtra("atName")?.let { LabTimeline(room, scene).at(it, intent.getIntExtra("card", 0)) }
+        val holdAt = named ?: if (intent.hasExtra("at")) intent.getFloatExtra("at", 0f).toDouble() else null
+        val finish = intent.getStringExtra("finish") == "1"
+        val finishHold = if (intent.hasExtra("finishAt")) intent.getFloatExtra("finishAt", 0f).toDouble() else null
+        val holdMoment = if (intent.hasExtra("moment")) intent.getIntExtra("moment", 0) to intent.getFloatExtra("momentAt", 2f).toDouble() else null
         val participants = room.people.mapIndexed { i, p ->
             Participant(p.userId, p.name, p.wireColor, if (i == 0) Role.HOST else Role.SOLVER, connected = true)
         }
         val firstFill = Instant.parse("2026-12-10T20:00:00Z")
-        val finish = firstFill.plusMillis((room.finishSeconds * 1000).toLong())
+        val finishedAt = firstFill.plusMillis((room.finishSeconds * 1000).toLong())
+        val geometry = GridGeometry.from(room.puzzle)
+        val owners = room.owners()
+        val firedAt = reactionNow()
+        if (finish && intent.getStringExtra("perf") == "1") KilnPerf(room, scene, firedAt).start(window)
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().theme)
             val reduceMotion = rememberReduceMotion()
+            var settled by remember { mutableStateOf(!finish) }
+            LaunchedEffect(finish, finishHold) {
+                if (!finish || finishHold != null) return@LaunchedEffect
+                delay((Reveal.AFTER_FINISH * 1000).toLong())
+                settled = true
+            }
             CrossyTheme(ground) {
                 Box(
                     Modifier
@@ -255,7 +291,7 @@ class EndgameLabActivity : ComponentActivity() {
                             sync = SyncState.LIVE,
                             status = GameStatus.COMPLETED,
                             firstFillAt = firstFill.toString(),
-                            freezeAt = finish.toString(),
+                            freezeAt = finishedAt.toString(),
                             ground = ground,
                             company = if (room.people.size == 1) "solo" else "together",
                         )
@@ -267,12 +303,21 @@ class EndgameLabActivity : ComponentActivity() {
                             ground = ground,
                             reduceMotion = reduceMotion,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
+                            settled = settled,
+                            bloomBoard = { boardModifier ->
+                                KilnFinish(
+                                    geometry, ground, remember(ground) { EndgamePeople(room.people, ground) }, room.letters,
+                                    firedAt, reduceMotion, boardModifier, holdAt = finishHold,
+                                )
+                            },
                             titles = TitlesStaging(
                                 titles = room.titles,
                                 scene = scene,
                                 me = viewer,
                                 solveSeconds = room.finishSeconds,
                                 holdAt = holdAt,
+                                owners = { owners[it] },
+                                holdMoment = holdMoment,
                             ),
                         )
                     }

@@ -1,7 +1,7 @@
 // Open clues (owner ruling 2026-12-19): the clues that still have an empty square, Across then
 // Down, which take the TV's screen during a stall (phase.ts) or while the room's option is on
-// (PROTOCOL.md §9b), and hand the board back on the first letter after a stall. The list shrinks
-// as the room goes. Pure.
+// (PROTOCOL.md §9b), and hand the board back once typing picks up again after a stall (phase.ts).
+// The list shrinks as the room goes. Pure.
 import type { Clue, Puzzle } from "../../domain/types";
 import type { TvPhase } from "./phase";
 

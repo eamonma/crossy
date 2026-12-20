@@ -38,7 +38,7 @@ describe("solveMode", () => {
     expect(solveMode("solving", false)).toBe("roll");
   });
 
-  it("hands the screen to the open clues through a stall, and back on the first letter after", () => {
+  it("hands the screen to the open clues through a stall, and back once the room is solving again", () => {
     expect(solveMode("stall", false)).toBe("open");
     expect(solveMode("solving", false)).toBe("roll");
   });
