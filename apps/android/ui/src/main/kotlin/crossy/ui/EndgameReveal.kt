@@ -36,8 +36,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +44,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +65,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -89,6 +91,7 @@ import crossy.store.endgame.SaidTitle
 import crossy.store.endgame.TitleWords
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** What the endgame needs to stage a room's titles. */
 class TitlesStaging(
@@ -366,7 +369,7 @@ private class RevealCtx(
 
 /** The animals the reveal draws at [t]: the card on screen's, thrown and glazed; and at rest, each on
  *  its black square, coming up as the board settles. */
-private fun animalsAt(ctx: RevealCtx, restSince: Double?, frame: EndgameFrame, density: androidx.compose.ui.unit.Density): List<AnimalAt> {
+private fun animalsAt(ctx: RevealCtx, restSince: Double?, bandTop: Dp, density: androidx.compose.ui.unit.Density): List<AnimalAt> {
     val out = mutableListOf<AnimalAt>()
     if (restSince != null) {
         val up = if (ctx.reduced) 1.0 else Reveal.easeOut(restSince / Animals.REST_UP)
@@ -376,15 +379,19 @@ private fun animalsAt(ctx: RevealCtx, restSince: Double?, frame: EndgameFrame, d
     val card = ctx.pos.card ?: return out
     val a = Animals.arrival(ctx.seq, card, ctx.t, ctx.seq.members, ctx.reduced) ?: return out
     val kind = card.titleKind ?: return out
-    val spot = a.cell?.let { AnimalSpot.OnSquare(it) } ?: spareSpot(frame, density)
+    val spot = a.cell?.let { AnimalSpot.OnSquare(it) } ?: spareSpot(bandTop, density)
     out += AnimalAt(kind, spot, a.frame, a.opacity, a.shadow, a.pour, a.wears, a.sx, a.sy)
     return out
 }
 
-/** Where a squareless title's spare tile stands: at the band's left, beside the title. */
-private fun spareSpot(frame: EndgameFrame, density: androidx.compose.ui.unit.Density): AnimalSpot.InBand = with(density) {
-    AnimalSpot.InBand((20.dp + SPARE * 0.75f).toPx(), (frame.bayY + 18.dp + 17.dp).toPx(), SPARE.toPx())
+/** Where a squareless title's spare tile stands: at the band's left, beside the title, the band's top
+ *  at [bandTop]. */
+private fun spareSpot(bandTop: Dp, density: androidx.compose.ui.unit.Density): AnimalSpot.InBand = with(density) {
+    AnimalSpot.InBand((20.dp + SPARE * 0.75f).toPx(), (bandTop + 17.dp).toPx(), SPARE.toPx())
 }
+
+/** The band's top under the board. */
+private fun bandUnder(frame: EndgameFrame): Dp = frame.bayY + 18.dp
 
 @Composable
 private fun StagedReveal(
@@ -412,6 +419,18 @@ private fun StagedReveal(
     val geometry = ctx.geometry
     val cell = frame.boardW / geometry.cols
     val cellPx = with(density) { cell.toPx() }
+    // Under the board, unless the names stack past the bay's foot: then the band rises over the veiled
+    // board until it fits, and the big title's flight lands from the band's new place.
+    var bandHeight by remember { mutableStateOf(0.dp) }
+    // A tag too tall for the room over its squares (many long names stacked on a small phone) gives its
+    // names to the band, as a title whose squares leave the board no room does.
+    var spilled by remember(card) { mutableStateOf(false) }
+    val bandTop = TitlesBand.top(
+        under = bandUnder(frame).value,
+        height = bandHeight.value,
+        floor = (frame.bayY + frame.bayH).value - TitlesBand.FOOT,
+        ceiling = TitlesBand.FOOT,
+    ).dp
 
     Box(Modifier.fillMaxSize()) {
         // The log steps away under the band while the titles play.
@@ -445,7 +464,7 @@ private fun StagedReveal(
             }
             val spare = title?.takeIf { it.cells.isEmpty() }?.let { c ->
                 val s = Animals.spare(c, ctx.t, ctx.reduced)
-                val at = spareSpot(frame, density)
+                val at = spareSpot(bandTop, density)
                 SpareAt(at.x, at.y, at.side, s.opacity, s.lift)
             }
             KilnPicture(
@@ -454,7 +473,7 @@ private fun StagedReveal(
                 // the rest, so it never reads lighter than the squares around it.
                 veil = { c -> if (c in geometry.blocks && !ctx.ground.isDark) 0.0 else light(c).veil * boardCover },
                 boardAlpha = boardCover,
-                animals = animalsAt(ctx, restSince, frame, density),
+                animals = animalsAt(ctx, restSince, bandTop, density),
                 spare = spare,
                 flinch = flinchPx,
             )
@@ -464,13 +483,15 @@ private fun StagedReveal(
                 .graphicsLayer { translationY = flinchPx },
         ) {
             val tag = title?.let { Reveal.nameTag(it.cells, geometry.cols, geometry.rows) }
-            if (title != null && !seq.solo && tag != null) NameTag(ctx, title, tag, geometry, cell)
+            if (title != null && !seq.solo && tag != null && !spilled) {
+                NameTag(ctx, title, tag, geometry, cell, ceiling = -frame.boardY, floor = bandUnder(frame) - frame.boardY) { spilled = true }
+            }
         }
         // The room steps back further while the title stands big.
         if (bigNow > 0) {
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = (0.55 * bigNow * ctx.lines.title).toFloat() }.background(ctx.canvas))
         }
-        if (card != null) Band(ctx, card, pose, width, frame, geometry, flinchPx)
+        if (card != null) Band(ctx, card, pose, width, frame, geometry, flinchPx, bandTop, spilled) { bandHeight = it }
     }
 }
 
@@ -503,7 +524,7 @@ private fun QuietReveal(
             KilnPicture(
                 Kiln.quiet(ctx.board, seq, ctx.t, ctx.owners, ctx.reduced),
                 boardAlpha = left,
-                animals = if (ctx.t > settled) animalsAt(ctx, ctx.t - settled, frame, density) else emptyList(),
+                animals = if (ctx.t > settled) animalsAt(ctx, ctx.t - settled, bandUnder(frame), density) else emptyList(),
             )
         }
         val card = pos.card
@@ -545,12 +566,13 @@ private fun QuietReveal(
 @Composable
 private fun Band(
     ctx: RevealCtx, card: Reveal.Card, pose: Reveal.Pose, width: Dp, frame: EndgameFrame, geometry: GridGeometry, flinchPx: Float,
+    top: Dp, spilled: Boolean, onHeight: (Dp) -> Unit,
 ) {
     val bandW = width - 40.dp
-    val top = frame.bayY + 18.dp
+    val density = LocalDensity.current
     val boardCentre = frame.boardY + frame.boardH / 2
     val lines = ctx.lines
-    val named = card.kind == Reveal.CardKind.CLOSING ||
+    val named = card.kind == Reveal.CardKind.CLOSING || spilled ||
         (!ctx.seq.solo && Reveal.nameTag(card.cells, geometry.cols, geometry.rows) == null)
     val who = if (card.kind == Reveal.CardKind.CLOSING) card.userIds else Reveal.named(card, ctx.seq.members)
     // What a screen reader hears: what the band shows now, the name once it has landed.
@@ -560,10 +582,12 @@ private fun Band(
         if (lines.name > 0.5) addAll(who.map(ctx::name))
     }.joinToString(" ")
     Column(
-        Modifier.offset(x = 20.dp, y = top).width(bandW).semantics {
-            liveRegion = LiveRegionMode.Polite
-            contentDescription = spoken
-        },
+        Modifier.offset(x = 20.dp, y = top).width(bandW)
+            .onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = spoken
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -625,44 +649,63 @@ private fun TitleAt(
     style = TITLE.copy(color = color),
 )
 
-/** Names in their colours, each after its dot. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Names in their colours, each after its dot: a row while it fits, else one to a line, never cut
+ *  short or shrunk ([EndgameNameStack]). */
 @Composable
-private fun Names(ctx: RevealCtx, ids: List<String>, modifier: Modifier = Modifier, style: TextStyle = NAMES) = FlowRow(
-    modifier,
-    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
-) {
-    for (id in ids) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(ctx.color(id)))
-            Spacer(Modifier.width(6.dp))
-            Text(ctx.name(id), style = style, color = ctx.color(id), maxLines = 1)
+private fun Names(ctx: RevealCtx, ids: List<String>, modifier: Modifier = Modifier, style: TextStyle = NAMES) =
+    EndgameNameStack(spacing = 14.dp, lineSpacing = 4.dp, modifier = modifier) {
+        for (id in ids) {
+            Row {
+                // Sat on the baseline: about level with the lower-case letters beside it.
+                Box(Modifier.alignBy { it.measuredHeight }.size(8.dp).clip(CircleShape).background(ctx.color(id)))
+                Spacer(Modifier.width(6.dp))
+                Text(ctx.name(id), Modifier.alignBy(FirstBaseline), style = style.copy(textAlign = TextAlign.Center), color = ctx.color(id))
+            }
         }
     }
-}
 
 /** The name on the squares that earned it: above them, or under them near the top edge
- *  ([Reveal.nameTag]). For a room's moment, the whole cast, in no one's ring. */
+ *  ([Reveal.nameTag]). For a room's moment, the whole cast, in no one's ring. Never wider than the
+ *  board: the names stack one to a line when their row is wider, and the tag stands on its row line
+ *  however tall that makes it, slid inside the board's edges. When it is too tall to stand under
+ *  [ceiling] (the room's top, from the board's) or hang above [floor] (the band's), [onSpill] gives its
+ *  names to the band. */
 @Composable
-private fun NameTag(ctx: RevealCtx, card: Reveal.Card, at: Reveal.NameTag, geometry: GridGeometry, cell: Dp) {
+private fun NameTag(
+    ctx: RevealCtx, card: Reveal.Card, at: Reveal.NameTag, geometry: GridGeometry, cell: Dp, ceiling: Dp, floor: Dp,
+    onSpill: () -> Unit,
+) {
     val k = ctx.lines.name.toFloat()
     if (k <= 0f) return
     val named = Reveal.named(card, ctx.seq.members)
     val boardW = cell * geometry.cols
-    val w = min(boardW.value, if (named.size > 2) 320f else 200f).dp
-    val x = (cell * at.x.toFloat()).coerceIn(w / 2, boardW - w / 2)
-    val y = if (at.below) cell * at.row + 6.dp else cell * at.row - 44.dp
     val ring = if (card.userIds.size == 1) ctx.color(card.userIds[0]) else ctx.ink.copy(alpha = 0.25f)
-    Box(Modifier.offset(x = x - w / 2, y = y).width(w).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+    // A pill on one line, a rounded card when the names stack.
+    val shape = RoundedCornerShape(24.dp)
+    Box(
+        Modifier.clearAndSetSemantics {}.layout { measurable, constraints ->
+            val board = boardW.roundToPx()
+            val tag = measurable.measure(Constraints(maxWidth = board))
+            val x = NameTagPlace.left((cell * at.x.toFloat()).toPx(), tag.width.toFloat(), board.toFloat())
+            val line = (cell * at.row).toPx()
+            val fits = NameTagPlace.fits(line, at.below, tag.height.toFloat(), TAG_GAP.toPx(), ceiling.toPx(), floor.toPx())
+            val y = NameTagPlace.top(line, at.below, tag.height.toFloat(), TAG_GAP.toPx(), ceiling.toPx())
+            layout(constraints.minWidth, constraints.minHeight) {
+                if (fits) tag.place(x.roundToInt(), y.roundToInt()) else onSpill()
+            }
+        },
+    ) {
         Box(
             Modifier.graphicsLayer { alpha = k; scaleX = 0.92f + 0.08f * k; scaleY = 0.92f + 0.08f * k }
-                .shadow(8.dp, CircleShape).clip(CircleShape).background(ctx.canvas)
-                .border(2.dp, ring, CircleShape)
+                .shadow(8.dp, shape).clip(shape).background(ctx.canvas)
+                .border(2.dp, ring, shape)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
         ) { Names(ctx, named, style = NAMES.copy(fontSize = 17.sp)) }
     }
 }
+
+/** The clear space between a name tag and its squares' row line. */
+private val TAG_GAP = 6.dp
 
 /** This screen's owner, named: the ground takes their colour. */
 @Composable

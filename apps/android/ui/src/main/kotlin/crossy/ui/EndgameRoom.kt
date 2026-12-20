@@ -247,11 +247,15 @@ fun EndgameRoom(
         // The bay arrives with a short fade once the board has settled.
         val arrive = remember { Animatable(if (reduceMotion) 1f else 0f) }
         LaunchedEffect(settled) { if (settled) arrive.animateTo(1f, tween(240)) }
+        // The Marquee's names, stacked in the bay's top, take more of it than the head: the log gives way.
+        val marqueeUp = settled && reveal.said.isNotEmpty() && !reveal.showing && reveal.moment == null
+        var marqueeClear by remember { mutableStateOf(0.dp) }
         val bayModifier = Modifier
             .offset(y = frame.bayY)
             .fillMaxWidth()
             .height(frame.bayH)
             .graphicsLayer { alpha = arrive.value }
+            .padding(top = if (marqueeUp) marqueeClear else 0.dp)
 
         if (!settled) {
             bloomBoard(boardModifier)
@@ -318,8 +322,8 @@ fun EndgameRoom(
             )
         }
         // The Marquee: the room's titles as credits in its head, once the reveal is not playing.
-        if (settled && reveal.said.isNotEmpty() && !reveal.showing && reveal.moment == null) {
-            EndgameMarquee(reveal, people, ground, frame, Modifier.fillMaxWidth())
+        if (marqueeUp) {
+            EndgameMarquee(reveal, people, ground, frame, Modifier.fillMaxWidth()) { marqueeClear = it }
         }
         if (settled) {
             TitlesRevealLayer(
