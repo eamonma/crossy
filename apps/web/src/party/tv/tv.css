@@ -1144,9 +1144,18 @@
   opacity: 0;
   pointer-events: none;
 }
-/* The page comes in once the word has risen; the screening's side goes at once. */
+/* The page comes in once the word has risen, whether it was mounted with the word or was waiting;
+   the screening's side goes at once, so the two are never read over each other. */
 .tv-page-word:not([data-off]) {
-  transition-delay: 900ms;
+  animation: tv-page-in 600ms ease-out 900ms both;
+}
+.tv-page-replay[data-off] {
+  transition: none;
+}
+@keyframes tv-page-in {
+  from {
+    opacity: 0;
+  }
 }
 .tv-page-replay {
   justify-content: space-between;
@@ -1513,6 +1522,7 @@
 .tv-page[data-reduced],
 .tv-page[data-reduced] * {
   transition: none !important;
+  animation: none !important;
 }
 
 /* ---- Reduce Motion: every animation has a still ------------------------------------------ */
@@ -1533,7 +1543,8 @@
   }
   .tv-roll-clue,
   .tv-seat-qr,
-  .tv-open-cols {
+  .tv-open-cols,
+  .tv-page-word {
     animation: none;
   }
   .tv-board,
