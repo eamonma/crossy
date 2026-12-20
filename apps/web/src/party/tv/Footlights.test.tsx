@@ -6,7 +6,7 @@
 // room off asks first, in the same row, with Keep showing lit. Escape, or six quiet seconds, puts
 // the row away, and the mouse's cursor hides with it. A one-line hint shows for six seconds when the
 // screen starts showing a room.
-import { act, useState } from "react";
+import { act, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -152,6 +152,34 @@ describe("Footlights, the party screen's controls", () => {
     expect(toggles).toBe(0);
     // The hint goes once the row has been up.
     expect(hint().hasAttribute("data-shown")).toBe(false);
+  });
+
+  it("hears a key from the moment the row is drawn, before the page has settled", () => {
+    // A key that lands between the commit that draws the screen and React's passive effects (a
+    // keyboard pressed as the screen appears, on a busy machine) is the browser's next input
+    // event, ahead of any queued task. Modelled here by a sibling drawn after the row that
+    // presses a key in its own layout effect: the row must already be listening.
+    function PressOnDraw() {
+      useLayoutEffect(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "ArrowDown",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      }, []);
+      return null;
+    }
+    act(() =>
+      root.render(
+        <div className="tv">
+          <Footlights sound={{ on: true, toggle: () => {} }} exit={null} />
+          <PressOnDraw />
+        </div>,
+      ),
+    );
+    expect(isUp()).toBe(true);
   });
 
   it("Enter raises the row and presses nothing", () => {
