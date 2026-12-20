@@ -463,6 +463,11 @@ public sealed class ClientMessage {
     public data class MovePlayback(val message: MovePlaybackMessage) : ClientMessage() {
         override val type: String get() = MovePlaybackMessage.WIRE_TYPE
     }
+
+    /** What the room's TV shows on demand (§9b), presence family: no seq, no commandId, no reply. */
+    public data class SetScreenOptions(val message: SetScreenOptionsMessage) : ClientMessage() {
+        override val type: String get() = SetScreenOptionsMessage.WIRE_TYPE
+    }
 }
 
 /**
@@ -537,6 +542,11 @@ public sealed class ServerMessage {
     public data class Screens(val message: ScreensMessage) : ServerMessage() {
         override val type: String get() = ScreensMessage.WIRE_TYPE
     }
+
+    /** What the room's TV shows on demand changed (§9b). Applied as it arrives, never sequenced. */
+    public data class ScreenOptions(val message: ScreenOptionsMessage) : ServerMessage() {
+        override val type: String get() = ScreenOptionsMessage.WIRE_TYPE
+    }
 }
 
 /** Reads a frame's `type` discriminant, or throws malformed when it is missing or non-string (§3). */
@@ -578,6 +588,8 @@ public object ClientMessageSerializer : KSerializer<ClientMessage> {
                 ClientMessage.RequestSync(input.json.decodeFromJsonElement(RequestSyncMessage.serializer(), element))
             MovePlaybackMessage.WIRE_TYPE ->
                 ClientMessage.MovePlayback(input.json.decodeFromJsonElement(MovePlaybackSerializer, element))
+            SetScreenOptionsMessage.WIRE_TYPE ->
+                ClientMessage.SetScreenOptions(input.json.decodeFromJsonElement(SetScreenOptionsSerializer, element))
             else -> throw WireDecodingException.UnknownType(type)
         }
     }
@@ -596,6 +608,7 @@ public object ClientMessageSerializer : KSerializer<ClientMessage> {
             is ClientMessage.Heartbeat -> output.json.encodeToJsonElement(HeartbeatMessage.serializer(), value.message)
             is ClientMessage.RequestSync -> output.json.encodeToJsonElement(RequestSyncMessage.serializer(), value.message)
             is ClientMessage.MovePlayback -> output.json.encodeToJsonElement(MovePlaybackSerializer, value.message)
+            is ClientMessage.SetScreenOptions -> output.json.encodeToJsonElement(SetScreenOptionsSerializer, value.message)
         }
         output.encodeJsonElement(element)
     }
@@ -645,6 +658,8 @@ public object ServerMessageSerializer : KSerializer<ServerMessage> {
                 ServerMessage.Playback(input.json.decodeFromJsonElement(PlaybackMessage.serializer(), element))
             ScreensMessage.WIRE_TYPE ->
                 ServerMessage.Screens(input.json.decodeFromJsonElement(ScreensMessage.serializer(), element))
+            ScreenOptionsMessage.WIRE_TYPE ->
+                ServerMessage.ScreenOptions(input.json.decodeFromJsonElement(ScreenOptionsMessage.serializer(), element))
             else -> throw WireDecodingException.UnknownType(type)
         }
     }
@@ -670,6 +685,7 @@ public object ServerMessageSerializer : KSerializer<ServerMessage> {
             is ServerMessage.Error -> output.json.encodeToJsonElement(ErrorMessage.serializer(), value.message)
             is ServerMessage.Playback -> output.json.encodeToJsonElement(PlaybackMessage.serializer(), value.message)
             is ServerMessage.Screens -> output.json.encodeToJsonElement(ScreensMessage.serializer(), value.message)
+            is ServerMessage.ScreenOptions -> output.json.encodeToJsonElement(ScreenOptionsMessage.serializer(), value.message)
         }
         output.encodeJsonElement(element)
     }

@@ -40,7 +40,9 @@ import crossy.protocol.ReactMessage
 import crossy.protocol.RequestSyncMessage
 import crossy.protocol.Role
 import crossy.protocol.RoomPlayback
+import crossy.protocol.BoardScreenOptions
 import crossy.protocol.ServerMessage
+import crossy.protocol.SetScreenOptionsMessage
 import crossy.protocol.Stats
 import crossy.protocol.normalizeValue
 import java.time.Instant
@@ -228,6 +230,10 @@ data class RenderModel(
     /** Connected screen seats with the play-log entitlement, as last announced (PROTOCOL.md §4,
      * §12b): pacing goes by it (§9a). Set by every snapshot and every `screens` notice. */
     val screens: Int = 0,
+    /** What the room's TV shows on demand (PROTOCOL.md §4, §9b), with the invite code while the join
+     * code is on. Replaced by every snapshot and every `screenOptions` notice, and by a local flip
+     * until the room answers. Not sequenced, never reconciled. Both off until the room says so. */
+    val screenOptions: BoardScreenOptions = BoardScreenOptions.OFF,
 ) {
     /**
      * The connected voting members: host and solver, connected now (PROTOCOL.md §10). The proposer
@@ -320,6 +326,7 @@ class GameStore(
     private var finalCell: Int? = null
     private var playback: RoomPlayback? = null
     private var screens: Int = 0
+    private var screenOptions: BoardScreenOptions = BoardScreenOptions.OFF
 
     /** The last sequenced `cellSet`'s square since the last snapshot: the finishing square once a
      * `gameCompleted` follows it. */
@@ -434,6 +441,7 @@ class GameStore(
             finalCell = finalCell,
             playback = playback,
             screens = screens,
+            screenOptions = screenOptions,
         )
 
     /** Republish the render model. StateFlow only emits when the snapshot differs, so a no-op
@@ -482,6 +490,24 @@ class GameStore(
     fun movePlayback(command: MovePlaybackMessage) {
         if (sync == SyncState.CONNECTING) return
         emit(ClientMessage.MovePlayback(command))
+    }
+
+    /** Flip the room's screen options (PROTOCOL.md §9b): the flags given, and only those, so a flip
+     * never undoes someone else's other switch. The flip shows at once; the room's next notice or
+     * snapshot is its answer and wins. Refused before the first snapshot and outside an ongoing game,
+     * where the server would drop it. Presence family: no overlay, no seq, never re-sent. */
+    fun setScreenOptions(openClues: Boolean? = null, joinCode: Boolean? = null) {
+        if (sync == SyncState.CONNECTING) return
+        if (status != GameStatus.ONGOING) return
+        if (openClues == null && joinCode == null) return
+        val next = screenOptions.copy(
+            openClues = openClues ?: screenOptions.openClues,
+            joinCode = joinCode ?: screenOptions.joinCode,
+        )
+        // The code stays only while the join code stays on; a TV reads it, a phone never needs it.
+        screenOptions = if (next.joinCode) next else next.copy(inviteCode = null)
+        emit(ClientMessage.SetScreenOptions(SetScreenOptionsMessage(openClues = openClues, joinCode = joinCode)))
+        publish()
     }
 
     /** Liveness ping (PROTOCOL.md §5, §9). The adapter owns the 15 s timer
@@ -808,6 +834,8 @@ class GameStore(
                 screens = message.message.count
                 _partyFrames.tryEmit(PartyFrame.Screens(screens))
             }
+            // The room's answer to any member's flip (PROTOCOL.md §9b), applied as it arrives.
+            is ServerMessage.ScreenOptions -> screenOptions = message.message.options
             is ServerMessage.Kicked -> {
                 // Followed by close 1008; the transport surfaces the closure. Nothing to reconcile
                 // (the notice carries no seq), so hand it to the composition root and return.
@@ -920,6 +948,8 @@ class GameStore(
         playback = board.playback
         screens = board.screens
         _partyFrames.tryEmit(PartyFrame.Snapshot(playback, screens))
+        // Additive (PROTOCOL.md §14): an older server omits them, read as both off.
+        screenOptions = board.screenOptions
         // A snapshot never replays a proposal or ballot, and it already shows whether one landed, so
         // an intent still in flight is moot (the web store's rule): release the controls.
         pendingVoteCommandId = null

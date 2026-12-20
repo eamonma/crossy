@@ -8,6 +8,10 @@
 // Disconnect. A TV joins the list once it has collected its credential, a poll or two after its code
 // is accepted, so the list is read again shortly after.
 //
+// While the room is being solved and a TV is listed, two switches sit under the list: Show open
+// clues and Show the join code (PROTOCOL.md §9b). They are the room's, not this phone's: any member
+// may flip them, every TV follows, and every member's sheet shows where the room stands.
+//
 // AAD-2: the calls are a port (ScreensPort) the composition root answers over the REST client. This
 // file holds the decisions: what is sent, which words each refusal gets, how each TV is named.
 
@@ -18,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import crossy.design.IdentityColor
+import crossy.protocol.BoardScreenOptions
 import crossy.protocol.ScreenCode
 import crossy.protocol.ScreenCodeRule
 import crossy.protocol.ScreenSeatView
@@ -49,6 +54,12 @@ interface ScreensPort {
 /** One TV as the share sheet lists it: "TV", who put the room on it, and Disconnect's spoken label. */
 data class ScreenRow(val seatId: String, val title: String, val byline: String, val disconnectLabel: String)
 
+/** The room's two TV switches (PROTOCOL.md §9b). */
+enum class ScreenOption { OPEN_CLUES, JOIN_CODE }
+
+/** One of the room's TV switches: which, its words, and where the room stands. */
+data class ScreenSwitch(val option: ScreenOption, val title: String, val on: Boolean)
+
 @Stable
 class ScreensModel(
     private val port: ScreensPort,
@@ -57,6 +68,10 @@ class ScreensModel(
     private val me: () -> String?,
     /** A member's display name, null for one the room no longer lists. */
     private val nameOf: (String) -> String?,
+    /** The room's TV switches while it is being solved; null otherwise, and the sheet offers none. */
+    private val options: () -> BoardScreenOptions? = { null },
+    /** Flip the room's switches, sending only the flag given. */
+    private val setOptions: (openClues: Boolean?, joinCode: Boolean?) -> Unit = { _, _ -> },
     /** This member's colour in the room, worn by the cursor in the code's squares. */
     private val myColor: () -> IdentityColor? = { null },
     /** When to read the list again after a code is accepted; the TV polls every 2 s (§12b), so two
@@ -91,6 +106,27 @@ class ScreensModel(
                 )
             }
         }
+
+    /** The room's TV switches, under its TVs: none while no TV is listed or the room is not being
+     *  solved. */
+    val switches: List<ScreenSwitch>
+        get() {
+            val now = options() ?: return emptyList()
+            if (seats.isEmpty()) return emptyList()
+            return listOf(
+                ScreenSwitch(ScreenOption.OPEN_CLUES, Copy.remote.tv.openClues, now.openClues),
+                ScreenSwitch(ScreenOption.JOIN_CODE, Copy.remote.tv.joinCode, now.joinCode),
+            )
+        }
+
+    /** Flip one of the room's switches. Only that flag is sent, so a flip never undoes another
+     *  member's other switch. */
+    fun flip(option: ScreenOption, on: Boolean) {
+        when (option) {
+            ScreenOption.OPEN_CLUES -> setOptions(on, null)
+            ScreenOption.JOIN_CODE -> setOptions(null, on)
+        }
+    }
 
     /** Read the room's TVs. An unreadable list keeps the last one. */
     suspend fun refresh() {

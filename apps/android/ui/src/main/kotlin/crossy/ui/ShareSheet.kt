@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -103,7 +106,8 @@ fun ShareSheet(
     onCopyLink: () -> Unit,
     onDismiss: () -> Unit,
     // The room's TVs (PROTOCOL.md §12b), or null where none can be shown (the demo room): each TV the
-    // room is on with Disconnect, then Show on a TV, which opens the camera sheet.
+    // room is on with Disconnect, while the room is being solved the room's two TV switches (§9b),
+    // then Show on a TV, which opens the camera sheet.
     screens: ScreensModel? = null,
     onShowOnTv: () -> Unit = {},
 ) {
@@ -163,6 +167,9 @@ fun ShareSheet(
                         for (row in screens.rows) {
                             ScreenRowItem(row, ground) { scope.launch { screens.disconnect(row.seatId) } }
                         }
+                        for (option in screens.switches) {
+                            ScreenSwitchItem(option, ground) { on -> screens.flip(option.option, on) }
+                        }
                         ShareRowItem(Copy.remote.tv.show, ground, bold = false) { onDismiss(); onShowOnTv() }
                     }
                 }
@@ -219,6 +226,35 @@ private fun ScreenRowItem(row: ScreenRow, ground: GridGround, onDisconnect: () -
         ) {
             Text(Copy.remote.tv.disconnect, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = tokens.ink.toColor())
         }
+    }
+}
+
+/** One of the room's TV switches (PROTOCOL.md §9b): its words and the switch they name, one node a
+ *  screen reader announces with its state. The room's, so every member's sheet follows a flip. */
+@Composable
+private fun ScreenSwitchItem(option: ScreenSwitch, ground: GridGround, onChange: (Boolean) -> Unit) {
+    val tokens = ground.tokens
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .toggleable(value = option.on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange)
+            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(option.title, fontSize = 17.sp, color = tokens.ink.toColor(), modifier = Modifier.weight(1f))
+        Switch(
+            checked = option.on,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = tokens.ink.toColor(),
+                checkedThumbColor = tokens.cell.toColor(),
+                uncheckedTrackColor = tokens.ink.toColor().copy(alpha = 0.08f),
+                uncheckedBorderColor = tokens.gridLine.toColor(),
+                uncheckedThumbColor = tokens.number.toColor(),
+            ),
+        )
     }
 }
 
