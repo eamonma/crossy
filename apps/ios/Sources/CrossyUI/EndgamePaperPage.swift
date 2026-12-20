@@ -358,11 +358,12 @@ struct EndgamePaperPage: Equatable {
 
     /// The log's top edge with `open` of the running line held for a stamp: no band with none,
     /// the whole band over the running fade while one stands, and between the two as one lands
-    /// or dissolves.
-    func logTop(open: Double) -> LogTop {
+    /// or dissolves. `band` is how tall the running line stands, when what it holds takes more than
+    /// its own height (the Marquee's names, stacked); never less than the running line.
+    func logTop(open: Double, band: CGFloat? = nil) -> LogTop {
         let o = CGFloat(min(1, max(0, open)))
         return LogTop(
-            clear: numbers.runningLine * o,
+            clear: max(numbers.runningLine, band ?? 0) * o,
             fade: Self.restFade + (Self.runningFade - Self.restFade) * o)
     }
 

@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +99,7 @@ import crossy.ui.groundFor
 import crossy.design.IdentityRoster
 import crossy.ui.CodeAnswer
 import crossy.ui.CodeBottomSheet
+import crossy.ui.CodeScannerFeed
 import crossy.ui.CodeSheetKind
 import crossy.ui.ScreensCall
 import crossy.ui.ScreensModel
@@ -141,8 +143,10 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -1191,12 +1195,7 @@ private fun SettingsContent(
             isGuest = me.isAnonymous,
         ),
         solving = navPrefs.solvingPrefs,
-        onSkipFilledChange = navPrefs::updateSkipFilledInWord,
-        onEndOfWordNextClueChange = navPrefs::updateEndOfWordIsNextClue,
-        onBackspaceIntoPreviousWordChange = navPrefs::updateBackspaceIntoPreviousWord,
-        onSwipeSensitivityChange = navPrefs::updateSwipeSensitivity,
-        onOutlinedMarksChange = navPrefs::updateOutlinedMarks,
-        onSpaceSwitchesDirectionChange = navPrefs::updateSpaceSwitchesDirection,
+        onSolvingChange = navPrefs::update,
         // Colours: the root's store, so a choice repaints the app the moment it is tapped.
         colours = colours,
         onSignOut = onSignOut,
@@ -1268,12 +1267,12 @@ private suspend fun submitDisplayName(
 
 /** The live camera for a camera sheet: CameraX, or in a debug build the local stack's stand-in. */
 @Composable
-internal fun CodeScanner(onScan: (String) -> Unit, modifier: Modifier) {
+internal fun CodeScanner(feed: CodeScannerFeed, modifier: Modifier) {
     val standIn = CodeCameraStandIn.payload
     if (BuildConfig.DEBUG && standIn != null) {
-        CodeCameraStandIn.View(standIn, onScan, modifier)
+        CodeCameraStandIn.View(standIn, feed, modifier)
     } else {
-        CameraScanView(onScan = onScan, modifier = modifier)
+        CameraScanView(feed = feed, modifier = modifier)
     }
 }
 
@@ -1295,7 +1294,7 @@ private fun JoinHost(
         ground = ground,
         cursor = session.selfUserId?.let { IdentityRoster.color(it) },
         camera = camera,
-        scanner = { onScan, modifier -> CodeScanner(onScan, modifier) },
+        scanner = { feed, modifier -> CodeScanner(feed, modifier) },
         prefill = prefill,
         send = { code ->
             runCatching {
@@ -1421,6 +1420,13 @@ private fun RoomHost(
     // The room's notice (RoomNotice): what End game, remove and the share card say when they fail after
     // their sheet or button is gone, and the Copy link confirmation below Android 13. RoomScreen shows it.
     val notices = remember(puzzle) { RoomNoticeModel(scope) }
+    // The room's TV switches (PROTOCOL.md §9b) while it is being solved, null otherwise: a narrow
+    // flow, so only the share sheet that reads it recomposes when a switch moves.
+    val tvOptions by remember(store) {
+        store.render
+            .map { if (it.status == crossy.protocol.GameStatus.ONGOING) it.screenOptions else null }
+            .distinctUntilChanged()
+    }.collectAsState(initial = null)
     // The room's TVs and Show on a TV (PROTOCOL.md §12b): the share sheet lists them with
     // Disconnect and opens the camera sheet. Null for the demo room, which has no game to show.
     val screens = remember(gameId) {
@@ -1430,6 +1436,8 @@ private fun RoomHost(
                 scope = scope,
                 me = { store.render.value.selfUserId },
                 nameOf = { userId -> store.render.value.participants.firstOrNull { it.userId == userId }?.displayName },
+                options = { tvOptions },
+                setOptions = { openClues, joinCode -> store.setScreenOptions(openClues = openClues, joinCode = joinCode) },
                 myColor = {
                     val self = store.render.value.selfUserId
                     store.render.value.participants.firstOrNull { it.userId == self }
@@ -1675,7 +1683,7 @@ private fun RoomHost(
             ground = ground,
             cursor = screens.cursor,
             camera = camera,
-            scanner = { onScan, modifier -> CodeScanner(onScan, modifier) },
+            scanner = { feed, modifier -> CodeScanner(feed, modifier) },
             send = { screens.pair(it) },
             onAccepted = { tvSheetOpen = false; screens.sheetClosed() },
             onDismiss = { tvSheetOpen = false; screens.sheetClosed() },

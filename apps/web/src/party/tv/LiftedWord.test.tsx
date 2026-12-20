@@ -20,14 +20,19 @@ import { LiftedWord } from "./LiftedWord";
 const fixture = endgameFixture("four");
 const puzzle = fixture.puzzle;
 const clue = puzzle.acrossClues[0]!;
-// The screening reads only the play log and where the board stands: at rest on the finish.
-const { board } = createScreenPlayer({
+// The screening reads the word's story (the phone's own), the play log and where the board stands:
+// at rest on the finish.
+const { board, storyOf } = createScreenPlayer({
   play: { keystrokes: fixture.keystrokes, picks: [] },
   puzzle,
   members: [],
   reduceMotion: false,
 });
-const player = { board, pos: () => board.count } as unknown as ScreenPlayer;
+const player = {
+  board,
+  storyOf,
+  pos: () => board.count,
+} as unknown as ScreenPlayer;
 
 let ms = 1000;
 let frames: FrameRequestCallback[] = [];

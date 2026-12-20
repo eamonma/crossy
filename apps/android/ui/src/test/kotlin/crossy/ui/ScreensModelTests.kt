@@ -177,4 +177,63 @@ class ScreensModelTests {
         assertTrue(RoomNotice.TV_CONNECTED.durationMs >= RoomNotice.LINK_COPIED.durationMs)
         assertFalse(RoomNotice.TV_CONNECTED.durationMs > RoomNotice.END_GAME_FAILED.durationMs)
     }
+
+    // The room's TV switches (PROTOCOL.md §9b), under its TVs while the room is being solved.
+
+    private class Room(var options: crossy.protocol.BoardScreenOptions?) {
+        val sent = ArrayList<Pair<Boolean?, Boolean?>>()
+    }
+
+    private fun TestScope.switched(port: StubScreensPort, room: Room) = ScreensModel(
+        port = port,
+        scope = this,
+        me = { "u-me" },
+        nameOf = { null },
+        options = { room.options },
+        setOptions = { openClues, joinCode ->
+            room.sent += openClues to joinCode
+            room.options = room.options?.let { it.copy(openClues = openClues ?: it.openClues, joinCode = joinCode ?: it.joinCode) }
+        },
+    )
+
+    @Test
+    fun underTheRoomsTvsTwoSwitchesSayWhatEveryTvShowsOnDemand_PROTOCOL9b() = runTest {
+        val port = StubScreensPort().apply { seats = listOf(seat("s1", by = "u-ana")) }
+        val screens = switched(port, Room(crossy.protocol.BoardScreenOptions(openClues = false, joinCode = true)))
+        screens.refresh()
+        assertEquals(
+            listOf(
+                ScreenSwitch(ScreenOption.OPEN_CLUES, Copy.remote.tv.openClues, on = false),
+                ScreenSwitch(ScreenOption.JOIN_CODE, Copy.remote.tv.joinCode, on = true),
+            ),
+            screens.switches,
+        )
+    }
+
+    @Test
+    fun noSwitchesWithoutATv_PROTOCOL9b() = runTest {
+        val port = StubScreensPort().apply { seats = emptyList() }
+        val screens = switched(port, Room(crossy.protocol.BoardScreenOptions.OFF))
+        screens.refresh()
+        assertEquals(emptyList<ScreenSwitch>(), screens.switches)
+    }
+
+    @Test
+    fun noSwitchesWhileTheRoomIsNotBeingSolved_PROTOCOL9b() = runTest {
+        val port = StubScreensPort().apply { seats = listOf(seat("s1", by = "u-me")) }
+        val screens = switched(port, Room(null))
+        screens.refresh()
+        assertEquals(emptyList<ScreenSwitch>(), screens.switches)
+    }
+
+    @Test
+    fun anyMemberFlipsOneAndOnlyThatOneIsSent_PROTOCOL9b() = runTest {
+        val port = StubScreensPort().apply { seats = listOf(seat("s1", by = "u-ana")) }
+        val room = Room(crossy.protocol.BoardScreenOptions.OFF)
+        val screens = switched(port, room)
+        screens.refresh()
+        screens.flip(ScreenOption.JOIN_CODE, on = true)
+        assertEquals(listOf<Pair<Boolean?, Boolean?>>(null to true), room.sent)
+        assertEquals(listOf(false, true), screens.switches.map { it.on }, "the flip shows at once")
+    }
 }

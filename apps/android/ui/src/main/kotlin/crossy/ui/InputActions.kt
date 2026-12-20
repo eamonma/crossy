@@ -154,7 +154,14 @@ object InputActions {
     // MARK: shared paths
 
     private fun tab(env: InputEnv, forward: Boolean): InputEffect {
-        val target = BoardNavigation.tabTarget(env.geometry, env.selection.isAcross, env.selection.cell, forward, env.filled)
+        val target = BoardNavigation.tabTarget(
+            env.geometry,
+            env.selection.isAcross,
+            env.selection.cell,
+            forward,
+            env.filled,
+            env.navigationPrefs,
+        )
         return InputEffect(GridSelection(target.cell, target.isAcross))
     }
 

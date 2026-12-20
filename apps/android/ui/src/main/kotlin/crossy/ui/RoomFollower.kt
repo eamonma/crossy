@@ -91,7 +91,22 @@ data class RoomMover(val userId: String, val name: String, val verb: String, val
 data class RoomShownWord(val word: PlaybackWord, val by: String, val mine: Boolean, val line: String)
 
 /** What a word's view offers for the TV. */
-enum class WordControl { SHOW, CLOSE }
+enum class WordControl {
+    SHOW,
+    CLOSE,
+    ;
+
+    /** The keys the view holds: Show on TV; while the word is up, Show again, which plays its tries
+     *  on the TV again, and Close (web WordOnTv, iOS RoomWordControl.keys). */
+    val keys: List<WordKey>
+        get() = when (this) {
+            SHOW -> listOf(WordKey.SHOW)
+            CLOSE -> listOf(WordKey.AGAIN, WordKey.CLOSE)
+        }
+}
+
+/** One key of a word's TV control. */
+enum class WordKey { SHOW, AGAIN, CLOSE }
 
 /** What the bar shows (iOS RoomRemoteFace). */
 enum class RemoteFace {
@@ -232,6 +247,12 @@ class RoomFollower(
         if (state.screens <= 0 || outOfDate) return null
         return if (shown?.word == word) WordControl.CLOSE else WordControl.SHOW
     }
+
+    /** While [word] is the word up on the room's TVs and this phone may move it, the word's view keeps
+     *  only the word's controls: its name, the pager, Show again, Close and the transport. Story's
+     *  rows, tape and replay fold away until the word closes. The phone that showed it folds at once;
+     *  another member's line opens the same (iOS RoomFollower.folds). */
+    fun folds(word: PlaybackWord): Boolean = wordControl(word) == WordControl.CLOSE
 
     /** Show a word on the room's TVs. */
     fun show(word: PlaybackWord) {

@@ -1850,6 +1850,18 @@ public enum Copy {
         /// Note: Button under join.scanDenied, in Join a room and Show on a TV. It opens the phone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple and Android give that app.
         public static var openSettings: String { CopyTable.string("join.openSettings", "Join") }
 
+        public enum zoom {
+            /// Zoom
+            /// Note: Spoken label of the camera view in Join a room and Show on a TV. The view zooms with a pinch or a double-tap; a screen reader adjusts it instead (swipe up or down on iOS, the volume keys or a swipe on Android). Its value is join.zoom.factor.
+            public static var label: String { CopyTable.string("join.zoom.label", "Join") }
+
+            /// {factor}×
+            /// Note: How far the camera view is zoomed in, shown small over the view only while two fingers pinch it, and spoken as the view's value. factor is a number from 1 to 8 with at most one decimal (1, 2, 2.6). The sign is the multiplication sign, read as "times", as the phone's own camera writes it.
+            public static func factor(factor: String) -> String {
+                CopyTable.format("join.zoom.factor", "Join", factor)
+            }
+        }
+
         /// Crossy uses the camera to scan a room's invite code or the code on a TV.
         /// Note: The reason iOS shows under its own question, the first time Join a room or Show on a TV opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
         public static var scanPermission: String { CopyTable.string("join.scanPermission", "Join") }
@@ -1910,6 +1922,18 @@ public enum Copy {
     }
 
     public enum remote {
+        public enum word {
+            /// Show again
+            /// Note: remote.word.show while this word is already up on the TV. The TV plays its tries again. On iOS and Android it sits before endgame.remote.closeOnTv in the word's view while the word is up.
+            public static var again: String { CopyTable.string("remote.word.again", "Remote") }
+
+            /// Show {label} on the TV again
+            /// Note: Spoken name of remote.word.again. label is the word's name, like 17 Across (solve.clueName).
+            public static func againLabel(label: String) -> String {
+                CopyTable.format("remote.word.againLabel", "Remote", label)
+            }
+        }
+
         /// Someone
         /// Note: Stands in for a member's name in the band's second line when the room no longer lists them.
         public static var someone: String { CopyTable.string("remote.someone", "Remote") }
@@ -2512,6 +2536,20 @@ public enum Copy {
             /// Note: Title of the Solving page and of its row and section in Settings. These settings change how the cursor moves while typing.
             public static var title: String { CopyTable.string("settings.solving.title", "Settings") }
 
+            public enum group {
+                /// Within a word
+                /// Note: Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space).
+                public static var withinWord: String { CopyTable.string("settings.solving.group.withinWord", "Settings") }
+
+                /// Between clues
+                /// Note: Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word).
+                public static var betweenClues: String { CopyTable.string("settings.solving.group.betweenClues", "Settings") }
+
+                /// Touch
+                /// Note: Section title on the Solving page for how swipes on the grid are read.
+                public static var touch: String { CopyTable.string("settings.solving.group.touch", "Settings") }
+            }
+
             public enum skipFilled {
                 /// Skip filled squares
                 /// Note: Switch. When on, typing skips squares that already hold a letter.
@@ -2546,6 +2584,20 @@ public enum Copy {
                 /// Move to the next unfinished clue, even if this word has blanks left.
                 /// Note: Explanation shown when Next clue is selected.
                 public static var nextClueExplanation: String { CopyTable.string("settings.solving.endOfWord.nextClueExplanation", "Settings") }
+            }
+
+            public enum skipFinished {
+                /// Skip finished clues
+                /// Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
+                public static var title: String { CopyTable.string("settings.solving.skipFinished.title", "Settings") }
+
+                /// Moving to the next clue passes over clues that are already full.
+                /// Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
+                public static var on: String { CopyTable.string("settings.solving.skipFinished.on", "Settings") }
+
+                /// Moving to the next clue stops at every clue, full or not.
+                /// Note: Explanation under the Skip finished clues switch when it is off.
+                public static var off: String { CopyTable.string("settings.solving.skipFinished.off", "Settings") }
             }
 
             public enum backspace {

@@ -294,6 +294,9 @@ public struct Board: Sendable, Equatable, Codable {
     /// Connected screen seats with the play-log entitlement, as last announced (§4, §12b); pacing
     /// goes by it (§9a). Additive (§14): absent reads as 0.
     public let screens: Int
+    /// What the room's TV shows on demand (§4, §9b), with the invite code while the join code is
+    /// on. Additive (§14): absent reads as both off.
+    public let screenOptions: BoardScreenOptions
 
     public init(
         seq: Int,
@@ -310,7 +313,8 @@ public struct Board: Sendable, Equatable, Codable {
         recentCommandIds: [String],
         stats: Stats?,
         playback: RoomPlayback? = nil,
-        screens: Int = 0
+        screens: Int = 0,
+        screenOptions: BoardScreenOptions = .off
     ) {
         self.seq = seq
         self.status = status
@@ -327,6 +331,7 @@ public struct Board: Sendable, Equatable, Codable {
         self.stats = stats
         self.playback = playback
         self.screens = screens
+        self.screenOptions = screenOptions
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -345,6 +350,7 @@ public struct Board: Sendable, Equatable, Codable {
         case stats
         case playback
         case screens
+        case screenOptions
     }
 
     public init(from decoder: any Decoder) throws {
@@ -370,6 +376,8 @@ public struct Board: Sendable, Equatable, Codable {
         // Absent (an older server) or null both mean no playback yet (§4, §9a, §14).
         playback = try container.decodeIfPresent(RoomPlayback.self, forKey: .playback)
         screens = container.contains(.screens) ? try decodeCount(container, .screens) : 0
+        screenOptions =
+            try container.decodeIfPresent(BoardScreenOptions.self, forKey: .screenOptions) ?? .off
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -392,5 +400,7 @@ public struct Board: Sendable, Equatable, Codable {
         // Encoded only when present, as the vote is: absent reads as null and 0 (§14).
         try container.encodeIfPresent(playback, forKey: .playback)
         if screens != 0 { try container.encode(screens, forKey: .screens) }
+        // Both off re-encodes absent, as an older server sends it (§14).
+        if screenOptions != .off { try container.encode(screenOptions, forKey: .screenOptions) }
     }
 }

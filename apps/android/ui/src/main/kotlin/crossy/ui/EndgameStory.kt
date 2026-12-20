@@ -9,6 +9,11 @@
 // on the tape runs the board, squares changing without a fade. The pager walks the ring of words in
 // the order the log meets them. Under Reduce Motion or TalkBack the word opens whole and a row tap
 // lands on its go's end. The speed control's choice scales play seconds here too.
+//
+// With a TV paired, while the open word is up on the TV (RoomFollower.folds), Story folds: the head
+// keeps the word's name, the pager, Show again and Close, and the clue under them; play, the tape and
+// the rows give way to the room's transport, and the word's replay here stops with the word whole.
+// The page comes back when the word closes.
 
 package crossy.ui
 
@@ -177,7 +182,11 @@ internal fun WordStoryView(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     tvControl: WordControl? = null,
-    onTv: () -> Unit = {},
+    onTv: (WordKey) -> Unit = {},
+    /** The word is up on the TV: only the word's controls, and [transport] in place of the tape. */
+    folded: Boolean = false,
+    /** The room's transport, drawn while [folded]. */
+    transport: @Composable () -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -198,6 +207,8 @@ internal fun WordStoryView(
     LaunchedEffect(rate) { state = state.retime(rate, now) }
 
     BackHandler(onBack = onClose)
+    // Up on the TV: the word's replay here stops and the word stands whole, as the TV plays its tries.
+    LaunchedEffect(folded) { if (folded && state.running) state = state.rest() }
 
     // The frame loop: while a replay runs, every frame reads the clock and settles a run that is done.
     LaunchedEffect(word, state.running) {
@@ -263,7 +274,7 @@ internal fun WordStoryView(
             }
             if (tvControl != null) {
                 Spacer(Modifier.width(6.dp))
-                TvWordAction(tvControl, label, ground, onClick = onTv)
+                TvWordAction(tvControl, label, ground, onKey = onTv)
             }
             Spacer(Modifier.weight(1f))
             CloseButton(Copy.endgame.word.close(label = label), muted, onClose)
@@ -279,6 +290,11 @@ internal fun WordStoryView(
             if (times.isNotEmpty()) {
                 Text(times, color = muted, style = EndgameType.small, modifier = Modifier.padding(top = 2.dp))
             }
+        }
+        if (folded) {
+            // The room's transport, under the word's controls; the page is folded away.
+            Box(Modifier.padding(top = 8.dp)) { transport() }
+            return@Column
         }
         // Play and the tape.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {

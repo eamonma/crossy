@@ -1153,6 +1153,9 @@ actor LoopbackTransport: Transport {
         (inbound, deliveries) = AsyncStream.makeStream()
     }
 
+    /// The room's TV switches as this stand-in room holds them (PROTOCOL.md §9b).
+    private var screenOptions = BoardScreenOptions.off
+
     func connect() async throws {
         deliveries.yield(.welcome(welcome))
     }
@@ -1184,6 +1187,12 @@ actor LoopbackTransport: Transport {
                     CellSetMessage(
                         seq: seq, cell: clear.cell, value: nil,
                         by: selfUserId, commandId: clear.commandId, at: Self.now())))
+        case .setScreenOptions(let flip):
+            // The room's answer, as the session's step gives it (PROTOCOL.md §9b): each flag
+            // carried is set, the other kept, and the new state goes back as the notice.
+            if let openClues = flip.openClues { screenOptions.openClues = openClues }
+            if let joinCode = flip.joinCode { screenOptions.joinCode = joinCode }
+            deliveries.yield(.screenOptions(ScreenOptionsNotice(options: screenOptions)))
         case .hello, .moveCursor, .react, .checkPuzzle, .castCheckVote, .heartbeat,
             .requestSync, .movePlayback:
             // Ephemerals vanish exactly as a serverless room would swallow them;

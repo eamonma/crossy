@@ -4,10 +4,12 @@ import { describe, expect, it } from "vitest";
 import {
   BOARD_MAX,
   OPEN,
+  PAGE,
   boardBox,
   fitBox,
   joinShown,
   openBoard,
+  pageBoard,
   rollBoard,
   spacedCode,
 } from "./layout";
@@ -76,5 +78,42 @@ describe("the solve frame (owner ruling 2026-12-19: Roll call, open clues)", () 
   it("fits any aspect within its box", () => {
     expect(fitBox(10, 20, { w: 30, h: 30 })).toEqual({ w: 15, h: 30 });
     expect(fitBox(20, 10, { w: 30, h: 30 })).toEqual({ w: 30, h: 15 });
+  });
+});
+
+describe("the screening's Page (owner ruling 2026-12-19)", () => {
+  const inside = (b: { x: number; y: number; w: number; h: number }) => {
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.w).toBeLessThanOrEqual(120);
+    expect(b.y + b.h).toBeLessThanOrEqual(67.5);
+  };
+
+  it("the board on the left, Story's page beside it, the cast key along the foot, all in the frame", () => {
+    for (const [cols, rows] of [
+      [21, 21],
+      [15, 15],
+      [5, 5],
+      [30, 10],
+      [10, 20],
+    ] as const) {
+      const board = pageBoard(cols, rows);
+      inside(board);
+      inside(PAGE.column);
+      inside(PAGE.cast);
+      expect(board.x + board.w).toBeLessThan(PAGE.column.x);
+      expect(board.y + board.h).toBeLessThan(PAGE.cast.y);
+      expect(PAGE.column.y + PAGE.column.h).toBeLessThan(PAGE.cast.y);
+    }
+  });
+
+  it("a square board as large as its room allows", () => {
+    expect(pageBoard(21, 21)).toMatchObject({ w: 49, h: 49 });
+  });
+
+  it("the cast key stands clear of the row of controls' hint at the foot", () => {
+    // Footlights.tsx's hint: 1.8 units of type, 1.3 units off the foot.
+    const hintTop = 67.5 - 1.3 - 1.8 * 1.25;
+    expect(PAGE.cast.y + PAGE.cast.h).toBeLessThanOrEqual(hintTop);
   });
 });

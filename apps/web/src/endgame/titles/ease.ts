@@ -63,6 +63,26 @@ export function sweep(
   return out;
 }
 
+/** Where a deed's names land on the board: across at its centre, on the row line above its squares,
+ * or under them when they start near the top edge. Null when they start near the top and reach the
+ * bottom row: the board has no room left, and the names go in the band. */
+export function nameTagAt(
+  cells: readonly number[],
+  cols: number,
+  rows: number,
+): { x: number; row: number; below: boolean } | null {
+  if (cells.length === 0) return null;
+  let top = Infinity;
+  let bottom = 0;
+  for (const s of cells) {
+    top = Math.min(top, Math.floor(s / cols));
+    bottom = Math.max(bottom, Math.floor(s / cols));
+  }
+  const below = top < 2.5;
+  if (below && bottom + 1 >= rows) return null;
+  return { x: centreOf(cells, cols).x, row: below ? bottom + 1 : top, below };
+}
+
 /** The centre of a set of squares, in squares from the board's top left. */
 export function centreOf(
   cells: readonly number[],

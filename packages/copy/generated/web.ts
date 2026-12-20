@@ -3693,7 +3693,7 @@ export const remote = {
     lift: (args: { label: string }): string => "Show " + args.label + " on TV",
     /**
      * Show again
-     * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again.
+     * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again. On iOS and Android it sits before endgame.remote.closeOnTv in the word's view while the word is up.
      */
     again: "Show again",
     /**
@@ -4704,6 +4704,18 @@ export const settings = {
      * Note: Title of the Solving page and of its row and section in Settings. These settings change how the cursor moves while typing.
      */
     title: "Solving",
+    group: {
+      /**
+       * Within a word
+       * Note: Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space).
+       */
+      withinWord: "Within a word",
+      /**
+       * Between clues
+       * Note: Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word).
+       */
+      betweenClues: "Between clues",
+    },
     skipFilled: {
       /**
        * Skip filled squares
@@ -4747,6 +4759,23 @@ export const settings = {
        * Note: Explanation shown when Next clue is selected.
        */
       nextClueExplanation: "Move to the next unfinished clue, even if this word has blanks left.",
+    },
+    skipFinished: {
+      /**
+       * Skip finished clues
+       * Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
+       */
+      title: "Skip finished clues",
+      /**
+       * Moving to the next clue passes over clues that are already full.
+       * Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
+       */
+      on: "Moving to the next clue passes over clues that are already full.",
+      /**
+       * Moving to the next clue stops at every clue, full or not.
+       * Note: Explanation under the Skip finished clues switch when it is off.
+       */
+      off: "Moving to the next clue stops at every clue, full or not.",
     },
     backspace: {
       /**
@@ -4823,6 +4852,33 @@ export const settings = {
        * Note: Last sentence of the diagram description when Back to first blank is selected. Keep C as is.
        */
       endBackToBlank: "At the end it goes back to the blank C.",
+    },
+    hop: {
+      /**
+       * Three clues, one above another. The middle one, HOPS, is full. The cursor starts on the first clue.
+       * Note: First sentence of the spoken description of a diagram of the cursor moving between clues. Keep HOPS untranslated; it is a word in the diagram.
+       */
+      intro: "Three clues, one above another. The middle one, HOPS, is full. The cursor starts on the first clue.",
+      /**
+       * Next clue passes over HOPS to the third clue.
+       * Note: Sentence in the diagram description when Skip finished clues is on. Keep HOPS as is.
+       */
+      skips: "Next clue passes over HOPS to the third clue.",
+      /**
+       * Next clue stops on HOPS, then moves on to the third clue.
+       * Note: Sentence in the diagram description when Skip finished clues is off. Keep HOPS as is.
+       */
+      stops: "Next clue stops on HOPS, then moves on to the third clue.",
+      /**
+       * Backspace on its empty first square goes back to the end of HOPS and clears the S.
+       * Note: Last sentence of the diagram description when Backspace into previous word is on. Keep HOPS and S as is.
+       */
+      backspaceBack: "Backspace on its empty first square goes back to the end of HOPS and clears the S.",
+      /**
+       * Backspace on its empty first square stays put.
+       * Note: Last sentence of the diagram description when Backspace into previous word is off.
+       */
+      backspaceStays: "Backspace on its empty first square stays put.",
     },
   },
   appearance: {

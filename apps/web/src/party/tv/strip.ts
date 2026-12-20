@@ -84,6 +84,36 @@ export function herePeople(
   );
 }
 
+/** A member as the screening's cast key shows them (ScreeningPage.tsx): the face and the name in
+ * their colour, lit or resting by what the screen is telling. */
+export interface CastMember {
+  readonly userId: string;
+  /** The first word of the name, as the strip sets it. */
+  readonly name: string;
+  readonly initial: string;
+  /** The wire colour; the view lifts it for the TV (tvColor.ts). */
+  readonly color: string;
+}
+
+/** Everyone in the room's replay: every member, here or gone, in room order; never the TV's own
+ * seat or a watcher. */
+export function castOf(
+  participants: readonly Participant[],
+  selfUserId: string | null,
+): CastMember[] {
+  return participants
+    .filter((p) => p.userId !== selfUserId && p.role !== "spectator")
+    .map((p) => {
+      const name = firstWord(p.displayName);
+      return {
+        userId: p.userId,
+        name,
+        initial: asciiUpper([...name][0] ?? ""),
+        color: p.color,
+      };
+    });
+}
+
 /** The people in the strip and how each is lit, capped at `cap` with the rest counted. */
 export function strip(
   i: StripInputs,

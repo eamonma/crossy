@@ -889,6 +889,11 @@ The bloodhound, the hunt and the closer all tell the finish; a room hears one. A
 fewer than 20 squares earns nothing (a test room or a toy), and neither does an unfinished
 one.
 
+**The full house lifts each person's first square**, in the order they got in. A placement
+owns its square for good, so each of them wears its person's colour on the finished board,
+even where someone typed over it later. It names nobody, and its squares go through the
+selection's lifted-squares guard like any title's.
+
 **Bunched keystrokes earn no speed.** Keystrokes are stamped by the server, so a client that
 sends a burst at once looks like fast hands. Two of one person's placements less than 0.05 s
 apart (`minKeyGapSeconds`) were sent together, not typed. Such a pair never joins a

@@ -17,8 +17,11 @@
 //   - the room's reactions reach the TV: a member's `!` lands on its live board as a sticker, a
 //     burst stands no more than the TV's cap, and a reaction lands on the screening's board too;
 //   - a member on a phone shows a word on the TV from the word view: it rises out of the board on
-//     a TV that screens the replay and on one refused the play log alike, the line on each phone
-//     says who is showing it, Show again replays it and Close takes it down.
+//     a TV that screens the replay, beside Story's page for it, and on one refused the play log
+//     alike; the line on each phone says who is showing it; the sender's word view folds to the
+//     word's controls (party/remote/WORD-ON-TV.md), whose pager sends the next word up; the other
+//     member's line opens the same controls; Show again replays it and Close takes it down and
+//     brings Story back.
 //
 // With TV_STILLS set to a folder, the TV is captured at 1920 by 1080 in each state, and a second TV
 // under Reduce Motion mid-screening; the phone at 390 px in each of its word states, and the
@@ -678,11 +681,22 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
   await still(tv, "23-tv-word-held");
   await still(bare, "24-tv-no-screening-word");
 
-  // The other member's line opens the word on their screen.
+  // The sender's word view folds to the word's controls: no rows, no tape, no close of its own.
+  await expect(phone.locator("[data-part=word-fold]")).toHaveText(
+    "You’re showing 1 Across",
+  );
+  await expect(phone.locator(".ec-rows")).toHaveCount(0);
+  await expect(phone.locator(".ec-close")).toHaveCount(0);
+  await expect(phone.locator(".er-bar[data-fold] .er-play")).toBeVisible();
+  // The screening TV tells the word as Story's page beside the board.
+  await expect(tv.locator(".tv-page-word")).toBeVisible();
+  await expect(tv.locator(".tv-cast-who").first()).toBeVisible();
+
+  // The other member's line opens the same controls on their screen.
   await other.locator("[data-part=shown-word]").click();
-  await expect(other.locator(".ec-close")).toHaveAttribute(
-    "aria-label",
-    "Close 1 Across",
+  await expect(other.locator(".ec-header .ec-label")).toHaveText("1 Across");
+  await expect(other.locator("[data-part=word-fold]")).toHaveText(
+    "Ada is showing 1 Across",
   );
 
   // Show again: the screening TV plays the word's tries again, without rising again.
@@ -701,6 +715,22 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
     timeout: 30_000,
   });
 
+  // The pager sends the next word up in its place, and the phone folds onto it.
+  await phone.locator(".ec-next").click();
+  const next =
+    (await phone.locator(".ec-header .ec-label").textContent()) ?? "";
+  expect(next).not.toBe("1 Across");
+  await expect(tv.locator(".tv-word-label")).toHaveText(next, {
+    timeout: 20_000,
+  });
+  await expect(phone.locator("[data-part=word-fold]")).toHaveText(
+    `You’re showing ${next}`,
+  );
+  await phone.locator(".ec-prev").click();
+  await expect(tv.locator(".tv-word-label")).toHaveText("1 Across", {
+    timeout: 20_000,
+  });
+
   // Close: the word goes back into the board on both TVs, and the sender's line says so.
   await phone.getByRole("button", { name: "Close 1 Across on the TV" }).click();
   for (const t of [tv, bare]) {
@@ -711,6 +741,9 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
   }
   await expect(phone.locator(".remote-line")).toHaveText("You closed the word");
   await expect(show).toBeVisible();
+  // Story comes back on the sender's phone.
+  await expect(phone.locator(".ec-rows")).toBeVisible();
+  await expect(phone.locator("[data-part=word-fold]")).toHaveCount(0);
   await still(phone, "26-phone-after-close");
   await still(tv, "27-tv-after-close");
 });

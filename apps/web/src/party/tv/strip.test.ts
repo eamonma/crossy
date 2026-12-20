@@ -1,7 +1,7 @@
 // Who sits in the strip of names and faces under the board, and how each is lit.
 import { describe, expect, it } from "vitest";
 import type { CheckVoteView, Participant } from "@crossy/protocol";
-import { strip, STRIP_CAP } from "./strip";
+import { castOf, strip, STRIP_CAP } from "./strip";
 import type { StripInputs } from "./strip";
 
 function person(
@@ -141,5 +141,22 @@ describe("strip: how each face is lit", () => {
   it("arrives in the lobby lit, so a face that joins is seen", () => {
     const s = strip(inputs({ phase: "lobby" }));
     expect(s.members.map((m) => m.glow)).toEqual(["on", "on"]);
+  });
+});
+
+describe("the screening's cast key", () => {
+  it("every member, here or gone, in room order, never the TV or a watcher; each by first name and initial", () => {
+    expect(castOf([TV, ADA, BO, CY, DEE], "tv")).toEqual([
+      { userId: "ada", name: "Ada", initial: "A", color: "#e5484d" },
+      { userId: "bo", name: "Bo", initial: "B", color: "#e5484d" },
+      { userId: "cy", name: "Cy", initial: "C", color: "#e5484d" },
+    ]);
+  });
+
+  it("an initial is upper-cased in ASCII only (INV-1)", () => {
+    const [i] = castOf([person("i", "istanbul")], null);
+    expect(i?.initial).toBe("I");
+    const [e] = castOf([person("e", "édith")], null);
+    expect(e?.initial).toBe("é");
   });
 });

@@ -215,6 +215,23 @@ object Reveal {
     /** Whom a card lands on: its people, or for a room's moment, which names nobody, the whole cast. */
     fun named(card: Card, members: List<String>): List<String> = card.userIds.ifEmpty { members }
 
+    /** Where a deed's names land on the board, in squares: across at its centre, on the row line
+     *  above its squares, or under them when they start near the top edge. */
+    data class NameTag(val x: Double, val row: Int, val below: Boolean)
+
+    /** Null when the squares cannot carry the names and they go in the band: a title with none, or
+     *  one whose squares start near the top and reach the bottom row, which leaves the board no
+     *  room (the full house, each person's first square, often does). */
+    fun nameTag(cells: List<Int>, cols: Int, rows: Int): NameTag? {
+        if (cells.isEmpty() || cols <= 0) return null
+        val top = cells.minOf { it / cols }
+        val bottom = cells.maxOf { it / cols }
+        val below = top < 3
+        if (below && bottom + 1 >= rows) return null
+        val x = cells.map { (it % cols) + 0.5 }.average()
+        return NameTag(x, if (below) bottom + 1 else top, below)
+    }
+
     // Where the reveal is
 
     enum class Phase { LEAD, CARD, GAP, REST }

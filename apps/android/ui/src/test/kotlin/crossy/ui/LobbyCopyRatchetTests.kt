@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 class LobbyCopyRatchetTests {
     private val wholeFiles = listOf(
         "PuzzlesScreen.kt", "PuzzleCard.kt", "JoinCodeScreen.kt", "CreateGameScreen.kt", "Skeleton.kt", "LoadingPlan.kt",
-        "RoomsHome.kt", "CodeSheet.kt", "CodeSheetModel.kt",
+        "RoomsHome.kt", "CodeSheet.kt", "CodeSheetModel.kt", "CodeZoom.kt",
     )
 
     /** RoomsListScreen.kt's left-for-later function. */

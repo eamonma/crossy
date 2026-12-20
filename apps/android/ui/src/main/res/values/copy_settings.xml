@@ -81,6 +81,12 @@
     <string name="settings_reactions_error_unknown">Couldn\'t save your reactions. Try again.</string>
     <!-- Title of the Solving page and of its row and section in Settings. These settings change how the cursor moves while typing. -->
     <string name="settings_solving_title">Solving</string>
+    <!-- Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space). -->
+    <string name="settings_solving_group_within_word">Within a word</string>
+    <!-- Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word). -->
+    <string name="settings_solving_group_between_clues">Between clues</string>
+    <!-- Section title on the Solving page for how swipes on the grid are read. -->
+    <string name="settings_solving_group_touch">Touch</string>
     <!-- Switch. When on, typing skips squares that already hold a letter. -->
     <string name="settings_solving_skip_filled_title">Skip filled squares</string>
     <!-- Explanation under the Skip filled squares switch when it is on. -->
@@ -97,6 +103,12 @@
     <string name="settings_solving_end_of_word_next_clue">Next clue</string>
     <!-- Explanation shown when Next clue is selected. -->
     <string name="settings_solving_end_of_word_next_clue_explanation">Move to the next unfinished clue, even if this word has blanks left.</string>
+    <!-- Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked. -->
+    <string name="settings_solving_skip_finished_title">Skip finished clues</string>
+    <!-- Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word. -->
+    <string name="settings_solving_skip_finished_on">Moving to the next clue passes over clues that are already full.</string>
+    <!-- Explanation under the Skip finished clues switch when it is off. -->
+    <string name="settings_solving_skip_finished_off">Moving to the next clue stops at every clue, full or not.</string>
     <!-- Switch. Backspace is the key name. -->
     <string name="settings_solving_backspace_title">Backspace into previous word</string>
     <!-- Explanation under the Backspace switch when it is on. -->

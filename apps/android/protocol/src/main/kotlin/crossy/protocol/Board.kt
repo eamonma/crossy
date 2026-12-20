@@ -180,4 +180,10 @@ public data class Board(
      * as on iOS. A negative count is malformed, the codec's `asNonNegativeInt`.
      */
     @Serializable(with = NonNegativeIntSerializer::class) val screens: Int = 0,
+    /**
+     * What the room's TV shows on demand (PROTOCOL.md §4, §9b), with the invite code while the join
+     * code is on. Additive (§14): absent reads as both off, and both off re-encodes absent, as on
+     * iOS.
+     */
+    val screenOptions: BoardScreenOptions = BoardScreenOptions.OFF,
 )

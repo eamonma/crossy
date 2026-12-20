@@ -403,6 +403,24 @@ final class EndgameTitlesRevealTests: XCTestCase {
         XCTAssertEqual(R.tiles(seq: seq, pos: pos, t: seq.restAt + 2, reduced: false), rest)
     }
 
+    func test_theFullHouseLiftsEachPersonsFirstSquare_inBisque_andRestsNoTile() {
+        // Each person's first square, in the order they got in (vectors/endgame/titles/detect.json).
+        let firsts = [7, 0, 20, 13, 24, 2]
+        let titles = [
+            said(
+                "full-house", [], cells: firsts, name: "The full house",
+                line: "All six of us solved this one.")
+        ]
+        let seq = R.sequence(titles, cast: Self.members, solo: false, beat: 1)
+        let card = reveals(seq)[0]
+        let beat = card.step(.beat)!
+        let t = (beat.start + beat.end) / 2
+        let up = R.tiles(seq: seq, pos: R.position(seq, at: t), t: t, reduced: false)
+        XCTAssertEqual(up.map(\.cell), firsts)
+        XCTAssertTrue(up.allSatisfy { $0.lift == 1 && $0.who.isEmpty })
+        XCTAssertEqual(R.resting(titles), [], "no bisque at rest: the room's moment rests no tile")
+    }
+
     func test_noBisqueAtRest_theRoomsMomentTakesNoPersonsGlazeAway() {
         let titles = [
             said("sprinter", ["u1"], cells: [3, 4]),

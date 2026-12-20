@@ -112,7 +112,7 @@ internal fun WordDetail(
     modifier: Modifier = Modifier,
     // Show on TV, or Close while this word is up, beside the word's name; null with no TV.
     tvControl: WordControl? = null,
-    onTv: () -> Unit = {},
+    onTv: (WordKey) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
@@ -191,7 +191,7 @@ internal fun WordDetail(
             Text(label, color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             if (tvControl != null) {
                 Spacer(Modifier.width(10.dp))
-                TvWordAction(tvControl, label, ground, onClick = onTv)
+                TvWordAction(tvControl, label, ground, onKey = onTv)
             }
             Spacer(Modifier.weight(1f))
             Text(
@@ -382,7 +382,9 @@ internal fun PillControl(glyph: Glyph, label: String, ground: GridGround, filled
     }
 }
 
-/** Show on TV beside a word's name, Close while that word is up on the room's TVs (iOS #611). */
+/** Show on TV beside a word's name; while that word is up on the room's TVs, Show again, its glyph
+ *  alone, and Close (web WordOnTv, iOS RoomWordTVButton). Show again plays the word's tries on the
+ *  TV again. */
 @Composable
 internal fun TvWordAction(
     control: WordControl,
@@ -391,22 +393,62 @@ internal fun TvWordAction(
     /** Name the word on the face: a moment's word, lifted from the strip, where nothing beside it
      *  says which word it is. */
     named: Boolean = false,
-    onClick: () -> Unit,
+    onKey: (WordKey) -> Unit,
 ) {
-    val spoken = if (control == WordControl.SHOW) Copy.endgame.remote.showOnTvSpoken(label = label) else Copy.endgame.remote.closeOnTvSpoken(label = label)
-    CardAction(
-        ground = ground,
-        onClick = onClick,
-        modifier = Modifier.semantics { contentDescription = spoken },
-        icon = { TvGlyph(Modifier.size(14.dp)) },
-    ) {
-        Text(
-            when {
-                control == WordControl.CLOSE -> Copy.endgame.remote.closeOnTv
-                named -> Copy.endgame.remote.liftOnTv(label = label)
-                else -> Copy.endgame.remote.showOnTv
-            },
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (key in control.keys) {
+            val spoken = when (key) {
+                WordKey.SHOW -> Copy.endgame.remote.showOnTvSpoken(label = label)
+                WordKey.AGAIN -> Copy.remote.word.againLabel(label = label)
+                WordKey.CLOSE -> Copy.endgame.remote.closeOnTvSpoken(label = label)
+            }
+            CardAction(
+                ground = ground,
+                onClick = { onKey(key) },
+                modifier = Modifier.semantics { contentDescription = spoken },
+                icon = {
+                    if (key == WordKey.AGAIN) AgainGlyph(Modifier.size(14.dp)) else TvGlyph(Modifier.size(14.dp))
+                },
+            ) {
+                when (key) {
+                    WordKey.SHOW -> Text(if (named) Copy.endgame.remote.liftOnTv(label = label) else Copy.endgame.remote.showOnTv)
+                    WordKey.AGAIN -> Unit
+                    WordKey.CLOSE -> Text(Copy.endgame.remote.closeOnTv)
+                }
+            }
+        }
+    }
+}
+
+/** Show again's glyph: a turn of the arrow, the core icon set's replay, drawn in the content colour. */
+@Composable
+internal fun AgainGlyph(modifier: Modifier = Modifier) {
+    val tint = androidx.compose.material3.LocalContentColor.current
+    androidx.compose.foundation.Canvas(modifier.clearAndSetSemantics {}) {
+        val u = size.minDimension
+        val w = u * 0.12f
+        val inset = u * 0.16f
+        drawArc(
+            tint,
+            startAngle = -60f,
+            sweepAngle = 300f,
+            useCenter = false,
+            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+            size = androidx.compose.ui.geometry.Size(u - inset * 2, u - inset * 2),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round),
         )
+        // The arrowhead at the arc's start, pointing along the turn.
+        val r = (u - inset * 2) / 2
+        val cx = u / 2
+        val cy = u / 2
+        val a = Math.toRadians(-60.0)
+        val tip = androidx.compose.ui.geometry.Offset(cx + (r * Math.cos(a)).toFloat(), cy + (r * Math.sin(a)).toFloat())
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(tip.x + u * 0.2f, tip.y - u * 0.02f)
+            lineTo(tip.x, tip.y)
+            lineTo(tip.x + u * 0.04f, tip.y + u * 0.2f)
+        }
+        drawPath(path, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }
 

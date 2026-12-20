@@ -167,10 +167,14 @@ function tabCycle(grid: Grid): CycleClue[] {
  * clue's axis, so Tab skips full clues, crosses from across into down, and wraps back
  * around. The current clue re-enters candidacy only after a full cycle. With nothing
  * empty anywhere, Tab still moves to the adjacent clue with no skipping: its first cell
- * on Tab, its last on Shift+Tab, axis crossing included. An out-of-range, block, or
- * empty-grid `from` clamps to the grid's first playable cell with `direction` unchanged.
- * Owner decision 2026-07-10 supersedes audit Verdict 1's same-axis no-cross wrap (DESIGN
- * §5; the exact cases are the next-word / previous-word / full-word-asymmetry vectors).
+ * on Tab, its last on Shift+Tab, axis crossing included. With `skipFinishedClues` off
+ * (owner ruling 2026-12-19) nothing is skipped: Tab always takes the adjacent clue,
+ * landing on its first empty cell, or on its first cell (last on Shift+Tab) when it is
+ * full. An out-of-range, block, or empty-grid `from` clamps to the grid's first playable
+ * cell with `direction` unchanged. Owner decision 2026-07-10 supersedes audit Verdict 1's
+ * same-axis no-cross wrap (DESIGN §5; the exact cases are the next-word / previous-word /
+ * full-word-asymmetry / skip-finished-clues vectors). Only `skipFinishedClues` of `prefs`
+ * steers Tab.
  */
 export function tabTarget(
   grid: Grid,
@@ -178,6 +182,7 @@ export function tabTarget(
   from: number,
   toward: Toward,
   filled: ReadonlySet<number>,
+  prefs: NavigationPrefs = DEFAULT_NAVIGATION_PREFS,
 ): { cell: number; direction: Direction } {
   if (cellCount(grid) === 0 || !inRange(grid, from) || isBlock(grid, from))
     return { cell: firstPlayable(grid), direction };
@@ -192,16 +197,19 @@ export function tabTarget(
 
   const step = toward === "forward" ? 1 : -1;
   // Scan the cycle after the current clue for the first clue with an empty cell. The
-  // current clue re-enters candidacy only after a full cycle (i === n).
-  for (let i = 1; i <= n; i += 1) {
+  // current clue re-enters candidacy only after a full cycle (i === n). With
+  // skipFinishedClues off the scan stops at the adjacent clue.
+  const reach = prefs.skipFinishedClues ? n : 1;
+  for (let i = 1; i <= reach; i += 1) {
     const clue = cycle[(((current + step * i) % n) + n) % n];
     if (clue === undefined) continue;
     for (const cell of clue.cells)
       if (!filled.has(cell)) return { cell, direction: clue.direction };
   }
 
-  // Nothing empty anywhere: move to the adjacent clue with no skipping so navigation
-  // stays live after completion. Tab lands on its first cell, Shift+Tab on its last.
+  // Nothing empty anywhere (or, skip off, the adjacent clue is full): move to the
+  // adjacent clue so navigation stays live after completion. Tab lands on its first
+  // cell, Shift+Tab on its last.
   const adjacent = cycle[(((current + step) % n) + n) % n];
   if (adjacent === undefined) return { cell: firstPlayable(grid), direction };
   const cells = adjacent.cells;
@@ -235,6 +243,12 @@ export interface NavigationPrefs {
   /** Backspace on an empty word start moves to the previous clue's last cell (else no-op). */
   readonly backspaceIntoPreviousWord: boolean;
   readonly space: SpaceBehavior;
+  /**
+   * Tab, Shift+Tab, End of word: Next clue and the clue swipes skip clues whose squares are
+   * all filled (else they take the adjacent clue, full or not). Filled, never correct: the
+   * client does not know correctness (INV-6).
+   */
+  readonly skipFinishedClues: boolean;
 }
 
 /** The engine defaults, which the navigation vectors assume for any pref a case omits. */
@@ -243,6 +257,7 @@ export const DEFAULT_NAVIGATION_PREFS: NavigationPrefs = {
   endOfWord: "first-blank",
   backspaceIntoPreviousWord: false,
   space: "clear-and-advance",
+  skipFinishedClues: true,
 };
 
 /** A cursor landing: a cell and the axis it is selected on. */
@@ -285,7 +300,7 @@ export function typingAdvance(
 
   // No forward cell left in the word: the end-of-word rule.
   if (prefs.endOfWord === "next-clue")
-    return tabTarget(grid, direction, from, "forward", filled);
+    return tabTarget(grid, direction, from, "forward", filled, prefs);
   for (let cell = start; cell <= end; cell += stride)
     if (!filled.has(cell)) return { cell, direction };
   return { cell: from, direction }; // the word is full: no move (NYT), stay on the square just typed

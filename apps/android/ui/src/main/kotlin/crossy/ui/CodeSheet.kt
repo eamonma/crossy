@@ -19,6 +19,10 @@
 // already refused) the sheet is a card as tall as what it holds, the keyboard up with it, the line
 // saying the camera is off, and Open Settings where there is a way there.
 //
+// The window zooms and focuses by hand (CodeZoom): a pinch, a double-tap between 1x and 2x, a tap to
+// focus and meter. Nothing stands over the picture but a readout while two fingers pinch and a small
+// mark where a tap landed, each gone within a second.
+//
 // Chrome carries no colour of its own (DESIGN.md §3). The one colour is the cursor in the squares,
 // which is yours.
 
@@ -27,6 +31,8 @@ package crossy.ui
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -34,6 +40,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +48,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -87,13 +97,20 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -194,7 +211,7 @@ fun codeSheetLine(phase: CodePhase, camera: CodeCameraStanding, typing: Boolean,
 
 /**
  * The sheet's content, for a bottom sheet the composition root presents. [scanner] is the live
- * camera, :app's, given the sheet's intake; it is drawn only while the camera is live.
+ * camera, :app's, fed the sheet's intake, zoom and focus; it is drawn only while the camera is live.
  */
 @Composable
 fun CodeSheet(
@@ -202,7 +219,7 @@ fun CodeSheet(
     words: CodeSheetWords,
     ground: GridGround,
     cursor: IdentityColor?,
-    scanner: @Composable (onScan: (String) -> Unit, Modifier) -> Unit,
+    scanner: @Composable (feed: CodeScannerFeed, Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val still = rememberReduceMotion()
@@ -215,6 +232,7 @@ fun CodeSheet(
     val windowed = model.camera == CodeCameraStanding.LIVE || model.camera == CodeCameraStanding.PROBING
 
     LaunchedEffect(model) {
+        model.opened()
         if (model.camera == CodeCameraStanding.NONE) runCatching { focus.requestFocus() }
         model.lookForCamera()
         // The card's keyboard is part of its rise; the camera sheet's comes when asked for.
@@ -262,21 +280,26 @@ fun CodeSheet(
             Text(it, fontSize = 15.sp, color = quiet, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         }
         AnimatedVisibility(windowed, enter = fadeIn(), exit = fadeOut()) {
-            CodeWindow(
-                mark = when (model.phase) {
-                    CodePhase.Entering, is CodePhase.Refused -> CodeWindowMark.OPEN
-                    CodePhase.Sending -> CodeWindowMark.HELD
-                    CodePhase.Done -> CodeWindowMark.DONE
-                },
-                ground = ground,
-                still = still,
-                modifier = Modifier
+            Box(
+                Modifier
                     .padding(top = 18.dp)
                     .fillMaxWidth()
                     .heightIn(min = CodeSheetLayout.windowFloor, max = CodeSheetLayout.windowCeiling)
                     .then(if (typing) Modifier.height(CodeSheetLayout.windowFloor) else Modifier.aspectRatio(0.92f, matchHeightConstraintsFirst = false)),
             ) {
-                if (model.camera == CodeCameraStanding.LIVE) scanner({ model.scanned(it) }, Modifier.fillMaxSize())
+                CodeWindow(
+                    mark = when (model.phase) {
+                        CodePhase.Entering, is CodePhase.Refused -> CodeWindowMark.OPEN
+                        CodePhase.Sending -> CodeWindowMark.HELD
+                        CodePhase.Done -> CodeWindowMark.DONE
+                    },
+                    ground = ground,
+                    still = still,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if (model.camera == CodeCameraStanding.LIVE) CodeScannerPicture(model, still, scanner)
+                }
+                if (model.camera == CodeCameraStanding.LIVE) CodeZoomSurface(model, still, Modifier.matchParentSize())
             }
         }
         // The squares, with the real field over them: its own text and caret unseen, so the system
@@ -383,6 +406,166 @@ private fun cursorAt(model: CodeSheetModel, typing: Boolean): Int? {
 
 @Suppress("DEPRECATION")
 private fun announce(view: android.view.View, sentence: String) = view.announceForAccessibility(sentence)
+
+// ---- The window's zoom and focus -----------------------------------------------------------------
+
+/** The live scanner, fed the model's zoom and focus. Its own scope, so a pinch recomposes the picture
+ *  and not the sheet around it. */
+@Composable
+private fun CodeScannerPicture(
+    model: CodeSheetModel,
+    still: Boolean,
+    scanner: @Composable (feed: CodeScannerFeed, Modifier) -> Unit,
+) {
+    scanner(
+        CodeScannerFeed(
+            onScan = { model.scanned(it) },
+            zoom = model.zoom.factor,
+            // Reduced motion: the lens jumps, no ramp.
+            ramp = model.zoom.ramps && !still,
+            focus = model.focus,
+            onReach = { model.zoomReached(it) },
+        ),
+        Modifier.fillMaxSize(),
+    )
+}
+
+private object CodeZoomLayout {
+    /** The tap's mark: a small square of the board, smaller than the window's own mark. */
+    val mark = 54.dp
+    val readoutInset = 14.dp
+    const val FADE_MS = 200
+}
+
+/** Over the live picture (iOS CodeZoomSurface): a pinch zooms, a double-tap toggles 1x and 2x, a tap
+ *  focuses and meters there at once (never waiting to see whether a second tap follows: the first tap
+ *  of a double-tap focusing is harmless). TalkBack meets one adjustable element, Zoom, whose value is
+ *  the factor. */
+@Composable
+private fun CodeZoomSurface(model: CodeSheetModel, still: Boolean, modifier: Modifier) {
+    val bone = GridGround.OBSERVATORY.tokens.ink.toColor()
+    val zoom = model.zoom
+    val label = Copy.join.zoom.label
+    val value = Copy.join.zoom.factor(zoom.readout)
+    // The mark fades where it was, so it remembers the last place a tap landed.
+    val mark = model.focusMark
+    var shown by remember { mutableStateOf(Offset.Zero) }
+    if (mark != null) shown = mark
+    val markAlpha by animateFloatAsState(
+        if (mark != null) 1f else 0f,
+        if (still) snap() else tween(CodeZoomLayout.FADE_MS),
+    )
+    val markScale = remember { Animatable(1f) }
+    LaunchedEffect(model.focus) {
+        if (model.focus == null || still) return@LaunchedEffect
+        markScale.snapTo(1.25f)
+        markScale.animateTo(1f, tween(CodeZoomLayout.FADE_MS))
+    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(CodeWindowLayout.cornerRadius))
+            .pointerInput(model) { zoomAndFocus(model) }
+            .semantics {
+                contentDescription = label
+                stateDescription = value
+                progressBarRangeInfo = ProgressBarRangeInfo(zoom.factor, 1f..zoom.reach)
+                setProgress { target ->
+                    when {
+                        target > zoom.factor -> model.zoomIn()
+                        target < zoom.factor -> model.zoomOut()
+                    }
+                    true
+                }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            if (markAlpha <= 0f) return@Canvas
+            val side = CodeZoomLayout.mark.toPx() * markScale.value
+            val radius = side * CodeWindowLayout.MARK_CORNER_RATIO
+            val line = 1.5.dp.toPx()
+            drawRoundRect(
+                bone.copy(alpha = markAlpha),
+                topLeft = Offset(shown.x - side / 2 + line / 2, shown.y - side / 2 + line / 2),
+                size = androidx.compose.ui.geometry.Size(side - line, side - line),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                style = Stroke(line),
+            )
+        }
+        AnimatedVisibility(
+            model.readoutShown,
+            enter = if (still) EnterTransition.None else fadeIn(tween(CodeZoomLayout.FADE_MS)),
+            exit = if (still) ExitTransition.None else fadeOut(tween(CodeZoomLayout.FADE_MS)),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = CodeZoomLayout.readoutInset),
+        ) {
+            Text(
+                value,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = bone,
+                style = TextStyle(fontFeatureSettings = "tnum"),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/** The window's own gestures. Two fingers zoom (and are the window's alone); one finger that stays put
+ *  is a tap, which focuses at once, and a second tap soon after at about the same place toggles the
+ *  zoom. One finger that moves is left to the sheet, which drags. */
+private suspend fun PointerInputScope.zoomAndFocus(model: CodeSheetModel) {
+    var lastUp = Long.MIN_VALUE / 2
+    var lastAt = Offset.Zero
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var pinching = false
+        var moved = false
+        var scale = 1f
+        var upAt = down.uptimeMillis
+        while (true) {
+            val event = awaitPointerEvent()
+            val pressed = event.changes.count { it.pressed }
+            if (pressed >= 2 || (pinching && pressed >= 1)) {
+                if (!pinching) {
+                    pinching = true
+                    model.pinchBegan()
+                }
+                val step = event.calculateZoom()
+                if (step != 1f) {
+                    scale *= step
+                    model.pinched(scale)
+                }
+                event.changes.forEach { if (it.positionChanged()) it.consume() }
+            } else if (!pinching) {
+                val change = event.changes.firstOrNull { it.id == down.id }
+                if (change != null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    moved = true
+                }
+            }
+            if (event.changes.none { it.pressed }) {
+                upAt = event.changes.maxOfOrNull { it.uptimeMillis } ?: upAt
+                break
+            }
+        }
+        if (pinching) {
+            model.pinchEnded()
+            return@awaitEachGesture
+        }
+        if (moved) return@awaitEachGesture
+        model.tapped(down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat())
+        val second = down.uptimeMillis - lastUp <= viewConfiguration.doubleTapTimeoutMillis &&
+            (down.position - lastAt).getDistance() <= viewConfiguration.touchSlop * 3
+        if (second) {
+            model.doubleTapped()
+            lastUp = Long.MIN_VALUE / 2
+        } else {
+            lastUp = upAt
+            lastAt = down.position
+        }
+    }
+}
 
 // ---- The window ----------------------------------------------------------------------------------
 

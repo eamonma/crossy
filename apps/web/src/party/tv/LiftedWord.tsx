@@ -14,35 +14,34 @@
 // standing.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import type { Puzzle } from "../../domain/types";
+import type { Clue, Puzzle } from "../../domain/types";
 import { SETTLED_WASH_ALPHA, WASH_ALPHA } from "../../ui/mosaicReveal";
 import type { ShownWord } from "../follower/follower";
 import type { ScreenPlayer } from "../follower/screen";
+import { momentAt } from "../follower/wordPage";
+import type { StoryParts, WordMoment } from "../follower/wordPage";
 import {
   SCREENING,
   easeOut,
   facesAt,
-  frameAt,
   screenWord,
   standingFaces,
-  wordKeys,
 } from "../follower/wordScreening";
-import type { Face, Frame } from "../follower/wordScreening";
+import type { Face, Frame, Screening } from "../follower/wordScreening";
 import { flight, lifted, onBoard, placeOf, squares } from "./lifted";
 import type { Box, Rect } from "./lifted";
 
-/** One show of a word: its squares, its clue number, when it arrived and whether it was up. */
+/** One show of a word: its clue, when it arrived and whether it was up. */
 interface Take {
   readonly take: number;
-  readonly cells: readonly number[];
-  readonly number: number;
+  readonly clue: Clue;
   readonly at: number;
   /** The same word as the show before, still up: its tries replay without rising again. */
   readonly again: boolean;
 }
 
 /** How dark the board goes under a lifted word. */
-const VEIL = 0.8;
+export const VEIL = 0.8;
 
 /** The finished board, for a TV with no tries to play: each square's letter and its writer. */
 export interface FinishedWord {
@@ -81,13 +80,36 @@ function finishedFaces(f: FinishedWord, cells: readonly number[]): Face[] {
   });
 }
 
-export function LiftedWord({
+/** A shown word at this frame: everything the lifted squares, and the TV's page beside them, draw
+ * from. One clock moves them all. */
+export interface WordShow {
+  readonly clue: Clue;
+  /** The word's story, the phone's own (ScreenPlayer.storyOf); null with no player. */
+  readonly parts: StoryParts | null;
+  readonly screening: Screening | null;
+  /** Where the screening stands in the story; null with no story, and while it goes back down. */
+  readonly moment: WordMoment | null;
+  readonly phase: Frame["phase"] | "closing";
+  /** 0 on the board, 1 up. */
+  readonly open: number;
+  readonly faces: readonly Face[];
+  /** How much of the letters show: the lead fades the paused board's letters out. */
+  readonly ink: number;
+  /** The step the faces are at: a fresh square lands once per step. */
+  readonly step: number;
+  /** The word is whole and held: its washes settle to the endgame's settled weight. */
+  readonly settled: boolean;
+}
+
+/**
+ * Keep time for the word a member shows: it opens on a new show (or plays again), and goes back
+ * down when the show ends. Every frame while it rises, replays or goes; still once it holds.
+ */
+export function useWordShow({
   shown,
   puzzle,
   player,
   finished,
-  box,
-  colorOf,
   reduced,
 }: {
   shown: ShownWord | null;
@@ -95,11 +117,9 @@ export function LiftedWord({
   /** The screening's player, for the word's tries; null on a TV with no screening. */
   player: ScreenPlayer | null;
   /** The finished board, drawn in the word when there is no player. */
-  finished?: FinishedWord;
-  box: Box;
-  colorOf: (userId: string | null) => string;
+  finished?: FinishedWord | undefined;
   reduced: boolean;
-}) {
+}): WordShow | null {
   const [up, setUp] = useState<Take | null>(null);
   const [leaving, setLeaving] = useState<{ take: Take; at: number } | null>(
     null,
@@ -128,40 +148,37 @@ export function LiftedWord({
     setLeaving(null);
     setUp({
       take: shown.take,
-      cells: clue.cells,
-      number: clue.number,
+      clue,
       at: now(),
       again:
         was !== null &&
-        was.cells.length === clue.cells.length &&
-        was.cells.every((c, i) => c === clue.cells[i]),
+        was.clue.cells.length === clue.cells.length &&
+        was.clue.cells.every((c, i) => c === clue.cells[i]),
     });
     // The key names the show; puzzle and reduced never change under one.
   }, [key]);
 
   const word = up ?? leaving?.take ?? null;
+  const clue = word?.clue ?? null;
+  const parts = useMemo(
+    () => (clue === null || player === null ? null : player.storyOf(clue)),
+    [player, clue],
+  );
   const screening = useMemo(
-    () =>
-      word === null
-        ? null
-        : screenWord(
-            player === null ? [] : wordKeys(player.board, word.cells),
-            word.cells,
-          ),
-    [player, word],
+    () => (parts === null ? null : screenWord(parts)),
+    [parts],
   );
 
-  const frameOf = (s: NonNullable<typeof screening>, take: Take, at: number) =>
-    player === null
+  const frameOf = (take: Take, at: number): Frame =>
+    screening === null
       ? stillFrame(at - take.at, { reduced, again: take.again })
-      : frameAt(s, at - take.at, { reduced, again: take.again });
+      : momentAt(parts as StoryParts, screening, at - take.at, {
+          reduced,
+          again: take.again,
+        }).frame;
 
-  // The clock: every frame while the word rises, replays or goes; still once it holds.
   const [t, setT] = useState(now);
-  const held =
-    up !== null &&
-    screening !== null &&
-    frameOf(screening, up, t).phase === "held";
+  const held = up !== null && frameOf(up, t).phase === "held";
   const ticking = (up !== null && !held) || leaving !== null;
   useEffect(() => {
     if (!ticking) return;
@@ -178,59 +195,120 @@ export function LiftedWord({
     return () => cancelAnimationFrame(raf);
   }, [ticking]);
 
-  if (word === null || screening === null) return null;
-
-  const frame = up === null ? null : frameOf(screening, up, t);
+  if (word === null) return null;
+  const moment =
+    up === null || parts === null || screening === null
+      ? null
+      : momentAt(parts, screening, t - up.at, { reduced, again: up.again });
+  const frame = up === null ? null : (moment?.frame ?? frameOf(up, t));
   const open =
     leaving !== null
       ? 1 - easeOut((t - leaving.at) / SCREENING.closeMs)
       : (frame?.open ?? 0);
   // What the board stands at under the word: before its tries clear it, and as it goes back.
+  const cells = word.clue.cells;
   const standing = (): Face[] =>
     player === null
-      ? finishedFaces(finished ?? NOTHING, word.cells)
-      : standingFaces(player.board, word.cells, player.pos());
+      ? finishedFaces(finished ?? NOTHING, cells)
+      : standingFaces(player.board, cells, player.pos());
   const { faces, ink } =
-    player === null
+    screening === null || frame === null
       ? { faces: standing(), ink: 1 }
-      : frame === null
-        ? { faces: standing(), ink: 1 }
-        : frame.phase === "opening" || frame.phase === "lead"
-          ? {
-              faces: up?.again
-                ? facesAt(screening, screening.keys.length)
-                : standing(),
-              ink: 1 - frame.clear,
-            }
-          : { faces: facesAt(screening, frame.step), ink: 1 };
+      : frame.phase === "opening" || frame.phase === "lead"
+        ? {
+            faces: up?.again
+              ? facesAt(screening, screening.keys.length)
+              : standing(),
+            ink: 1 - frame.clear,
+          }
+        : { faces: facesAt(screening, frame.step), ink: 1 };
+  return {
+    clue: word.clue,
+    parts,
+    screening,
+    moment,
+    phase: leaving !== null ? "closing" : (frame?.phase ?? "closing"),
+    open,
+    faces,
+    ink,
+    step: frame?.step ?? 0,
+    settled: frame?.phase === "held" && leaving === null,
+  };
+}
 
-  const place = placeOf(word.cells, puzzle.cols);
+export function LiftedWord({
+  shown,
+  puzzle,
+  player,
+  finished,
+  box,
+  colorOf,
+  reduced,
+}: {
+  shown: ShownWord | null;
+  puzzle: Puzzle;
+  /** The screening's player, for the word's tries; null on a TV with no screening. */
+  player: ScreenPlayer | null;
+  /** The finished board, drawn in the word when there is no player. */
+  finished?: FinishedWord;
+  box: Box;
+  colorOf: (userId: string | null) => string;
+  reduced: boolean;
+}) {
+  const show = useWordShow({ shown, puzzle, player, finished, reduced });
+  if (show === null) return null;
+  return (
+    <Lifted
+      show={show}
+      puzzle={puzzle}
+      box={box}
+      colorOf={colorOf}
+      reduced={reduced}
+    />
+  );
+}
+
+/** A shown word drawn over the board it rose from: the veil, the socket and the word's squares. */
+export function Lifted({
+  show,
+  puzzle,
+  box,
+  colorOf,
+  reduced,
+}: {
+  show: WordShow;
+  puzzle: Puzzle;
+  box: Box;
+  colorOf: (userId: string | null) => string;
+  reduced: boolean;
+}) {
+  const cells = show.clue.cells;
+  const place = placeOf(cells, puzzle.cols);
   const from = onBoard(place, puzzle.cols, puzzle.rows, box);
   const to = lifted(place, puzzle.cols, puzzle.rows, box);
-  const rects = word.cells.map((_, i) => flight(from, to, i, 1, open));
-
+  const rects = cells.map((_, i) => flight(from, to, i, 1, show.open));
   return (
     <div
       className="tv-lifted"
       aria-hidden
       data-reduced={reduced || undefined}
-      data-phase={leaving !== null ? "closing" : frame?.phase}
-      style={{ "--lift": open } as CSSProperties}
+      data-phase={show.phase}
+      style={{ "--lift": show.open } as CSSProperties}
     >
-      <div className="tv-lifted-veil" style={{ opacity: VEIL * open }} />
+      <div className="tv-lifted-veil" style={{ opacity: VEIL * show.open }} />
       {/* The socket the word rose out of: its squares, empty and in shadow. */}
-      <div className="tv-lifted-socket" style={{ opacity: open }}>
+      <div className="tv-lifted-socket" style={{ opacity: show.open }}>
         {squares(from, place.len).map((r, i) => (
           <i key={i} style={at(r)} />
         ))}
       </div>
       <WordSquares
         rects={rects}
-        faces={faces}
-        ink={ink}
-        step={frame?.step ?? 0}
-        settled={frame?.phase === "held" && leaving === null}
-        number={word.number}
+        faces={show.faces}
+        ink={show.ink}
+        step={show.step}
+        settled={show.settled}
+        number={show.clue.number}
         colorOf={colorOf}
         reduced={reduced}
       />

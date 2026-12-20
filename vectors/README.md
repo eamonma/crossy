@@ -157,7 +157,7 @@ outputs:
 | ------------------- | --------------------------------------- | ---------------------- | --------------------- |
 | `advance` (default) | direction, from, toward, canEscapeWord? | cell                   | ignored               |
 | `wordBounds`        | direction, from                         | start, end             | ignored               |
-| `tab`               | direction, from, toward                 | cell, direction        | current board         |
+| `tab`               | direction, from, toward, prefs?         | cell, direction        | current board         |
 | `typing`            | direction, from, hadLetter?, prefs?     | cell, direction?       | board after keystroke |
 | `backspace`         | direction, from, prefs?                 | cell, direction?       | current board         |
 | `space`             | direction, from, prefs?                 | cell, direction, clear | ignored               |
@@ -175,7 +175,11 @@ outputs:
   across into down. The current clue re-enters only after a full cycle. With nothing
   empty anywhere it steps to the adjacent clue (first cell on Tab, last on Shift+Tab),
   axis crossing included. `then.direction` is pinned alongside `then.cell`. This
-  supersedes audit Verdict 1's same-axis, no-cross wrap (DESIGN §5).
+  supersedes audit Verdict 1's same-axis, no-cross wrap (DESIGN §5). With
+  `skipFinishedClues` false nothing is skipped: Tab takes the adjacent clue in the
+  cycle, landing on its first empty cell, or on its first cell (last on Shift+Tab) when
+  it is full (owner ruling 2026-12-19). It is the only pref `tab` reads; `typing`
+  passes the whole record through to its `nextClue` landing.
 - `typing`: the cursor move after a letter is placed at `from`. `given.fills` is the
   board after that keystroke, so `from` is filled; `when.hadLetter` says whether `from`
   already held a letter before it (absent means `false`, a letter typed into an empty
@@ -209,7 +213,7 @@ outputs:
 `advance` and `wordBounds` never leave their axis and carry no `then.direction`.
 
 `when.prefs` is the per-device navigation preference record the client threads into the
-op, allowed on `typing`, `backspace` and `space` only. Every key is optional and takes the
+op, allowed on `tab`, `typing`, `backspace` and `space`, never on `advance` or `wordBounds`. Every key is optional and takes the
 engine default when absent:
 
 | key                         | type                                       | default             |
@@ -218,13 +222,14 @@ engine default when absent:
 | `endOfWord`                 | `"firstBlank"` or `"nextClue"`             | `"firstBlank"`      |
 | `backspaceIntoPreviousWord` | boolean                                    | `false`             |
 | `space`                     | `"clearAndAdvance"` or `"switchDirection"` | `"clearAndAdvance"` |
+| `skipFinishedClues`         | boolean                                    | `true`              |
 
 These are the engine's defaults, not any platform's: each client resolves its own
 stored value and platform default (DESIGN §5) and passes the whole record.
 
 Navigation cases are closed shapes. Every runner MUST reject a key it does not know at
 the case's top level, in `given`, in `when` (per op: `hadLetter` on `typing` only,
-`prefs` on `typing`, `backspace` and `space` only, `toward` on `advance` and `tab`,
+`prefs` on `tab`, `typing`, `backspace` and `space` only, `toward` on `advance` and `tab`,
 `canEscapeWord` on `advance`), in `when.prefs`, and in `then` (per op). An input a
 runner silently ignored would let a stale port pass a case it never executed.
 

@@ -239,7 +239,7 @@ let navigationGivenKeys: [String] = ["cols", "rows", "blocks", "fills"]
 let navigationWhenKeys: [String: [String]] = [
     "advance": ["op", "direction", "from", "toward", "canEscapeWord"],
     "wordBounds": ["op", "direction", "from"],
-    "tab": ["op", "direction", "from", "toward"],
+    "tab": ["op", "direction", "from", "toward", "prefs"],
     "typing": ["op", "direction", "from", "hadLetter", "prefs"],
     "backspace": ["op", "direction", "from", "prefs"],
     "space": ["op", "direction", "from", "prefs"],
@@ -253,7 +253,7 @@ let navigationThenKeys: [String: [String]] = [
     "space": ["cell", "direction", "clear"],
 ]
 let navigationPrefsKeys: [String] = [
-    "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space",
+    "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space", "skipFinishedClues",
 ]
 
 /// The keys a JSON object carries, in document order, for the closed-shape check.
@@ -338,6 +338,7 @@ struct NavigationCase: Decodable {
             if then.direction != "across" && then.direction != "down" {
                 problems.append("then.direction: \"across\" or \"down\" required")
             }
+            if let prefs = when.prefs { problems += prefs.shapeProblems() }
         case "wordBounds":
             if then.start == nil { problems.append("then.start: integer required") }
             if then.end == nil { problems.append("then.end: integer required") }
@@ -378,7 +379,7 @@ struct NavigationGiven: Decodable {
 
 /// `op` selects the operation (absent means advance). `direction` and `from` are required
 /// for every op, so they stay non-optional; `toward` is present only for `advance` and
-/// `tab`, `hadLetter` only for `typing`, `prefs` only for `typing` and `backspace`, so they
+/// `tab`, `hadLetter` only for `typing`, `prefs` only for `tab`, `typing`, `backspace` and `space`, so they
 /// are optional and their placement is enforced per op in `shapeProblems`.
 struct NavigationMove: Decodable {
     let op: String?
@@ -397,10 +398,11 @@ struct NavigationPrefsShape: Decodable {
     let endOfWord: String?
     let backspaceIntoPreviousWord: Bool?
     let space: String?
+    let skipFinishedClues: Bool?
     let keys: [String]
 
     private enum CodingKeys: String, CodingKey {
-        case skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space
+        case skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space, skipFinishedClues
     }
 
     init(from decoder: Decoder) throws {
@@ -410,6 +412,7 @@ struct NavigationPrefsShape: Decodable {
         backspaceIntoPreviousWord = try container.decodeIfPresent(
             Bool.self, forKey: .backspaceIntoPreviousWord)
         space = try container.decodeIfPresent(String.self, forKey: .space)
+        skipFinishedClues = try container.decodeIfPresent(Bool.self, forKey: .skipFinishedClues)
         keys = try ObjectKeys(from: decoder).keys
     }
 

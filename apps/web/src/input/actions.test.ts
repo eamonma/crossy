@@ -179,6 +179,19 @@ describe("Tab and Shift+Tab go through tabTarget (keyboard map; next-word.json, 
     );
     expect(out?.selection).toEqual({ cell: 1, direction: "across" });
   });
+
+  it("Tab with Skip finished clues off takes the adjacent full clue (skip-finished-clues.json)", () => {
+    const filled = new Set([3, 4]);
+    const selection = { cell: 1, direction: "across" } as const;
+    const off = { ...DEFAULT_NAV_PREFS, skipFinishedClues: false };
+    expect(
+      keyEffect(env({ filled, selection, prefs: off }), "Tab", false)
+        ?.selection,
+    ).toEqual({ cell: 3, direction: "across" });
+    expect(
+      keyEffect(env({ filled, selection }), "Tab", false)?.selection,
+    ).toEqual({ cell: 5, direction: "across" });
+  });
 });
 
 describe("Backspace and Delete are aliased through backspaceTarget (keyboard map; backspace-step-back.json, backspace-previous-word.json)", () => {

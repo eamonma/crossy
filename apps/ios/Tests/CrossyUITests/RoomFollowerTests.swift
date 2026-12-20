@@ -540,6 +540,59 @@ final class RoomFollowerTests: XCTestCase {
         XCTAssertEqual(r.follower.wordControl(for: clue()), .show)
     }
 
+    func test_whileTheWordIsUp_itsViewHoldsShowAgainAndClose_PROTOCOL9a() {
+        let (r, _) = following()
+        XCTAssertEqual(r.follower.wordControl(for: clue())?.keys, [.show])
+        r.follower.show(clue())
+        XCTAssertEqual(r.follower.wordControl(for: clue())?.keys, [.again, .close])
+        XCTAssertEqual(r.follower.wordControl(for: clue(1))?.keys, [.show], "another word is only shown")
+    }
+
+    func test_showAgain_sendsTheWordAgain_andTheTVPlaysItsTriesAgain_PROTOCOL9a() {
+        let (r, at) = following()
+        r.follower.show(clue())
+        link.deliver(notice(r, row: at, .paused, by: r.me.userId, nonce: "x1", word: wire(clue())))
+        let take = r.follower.shown?.take
+        r.follower.show(clue())
+        XCTAssertEqual(
+            link.sent.last,
+            .touch(MovePlaybackTouch(fp: r.rows.fp, row: at, state: .paused, via: .press, nonce: "x2", word: wire(clue()))))
+        XCTAssertEqual(r.follower.shown?.clue, clue())
+        XCTAssertNotEqual(r.follower.shown?.take, take, "shown again is a new show")
+    }
+
+    // While a word is up on the TV its view keeps only the word's controls: its name, the pager,
+    // Show again, Close and the transport; Story's rows, tape and replay fold away until it closes.
+
+    func test_theWordUp_foldsItsView_forTheSender_untilItCloses_PROTOCOL9a() {
+        let (r, at) = following()
+        XCTAssertFalse(r.follower.folds(clue()), "nothing is up: the whole of Story")
+        r.follower.show(clue())
+        XCTAssertTrue(r.follower.folds(clue()), "shown from here: the word's controls alone")
+        XCTAssertFalse(r.follower.folds(clue(1)), "another word's view stays whole")
+        link.deliver(notice(r, row: at, .paused, by: r.me.userId, nonce: "x1", word: wire(clue())))
+        XCTAssertTrue(r.follower.folds(clue()))
+        r.follower.closeShown()
+        XCTAssertFalse(r.follower.folds(clue()), "closed: Story comes back")
+    }
+
+    func test_anotherMembersWordUp_foldsTheViewTheirLineOpens_PROTOCOL9a() {
+        let (r, at) = following()
+        link.deliver(notice(r, row: at, .paused, word: wire(clue())))
+        XCTAssertTrue(r.follower.folds(clue()), "the line opens the same controls")
+        link.deliver(notice(r, row: at, .playing))
+        XCTAssertFalse(r.follower.folds(clue()), "play takes the word down")
+    }
+
+    func test_noFold_withNoTV_orOutOfDate_PROTOCOL9a() {
+        let r = room()
+        link.deliver(.snapshot(playback: playback(r, row: picks(r)[1], .paused), screens: 0))
+        XCTAssertFalse(r.follower.folds(clue()))
+        link.deliver(.screens(1))
+        link.deliver(notice(r, row: 2, .paused, fp: "99-0a1b2c3d", word: wire(clue())))
+        XCTAssertFalse(r.follower.folds(clue()), "a phone that cannot send keeps its own Story")
+    }
+
     func test_anotherMembersWord_isSaidAsTheirs_notAsAPause_PROTOCOL9a() {
         let (r, at) = following()
         link.deliver(notice(r, row: at, .paused, word: wire(clue())))

@@ -1,5 +1,6 @@
 package crossy.ui
 
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
@@ -7,6 +8,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -372,5 +376,145 @@ class CodeSheetModelTests {
         )
         model.lookForCamera()
         assertEquals(CodeCameraStanding.NONE, model.camera)
+    }
+
+    // ---- Zoom and focus --------------------------------------------------------------------------
+
+    @Test
+    fun theReachComesFromTheCamera() = runTest {
+        val model = sheet(this, Wire(), camera = camera(allowed = true))
+        model.zoomReached(12f)
+        assertEquals(8f, model.zoom.reach)
+    }
+
+    @Test
+    fun theZoomIsBackAt1xEachTimeTheSheetOpens() = runTest {
+        val model = sheet(this, Wire(), camera = camera(allowed = true))
+        model.zoomReached(8f)
+        model.pinchBegan()
+        model.pinched(3f)
+        model.tapped(10f, 10f, 100f, 100f)
+        assertEquals(3f, model.zoom.factor)
+
+        model.opened()
+        assertEquals(1f, model.zoom.factor)
+        assertEquals(8f, model.zoom.reach, "the camera's reach is the camera's, not the sheet's")
+        assertFalse(model.zoom.pinching)
+        assertFalse(model.readoutShown)
+        assertNull(model.focus, "a fresh sheet lets the lens focus by itself")
+        assertNull(model.focusMark)
+        settle()
+        assertNull(model.focus)
+    }
+
+    @Test
+    fun theReadoutShowsOnlyWhileAPinch_thenLingersABeat() = runTest {
+        val wire = Wire()
+        val model = sheet(this, wire, camera = camera(allowed = true))
+        model.zoomReached(8f)
+        model.doubleTapped()
+        assertFalse(model.readoutShown, "a double-tap shows no readout")
+
+        model.pinchBegan()
+        model.pinched(1.3f)
+        assertTrue(model.readoutShown)
+        model.pinchEnded()
+        assertTrue(model.readoutShown, "the readout outlasts the fingers by a beat")
+        settle()
+        assertFalse(model.readoutShown)
+        assertEquals(listOf(CodeZoom.READOUT_LINGER_MS), wire.held)
+    }
+
+    @Test
+    fun aPinchDuringTheLingerKeepsTheReadout() = runTest {
+        lateinit var model: CodeSheetModel
+        var pinchedAgain = false
+        model = CodeSheetModel(
+            rule = CodeRule.SCREEN, incomplete = null, camera = camera(allowed = true),
+            doneHoldMillis = 700, scope = this, send = { CodeAnswer.Accepted }, onDone = {},
+            wait = {
+                // The fingers come back before the first linger is out.
+                if (!pinchedAgain) {
+                    pinchedAgain = true
+                    model.pinchBegan()
+                }
+            },
+        )
+        model.zoomReached(8f)
+        model.pinchBegan()
+        model.pinchEnded()
+        settle()
+        assertTrue(model.readoutShown, "an older linger never hides a pinch in progress")
+        model.pinchEnded()
+        settle()
+        assertFalse(model.readoutShown)
+    }
+
+    @Test
+    fun aTapFocusesThere_marksItForABeat_thenTheLensFocusesByItselfAgain() = runTest {
+        val wire = Wire()
+        val model = sheet(this, wire, camera = camera(allowed = true))
+        model.tapped(30f, 60f, 300f, 200f)
+
+        val focus = model.focus
+        assertNotNull(focus, "the first tap focuses at once")
+        assertEquals(0.1f, focus!!.x, 1e-6f)
+        assertEquals(0.3f, focus.y, 1e-6f)
+        assertEquals(Offset(30f, 60f), model.focusMark)
+
+        settle()
+        assertNull(model.focusMark)
+        assertNull(model.focus, "after the hold the lens is back to focusing by itself")
+        assertEquals(listOf(CodeFocus.MARK_LINGER_MS, CodeFocus.HOLD_MS - CodeFocus.MARK_LINGER_MS), wire.held)
+    }
+
+    @Test
+    fun aSecondTapIsANewFocus_andTheFirstTapsBeatClearsNothingOfIt() = runTest {
+        lateinit var model: CodeSheetModel
+        var tappedAgain = false
+        val marks = ArrayList<Offset?>()
+        model = CodeSheetModel(
+            rule = CodeRule.SCREEN, incomplete = null, camera = camera(allowed = true),
+            doneHoldMillis = 700, scope = this, send = { CodeAnswer.Accepted }, onDone = {},
+            wait = {
+                if (!tappedAgain) {
+                    tappedAgain = true
+                    model.tapped(80f, 20f, 100f, 100f)
+                }
+                marks += model.focusMark
+            },
+        )
+        model.tapped(10f, 10f, 100f, 100f)
+        val first = model.focus
+
+        settle()
+        val second = Offset(80f, 20f)
+        assertEquals(listOf(second, second, null), marks, "the first tap's beat left the second's mark")
+        assertNull(model.focus)
+
+        // Two taps at one place are still two focuses: the camera sees each.
+        model.tapped(10f, 10f, 100f, 100f)
+        assertNotEquals(first, model.focus)
+    }
+
+    @Test
+    fun aTapOnAnEmptyPictureFocusesNowhere() = runTest {
+        val model = sheet(this, Wire(), camera = camera(allowed = true))
+        model.tapped(0f, 0f, 0f, 0f)
+        assertNull(model.focus)
+        assertNull(model.focusMark)
+    }
+
+    @Test
+    fun theModelPassesAScreenReadersStepsAndADoubleTapToTheZoom() = runTest {
+        val model = sheet(this, Wire(), camera = camera(allowed = true))
+        model.zoomReached(8f)
+        model.zoomIn()
+        model.zoomIn()
+        assertEquals(4f, model.zoom.factor)
+        model.zoomOut()
+        assertEquals(2f, model.zoom.factor)
+        model.doubleTapped()
+        assertEquals(1f, model.zoom.factor)
     }
 }

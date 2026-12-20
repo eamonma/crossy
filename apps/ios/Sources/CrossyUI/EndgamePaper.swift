@@ -75,6 +75,8 @@ struct EndgamePaperForm: View {
     @State private var awake = false
     @State private var awakeToken = 0
     @State private var dragAxis: Axis?
+    /// The Marquee's height as laid out: past the running line's when its names stack.
+    @State private var marqueeHeight: CGFloat = 0
     /// A touch on the page: where and when it landed, and the place on the log under the line
     /// then. A touch with a new origin is a new touch, so a cancelled one leaves nothing.
     @State private var pageTouch: (origin: CGPoint, at: TimeInterval, logY: Double)?
@@ -228,7 +230,9 @@ struct EndgamePaperForm: View {
 
                 // The room's bar, over the page and Story alike: a pull down moves the sheet and
                 // never the bar.
-                dockView(f, scene: scene, parts: parts)
+                // While the open word is up on the TV the tape folds away with its page, and the
+                // bar holds the room's transport (RoomFollower.folds).
+                dockView(f, scene: folded ? nil : scene, parts: parts)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 // A word up on the TV: its line floats over the bar while the log is up.
@@ -302,6 +306,7 @@ struct EndgamePaperForm: View {
         .onChange(of: reactions?.fan.wrappedValue.isOpen ?? false) { _, open in
             if !open { reactPress = nil }
         }
+        .onChange(of: folded) { _, now in if now { foldReplay() } }
         .onDisappear {
             holdTask?.cancel()
             repeatTask?.cancel()
@@ -448,11 +453,13 @@ struct EndgamePaperForm: View {
 
             // At rest on the finished room, the running line holds the titles' credits.
             if let marquee = marqueeUp(f) {
+                // As tall as its names need: stacked, they take the running line past its height,
+                // and the log clears to match (logTop).
                 EndgameMarqueeView(marquee: marquee, ground: ground) { playMoment?($0) }
-                    .frame(
-                        width: p.width - p.textX - numbers.trailing, height: numbers.runningLine,
-                        alignment: .leading
-                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: p.width - p.textX - numbers.trailing, alignment: .leading)
+                    .frame(minHeight: numbers.runningLine, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { marqueeHeight = $0 }
                     .offset(x: p.textX)
                     .transition(.opacity)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
@@ -509,8 +516,10 @@ struct EndgamePaperForm: View {
         let band = EndgamePaperPage.band(
             stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
             still: reduceMotion)
+        let marquee = marqueeUp(f) != nil
         return p.logTop(
-            open: max(band, shown(caption(f)), liftWord(f) == nil ? 0 : 1, marqueeUp(f) == nil ? 0 : 1))
+            open: max(band, shown(caption(f)), liftWord(f) == nil ? 0 : 1, marquee ? 1 : 0),
+            band: marquee ? marqueeHeight : nil)
     }
 
     /// The credits stand in the running line while the board rests on the finished room and the
@@ -525,6 +534,22 @@ struct EndgamePaperForm: View {
 
     /// The remote, while a TV is paired to the room.
     private var liveRemote: RoomFollower? { remote.flatMap { $0.face == .hidden ? nil : $0 } }
+
+    /// The open word is up on the room's TV: Story keeps the word's controls alone, and the word's
+    /// own replay on this board folds away with its tape (RoomFollower.folds).
+    private var folded: Bool {
+        guard let d = detail, let remote = liveRemote else { return false }
+        return remote.folds(d.word.clue)
+    }
+
+    /// The word went up on the TV: its replay here stops and the word stands whole, as the TV
+    /// plays its tries.
+    private func foldReplay() {
+        guard var d = detail, d.running, let parts = model.story(d.word) else { return }
+        d.rest(count: parts.count)
+        detail = d
+        wake()
+    }
 
     /// The word a moment names, at rest on that moment with a TV paired and the press offered
     /// (EndgameLift): the running line lifts it to the TV. Nil while playing or in a word's view.

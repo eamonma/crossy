@@ -6,8 +6,9 @@
 // Persistence is a platform concern, so the store lives here in :app over plain SharedPreferences
 // (not secret material, so no Keystore) behind a small backend port (AAD-2): production wraps
 // SharedPreferences, tests inject an in-memory map, so the round trip and the default resolution are
-// verifiable pure on the JVM. The store maps its booleans to BoardNavigation's plain prefs, never to
-// an engine type. The Android defaults: skip filled cells, wrap to the word's first blank, and
+// verifiable pure on the JVM. Which key holds which setting is the Solving registry's
+// (crossy.ui.SolvingSettingsRegistry). The store maps its values to BoardNavigation's plain prefs,
+// never to an engine type. The Android defaults: skip filled cells, wrap to the word's first blank, and
 // Backspace on an empty first square moves into the previous word (on, as on the NYT mobile
 // player; owner ruling 2026-12-05).
 //
@@ -29,17 +30,15 @@ import androidx.compose.ui.platform.LocalContext
 import crossy.store.BoardNavigation
 import crossy.ui.BoardMarkStyle
 import crossy.ui.SolvingPrefs
+import crossy.ui.SolvingSettingsRegistry
+import crossy.ui.SolvingStorage
 import crossy.ui.SwipeSensitivity
 
 /** The persistence seam (AAD-2): the store reads and writes its prefs through this, so its logic is
- *  exercised against an in-memory fake with no Android framework. Booleans for the two typing knobs,
- *  and a raw string for the swipe sensitivity (stored as its enum case name, resolved by the store). */
-interface NavigationPrefsBackend {
-    fun getBoolean(key: String, default: Boolean): Boolean
-    fun putBoolean(key: String, value: Boolean)
-    fun getString(key: String, default: String?): String?
-    fun putString(key: String, value: String)
-}
+ *  exercised against an in-memory fake with no Android framework. It is the Solving registry's
+ *  [SolvingStorage]: booleans for the switches and End of word, a raw string for the swipe
+ *  sensitivity (its enum case name). */
+interface NavigationPrefsBackend : SolvingStorage
 
 /** The production backend: plain SharedPreferences, applied asynchronously (nothing here gates a
  *  frame). */
@@ -55,73 +54,64 @@ class SharedPrefsNavigationBackend(private val prefs: SharedPreferences) : Navig
     }
 }
 
+/**
+ * The Solving page's values, loaded and saved through the Solving registry
+ * (crossy.ui.SolvingSettingsRegistry, pinned to vectors/settings/solving.json), which names each
+ * setting's stored key and its field. One Compose state holds them all, so a write recomposes every
+ * reader. A new setting is a registry entry and a SolvingPrefs field; nothing here changes.
+ */
 class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
+    /** The store's values as the plain data the Solving page renders (AAD-2: :ui sees values and
+     *  one writer, never this store). */
+    var solvingPrefs by mutableStateOf(SolvingSettingsRegistry.load(backend))
+        private set
+
+    /** Adopt [next], persisting each setting whose value changed under its registry key. */
+    fun update(next: SolvingPrefs) {
+        val current = solvingPrefs
+        for (setting in SolvingSettingsRegistry.all) {
+            if (!setting.same(current, next)) setting.save(next, backend)
+        }
+        solvingPrefs = next
+    }
+
     /** On (the NYT default, and the pre-slice behavior): typing advances past already-filled cells to
      *  the next blank inside the word. Off: advance to the immediately next cell regardless of fill. */
-    var skipFilledInWord by mutableStateOf(backend.getBoolean(KEY_SKIP_FILLED, true))
-        private set
+    val skipFilledInWord: Boolean get() = solvingPrefs.skipFilledInWord
 
-    /** True selects "move to the next clue" the moment the word fills; false (the pre-slice default)
-     *  keeps the wrap-to-first-blank behavior. Stored as the boolean the picker toggles, mapped to
-     *  `EndOfWord` at the boundary. */
-    var endOfWordIsNextClue by mutableStateOf(backend.getBoolean(KEY_END_OF_WORD_NEXT_CLUE, false))
-        private set
+    /** True selects "move to the next clue" at the end of a word; false (the default) wraps to the
+     *  word's first blank. Stored as the boolean the picker toggles, mapped to `EndOfWord` at the
+     *  boundary. */
+    val endOfWordIsNextClue: Boolean get() = solvingPrefs.endOfWordIsNextClue
 
     /** On (the Android default, as on the NYT mobile player): Backspace on an empty first square
-     *  moves to the end of the previous clue and clears that square. Off: Backspace stops at the
-     *  start of the word (owner ruling 2026-12-05). The Solving page's Backspace switch writes it. */
-    var backspaceIntoPreviousWord by mutableStateOf(backend.getBoolean(KEY_BACKSPACE_INTO_PREVIOUS_WORD, true))
-        private set
-
-    fun updateSkipFilledInWord(value: Boolean) {
-        skipFilledInWord = value
-        backend.putBoolean(KEY_SKIP_FILLED, value)
-    }
-
-    fun updateEndOfWordIsNextClue(value: Boolean) {
-        endOfWordIsNextClue = value
-        backend.putBoolean(KEY_END_OF_WORD_NEXT_CLUE, value)
-    }
-
-    fun updateBackspaceIntoPreviousWord(value: Boolean) {
-        backspaceIntoPreviousWord = value
-        backend.putBoolean(KEY_BACKSPACE_INTO_PREVIOUS_WORD, value)
-    }
+     *  moves to the end of the previous clue and clears that square (owner ruling 2026-12-05). */
+    val backspaceIntoPreviousWord: Boolean get() = solvingPrefs.backspaceIntoPreviousWord
 
     /** Off (the default everywhere): Space clears the square and moves on. On: Space switches between
-     *  across and down in place (owner ruling 2026-12-15). Only a hardware keyboard has a Space key.
-     *  The Solving page's Space switch writes it. */
-    var spaceSwitchesDirection by mutableStateOf(backend.getBoolean(KEY_SPACE_SWITCHES_DIRECTION, false))
-        private set
+     *  across and down in place (owner ruling 2026-12-15). Only a hardware keyboard has a Space key. */
+    val spaceSwitchesDirection: Boolean get() = solvingPrefs.spaceSwitchesDirection
 
-    fun updateSpaceSwitchesDirection(value: Boolean) {
-        spaceSwitchesDirection = value
-        backend.putBoolean(KEY_SPACE_SWITCHES_DIRECTION, value)
-    }
+    /** On (the default everywhere): Next clue, Tab and the clue swipes pass over full clues. Off: they
+     *  take the adjacent clue, full or not (owner ruling 2026-12-19). */
+    val skipFinishedClues: Boolean get() = solvingPrefs.skipFinishedClues
 
-    /** How readily a grid swipe turns the page (personal-settings; twin of iOS swipeSensitivity).
-     *  Persisted as the enum case name; an absent or unrecognized stored value resolves to STANDARD,
-     *  so an untouched device keeps the pre-tuning swipe grammar and the swipe tables stay pinned. */
-    var swipeSensitivity by mutableStateOf(
-        resolveSwipeSensitivity(backend.getString(KEY_SWIPE_SENSITIVITY, null)),
-    )
-        private set
+    /** How readily a grid swipe turns the page (twin of iOS swipeSensitivity). An absent or
+     *  unrecognized stored value resolves to STANDARD, so an untouched device keeps the pre-tuning
+     *  swipe grammar and the swipe tables stay pinned. */
+    val swipeSensitivity: SwipeSensitivity get() = solvingPrefs.swipeSensitivity
 
-    fun updateSwipeSensitivity(value: SwipeSensitivity) {
-        swipeSensitivity = value
-        backend.putString(KEY_SWIPE_SENSITIVITY, value.name)
-    }
+    /** The Board switch (design/settings/UX.md §Solving; twin of iOS `board.outlinedMarks`): outline
+     *  cursors and words instead of tinting them. Off by default (owner ruling 2026-12-05). */
+    val outlinedMarks: Boolean get() = solvingPrefs.outlinedMarks
 
-    /** The Board switch (design/settings/UX.md §Solving 3; twin of iOS `board.outlinedMarks`): outline
-     *  cursors and words instead of tinting them. Per device, off by default, so an untouched device
-     *  draws the tint marks (owner ruling 2026-12-05). */
-    var outlinedMarks by mutableStateOf(backend.getBoolean(KEY_OUTLINED_MARKS, false))
-        private set
-
-    fun updateOutlinedMarks(value: Boolean) {
-        outlinedMarks = value
-        backend.putBoolean(KEY_OUTLINED_MARKS, value)
-    }
+    fun updateSkipFilledInWord(value: Boolean) = update(solvingPrefs.copy(skipFilledInWord = value))
+    fun updateEndOfWordIsNextClue(value: Boolean) = update(solvingPrefs.copy(endOfWordIsNextClue = value))
+    fun updateBackspaceIntoPreviousWord(value: Boolean) = update(solvingPrefs.copy(backspaceIntoPreviousWord = value))
+    fun updateSpaceSwitchesDirection(value: Boolean) = update(solvingPrefs.copy(spaceSwitchesDirection = value))
+    fun updateSkipFinishedClues(value: Boolean) = update(solvingPrefs.copy(skipFinishedClues = value))
+    fun updateSwipeSensitivity(value: SwipeSensitivity) = update(solvingPrefs.copy(swipeSensitivity = value))
+    fun updateOutlinedMarks(value: Boolean) = update(solvingPrefs.copy(outlinedMarks = value))
 
     /** The mark style the board draws for the stored switch (BoardMarkStyle.of), handed to the room as
      *  plain data. */
@@ -144,22 +134,11 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
             } else {
                 BoardNavigation.Space.CLEAR_AND_ADVANCE
             },
-        )
-
-    /** The store's values as the plain data the Solving page renders (AAD-2: :ui sees values and
-     *  writers, never this store). */
-    val solvingPrefs: SolvingPrefs
-        get() = SolvingPrefs(
-            skipFilledInWord = skipFilledInWord,
-            endOfWordIsNextClue = endOfWordIsNextClue,
-            backspaceIntoPreviousWord = backspaceIntoPreviousWord,
-            swipeSensitivity = swipeSensitivity,
-            outlinedMarks = outlinedMarks,
-            spaceSwitchesDirection = spaceSwitchesDirection,
+            skipFinishedClues = skipFinishedClues,
         )
 
     companion object {
-        /** Namespaced so a future prefs surface never collides. */
+        /** The shipped keys, which never change (the registry carries the same strings). */
         const val KEY_SKIP_FILLED = "nav.skipFilledInWord"
         const val KEY_END_OF_WORD_NEXT_CLUE = "nav.endOfWordIsNextClue"
         const val KEY_BACKSPACE_INTO_PREVIOUS_WORD = "nav.backspaceIntoPreviousWord"
@@ -168,6 +147,8 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
         const val KEY_SPACE_SWITCHES_DIRECTION = "nav.spaceSwitchesDirection"
         /** The iOS key name, so the two stores read alike (UX.md "What syncs"). */
         const val KEY_OUTLINED_MARKS = "board.outlinedMarks"
+        /** iOS's key name too. */
+        const val KEY_SKIP_FINISHED_CLUES = "nav.skipFinishedClues"
 
         /** The SharedPreferences file the production backend reads. */
         const val PREFS_NAME = "crossy.navigation.settings"

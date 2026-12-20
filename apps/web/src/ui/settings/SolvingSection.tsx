@@ -1,43 +1,45 @@
-// Solving (design/settings/UX.md, "Solving"): the Route typing card, read top to bottom. The
-// Skip filled squares switch with its value-dependent explanation, the route diagram, then the
-// At the end of a word control with the selected option's explanation. Below a dashed rule, the
-// Backspace into previous word switch, then the Space switches direction switch: plain toggles
-// the trace does not draw (the trace only types). Off, Space clears the square and advances (the
-// default); on, it switches between across and down. All four prefs are per browser and
-// client-local (useNavPrefs) and apply live. No swipe section on web.
+// Solving (design/settings/UX.md, "Solving"), rendered from the Solving registry
+// (solvingRegistry.ts, pinned to vectors/settings/solving.json). The page is its groups, in the
+// manifest's order: Within a word, led by the CROSS trace, then Between clues, led by the clue
+// hop. Each group is a card: the demo at its head, then its settings, a switch (title over the
+// explanation that follows the value) or a choice (a segmented control with the selected
+// option's explanation beneath). Every pref is per browser and client-local (useNavPrefs) and
+// applies live. No Touch or Board section on web.
 //
-// Motion: still until touched. At rest the diagram is finished. Changing either typing setting
-// plays the keystrokes once (about 640 ms per step), then rests; Replay replays. Nothing loops.
-// The Backspace and Space switches never play. Under prefers-reduced-motion there is no playback and no
-// Replay: the finished diagram is the design.
-import { useEffect, useMemo, useState } from "react";
+// Motion: still until touched. At rest each demo is a finished diagram. Changing a setting whose
+// registry entry names a demo plays that demo once (about 640 ms per step), then rests; Replay
+// replays. Nothing loops. Under prefers-reduced-motion there is no playback and no Replay: the
+// finished diagram is the design.
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { UpdateIcon } from "@radix-ui/react-icons";
-import type { EndOfWord } from "../../input/prefs";
 import { useNavPrefs } from "../useNavPrefs";
 import { Switch } from "@/components/ui/switch";
 import { Divider } from "../primitives";
 import { Copy } from "@crossy/copy/web";
-import { solvingCopyOf } from "./copy";
 import { Section, Segmented } from "./layout";
+import { ClueHopDiagram } from "./ClueHopDiagram";
+import { clueHop } from "./clueHop";
 import { RouteDiagram } from "./RouteDiagram";
 import { routeTrace } from "./routeTrace";
+import {
+  SOLVING_GROUPS,
+  copyText,
+  settingsIn,
+  type ChoiceSetting,
+  type SolvingDemo,
+  type SolvingGroup,
+  type SwitchSetting,
+} from "./solvingRegistry";
 import { useReducedMotion } from "./useReducedMotion";
 
 const COPY = Copy.settings.solving;
 const STEP_MS = 640;
 
-export function SolvingSection() {
-  const {
-    prefs,
-    setSkipFilledInWord,
-    setEndOfWord,
-    setBackspaceIntoPreviousWord,
-    setSpace,
-  } = useNavPrefs();
-  const reduced = useReducedMotion();
-  const steps = useMemo(() => routeTrace(prefs), [prefs]);
-
-  // Playback position: null at rest (the finished diagram), else keystrokes played so far.
+/** One demo's playback: null at rest (the finished diagram), else keystrokes played so far. */
+function usePlayback(
+  length: number,
+  reduced: boolean,
+): { at: number | null; play: () => void } {
   const [at, setAt] = useState<number | null>(null);
   const [playId, setPlayId] = useState(0);
 
@@ -47,140 +49,203 @@ export function SolvingSection() {
     setAt(0);
     const timer = window.setInterval(() => {
       played += 1;
-      if (played >= steps.length) {
+      if (played >= length) {
         window.clearInterval(timer);
         setAt(null);
       } else setAt(played);
     }, STEP_MS);
     return () => window.clearInterval(timer);
-  }, [playId, reduced, steps.length]);
+  }, [playId, reduced, length]);
 
-  const play = (): void => {
-    if (!reduced) setPlayId((n) => n + 1);
+  return {
+    at: reduced ? null : at,
+    play: () => {
+      if (!reduced) setPlayId((n) => n + 1);
+    },
+  };
+}
+
+export function SolvingSection() {
+  const { prefs, setSetting } = useNavPrefs();
+  const reduced = useReducedMotion();
+  const route = useMemo(() => routeTrace(prefs), [prefs]);
+  const hop = useMemo(() => clueHop(prefs), [prefs]);
+  const routePlay = usePlayback(route.length, reduced);
+  const hopPlay = usePlayback(hop.length, reduced);
+
+  const play = (demo: SolvingDemo | null): void => {
+    if (demo === "route") routePlay.play();
+    if (demo === "clueHop") hopPlay.play();
+  };
+
+  const demoOf = (group: SolvingGroup): ReactNode => {
+    if (group.demo === "route")
+      return (
+        <Demo reduced={reduced} onReplay={routePlay.play}>
+          <RouteDiagram
+            steps={route}
+            at={routePlay.at}
+            nextLabel={COPY.endOfWord.nextClue}
+          />
+        </Demo>
+      );
+    if (group.demo === "clueHop")
+      return (
+        <Demo reduced={reduced} onReplay={hopPlay.play}>
+          <ClueHopDiagram steps={hop} at={hopPlay.at} />
+        </Demo>
+      );
+    return null;
   };
 
   return (
     <Section id="solving" title={COPY.title} footer={COPY.footer}>
-      <div className="mt-2 rounded-5 border border-border px-4 pb-4 sm:px-5">
-        <div className="flex items-center gap-x-5 py-4">
-          <div className="min-w-0 flex-1">
-            <div
-              id="skip-filled-label"
-              className="text-body font-medium text-text"
-            >
-              {COPY.skipFilled.title}
-            </div>
-            <div className="mt-0.5 text-ui text-text-muted">
-              {solvingCopyOf.skip(prefs.skipFilledInWord)}
-            </div>
+      {SOLVING_GROUPS.map((group, g) => (
+        <div
+          key={group.id}
+          role="group"
+          aria-labelledby={`solving-${group.id}-title`}
+          className={g === 0 ? "mt-2" : "mt-6"}
+        >
+          <h3
+            id={`solving-${group.id}-title`}
+            className="m-0 font-sans text-ui font-medium text-text-muted"
+          >
+            {copyText(group.title)}
+          </h3>
+          <div className="mt-2 rounded-5 border border-border px-4 pt-4 sm:px-5">
+            {demoOf(group)}
+            {settingsIn(group.id).map((entry, i) => (
+              <div key={entry.id}>
+                {i > 0 && <Divider />}
+                {entry.kind === "switch" ? (
+                  <SwitchRow
+                    entry={entry}
+                    on={entry.read(prefs)}
+                    onChange={(on) => {
+                      setSetting(entry, on);
+                      play(entry.replays);
+                    }}
+                  />
+                ) : (
+                  <ChoiceRow
+                    entry={entry}
+                    value={entry.read(prefs)}
+                    onChange={(value) => {
+                      if (value === entry.read(prefs)) return;
+                      setSetting(entry, value);
+                      play(entry.replays);
+                    }}
+                  />
+                )}
+              </div>
+            ))}
           </div>
-          <Switch
-            aria-labelledby="skip-filled-label"
-            checked={prefs.skipFilledInWord}
-            onCheckedChange={(on) => {
-              setSkipFilledInWord(on);
-              play();
-            }}
-          />
         </div>
+      ))}
+    </Section>
+  );
+}
 
-        <div className="relative rounded-4 bg-background px-3 py-2 sm:px-4">
-          <RouteDiagram
-            steps={steps}
-            at={reduced ? null : at}
-            nextLabel={COPY.endOfWord.nextClue}
-          />
-          {!reduced && (
-            <button
-              type="button"
-              onClick={play}
-              className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-3 px-2 text-caption font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              style={{ height: "1.75rem" }}
-            >
-              <UpdateIcon aria-hidden className="size-3" />
-              {COPY.replay}
-            </button>
-          )}
+/** A demo at the head of its group's card, with Replay unless motion is reduced. */
+function Demo({
+  reduced,
+  onReplay,
+  children,
+}: {
+  reduced: boolean;
+  onReplay: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-4 bg-background px-3 py-2 sm:px-4">
+      {!reduced && (
+        <button
+          type="button"
+          onClick={onReplay}
+          className="-ml-1 inline-flex items-center gap-1.5 rounded-3 px-2 text-caption font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          style={{ height: "1.75rem" }}
+        >
+          <UpdateIcon aria-hidden className="size-3" />
+          {COPY.replay}
+        </button>
+      )}
+      <div className="flex justify-center">{children}</div>
+    </div>
+  );
+}
+
+function SwitchRow({
+  entry,
+  on,
+  onChange,
+}: {
+  entry: SwitchSetting;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const label = `solving-${entry.id}-label`;
+  const explanation = `solving-${entry.id}-explanation`;
+  return (
+    <div className="flex items-center gap-x-5 py-4">
+      <div className="min-w-0 flex-1">
+        <div
+          id={label}
+          className="text-body font-medium text-balance text-text"
+        >
+          {copyText(entry.copy.title)}
         </div>
-
-        <div className="pt-4">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <div
-              id="end-of-word-label"
-              className="min-w-[10rem] flex-1 text-body font-medium text-text"
-            >
-              {COPY.endOfWord.title}
-            </div>
-            <div className="ml-auto">
-              <Segmented<EndOfWord>
-                ariaLabelledBy="end-of-word-label"
-                value={prefs.endOfWord}
-                options={[
-                  { value: "first-blank", label: COPY.endOfWord.firstBlank },
-                  { value: "next-clue", label: COPY.endOfWord.nextClue },
-                ]}
-                onChange={(value) => {
-                  if (value === prefs.endOfWord) return;
-                  setEndOfWord(value);
-                  play();
-                }}
-              />
-            </div>
-          </div>
-          <p className="mt-2 mb-0 text-ui text-text-muted" aria-live="polite">
-            {solvingCopyOf.end(prefs.endOfWord)}
-          </p>
+        <div id={explanation} className="mt-0.5 text-ui text-text-muted">
+          {copyText(on ? entry.copy.on : entry.copy.off)}
         </div>
+      </div>
+      <Switch
+        aria-labelledby={label}
+        aria-describedby={explanation}
+        checked={on}
+        onCheckedChange={onChange}
+      />
+    </div>
+  );
+}
 
-        <Divider className="mt-4" />
-        <div className="flex items-center gap-x-5 pt-4">
-          <div className="min-w-0 flex-1">
-            <div
-              id="backspace-previous-word-label"
-              className="text-body font-medium text-balance text-text"
-            >
-              {COPY.backspace.title}
-            </div>
-            <div
-              id="backspace-previous-word-explanation"
-              className="mt-0.5 text-ui text-text-muted"
-            >
-              {solvingCopyOf.backspace(prefs.backspaceIntoPreviousWord)}
-            </div>
-          </div>
-          <Switch
-            aria-labelledby="backspace-previous-word-label"
-            aria-describedby="backspace-previous-word-explanation"
-            checked={prefs.backspaceIntoPreviousWord}
-            onCheckedChange={setBackspaceIntoPreviousWord}
-          />
+function ChoiceRow({
+  entry,
+  value,
+  onChange,
+}: {
+  entry: ChoiceSetting;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const label = `solving-${entry.id}-label`;
+  const selected = entry.options.find((o) => o.value === value);
+  return (
+    <div className="py-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div
+          id={label}
+          className="min-w-[10rem] flex-1 text-body font-medium text-text"
+        >
+          {copyText(entry.copy.title)}
         </div>
-
-        <div className="flex items-center gap-x-5 pt-4">
-          <div className="min-w-0 flex-1">
-            <div
-              id="space-switches-direction-label"
-              className="text-body font-medium text-balance text-text"
-            >
-              {COPY.space.title}
-            </div>
-            <div
-              id="space-switches-direction-explanation"
-              className="mt-0.5 text-ui text-text-muted"
-            >
-              {solvingCopyOf.space(prefs.space)}
-            </div>
-          </div>
-          <Switch
-            aria-labelledby="space-switches-direction-label"
-            aria-describedby="space-switches-direction-explanation"
-            checked={prefs.space === "switch-direction"}
-            onCheckedChange={(on) =>
-              setSpace(on ? "switch-direction" : "clear-and-advance")
-            }
+        <div className="ml-auto">
+          <Segmented<string>
+            ariaLabelledBy={label}
+            value={value}
+            options={entry.options.map((o) => ({
+              value: o.value,
+              label: copyText(o.label),
+            }))}
+            onChange={onChange}
           />
         </div>
       </div>
-    </Section>
+      {selected?.explanation !== undefined && (
+        <p className="mt-2 mb-0 text-ui text-text-muted" aria-live="polite">
+          {copyText(selected.explanation)}
+        </p>
+      )}
+    </div>
   );
 }

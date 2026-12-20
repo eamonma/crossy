@@ -126,8 +126,9 @@ struct EndgameListForm: View {
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
                 }
 
-                // The room's bar, in the play's frames.
-                dockView(scene: scene, parts: parts)
+                // The room's bar, in the play's frames. While the open word is up on the TV the
+                // tape folds away with Story's page, and the bar holds the room's steps.
+                dockView(scene: folded ? nil : scene, parts: parts)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.transport))
 
                 // A word up on the TV: its line floats over the bar while the list is up.
@@ -186,6 +187,19 @@ struct EndgameListForm: View {
         }
         .onAppear { followPlayer() }
         .onChange(of: remote == nil) { _, _ in followPlayer() }
+        .onChange(of: folded) { _, now in
+            guard now, var d = detail, d.running, let parts = model.story(d.word) else { return }
+            d.rest(count: parts.count)
+            detail = d
+            wake()
+        }
+    }
+
+    /// The open word is up on the room's TV: Story keeps the word's controls alone
+    /// (RoomFollower.folds).
+    private var folded: Bool {
+        guard let d = detail, let remote, remote.face != .hidden else { return false }
+        return remote.folds(d.word.clue)
     }
 
     /// While a remote moves the unseen player (by pick, under Reduce Motion), the list chooses the

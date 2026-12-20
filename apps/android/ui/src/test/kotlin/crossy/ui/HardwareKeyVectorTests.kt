@@ -32,7 +32,8 @@ import java.io.File
 
 class HardwareKeyVectorTests {
     private val knownWhen = setOf("op", "direction", "from", "toward", "canEscapeWord", "hadLetter", "prefs")
-    private val knownPrefs = setOf("skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space")
+    private val knownPrefs =
+        setOf("skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space", "skipFinishedClues")
 
     private data class Outcome(val selection: GridSelection, val mutations: List<GridMutation>)
 
@@ -168,6 +169,7 @@ class HardwareKeyVectorTests {
                 "clearAndAdvance" -> BoardNavigation.Space.CLEAR_AND_ADVANCE
                 else -> d.space
             },
+            skipFinishedClues = raw["skipFinishedClues"]?.jsonPrimitive?.booleanOrNull ?: d.skipFinishedClues,
         )
     }
 

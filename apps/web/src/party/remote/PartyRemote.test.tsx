@@ -22,6 +22,8 @@ import {
   createWordActionSlot,
   useWordAction,
 } from "../../endgame/wordAction";
+import { WordFoldContext, createWordFoldSlot } from "../../endgame/wordFold";
+import type { WordFoldSlot } from "../../endgame/wordFold";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../../reactions/reactionSet";
 import type { UseReactions } from "../../reactions/useReactions";
 import { GameStore } from "../../store/gameStore";
@@ -52,6 +54,7 @@ let store: GameStore;
 let engine: EndgamePlayer;
 let fp: string;
 let quiet: QuietSlot;
+let fold: WordFoldSlot;
 /** The shared row of each of this phone's rows. */
 let shared: readonly number[];
 
@@ -112,6 +115,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
   quiet = createQuietSlot();
+  fold = createWordFoldSlot();
   act(() =>
     root.render(
       <RoomContext.Provider
@@ -124,11 +128,13 @@ beforeEach(() => {
         <EngineContext.Provider value={engine}>
           <WordActionContext.Provider value={createWordActionSlot()}>
             <QuietContext.Provider value={quiet}>
-              <PartyRemote store={store} selfId={ME} />
-              <WordHead />
-              <div data-testid="lift">
-                <MomentLift desktop={false} />
-              </div>
+              <WordFoldContext.Provider value={fold}>
+                <PartyRemote store={store} selfId={ME} />
+                <WordHead />
+                <div data-testid="lift">
+                  <MomentLift desktop={false} />
+                </div>
+              </WordFoldContext.Provider>
             </QuietContext.Provider>
           </WordActionContext.Provider>
         </EngineContext.Provider>
@@ -283,6 +289,99 @@ describe("the remote at the head of the finished room", () => {
       number: 5,
       direction: "across",
     });
+  });
+
+  const across = (num: number) =>
+    engine.room.words.find(
+      (w) => w.direction === "across" && w.number === num,
+    )!;
+  const showMine = () => {
+    act(() => engine.openWord(across(5)));
+    act(() => headButtons()[0]!.click());
+  };
+
+  it("§9a: the word open here, once up on the TV, folds this screen to the word's controls; Close brings Story back", () => {
+    receive(welcome(1));
+    act(() => engine.openWord(across(5)));
+    expect(fold.get()).toBeNull();
+    act(() => headButtons()[0]!.click());
+    expect(fold.get()?.line).toBe(Copy.remote.shown.you({ label: "5 Across" }));
+    act(() => headButtons()[1]!.click());
+    expect(fold.get()).toBeNull();
+    expect(engine.story?.parts.word.number).toBe(5);
+  });
+
+  it("§9a: folded, the pager sends the next word up in its place, and this screen opens it", () => {
+    receive(welcome(1));
+    showMine();
+    act(() => fold.get()!.page(1));
+    const now = engine.story!.parts.word;
+    expect(now.number === 5 && now.direction === "across").toBe(false);
+    expect(sent.at(-1)).toMatchObject({
+      type: "movePlayback",
+      state: "paused",
+      word: { dir: now.direction, num: now.number },
+    });
+    expect(fold.get()?.line).toBe(
+      Copy.remote.shown.you({
+        label: Copy.solve.clueName({
+          number: now.number,
+          direction: now.direction,
+        }),
+      }),
+    );
+  });
+
+  it("§9a: folded, the transport plays the room on: the word comes down and this screen follows", () => {
+    receive(welcome(1));
+    showMine();
+    act(() => fold.get()!.play());
+    const play = sent.at(-1)!;
+    expect(play).toMatchObject({ type: "movePlayback", state: "playing" });
+    expect("word" in play).toBe(false);
+    expect(engine.story).toBeNull();
+    expect(fold.get()).toBeNull();
+  });
+
+  it("another member's word: the line opens the same controls here", () => {
+    receive(welcome(1));
+    receive({
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp,
+      row: 3,
+      state: "paused",
+      by: "fixture-user-2",
+      via: "press",
+      word: { dir: "across", num: 5 },
+      nonce: "n1",
+    });
+    expect(fold.get()).toBeNull();
+    act(() =>
+      host.querySelector<HTMLButtonElement>("[data-part=shown-word]")!.click(),
+    );
+    expect(fold.get()?.line).toBe(
+      Copy.remote.shown.them({ name: "Ivo", label: "5 Across" }),
+    );
+  });
+
+  it("a word open here that is not the one up stays this screen's Story", () => {
+    receive(welcome(1));
+    act(() => engine.openWord(across(1)));
+    receive({
+      type: "playback",
+      rev: 1,
+      touchRev: 1,
+      fp,
+      row: 3,
+      state: "paused",
+      by: "fixture-user-2",
+      via: "press",
+      word: { dir: "across", num: 5 },
+      nonce: "n1",
+    });
+    expect(fold.get()).toBeNull();
   });
 
   it("§9a: an out-of-date member is offered no Show on TV", () => {

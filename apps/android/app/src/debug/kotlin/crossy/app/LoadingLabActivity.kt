@@ -8,7 +8,8 @@
 //   list    rooms | puzzles | settings                          (default rooms)
 //   shape   rooms: live,solved,ended; puzzles: a count; omit it for nothing remembered
 //   hold    milliseconds before the data lands; omit it to hold forever
-//   page    settings only: colors opens the Colours page (the choice is stored and repaints the lab)
+//   page    settings only: colors opens the Colours page (the choice is stored and repaints the lab);
+//           solving opens the Solving page (its switches live in memory)
 //   mode, day, night, unlocked   the colours to store first (ThemeEvidence)
 //
 // The data that lands has the remembered shape (or the default plan's), so a hold then a landing
@@ -53,7 +54,6 @@ import crossy.ui.SettingsLoading
 import crossy.ui.SettingsRoute
 import crossy.ui.SettingsScreen
 import crossy.ui.SolvingPrefs
-import crossy.ui.SwipeSensitivity
 import crossy.ui.copy.CopyRuntime
 import kotlinx.coroutines.delay
 
@@ -66,13 +66,19 @@ class LoadingLabActivity : ComponentActivity() {
         val list = intent.getStringExtra("list") ?: "rooms"
         val shape = intent.getStringExtra("shape")?.split(",")?.mapNotNull { it.trim().toIntOrNull() }
         val hold = if (intent.hasExtra("hold")) intent.getLongExtra("hold", 0L) else null
-        val page = if (intent.getStringExtra("page") == "colors") SettingsRoute.COLORS else null
+        val page = when (intent.getStringExtra("page")) {
+            "colors" -> SettingsRoute.COLORS
+            "solving" -> SettingsRoute.SOLVING
+            else -> null
+        }
         val version = AppVersion("0.1.0", "1")
 
         setContent {
             val themeStore = rememberThemeSettingsStore()
             val ground = groundFor(themeStore.choice)
             var landed by remember { mutableStateOf(false) }
+            // The Solving page's values, live in memory so its switches and demos can be driven.
+            var labSolving by remember { mutableStateOf(SolvingPrefs.DEFAULT.copy(endOfWordIsNextClue = true)) }
             LaunchedEffect(Unit) {
                 if (hold != null) {
                     delay(hold)
@@ -107,18 +113,8 @@ class LoadingLabActivity : ComponentActivity() {
                         "settings" -> if (landed) {
                             SettingsScreen(
                                 identity = AccountIdentity("lab-self", "Ada", AccountProvider.DISCORD),
-                                solving = SolvingPrefs(
-                                    skipFilledInWord = true,
-                                    endOfWordIsNextClue = true,
-                                    backspaceIntoPreviousWord = true,
-                                    swipeSensitivity = SwipeSensitivity.STANDARD,
-                                    outlinedMarks = false,
-                                ),
-                                onSkipFilledChange = {},
-                                onEndOfWordNextClueChange = {},
-                                onBackspaceIntoPreviousWordChange = {},
-                                onSwipeSensitivityChange = {},
-                                onOutlinedMarksChange = {},
+                                solving = labSolving,
+                                onSolvingChange = { labSolving = it },
                                 onSignOut = {},
                                 onDone = {},
                                 colours = themeStore,

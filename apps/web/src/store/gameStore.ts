@@ -21,6 +21,7 @@ import type {
   Participant,
   PlaybackNotice,
   ReactionNotice,
+  Role,
   RoomPlayback,
   ScreenOptions,
   ScreensNotice,
@@ -188,6 +189,10 @@ export class GameStore {
   private abandonedAtValue: string | null = null;
   private statsValue: Stats | null = null;
   private selfUserIdValue: string | null = null;
+  // The local cursor as last relayed, kept off the render path. The session holds cursors in
+  // memory only, so a redeploy forgets them; the reconnect welcome re-sends this one (PROTOCOL.md
+  // section 9).
+  private ownCursor: { cell: number; direction: Direction } | null = null;
   // The square of the last cellSet applied since the last snapshot, and the one that finished the
   // board: the cellSet a live gameCompleted followed. A display read for the finish wake only; a
   // snapshot forgets both, so a finish learned from a welcome or a resync names no square (INV-3).
@@ -513,6 +518,10 @@ export class GameStore {
    */
   moveCursor(cell: number, direction: Direction): void {
     if (this.syncValue === "connecting") return;
+    this.ownCursor = { cell, direction };
+    // While reconnecting the socket is down, or open but not yet past its hello, where any other
+    // first frame is fatal (PROTOCOL.md section 2). The welcome sends the newest position instead.
+    if (this.syncValue === "reconnecting") return;
     this.transport.send({ type: "moveCursor", cell, direction });
   }
 
@@ -621,6 +630,7 @@ export class GameStore {
         this.selfUserIdValue = message.self.userId;
         this.applySnapshot(message.board);
         this.relaySnapshotFeed(message.board);
+        this.resendCursor(message.self.role);
         return;
       case "sync":
         this.applySnapshot(message.board);
@@ -1002,6 +1012,15 @@ export class GameStore {
     }
     this.syncValue = "live";
     this.bump();
+  }
+
+  /** A welcome opens a fresh connection, possibly to a session that just restarted and forgot
+   * every cursor: put this person back where they are without waiting for them to move
+   * (PROTOCOL.md section 9). A spectator has no cursor (section 5). */
+  private resendCursor(role: Role): void {
+    if (role === "spectator") this.ownCursor = null;
+    if (this.ownCursor === null) return;
+    this.transport.send({ type: "moveCursor", ...this.ownCursor });
   }
 
   private bump(): void {

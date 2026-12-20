@@ -753,13 +753,15 @@ export function detect(log: TitleLog, members: number): TitleCandidate[] {
       });
   }
 
-  // The full house: six or more of us placed a square.
+  // The full house: six or more of us placed a square. Its squares are each person's first
+  // placement, in the order we got in. A placement is a square's owner for good, so each wears its
+  // person's colour on the finished board even if someone typed over it later.
   if (placers.length >= floor("full-house", "people"))
     out.push({
       kind: "full-house",
       userIds: [],
       atSeconds: secs(end.t),
-      cells: [],
+      cells: placers.map((u) => placements.find((k) => k.userId === u)!.cell),
       measure: placers.length,
       facts: { people: placers.length },
     });

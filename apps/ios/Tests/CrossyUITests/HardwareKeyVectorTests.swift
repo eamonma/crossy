@@ -39,6 +39,7 @@ final class HardwareKeyVectorTests: XCTestCase {
     ]
     private static let knownPrefsKeys: Set<String> = [
         "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space",
+        "skipFinishedClues",
     ]
 
     /// Where one key press left the cursor and what it sent.
@@ -265,7 +266,8 @@ final class HardwareKeyVectorTests: XCTestCase {
             endOfWord: endOfWord,
             backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
                 ?? d.backspaceIntoPreviousWord,
-            space: space)
+            space: space,
+            skipFinishedClues: (prefs["skipFinishedClues"] as? Bool) ?? d.skipFinishedClues)
     }
 
     private func intValue(_ any: Any?) -> Int? {

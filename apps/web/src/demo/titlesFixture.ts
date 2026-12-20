@@ -1,8 +1,8 @@
 // Titles for the endgame lab's synthetic rooms (`?demo=endgame&titles=1`), in the shape the picks
 // route sends (ENDGAME.md section 7.2, `titles`). Fixture, never product: the server chooses a
 // room's titles and their words; here a handful are hand-rolled from the simulated log so the
-// reveal has a feat, a moment for two, one for three, the room's own moment and the closer, in
-// playing order, the rarest last. None of its choices are the titles rule's.
+// reveal has a feat, a moment for two, one for three, the room's own moments (the full house too,
+// in a room of six or more) and the closer, in playing order, the rarest last. None of its choices are the titles rule's.
 import type { WireTitle } from "../endgame/titles/reader";
 import type { EndgameFixture } from "./endgameFixtures";
 
@@ -108,6 +108,25 @@ export function fixtureTitles(f: EndgameFixture): WireTitle[] {
         args: potluck ? { clue: clue(potluck.number, "down") } : {},
       },
     },
+    // Six or more of us: the full house, each person's first square in the order they got in.
+    ...(mine.size >= 6
+      ? [
+          {
+            kind: "full-house",
+            userIds: [],
+            atSeconds: f.keystrokes.durationSeconds,
+            cells: [...mine.values()].map((cells) => cells[0]!),
+            name: { key: "fullHouse.name", args: {} },
+            line: {
+              key: "fullHouse.line",
+              args: {
+                count: { count: mine.size },
+                amount: { numeral: mine.size },
+              },
+            },
+          },
+        ]
+      : []),
     {
       kind: "hunt",
       userIds: [],

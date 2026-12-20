@@ -59,6 +59,7 @@ renders as one column (below).
 | Reactions                | Account (`PATCH /me`, D25) | `users.reaction_set`; guests included                               |
 | Skip filled, end of word | This device / browser      | UserDefaults / localStorage (unchanged)                             |
 | Backspace into prev word | This device / browser      | UserDefaults / SharedPreferences / localStorage                     |
+| Skip finished clues      | This device / browser      | `nav.skipFinishedClues` / `crossy:nav:skip-finished-clues`, on      |
 | Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                                            |
 | Outline cursors, words   | This device (touch only)   | UserDefaults / SharedPreferences `board.outlinedMarks`, default off |
 | Theme (web)              | This browser               | localStorage, now tri-state                                         |
@@ -109,50 +110,78 @@ One commit model: every change saves on pick. No Edit, no Save/Cancel, no "Place
 
 ### Solving
 
-A pushed page titled "Solving". Three parts, in this order (the third iOS only). Every
-switch is ink, never system green, and reads at a glance on both grounds: on is an ink
-track with a knob in the card's surface, off a faint track with a muted knob (iOS
-`InkSwitch`, apps/ios/DESIGN.md §5; Android `SolvingSwitch`).
+A pushed page titled "Solving" (one section of the column on web). Owner ruling 2026-12-19:
+the page is organized by where the cursor goes, the same order on every platform, and each
+section is led by the demo that shows it. The sections, the settings in each, their order,
+defaults and copy keys are one manifest, `vectors/settings/solving.json`; each client renders
+its page from its own registry, pinned to the manifest by a test (the manifest's README says
+what adding a setting takes).
 
-**1. The typing card ("Route").** One card, one instrument, read top to bottom:
+1. **Within a word**: the CROSS trace, then Skip filled squares, At the end of a word, Space
+   switches direction.
+2. **Between clues**: the clue hop, then Skip finished clues, Backspace into previous word.
+3. **Touch** (iOS and Android): the swipe test pad, then Swipe sensitivity.
+4. **Board** (iOS and Android): Outline cursors and words.
 
-- The **Skip filled squares** switch, with a one-line explanation under its title that
-  changes with the value.
+The page footer, per-device scope, closes the last section. Every switch is ink, never system
+green, and reads at a glance on both grounds: on is an ink track with a knob in the card's
+surface, off a faint track with a muted knob (iOS `InkSwitch`, apps/ios/DESIGN.md §5; Android
+`SolvingSwitch`). A switch is its title over a one-line explanation that follows the value; a
+choice is a segmented control with the selected option's explanation beneath.
+
+**1. Within a word.** The demo leads the section, above its controls:
+
 - The **trace**: the word CROSS on a five-square strip, R and S prefilled, typing starting
-  on the O. Arcs show where the cursor goes. In-word hops arc **above** the word (they
-  belong to the switch above); the end-of-word move arcs **below** (it belongs to the
-  control below). Step numbers appear where order matters. No caption: the arcs and the
-  selected option's explanation say it. With Next clue selected, a
-  detached "Next clue" square sits after the word and the final arc lands on it. On iOS
-  the squares are the board's (its square tone, lattice and closing frame, on the room's
-  canvas), and the cursor and word wear the marks the board draws: the tint by default,
-  the outlined marks when the Board switch or Increase Contrast turns them on.
-- The **At the end of a word** segmented control: "Back to first blank" (default, listed
-  first) and "Next clue", with the selected option's explanation beneath.
-- The **Backspace into previous word** switch, below the end-of-word control, with a
-  one-line explanation under its title that changes with the value. A plain
-  toggle: it has no diagram and no playback, and changing it does not replay the trace
-  (the trace only types). Defaults follow the NYT player, on for mobile and off for desktop
-  (owner ruling 2026-12-05): on for iOS and Android; on web, on when the primary pointer is
-  coarse (`(pointer: coarse)`) and off otherwise, resolved in the client store when nothing
-  is stored. A stored value always wins. The rule it steers is pinned by
+  on the O. Arcs show where the cursor goes. In-word hops arc **above** the word (Skip filled
+  squares); the end-of-word move arcs **below** (At the end of a word). Step numbers appear
+  where order matters. No caption: the arcs and the selected option's explanation say it.
+  With Next clue selected, a detached "Next clue" square sits after the word and the final
+  arc lands on it. On iOS the squares are the board's (its square tone, lattice and closing
+  frame, on the room's canvas), and the cursor and word wear the marks the board draws: the
+  tint by default, the outlined marks when the Board switch or Increase Contrast turns them
+  on.
+- **Skip filled squares** (default on).
+- **At the end of a word**: "Back to first blank" (default, listed first) and "Next clue".
+- **Space switches direction** (default off; owner ruling 2026-12-15). It never appears in
+  the trace and never replays it. On iOS and Android Space reaches the board only from a
+  hardware keyboard, and its explanation says so.
+
+**2. Between clues.** Led by the **clue hop**: a 4 by 3 grid, three stacked across clues, the
+middle one the full word HOPS, the cursor starting on the first square. Next clue runs until
+the cursor reaches the third clue, arcing on the left of the grid row start to row start; then
+Backspace runs once on its empty first square, sweeping back across the empty row to the S
+(which it clears) or, staying put, drawing its number on the square. Numbered like the trace.
+
+- **Skip finished clues** (default on; owner ruling 2026-12-19). On, Tab, Shift+Tab, End of
+  word: Next clue and the clue swipes pass over clues whose squares are all filled; off, they
+  take the adjacent clue, landing on its first empty square, or its first square (last on
+  Shift+Tab) when it is full. Finished means filled: the client never knows correctness
+  (INV-6). The rule is pinned by `vectors/v1/navigation/skip-finished-clues.json`.
+- **Backspace into previous word**. Defaults follow the NYT player, on for mobile and off for
+  desktop (owner ruling 2026-12-05): on for iOS and Android; on web, on when the primary
+  pointer is coarse (`(pointer: coarse)`) and off otherwise, resolved in the client store
+  when nothing is stored. A stored value always wins. The rule is pinned by
   `vectors/v1/navigation/backspace-previous-word.json`.
 
-Motion: **still until touched.** At rest the trace is a finished diagram. Changing either
-typing setting plays the keystrokes once (about 640 ms per step), then rests. A small Replay
-button replays. Nothing loops. Under Reduce Motion there is no playback and no Replay; the
-finished diagram is the whole design, so nothing is lost.
+Motion, both demos: **still until touched.** At rest each demo is a finished diagram. Changing
+a setting that steers a demo plays its keystrokes once (about 640 ms per step), then rests:
+Skip filled squares and At the end of a word play the trace; Skip finished clues and
+Backspace into previous word play the clue hop. Space plays nothing. A small Replay button
+above each diagram replays it. Nothing loops. Under Reduce Motion there is no playback and no
+Replay; the finished diagram is the whole design, so nothing is lost. Web speaks each diagram
+through its label (`settings.solving.route.*`, `settings.solving.hop.*`); iOS and Android hide
+the drawings from assistive tech.
 
-Truth by construction: the trace is **computed from the real navigation function**, never
-hand-authored. Each platform runs its engine port's prefs-aware `typingAdvance` (iOS
-through `BoardNavigation` into `CrossyEngine`, web `@crossy/engine` directly, Android
-through `BoardNavigation` into `:engine`) over a synthetic one-row grid with a second clue
-for the Next clue landing, passing whether each typed square already held a letter, and
-draws whatever it returns. A unit test per platform pins the drawn steps for all four
-combinations; the 2026-12-05 overwrite rule leaves all four unchanged.
+Truth by construction: both demos are **computed from the real navigation functions**, never
+hand-authored. Each platform runs its engine port (iOS through `BoardNavigation` into
+`CrossyEngine`, web `@crossy/engine` directly, Android through `BoardNavigation` into
+`:engine`): the trace runs `typingAdvance` over a synthetic one-row grid with a second clue
+for the Next clue landing, passing whether each typed square already held a letter; the clue
+hop runs `tabTarget` and `backspaceTarget` over its 4 by 3 grid. A unit test per platform pins
+the drawn steps for all four combinations of each demo's two switches.
 
-**2. Swipe sensitivity (touch platforms only; not rendered on web).** A test pad, then
-the three presets.
+**3. Touch (touch platforms only; not rendered on web).** The swipe test pad, then the
+three Swipe sensitivity presets.
 
 - The **pad** (about 326 × 164 pt) draws the classifier's accept regions at true size
   around wherever the finger lands: the clear center is the travel floor, the four shaded
@@ -170,7 +199,7 @@ the three presets.
 - Footer: what sensitivity governs (next/previous clue and direction switching, flick
   assist).
 
-**3. Board (touch platforms; 17.3).** Its own short section, headed "Board", so it reads as
+**4. Board (touch platforms; 17.3).** Its own short section, headed "Board", so it reads as
 about the board and not typing. One row: the **Outline cursors and words** switch,
 built like the Backspace switch (title over a one-line explanation that follows the
 value), no diagram. Off by default: the board marks your square and word with a tint of
@@ -298,9 +327,10 @@ above the column and scrolls away with it.
 - Reactions: the five as the tray strip with the `!` and `?` keycaps on the first two.
   Click one to open a popover anchored to it: Suggested grid, the free-entry field ("Use"
   commits), Reset to defaults. Saves on pick, like iOS.
-- Solving: the Route typing card (same trace, same truth-by-construction rule, same
-  still-until-touched motion and `prefers-reduced-motion` behavior), the Backspace switch
-  closing the card below a dashed rule. No swipe section.
+- Solving: Within a word and Between clues, each a quiet sans subheading over one card, the
+  demo at the card's head and its settings below in the row grammar (same truth-by-construction
+  rule, same still-until-touched motion and `prefers-reduced-motion` behavior). No Touch or
+  Board section.
 - Appearance: System / Light / Dark segmented control.
 - Account: Sign out and Delete account rows, as above.
 - Signed out: Solving and Appearance still render (both local); the rest is replaced by

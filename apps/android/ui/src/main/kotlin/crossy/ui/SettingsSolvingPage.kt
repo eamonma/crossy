@@ -1,21 +1,26 @@
-// The Solving page (design/settings/UX.md, "Solving"; twin of apps/ios SettingsSolvingPage.swift):
-// show the cursor. Two parts.
+// The Solving page (design/settings/UX.md, "Solving"; twin of apps/ios SettingsSolvingPage.swift),
+// rendered from the Solving registry (SolvingSettingsRegistry, pinned to vectors/settings/solving.json).
+// The page is its groups in the manifest's order, each a list group led by its demo:
 //
-// 1. The typing card ("Route"), one instrument read top to bottom: the Skip filled squares switch, the
-//    trace of the word CROSS (SolvingTrace, computed from the real navigation), and the At the end of
-//    a word control. Still until touched: changing either setting plays the keystrokes once, about
-//    640 ms a step, then rests on the finished diagram. Replay replays. Nothing loops. When the
-//    system's animator duration scale is 0 (Android's remove-animations / reduce-motion setting)
-//    there is no playback and no Replay; the finished diagram is the whole design. Below a hairline,
-//    the card's second row: the Backspace into previous word switch, a plain toggle with no diagram
-//    and no playback (the trace only types), and under another the Space switches direction switch,
-//    built the same way (only a hardware keyboard has a Space key).
-// 2. Swipe sensitivity: the test pad (SwipeTestPad, judged by SwipePadVerdict, the real classifier)
-//    and the three presets, each showing "Counts" or "Ignored" for the pad's last swipe so the person
-//    picks the preset that matches their hand.
+// 1. Within a word: the CROSS trace (SolvingTrace, the real typing advance), then Skip filled
+//    squares, At the end of a word, Space switches direction.
+// 2. Between clues: the clue hop (ClueHopTrace, the real Tab and Backspace), then Skip finished
+//    clues, Backspace into previous word.
+// 3. Touch: the swipe test pad (SwipeTestPad, judged by SwipePadVerdict, the real classifier), then
+//    the Swipe sensitivity presets, each showing "Counts" or "Ignored" for the pad's last swipe.
+// 4. Board: Outline cursors and words. Android has no Increase Contrast signal across minSdk 29, so
+//    the switch is the whole truth here. The page footer closes this last section.
 //
-// AAD-2: the page sees plain values, writers, and the person's roster color; the composition root
-// writes them through to NavigationSettingsStore.
+// A switch is its title over the explanation that follows the value; a choice is a segmented control
+// with the selected option's explanation beneath. Motion, both demos: still until touched. Changing a
+// setting whose registry entry names a demo plays that demo once, about 640 ms a step, then rests on
+// the finished diagram; Replay, above each diagram, replays. Nothing loops. When the system's
+// animator duration scale is 0 (Android's remove-animations setting) there is no playback and no
+// Replay; the finished diagram is the whole design.
+//
+// AAD-2: the page sees plain SolvingPrefs, one writer, and the person's roster color; the composition
+// root writes through to NavigationSettingsStore, which saves each changed setting under its
+// registry key.
 
 package crossy.ui
 
@@ -62,15 +67,45 @@ import crossy.ui.copy.Copy
 internal const val TRACE_STEP_MILLIS = 640L
 private const val TRACE_FADE_MILLIS = 180
 
+/** One demo's playback: [reveal] is the steps shown, the finished count at rest. */
+private class DemoPlayback(val reveal: Float, val play: () -> Unit)
+
+/** Still until touched. [play] bumps a token; the effect plays once from the first step and rests. A
+ *  newer token (or leaving the page) cancels a standing playback, so a quick second change restarts
+ *  cleanly. Token 0 is arrival: the finished diagram, no playback. */
+@Composable
+private fun rememberDemoPlayback(steps: Int, reduceMotion: Boolean): DemoPlayback {
+    var playToken by remember { mutableIntStateOf(0) }
+    var playing by remember { mutableStateOf(false) }
+    val reveal = remember { Animatable(0f) }
+    val latestSteps = rememberUpdatedState(steps)
+    LaunchedEffect(playToken, reduceMotion) {
+        if (playToken == 0 || reduceMotion) {
+            playing = false
+            return@LaunchedEffect
+        }
+        val total = latestSteps.value
+        reveal.snapTo(0f)
+        playing = true
+        try {
+            for (k in 1..maxOf(total, 1)) {
+                delay(TRACE_STEP_MILLIS)
+                reveal.animateTo(k.toFloat(), tween(TRACE_FADE_MILLIS, easing = FastOutSlowInEasing))
+            }
+        } finally {
+            playing = false
+        }
+    }
+    return DemoPlayback(
+        reveal = if (playing) reveal.value else steps.toFloat(),
+        play = { if (!reduceMotion) playToken += 1 },
+    )
+}
+
 @Composable
 internal fun SettingsSolvingPage(
     prefs: SolvingPrefs,
-    onSkipFilledChange: (Boolean) -> Unit,
-    onEndOfWordNextClueChange: (Boolean) -> Unit,
-    onBackspaceIntoPreviousWordChange: (Boolean) -> Unit,
-    onSwipeSensitivityChange: (SwipeSensitivity) -> Unit,
-    onOutlinedMarksChange: (Boolean) -> Unit,
-    onSpaceSwitchesDirectionChange: (Boolean) -> Unit = {},
+    onPrefsChange: (SolvingPrefs) -> Unit,
     accent: Color,
     g: SettingsGround,
     onBack: () -> Unit,
@@ -84,33 +119,20 @@ internal fun SettingsSolvingPage(
             ),
         )
     }
-
-    // Motion: still until touched. A change or Replay bumps the token; the effect plays once from the
-    // first keystroke and rests. A newer token (or leaving the page) cancels a standing playback, so a
-    // quick second change restarts cleanly. Token 0 is arrival: the finished diagram, no playback.
-    var playToken by remember { mutableIntStateOf(0) }
-    var playing by remember { mutableStateOf(false) }
-    val reveal = remember { Animatable(0f) }
-    val latestTrace = rememberUpdatedState(trace)
-    LaunchedEffect(playToken, reduceMotion) {
-        if (playToken == 0 || reduceMotion) {
-            playing = false
-            return@LaunchedEffect
-        }
-        val total = latestTrace.value.steps.size
-        reveal.snapTo(0f)
-        playing = true
-        try {
-            for (k in 1..maxOf(total, 1)) {
-                delay(TRACE_STEP_MILLIS)
-                reveal.animateTo(k.toFloat(), tween(TRACE_FADE_MILLIS, easing = FastOutSlowInEasing))
-            }
-        } finally {
-            playing = false
-        }
+    val hop = remember(prefs.skipFinishedClues, prefs.backspaceIntoPreviousWord) {
+        ClueHopTrace(
+            BoardNavigation.NavigationPrefs.DEFAULT.copy(
+                skipFinishedClues = prefs.skipFinishedClues,
+                backspaceIntoPreviousWord = prefs.backspaceIntoPreviousWord,
+            ),
+        )
     }
-    fun play() {
-        if (!reduceMotion) playToken += 1
+    val route = rememberDemoPlayback(trace.steps.size, reduceMotion)
+    val hopPlay = rememberDemoPlayback(hop.steps.size, reduceMotion)
+    fun play(demo: SolvingDemo?) = when (demo) {
+        SolvingDemo.ROUTE -> route.play()
+        SolvingDemo.CLUE_HOP -> hopPlay.play()
+        SolvingDemo.SWIPE_PAD, null -> Unit
     }
 
     // The pad's last swipe, and whether a finger is down on it.
@@ -123,159 +145,151 @@ internal fun SettingsSolvingPage(
     }
 
     SettingsPage(title = Copy.settings.solving.title, g = g, onBack = onBack) {
-        // 1. The typing card.
-        SettingsGroup(g) {
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp)) {
-                SolvingSwitch(
-                    title = Copy.settings.solving.skipFilled.title,
-                    explanation = ArrivalCopy.settingsSkipFilledExplanation(prefs.skipFilledInWord),
-                    checked = prefs.skipFilledInWord,
-                    g = g,
-                ) { on ->
-                    onSkipFilledChange(on)
-                    play()
+        val groups = SolvingSettingsRegistry.groups
+        groups.forEachIndexed { index, group ->
+            val footer = group.footer?.text() ?: if (index == groups.lastIndex) Copy.settings.solving.footer else null
+            SettingsGroup(
+                g,
+                header = group.title.text(),
+                footer = footer?.let { text -> { SettingsFooter(text, g) } },
+            ) {
+                when (group.demo) {
+                    SolvingDemo.ROUTE -> DemoPanel(reduceMotion, g, onReplay = route.play) {
+                        SolvingTraceView(
+                            trace = trace,
+                            reveal = route.reveal,
+                            nextClueSelected = prefs.endOfWordIsNextClue,
+                            accent = accent,
+                            g = g,
+                        )
+                    }
+                    SolvingDemo.CLUE_HOP -> DemoPanel(reduceMotion, g, onReplay = hopPlay.play) {
+                        ClueHopTraceView(trace = hop, reveal = hopPlay.reveal, accent = accent, g = g)
+                    }
+                    SolvingDemo.SWIPE_PAD -> {
+                        val selected = verdict(prefs.swipeSensitivity)
+                        Column(
+                            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            SwipeTestPad(
+                                tuning = prefs.swipeSensitivity.tuning,
+                                shot = shot,
+                                verdict = selected,
+                                accent = accent,
+                                g = g,
+                                onShot = { s, live ->
+                                    shot = s
+                                    padLive = live
+                                },
+                            )
+                            val line = when {
+                                padLive -> Copy.settings.solving.swipe.padDuring
+                                selected != null -> ArrivalCopy.swipePadVerdictLine(selected, prefs.swipeSensitivity)
+                                else -> Copy.settings.solving.swipe.padIdle
+                            }
+                            Text(
+                                line,
+                                fontSize = 13.sp,
+                                color = if (selected == null) g.explanation else g.ink,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 18.dp)
+                                    .padding(horizontal = 2.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    }
+                    null -> Unit
                 }
-
-                Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.TopCenter) {
-                    SolvingTraceView(
-                        trace = trace,
-                        reveal = if (playing) reveal.value else trace.steps.size.toFloat(),
-                        nextClueSelected = prefs.endOfWordIsNextClue,
-                        accent = accent,
-                        g = g,
-                    )
-                    if (!reduceMotion) {
-                        ReplayButton(g, Modifier.align(Alignment.TopStart)) { play() }
+                SolvingSettingsRegistry.settingsIn(group).forEachIndexed { i, setting ->
+                    if (i > 0 || group.demo == SolvingDemo.ROUTE || group.demo == SolvingDemo.CLUE_HOP) SettingsDivider(g)
+                    when (setting) {
+                        is SwitchSetting -> {
+                            val on = setting.read(prefs)
+                            SolvingSwitch(
+                                title = setting.title.text(),
+                                explanation = (if (on) setting.on else setting.off).text(),
+                                checked = on,
+                                g = g,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            ) { next ->
+                                onPrefsChange(setting.write(prefs, next))
+                                play(setting.replays)
+                            }
+                        }
+                        is ChoiceSetting -> SolvingChoice(
+                            setting = setting,
+                            value = setting.read(prefs),
+                            // The swipe presets carry the pad's verdict for its last swipe.
+                            markOf = if (group.demo == SolvingDemo.SWIPE_PAD) {
+                                { value ->
+                                    verdict(SwipeSensitivity.entries.first { it.manifestValue == value })?.counts
+                                }
+                            } else {
+                                { null }
+                            },
+                            g = g,
+                        ) { next ->
+                            if (next != setting.read(prefs)) {
+                                onPrefsChange(setting.write(prefs, next))
+                                play(setting.replays)
+                            }
+                        }
                     }
                 }
+            }
+        }
+    }
+}
 
-                Text(
-                    Copy.settings.solving.endOfWord.title,
-                    fontSize = 17.sp,
-                    color = g.ink,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Box(Modifier.padding(top = 8.dp)) {
-                    SettingsSegments(
-                        label = Copy.settings.solving.endOfWord.title,
-                        options = listOf(
-                            SegmentOption(false, Copy.settings.solving.endOfWord.firstBlank),
-                            SegmentOption(true, Copy.settings.solving.endOfWord.nextClue),
-                        ),
-                        selection = prefs.endOfWordIsNextClue,
-                        onSelect = { nextClue ->
-                            if (nextClue != prefs.endOfWordIsNextClue) {
-                                onEndOfWordNextClueChange(nextClue)
-                                play()
-                            }
-                        },
-                        g = g,
+/** A demo at the head of its group: Replay above it unless motion is removed, the drawing centered. */
+@Composable
+private fun DemoPanel(reduceMotion: Boolean, g: SettingsGround, onReplay: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp)) {
+        if (!reduceMotion) ReplayButton(g, Modifier) { onReplay() }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { content() }
+    }
+}
+
+/** A choice: its title, the segmented control, and the selected option's explanation beneath. A
+ *  [markOf] answer of true or false shows "Counts" or "Ignored" under that option (the swipe pad). */
+@Composable
+private fun SolvingChoice(
+    setting: ChoiceSetting,
+    value: String,
+    markOf: (String) -> Boolean?,
+    g: SettingsGround,
+    onSelect: (String) -> Unit,
+) {
+    val marks = setting.options.map { markOf(it.value) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(setting.title.text(), fontSize = 17.sp, color = g.ink)
+        Box(Modifier.padding(top = 8.dp)) {
+            SettingsSegments(
+                label = setting.title.text(),
+                options = setting.options.mapIndexed { i, option ->
+                    val counts = marks[i]
+                    SegmentOption(
+                        value = option.value,
+                        label = option.label.text(),
+                        mark = counts?.let { if (it) Copy.settings.solving.swipe.counts else Copy.settings.solving.swipe.ignored },
+                        markStrong = counts == true,
                     )
-                }
-                Text(
-                    ArrivalCopy.settingsEndOfWordExplanation(prefs.endOfWordIsNextClue),
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = g.explanation,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            // The Backspace switch: a second row of the typing card, under the hairline, so it reads as
-            // its own control rather than a part of the instrument above. The trace only types, so
-            // this switch draws nothing and never replays it.
-            SettingsDivider(g)
-            SolvingSwitch(
-                title = Copy.settings.solving.backspace.title,
-                explanation = ArrivalCopy.settingsBackspaceExplanation(prefs.backspaceIntoPreviousWord),
-                checked = prefs.backspaceIntoPreviousWord,
+                },
+                selection = value,
+                onSelect = onSelect,
                 g = g,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                onCheckedChange = onBackspaceIntoPreviousWordChange,
-            )
-            // The Space switch, built as the Backspace switch is (twin of iOS spaceSwitch). Space never
-            // appears in the trace, so it replays nothing.
-            SettingsDivider(g)
-            SolvingSwitch(
-                title = Copy.settings.solving.space.title,
-                explanation = ArrivalCopy.settingsSpaceExplanation(prefs.spaceSwitchesDirection),
-                checked = prefs.spaceSwitchesDirection,
-                g = g,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                onCheckedChange = onSpaceSwitchesDirectionChange,
+                reservesMarks = marks.any { it != null } || setting.group.demo == SolvingDemo.SWIPE_PAD,
             )
         }
-
-        // 2. Swipe sensitivity.
-        val selectedVerdict = verdict(prefs.swipeSensitivity)
-        SettingsGroup(
-            g,
-            header = Copy.settings.solving.swipe.title,
-            footer = { SettingsFooter(Copy.settings.solving.swipe.footer, g) },
-        ) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SwipeTestPad(
-                    tuning = prefs.swipeSensitivity.tuning,
-                    shot = shot,
-                    verdict = selectedVerdict,
-                    accent = accent,
-                    g = g,
-                    onShot = { s, live ->
-                        shot = s
-                        padLive = live
-                    },
-                )
-                val line = when {
-                    padLive -> Copy.settings.solving.swipe.padDuring
-                    selectedVerdict != null -> ArrivalCopy.swipePadVerdictLine(selectedVerdict, prefs.swipeSensitivity)
-                    else -> Copy.settings.solving.swipe.padIdle
-                }
-                Text(
-                    line,
-                    fontSize = 13.sp,
-                    color = if (selectedVerdict == null) g.explanation else g.ink,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 18.dp)
-                        .padding(horizontal = 2.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                SettingsSegments(
-                    label = Copy.settings.solving.swipe.title,
-                    options = SwipeSensitivity.entries.map { preset ->
-                        val v = verdict(preset)
-                        SegmentOption(
-                            value = preset,
-                            label = ArrivalCopy.settingsSwipePresetName(preset),
-                            mark = v?.let { if (it.counts) Copy.settings.solving.swipe.counts else Copy.settings.solving.swipe.ignored },
-                            markStrong = v?.counts == true,
-                        )
-                    },
-                    selection = prefs.swipeSensitivity,
-                    onSelect = onSwipeSensitivityChange,
-                    g = g,
-                    reservesMarks = true,
-                )
-            }
-        }
-
-        // 3. Board (UX.md §Solving 3): its own short section so it reads as about the board, not
-        // typing. One switch built like Backspace's, no diagram; the page footer closes this last
-        // section. A change reaches an open room on its next composition. iOS also holds the switch on
-        // under Increase Contrast; Android has no such signal across minSdk 29, so the switch is the
-        // whole truth here and the "held by the system" line never renders.
-        SettingsGroup(
-            g,
-            header = Copy.settings.solving.board.title,
-            footer = { SettingsFooter(Copy.settings.solving.footer, g) },
-        ) {
-            SolvingSwitch(
-                title = Copy.settings.solving.board.outline.title,
-                explanation = ArrivalCopy.settingsOutlineMarksExplanation(prefs.outlinedMarks),
-                checked = prefs.outlinedMarks,
-                g = g,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                onCheckedChange = onOutlinedMarksChange,
+        setting.options.firstOrNull { it.value == value }?.explanation?.let { explanation ->
+            Text(
+                explanation.text(),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = g.explanation,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }

@@ -2270,6 +2270,20 @@ object Copy {
          */
         val openSettings: String get() = CopyRuntime.string(R.string.join_open_settings)
 
+        object zoom {
+            /**
+             * Zoom
+             * Note: Spoken label of the camera view in Join a room and Show on a TV. The view zooms with a pinch or a double-tap; a screen reader adjusts it instead (swipe up or down on iOS, the volume keys or a swipe on Android). Its value is join.zoom.factor.
+             */
+            val label: String get() = CopyRuntime.string(R.string.join_zoom_label)
+
+            /**
+             * {factor}×
+             * Note: How far the camera view is zoomed in, shown small over the view only while two fingers pinch it, and spoken as the view's value. factor is a number from 1 to 8 with at most one decimal (1, 2, 2.6). The sign is the multiplication sign, read as "times", as the phone's own camera writes it.
+             */
+            fun factor(factor: String): String = CopyRuntime.string(R.string.join_zoom_factor, factor)
+        }
+
         /**
          * Join
          * Note: Button that joins the room whose code is in the field.
@@ -2342,6 +2356,20 @@ object Copy {
     }
 
     object remote {
+        object word {
+            /**
+             * Show again
+             * Note: remote.word.show while this word is already up on the TV. The TV plays its tries again. On iOS and Android it sits before endgame.remote.closeOnTv in the word's view while the word is up.
+             */
+            val again: String get() = CopyRuntime.string(R.string.remote_word_again)
+
+            /**
+             * Show {label} on the TV again
+             * Note: Spoken name of remote.word.again. label is the word's name, like 17 Across (solve.clueName).
+             */
+            fun againLabel(label: String): String = CopyRuntime.string(R.string.remote_word_again_label, label)
+        }
+
         /**
          * Someone
          * Note: Stands in for a member's name in the band's second line when the room no longer lists them.
@@ -3150,6 +3178,26 @@ object Copy {
              */
             val title: String get() = CopyRuntime.string(R.string.settings_solving_title)
 
+            object group {
+                /**
+                 * Within a word
+                 * Note: Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space).
+                 */
+                val withinWord: String get() = CopyRuntime.string(R.string.settings_solving_group_within_word)
+
+                /**
+                 * Between clues
+                 * Note: Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word).
+                 */
+                val betweenClues: String get() = CopyRuntime.string(R.string.settings_solving_group_between_clues)
+
+                /**
+                 * Touch
+                 * Note: Section title on the Solving page for how swipes on the grid are read.
+                 */
+                val touch: String get() = CopyRuntime.string(R.string.settings_solving_group_touch)
+            }
+
             object skipFilled {
                 /**
                  * Skip filled squares
@@ -3200,6 +3248,26 @@ object Copy {
                  * Note: Explanation shown when Next clue is selected.
                  */
                 val nextClueExplanation: String get() = CopyRuntime.string(R.string.settings_solving_end_of_word_next_clue_explanation)
+            }
+
+            object skipFinished {
+                /**
+                 * Skip finished clues
+                 * Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_title)
+
+                /**
+                 * Moving to the next clue passes over clues that are already full.
+                 * Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
+                 */
+                val on: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_on)
+
+                /**
+                 * Moving to the next clue stops at every clue, full or not.
+                 * Note: Explanation under the Skip finished clues switch when it is off.
+                 */
+                val off: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_off)
             }
 
             object backspace {

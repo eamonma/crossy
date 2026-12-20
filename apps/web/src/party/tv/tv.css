@@ -1121,9 +1121,346 @@
   animation: none !important;
 }
 
+/* ---- The screening as a Page (ScreeningPage.tsx; owner ruling 2026-12-19) ------------------
+   The board on the left, the screening's side or Story's page for a shown word on the right, the
+   cast key along the foot. In TV units, on the 120 by 67.5 frame (layout.ts PAGE); no type under
+   2.25 units. */
+
+.tv-page {
+  position: absolute;
+  inset: 0;
+  --tv-page-glide: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.tv-page > .tv-board {
+  box-shadow: 0 0 calc(var(--u) * 9) calc(var(--u) * 0.8) rgb(237 234 226 / 0.1);
+}
+.tv-page-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: opacity 600ms ease-out;
+}
+.tv-page-col[data-off] {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The page comes in once the word has risen; the screening's side goes at once. */
+.tv-page-word:not([data-off]) {
+  transition-delay: 900ms;
+}
+.tv-page-replay {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.tv-page-subtitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 2.8);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.tv-page-word {
+  gap: calc(var(--u) * 1.2);
+}
+.tv-page-wordhead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.7);
+}
+.tv-page-wordhead .tv-word-by {
+  margin-top: 0;
+  font-size: calc(var(--u) * 2.25);
+}
+.tv-page-clue {
+  flex: none;
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+.tv-page-facts {
+  flex: none;
+  margin: 0;
+  font-size: calc(var(--u) * 2.25);
+  line-height: 1.25;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tv-page-nowrap {
+  white-space: nowrap;
+}
+
+/* Story's tape: a tick a keystroke in its typist's colour, cut into goes; lit as they land. */
+.tv-page-tape {
+  position: relative;
+  flex: none;
+  height: calc(var(--u) * 1.6);
+  margin-top: calc(var(--u) * 0.8);
+}
+.tv-page-tape i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--who);
+  opacity: 0.3;
+  transition: opacity 120ms ease-out;
+}
+.tv-page-tape i[data-played] {
+  opacity: 1;
+}
+.tv-page-playhead {
+  position: absolute;
+  top: calc(var(--u) * -0.5);
+  bottom: calc(var(--u) * -0.5);
+  width: calc(var(--u) * 0.16);
+  margin-left: calc(var(--u) * -0.08);
+  border-radius: 999px;
+  background: var(--tv-ink);
+}
+
+/* The rows: a window of whole rows (pageRows.ts). A row outside it is hidden, never cut. */
+.tv-page-list {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.tv-page-rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.9);
+  margin: 0;
+  padding: 0 0 0 calc(var(--u) * 1.4);
+  list-style: none;
+  transition: transform 700ms var(--tv-page-glide);
+}
+.tv-page-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 7) auto minmax(0, 1fr);
+  grid-template-areas: "time sq who";
+  align-items: center;
+  column-gap: calc(var(--u) * 1.5);
+  /* A row coming into the window waits for the glide to land, so it never shows cut mid-way. */
+  transition:
+    opacity 300ms ease-out 700ms,
+    visibility 0s linear 700ms;
+}
+.tv-page-row[data-stacked] {
+  grid-template-columns: calc(var(--u) * 7) minmax(0, 1fr);
+  grid-template-areas:
+    "time sq"
+    "time who";
+  row-gap: calc(var(--u) * 0.5);
+}
+.tv-page-row > .tv-page-time {
+  grid-area: time;
+}
+.tv-page-row > .tv-page-squares {
+  grid-area: sq;
+}
+.tv-page-row > .tv-page-who {
+  grid-area: who;
+}
+/* Rows not playing step back by their squares, never by their names: a name off the playhead
+   takes its resting colour (tvColor.ts restingName, at least 4.5:1 on the ground), so a dark
+   colour still reads from the sofa. */
+.tv-page-row[data-state="ahead"] .tv-page-squares {
+  opacity: 0.45;
+}
+.tv-page-row[data-state="played"] .tv-page-squares {
+  opacity: 0.8;
+}
+.tv-page-row:is([data-state="ahead"], [data-state="played"]) .tv-page-name {
+  color: var(--who-rest);
+}
+/* A row leaving the window goes at once, before the glide moves it across the edge. */
+.tv-page-row[data-out] {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+/* The row on the playhead: a bar in its typist's colour. */
+.tv-page-row[data-state="now"]::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--u) * -1.4);
+  top: calc(var(--u) * 0.2);
+  bottom: calc(var(--u) * 0.2);
+  width: calc(var(--u) * 0.35);
+  border-radius: 999px;
+  background: var(--who);
+}
+.tv-page-time {
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 2.25);
+  line-height: 1.15;
+  color: var(--tv-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tv-page-row[data-state="now"] > .tv-page-time {
+  color: var(--tv-ink);
+}
+.tv-page-who {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  min-width: 0;
+}
+.tv-page-dot {
+  flex: none;
+  width: calc(var(--u) * 1.2);
+  height: calc(var(--u) * 1.2);
+  border-radius: 999px;
+  background: var(--who);
+}
+.tv-page-name {
+  overflow: hidden;
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 600;
+  color: var(--who);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The phone's squares (endgame.css .pw-sq), in TV units. */
+.tv-page-squares {
+  display: inline-flex;
+  flex: none;
+  justify-self: start;
+  border: calc(var(--u) * 0.06) solid var(--stroke);
+  background: var(--cell-default);
+}
+.tv-page-sq {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--u) * var(--side));
+  height: calc(var(--u) * var(--side));
+  border-left: calc(var(--u) * 0.04) solid var(--stroke);
+  color: var(--letter);
+  font-size: calc(var(--u) * var(--side) * 0.6);
+  line-height: 1;
+}
+.tv-page-sq[data-long] {
+  font-size: calc(var(--u) * var(--side) * 0.42);
+}
+.tv-page-sq:first-child {
+  border-left: 0;
+}
+.tv-page-sq b {
+  position: relative;
+  z-index: 1;
+  font-weight: 400;
+}
+.tv-page-wash {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  opacity: 0.55;
+}
+.tv-page-ring {
+  position: absolute;
+  inset: 8%;
+  border: calc(var(--u) * 0.2) solid var(--c);
+  border-radius: calc(var(--u) * 0.2);
+}
+.tv-page-sq[data-k="stands"] b {
+  opacity: 0.3;
+}
+.tv-page-sq[data-k="stands"][data-right="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border: calc(var(--u) * 0.2) solid var(--c);
+  border-radius: calc(var(--u) * 0.2);
+  opacity: 0.4;
+}
+.tv-page-sq[data-k="erased"] b {
+  opacity: 0.5;
+}
+.tv-page-sq[data-k="erased"]::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - var(--u) * 0.12),
+    var(--c) calc(50% - var(--u) * 0.12),
+    var(--c) calc(50% + var(--u) * 0.12),
+    transparent calc(50% + var(--u) * 0.12)
+  );
+}
+
+/* The cast key: Roll call's faces, lit or resting. A resting name is quieter, never faint
+   (tvColor.ts restingName, at least 4.5:1 on the ground). */
+.tv-cast {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tv-cast-who {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  min-width: 0;
+}
+.tv-cast-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 3.6);
+  height: calc(var(--u) * 3.6);
+  border-radius: 999px;
+  background: var(--who);
+  color: #ffffff;
+  font-size: calc(var(--u) * 2.25);
+  font-weight: 700;
+  line-height: 1;
+  outline: calc(var(--u) * 0.22) solid transparent;
+  outline-offset: calc(var(--u) * 0.3);
+  transition:
+    box-shadow 900ms ease-out,
+    outline-color 400ms ease-out;
+}
+.tv-cast-who[data-lit] .tv-cast-face {
+  box-shadow: 0 0 calc(var(--u) * 1.6) calc(var(--u) * 0.15) var(--who);
+}
+.tv-cast-who[data-playing] .tv-cast-face {
+  outline-color: var(--tv-ink);
+}
+.tv-cast-name {
+  overflow: hidden;
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--who-rest);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 900ms ease-out;
+}
+.tv-cast-who[data-lit] .tv-cast-name {
+  color: var(--who);
+}
+
+/* The app's own Reduce Motion setting, and the system's: the change between the two is a cut. */
+.tv-page[data-reduced],
+.tv-page[data-reduced] * {
+  transition: none !important;
+}
+
 /* ---- Reduce Motion: every animation has a still ------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {
+  .tv-page *,
   .tv-roll-layer,
   .tv-solve-board,
   .tv-open-layer,

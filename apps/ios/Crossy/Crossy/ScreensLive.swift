@@ -52,6 +52,10 @@ extension ScreensModel {
             port: port,
             me: { store.selfUserId },
             nameOf: { id in store.participants.first { $0.userId == id }?.displayName },
+            options: { store.status == .ongoing ? store.screenOptions : nil },
+            setOptions: { openClues, joinCode in
+                store.setScreenOptions(openClues: openClues, joinCode: joinCode)
+            },
             myColor: { Self.color(of: store.selfUserId, in: store) },
             camera: .rear,
             onConnected: onConnected)

@@ -93,6 +93,7 @@ export function keyEffect(
         cell,
         shiftKey ? "backward" : "forward",
         filled,
+        env.prefs ?? DEFAULT_NAV_PREFS,
       );
       return {
         selection: { cell: target.cell, direction: target.direction },
