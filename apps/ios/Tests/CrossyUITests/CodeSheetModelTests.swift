@@ -369,4 +369,135 @@ final class CodeSheetModelTests: XCTestCase {
         await model.lookForCamera()
         XCTAssertEqual(model.camera, .none)
     }
+
+    // MARK: Zoom and focus
+
+    func test_theReachComesFromTheCamera() {
+        let model = sheet(Wire(), camera: camera(allowed: true))
+        model.zoomReached(12)
+        XCTAssertEqual(model.zoom.reach, 8)
+    }
+
+    func test_theZoomIsBackAt1xEachTimeTheSheetOpens() async {
+        let model = sheet(Wire(), camera: camera(allowed: true))
+        model.zoomReached(8)
+        model.pinchBegan()
+        model.pinched(3)
+        model.tapped(at: CGPoint(x: 10, y: 10), in: CGSize(width: 100, height: 100))
+        XCTAssertEqual(model.zoom.factor, 3)
+
+        model.opened()
+        XCTAssertEqual(model.zoom.factor, 1)
+        XCTAssertEqual(model.zoom.reach, 8, "the camera's reach is the camera's, not the sheet's")
+        XCTAssertFalse(model.zoom.pinching)
+        XCTAssertFalse(model.readoutShown)
+        XCTAssertNil(model.focus, "a fresh sheet lets the lens focus by itself")
+        XCTAssertNil(model.focusMark)
+    }
+
+    func test_theReadoutShowsOnlyWhileAPinch_thenLingersABeat() async {
+        let wire = Wire()
+        let model = sheet(wire, camera: camera(allowed: true))
+        model.zoomReached(8)
+        XCTAssertFalse(model.readoutShown)
+        model.doubleTapped()
+        XCTAssertFalse(model.readoutShown, "a double-tap shows no readout")
+
+        model.pinchBegan()
+        model.pinched(1.3)
+        XCTAssertTrue(model.readoutShown)
+        model.pinchEnded()
+        XCTAssertTrue(model.readoutShown, "the readout outlasts the fingers by a beat")
+        await model.settleCamera()
+        XCTAssertFalse(model.readoutShown)
+        XCTAssertEqual(wire.held, [CodeZoom.readoutLinger])
+    }
+
+    func test_aPinchDuringTheLingerKeepsTheReadout() async {
+        var model: CodeSheetModel!
+        var pinchedAgain = false
+        model = CodeSheetModel(
+            rule: .screen, incomplete: nil, camera: camera(allowed: true),
+            doneHold: .milliseconds(700), send: { _ in .accepted }, onDone: {},
+            wait: { _ in
+                // The fingers come back before the first linger is out.
+                if !pinchedAgain {
+                    pinchedAgain = true
+                    model.pinchBegan()
+                }
+            })
+        model.zoomReached(8)
+        model.pinchBegan()
+        model.pinchEnded()
+        await model.settleCamera()
+        XCTAssertTrue(model.readoutShown, "an older linger never hides a pinch in progress")
+        model.pinchEnded()
+        await model.settleCamera()
+        XCTAssertFalse(model.readoutShown)
+    }
+
+    func test_aTapFocusesThere_marksItForABeat_thenTheLensFocusesByItselfAgain() async throws {
+        let wire = Wire()
+        let model = sheet(wire, camera: camera(allowed: true))
+        let at = CGPoint(x: 30, y: 60)
+        model.tapped(at: at, in: CGSize(width: 300, height: 200))
+
+        let focus = try XCTUnwrap(model.focus, "the first tap focuses at once")
+        XCTAssertEqual(focus.x, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(focus.y, 0.3, accuracy: 1e-9)
+        XCTAssertEqual(model.focusMark, at)
+
+        await model.settleCamera()
+        XCTAssertNil(model.focusMark)
+        XCTAssertNil(model.focus, "after the hold the lens is back to focusing by itself")
+        XCTAssertEqual(
+            wire.held, [CodeFocus.markLinger, CodeFocus.hold - CodeFocus.markLinger])
+    }
+
+    func test_aSecondTapIsANewFocus_andTheFirstTapsBeatClearsNothingOfIt() async throws {
+        var model: CodeSheetModel!
+        let size = CGSize(width: 100, height: 100)
+        let second = CGPoint(x: 80, y: 20)
+        var tappedAgain = false
+        var marks: [CGPoint?] = []
+        model = CodeSheetModel(
+            rule: .screen, incomplete: nil, camera: camera(allowed: true),
+            doneHold: .milliseconds(700), send: { _ in .accepted }, onDone: {},
+            wait: { _ in
+                if !tappedAgain {
+                    tappedAgain = true
+                    model.tapped(at: second, in: size)
+                }
+                marks.append(model.focusMark)
+            })
+        model.tapped(at: CGPoint(x: 10, y: 10), in: size)
+        let first = try XCTUnwrap(model.focus)
+
+        await model.settleCamera()
+        XCTAssertEqual(marks, [second, second, nil], "the first tap's beat left the second's mark")
+        XCTAssertNil(model.focus)
+
+        // Two taps at one place are still two focuses: the camera sees each.
+        model.tapped(at: CGPoint(x: 10, y: 10), in: size)
+        XCTAssertNotEqual(model.focus, first)
+    }
+
+    func test_aTapOnAnEmptyPictureFocusesNowhere() {
+        let model = sheet(Wire(), camera: camera(allowed: true))
+        model.tapped(at: .zero, in: .zero)
+        XCTAssertNil(model.focus)
+        XCTAssertNil(model.focusMark)
+    }
+
+    func test_theModelPassesAScreenReadersStepsAndADoubleTapToTheZoom() {
+        let model = sheet(Wire(), camera: camera(allowed: true))
+        model.zoomReached(8)
+        model.zoomIn()
+        model.zoomIn()
+        XCTAssertEqual(model.zoom.factor, 4)
+        model.zoomOut()
+        XCTAssertEqual(model.zoom.factor, 2)
+        model.doubleTapped()
+        XCTAssertEqual(model.zoom.factor, 1)
+    }
 }

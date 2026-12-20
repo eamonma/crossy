@@ -9,6 +9,11 @@
 //  QR metadata output, emitting raw payloads for the sheet's intake (InviteScan
 //  and ScreenCode digest them), and the CodeCamera that hands both to CrossyUI.
 //
+//  The sheet's model decides the zoom and the focus (CodeZoom); this file carries
+//  them to the lens. The camera is the phone's best zooming one: a virtual
+//  multi-camera where there is one, so 2x and past are the telephoto lens where
+//  the phone has it, and the sheet's 1x is always the wide lens's own picture.
+//
 
 import AVFoundation
 import CrossyUI
@@ -23,7 +28,7 @@ extension CodeCamera {
     static var rear: CodeCamera {
         CodeCamera(
             authority: { await CameraScanAuthority.resolve() },
-            view: { intake in AnyView(CameraScanView(onScan: intake)) },
+            view: { feed in AnyView(CameraScanView(feed: feed)) },
             openSettings: {
                 guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                 UIApplication.shared.open(url)
@@ -66,16 +71,45 @@ enum CameraScanAuthority {
     }
 }
 
+/// The back camera that zooms best: a virtual device over every lens the phone has,
+/// so it moves to the telephoto at that lens's own factor and to the ultra wide
+/// when a code is too close for the wide lens to focus. The wide lens alone where
+/// there is no other.
+enum CameraScanLens {
+    static func best() -> AVCaptureDevice? {
+        let kinds: [AVCaptureDevice.DeviceType] = [
+            .builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera,
+            .builtInWideAngleCamera,
+        ]
+        for kind in kinds {
+            if let device = AVCaptureDevice.default(kind, for: .video, position: .back) {
+                return device
+            }
+        }
+        return nil
+    }
+
+    /// The device's zoom factor that is the wide lens's own picture, the sheet's 1x.
+    /// A virtual device that starts on the ultra wide reaches the wide lens at its
+    /// first switch-over factor (2 on every iPhone so far); any other starts on it.
+    static func wide(_ device: AVCaptureDevice) -> CGFloat {
+        guard device.constituentDevices.first?.deviceType == .builtInUltraWideCamera,
+            let first = device.virtualDeviceSwitchOverVideoZoomFactors.first
+        else { return 1 }
+        return CGFloat(truncating: first)
+    }
+}
+
 /// One capture session filling its bounds (aspect-fill, the viewport clips),
-/// reading QR codes only. Payloads are throttled — the same code lingering in
-/// frame emits once a second at most — and delivered on the main queue; the
+/// reading QR codes only. Payloads are throttled (the same code lingering in
+/// frame emits once a second at most) and delivered on the main queue; the
 /// screen's ingest owns dedupe against attempts, this layer only stops the
-/// firehose.
+/// firehose. The zoom and the focus the sheet asks for are carried to the lens.
 struct CameraScanView: UIViewRepresentable {
-    let onScan: (String) -> Void
+    let feed: CodeCameraFeed
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onScan: onScan)
+        Coordinator(feed: feed)
     }
 
     func makeUIView(context: Context) -> PreviewView {
@@ -84,7 +118,11 @@ struct CameraScanView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ uiView: PreviewView, context: Context) {}
+    func updateUIView(_ uiView: PreviewView, context: Context) {
+        context.coordinator.feed = feed
+        context.coordinator.zoom(to: feed.zoom, ramp: feed.ramp)
+        context.coordinator.focus(feed.focus, in: uiView)
+    }
 
     static func dismantleUIView(_ uiView: PreviewView, coordinator: Coordinator) {
         coordinator.stop()
@@ -105,14 +143,22 @@ struct CameraScanView: UIViewRepresentable {
     final class Coordinator: NSObject, AVCaptureMetadataOutputObjectsDelegate,
         @unchecked Sendable
     {
-        private let onScan: (String) -> Void
+        /// The sheet's latest feed; read and written on main only.
+        var feed: CodeCameraFeed
         private let session = AVCaptureSession()
         private let queue = DispatchQueue(label: "crossy.join.scan")
         private var lastPayload: String?
         private var lastEmit = Date.distantPast
+        /// The lens, once configured; touched on `queue` only.
+        private var device: AVCaptureDevice?
+        private var wide: CGFloat = 1
+        /// What was last carried to the lens, on main, so a redraw that changes
+        /// neither carries nothing.
+        private var zoomed: Double = 1
+        private var focused: CodeFocus?
 
-        init(onScan: @escaping (String) -> Void) {
-            self.onScan = onScan
+        init(feed: CodeCameraFeed) {
+            self.feed = feed
         }
 
         func attach(to view: PreviewView) {
@@ -136,13 +182,24 @@ struct CameraScanView: UIViewRepresentable {
 
         private func configureIfNeeded() {
             guard session.inputs.isEmpty,
-                let device = AVCaptureDevice.default(
-                    .builtInWideAngleCamera, for: .video, position: .back),
+                let device = CameraScanLens.best(),
                 let input = try? AVCaptureDeviceInput(device: device),
                 session.canAddInput(input)
             else { return }
             session.beginConfiguration()
             session.addInput(input)
+            self.device = device
+            wide = CameraScanLens.wide(device)
+            // The sheet opens at 1x, the wide lens, focusing and metering by itself.
+            if (try? device.lockForConfiguration()) != nil {
+                device.videoZoomFactor = clampedZoom(wide, on: device)
+                Self.findByItself(device)
+                device.unlockForConfiguration()
+            }
+            let reach = Double(device.maxAvailableVideoZoomFactor / wide)
+            DispatchQueue.main.async {
+                self.feed.reach(reach)
+            }
             let output = AVCaptureMetadataOutput()
             if session.canAddOutput(output) {
                 session.addOutput(output)
@@ -152,6 +209,87 @@ struct CameraScanView: UIViewRepresentable {
                 }
             }
             session.commitConfiguration()
+        }
+
+        // MARK: Zoom and focus
+
+        /// Carry the sheet's factor to the lens: eased for a double-tap or a reader's
+        /// step, at once for a pinch.
+        func zoom(to factor: Double, ramp: Bool) {
+            guard factor != zoomed else { return }
+            zoomed = factor
+            queue.async {
+                guard let device = self.device,
+                    (try? device.lockForConfiguration()) != nil
+                else { return }
+                defer { device.unlockForConfiguration() }
+                let target = self.clampedZoom(CGFloat(factor) * self.wide, on: device)
+                if ramp {
+                    // The rate is in doublings a second: any jump takes about a quarter second.
+                    let doublings = abs(log2(target / max(device.videoZoomFactor, 1)))
+                    device.ramp(toVideoZoomFactor: target, withRate: Float(max(doublings, 0.5) * 4))
+                } else {
+                    device.cancelVideoZoomRamp()
+                    device.videoZoomFactor = target
+                }
+            }
+        }
+
+        /// Focus and meter where a tap landed, once, held there until the sheet lets
+        /// go; nil lets the lens find both by itself again. A bright TV in a dim room
+        /// is metered on its own light.
+        func focus(_ focus: CodeFocus?, in view: PreviewView) {
+            guard focus != focused else { return }
+            focused = focus
+            // The tap's place in the preview's points, then in the sensor's own frame
+            // (the preview layer knows the rotation and the aspect-fill crop).
+            let point = focus.map { focus in
+                view.previewLayer.captureDevicePointConverted(
+                    fromLayerPoint: CGPoint(
+                        x: focus.x * view.bounds.width, y: focus.y * view.bounds.height))
+            }
+            queue.async {
+                guard let device = self.device,
+                    (try? device.lockForConfiguration()) != nil
+                else { return }
+                defer { device.unlockForConfiguration() }
+                guard let point else {
+                    Self.findByItself(device)
+                    return
+                }
+                if device.isFocusPointOfInterestSupported,
+                    device.isFocusModeSupported(.autoFocus)
+                {
+                    device.focusPointOfInterest = point
+                    device.focusMode = .autoFocus
+                }
+                if device.isExposurePointOfInterestSupported,
+                    device.isExposureModeSupported(.autoExpose)
+                {
+                    device.exposurePointOfInterest = point
+                    device.exposureMode = .autoExpose
+                }
+            }
+        }
+
+        /// Focus and exposure found continuously, on the middle of the picture. Called
+        /// with the device locked.
+        private static func findByItself(_ device: AVCaptureDevice) {
+            let middle = CGPoint(x: 0.5, y: 0.5)
+            if device.isFocusPointOfInterestSupported { device.focusPointOfInterest = middle }
+            if device.isFocusModeSupported(.continuousAutoFocus) {
+                device.focusMode = .continuousAutoFocus
+            }
+            if device.isExposurePointOfInterestSupported {
+                device.exposurePointOfInterest = middle
+            }
+            if device.isExposureModeSupported(.continuousAutoExposure) {
+                device.exposureMode = .continuousAutoExposure
+            }
+        }
+
+        private func clampedZoom(_ factor: CGFloat, on device: AVCaptureDevice) -> CGFloat {
+            min(device.maxAvailableVideoZoomFactor, max(device.minAvailableVideoZoomFactor, factor))
         }
 
         func metadataOutput(
@@ -170,7 +308,7 @@ struct CameraScanView: UIViewRepresentable {
             lastPayload = payload
             lastEmit = now
             DispatchQueue.main.async {
-                self.onScan(payload)
+                self.feed.intake(payload)
             }
         }
     }

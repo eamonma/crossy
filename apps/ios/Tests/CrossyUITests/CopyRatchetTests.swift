@@ -344,6 +344,7 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/CodeSheetModel.swift",
         "Sources/CrossyUI/CodeSquares.swift",
         "Sources/CrossyUI/CodeWindow.swift",
+        "Sources/CrossyUI/CodeZoom.swift",
         "Sources/CrossyUI/InviteScan.swift",
         "Sources/CrossyUI/ArrivalCopy.swift",
         "Sources/CrossyUI/ArrivalCopyMaps.swift",

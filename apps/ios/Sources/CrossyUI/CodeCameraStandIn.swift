@@ -7,6 +7,10 @@
 //   -demoCamera invite    a TV in a room's lobby: the board and the join QR
 //   -demoCamera off       the camera refused: the card, with the way to Settings
 //   -demoCameraReads <ms> the stand-in reads its code that long after the window opens
+//   -demoCameraReach <x>  how far the stand-in says it zooms (8 when not given)
+//
+// It zooms as a lens would: the drawing scales about the window's middle, under the lens's
+// darkened corners.
 //
 // Evidence only: a drawing, never a camera frame, and the code it reads is a fixture's.
 
@@ -52,10 +56,18 @@
             {
                 reads = .milliseconds(ms)
             }
+            var reach = CodeZoom.ceiling
+            if let at = arguments.firstIndex(of: "-demoCameraReach"),
+                arguments.indices.contains(at + 1), let most = Double(arguments[at + 1])
+            {
+                reach = most
+            }
             return CodeCamera(
                 authority: { true },
-                view: { intake in
-                    AnyView(CodeCameraStandInFrame(scene: scene, reads: reads, intake: intake))
+                view: { feed in
+                    AnyView(
+                        CodeCameraStandInFrame(
+                            scene: scene, reads: reads, reach: reach, feed: feed))
                 },
                 openSettings: {})
         }
@@ -67,16 +79,26 @@
     struct CodeCameraStandInFrame: View {
         let scene: CodeCameraStandIn.Scene
         let reads: Duration?
-        let intake: (String) -> Void
+        let reach: Double
+        let feed: CodeCameraFeed
 
         var body: some View {
             Canvas { context, size in
                 draw(&context, size: size)
             }
+            .scaleEffect(feed.zoom)
+            .animation(feed.ramp ? .easeOut(duration: 0.25) : nil, value: feed.zoom)
+            .overlay {
+                Canvas { context, size in
+                    lens(&context, size: size)
+                }
+            }
+            .clipped()
+            .onAppear { feed.reach(reach) }
             .task {
                 guard let reads else { return }
                 try? await Task.sleep(for: reads)
-                if !Task.isCancelled { intake(scene.payload) }
+                if !Task.isCancelled { feed.intake(scene.payload) }
             }
         }
 
@@ -124,10 +146,12 @@
             case .invite: board(&context, m: m)
             }
             qr(&context, m: m)
+        }
 
-            // The lens: darker toward the corners.
-            context.rotate(by: .degrees(2.5))
-            context.translateBy(x: -size.width / 2, y: -size.height / 2)
+        /// The lens: darker toward the corners, whatever the zoom.
+        private func lens(_ context: inout GraphicsContext, size: CGSize) {
+            let m = min(size.width, size.height)
+            let frame = CGRect(origin: .zero, size: size)
             context.fill(
                 Path(frame),
                 with: .radialGradient(
