@@ -151,14 +151,42 @@
     <string name="settings_solving_board_outline_on">Your square and word are outlined in your color, friends\' cursors in theirs.</string>
     <!-- Explanation under the outline switch when it is off. -->
     <string name="settings_solving_board_outline_off">Your square and word are tinted in your color.</string>
-    <!-- Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark. -->
+    <!-- Title of the Appearance section, which chooses light or dark colors. -->
+    <string name="settings_appearance_title">Appearance</string>
+    <!-- Appearance option that follows the device's light or dark setting. -->
+    <string name="settings_appearance_system">System</string>
+    <!-- Appearance option for light colors. -->
+    <string name="settings_appearance_light">Light</string>
+    <!-- Appearance option for dark colors. -->
+    <string name="settings_appearance_dark">Dark</string>
+    <!-- Label of the Appearance row that holds the System, Light and Dark options. -->
+    <string name="settings_appearance_mode">Light or dark</string>
+    <!-- Label of the row that chooses the app's colors, Studio, Crossy pink and the rest, and on iOS and Android the title of the page that lists them, one choice for light and one for dark. -->
     <string name="settings_appearance_palette">Colours</string>
     <!-- Colors option for Crossy's usual look, warm bone and grey. A name, the same one the usual iOS app icon carries; translate it as a short title. -->
     <string name="settings_appearance_studio">Studio</string>
     <!-- Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it. -->
     <string name="settings_appearance_pink">Crossy pink</string>
-    <!-- Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode. -->
-    <string name="settings_appearance_colors_footer">Applies to this device. Light or dark follows your device\'s setting.</string>
+    <!-- Colors option that turns the app's backgrounds and panels a pale straw yellow by day and a dark olive by night. A name; translate it as a short title. -->
+    <string name="settings_appearance_straw">Straw</string>
+    <!-- Colors option that turns the app's backgrounds and panels a pale coffee brown by day and a deep chocolate by night. A name, the earth pigment; translate it as a short title. -->
+    <string name="settings_appearance_umber">Umber</string>
+    <!-- Colors option for dark mode only, true black behind everything, for OLED screens. Keep the abbreviation. -->
+    <string name="settings_appearance_oled">OLED</string>
+    <!-- Label of the choice of colors the app uses when it is light. On iOS and Android, a heading on the Colours page above the list of options. -->
+    <string name="settings_appearance_day">Colours by day</string>
+    <!-- Label of the choice of colors the app uses when it is dark. On iOS and Android, a heading on the Colours page above the list of options. -->
+    <string name="settings_appearance_night">Colours by night</string>
+    <!-- Spoken label of the small picture of Crosstopher, the black square with eyes and the app's mascot, at the foot of the Colours options. His name; keep it. -->
+    <string name="settings_appearance_crosstopher">Crosstopher</string>
+    <!-- Asked after a long press on the Straw or Umber option. Hiding takes both off the Colours lists on this device; a theme already in use stays until changed. -->
+    <string name="settings_appearance_hide_hidden_title">Hide Straw and Umber?</string>
+    <!-- Button that hides Straw and Umber from the Colours lists. -->
+    <string name="settings_appearance_hide_hidden_confirm">Hide</string>
+    <!-- Button that closes the question and keeps Straw and Umber listed. -->
+    <string name="settings_appearance_hide_hidden_cancel">Cancel</string>
+    <!-- Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies. -->
+    <string name="settings_appearance_colors_footer">Applies to this device. System follows your device\'s light or dark setting.</string>
     <!-- Title of the Account page and of its row and section in Settings. -->
     <string name="settings_account_title">Account</string>
     <!-- Line naming how the person signed in. Discord, Apple and Hisbaan are brand names; email is the generic sign-in by email code. -->

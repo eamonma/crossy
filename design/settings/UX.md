@@ -35,7 +35,7 @@ Settings
 ├── Solving            (no trailing value)
 ├── Live Activity      iOS only; a switch in place, no page
 ├── App icon           iOS only; trailing: the current icon's name and picture
-├── Appearance         web only; trailing: System / Light / Dark
+├── Appearance         web: a section; iOS and Android: the Colours row, trailing: the theme painting now
 ├── Account            trailing: provider ("Discord", "Apple", "Email", "Hisbaan") or "Guest"
 ├── Privacy            opens the legal page (in-app Safari sheet on iOS)
 ├── Terms              likewise
@@ -235,21 +235,31 @@ icon.
 The list is data (`AppIconCatalog.all`); the art and how to add a room are in
 `docs/design/logo/app-icon/README.md`.
 
-### Appearance (the mode is web only; Colors is on every client)
+### Appearance (every client)
 
-Three options: System, Light, Dark. **System is new behavior**: a third stored value that
-keeps tracking `prefers-color-scheme` live. Today's binary toggle follows the OS only until
-first touched. The account menu's quick toggle stays and writes an explicit Light or Dark.
-iOS and Android render no Appearance row (ID-3: both grounds ship, system-driven).
+**Light or dark**: System, Light, Dark. System, the default, keeps tracking the device's
+setting live (`prefers-color-scheme` on the web). On the web the account menu's quick toggle
+stays and writes an explicit Light or Dark. On iOS and Android the choice is stored on the
+device and repaints the app in place, no relaunch; the Live Activity, widgets and the app
+icon keep following the system.
 
-A second row, **Colors**, picks the look: Studio (the default) or Crossy pink, each in light
-and dark. It is stored per browser under its own key, so the quick toggle never changes it
+**Colours by day** and **Colours by night** pick the look for each mode apart: the day theme
+paints light mode, the night theme dark mode. Studio is the default for both. A choice made
+before the split reads as the same theme for both. A night-only theme (OLED) is listed only
+under Colours by night. Hidden themes are carried but listed only on a device that has
+unlocked them (a per-device flag beside the choice, off by default). Each is stored per
+browser or per device under its own key, so the quick toggle never changes them
 (`apps/web/TOKENS.md`, "Palettes").
 
-iOS and Android carry the Colors row alone: a row naming the current look that opens a page
-of every look, each with a swatch of its light and dark paper. The choice is stored on the
-device and applies at once; the device's setting still picks light or dark. The looks and the
-floors they meet are one contract for all three clients (`vectors/themes`).
+The web's Appearance section holds three rows: Light or dark, Colours by day, Colours by
+night. With Light or Dark set, the Colours row that applies comes first; with System, day
+first.
+
+iOS and Android carry a Colours row naming the theme painting now. It opens the Colours page:
+Light or dark first, then Colours by day and Colours by night, each a list of its themes with
+a swatch of the paper, the current one checked. With Dark set, by night leads; otherwise by
+day. Both lists are always on the page. The looks and the floors they meet are one contract
+for all three clients (`vectors/themes`).
 
 ### Account
 

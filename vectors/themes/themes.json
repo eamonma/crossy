@@ -1,5 +1,5 @@
 {
-  "purpose": "Every look a person can choose in Settings, by id, each in light and dark, holding only the layer a theme may change: the grounds and surfaces, the board's paper, squares, blocks and grid, the word and crossing tints, and the room-card silhouette. Ink, gold, the functional hues, the player colours and Crosstopher are not here: no theme moves them. Each client owns its own token source and is pinned to its column here by a local test. Values are sRGB #RRGGBB, compared case-insensitively. README.md is the format and the recipe for a new theme.",
+  "purpose": "Every look a client carries for Settings, by id, each in the modes it offers (light and dark unless `modes` names fewer), holding only the layer a theme may change: the grounds and surfaces, the board's paper, squares, blocks and grid, the word and crossing tints, and the room-card silhouette. Ink, gold, the functional hues, the player colours and Crosstopher are not here: no theme moves them. Each client owns its own token source and is pinned to its column here by a local test. Values are sRGB #RRGGBB, compared case-insensitively. A `hidden` theme is carried but listed only on a device that has unlocked hidden themes. README.md is the format and the recipe for a new theme.",
   "clients": ["web", "native"],
   "roles": {
     "ground.canvas": {
@@ -277,6 +277,256 @@
             "open": "#B399A4",
             "block": "#080305",
             "line": "#9B858F"
+          }
+        }
+      }
+    },
+    {
+      "id": "straw",
+      "name": "settings.appearance.straw",
+      "hidden": true,
+      "light": {
+        "web": {
+          "ground": {
+            "canvas": "#F8F1CF",
+            "card": "#FFFDF5",
+            "hairline": "#DED6B1",
+            "muted": "#635D3F",
+            "fill": "#F5EECB",
+            "feature": "#FFFEF8"
+          },
+          "board": {
+            "square": "#FFFEF8",
+            "block": "#21201C",
+            "grid": "#DED6B1",
+            "number": "#635D3F",
+            "check": "#FFDBDC",
+            "pencil": "#7A7974"
+          },
+          "tints": { "word": "#E6F4FE", "crossing": "#FFF7C2" },
+          "silhouette": {
+            "open": "#FFFEF8",
+            "block": "#21201C",
+            "line": "#DED6B1"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#F8F1CF",
+            "card": "#FFFDF5",
+            "hairline": "#DED6B1",
+            "muted": "#847C5A"
+          },
+          "board": {
+            "square": "#FFFEF8",
+            "block": "#1B1A17",
+            "grid": "#DED6B1",
+            "number": "#847C5A",
+            "check": "#F5DAD6",
+            "pencil": "#777672"
+          },
+          "silhouette": {
+            "open": "#FFFEF8",
+            "block": "#1B1A17",
+            "line": "#DED6B1"
+          }
+        }
+      },
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#141503",
+            "card": "#1B1D06",
+            "hairline": "#3C3E25",
+            "muted": "#A8AA95",
+            "fill": "#25260E",
+            "feature": "#25260E"
+          },
+          "board": {
+            "square": "#323328",
+            "block": "#030302",
+            "grid": "#4F5239",
+            "number": "#A8AA95",
+            "check": "#67333A",
+            "pencil": "#969897"
+          },
+          "tints": { "word": "#364B61", "crossing": "#2D3F52" },
+          "silhouette": {
+            "open": "#A1A48F",
+            "block": "#050503",
+            "line": "#8C8E7B"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#141503",
+            "card": "#1B1D06",
+            "hairline": "#252612",
+            "muted": "#7C7E68"
+          },
+          "board": {
+            "square": "#323328",
+            "block": "#030302",
+            "grid": "#4F5239",
+            "number": "#A8AA95",
+            "check": "#67333A",
+            "pencil": "#969897"
+          },
+          "silhouette": {
+            "open": "#A1A48F",
+            "block": "#050503",
+            "line": "#8C8E7B"
+          }
+        }
+      }
+    },
+    {
+      "id": "umber",
+      "name": "settings.appearance.umber",
+      "hidden": true,
+      "light": {
+        "web": {
+          "ground": {
+            "canvas": "#FFEDD7",
+            "card": "#FFFCF8",
+            "hairline": "#E7CFB4",
+            "muted": "#6D5840",
+            "fill": "#FFEBD2",
+            "feature": "#FFFBF7"
+          },
+          "board": {
+            "square": "#FFFBF7",
+            "block": "#21201C",
+            "grid": "#E7CFB4",
+            "number": "#6D5840",
+            "check": "#FFDBDC",
+            "pencil": "#7A7874"
+          },
+          "tints": { "word": "#E6F4FE", "crossing": "#FFF7C2" },
+          "silhouette": {
+            "open": "#FFFBF7",
+            "block": "#21201C",
+            "line": "#E7CFB4"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#FFEDD7",
+            "card": "#FFFCF8",
+            "hairline": "#E7CFB4",
+            "muted": "#8F775D"
+          },
+          "board": {
+            "square": "#FFFBF7",
+            "block": "#1B1A17",
+            "grid": "#E7CFB4",
+            "number": "#8F775D",
+            "check": "#F5DAD6",
+            "pencil": "#777571"
+          },
+          "silhouette": {
+            "open": "#FFFBF7",
+            "block": "#1B1A17",
+            "line": "#E7CFB4"
+          }
+        }
+      },
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#1F0F07",
+            "card": "#28160D",
+            "hairline": "#4D362B",
+            "muted": "#BAA69C",
+            "fill": "#331F15",
+            "feature": "#331F15"
+          },
+          "board": {
+            "square": "#3E2E27",
+            "block": "#040202",
+            "grid": "#604A3E",
+            "number": "#BAA69C",
+            "check": "#67333A",
+            "pencil": "#9C9696"
+          },
+          "tints": { "word": "#364B61", "crossing": "#2D3F52" },
+          "silhouette": {
+            "open": "#B29C92",
+            "block": "#060303",
+            "line": "#9B877E"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#1F0F07",
+            "card": "#28160D",
+            "hairline": "#321F16",
+            "muted": "#8B776D"
+          },
+          "board": {
+            "square": "#3E2E27",
+            "block": "#040202",
+            "grid": "#604A3E",
+            "number": "#BAA69C",
+            "check": "#67333A",
+            "pencil": "#9C9696"
+          },
+          "silhouette": {
+            "open": "#B29C92",
+            "block": "#060303",
+            "line": "#9B877E"
+          }
+        }
+      }
+    },
+    {
+      "id": "oled",
+      "name": "settings.appearance.oled",
+      "modes": ["dark"],
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#000000",
+            "card": "#0B0C10",
+            "hairline": "#2A2E36",
+            "muted": "#9FA6B3",
+            "fill": "#16191E",
+            "feature": "#1A1915"
+          },
+          "board": {
+            "square": "#303640",
+            "block": "#000000",
+            "grid": "#474D59",
+            "number": "#9FA6B3",
+            "check": "#67333A",
+            "pencil": "#959AA1"
+          },
+          "tints": { "word": "#3A475A", "crossing": "#313B4A" },
+          "silhouette": {
+            "open": "#9DA5B3",
+            "block": "#000000",
+            "line": "#878E9A"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#000000",
+            "card": "#0B0C10",
+            "hairline": "#1A1D23",
+            "muted": "#70757E"
+          },
+          "board": {
+            "square": "#303640",
+            "block": "#000000",
+            "grid": "#474D59",
+            "number": "#9FA6B3",
+            "check": "#67333A",
+            "pencil": "#959AA1"
+          },
+          "silhouette": {
+            "open": "#9DA5B3",
+            "block": "#000000",
+            "line": "#878E9A"
           }
         }
       }

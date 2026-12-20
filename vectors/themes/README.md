@@ -4,9 +4,10 @@ status: normative
 
 # vectors/themes
 
-The looks a person can choose in Settings (Colors: Studio, Crossy pink), each in light and
-dark, and the floors every look meets. Light and dark still follow the device (or, on web,
-the Appearance mode); a theme picks the paper both modes are drawn on.
+The looks a person can choose in Settings (Colours), each in the modes it offers, and the
+floors every look meets. Appearance picks light or dark (System, the default, follows the
+device). A person picks one theme for the day and one for the night, apart: the day theme
+paints light mode and the night theme dark mode.
 
 Each client owns its token source (owner ruling 2026-12-13: no generator across clients).
 This family is the contract between them: every client is pinned to its column here by a
@@ -28,7 +29,16 @@ measures that.
   client does not paint from a theme: native paints your word and the crossing in your own
   colour, so `tints.*` is web only, as are `ground.fill` and `ground.feature`.
 - `themes`: by `id`, each with `name` (its copy key in `copy/settings.yaml`, always
-  `settings.appearance.<id>`) and `light` and `dark`. Each mode holds one block per client,
+  `settings.appearance.<id>`), and a block for each mode it offers.
+- `modes`: the modes a theme offers, `light`, `dark` or both. Absent means both. A theme
+  holds a `light` or `dark` block exactly when it offers that mode, and a client lists it
+  only in the matching picker: OLED is `["dark"]`, a night theme only. Studio offers both:
+  it is every picker's default and the baseline the `Kept` floors measure against.
+- `hidden`: `true` for a theme a client carries but lists only on a device that has
+  unlocked hidden themes, a per-device flag stored beside the theme choice and off by
+  default. A stored hidden theme still paints. Absent means listed. Every floor holds for a
+  hidden theme as for any other.
+- Each mode holds one block per client,
   `{ ground, board, tints?, silhouette }`, carrying exactly that client's roles. Values are sRGB `#RRGGBB`, compared
   case-insensitively.
 
@@ -63,7 +73,8 @@ an opacity coat lands on screen.
 - `contrastKept`: the WCAG ratio of `a` and `b` is at least `min` times Studio's, and
   wherever Studio's clears `floor`, this one clears it too.
 
-A runner fails on a metric, operand or role it does not know, and on a floor whose `on`
+A runner runs each floor over every theme in the modes the floor names that the theme
+offers. It fails on a metric, operand or role it does not know, and on a floor whose `on`
 names it but which it does not run. Studio is the baseline the `Kept` metrics measure
 against, so it is always present.
 
@@ -71,8 +82,9 @@ against, so it is always present.
 
 One entry per place, and a test on each client fails until every place has it:
 
-1. **The vector.** A `themes` entry here: an `id`, a `name` copy key, and `light` and
-   `dark` blocks for `web` and `native`. Run the floors on the values before landing them.
+1. **The vector.** A `themes` entry here: an `id`, a `name` copy key, `modes` if it offers
+   one mode only, `hidden` if it is unlisted until unlocked, and a block for `web` and
+   `native` in each mode it offers. Run the floors on the values before landing them.
 2. **The copy.** One message in `copy/settings.yaml` under the `name` key,
    `platforms: [web, ios, android]`, then `pnpm copy:gen`.
 3. **Web.** A `palette:` entry in `apps/web/TOKENS.md` (`pnpm --filter @crossy/web tokens`),
@@ -81,7 +93,8 @@ One entry per place, and a test on each client fails until every place has it:
 4. **iOS.** One `Theme` entry in `apps/ios/Sources/CrossyDesign/Themes.swift`.
 5. **Android.** One `Theme` entry in `apps/android/design/src/main/kotlin/crossy/design/Themes.kt`.
 
-The Settings rows list every theme a client carries, so nothing else moves.
+The day and night pickers list every theme a client carries that offers their mode and is
+not hidden (or is, once unlocked), so nothing else moves.
 
 ## Who reads it
 

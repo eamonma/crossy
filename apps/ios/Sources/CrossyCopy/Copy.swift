@@ -2727,8 +2727,28 @@ public enum Copy {
         }
 
         public enum appearance {
+            /// Appearance
+            /// Note: Title of the Appearance section, which chooses light or dark colors.
+            public static var title: String { CopyTable.string("settings.appearance.title", "Settings") }
+
+            /// System
+            /// Note: Appearance option that follows the device's light or dark setting.
+            public static var system: String { CopyTable.string("settings.appearance.system", "Settings") }
+
+            /// Light
+            /// Note: Appearance option for light colors.
+            public static var light: String { CopyTable.string("settings.appearance.light", "Settings") }
+
+            /// Dark
+            /// Note: Appearance option for dark colors.
+            public static var dark: String { CopyTable.string("settings.appearance.dark", "Settings") }
+
+            /// Light or dark
+            /// Note: Label of the Appearance row that holds the System, Light and Dark options.
+            public static var mode: String { CopyTable.string("settings.appearance.mode", "Settings") }
+
             /// Colours
-            /// Note: Label of the row that chooses the app's colors, Studio or Crossy pink, and on iOS and Android the title of the page that lists them. Each works in light and in dark.
+            /// Note: Label of the row that chooses the app's colors, Studio, Crossy pink and the rest, and on iOS and Android the title of the page that lists them, one choice for light and one for dark.
             public static var palette: String { CopyTable.string("settings.appearance.palette", "Settings") }
 
             /// Studio
@@ -2739,8 +2759,46 @@ public enum Copy {
             /// Note: Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it.
             public static var pink: String { CopyTable.string("settings.appearance.pink", "Settings") }
 
-            /// Applies to this device. Light or dark follows your device's setting.
-            /// Note: Footer under the Colors options. The choice is stored on this device only; the device's own light or dark setting still picks the mode.
+            /// Straw
+            /// Note: Colors option that turns the app's backgrounds and panels a pale straw yellow by day and a dark olive by night. A name; translate it as a short title.
+            public static var straw: String { CopyTable.string("settings.appearance.straw", "Settings") }
+
+            /// Umber
+            /// Note: Colors option that turns the app's backgrounds and panels a pale coffee brown by day and a deep chocolate by night. A name, the earth pigment; translate it as a short title.
+            public static var umber: String { CopyTable.string("settings.appearance.umber", "Settings") }
+
+            /// OLED
+            /// Note: Colors option for dark mode only, true black behind everything, for OLED screens. Keep the abbreviation.
+            public static var oled: String { CopyTable.string("settings.appearance.oled", "Settings") }
+
+            /// Colours by day
+            /// Note: Label of the choice of colors the app uses when it is light. On iOS and Android, a heading on the Colours page above the list of options.
+            public static var day: String { CopyTable.string("settings.appearance.day", "Settings") }
+
+            /// Colours by night
+            /// Note: Label of the choice of colors the app uses when it is dark. On iOS and Android, a heading on the Colours page above the list of options.
+            public static var night: String { CopyTable.string("settings.appearance.night", "Settings") }
+
+            /// Crosstopher
+            /// Note: Spoken label of the small picture of Crosstopher, the black square with eyes and the app's mascot, at the foot of the Colours options. His name; keep it.
+            public static var crosstopher: String { CopyTable.string("settings.appearance.crosstopher", "Settings") }
+
+            public enum hideHidden {
+                /// Hide Straw and Umber?
+                /// Note: Asked after a long press on the Straw or Umber option. Hiding takes both off the Colours lists on this device; a theme already in use stays until changed.
+                public static var title: String { CopyTable.string("settings.appearance.hideHidden.title", "Settings") }
+
+                /// Hide
+                /// Note: Button that hides Straw and Umber from the Colours lists.
+                public static var confirm: String { CopyTable.string("settings.appearance.hideHidden.confirm", "Settings") }
+
+                /// Cancel
+                /// Note: Button that closes the question and keeps Straw and Umber listed.
+                public static var cancel: String { CopyTable.string("settings.appearance.hideHidden.cancel", "Settings") }
+            }
+
+            /// Applies to this device. System follows your device's light or dark setting.
+            /// Note: Footer under the Colors options. The choices are stored on this device only; with System, the device's own light or dark setting picks which applies.
             public static var colorsFooter: String { CopyTable.string("settings.appearance.colorsFooter", "Settings") }
         }
 
