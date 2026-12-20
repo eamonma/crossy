@@ -4,9 +4,9 @@
 // and the board large on the right. Open clues: the clues with an empty square across the left
 // (openClues.ts, OpenClueList.tsx), each lit clue with who is on it, and the board small in the
 // right column under the clock. A stall or the room's option (PROTOCOL.md §9b) hands the screen to
-// the open clues; the first letter after a stall hands it back. The change is calm and slow both
-// ways: the roll steps out, the board glides to its small place and dims a little, then the clues
-// come up; back, the reverse. Under Reduce Motion it is a cut.
+// the open clues; sustained typing after a stall hands it back (phase.ts). The change is calm and
+// slow both ways: the roll steps out, the board glides to its small place and dims a little, then
+// the clues come up; back, the reverse. Under Reduce Motion it is a cut.
 //
 // The join code, when the room has it on, is the roll's last seat: one more place at the table.
 // In open clues it stands under the small board.
