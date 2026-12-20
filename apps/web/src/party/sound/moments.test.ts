@@ -285,20 +285,22 @@ describe("sound knows only what the screen shows", () => {
 });
 
 describe("the room's quiet", () => {
-  it("the room going quiet dozes; the letter that ends it wakes, eyes and all", () => {
-    expect(phaseMoment("solving", "stall", false)).toEqual({ k: "doze" });
-    expect(phaseMoment("stall", "solving", false)).toEqual({
-      k: "wake",
-      eyes: true,
-    });
-    expect(phaseMoment("solving", "finish", false)).toEqual({ k: "finish" });
+  it("a stall and the letter that ends it make no sound; the finish does", () => {
+    expect(phaseMoment("solving", "stall")).toBeNull();
+    expect(phaseMoment("vote", "stall")).toBeNull();
+    expect(phaseMoment("stall", "solving")).toBeNull();
+    expect(phaseMoment("stall", "vote")).toBeNull();
+    expect(phaseMoment("stall", "finish")).toEqual({ k: "finish" });
+    expect(phaseMoment("solving", "finish")).toEqual({ k: "finish" });
   });
 
-  it("under Reduce Motion the wake keeps its tune but the mark's eyes stay still", () => {
-    expect(phaseMoment("stall", "solving", true)).toEqual({
-      k: "wake",
-      eyes: false,
-    });
+  it("a room that stalls and wakes again hears only its letters", () => {
+    const r = room();
+    r.set(OPEN[0]!, "A", "ada");
+    r.setPhase("stall");
+    r.set(OPEN[1]!, "B", "bo");
+    r.setPhase("solving");
+    expect(r.kinds()).toEqual(["key", "key"]);
   });
 
   it("other turns of phase make no sound of their own", () => {
@@ -310,7 +312,7 @@ describe("the room's quiet", () => {
       ["stall", "stall"],
       ["stall", "finish"],
     ] as const)
-      expect(phaseMoment(a, b, false), `${a} to ${b}`).toEqual(
+      expect(phaseMoment(a, b), `${a} to ${b}`).toEqual(
         b === "finish" ? { k: "finish" } : null,
       );
   });
