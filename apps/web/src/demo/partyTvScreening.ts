@@ -19,12 +19,31 @@ const LONG_CLUE =
 
 /** The words the lab can put up, worst first. */
 export const SCREENING_WORDS = {
-  "6D": { num: 6, dir: "down", note: "8 letters, 3 people, the longest clue" },
+  "6D": {
+    num: 6,
+    dir: "down",
+    note: "8 letters, 3 people, wrong letters, the longest clue",
+  },
   "46A": { num: 46, dir: "across", note: "4 letters, 3 people" },
   "48D": { num: 48, dir: "down", note: "2 letters" },
   "40D": { num: 40, dir: "down", note: "11 letters, all six, 32 rows" },
+  "15D": { num: 15, dir: "down", note: "5 letters, one person" },
+  "103D": { num: 103, dir: "down", note: "4 letters, all six" },
 } as const;
 export type ScreeningWordKey = keyof typeof SCREENING_WORDS;
+
+/** Every member's name long, for `names=long`: the worst case for a row and the cast key. */
+const LONG_NAMES = [
+  "Bartholomew Featherstonehaugh-Cholmondly",
+  "Maximiliana Oyelaran-Whitcombe",
+  "Konstantinos Papadimitriou",
+  "Wilhelmina Vanderhoeven",
+  "Christabelle Okonkwo-Lindqvist",
+  "Alessandro Montgomery-Ishikawa",
+];
+
+/** The word the lab makes one person's: every keystroke in it goes to its first typist. */
+const SOLO_WORD = 15;
 
 /** Eight people to six: the two late joiners' keystrokes go to two of the six. */
 const FOLD: Readonly<Record<string, string>> = {
@@ -54,9 +73,23 @@ export function screeningLab(opts: {
   reduced: boolean;
   /** Where the room's replay stands, as a share of its rows. */
   at: number;
+  /** Every member's name long. */
+  longNames?: boolean;
 }): ScreeningLab {
   const f = endgameFixture("big");
-  const keystrokes = fold(f.keystrokes);
+  const folded = fold(f.keystrokes);
+  const solo = f.puzzle.downClues.find((c) => c.number === SOLO_WORD);
+  const soloBy = folded.events.find((e) =>
+    solo?.cells.includes(e.cell),
+  )?.userId;
+  const keystrokes = {
+    ...folded,
+    events: folded.events.map((e) =>
+      soloBy !== undefined && solo?.cells.includes(e.cell)
+        ? { ...e, userId: soloBy }
+        : e,
+    ),
+  };
   const picks = fold(f.picks);
   const prose = withProse(f.puzzle);
   const main = prose.downClues.find((c) => c.number === 6);
@@ -65,9 +98,14 @@ export function screeningLab(opts: {
     if (main?.cells.includes(e.cell))
       typed.set(e.userId, (typed.get(e.userId) ?? 0) + 1);
   const most = [...typed.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const members = f.members.slice(0, 6).map((m) => ({
+  const members = f.members.slice(0, 6).map((m, i) => ({
     ...m,
-    name: m.userId === most ? SCREENING_LONG_NAME : m.name,
+    name:
+      opts.longNames === true
+        ? (LONG_NAMES[i] ?? m.name)
+        : m.userId === most
+          ? SCREENING_LONG_NAME
+          : m.name,
   }));
   const puzzle: Puzzle = {
     ...prose,
