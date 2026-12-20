@@ -16,7 +16,7 @@ import type { Puzzle } from "../../domain/types";
 import { BAND, poseAt, settleAt } from "./anvil";
 import type { Pose } from "./anvil";
 import { ANIMAL_KINDS } from "./animals";
-import { centreOf } from "./ease";
+import { nameTagAt } from "./ease";
 import { stageFrame } from "./fired";
 import type { KilnRoom, KilnTitle } from "./fired";
 import { KilnCanvas } from "./KilnCanvas";
@@ -236,32 +236,24 @@ export function RevealStage(props: StageProps) {
   const cast = seq.cast;
 
   // The name lands on the squares: above them, or under them near the top edge. A moment with no
-  // squares names its people in the band instead.
+  // squares names its people in the band instead, and so does one whose squares leave the board no
+  // room (from the top rows to the bottom one).
   let tag: ReactNode = null;
   let bandNames: readonly string[] | null = null;
   if (card !== null && card.kind === "closing" && !seq.solo) bandNames = cast;
   if (reveal !== null && !seq.solo && lines.name > 0) {
     const ids = namedBy(reveal, cast);
-    if (reveal.cells.length === 0) bandNames = ids;
+    const at = nameTagAt(reveal.cells, cols, rows);
+    if (at === null) bandNames = ids;
     else {
-      const c = centreOf(reveal.cells, cols);
-      const top = reveal.cells.reduce(
-        (lo, s) => Math.min(lo, Math.floor(s / cols)),
-        Infinity,
-      );
-      const bottom = reveal.cells.reduce(
-        (hi, s) => Math.max(hi, Math.floor(s / cols)),
-        0,
-      );
-      const below = top < 2.5;
       tag = (
         <div
           className="tr-tag"
-          data-below={below || undefined}
+          data-below={at.below || undefined}
           style={
             {
-              left: `${Math.min(85, Math.max(15, (c.x / cols) * 100))}%`,
-              top: `${((below ? bottom + 1 : top) / rows) * 100}%`,
+              left: `${Math.min(85, Math.max(15, (at.x / cols) * 100))}%`,
+              top: `${(at.row / rows) * 100}%`,
               opacity: lines.name,
               "--k": lines.name,
               "--who":
