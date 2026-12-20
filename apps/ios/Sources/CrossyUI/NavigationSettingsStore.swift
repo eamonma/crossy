@@ -20,12 +20,15 @@ import Observation
 @MainActor
 @Observable
 public final class NavigationSettingsStore {
-    /// The defaults keys. Namespaced so a future prefs surface never collides.
-    private enum Key {
+    /// The defaults keys. Namespaced so a future prefs surface never collides. The Solving
+    /// registry (SolvingSettingsRegistry) binds each setting to its key; a shipped key never
+    /// changes, so a choice already made survives.
+    enum Key {
         static let skipFilledInWord = "nav.skipFilledInWord"
         static let endOfWordIsNextClue = "nav.endOfWordIsNextClue"
         static let backspaceIntoPreviousWord = "nav.backspaceIntoPreviousWord"
         static let spaceSwitchesDirection = "nav.spaceSwitchesDirection"
+        static let skipFinishedClues = "nav.skipFinishedClues"
         static let swipeSensitivity = "input.swipeSensitivity"
         static let outlinedBoardMarks = "board.outlinedMarks"
     }
@@ -64,6 +67,14 @@ public final class NavigationSettingsStore {
         didSet { defaults.set(spaceSwitchesDirection, forKey: Key.spaceSwitchesDirection) }
     }
 
+    /// On (the default everywhere, the behavior before it was a choice): Tab, Next clue and
+    /// the clue swipes pass over clues whose squares are all filled. Off: they take the
+    /// adjacent clue, full or not (owner ruling 2026-12-19). The Solving page's Skip
+    /// finished clues switch writes it.
+    public var skipFinishedClues: Bool {
+        didSet { defaults.set(skipFinishedClues, forKey: Key.skipFinishedClues) }
+    }
+
     /// How readily a swipe on the grid turns the page (root DESIGN.md §5): Relaxed
     /// accepts shorter, looser swipes, Precise waits for a deliberate one. Standard is
     /// the pre-preference behavior. Stored as the raw case string, mapped to the pure
@@ -95,6 +106,8 @@ public final class NavigationSettingsStore {
         self.backspaceIntoPreviousWord =
             defaults.object(forKey: Key.backspaceIntoPreviousWord) as? Bool ?? true
         self.spaceSwitchesDirection = defaults.bool(forKey: Key.spaceSwitchesDirection)
+        self.skipFinishedClues =
+            defaults.object(forKey: Key.skipFinishedClues) as? Bool ?? true
         // Absent (an unset device) or an unrecognized string both resolve to the
         // standard preset, the pre-preference behavior; only a stored, recognized
         // case moves off it.
@@ -111,7 +124,8 @@ public final class NavigationSettingsStore {
             skipFilledInWord: skipFilledInWord,
             endOfWord: endOfWordIsNextClue ? .nextClue : .firstBlank,
             backspaceIntoPreviousWord: backspaceIntoPreviousWord,
-            space: spaceSwitchesDirection ? .switchDirection : .clearAndAdvance)
+            space: spaceSwitchesDirection ? .switchDirection : .clearAndAdvance,
+            skipFinishedClues: skipFinishedClues)
     }
 
     /// The stored preference resolved to the board's swipe thresholds, the one bridge

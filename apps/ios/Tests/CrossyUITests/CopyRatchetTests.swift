@@ -151,7 +151,7 @@ final class CopyRatchetTests: XCTestCase {
             "SettingsAccountPage.swift", "SettingsCopyMaps.swift",
             "SettingsLiveActivitySection.swift", "SettingsAppIconPage.swift",
             "SettingsColorsPage.swift", "ReactionsStage.swift",
-            "SolvingTraceView.swift", "SwipeTestPad.swift",
+            "SolvingTraceView.swift", "SwipeTestPad.swift", "ClueHopTraceView.swift",
         ] {
             XCTAssertTrue(names.contains(name), "not scanned: \(name)")
         }
@@ -308,6 +308,7 @@ final class CopyRatchetTests: XCTestCase {
         let all = try FileManager.default.contentsOfDirectory(atPath: ui.path)
         let settingsOnly: Set<String> = [
             "ReactionsStage.swift", "SolvingTraceView.swift", "SwipeTestPad.swift",
+            "ClueHopTraceView.swift",
         ]
         return all
             .filter {
