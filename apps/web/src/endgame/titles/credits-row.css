@@ -1,7 +1,9 @@
 /* The Marquee (Marquee.tsx, ENDGAME.md ruling 55): the room's titles as a credits row, under the
    board (EndgameRoom.tsx). One line: each credit the title's name in the display face, then who, a dot
    in each person's colour and their names. The row scrolls sideways where it runs long; a phone
-   shows the lead and +N. Only the room's tokens; the one chroma is a person's colour, inline. */
+   shows the lead and +N. No name is cut short or shrunk: on a phone who goes beneath the title when
+   the credit would not fit its line, one to a line if need be (creditFit.ts). Only the room's
+   tokens; the one chroma is a person's colour, inline. */
 
 .tm-marquee {
   position: relative;
@@ -11,16 +13,18 @@
   background: var(--color-panel);
   color: var(--color-text);
 }
+/* Wiped down from its top, whatever its height: a credit with its names beneath is taller. The wipe
+   lets go when it ends, so the +N list under the head is never clipped. */
 .tm-marquee[data-arrive] {
-  animation: tm-arrive 320ms var(--ease-out) both;
+  animation: tm-arrive 320ms var(--ease-out) backwards;
 }
 @keyframes tm-arrive {
   from {
-    max-height: 0;
+    clip-path: inset(0 0 100% 0);
     opacity: 0;
   }
   to {
-    max-height: 56px;
+    clip-path: inset(0);
     opacity: 1;
   }
 }
@@ -53,8 +57,10 @@
   .tm-row[data-wide] {
     display: none;
   }
+  /* +N stands level with the lead's title, however many lines its names take beneath it. */
   .tm-row[data-narrow] {
     display: flex;
+    align-items: baseline;
     gap: 4px;
     padding: 0 4px 0 6px;
   }
@@ -146,8 +152,65 @@
 .tm-names {
   min-width: 0;
   margin-left: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* Who beneath the title: together on one line, or one to a line, each at full size. Only a name
+   wider than its line wraps. */
+.tm-credit[data-form] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  white-space: normal;
+}
+.tm-credit[data-form] .tm-name {
+  line-height: 1.25;
+}
+.tm-credit[data-form] .tm-sep {
+  display: none;
+}
+.tm-credit[data-form] .tm-names {
+  margin-left: 1px;
+}
+.tm-who[data-stack] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.35;
+}
+.tm-person {
+  display: flex;
+  /* The dot sits on the baseline: centred on the lower-case letters beside it. */
+  align-items: baseline;
+  gap: 5px;
+}
+.tm-person .tm-names {
+  margin-left: 0;
+}
+/* Unseen: the credit on one line, and who on a line of their own, for creditFit.ts to read. */
+.tm-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tm-measure > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+.tm-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+/* The +N list: each credit on a line of its own width. */
+.tm-panel .tm-credit {
+  width: 100%;
 }
 @media (max-width: 47.99rem) {
   .tm-credit {
@@ -197,6 +260,9 @@
   border-radius: var(--radius-3);
   background: var(--color-panel);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+  /* Its height is held to the room down to the column's foot (Marquee.tsx); past that it scrolls. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transform-origin: top center;
   animation: tm-open 180ms var(--ease-out) both;
 }
