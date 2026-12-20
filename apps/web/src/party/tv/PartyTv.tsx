@@ -10,8 +10,9 @@
 //
 // Crosstopher (beats.ts): Front row, his render made for the TV, greets the room in the lobby in
 // the board's cool light and sees it out at the finish in its gold (FrontRow.tsx); between, he is
-// the flat mark, asleep, blinking when someone joins and dozing through a stall, waking on the
-// letter that ends it.
+// the flat mark, asleep, blinking when someone joins and dozing through a stall, waking when typing
+// picks up again. The first time the solve screen switches for a reason in a room, a short line
+// says why (SwitchToast.tsx).
 //
 // Once the room is solved and someone in it presses play, the TV screens the replay with the room
 // (screening.ts): lights down, the board played back, one subtitle line under it, who moved it on
@@ -91,7 +92,14 @@ import {
   useWordWatch,
 } from "./useScreening";
 import type { TvScreening } from "./useScreening";
-import { FINISH_MS, tvBloom, tvPhase } from "./phase";
+import {
+  FINISH_MS,
+  noteLetter,
+  quietFrom,
+  stallMs,
+  tvBloom,
+  tvPhase,
+} from "./phase";
 import type { TvPhase } from "./phase";
 import { herePeople, strip } from "./strip";
 import { NO_ACTIVITY, activeAt, cursorMoves, noteActive } from "./activity";
@@ -99,6 +107,7 @@ import type { Activity } from "./activity";
 import { openClues, solveMode } from "./openClues";
 import { litClues, rollRows } from "./roll";
 import { SolveFrame } from "./SolveFrame";
+import { SwitchToast } from "./SwitchToast";
 import { TvStickers, useTvReactions } from "./TvStickers";
 import { EMPTY_MEMORY, newestWords, noteFill } from "./words";
 import "./tv.css";
@@ -113,6 +122,7 @@ const MARK_UNITS = 3.4;
 export function PartyTv({
   store,
   puzzle,
+  gameId = null,
   code,
   name,
   onExit,
@@ -124,6 +134,8 @@ export function PartyTv({
 }: {
   store: GameStore;
   puzzle: Puzzle;
+  /** The room's game id: what the TV has explained in it is remembered per room across a reload. */
+  gameId?: string | null;
   code: string | null;
   name: string | null;
   /** The room's replay, on a paired TV with the play log; null rests on the finished board. */
@@ -154,8 +166,10 @@ export function PartyTv({
   const reduced = useReducedMotion();
   const unit = useTvUnit();
 
-  // When this TV began watching: the quiet before its first letter counts from here.
-  const [watchingSince] = useState(() => Date.now());
+  // The room's quiet, from when this TV began watching (phase.ts): a stall waits longer on a
+  // bigger grid, and only sustained typing hands the board back after one.
+  const stall = stallMs(puzzle.cols, puzzle.rows);
+  const [quiet, setQuiet] = useState(() => quietFrom(Date.now()));
   const [memory, setMemory] = useState(EMPTY_MEMORY);
   // Each person's last letter or move, for the activity glow (activity.ts).
   const [activity, setActivity] = useState<Activity>(NO_ACTIVITY);
@@ -164,12 +178,15 @@ export function PartyTv({
       store.subscribeLiveFill((f) => {
         const at = Date.now();
         const by = store.writerOf(f.cell);
+        // The store relays a fill before it takes the frame's firstFillAt.
+        const started = store.firstFillAt !== null || f.before.size > 0;
+        setQuiet((q) => noteLetter(q, at, started, stall));
         setMemory((m) =>
           noteFill(m, { cell: f.cell, by, filled: f.filled }, at),
         );
         if (by !== null) setActivity((a) => noteActive(a, by, at));
       }),
-    [store],
+    [store, stall],
   );
   // A cursor that moves is a moment of its person's. The store keeps one map and changes it in
   // place, so the reading before is a copy.
@@ -213,12 +230,12 @@ export function PartyTv({
     return { fills: f, writers: w };
   }, [store, version, puzzle]);
 
-  const lastLetterAt = memory.lastAt ?? watchingSince;
   const phase = tvPhase({
     status: store.status,
     started: store.firstFillAt !== null || fills.size > 0,
     voteOpen: store.checkVote !== null,
-    lastLetterAt,
+    quiet,
+    stallMs: stall,
     finishSeenAt,
     now,
   });
@@ -229,9 +246,9 @@ export function PartyTv({
     phase === "lobby"
       ? LOBBY_DIM
       : mode === "open"
-        ? Math.min(OPEN_DIM, stallDim(now - lastLetterAt, reduced))
+        ? Math.min(OPEN_DIM, stallDim(now - quiet.lastAt, stall, reduced))
         : phase === "stall"
-          ? stallDim(now - lastLetterAt, reduced)
+          ? stallDim(now - quiet.lastAt, stall, reduced)
           : 1;
 
   useCrosstopherBeats(store, phase, reduced);
@@ -666,6 +683,12 @@ export function PartyTv({
           )}
         </div>
       )}
+
+      <SwitchToast
+        view={{ phase, mode: solving ? mode : null, option: options.openClues }}
+        room={gameId}
+        reduced={reduced}
+      />
 
       {shot === "end" && <Finale />}
 
