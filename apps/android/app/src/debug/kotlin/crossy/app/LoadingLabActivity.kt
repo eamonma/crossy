@@ -8,7 +8,8 @@
 //   list    rooms | puzzles | settings                          (default rooms)
 //   shape   rooms: live,solved,ended; puzzles: a count; omit it for nothing remembered
 //   hold    milliseconds before the data lands; omit it to hold forever
-//   page    settings only: colors opens the Colors page (the choice is stored and repaints the lab)
+//   page    settings only: colors opens the Colours page (the choice is stored and repaints the lab)
+//   mode, day, night, unlocked   the colours to store first (ThemeEvidence)
 //
 // The data that lands has the remembered shape (or the default plan's), so a hold then a landing
 // shows whether anything moves. Reduced motion is the system's own switch (animator duration scale
@@ -61,6 +62,7 @@ class LoadingLabActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CopyRuntime.install(this)
         enableEdgeToEdge()
+        ThemeEvidence.apply(this, intent)
         val list = intent.getStringExtra("list") ?: "rooms"
         val shape = intent.getStringExtra("shape")?.split(",")?.mapNotNull { it.trim().toIntOrNull() }
         val hold = if (intent.hasExtra("hold")) intent.getLongExtra("hold", 0L) else null
@@ -69,7 +71,7 @@ class LoadingLabActivity : ComponentActivity() {
 
         setContent {
             val themeStore = rememberThemeSettingsStore()
-            val ground = groundFor(themeStore.theme)
+            val ground = groundFor(themeStore.choice)
             var landed by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 if (hold != null) {
@@ -119,7 +121,7 @@ class LoadingLabActivity : ComponentActivity() {
                                 onOutlinedMarksChange = {},
                                 onSignOut = {},
                                 onDone = {},
-                                onThemeChange = themeStore::updateTheme,
+                                colours = themeStore,
                                 initialRoute = page,
                                 reactions = remember {
                                     ReactionSetEditorModel(initialPersonal = null, save = { ReactionSetOutcome.Saved(it) })

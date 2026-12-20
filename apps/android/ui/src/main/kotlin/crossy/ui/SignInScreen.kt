@@ -21,7 +21,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -175,8 +174,8 @@ fun SignInScreen(
     // Open a legal page in a Custom Tab (the composition root owns the browser leg, AAD-2). The quiet
     // privacy/terms footer at the screen's foot (iOS WelcomeScreen legalFooter, App Review 5.1.1).
     onOpenLegal: (LegalPage) -> Unit = {},
-    // The ground's darkness, which picks his plate (the app's ground follows the system's).
-    dark: Boolean = isSystemInDarkTheme(),
+    // The ground's darkness, which picks his plate (the app's ground, Appearance's mode).
+    dark: Boolean = currentGround().isDark,
     // Holds his wake at one moment (the debug lab's stills); null runs it live.
     heldMoment: WelcomeWake.Moment? = null,
 ) {

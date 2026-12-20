@@ -128,7 +128,7 @@ class EndgameLabActivity : ComponentActivity() {
         val reactionCell = keystrokes.events.last().cell
         val remote = if (intent.getStringExtra("party") == "tv") partyStandIn(members.first().first, members) else null
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             val reduceMotion = rememberReduceMotion()
             var stickers by remember { mutableStateOf(emptyList<ReactionSticker>()) }
             var replayWake by remember { mutableStateOf<Pair<FinishWake, Double>?>(null) }
@@ -237,7 +237,7 @@ class EndgameLabActivity : ComponentActivity() {
         val firstFill = Instant.parse("2026-12-10T20:00:00Z")
         val finish = firstFill.plusMillis((room.finishSeconds * 1000).toLong())
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             val reduceMotion = rememberReduceMotion()
             CrossyTheme(ground) {
                 Box(

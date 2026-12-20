@@ -1,6 +1,8 @@
 // The wire bench, debug builds only: the real RoomScreen over a GameStore fed scripted frames, for
 // review and screenshots of the room's recovery paths without a backend. Not a product surface: the
-// release build never carries it. Dark follows the system (`adb shell cmd uimode night yes`).
+// release build never carries it. Dark follows the stored Appearance, System by default
+// (`adb shell cmd uimode night yes`); `--es mode`, `--es day`, `--es night` and `--ez unlocked` store
+// the colours first (ThemeEvidence).
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.WireLabActivity --es state <state>
 //
@@ -77,9 +79,10 @@ class WireLabActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CopyRuntime.install(this)
         enableEdgeToEdge()
+        ThemeEvidence.apply(this, intent)
         val state = intent.getStringExtra("state") ?: "spectator"
         setContent {
-            val ground = groundFor(rememberThemeSettingsStore().theme)
+            val ground = groundFor(rememberThemeSettingsStore().choice)
             val store = remember { benchStore(state) }
             val scope = rememberCoroutineScope()
             CrossyTheme(ground) {

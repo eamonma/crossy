@@ -18,8 +18,9 @@ import androidx.compose.ui.graphics.Color
 import crossy.design.IdentityRoster
 
 /** Wrap shell and room content so M3 components read Crossy tokens. `ground` is the chosen theme in
- *  the device's mode (the root builds it with [groundFor]); its theme is provided as
- *  [LocalCrossyTheme], so every screen inside reads the same choice through [currentGround]. The shell
+ *  the mode Appearance picks (the root builds it with [groundFor]); it and its theme are provided as
+ *  [LocalCrossyGround] and [LocalCrossyTheme], so every screen inside reads the same choice through
+ *  [currentGround]. The shell
  *  paints the ground itself with no Surface, so the theme also sets the default content colour: text
  *  that names none (a screen's heading) reads in the ground's ink instead of Compose's black. */
 @Composable
@@ -28,6 +29,7 @@ fun CrossyTheme(ground: GridGround, content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalContentColor provides crossyContentColor(ground),
             LocalCrossyTheme provides ground.theme,
+            LocalCrossyGround provides ground,
             content = content,
         )
     }

@@ -101,9 +101,9 @@ class GridGround(val theme: Theme, val isDark: Boolean) {
         /** Studio by night: Observatory, the Moonlight room. */
         val OBSERVATORY = GridGround(Theme.studio, isDark = true)
 
-        /** Every theme in both modes, light first, in [Theme.all] order: what the contrast suites
-         *  walk, so a new theme meets every floor the moment it lands. */
+        /** Every theme in each mode it offers, light first, in [Theme.all] order: what the contrast
+         *  suites walk, so a new theme meets every floor the moment it lands. */
         val entries: List<GridGround> =
-            Theme.all.flatMap { listOf(GridGround(it, isDark = false), GridGround(it, isDark = true)) }
+            Theme.all.flatMap { theme -> listOf(false, true).filter(theme::offers).map { GridGround(theme, it) } }
     }
 }
