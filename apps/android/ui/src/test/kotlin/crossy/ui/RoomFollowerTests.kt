@@ -243,6 +243,47 @@ class RoomFollowerTests {
         assertEquals(false, f.folds(word), "a phone that cannot send keeps its own Story")
     }
 
+    // Folded, the pager sends the word it turns to up on the TV in the last one's place
+    // (WORD-ON-TV.md); unfolded it only turns the page.
+
+    @Test
+    fun turningThePageWhileTheWordIsUpSendsTheNewWordUp_PROTOCOL9a() {
+        val f = follower()
+        val word = PlaybackWord(WordDirection.Across, 1)
+        val next = PlaybackWord(WordDirection.Down, 2)
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))
+        f.show(word)
+        val first = sent.last()
+        f.heard(notice(2, 4, "u-me", PlaybackState.PAUSED, nonce = first.nonce, word = first.word))
+        f.turned(from = word, to = next)
+        val turned = sent.last()
+        assertEquals(PlaybackState.PAUSED, turned.state)
+        assertEquals(crossy.protocol.PlaybackWord(crossy.protocol.Direction.DOWN, 2), turned.word)
+        assertEquals(true, f.folds(next), "the view folds onto the new word")
+    }
+
+    @Test
+    fun turningThePageOfAnotherMembersWordSendsItUpAsThisMember_PROTOCOL9a() {
+        val f = follower()
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))
+        f.heard(notice(2, 4, "u-bo", PlaybackState.PAUSED, word = crossy.protocol.PlaybackWord(crossy.protocol.Direction.DOWN, 2)))
+        f.turned(from = PlaybackWord(WordDirection.Down, 2), to = PlaybackWord(WordDirection.Across, 1))
+        assertEquals(crossy.protocol.PlaybackWord(crossy.protocol.Direction.ACROSS, 1), sent.last().word)
+        assertEquals(PlaybackWord(WordDirection.Across, 1), f.shown?.word)
+    }
+
+    @Test
+    fun turningThePageUnfoldedSendsNothing_PROTOCOL9a() {
+        val f = follower()
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))
+        val before = sent.size
+        f.turned(from = PlaybackWord(WordDirection.Across, 1), to = PlaybackWord(WordDirection.Down, 2))
+        assertEquals(before, sent.size, "nothing is up: the pager only turns the page")
+        f.heard(notice(2, 4, "u-bo", PlaybackState.PAUSED, word = crossy.protocol.PlaybackWord(crossy.protocol.Direction.DOWN, 3)))
+        f.turned(from = PlaybackWord(WordDirection.Across, 1), to = PlaybackWord(WordDirection.Down, 2))
+        assertEquals(before, sent.size, "another word is up: this view was never folded")
+    }
+
     @Test
     fun anotherMembersWordIsSaidAndNamed() {
         val f = follower()

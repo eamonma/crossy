@@ -14,7 +14,9 @@ import crossy.protocol.WirePick
 import crossy.store.endgame.ClockNumbers
 import crossy.store.endgame.GridWord
 import crossy.store.endgame.PlayLog
+import crossy.store.endgame.PlayState
 import crossy.store.endgame.RenderedPick
+import crossy.store.endgame.Touch
 import crossy.store.endgame.logRows
 import crossy.store.endgame.wordKey
 import crossy.ui.copy.EnglishCopy
@@ -88,5 +90,24 @@ class PlayControllerTests {
         c.closeDetail()
         assertTrue(c.playing)
         assertFalse(999 in c.stage.lit)
+    }
+
+    /** A word up on the TV (WORD-ON-TV.md): the fold's play key closes the word and presses play as
+     *  a person would, so the room hears a playing press, even where closing the word resumed this
+     *  phone's own play (PROTOCOL.md 9a). */
+    @Test
+    fun theFoldsPlayKeyClosesTheWordAndPressesPlay_PROTOCOL9a() {
+        val c = controller()
+        val touches = ArrayList<Touch>()
+        c.handle.subscribe { if (it is Touch) touches += it }
+        c.play()
+        val t0 = System.nanoTime()
+        for (k in 1..30) c.tick(t0 + k * 16_000_000L)
+        c.openDetail(c.openable[3])
+        assertFalse(c.playing)
+        c.playOnFromFold()
+        assertEquals(null, c.detail)
+        assertTrue(c.player.isPlaying)
+        assertEquals(PlayState.PLAYING, (touches.last() as Touch.Press).state)
     }
 }
