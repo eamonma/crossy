@@ -8,6 +8,7 @@
 import CrossyUI
 import Foundation
 import SwiftUI
+import UIKit
 
 @main
 struct CrossyApp: App {
@@ -53,9 +54,12 @@ struct CrossyApp: App {
                 // Evidence only (-deckClaimProbe): the keyboard frame the system published,
                 // for the app UI tests. Mounts nothing without the flag.
                 .modifier(DeckClaimProbe())
-                // The look this device chose (Settings, Colors), for every screen below; a
-                // change there repaints in place. `-theme pink` on the launch line sets it for a run.
+                // The appearance and the day and night looks this device chose (Settings,
+                // Colours), for every screen below; a change there repaints in place.
+                // `-appearance dark`, `-themeDay pink`, `-themeNight oled` and `-themesUnlocked YES`
+                // on the launch line set them for a run.
                 .deviceTheme()
+                .modifier(DeviceAppearance())
                 .environment(pendingInvite)
                 .environment(pendingPlay)
                 .environment(pendingRoom)
@@ -111,6 +115,30 @@ struct CrossyApp: App {
             pendingRoom.gameId = gameId
         case .ignore:
             break
+        }
+    }
+}
+
+/// Light, Dark or System (Settings, Colours; AppearancePreference), set as every window's
+/// interface style, so presented sheets follow and System hands the choice back to the device at
+/// once. A SwiftUI preferredColorScheme set and then cleared left the Settings sheet in the old
+/// scheme. The Live Activity, the widgets and the icon are drawn outside these windows and keep
+/// following the system.
+private struct DeviceAppearance: ViewModifier {
+    @AppStorage(AppearancePreference.key) private var appearance = AppearancePreference.system
+        .rawValue
+
+    func body(content: Content) -> some View {
+        content.onChange(of: appearance, initial: true) { _, raw in
+            let style: UIUserInterfaceStyle =
+                switch AppearancePreference.parse(raw) {
+                case .system: .unspecified
+                case .light: .light
+                case .dark: .dark
+                }
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                for window in scene.windows { window.overrideUserInterfaceStyle = style }
+            }
         }
     }
 }

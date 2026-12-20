@@ -5,15 +5,17 @@ import XCTest
 
 @testable import CrossyUI
 
-// The looks a person can choose (Settings, Colors), pinned to vectors/themes (the contract
+// The looks a person can choose (Settings, Colours), pinned to vectors/themes (the contract
 // every client is held to; README.md there is the format). Four things:
 //
-// 1. Every theme iOS carries paints the vector's `native` column, role by role, in light and
-//    dark. The `roles` map names the iOS property each role lands on.
-// 2. The vector and Themes.swift hold the same ids, so adding a theme is one entry per place.
+// 1. Every theme iOS carries paints the vector's `native` column, role by role, in each mode
+//    it offers (`modes`, absent for both), and offers exactly those modes. The `roles` map
+//    names the iOS property each role lands on.
+// 2. The vector and Themes.swift hold the same ids and the same hidden ones, so adding a
+//    theme is one entry per place.
 // 3. Each theme's name is a copy key that resolves in the Settings table.
 // 4. Every floor in floors.json bound to `native` runs over every theme iOS carries, in the
-//    modes it names, from iOS's own tokens.
+//    modes it names that the theme offers, from iOS's own tokens.
 //
 // The metrics are restated here, not borrowed from production helpers, so the tests do not
 // grade their own homework:
@@ -49,6 +51,17 @@ final class ThemeVectorTests: XCTestCase {
 
     private func vectorThemes() throws -> [[String: Any]] {
         try XCTUnwrap(json("themes.json")["themes"] as? [[String: Any]], "themes is a list")
+    }
+
+    /// The modes a vector entry offers: its `modes`, or both when absent.
+    private func offeredModes(_ entry: [String: Any]) throws -> [String] {
+        guard let modes = entry["modes"] else { return ["light", "dark"] }
+        let list = try XCTUnwrap(modes as? [String], "modes is a list")
+        for mode in list where mode != "light" && mode != "dark" {
+            XCTFail("unknown mode \(mode) in modes")
+        }
+        XCTAssertFalse(list.isEmpty, "a theme offers at least one mode")
+        return ["light", "dark"].filter(list.contains)
     }
 
     /// The native column's role names (`ground.canvas`) and the iOS property each one names.
@@ -91,13 +104,25 @@ final class ThemeVectorTests: XCTestCase {
 
     // MARK: 1. Pinned, role by role
 
-    func test_everyThemePaintsTheVectorsNativeColumn_roleByRole_lightAndDark_ID6() throws {
+    func test_everyThemePaintsTheVectorsNativeColumn_roleByRole_inTheModesItOffers_ID6() throws {
         let roles = try nativeRoles()
         XCTAssertFalse(roles.isEmpty)
+        let known: Set<String> = ["id", "name", "modes", "hidden", "light", "dark"]
         for entry in try vectorThemes() {
             let id = try XCTUnwrap(entry["id"] as? String)
+            for key in entry.keys where !known.contains(key) {
+                XCTFail("\(id): unknown theme key \(key)")
+            }
             guard let theme = Theme.all.first(where: { $0.id == id }) else { continue }
+            let offered = try offeredModes(entry)
             for mode in ["light", "dark"] {
+                XCTAssertEqual(
+                    theme.offers(dark: mode == "dark"), offered.contains(mode),
+                    "\(id): offers \(mode) exactly when the vector does")
+                guard offered.contains(mode) else {
+                    XCTAssertNil(entry[mode], "\(id) holds a \(mode) block it does not offer")
+                    continue
+                }
                 let block = try XCTUnwrap(
                     (entry[mode] as? [String: Any])?["native"] as? [String: [String: String]],
                     "\(id) \(mode): a native block")
@@ -134,6 +159,19 @@ final class ThemeVectorTests: XCTestCase {
         XCTAssertEqual(Theme.all.first?.id, "studio", "Studio is the baseline and comes first")
     }
 
+    func test_theVectorAndThemesSwift_hideTheSameThemes() throws {
+        let vector = Set(
+            try vectorThemes().filter { ($0["hidden"] as? Bool) == true }.compactMap {
+                $0["id"] as? String
+            })
+        for entry in try vectorThemes() {
+            if let hidden = entry["hidden"] { XCTAssertTrue(hidden is Bool, "hidden is a Bool") }
+        }
+        XCTAssertEqual(Set(Theme.all.filter(\.hidden).map(\.id)), vector)
+        XCTAssertFalse(Theme.studio.hidden, "Studio, the default, is always listed")
+        XCTAssertTrue(Theme.studio.offers(dark: false) && Theme.studio.offers(dark: true))
+    }
+
     // MARK: 3. Each name resolves
 
     func test_eachThemeNameIsItsVectorCopyKey_andResolvesInTheSettingsStrings() throws {
@@ -167,7 +205,7 @@ final class ThemeVectorTests: XCTestCase {
             let on = try XCTUnwrap(floor["on"] as? [String: [String]], "\(id): on")
             guard let modes = on["native"] else { continue }
             for theme in Theme.all {
-                for mode in modes {
+                for mode in modes where theme.offers(dark: mode == "dark") {
                     try run(floor, id: id, theme: theme, mode: mode)
                 }
             }

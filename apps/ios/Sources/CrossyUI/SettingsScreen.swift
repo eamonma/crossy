@@ -6,7 +6,7 @@
 //   Profile                    avatar + name ("Add your name"; "Guest" for a guest)
 //   Reactions, Solving         the five emoji trailing; Solving bare
 //   Live Activity              a switch in place, no page (SettingsLiveActivitySection)
-//   Colors                     the current theme's name trailing (SettingsColorsPage)
+//   Colours                    the name of the theme painting now (SettingsColorsPage)
 //   App icon                   the current icon's name and picture trailing (SettingsAppIconPage)
 //   Account                    the provider trailing, or "Guest"
 //   Privacy, Terms             in-app Safari sheets (the composition root presents)
@@ -73,8 +73,6 @@ public struct SettingsScreen: View {
     /// every room's island host reads, so a flip here reaches an open room at once.
     @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
         LiveActivityPreference.defaultValue
-    /// This device's look (ThemePreference), named on the Colors row.
-    @AppStorage(ThemePreference.key) private var themeID = Theme.studio.id
     /// Close Settings. The shell presents Settings as a sheet from the avatar on Rooms, so the
     /// root carries Done, as the App Store's account sheet does. nil (previews) draws none.
     private let onDone: (() -> Void)?
@@ -188,7 +186,8 @@ public struct SettingsScreen: View {
                         Text(verbatim: Copy.settings.appearance.palette)
                             .foregroundStyle(g.ink)
                         Spacer(minLength: 8)
-                        Text(verbatim: Theme.resolve(id: themeID).name)
+                        // The theme painting now: the day's or the night's, by the mode.
+                        Text(verbatim: ground.theme.name)
                             .foregroundStyle(g.explanation)
                             .lineLimit(1)
                     }

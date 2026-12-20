@@ -33,10 +33,11 @@ between.**
 - **People** are the only color in the system. Paper records their letters; glass
   borrows their light; neither ever owns a hue of its own.
 
-**Themes.** A theme (Settings, Colors: Studio, Crossy pink) may tint the grounds and the
-paper, never the ink, the gold or the people. Its tint stays pale enough that every player
-colour is still the loudest thing on screen and as far from the paper as on Studio's;
-`vectors/themes/floors.json` measures that for every theme in light and dark.
+**Themes.** A theme (Settings, Colours: Studio, Crossy pink, OLED by night, and two hidden
+until unlocked) may tint the grounds and the paper, never the ink, the gold or the people. Its
+tint stays pale enough that every player colour is still the loudest thing on screen and as far
+from the paper as on Studio's; `vectors/themes/floors.json` measures that for every theme in
+each mode it offers.
 
 ## 2. Paper: the board
 
@@ -981,14 +982,20 @@ size, since no one is known yet. The count is the last visit's, capped at one sc
 stills the sheen. `-holdLoading <ms>` holds the first pages for review.
 BlankPaperToneTests holds the floors.
 
-**Ground selection (ID-3, proposed).** The app follows system appearance. Marketing
-and App Store screenshots lead with Observatory, because the honest use case is an
-evening call.
+**Ground selection (ID-3, amended 2026-12-19).** The app follows system appearance by
+default; Settings, Colours offers Light, Dark or System on this device (owner, 2026-12-19),
+applied app-wide in place through the root's colour scheme. The Live Activity, the widgets and
+the app icon keep following the system. Marketing and App Store screenshots lead with
+Observatory, because the honest use case is an evening call.
 
 **Themes.** Each look is one `Theme` entry in `Sources/CrossyDesign/Themes.swift`: its
-paper for both grounds, Studio's being the tables above. The system still picks the ground;
-the theme, stored on the device, picks the paper (`\.gridGround`, ThemeEnvironment.swift).
-`ThemeVectorTests` pins every entry to `vectors/themes` and runs its floors.
+paper for the grounds it offers, Studio's being the tables above. A person picks a day theme
+and a night theme apart, stored on the device; the ground on screen picks which paints
+(`\.gridGround`, ThemeEnvironment.swift). A night-only theme (OLED) is listed and resolved
+only by night. Hidden themes are listed once this device has unlocked them (five taps on
+Crosstopher at the foot of the Colours page, ThemeUnlock.swift); a long press on one offers to
+hide the pair again. `ThemeVectorTests` pins every entry to `vectors/themes` and runs its
+floors.
 
 ## 6. Type
 
@@ -1141,7 +1148,8 @@ lives in `design/check-vote/UX.md`, as amended by the device-tuning reversal (#3
   (adopted 2026-07-10; reaffirmed the same day). The owner briefly considered
   shipping one ground, then ruled both stay for v1 once the two renders were
   side by side: the app follows system light/dark. Nothing may hard-code either
-  ground's values past the token layer.
+  ground's values past the token layer. Amended 2026-12-19 (owner): System stays the
+  default, and Settings, Colours offers Light and Dark on this device too.
 - **ID-4 The key deck is clear glass pucks** (adopted 2026-07-10, hardware-gated).
   Build the acrylic deck per SP-i2; if it proves too much in hand, revert to
   Studio-quiet keys, the named alternate. **Hardware-confirmed 2026-07-10: the

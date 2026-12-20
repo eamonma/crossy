@@ -10,9 +10,9 @@ import XCTest
 // 2.x; the faint off track is ink over the card, composited the way `.opacity` lands.
 
 final class SwitchContrastTests: XCTestCase {
-    /// Every theme's surfaces, light and dark (Themes.swift): Studio's two first.
+    /// Every theme's surfaces in each mode it offers (Themes.swift): Studio's two first.
     private let grounds: [(String, GroundTokens)] = Theme.all.flatMap { theme in
-        [("\(theme.id) light", theme.light.ground), ("\(theme.id) dark", theme.dark.ground)]
+        theme.offeredPapers.map { ("\(theme.id) \($0.mode.rawValue)", $0.paper.ground) }
     }
 
     func test_onSwitch_isAnInkTrackWithASurfaceKnob_ID6() {

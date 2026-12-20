@@ -74,7 +74,7 @@ final class GroundTests: XCTestCase {
 
     func test_graphite_holds3To1OnTheSquareAndTheCheckCoat_andStaysSofterThanInk_D33() {
         for (board, ink) in Theme.all.flatMap({
-            [($0.light.board, $0.light.ground.ink), ($0.dark.board, $0.dark.ground.ink)]
+            $0.offeredPapers.map { ($0.paper.board, $0.paper.ground.ink) }
         }) {
             XCTAssertGreaterThanOrEqual(board.graphite.contrast(with: board.cell), 3)
             XCTAssertGreaterThanOrEqual(board.graphite.contrast(with: board.check), 3)

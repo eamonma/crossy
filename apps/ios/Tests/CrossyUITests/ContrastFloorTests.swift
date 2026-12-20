@@ -111,12 +111,14 @@ final class ContrastFloorTests: XCTestCase {
     }
 
     func test_theGroundsAreEachThemeLightAndDark_theContrastFlagIsNotAThird_ID6() {
-        // Two grounds per theme, light and dark; Increase Contrast is a flag on one of them.
-        XCTAssertEqual(GridGround.allCases.count, Theme.all.count * 2)
+        // One ground per mode a theme offers; Increase Contrast is a flag on one of them.
+        XCTAssertEqual(
+            GridGround.allCases.count, Theme.all.map(\.modes.count).reduce(0, +))
         XCTAssertEqual(Array(GridGround.allCases.prefix(2)), [.studio, .observatory])
         for theme in Theme.all {
             XCTAssertEqual(
-                GridGround.allCases.filter { $0.theme == theme }.map(\.isDark), [false, true])
+                GridGround.allCases.filter { $0.theme == theme }.map(\.isDark),
+                [false, true].filter(theme.offers(dark:)))
         }
         for ground in GridGround.allCases {
             XCTAssertFalse(ground.increasedContrast, "\(ground)")

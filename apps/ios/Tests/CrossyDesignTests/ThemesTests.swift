@@ -33,6 +33,35 @@ final class ThemesTests: XCTestCase {
         }
     }
 
+    // OLED offers the night alone (vectors/themes `modes`). It is never listed or resolved
+    // for the day; the day paper it carries is Studio's, so nothing can paint a stranger one.
+    func test_aNightOnlyTheme_isListedAndResolvedOnlyByNight() {
+        XCTAssertEqual(Theme.oled.modes, [.dark])
+        XCTAssertEqual(Theme.oled.light, Theme.studio.light)
+        XCTAssertEqual(Theme.resolve(id: "oled", dark: false), .studio)
+        XCTAssertEqual(Theme.resolve(id: "oled", dark: true), .oled)
+        XCTAssertFalse(Theme.listed(dark: false, unlocked: true).contains(.oled))
+        XCTAssertTrue(Theme.listed(dark: true, unlocked: false).contains(.oled))
+        XCTAssertEqual(Theme.oled.offeredPapers.map(\.mode), [.dark])
+    }
+
+    // Straw and Umber are carried but hidden: listed in neither picker until this device
+    // unlocks them, then in both. A stored hidden theme still resolves and paints.
+    func test_hiddenThemes_areListedOnlyOnceUnlocked_butAlwaysResolve() {
+        for dark in [false, true] {
+            let locked = Theme.listed(dark: dark, unlocked: false)
+            let open = Theme.listed(dark: dark, unlocked: true)
+            XCTAssertFalse(locked.contains(.straw) || locked.contains(.umber))
+            XCTAssertTrue(open.contains(.straw) && open.contains(.umber))
+            XCTAssertEqual(locked.first, .studio)
+            XCTAssertEqual(Theme.resolve(id: "straw", dark: dark), .straw)
+            XCTAssertEqual(Theme.resolve(id: "umber", dark: dark), .umber)
+        }
+        XCTAssertEqual(Set(Theme.all.filter(\.hidden)), [.straw, .umber])
+        XCTAssertEqual(Theme.listed(dark: false, unlocked: false), [.studio, .pink])
+        XCTAssertEqual(Theme.listed(dark: true, unlocked: false), [.studio, .pink, .oled])
+    }
+
     func test_studioComesFirst_idsAreUnique_andUnknownReadsAsStudio() {
         XCTAssertEqual(Theme.all.first, .studio)
         XCTAssertEqual(Set(Theme.all.map(\.id)).count, Theme.all.count)
@@ -50,14 +79,13 @@ final class ThemesTests: XCTestCase {
     // day (40%) and Moonlight's by night (45%), in every theme.
     func test_graphite_isInkMixedTowardTheSquare_inEveryTheme_D33() {
         for theme in Theme.all {
-            XCTAssertEqual(
-                theme.light.board.graphite,
-                theme.light.ground.ink.mixed(toward: theme.light.board.cell, amount: 0.40),
-                "\(theme.id) light")
-            XCTAssertEqual(
-                theme.dark.board.graphite,
-                theme.dark.ground.ink.mixed(toward: theme.dark.board.cell, amount: 0.45),
-                "\(theme.id) dark")
+            for (mode, paper) in theme.offeredPapers {
+                XCTAssertEqual(
+                    paper.board.graphite,
+                    paper.ground.ink.mixed(
+                        toward: paper.board.cell, amount: mode == .dark ? 0.45 : 0.40),
+                    "\(theme.id) \(mode)")
+            }
         }
     }
 
@@ -65,7 +93,7 @@ final class ThemesTests: XCTestCase {
     // numbers are held to their floors in CrossyUI (ContrastFloorTests), over every ground.
     func test_paperKeys_areTheBoardsSquare_inEveryTheme_A5() {
         for theme in Theme.all {
-            for (mode, paper) in [("light", theme.light), ("dark", theme.dark)] {
+            for (mode, paper) in theme.offeredPapers {
                 XCTAssertEqual(paper.keyPaper.fill, paper.board.cell, "\(theme.id) \(mode)")
                 XCTAssertEqual(
                     paper.keyPaper.pressedInk, Ground.studioKeyPaper.pressedInk,
@@ -78,7 +106,7 @@ final class ThemesTests: XCTestCase {
     // ink by day, lighter by night, and clear of 4.5:1 on every paper they meet (A5).
     func test_increasedContrastNumbers_liftPast4_5To1_inEveryTheme_A5() {
         for theme in Theme.all {
-            for (mode, paper) in [("light", theme.light), ("dark", theme.dark)] {
+            for (mode, paper) in theme.offeredPapers {
                 for (where_, surface) in [
                     ("canvas", paper.ground.canvas), ("card", paper.ground.cell),
                     ("square", paper.board.cell),
@@ -103,15 +131,14 @@ final class ThemesTests: XCTestCase {
     // off the canvas, never a slab.
     func test_paperKeyRims_matchStudiosRatioOnTheCanvas_A5() {
         for theme in Theme.all {
-            XCTAssertEqual(
-                theme.light.keyPaper.rim.contrast(with: theme.light.ground.canvas),
-                Ground.studioKeyPaper.rim.contrast(with: Ground.studio.canvas), accuracy: 0.1,
-                "\(theme.id) light")
-            XCTAssertEqual(
-                theme.dark.keyPaper.rim.contrast(with: theme.dark.ground.canvas),
-                Ground.observatoryKeyPaper.rim.contrast(with: Ground.observatory.canvas),
-                accuracy: 0.1, "\(theme.id) dark")
-            for (mode, paper) in [("light", theme.light), ("dark", theme.dark)] {
+            for (mode, paper) in theme.offeredPapers {
+                let studio = Theme.studio.paper(dark: mode == .dark)
+                XCTAssertEqual(
+                    paper.keyPaper.rim.contrast(with: paper.ground.canvas),
+                    studio.keyPaper.rim.contrast(with: studio.ground.canvas), accuracy: 0.1,
+                    "\(theme.id) \(mode)")
+            }
+            for (mode, paper) in theme.offeredPapers {
                 XCTAssertLessThan(
                     paper.featureCard.contrast(with: paper.ground.canvas), 1.5,
                     "\(theme.id) \(mode): the feature card is a step, not a slab")
