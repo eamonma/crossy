@@ -72,6 +72,8 @@ export default tseslint.config(
       // It is dist/ under another name, never hand-edited, never linted.
       "apps/ios/Crossy/SafariResources/**",
       "**/coverage/**",
+      // Gradle's output (test reports ship a generated report.js), gitignored like dist/.
+      "apps/android/**/build/**",
       ".claude/**",
       ".agents/**",
     ],

@@ -12,7 +12,7 @@
 // a new code. In a member's Party mode the last key leaves it, at once.
 //
 // When the screen starts showing a room, one line says how to reach the controls for six seconds.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import { LogOut, Maximize, TvMinimal, Volume2, VolumeX } from "lucide-react";
@@ -203,7 +203,10 @@ export function Footlights({
     raise();
   };
 
-  useEffect(() => {
+  // Listening starts in the commit that draws the row, not after paint: a key pressed as the
+  // screen appears is the browser's next input event, ahead of React's passive effects, and
+  // would otherwise fall on a screen not yet listening.
+  useLayoutEffect(() => {
     const key = (e: KeyboardEvent): void => onKey.current(e);
     const move = (e: PointerEvent | MouseEvent): void => onMove.current(e);
     window.addEventListener("keydown", key);
