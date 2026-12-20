@@ -542,6 +542,76 @@ final class GameStoreTests: XCTestCase {
         XCTAssertTrue(store.overlay.isEmpty)
     }
 
+    // The session holds cursors in memory only, so a redeploy forgets them. A person who sits
+    // still through it must still be placed on every other screen once they are back
+    // (PROTOCOL.md §9). Twins of the web store's re-send tests.
+
+    private func welcome(_ board: Board, role: Role) -> ServerMessage {
+        .welcome(
+            WelcomeMessage(
+                protocolVersion: 1,
+                selfIdentity: WelcomeMessage.SelfIdentity(userId: "me", role: role),
+                board: board))
+    }
+
+    /// The frames emitted since `mark`, so a test reads only what one step sent.
+    private func sent(_ store: GameStore, since mark: Int) -> [ClientMessage] {
+        Array(store.outbox.dropFirst(mark))
+    }
+
+    func test_reSendsTheCurrentCursorAfterAReconnectWelcomeWithNoMove_PROTOCOL9() {
+        let (store, _) = makeLiveStore()
+        store.moveCursor(cell: 4, direction: .across)
+        store.connectionLost()
+        let mark = store.outbox.count
+        store.receive(welcome(board()))
+        XCTAssertEqual(
+            sent(store, since: mark), [.moveCursor(MoveCursorMessage(cell: 4, direction: .across))])
+    }
+
+    func test_holdsAMoveMadeWhileReconnectingAndSendsTheNewestAfterTheWelcome_PROTOCOL9() {
+        let (store, _) = makeLiveStore()
+        store.moveCursor(cell: 4, direction: .across)
+        store.connectionLost()
+        let mark = store.outbox.count
+        store.moveCursor(cell: 9, direction: .down)
+        XCTAssertEqual(
+            sent(store, since: mark), [], "held while reconnecting: the welcome sends the newest")
+        store.receive(welcome(board()))
+        XCTAssertEqual(
+            sent(store, since: mark), [.moveCursor(MoveCursorMessage(cell: 9, direction: .down))])
+    }
+
+    func test_reSendsNothingAfterAWelcomeWhenNoCursorWasEverSet_PROTOCOL9() {
+        let (store, _) = makeLiveStore()
+        store.connectionLost()
+        let mark = store.outbox.count
+        store.receive(welcome(board()))
+        XCTAssertEqual(sent(store, since: mark), [])
+    }
+
+    func test_reSendsNothingWhenTheWelcomeSaysThisUserIsNowASpectator_PROTOCOL5() {
+        let (store, _) = makeLiveStore()
+        store.moveCursor(cell: 4, direction: .across)
+        store.connectionLost()
+        let mark = store.outbox.count
+        store.receive(welcome(board(), role: .spectator))
+        XCTAssertEqual(sent(store, since: mark), [])
+        // The spectator welcome forgot it: a later solver welcome has nothing to put back.
+        store.connectionLost()
+        store.receive(welcome(board(), role: .solver))
+        XCTAssertEqual(sent(store, since: mark), [])
+    }
+
+    func test_doesNotReSendOnAResyncSnapshot_PROTOCOL9() {
+        let (store, _) = makeLiveStore()
+        store.moveCursor(cell: 4, direction: .across)
+        let mark = store.outbox.count
+        store.receive(.sync(SyncMessage(board: board())))
+        XCTAssertEqual(
+            sent(store, since: mark), [], "the socket never dropped, so the session still has it")
+    }
+
     func test_heartbeatEmitsThroughTheSingleOutboundPath_PROTOCOL9() {
         let (store, _) = makeLiveStore()
         store.heartbeat()

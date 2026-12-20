@@ -792,7 +792,8 @@ fun RoomScreen(
 
     // The cursor relay (iOS SolveScreen.relayCursor): every selection change goes to the room,
     // throttled to the wire's 10/s cap with a leading send and one coalesced trailing send that
-    // always carries the latest position (PROTOCOL.md §9). The store refuses sends while connecting.
+    // always carries the latest position (PROTOCOL.md §9). The store refuses sends while connecting,
+    // holds them while reconnecting and re-sends the newest after every reconnect welcome.
     val relayScope = rememberCoroutineScope()
     val relay = remember(puzzle) { CursorRelayThrottle() }
     var trailingRelay by remember(puzzle) { mutableStateOf<Job?>(null) }
