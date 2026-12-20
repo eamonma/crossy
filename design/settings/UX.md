@@ -274,7 +274,7 @@ icon keep following the system.
 
 **Colours by day** and **Colours by night** pick the look for each mode apart: the day theme
 paints light mode, the night theme dark mode. Studio is the default for both. A choice made
-before the split reads as the same theme for both. A night-only theme (OLED) is listed only
+before the split reads as the same theme for both. A night-only theme (OLED, Dusk) is listed only
 under Colours by night. Hidden themes are carried but listed only on a device that has
 unlocked them (a per-device flag beside the choice, off by default). Each is stored per
 browser or per device under its own key, so the quick toggle never changes them

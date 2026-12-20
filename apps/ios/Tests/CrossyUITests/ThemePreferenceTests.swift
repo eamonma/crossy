@@ -93,14 +93,15 @@ final class ThemePreferenceTests: XCTestCase {
         XCTAssertEqual(ThemePreference.choice(store), ThemeChoice(day: .straw, night: .pink))
         // Straw stays in the day list while it is the day's choice; Umber does not return.
         let day = Theme.listed(dark: false, unlocked: false, chosen: .straw)
-        XCTAssertEqual(day, [.studio, .pink, .straw])
+        XCTAssertEqual(day, [.studio, .pink, .library, .blueprint, .straw])
         XCTAssertEqual(
-            Theme.listed(dark: true, unlocked: false, chosen: .pink), [.studio, .pink, .oled])
+            Theme.listed(dark: true, unlocked: false, chosen: .pink),
+            [.studio, .pink, .library, .blueprint, .oled, .dusk])
         // Once changed, it goes.
         ThemePreference.set(.pink, dark: false, store)
         XCTAssertEqual(
             Theme.listed(dark: false, unlocked: false, chosen: ThemePreference.theme(dark: false, store)),
-            [.studio, .pink])
+            [.studio, .pink, .library, .blueprint])
     }
 
     @MainActor

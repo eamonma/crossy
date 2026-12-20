@@ -494,6 +494,14 @@ messages:
     text: Crossy pink
     platforms: [web, ios, android]
     note: Colors option that turns the app's backgrounds, panels and the crossword's squares pink. Crossy is the app's name; keep it.
+  settings.appearance.library:
+    text: Library
+    platforms: [web, ios, android]
+    note: Colors option that turns the app's backgrounds and panels a pale sage green by day, like a reading room, and a deep bottle green by night, like a green glass desk lamp. A name; translate it as a short title.
+  settings.appearance.blueprint:
+    text: Blueprint
+    platforms: [web, ios, android]
+    note: Colors option that turns the app's backgrounds a pale drafting blue by day, with the crossword's black squares in dark blue, and a deep Prussian blue by night, like an architect's blueprint. A name; translate it as a short title.
   settings.appearance.straw:
     text: Straw
     platforms: [web, ios, android]
@@ -506,6 +514,10 @@ messages:
     text: OLED
     platforms: [web, ios, android]
     note: Colors option for dark mode only, true black behind everything, for OLED screens. Keep the abbreviation.
+  settings.appearance.dusk:
+    text: Dusk
+    platforms: [web, ios, android]
+    note: Colors option for dark mode only, a dim warm brown with no blue in the backgrounds, for solving late by a bedside lamp. A name; translate it as a short title.
   settings.appearance.day:
     text: Colours by day
     platforms: [web, ios, android]

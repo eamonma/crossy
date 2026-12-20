@@ -282,6 +282,202 @@
       }
     },
     {
+      "id": "library",
+      "name": "settings.appearance.library",
+      "light": {
+        "web": {
+          "ground": {
+            "canvas": "#EAF5E8",
+            "card": "#FAFDF9",
+            "hairline": "#CAD9C7",
+            "muted": "#535F50",
+            "fill": "#E7F2E4",
+            "feature": "#F6FBF4"
+          },
+          "board": {
+            "square": "#F9FDF8",
+            "block": "#0E1914",
+            "grid": "#CAD9C7",
+            "number": "#535F50",
+            "check": "#FFDBDC",
+            "pencil": "#777874"
+          },
+          "tints": { "word": "#E6F4FE", "crossing": "#FFF7C2" },
+          "silhouette": {
+            "open": "#F9FDF8",
+            "block": "#0E1914",
+            "line": "#CAD9C7"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#EAF5E8",
+            "card": "#FAFDF9",
+            "hairline": "#CAD9C7",
+            "muted": "#738370"
+          },
+          "board": {
+            "square": "#FBFEFA",
+            "block": "#0C1612",
+            "grid": "#CAD9C7",
+            "number": "#738370",
+            "check": "#F5DAD6",
+            "pencil": "#767672"
+          },
+          "silhouette": {
+            "open": "#FBFEFA",
+            "block": "#0C1612",
+            "line": "#CAD9C7"
+          }
+        }
+      },
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#01180F",
+            "card": "#062016",
+            "hairline": "#274136",
+            "muted": "#9DB4A9",
+            "fill": "#0F291F",
+            "feature": "#0F291F"
+          },
+          "board": {
+            "square": "#203B30",
+            "block": "#010704",
+            "grid": "#3B5549",
+            "number": "#9DB4A9",
+            "check": "#67333A",
+            "pencil": "#8E9C9A"
+          },
+          "tints": { "word": "#26524C", "crossing": "#214843" },
+          "silhouette": {
+            "open": "#9DB9AC",
+            "block": "#010704",
+            "line": "#82988E"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#01180F",
+            "card": "#062016",
+            "hairline": "#0F291F",
+            "muted": "#6A8176"
+          },
+          "board": {
+            "square": "#203B30",
+            "block": "#010704",
+            "grid": "#3B5549",
+            "number": "#9DB4A9",
+            "check": "#67333A",
+            "pencil": "#8E9C9A"
+          },
+          "silhouette": {
+            "open": "#9DB9AC",
+            "block": "#010704",
+            "line": "#82988E"
+          }
+        }
+      }
+    },
+    {
+      "id": "blueprint",
+      "name": "settings.appearance.blueprint",
+      "light": {
+        "web": {
+          "ground": {
+            "canvas": "#E2F5FC",
+            "card": "#F9FDFF",
+            "hairline": "#BAD7E2",
+            "muted": "#44636E",
+            "fill": "#DEF3FA",
+            "feature": "#F2FBFE"
+          },
+          "board": {
+            "square": "#F1FAFE",
+            "block": "#102743",
+            "grid": "#BAD7E2",
+            "number": "#44636E",
+            "check": "#FFDBDC",
+            "pencil": "#747776"
+          },
+          "tints": { "word": "#DAECFF", "crossing": "#FFF7C2" },
+          "silhouette": {
+            "open": "#F1FAFE",
+            "block": "#102743",
+            "line": "#BAD7E2"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#E2F5FC",
+            "card": "#F9FDFF",
+            "hairline": "#BAD7E2",
+            "muted": "#66838E"
+          },
+          "board": {
+            "square": "#F3FCFF",
+            "block": "#0C233F",
+            "grid": "#BAD7E2",
+            "number": "#66838E",
+            "check": "#F5DAD6",
+            "pencil": "#737574"
+          },
+          "silhouette": {
+            "open": "#F3FCFF",
+            "block": "#0C233F",
+            "line": "#BAD7E2"
+          }
+        }
+      },
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#000C1A",
+            "card": "#001425",
+            "hairline": "#1B3549",
+            "muted": "#99B2C1",
+            "fill": "#041D30",
+            "feature": "#041D30"
+          },
+          "board": {
+            "square": "#1B354A",
+            "block": "#00021A",
+            "grid": "#125B70",
+            "number": "#99B2C1",
+            "check": "#67333A",
+            "pencil": "#8C99A6"
+          },
+          "tints": { "word": "#174D62", "crossing": "#20465A" },
+          "silhouette": {
+            "open": "#AFCDD7",
+            "block": "#00021A",
+            "line": "#84A4B1"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#000C1A",
+            "card": "#001425",
+            "hairline": "#041D30",
+            "muted": "#657E94"
+          },
+          "board": {
+            "square": "#1B354A",
+            "block": "#00021A",
+            "grid": "#125B70",
+            "number": "#99B2C1",
+            "check": "#67333A",
+            "pencil": "#8C99A6"
+          },
+          "silhouette": {
+            "open": "#AFCDD7",
+            "block": "#00021A",
+            "line": "#84A4B1"
+          }
+        }
+      }
+    },
+    {
       "id": "straw",
       "name": "settings.appearance.straw",
       "hidden": true,
@@ -527,6 +723,58 @@
             "open": "#9DA5B3",
             "block": "#000000",
             "line": "#878E9A"
+          }
+        }
+      }
+    },
+    {
+      "id": "dusk",
+      "name": "settings.appearance.dusk",
+      "modes": ["dark"],
+      "dark": {
+        "web": {
+          "ground": {
+            "canvas": "#150C06",
+            "card": "#1D130C",
+            "hairline": "#443930",
+            "muted": "#B8A597",
+            "fill": "#261C15",
+            "feature": "#261C15"
+          },
+          "board": {
+            "square": "#3A312A",
+            "block": "#060402",
+            "grid": "#574C43",
+            "number": "#B8A597",
+            "check": "#67333A",
+            "pencil": "#9A9797"
+          },
+          "tints": { "word": "#4A4933", "crossing": "#3F3E2D" },
+          "silhouette": {
+            "open": "#C3B19D",
+            "block": "#070403",
+            "line": "#A29282"
+          }
+        },
+        "native": {
+          "ground": {
+            "canvas": "#150C06",
+            "card": "#1D130C",
+            "hairline": "#261C15",
+            "muted": "#837970"
+          },
+          "board": {
+            "square": "#3A312A",
+            "block": "#060402",
+            "grid": "#574C43",
+            "number": "#B8A597",
+            "check": "#67333A",
+            "pencil": "#9A9797"
+          },
+          "silhouette": {
+            "open": "#C3B19D",
+            "block": "#070403",
+            "line": "#A29282"
           }
         }
       }

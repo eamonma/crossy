@@ -79,7 +79,7 @@ export function SettingRow({
           )}
         </div>
         {control !== undefined && (
-          <div className="ml-auto shrink-0">{control}</div>
+          <div className="ml-auto max-w-full shrink-0">{control}</div>
         )}
       </div>
       <InlineError message={error ?? null} className="-mt-2 pb-3" />
@@ -114,12 +114,15 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  wrap = false,
 }: {
   ariaLabel?: string;
   ariaLabelledBy?: string;
   value: T;
   options: readonly { value: T; label: string; title?: string }[];
   onChange: (next: T) => void;
+  /** Lay the options on more lines when they outrun the row: a long list on a phone. */
+  wrap?: boolean;
 }) {
   const index = options.findIndex((o) => o.value === value);
   function move(delta: number, from: HTMLElement): void {
@@ -138,7 +141,10 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
-      className="inline-flex items-center gap-0.5 rounded-4 bg-sand-4 p-0.5"
+      className={cx(
+        "inline-flex items-center gap-0.5 rounded-4 bg-sand-4 p-0.5",
+        wrap && "flex-wrap justify-end",
+      )}
     >
       {options.map((option) => {
         const selected = option.value === value;

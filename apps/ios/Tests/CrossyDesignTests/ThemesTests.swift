@@ -33,16 +33,20 @@ final class ThemesTests: XCTestCase {
         }
     }
 
-    // OLED offers the night alone (vectors/themes `modes`). It is never listed or resolved
-    // for the day; the day paper it carries is Studio's, so nothing can paint a stranger one.
+    // OLED and Dusk offer the night alone (vectors/themes `modes`). Neither is ever listed or
+    // resolved for the day; the day paper each carries is Studio's, so nothing can paint a
+    // stranger one.
     func test_aNightOnlyTheme_isListedAndResolvedOnlyByNight() {
-        XCTAssertEqual(Theme.oled.modes, [.dark])
-        XCTAssertEqual(Theme.oled.light, Theme.studio.light)
-        XCTAssertEqual(Theme.resolve(id: "oled", dark: false), .studio)
-        XCTAssertEqual(Theme.resolve(id: "oled", dark: true), .oled)
-        XCTAssertFalse(Theme.listed(dark: false, unlocked: true).contains(.oled))
-        XCTAssertTrue(Theme.listed(dark: true, unlocked: false).contains(.oled))
-        XCTAssertEqual(Theme.oled.offeredPapers.map(\.mode), [.dark])
+        for theme in [Theme.oled, .dusk] {
+            XCTAssertEqual(theme.modes, [.dark], theme.id)
+            XCTAssertEqual(theme.light, Theme.studio.light, theme.id)
+            XCTAssertEqual(Theme.resolve(id: theme.id, dark: false), .studio, theme.id)
+            XCTAssertEqual(Theme.resolve(id: theme.id, dark: true), theme, theme.id)
+            XCTAssertFalse(Theme.listed(dark: false, unlocked: true).contains(theme), theme.id)
+            XCTAssertTrue(Theme.listed(dark: true, unlocked: false).contains(theme), theme.id)
+            XCTAssertEqual(theme.offeredPapers.map(\.mode), [.dark], theme.id)
+        }
+        XCTAssertEqual(Set(Theme.all.filter { $0.modes == [.dark] }), [.oled, .dusk])
     }
 
     // Straw and Umber are carried but hidden: listed in neither picker until this device
@@ -58,8 +62,11 @@ final class ThemesTests: XCTestCase {
             XCTAssertEqual(Theme.resolve(id: "umber", dark: dark), .umber)
         }
         XCTAssertEqual(Set(Theme.all.filter(\.hidden)), [.straw, .umber])
-        XCTAssertEqual(Theme.listed(dark: false, unlocked: false), [.studio, .pink])
-        XCTAssertEqual(Theme.listed(dark: true, unlocked: false), [.studio, .pink, .oled])
+        XCTAssertEqual(
+            Theme.listed(dark: false, unlocked: false), [.studio, .pink, .library, .blueprint])
+        XCTAssertEqual(
+            Theme.listed(dark: true, unlocked: false),
+            [.studio, .pink, .library, .blueprint, .oled, .dusk])
     }
 
     func test_studioComesFirst_idsAreUnique_andUnknownReadsAsStudio() {

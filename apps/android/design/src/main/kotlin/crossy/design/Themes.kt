@@ -118,6 +118,128 @@ data class Theme(
             ),
         )
 
+        /** Library: the reading room by day, pale sage (OKLCH H 140) round a board that stays paper, blocks
+         *  in bottle green; by night, under the green shade, deep bottle green (H 165) with the gold lamp
+         *  on it. Ink and the check coats are Studio's; the pencil is the ink thinned toward the square.
+         *  The card faces are Android's own (see ThemeLook). */
+        val library = Theme(
+            id = "library",
+            nameKey = "settings.appearance.library",
+            light = ThemeLook(
+                ground = GroundTokens(
+                    canvas = RGBColor(0xEAF5E8),
+                    cell = RGBColor(0xFAFDF9),
+                    ink = Ground.studio.ink,
+                    block = RGBColor(0x0C1612),
+                    gridLine = RGBColor(0xCAD9C7),
+                    number = RGBColor(0x738370),
+                ),
+                board = BoardTokens(
+                    cell = RGBColor(0xFBFEFA),
+                    block = RGBColor(0x0C1612),
+                    gridLine = RGBColor(0xCAD9C7),
+                    number = RGBColor(0x738370),
+                    check = RGBColor(0xF5DAD6),
+                    graphite = RGBColor(0x767672),
+                ),
+                silhouette = SilhouetteTokens(
+                    open = RGBColor(0xFBFEFA),
+                    block = RGBColor(0x0C1612),
+                    line = RGBColor(0xCAD9C7),
+                    terminalOpacity = Ground.studioSilhouette.terminalOpacity,
+                ),
+                // Sage, OKLCH L 0.915 C 0.023 H 141: Studio's step under the canvas.
+                cardFace = RGBColor(0xDBE7D9),
+            ),
+            dark = ThemeLook(
+                ground = GroundTokens(
+                    canvas = RGBColor(0x01180F),
+                    cell = RGBColor(0x062016),
+                    ink = Ground.observatory.ink,
+                    block = RGBColor(0x010704),
+                    gridLine = RGBColor(0x0F291F),
+                    number = RGBColor(0x6A8176),
+                ),
+                board = BoardTokens(
+                    cell = RGBColor(0x203B30),
+                    block = RGBColor(0x010704),
+                    gridLine = RGBColor(0x3B5549),
+                    number = RGBColor(0x9DB4A9),
+                    check = RGBColor(0x67333A),
+                    graphite = RGBColor(0x8E9C9A),
+                ),
+                silhouette = SilhouetteTokens(
+                    open = RGBColor(0x9DB9AC),
+                    block = RGBColor(0x010704),
+                    line = RGBColor(0x82988E),
+                    terminalOpacity = Ground.observatorySilhouette.terminalOpacity,
+                ),
+                // Bottle green, OKLCH L 0.343 C 0.038 H 166: Observatory's step over the night.
+                cardFace = RGBColor(0x253F34),
+            ),
+        )
+
+        /** Blueprint: drafting vellum by day, pale cyan (OKLCH H 222) with blocks inked in Prussian blue (H
+         *  255); by night, Prussian (H 245), a room deeper than Moonlight's, blue-black ink blocks and a
+         *  cyan drafting lattice. Ink and the check coats are Studio's; the pencil is the ink thinned
+         *  toward the square. The card faces are Android's own (see ThemeLook). */
+        val blueprint = Theme(
+            id = "blueprint",
+            nameKey = "settings.appearance.blueprint",
+            light = ThemeLook(
+                ground = GroundTokens(
+                    canvas = RGBColor(0xE2F5FC),
+                    cell = RGBColor(0xF9FDFF),
+                    ink = Ground.studio.ink,
+                    block = RGBColor(0x0C233F),
+                    gridLine = RGBColor(0xBAD7E2),
+                    number = RGBColor(0x66838E),
+                ),
+                board = BoardTokens(
+                    cell = RGBColor(0xF3FCFF),
+                    block = RGBColor(0x0C233F),
+                    gridLine = RGBColor(0xBAD7E2),
+                    number = RGBColor(0x66838E),
+                    check = RGBColor(0xF5DAD6),
+                    graphite = RGBColor(0x737574),
+                ),
+                silhouette = SilhouetteTokens(
+                    open = RGBColor(0xF3FCFF),
+                    block = RGBColor(0x0C233F),
+                    line = RGBColor(0xBAD7E2),
+                    terminalOpacity = Ground.studioSilhouette.terminalOpacity,
+                ),
+                // Vellum, OKLCH L 0.915 C 0.025 H 223: Studio's step under the canvas.
+                cardFace = RGBColor(0xD2E7EF),
+            ),
+            dark = ThemeLook(
+                ground = GroundTokens(
+                    canvas = RGBColor(0x000C1A),
+                    cell = RGBColor(0x001425),
+                    ink = Ground.observatory.ink,
+                    block = RGBColor(0x00021A),
+                    gridLine = RGBColor(0x041D30),
+                    number = RGBColor(0x657E94),
+                ),
+                board = BoardTokens(
+                    cell = RGBColor(0x1B354A),
+                    block = RGBColor(0x00021A),
+                    gridLine = RGBColor(0x125B70),
+                    number = RGBColor(0x99B2C1),
+                    check = RGBColor(0x67333A),
+                    graphite = RGBColor(0x8C99A6),
+                ),
+                silhouette = SilhouetteTokens(
+                    open = RGBColor(0xAFCDD7),
+                    block = RGBColor(0x00021A),
+                    line = RGBColor(0x84A4B1),
+                    terminalOpacity = Ground.observatorySilhouette.terminalOpacity,
+                ),
+                // Prussian, OKLCH L 0.304 C 0.038 H 245: Observatory's step over the night.
+                cardFace = RGBColor(0x1E3141),
+            ),
+        )
+
         /** Straw: a pale straw room by day (OKLCH H 97) round a board that stays paper-white, since
          *  the web's gold cursor must stay unmistakable on it (the vector's `gold.cursor-off-the-paper`
          *  caps the square at chroma 0.008); a dark olive night (H 112). Hidden until unlocked. Ink and
@@ -276,9 +398,44 @@ data class Theme(
             ),
         )
 
+        /** Dusk: night only, the bedside lamp. A dim warm room (OKLCH H 60) with no blue in the paper, the
+         *  squares a low-chroma warm grey so the gold keeps its distance, the word and crossing an olive
+         *  step on the web. Listed only in the night picker. */
+        val dusk = Theme(
+            id = "dusk",
+            nameKey = "settings.appearance.dusk",
+            light = null,
+            dark = ThemeLook(
+                ground = GroundTokens(
+                    canvas = RGBColor(0x150C06),
+                    cell = RGBColor(0x1D130C),
+                    ink = Ground.observatory.ink,
+                    block = RGBColor(0x070403),
+                    gridLine = RGBColor(0x261C15),
+                    number = RGBColor(0x837970),
+                ),
+                board = BoardTokens(
+                    cell = RGBColor(0x3A312A),
+                    block = RGBColor(0x060402),
+                    gridLine = RGBColor(0x574C43),
+                    number = RGBColor(0xB8A597),
+                    check = RGBColor(0x67333A),
+                    graphite = RGBColor(0x9A9797),
+                ),
+                silhouette = SilhouetteTokens(
+                    open = RGBColor(0xC3B19D),
+                    block = RGBColor(0x070403),
+                    line = RGBColor(0xA29282),
+                    terminalOpacity = Ground.observatorySilhouette.terminalOpacity,
+                ),
+                // Lamplit umber, OKLCH L 0.319 C 0.020 H 54: Observatory's step over the night.
+                cardFace = RGBColor(0x3B3029),
+            ),
+        )
+
         /** Every theme, in the order the Colours page lists them. Studio first: it is the default and
          *  the baseline the vector's kept floors measure against. */
-        val all: List<Theme> = listOf(studio, pink, straw, umber, oled)
+        val all: List<Theme> = listOf(studio, pink, library, blueprint, straw, umber, oled, dusk)
 
         /** The theme a stored id names. An absent or unknown id (a build that dropped it) reads as
          *  Studio. Ids compare bytewise (INV-1). */

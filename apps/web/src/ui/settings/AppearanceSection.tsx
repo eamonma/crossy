@@ -234,6 +234,7 @@ function PaletteRow({
             value={value}
             options={shown.map((p) => ({ value: p, label: COPY[p] }))}
             onChange={onChange}
+            wrap
           />
         </span>
       }

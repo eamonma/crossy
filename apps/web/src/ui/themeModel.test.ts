@@ -223,26 +223,44 @@ describe("parsePalette: a stored palette for one mode", () => {
 
 describe("palettesFor: what each picker lists", () => {
   it("lists every palette that offers the mode, Studio first, hidden ones only once unlocked", () => {
-    expect(palettesFor("light", false)).toEqual(["studio", "pink"]);
-    expect(palettesFor("dark", false)).toEqual(["studio", "pink", "oled"]);
+    expect(palettesFor("light", false)).toEqual([
+      "studio",
+      "pink",
+      "library",
+      "blueprint",
+    ]);
+    expect(palettesFor("dark", false)).toEqual([
+      "studio",
+      "pink",
+      "library",
+      "blueprint",
+      "oled",
+      "dusk",
+    ]);
     expect(palettesFor("light", true)).toEqual([
       "studio",
       "pink",
+      "library",
+      "blueprint",
       "straw",
       "umber",
     ]);
     expect(palettesFor("dark", true)).toEqual([
       "studio",
       "pink",
+      "library",
+      "blueprint",
       "straw",
       "umber",
       "oled",
+      "dusk",
     ]);
   });
 
-  it("hides straw and umber until unlocked, and OLED offers only the night", () => {
+  it("hides straw and umber until unlocked, and OLED and Dusk offer only the night", () => {
     expect([...HIDDEN_PALETTES]).toEqual(["straw", "umber"]);
     expect(PALETTE_MODES.oled).toEqual(["dark"]);
+    expect(PALETTE_MODES.dusk).toEqual(["dark"]);
     expect(PALETTE_MODES.studio).toEqual(["light", "dark"]);
   });
 });

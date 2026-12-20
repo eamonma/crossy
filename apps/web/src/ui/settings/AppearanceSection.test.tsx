@@ -78,10 +78,29 @@ function tap(after: number): void {
 }
 
 describe("Appearance: Colours by day and by night, chosen apart", () => {
-  it("lists each mode's looks: OLED only by night, the hidden pair absent", () => {
+  it("lists each mode's looks: OLED and Dusk only by night, the hidden pair absent", () => {
     mount();
-    expect(options("day")).toEqual(["studio", "pink"]);
-    expect(options("night")).toEqual(["studio", "pink", "oled"]);
+    expect(options("day")).toEqual(["studio", "pink", "library", "blueprint"]);
+    expect(options("night")).toEqual([
+      "studio",
+      "pink",
+      "library",
+      "blueprint",
+      "oled",
+      "dusk",
+    ]);
+  });
+
+  it("a Colours row wraps its looks onto more lines rather than running off a narrow screen", () => {
+    mount();
+    for (const row of ["day", "night"] as const) {
+      const group = host.querySelector(
+        `[aria-labelledby="appearance-${row}-label"]`,
+      )!;
+      expect(group.className).toContain("flex-wrap");
+      // The row's control may shrink to the row's width, so the wrap can happen.
+      expect(group.closest(".ml-auto")?.className).toContain("max-w-full");
+    }
   });
 
   it("pink by day and OLED by night are stored apart", () => {
@@ -153,13 +172,23 @@ describe("Appearance: Crosstopher unlocks the hidden looks", () => {
       "shy",
       "away",
     ]);
-    expect(options("day")).toEqual(["studio", "pink", "straw", "umber"]);
+    expect(options("day")).toEqual([
+      "studio",
+      "pink",
+      "library",
+      "blueprint",
+      "straw",
+      "umber",
+    ]);
     expect(options("night")).toEqual([
       "studio",
       "pink",
+      "library",
+      "blueprint",
       "straw",
       "umber",
       "oled",
+      "dusk",
     ]);
   });
 
@@ -196,7 +225,7 @@ describe("Appearance: Crosstopher unlocks the hidden looks", () => {
       (b) => b.textContent === C.hideHidden.confirm,
     )!;
     act(() => hide.click());
-    expect(options("day")).toEqual(["studio", "pink"]);
+    expect(options("day")).toEqual(["studio", "pink", "library", "blueprint"]);
     expect(localStorage.getItem("crossy-palettes-unlocked")).toBe("0");
   });
 
