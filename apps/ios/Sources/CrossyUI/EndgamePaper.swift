@@ -75,6 +75,8 @@ struct EndgamePaperForm: View {
     @State private var awake = false
     @State private var awakeToken = 0
     @State private var dragAxis: Axis?
+    /// The Marquee's height as laid out: past the running line's when its names stack.
+    @State private var marqueeHeight: CGFloat = 0
     /// A touch on the page: where and when it landed, and the place on the log under the line
     /// then. A touch with a new origin is a new touch, so a cancelled one leaves nothing.
     @State private var pageTouch: (origin: CGPoint, at: TimeInterval, logY: Double)?
@@ -448,11 +450,13 @@ struct EndgamePaperForm: View {
 
             // At rest on the finished room, the running line holds the titles' credits.
             if let marquee = marqueeUp(f) {
+                // As tall as its names need: stacked, they take the running line past its height,
+                // and the log clears to match (logTop).
                 EndgameMarqueeView(marquee: marquee, ground: ground) { playMoment?($0) }
-                    .frame(
-                        width: p.width - p.textX - numbers.trailing, height: numbers.runningLine,
-                        alignment: .leading
-                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: p.width - p.textX - numbers.trailing, alignment: .leading)
+                    .frame(minHeight: numbers.runningLine, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { marqueeHeight = $0 }
                     .offset(x: p.textX)
                     .transition(.opacity)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
@@ -509,8 +513,10 @@ struct EndgamePaperForm: View {
         let band = EndgamePaperPage.band(
             stampAge: stamp(f)?.age, life: player.numbers.stamp, press: player.numbers.press,
             still: reduceMotion)
+        let marquee = marqueeUp(f) != nil
         return p.logTop(
-            open: max(band, shown(caption(f)), liftWord(f) == nil ? 0 : 1, marqueeUp(f) == nil ? 0 : 1))
+            open: max(band, shown(caption(f)), liftWord(f) == nil ? 0 : 1, marquee ? 1 : 0),
+            band: marquee ? marqueeHeight : nil)
     }
 
     /// The credits stand in the running line while the board rests on the finished room and the

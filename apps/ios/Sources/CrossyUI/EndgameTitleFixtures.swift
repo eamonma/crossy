@@ -13,7 +13,7 @@ enum EndgameTitleFixtures {
     /// The titles for a fixture room, in the wire's shape: `{ reveal: [...] }`; nil for none.
     static func body(for fixture: EndgameFixture) -> [String: Any]? {
         switch fixture.key {
-        case "five": return ["reveal": five(fixture)]
+        case "five", "long": return ["reveal": five(fixture)]
         case "solo": return ["reveal": solo(fixture)]
         default: return nil
         }
@@ -30,7 +30,8 @@ enum EndgameTitleFixtures {
     // MARK: - The rooms
 
     /// A five-person daily: a sprint by the first person (the demo phone's owner), a potluck of
-    /// three, the room's rush hour, and the closer, rarest last.
+    /// three, the room's rush hour, and the closer, rarest last. The six with long names take the
+    /// same reveal, so no name fits a row.
     private static func five(_ room: EndgameFixture) -> [[String: Any]] {
         let log = Log(room)
         var out: [[String: Any]] = []

@@ -195,11 +195,14 @@ struct EndgameTitlesSection: View {
                     .foregroundStyle(ink.opacity(EndgameType.quiet))
                     .fixedSize(horizontal: false, vertical: true)
                 if !row.people.isEmpty {
-                    HStack(spacing: 14) {
+                    // A row while it fits, else one to a line: never cut short or squeezed.
+                    EndgameNameStack(alignment: .leading, spacing: 14, lineSpacing: 2) {
                         ForEach(row.people, id: \.id) { person in
-                            HStack(spacing: 5) {
+                            HStack(alignment: .firstTextBaseline, spacing: 5) {
                                 Circle().fill(Color(rgb: person.color)).frame(width: 7, height: 7)
+                                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
                                 Text(verbatim: person.name)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }

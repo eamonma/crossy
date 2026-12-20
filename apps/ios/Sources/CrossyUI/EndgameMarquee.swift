@@ -7,6 +7,9 @@
 // On iOS the room's head is the system's navigation bar, so the credits stand in the record's own
 // head: the running line under the board, while the board rests on the finished room and the line
 // has nothing else to say. The clue list's Titles section keeps the full list and Play again.
+//
+// Names are never cut short: who does not fit beside the title goes beneath it, stacked one to a
+// line if need be (EndgameMarqueeCredit), and the running line grows to hold them.
 
 import CrossyCopy
 import CrossyDesign
@@ -65,7 +68,7 @@ struct EndgameMarqueeView: View {
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             if width == .regular {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 18) {
@@ -73,6 +76,7 @@ struct EndgameMarqueeView: View {
                     }
                 }
             } else {
+                // The lead may run to more lines than one; "+N" stays level with its title.
                 if let lead = marquee.lead { item(lead) }
                 if !marquee.more.isEmpty { more }
                 Spacer(minLength: 0)
@@ -84,28 +88,10 @@ struct EndgameMarqueeView: View {
         Button {
             play(item.index)
         } label: {
-            HStack(spacing: 7) {
-                Text(verbatim: item.name)
-                    .font(.system(size: 17, weight: .semibold))
-                    .tracking(EndgameType.tracking(17))
-                    .foregroundStyle(ink)
-                    .layoutPriority(1)
-                if !item.people.isEmpty {
-                    Text(verbatim: "·").foregroundStyle(ink.opacity(EndgameType.quiet))
-                    HStack(spacing: 5) {
-                        ForEach(Array(item.people.enumerated()), id: \.offset) { _, person in
-                            Circle().fill(Color(rgb: person.color)).frame(width: 7, height: 7)
-                        }
-                        Text(verbatim: EndgameMarquee.names(item.people.map(\.name)))
-                            .foregroundStyle(ink.opacity(EndgameType.quiet))
-                    }
-                    .font(.system(size: 15, weight: .medium))
-                }
-            }
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            EndgameMarqueeCredit(item: item, ink: ink)
+                .padding(.vertical, 4)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: EndgameMarquee.label(item)))
@@ -138,5 +124,68 @@ struct EndgameMarqueeView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(verbatim: Copy.endgame.reveal.marquee.moreLabel(count: marquee.more.count)))
+    }
+}
+
+/// One credit at full size, never cut short: the title, then who beside it while that fits on the
+/// line; otherwise who goes beneath the title, as a row while that fits, else one to a line.
+/// ViewThatFits rather than EndgameNameStack: the row and the stack say who differently (the dots
+/// together before "Ivo and Sena", against a dot by each name).
+struct EndgameMarqueeCredit: View {
+    let item: EndgameMarquee.Item
+    let ink: Color
+
+    var body: some View {
+        let title = Text(verbatim: item.name)
+            .font(.system(size: 17, weight: .semibold))
+            .tracking(EndgameType.tracking(17))
+            .foregroundStyle(ink)
+            .fixedSize(horizontal: false, vertical: true)
+        if item.people.isEmpty {
+            title
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 7) {
+                    title
+                    Text(verbatim: "·").foregroundStyle(ink.opacity(EndgameType.quiet))
+                    together(item.people)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    together(item.people)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    EndgameNameStack(alignment: .leading, spacing: 14, lineSpacing: 2) {
+                        ForEach(Array(item.people.enumerated()), id: \.offset) { _, person in
+                            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                                dot(person)
+                                Text(verbatim: person.name)
+                                    .foregroundStyle(ink.opacity(EndgameType.quiet))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .font(.system(size: 15, weight: .medium))
+                }
+            }
+        }
+    }
+
+    /// Who, on one line: their dots, then their names as a list.
+    private func together(_ people: [EndgameTitlesReveal.Credits.Person]) -> some View {
+        HStack(spacing: 5) {
+            ForEach(Array(people.enumerated()), id: \.offset) { _, person in dot(person) }
+            Text(verbatim: EndgameMarquee.names(people.map(\.name)))
+                .foregroundStyle(ink.opacity(EndgameType.quiet))
+        }
+        .font(.system(size: 15, weight: .medium))
+        .fixedSize()
+    }
+
+    private func dot(_ person: EndgameTitlesReveal.Credits.Person) -> some View {
+        Circle().fill(Color(rgb: person.color)).frame(width: 7, height: 7)
+            // Sat on the baseline: centred on the lower-case letters beside it.
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
     }
 }
