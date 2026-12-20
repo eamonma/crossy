@@ -99,6 +99,36 @@
     scale(calc(0.92 + 0.08 * var(--k)));
   transform-origin: 50% 0;
 }
+/* Measured (RevealStage, tagFit.ts): never wider than the board, placed inside its edges in px, and
+   its names one to a line at full size when their row would be wider. A name wider than the board
+   wraps; none is cut short or shrunk. */
+.tr-tag[data-placed] {
+  transform: scale(calc(0.92 + 0.08 * var(--k)));
+}
+.tr-tag {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+}
+.tr-tag[data-stack] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: normal;
+  text-align: center;
+  border-radius: calc(var(--u) * 2.4);
+}
+.tr-tag[data-stack] .tr-sep {
+  display: none;
+}
+/* The names as one row, unseen: only its width is read. */
+.tr-tag-row {
+  visibility: hidden;
+  left: 0;
+  top: 0;
+  max-width: none;
+  pointer-events: none;
+}
 .tr-sep {
   color: var(--tr-muted);
 }

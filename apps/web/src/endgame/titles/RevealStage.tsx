@@ -18,6 +18,7 @@ import type { Pose } from "./anvil";
 import { ANIMAL_KINDS } from "./animals";
 import { nameTagAt } from "./ease";
 import { stageFrame } from "./fired";
+import { tagFits, tagLeft, tagStacks, tagTop } from "./tagFit";
 import type { KilnRoom, KilnTitle } from "./fired";
 import { KilnCanvas } from "./KilnCanvas";
 import { curtainOf, linesOf, mineOf } from "./light";
@@ -78,7 +79,19 @@ interface Measure {
   readonly band: BandSpot | null;
 }
 
-/** Names in their colours, a quiet dot between. */
+/** Where the name tag stands once measured: whether its names stack, and its place on the board,
+ * in px. Keyed by what it names and where, so a new tag starts unmeasured. */
+interface TagFit {
+  readonly key: string;
+  readonly stack: boolean;
+  /** Too tall for the room over its squares: its names go in the band. */
+  readonly spill: boolean;
+  readonly left: number | null;
+  readonly top: number | null;
+}
+
+/** Names in their colours, a quiet dot between; each name with its dot is one `.tr-who`, so a tag
+ * can stack them one to a line. */
 function Names({
   ids,
   nameOf,
@@ -91,7 +104,7 @@ function Names({
   return (
     <>
       {ids.map((id, i) => (
-        <span key={id}>
+        <span key={id} className="tr-who">
           {i > 0 && <span className="tr-sep"> · </span>}
           <span style={{ color: colorOf(id) }}>{nameOf(id)}</span>
         </span>
@@ -145,8 +158,12 @@ export function RevealStage(props: StageProps) {
   const text = useRef<HTMLSpanElement>(null);
   const bandBox = useRef<HTMLDivElement>(null);
   const deedBox = useRef<HTMLSpanElement>(null);
+  const layerBox = useRef<HTMLDivElement>(null);
+  const tagBox = useRef<HTMLDivElement>(null);
+  const rowBox = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(0);
   const [m, setM] = useState<Measure | null>(null);
+  const [fit, setFit] = useState<TagFit | null>(null);
 
   useLayoutEffect(() => {
     const el = stage.current;
@@ -238,36 +255,99 @@ export function RevealStage(props: StageProps) {
   // The name lands on the squares: above them, or under them near the top edge. A moment with no
   // squares names its people in the band instead, and so does one whose squares leave the board no
   // room (from the top rows to the bottom one).
+  // Never wider than the board: the names stay a row while it fits, else stack one to a line at
+  // full size, and the tag slides inside the board's edges (tagFit.ts). Until measured it stands as
+  // a row centred on its squares.
+  const spot = useMemo(
+    () => (reveal === null ? null : nameTagAt(reveal.cells, cols, rows)),
+    [reveal, cols, rows],
+  );
   let tag: ReactNode = null;
+  let tagKey: string | null = null;
   let bandNames: readonly string[] | null = null;
   if (card !== null && card.kind === "closing" && !seq.solo) bandNames = cast;
   if (reveal !== null && !seq.solo && lines.name > 0) {
     const ids = namedBy(reveal, cast);
-    const at = nameTagAt(reveal.cells, cols, rows);
-    if (at === null) bandNames = ids;
+    const at = spot;
+    const key =
+      at === null ? null : `${ids.join(",")}|${at.x}|${at.row}|${at.below}`;
+    const placed = fit !== null && fit.key === key ? fit : null;
+    if (at === null || placed?.spill === true) bandNames = ids;
     else {
+      tagKey = key;
+      const names = <Names ids={ids} nameOf={nameOf} colorOf={colorOf} />;
       tag = (
-        <div
-          className="tr-tag"
-          data-below={at.below || undefined}
-          style={
-            {
-              left: `${Math.min(85, Math.max(15, (at.x / cols) * 100))}%`,
-              top: `${(at.row / rows) * 100}%`,
-              opacity: lines.name,
-              "--k": lines.name,
-              "--who":
-                reveal.userIds.length === 1
-                  ? colorOf(reveal.userIds[0]!)
-                  : "var(--tr-ink)",
-            } as CSSProperties
-          }
-        >
-          <Names ids={ids} nameOf={nameOf} colorOf={colorOf} />
-        </div>
+        <>
+          <div
+            ref={tagBox}
+            className="tr-tag"
+            data-below={at.below || undefined}
+            data-stack={placed?.stack || undefined}
+            data-placed={placed?.left != null || undefined}
+            style={
+              {
+                ...(placed?.left != null && placed.top != null
+                  ? { left: `${placed.left}px`, top: `${placed.top}px` }
+                  : {
+                      left: `${Math.min(85, Math.max(15, (at.x / cols) * 100))}%`,
+                      top: `${(at.row / rows) * 100}%`,
+                    }),
+                opacity: lines.name,
+                "--k": lines.name,
+                "--who":
+                  reveal.userIds.length === 1
+                    ? colorOf(reveal.userIds[0]!)
+                    : "var(--tr-ink)",
+              } as CSSProperties
+            }
+          >
+            {names}
+          </div>
+          {/* The names as one row, unseen: how wide the row would be. */}
+          <div ref={rowBox} className="tr-tag tr-tag-row" aria-hidden>
+            {names}
+          </div>
+        </>
       );
     }
   }
+
+  // Measure the tag: first whether its names stack, then, laid out so, where it stands.
+  useLayoutEffect(() => {
+    const layer = layerBox.current;
+    const el = tagBox.current;
+    const row = rowBox.current;
+    const st = stage.current;
+    if (tagKey === null || spot === null || !layer || !el || !row || !st)
+      return;
+    const board = layer.clientWidth;
+    if (board <= 0) return;
+    const stack = tagStacks(row.offsetWidth, board);
+    if (fit === null || fit.key !== tagKey || fit.stack !== stack) {
+      setFit({ key: tagKey, stack, spill: false, left: null, top: null });
+      return;
+    }
+    const u = parseFloat(getComputedStyle(el).paddingTop) / 0.5;
+    const gap = Number.isFinite(u) ? u * 0.8 : 0;
+    const from = layer.getBoundingClientRect().top;
+    const ceiling = st.getBoundingClientRect().top - from;
+    const band = bandBox.current?.getBoundingClientRect().top;
+    const line = (spot.row / rows) * layer.clientHeight;
+    const height = el.offsetHeight;
+    if (
+      band !== undefined &&
+      !tagFits(line, spot.below, height, gap, ceiling, band - from)
+    ) {
+      setFit({ ...fit, spill: true });
+      return;
+    }
+    const left = tagLeft((spot.x / cols) * board, el.offsetWidth, board);
+    const top = tagTop(line, spot.below, height, gap, ceiling);
+    const near = (a: number | null, b: number) =>
+      a !== null && Math.abs(a - b) < 0.5;
+    if (!near(fit.left, left) || !near(fit.top, top))
+      setFit({ ...fit, left, top });
+  }, [tagKey, spot, size, fit, cols, rows]);
 
   const title = card?.title ?? null;
   const said = spoken(card, pos.step, cast, nameOf);
@@ -307,6 +387,7 @@ export function RevealStage(props: StageProps) {
             style={{ "--aspect": `${cols} / ${rows}` } as CSSProperties}
           >
             <div
+              ref={layerBox}
               className="tr-layer"
               style={
                 flinch === 0

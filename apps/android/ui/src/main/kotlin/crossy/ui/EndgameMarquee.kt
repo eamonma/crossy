@@ -5,7 +5,9 @@
 // stay off the share card (ruling 38). Order and lead: :store's Marquee.
 //
 // It sits in the room's head, in the space above the board where the solve screen's slack rises;
-// where there is none, at the top of the space under the board.
+// where there is none, at the top of the space under the board. Names are never cut short: who does
+// not fit beside the title goes beneath it, one to a line if need be, and the head grows to hold
+// them (MarqueeHead), the log under it giving way when it stands in the bay.
 
 package crossy.ui
 
@@ -14,7 +16,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,28 +40,33 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.store.endgame.Marquee
 import crossy.store.endgame.SaidTitle
 import crossy.ui.copy.Copy
-
-/** The head's height, and the least room above the board it takes there. */
-private val HEAD = 52.dp
-private val LEAST = 40.dp
 
 @Composable
 internal fun EndgameMarquee(
@@ -64,6 +75,8 @@ internal fun EndgameMarquee(
     ground: GridGround,
     frame: EndgameFrame,
     modifier: Modifier = Modifier,
+    /** How much more of the bay's top the head takes than its own height: the log gives way to it. */
+    onClear: (Dp) -> Unit = {},
 ) {
     val credits = remember(reveal.said) { Marquee.credits(reveal.said) }
     val phone = Marquee.phone(credits) ?: return
@@ -71,35 +84,48 @@ internal fun EndgameMarquee(
     val ink = ground.tokens.ink.toColor()
     val muted = ground.tokens.number.toColor()
     val members = reveal.members
-    // Above the board where the slack is; else at the top of the space under it.
-    val above = frame.boardY >= LEAST
-    val h = if (above) minOf(HEAD, frame.boardY) else HEAD
-    val y = if (above) frame.boardY - h else frame.bayY
-    Row(
-        modifier.offset(y = y).height(h).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    val density = LocalDensity.current
+    // Above the board where the slack is; else at the top of the space under it. Names that stack take
+    // the head past its height: above the board while the slack holds them, else at the bay's top.
+    var need by remember { mutableFloatStateOf(0f) }
+    val place = MarqueeHead.place(frame.boardY.value, frame.bayY.value, need)
+    val clear = rememberUpdatedState(onClear)
+    LaunchedEffect(place.clear) { clear.value(place.clear.dp) }
+    Box(
+        modifier.offset(y = place.y.dp).height(place.height.dp).padding(horizontal = 12.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        val lead = reveal.said[phone.lead.index]
-        Credit(lead, phone.lead, people, ink, muted, Modifier.weight(1f, fill = false), everyone = members) { reveal.play(phone.lead.index) }
-        if (phone.more > 0) {
-            Box(
-                Modifier
-                    .heightIn(min = 44.dp)
-                    .widthIn(min = 44.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { open = true },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "+${phone.more}",
-                    color = ink,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .border(1.dp, ground.tokens.gridLine.toColor(), CircleShape)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
+        Row(
+            Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)
+                .onSizeChanged { need = with(density) { it.height.toDp().value } },
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val lead = reveal.said[phone.lead.index]
+            // "+N" stays level with the title, however many lines the names beneath it take.
+            Credit(
+                lead, phone.lead, people, ink, muted, Modifier.weight(1f, fill = false).alignByBaseline(), everyone = members,
+            ) { reveal.play(phone.lead.index) }
+            if (phone.more > 0) {
+                Box(
+                    Modifier
+                        .alignByBaseline()
+                        .heightIn(min = 44.dp)
+                        .widthIn(min = 44.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { open = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "+${phone.more}",
+                        color = ink,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .border(1.dp, ground.tokens.gridLine.toColor(), CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
     }
@@ -109,35 +135,27 @@ internal fun EndgameMarquee(
     }
 }
 
-/** One credit: the title's name, and who, a dot in each person's colour by their names, on one line in
- *  the head; in the sheet its line under them. The room's moment names nobody: its dots are everyone's. */
+/** One credit, at full size and never cut short: the title's name, and who, a dot in each person's
+ *  colour by their names. In the head, who stands beside the title while that fits on the line;
+ *  otherwise beneath it, together on one line while that fits, else one to a line ([MarqueeCredit]).
+ *  In the sheet, who stands under the title, together or one to a line, and the title's line under
+ *  them. The room's moment names nobody: its dots are everyone's. */
 @Composable
 private fun Credit(
     said: SaidTitle,
     credit: Marquee.Credit,
     people: EndgamePeople,
-    ink: androidx.compose.ui.graphics.Color,
-    muted: androidx.compose.ui.graphics.Color,
+    ink: Color,
+    muted: Color,
     modifier: Modifier = Modifier,
     sheet: Boolean = false,
     everyone: List<String> = emptyList(),
     onPlay: () -> Unit,
 ) {
-    val names = if (credit.room) null else namesOf(credit.userIds.map { people.nameOf(it) ?: Copy.analysis.unknownSolver })
+    val names = if (credit.room) null else credit.userIds.map { people.nameOf(it) ?: Copy.analysis.unknownSolver }
+    val together = names?.let(::namesOf)
     val dots = if (credit.room) everyone else credit.userIds
-    val spoken = listOfNotNull(said.name, names, said.line).joinToString(" ")
-    val who: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            for (id in dots) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(people.colorOf(id).toColor()))
-                Spacer(Modifier.width(3.dp))
-            }
-            if (names != null) {
-                Spacer(Modifier.width(3.dp))
-                Text(names, color = muted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+    val spoken = listOfNotNull(said.name, together, said.line).joinToString(" ")
     val tappable = modifier
         .heightIn(min = 44.dp)
         .clip(RoundedCornerShape(10.dp))
@@ -147,19 +165,77 @@ private fun Credit(
             role = Role.Button
         }
         .padding(horizontal = 8.dp, vertical = 4.dp)
-    if (sheet) {
-        Column(tappable, verticalArrangement = Arrangement.Center) {
-            Text(said.name, color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            who()
-            Text(said.line, color = muted, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+    val titleStyle = TextStyle(color = ink, fontSize = if (sheet) 20.sp else 17.sp, fontWeight = FontWeight.SemiBold)
+    val whoStyle = TextStyle(color = muted, fontSize = 14.sp)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(tappable, contentAlignment = Alignment.CenterStart) {
+        val within = if (constraints.hasBoundedWidth) constraints.maxWidth.toFloat() else null
+        val titleW = remember(said.name, titleStyle, density) { measurer.measure(said.name, titleStyle).size.width.toFloat() }
+        val togetherW = remember(together, dots.size, density) {
+            with(density) { (DOT + DOT_GAP).toPx() } * dots.size +
+                (together?.let { with(density) { DOT_GAP.toPx() } + measurer.measure(it, whoStyle).size.width } ?: 0f)
         }
-    } else {
-        Row(tappable, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(said.name, color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            who()
+        val gap = with(density) { BESIDE_GAP.toPx() }
+        // The room's moment names nobody, so its dots never stack: they wrap.
+        // A point in hand, so a line measured to fit is never a hair too wide once laid out.
+        val form = MarqueeCredit.form(if (sheet) 0f else titleW, togetherW, if (sheet) 0f else gap, within?.minus(with(density) { 1.dp.toPx() }))
+            .let { if (sheet && it == MarqueeCredit.Form.BESIDE) MarqueeCredit.Form.BENEATH else it }
+            .let { if (names == null && it == MarqueeCredit.Form.STACKED) MarqueeCredit.Form.BENEATH else it }
+        val title: @Composable () -> Unit = { Text(said.name, style = titleStyle) }
+        val who: @Composable () -> Unit = {
+            when {
+                names == null -> Dots(dots, people)
+                form == MarqueeCredit.Form.STACKED -> EndgameNameStack(
+                    spacing = 14.dp, lineSpacing = 2.dp, alignment = Alignment.Start,
+                ) {
+                    credit.userIds.zip(names).forEach { (id, name) ->
+                        Row {
+                            Dot(id, people, Modifier.alignBy { it.measuredHeight })
+                            Spacer(Modifier.width(5.dp))
+                            Text(name, Modifier.alignBy(FirstBaseline), style = whoStyle)
+                        }
+                    }
+                }
+                else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Dots(dots, people)
+                    Spacer(Modifier.width(DOT_GAP))
+                    Text(together.orEmpty(), style = whoStyle, softWrap = false)
+                }
+            }
+        }
+        if (form == MarqueeCredit.Form.BESIDE) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BESIDE_GAP)) {
+                title()
+                who()
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                title()
+                who()
+                if (sheet) Text(said.line, color = muted, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+            }
         }
     }
 }
+
+/** A person's dot, in their colour. */
+@Composable
+private fun Dot(id: String, people: EndgamePeople, modifier: Modifier = Modifier) =
+    Box(modifier.size(DOT).clip(CircleShape).background(people.colorOf(id).toColor()))
+
+/** Everyone's dots, wrapping when there are more than a line holds. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Dots(ids: List<String>, people: EndgamePeople) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(DOT_GAP), verticalArrangement = Arrangement.spacedBy(DOT_GAP)) {
+        for (id in ids) Dot(id, people, Modifier.align(Alignment.CenterVertically))
+    }
+
+private val DOT = 7.dp
+private val DOT_GAP = 3.dp
+/** Between the title and who beside it. */
+private val BESIDE_GAP = 10.dp
 
 /** Every title, as it played, each playing its moment. */
 @OptIn(ExperimentalMaterial3Api::class)
