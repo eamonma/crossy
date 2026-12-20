@@ -274,6 +274,69 @@ palette:
       silhouette-open: [cell-default, "#b399a4"] # dark: oklch(0.710 0.034 350)
       silhouette-block: [cell-block, "#080305"] # dark: oklch(0.110 0.018 350)
       silhouette-line: [border, "#9b858f"] # dark: oklch(0.640 0.030 350)
+  # Library. By day, the reading room: pale sage walls (oklch H 140) round a board that stays
+  # paper, since the gold cursor floor holds the square to chroma 0.008, and blocks in bottle
+  # green, the darkest step of the night. By night, under the green shade: deep bottle green
+  # (H 165), green glass with the gold lamp under it, the squares a step of the same glass and
+  # your word and the crossing clue a teal step (H 185).
+  library:
+    primitives:
+      sand:
+        1: ["#f6fbf4", "#01180f"] # oklch(0.982 0.011 137) / oklch(0.186 0.037 166)
+        2: ["#eaf5e8", "#062016"] # oklch(0.958 0.021 141) / oklch(0.220 0.038 165)
+        3: ["#e7f2e4", "#0f291f"] # oklch(0.949 0.022 139) / oklch(0.257 0.038 166)
+        4: ["#d9e7d6", "#173227"] # oklch(0.913 0.027 140) / oklch(0.292 0.039 165)
+        6: ["#cad9c7", "#274136"] # oklch(0.869 0.029 140) / oklch(0.350 0.038 166)
+        7: ["#bfcebb", "#3b5549"] # oklch(0.835 0.031 139) / oklch(0.425 0.037 164)
+        8: ["#adbda9", "#4d675b"] # oklch(0.780 0.033 139) / oklch(0.489 0.036 165)
+        9: ["#7f8f7b", "#5b7469"] # oklch(0.631 0.035 139) / oklch(0.536 0.034 166)
+        10: ["#738370", "#6a8176"] # oklch(0.591 0.034 141) / oklch(0.582 0.032 165)
+        11: ["#535f50", "#9db4a9"] # oklch(0.470 0.028 139) / oklch(0.749 0.030 165)
+        25: ["#fafdf9", sand-2] # oklch(0.991 0.006 138): the card face
+      amber:
+        3: ["#fff7c2", "#214843"] # dark: oklch(0.371 0.045 185)
+    roles:
+      panel-feature: [sand-1, sand-3]
+    paint:
+      cell-default: ["#f9fdf8", "#203b30"] # oklch(0.990 0.008 139) / oklch(0.327 0.039 166)
+      cell-block: ["#0e1914", "#010704"] # oklch(0.201 0.019 165) / oklch(0.116 0.019 165)
+      cell-word: [blue-3, "#26524c"] # dark: oklch(0.405 0.050 184)
+      letter-pencil: ["#777874", "#8e9c9a"] # the ink thinned toward each square (D33)
+      silhouette-open: [cell-default, "#9db9ac"] # dark: oklch(0.761 0.036 166)
+      silhouette-block: [cell-block, "#010704"] # dark: oklch(0.116 0.019 165)
+      silhouette-line: [border, "#82988e"] # dark: oklch(0.659 0.029 166)
+  # Blueprint. By day, drafting vellum: pale cyan paper (oklch H 222), blocks inked in
+  # Prussian blue (H 255) and your word a cool blue step. By night, Prussian: a deeper, inkier
+  # room than Moonlight's (canvas L 0.150, H 245, where Moonlight is L 0.174, H 272), blocks
+  # in blue-black ink (H 264) and its own lattice, a cyan drafting line (sand-7, H 222) that
+  # also draws the board's frame. OKLab distance from Moonlight: canvas 0.036, square 0.034,
+  # block 0.048, lattice 0.064; the grounds' chroma floor (0.05) caps how far a blue can go.
+  blueprint:
+    primitives:
+      sand:
+        1: ["#f2fbfe", "#000c1a"] # oklch(0.982 0.010 220) / oklch(0.150 0.038 246)
+        2: ["#e2f5fc", "#001425"] # oklch(0.958 0.022 222) / oklch(0.184 0.045 244)
+        3: ["#def3fa", "#041d30"] # oklch(0.951 0.024 220) / oklch(0.223 0.048 245)
+        4: ["#cee7f0", "#0c2539"] # oklch(0.912 0.029 221) / oklch(0.256 0.049 246)
+        6: ["#bad7e2", "#1b3549"] # oklch(0.861 0.034 223) / oklch(0.318 0.048 243)
+        7: ["#afcdd8", "#125b70"] # oklch(0.830 0.036 222) / oklch(0.439 0.075 222)
+        8: ["#a0bdc8", "#49647b"] # oklch(0.780 0.035 223) / oklch(0.491 0.049 245)
+        9: ["#718f9a", "#577187"] # oklch(0.631 0.038 222) / oklch(0.537 0.046 244)
+        10: ["#66838e", "#657e94"] # oklch(0.592 0.037 223) / oklch(0.582 0.045 245)
+        11: ["#44636e", "#99b2c1"] # oklch(0.480 0.040 222) / oklch(0.750 0.035 234)
+        25: ["#f9fdff", sand-2] # oklch(0.992 0.005 229): the card face
+      amber:
+        3: ["#fff7c2", "#20465a"] # dark: oklch(0.376 0.055 234)
+    roles:
+      panel-feature: [sand-1, sand-3]
+    paint:
+      cell-default: ["#f1fafe", "#1b354a"] # oklch(0.980 0.011 226) / oklch(0.319 0.050 245)
+      cell-block: ["#102743", "#00021a"] # oklch(0.270 0.060 255) / oklch(0.111 0.060 264)
+      cell-word: ["#daecff", "#174d62"] # oklch(0.936 0.032 250) / oklch(0.395 0.065 228)
+      letter-pencil: ["#747776", "#8c99a6"] # the ink thinned toward each square (D33)
+      silhouette-open: [cell-default, "#afcdd7"] # dark: oklch(0.829 0.035 220)
+      silhouette-block: [cell-block, "#00021a"] # dark: oklch(0.111 0.060 264)
+      silhouette-line: [border, "#84a4b1"] # dark: oklch(0.699 0.040 225)
   # Straw, hidden until a device unlocks it. By day, a pale straw room (oklch H 97) over a board
   # that stays paper: the gold lamp must stay unmistakable on it, and the cursor floor (95% of
   # Studio's OKLab distance) allows a square no warmer than chroma 0.008, so the straw lives in
@@ -352,6 +415,36 @@ palette:
     paint:
       cell-block: "#000000"
       silhouette-block: "#000000"
+  # Dusk, a night-only look (modes: [dark]). The bedside lamp: a dim warm room (oklch H 60)
+  # with no blue in the paper, a step darker than Moonlight's, the squares a low-chroma warm
+  # grey so the gold lamp keeps its distance, and your word and the crossing clue an olive
+  # step (H 105) in place of the moonlight.
+  dusk:
+    modes: [dark]
+    primitives:
+      sand:
+        1: "#150c06" # oklch(0.165 0.020 57)
+        2: "#1d130c" # oklch(0.198 0.021 56)
+        3: "#261c15" # oklch(0.236 0.020 57)
+        4: "#2f251c" # oklch(0.273 0.022 64)
+        6: "#443930" # oklch(0.353 0.022 61)
+        7: "#574c43" # oklch(0.425 0.021 62)
+        8: "#695e55" # oklch(0.490 0.020 62)
+        9: "#766b63" # oklch(0.536 0.019 58)
+        10: "#837970" # oklch(0.582 0.018 64)
+        11: "#b8a597" # oklch(0.734 0.030 59)
+      amber:
+        3: "#3f3e2d" # oklch(0.360 0.028 105)
+    roles:
+      panel-feature: sand-3
+    paint:
+      cell-default: "#3a312a" # oklch(0.321 0.018 60)
+      cell-block: "#060402" # oklch(0.109 0.011 75)
+      cell-word: "#4a4933" # oklch(0.400 0.035 106)
+      letter-pencil: "#9a9797" # the ink thinned toward each square (D33)
+      silhouette-open: "#c3b19d" # oklch(0.770 0.035 70)
+      silhouette-block: "#070403" # oklch(0.112 0.009 44)
+      silhouette-line: "#a29282" # oklch(0.670 0.030 67)
 
 # Old names that still resolve. Do not use them in new code.
 deprecated:

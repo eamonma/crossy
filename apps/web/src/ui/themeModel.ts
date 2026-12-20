@@ -12,17 +12,29 @@ export type Theme = "light" | "dark";
 export type ThemePreference = "system" | "light" | "dark";
 /** The looks beside the mode, Studio (the default) first: the ids in vectors/themes/themes.json,
  *  pinned by src/themeVector.test.ts. */
-export const PALETTES = ["studio", "pink", "straw", "umber", "oled"] as const;
+export const PALETTES = [
+  "studio",
+  "pink",
+  "library",
+  "blueprint",
+  "straw",
+  "umber",
+  "oled",
+  "dusk",
+] as const;
 export type Palette = (typeof PALETTES)[number];
 
 const BOTH: readonly Theme[] = ["light", "dark"];
-/** The modes each look offers (the vector's `modes`). OLED is a night look only. */
+/** The modes each look offers (the vector's `modes`). OLED and Dusk are night looks only. */
 export const PALETTE_MODES: Record<Palette, readonly Theme[]> = {
   studio: BOTH,
   pink: BOTH,
+  library: BOTH,
+  blueprint: BOTH,
   straw: BOTH,
   umber: BOTH,
   oled: ["dark"],
+  dusk: ["dark"],
 };
 /** Looks carried but listed only once this browser has unlocked them (the vector's `hidden`). */
 export const HIDDEN_PALETTES: readonly Palette[] = ["straw", "umber"];

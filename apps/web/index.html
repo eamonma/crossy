@@ -30,8 +30,17 @@
         root.setAttribute("data-theme", dark ? "dark" : "light");
         // Each mode's looks, the default first; a choice from before the split reads as both.
         var palettes = dark
-          ? ["studio", "pink", "straw", "umber", "oled"]
-          : ["studio", "pink", "straw", "umber"];
+          ? [
+              "studio",
+              "pink",
+              "library",
+              "blueprint",
+              "straw",
+              "umber",
+              "oled",
+              "dusk",
+            ]
+          : ["studio", "pink", "library", "blueprint", "straw", "umber"];
         var palette = dark ? night : day;
         if (palette === null) palette = before;
         root.setAttribute(
