@@ -208,6 +208,41 @@ class RoomFollowerTests {
         assertEquals(WordControl.CLOSE, f.wordControl(word))
     }
 
+    // While a word is up on the TV its view keeps only the word's controls: its name, the pager,
+    // Show again, Close and the transport; Story's rows, tape and replay fold away until it closes.
+
+    @Test
+    fun theWordUpFoldsItsViewForTheSenderUntilItCloses_PROTOCOL9a() {
+        val f = follower()
+        val word = PlaybackWord(WordDirection.Across, 1)
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))
+        assertEquals(false, f.folds(word), "nothing is up: the whole of Story")
+        f.show(word)
+        assertEquals(true, f.folds(word), "shown from here: the word's controls alone")
+        assertEquals(false, f.folds(PlaybackWord(WordDirection.Down, 2)), "another word's view stays whole")
+        f.closeShown()
+        assertEquals(false, f.folds(word), "closed: Story comes back")
+    }
+
+    @Test
+    fun anotherMembersWordUpFoldsTheViewTheirLineOpens_PROTOCOL9a() {
+        val f = follower()
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, fp, 4, PlaybackState.PAUSED, "u-bo"), 1))
+        f.heard(notice(2, 4, "u-bo", PlaybackState.PAUSED, word = crossy.protocol.PlaybackWord(crossy.protocol.Direction.DOWN, 2)))
+        assertEquals(true, f.folds(PlaybackWord(WordDirection.Down, 2)), "the line opens the same controls")
+        f.heard(notice(3, 4, "u-bo", PlaybackState.PLAYING))
+        assertEquals(false, f.folds(PlaybackWord(WordDirection.Down, 2)), "play takes the word down")
+    }
+
+    @Test
+    fun noFoldWithNoTvOrOutOfDate_PROTOCOL9a() {
+        val f = follower()
+        val word = PlaybackWord(WordDirection.Down, 2)
+        assertEquals(false, f.folds(word))
+        f.heard(PartyFrame.Snapshot(RoomPlayback(1, 1, "9-ffffffff", 4, PlaybackState.PAUSED, "u-bo", crossy.protocol.PlaybackWord(crossy.protocol.Direction.DOWN, 2)), 1))
+        assertEquals(false, f.folds(word), "a phone that cannot send keeps its own Story")
+    }
+
     @Test
     fun anotherMembersWordIsSaidAndNamed() {
         val f = follower()

@@ -663,6 +663,17 @@ internal fun PlayBay(
                 onClose = { controller.closeDetail() },
                 modifier = Modifier.fillMaxSize(),
                 tvControl = follower?.wordControl(detail.clue.tvWord()),
+                folded = follower?.folds(detail.clue.tvWord()) == true,
+                // The room's transport while the word is up: play closes the word's view and plays
+                // the room, which takes the word down; the steps move the room.
+                transport = {
+                    PlayHead(
+                        controller, ground, playable,
+                        onToggle = { controller.closeDetail(); controller.toggle() },
+                        onStep = { dir, travel -> step(dir, travel) },
+                        onChooseSpeed = onChooseSpeed,
+                    )
+                },
                 onTv = { key ->
                     val f = follower
                     if (f != null) {

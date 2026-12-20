@@ -248,6 +248,12 @@ class RoomFollower(
         return if (shown?.word == word) WordControl.CLOSE else WordControl.SHOW
     }
 
+    /** While [word] is the word up on the room's TVs and this phone may move it, the word's view keeps
+     *  only the word's controls: its name, the pager, Show again, Close and the transport. Story's
+     *  rows, tape and replay fold away until the word closes. The phone that showed it folds at once;
+     *  another member's line opens the same (iOS RoomFollower.folds). */
+    fun folds(word: PlaybackWord): Boolean = wordControl(word) == WordControl.CLOSE
+
     /** Show a word on the room's TVs. */
     fun show(word: PlaybackWord) {
         if (wordControl(word) == null) return
