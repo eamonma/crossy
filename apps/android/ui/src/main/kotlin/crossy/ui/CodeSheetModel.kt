@@ -18,11 +18,13 @@
 
 package crossy.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import crossy.protocol.ScreenCode
 import crossy.protocol.ScreenCodeRule
 import kotlinx.coroutines.CoroutineScope
@@ -97,6 +99,22 @@ class CodeCamera(
     val openSettings: (() -> Unit)? = null,
 )
 
+/** What the sheet hands the live scanner each time it draws (iOS CodeCameraFeed): where codes go,
+ *  and what the lens is asked to do (CodeZoom). The scanner says back how far it zooms. */
+@Immutable
+class CodeScannerFeed(
+    /** A payload the camera read. */
+    val onScan: (String) -> Unit,
+    /** The zoom factor, 1 the main camera's own picture. */
+    val zoom: Float = 1f,
+    /** Ease to the factor, or take it at once (a pinch, or reduced motion). */
+    val ramp: Boolean = false,
+    /** Where to focus and meter, or null to find both by itself. */
+    val focus: CodeFocus? = null,
+    /** The camera's most zoom ratio. */
+    val onReach: (Float) -> Unit = {},
+)
+
 /** How the camera stands for this sheet. */
 enum class CodeCameraStanding {
     /** No camera here (previews, a code that arrived already refused): the squares alone. */
@@ -160,10 +178,28 @@ class CodeSheetModel(
     var refusals by mutableIntStateOf(0)
         private set
 
+    /** The window's zoom (CodeZoom). */
+    var zoom by mutableStateOf(CodeZoom())
+        private set
+
+    /** The factor shows over the picture while a pinch is in progress and a beat after. */
+    var readoutShown by mutableStateOf(false)
+        private set
+
+    /** Where a tap asked the camera to focus and meter; null while it finds both by itself. */
+    var focus by mutableStateOf<CodeFocus?>(null)
+        private set
+
+    /** Where the tap's mark shows, in the window's pixels, for a beat. */
+    var focusMark by mutableStateOf<Offset?>(null)
+        private set
+
     /** The camera's source, while there is one to ask. */
     val source: CodeCamera?
 
     private var work: Job? = null
+    private var pinches = 0
+    private var taps = 0
     private var lastScanned: String? = null
 
     /** Codes a final refusal judged, each with its sentence. */
@@ -237,6 +273,78 @@ class CodeSheetModel(
     /** The sheet has left the screen: a beat still running closes nothing. */
     fun closed() {
         gone = true
+    }
+
+    // ---- Zoom and focus ----------------------------------------------------------------------------
+
+    /** The sheet has come up: the window opens at 1x, the lens finding its own focus. */
+    fun opened() {
+        zoom = CodeZoom().reached(zoom.reach)
+        readoutShown = false
+        focus = null
+        focusMark = null
+        pinches += 1
+        taps += 1
+    }
+
+    /** The camera says how far it zooms. */
+    fun zoomReached(most: Float) {
+        zoom = zoom.reached(most)
+    }
+
+    fun pinchBegan() {
+        pinches += 1
+        zoom = zoom.pinchBegan()
+        readoutShown = true
+    }
+
+    /** The fingers' spread against where they began. */
+    fun pinched(scale: Float) {
+        if (!zoom.pinching) pinchBegan()
+        zoom = zoom.pinched(scale)
+    }
+
+    /** The fingers lifted: the readout stays a beat, unless another pinch starts in it. */
+    fun pinchEnded() {
+        zoom = zoom.pinchEnded()
+        val mine = pinches
+        scope.launch {
+            wait(CodeZoom.READOUT_LINGER_MS)
+            if (pinches == mine && !zoom.pinching) readoutShown = false
+        }
+    }
+
+    fun doubleTapped() {
+        zoom = zoom.doubleTapped()
+    }
+
+    /** A screen reader's step in. */
+    fun zoomIn() {
+        zoom = zoom.stepIn()
+    }
+
+    /** A screen reader's step out. */
+    fun zoomOut() {
+        zoom = zoom.stepOut()
+    }
+
+    /** A tap on the picture at ([x], [y]) of a [width] by [height] window: focus and meter there at
+     *  once, mark it for a beat, and after the hold let the lens find both by itself again. A later
+     *  tap is a new focus with its own beat. */
+    fun tapped(x: Float, y: Float, width: Float, height: Float) {
+        val point = CodeFocus.point(x, y, width, height) ?: return
+        taps += 1
+        val mine = taps
+        focus = CodeFocus(point.first, point.second, mine)
+        focusMark = Offset(x, y)
+        scope.launch {
+            wait(CodeFocus.MARK_LINGER_MS)
+            if (taps != mine) return@launch
+            focusMark = null
+            wait(CodeFocus.HOLD_MS - CodeFocus.MARK_LINGER_MS)
+            if (taps != mine) return@launch
+            focus = null
+        }
     }
 
     private fun dispatch() {

@@ -95,6 +95,7 @@ import crossy.design.IdentityRoster
 import crossy.design.Theme
 import crossy.ui.CodeAnswer
 import crossy.ui.CodeBottomSheet
+import crossy.ui.CodeScannerFeed
 import crossy.ui.CodeSheetKind
 import crossy.ui.ScreensCall
 import crossy.ui.ScreensModel
@@ -1244,12 +1245,12 @@ private suspend fun submitDisplayName(
 
 /** The live camera for a camera sheet: CameraX, or in a debug build the local stack's stand-in. */
 @Composable
-internal fun CodeScanner(onScan: (String) -> Unit, modifier: Modifier) {
+internal fun CodeScanner(feed: CodeScannerFeed, modifier: Modifier) {
     val standIn = CodeCameraStandIn.payload
     if (BuildConfig.DEBUG && standIn != null) {
-        CodeCameraStandIn.View(standIn, onScan, modifier)
+        CodeCameraStandIn.View(standIn, feed, modifier)
     } else {
-        CameraScanView(onScan = onScan, modifier = modifier)
+        CameraScanView(feed = feed, modifier = modifier)
     }
 }
 
@@ -1271,7 +1272,7 @@ private fun JoinHost(
         ground = ground,
         cursor = session.selfUserId?.let { IdentityRoster.color(it) },
         camera = camera,
-        scanner = { onScan, modifier -> CodeScanner(onScan, modifier) },
+        scanner = { feed, modifier -> CodeScanner(feed, modifier) },
         prefill = prefill,
         send = { code ->
             runCatching {
@@ -1651,7 +1652,7 @@ private fun RoomHost(
             ground = ground,
             cursor = screens.cursor,
             camera = camera,
-            scanner = { onScan, modifier -> CodeScanner(onScan, modifier) },
+            scanner = { feed, modifier -> CodeScanner(feed, modifier) },
             send = { screens.pair(it) },
             onAccepted = { tvSheetOpen = false; screens.sheetClosed() },
             onDismiss = { tvSheetOpen = false; screens.sheetClosed() },

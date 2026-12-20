@@ -45,7 +45,7 @@ fun CodeBottomSheet(
     ground: GridGround,
     cursor: IdentityColor?,
     camera: CodeCamera?,
-    scanner: @Composable (onScan: (String) -> Unit, Modifier) -> Unit,
+    scanner: @Composable (feed: CodeScannerFeed, Modifier) -> Unit,
     send: suspend (String) -> CodeAnswer,
     onAccepted: () -> Unit,
     onDismiss: () -> Unit,
