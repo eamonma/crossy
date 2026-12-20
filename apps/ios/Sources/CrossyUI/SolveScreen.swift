@@ -897,7 +897,9 @@ public struct SolveScreen: View {
             titles: endgameTitles,
             liveFinishAt: EndgameTitlesReveal.finishClock(
                 firedAt: completion.celebrationFiredAt, heardLive: store.finalCell != nil,
-                completedAt: store.completedAt))
+                completedAt: store.completedAt),
+            // A later joiner's finished board wears its solvers' colours, as the share card does.
+            owners: analysis.bundle?.owners)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
         .onPreferenceChange(EndgameOpenWordKey.self) { word in

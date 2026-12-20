@@ -2,8 +2,9 @@
 // Paper. Two cases read it. Reduce Motion, where nothing advances by itself and nothing travels:
 // the list stands in place of the log, the previous and next steps in place of play, a chosen pick
 // sets the board to its moment with a short cross-fade, and a word opens from the board into Story
-// at rest. A person without the keystrokes: the same list on the finished board, whose squares a
-// chosen pick lights; the board does not change and no word opens.
+// at rest. A person without the keystrokes: the same list on the finished board in its solvers'
+// colours, whose squares a chosen pick lights; the board does not change, no word opens, and a
+// line at the foot says the replay is for the people who were in the room when it was solved.
 //
 // It is Paper without the clock: the board's column line carried down the page as the margin,
 // times hung in it, each pick's sentence set past it at the page's step as a headline over its
@@ -280,6 +281,16 @@ struct EndgameListForm: View {
                         listRow(item, p: p, sentence: sentence, chosen: item.id == chosen)
                             .id(item.id)
                     }
+                    if let foot = list.foot {
+                        Text(verbatim: foot)
+                            .font(.system(size: EndgameType.time * p.small, weight: .medium))
+                            .foregroundStyle(ink.opacity(EndgameType.quiet))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(width: p.column, alignment: .leading)
+                            .padding(.leading, p.textX)
+                            .padding(.top, sentence * 0.6)
+                            .id(Self.footID)
+                    }
                 }
                 .padding(.top, 4)
                 .frame(width: p.width, alignment: .leading)
@@ -291,19 +302,28 @@ struct EndgameListForm: View {
             .scrollBounceBehavior(.basedOnSize)
             .modifier(PageFade(height: 24))
             .frame(width: p.width, height: max(0, p.height - numbers.runningLine))
-            .onAppear { proxy.scrollTo(chosen, anchor: .bottom) }
+            .onAppear { proxy.scrollTo(sighted(chosen), anchor: .bottom) }
             .onChange(of: chosen) { _, next in
                 // Into sight at once under Reduce Motion; on an ease otherwise. Never centred, so
                 // a row already in sight stays where it is.
                 if still {
-                    proxy.scrollTo(next)
+                    proxy.scrollTo(sighted(next))
                 } else {
-                    withAnimation(.easeInOut(duration: 0.28)) { proxy.scrollTo(next) }
+                    withAnimation(.easeInOut(duration: 0.28)) { proxy.scrollTo(sighted(next)) }
                 }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: Copy.endgame.moments.name))
+    }
+
+    /// The foot line's place in the list: no row's id, which are never negative.
+    private static let footID = -1
+
+    /// What comes into sight for a chosen row: the row, or on the finished board the foot line
+    /// under it, so the line clears the bar.
+    private func sighted(_ id: Int) -> Int {
+        id == list.end && list.foot != nil ? Self.footID : id
     }
 
     /// One pick: its time hung in the margin, its sentence past it as a headline over its deck,

@@ -44,6 +44,8 @@ struct EndgameListModel: Equatable {
     }
 
     let items: [Item]
+    /// The line at the list's foot: for a person without the keystrokes, why there is no replay.
+    var foot: String? = nil
 
     /// The finished board's row: where the list starts.
     var end: Int { items.last?.id ?? 0 }
@@ -62,13 +64,15 @@ struct EndgameListModel: Equatable {
     }
 
     /// Without them: the picks as sent, then the finished board at the last pick's time. Nothing
-    /// opens, since a person without the keystrokes has no word view.
+    /// opens, since a person without the keystrokes has no word view, and the foot says the replay
+    /// is for the people who were in the room.
     init(picks: [RenderedPick]) {
         items =
             picks.enumerated().map {
                 Item(id: $0.offset, t: $0.element.pick.atSeconds, pick: $0.element, opens: [])
             }
             + [Item(id: picks.count, t: picks.last?.pick.atSeconds ?? 0, pick: nil, opens: [])]
+        foot = Copy.endgame.moments.replayKept
     }
 
     /// The row `delta` steps from `chosen` (the finished board when nothing is), round a ring.

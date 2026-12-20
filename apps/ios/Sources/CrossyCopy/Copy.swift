@@ -1571,6 +1571,10 @@ public enum Copy {
             /// Moments
             /// Note: Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail.
             public static var name: String { CopyTable.string("endgame.moments.name", "Endgame") }
+
+            /// The replay is for people who were in the room when it was solved.
+            /// Note: One quiet line at the foot of the list of moments, shown only to a person who joined the room after its puzzle was solved. They see the finished board in each solver's colour and the moments as a list, but no replay, which only the people in the room at the finish can play. It explains the missing replay; it never blames or names anyone.
+            public static var replayKept: String { CopyTable.string("endgame.moments.replayKept", "Endgame") }
         }
 
         public enum word {

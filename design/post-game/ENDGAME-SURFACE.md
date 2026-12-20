@@ -629,6 +629,12 @@ sentence, in order, ending with the finished board.
   - **Android** shows the stepped list (A.3).
 - **A person without the keystrokes.** The list, on the finished board. Choosing a pick
   lights its squares; the board does not change.
+  - **iOS** draws that board in its solvers' colours, from the first-correct owners of
+    `GET /games/{id}/analysis`, which every member reads and the share card and share
+    page already draw; in ink until they land. Who typed what, and when, stays with the
+    keystrokes. One quiet line at the list's foot says the replay is for the people who
+    were in the room when it was solved (`endgame.moments.replayKept`).
+  - **The web** keeps the board in ink and has no foot line.
 - **A screen reader**, with or without Reduce Motion:
   - In the play, after the board comes the log, every row one element, in the log's
     order. Nothing in the log is hidden from a screen reader. In the list, after the
