@@ -316,10 +316,12 @@ struct RoomShownLine: View {
     }
 }
 
-/// Show on TV, at the top of a word's view, and while that word is up, Close; under the board at
-/// rest on a moment, the same for the word the moment names (EndgameLift). Offered only where
-/// the fold would send (RoomFollower.wordControl). Showing is a quiet tinted capsule; a word on
-/// the TV turns it solid ink, on air, so Close reads as the TV's and not the view's own x.
+/// Show on TV, at the top of a word's view, and while that word is up, Show again and Close; under
+/// the board at rest on a moment, the same for the word the moment names (EndgameLift). Offered
+/// only where the fold would send (RoomFollower.wordControl). Showing is a quiet tinted capsule;
+/// a word on the TV turns Close solid ink, on air, so it reads as the TV's and not the view's own
+/// x, and Show again sits before it as a quiet round key, its glyph alone (the head's line has
+/// room for one worded key beside the pager), to play the word's tries on the TV again.
 struct RoomWordTVButton: View {
     let remote: RoomFollower
     let clue: EndgameClue
@@ -336,42 +338,61 @@ struct RoomWordTVButton: View {
 
     var body: some View {
         if let control = remote.wordControl(for: clue) {
-            let up = control == .close
-            let label = EndgameSentences.clueName(clue)
-            let spoken =
-                up
-                ? Copy.endgame.remote.closeOnTvSpoken(label: label)
-                : Copy.endgame.remote.showOnTvSpoken(label: label)
-            Button {
-                if up { remote.closeShown() } else { remote.show(clue) }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: up ? "tv.fill" : "tv")
-                        .font(.system(size: min(size, 17) * 0.9, weight: .semibold))
-                    if !compact {
-                        Text(
-                            verbatim: up
-                                ? Copy.endgame.remote.closeOnTv
-                                : named ? Copy.endgame.remote.liftOnTv(label: label) : Copy.endgame.remote.showOnTv)
-                            .font(.system(size: min(size, 17), weight: .semibold))
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
+            HStack(spacing: 6) {
+                ForEach(control.keys, id: \.self) { key in
+                    face(key)
                 }
-                .foregroundStyle(up ? Color(rgb: ground.tokens.canvas) : ink)
-                .padding(.horizontal, compact ? 9 : 12)
-                .frame(height: 32)
-                .background(Capsule().fill(up ? ink : ink.opacity(0.08)))
-                .frame(minHeight: StoryMetrics.line)
-                .contentShape(Rectangle())
-                .animation(.crossyChrome, value: up)
             }
-            .buttonStyle(RoomPress())
-            .accessibilityLabel(Text(verbatim: spoken))
-            .accessibilityShowsLargeContentViewer {
-                Image(systemName: up ? "tv.fill" : "tv")
-                Text(verbatim: spoken)
+            .animation(.crossyChrome, value: control)
+        }
+    }
+
+    private func face(_ key: RoomWordKey) -> some View {
+        let label = EndgameSentences.clueName(clue)
+        let onAir = key == .close
+        let glyphOnly = compact || key == .again
+        let symbol: String
+        let title: String
+        let spoken: String
+        switch key {
+        case .show:
+            symbol = "tv"
+            title = named ? Copy.endgame.remote.liftOnTv(label: label) : Copy.endgame.remote.showOnTv
+            spoken = Copy.endgame.remote.showOnTvSpoken(label: label)
+        case .again:
+            symbol = "arrow.counterclockwise"
+            title = Copy.remote.word.again
+            spoken = Copy.remote.word.againLabel(label: label)
+        case .close:
+            symbol = "tv.fill"
+            title = Copy.endgame.remote.closeOnTv
+            spoken = Copy.endgame.remote.closeOnTvSpoken(label: label)
+        }
+        return Button {
+            if key == .close { remote.closeShown() } else { remote.show(clue) }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: min(size, 17) * 0.9, weight: .semibold))
+                if !glyphOnly {
+                    Text(verbatim: title)
+                        .font(.system(size: min(size, 17), weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
+            .foregroundStyle(onAir ? Color(rgb: ground.tokens.canvas) : ink)
+            .padding(.horizontal, glyphOnly ? 9 : 12)
+            .frame(height: 32)
+            .background(Capsule().fill(onAir ? ink : ink.opacity(0.08)))
+            .frame(minHeight: StoryMetrics.line)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RoomPress())
+        .accessibilityLabel(Text(verbatim: spoken))
+        .accessibilityShowsLargeContentViewer {
+            Image(systemName: symbol)
+            Text(verbatim: spoken)
         }
     }
 }

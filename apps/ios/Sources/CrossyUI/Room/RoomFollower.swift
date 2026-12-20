@@ -92,6 +92,22 @@ public struct RoomShownWord: Equatable, Sendable {
 public enum RoomWordControl: Equatable, Sendable {
     case show
     case close
+
+    /// The keys the view holds: Show on TV; while the word is up, Show again, which plays its
+    /// tries on the TV again, and Close.
+    public var keys: [RoomWordKey] {
+        switch self {
+        case .show: [.show]
+        case .close: [.again, .close]
+        }
+    }
+}
+
+/// One key of a word's TV control.
+public enum RoomWordKey: Equatable, Sendable {
+    case show
+    case again
+    case close
 }
 
 /// What the bar shows.

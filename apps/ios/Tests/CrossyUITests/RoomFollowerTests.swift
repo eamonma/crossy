@@ -540,6 +540,27 @@ final class RoomFollowerTests: XCTestCase {
         XCTAssertEqual(r.follower.wordControl(for: clue()), .show)
     }
 
+    func test_whileTheWordIsUp_itsViewHoldsShowAgainAndClose_PROTOCOL9a() {
+        let (r, _) = following()
+        XCTAssertEqual(r.follower.wordControl(for: clue())?.keys, [.show])
+        r.follower.show(clue())
+        XCTAssertEqual(r.follower.wordControl(for: clue())?.keys, [.again, .close])
+        XCTAssertEqual(r.follower.wordControl(for: clue(1))?.keys, [.show], "another word is only shown")
+    }
+
+    func test_showAgain_sendsTheWordAgain_andTheTVPlaysItsTriesAgain_PROTOCOL9a() {
+        let (r, at) = following()
+        r.follower.show(clue())
+        link.deliver(notice(r, row: at, .paused, by: r.me.userId, nonce: "x1", word: wire(clue())))
+        let take = r.follower.shown?.take
+        r.follower.show(clue())
+        XCTAssertEqual(
+            link.sent.last,
+            .touch(MovePlaybackTouch(fp: r.rows.fp, row: at, state: .paused, via: .press, nonce: "x2", word: wire(clue()))))
+        XCTAssertEqual(r.follower.shown?.clue, clue())
+        XCTAssertNotEqual(r.follower.shown?.take, take, "shown again is a new show")
+    }
+
     func test_anotherMembersWord_isSaidAsTheirs_notAsAPause_PROTOCOL9a() {
         let (r, at) = following()
         link.deliver(notice(r, row: at, .paused, word: wire(clue())))
