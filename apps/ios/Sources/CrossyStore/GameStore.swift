@@ -794,11 +794,6 @@ public final class GameStore {
         }
     }
 
-    /// Snapshot reconciliation, identical for welcome, sync, and a crash-rollback
-    /// snapshot (PROTOCOL.md §7, §8): replace all sequenced state (a lower seq is
-    /// accepted and rolled back to, INV-5), then per still-pending command: confirmed
-    /// by recentCommandIds drops; aged out drops without re-send; otherwise re-add
-    /// and re-send (MUST, not MAY). Duplicates drop by commandId.
     /// A welcome opens a fresh connection, possibly to a session that just restarted and forgot
     /// every cursor: put this person back where they are without waiting for them to move
     /// (PROTOCOL.md §9). A spectator has no cursor (§5), so its welcome forgets this one. A
@@ -809,6 +804,11 @@ public final class GameStore {
         emit(.moveCursor(ownCursor))
     }
 
+    /// Snapshot reconciliation, identical for welcome, sync, and a crash-rollback
+    /// snapshot (PROTOCOL.md §7, §8): replace all sequenced state (a lower seq is
+    /// accepted and rolled back to, INV-5), then per still-pending command: confirmed
+    /// by recentCommandIds drops; aged out drops without re-send; otherwise re-add
+    /// and re-send (MUST, not MAY). Duplicates drop by commandId.
     private func applySnapshot(_ board: Board) {
         lastSetCell = nil
         finalCell = nil
