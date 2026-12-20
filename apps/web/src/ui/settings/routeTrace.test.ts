@@ -15,6 +15,7 @@ const prefs = (
   endOfWord,
   backspaceIntoPreviousWord,
   space: "clear-and-advance",
+  skipFinishedClues: true,
 });
 
 describe("routeTrace: the CROSS diagram, computed from the engine typingAdvance", () => {

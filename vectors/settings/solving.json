@@ -1,0 +1,139 @@
+{
+  "page": {
+    "title": "settings.solving.title",
+    "footer": "settings.solving.footer"
+  },
+  "groups": [
+    {
+      "id": "withinWord",
+      "title": "settings.solving.group.withinWord",
+      "demo": "route",
+      "platforms": ["web", "ios", "android"]
+    },
+    {
+      "id": "betweenClues",
+      "title": "settings.solving.group.betweenClues",
+      "demo": "clueHop",
+      "platforms": ["web", "ios", "android"]
+    },
+    {
+      "id": "touch",
+      "title": "settings.solving.group.touch",
+      "demo": "swipePad",
+      "footer": "settings.solving.swipe.footer",
+      "platforms": ["ios", "android"]
+    },
+    {
+      "id": "board",
+      "title": "settings.solving.board.title",
+      "demo": null,
+      "platforms": ["ios", "android"]
+    }
+  ],
+  "settings": [
+    {
+      "id": "skipFilledInWord",
+      "kind": "switch",
+      "default": true,
+      "group": "withinWord",
+      "order": 1,
+      "copy": {
+        "title": "settings.solving.skipFilled.title",
+        "on": "settings.solving.skipFilled.on",
+        "off": "settings.solving.skipFilled.off"
+      },
+      "platforms": ["web", "ios", "android"]
+    },
+    {
+      "id": "endOfWord",
+      "kind": "choice",
+      "options": [
+        {
+          "value": "firstBlank",
+          "label": "settings.solving.endOfWord.firstBlank",
+          "explanation": "settings.solving.endOfWord.firstBlankExplanation"
+        },
+        {
+          "value": "nextClue",
+          "label": "settings.solving.endOfWord.nextClue",
+          "explanation": "settings.solving.endOfWord.nextClueExplanation"
+        }
+      ],
+      "default": "firstBlank",
+      "group": "withinWord",
+      "order": 2,
+      "copy": { "title": "settings.solving.endOfWord.title" },
+      "platforms": ["web", "ios", "android"]
+    },
+    {
+      "id": "spaceSwitchesDirection",
+      "kind": "switch",
+      "default": false,
+      "group": "withinWord",
+      "order": 3,
+      "copy": {
+        "title": "settings.solving.space.title",
+        "on": "settings.solving.space.on",
+        "off": "settings.solving.space.off"
+      },
+      "platforms": ["web", "ios", "android"]
+    },
+    {
+      "id": "skipFinishedClues",
+      "kind": "switch",
+      "default": true,
+      "group": "betweenClues",
+      "order": 1,
+      "copy": {
+        "title": "settings.solving.skipFinished.title",
+        "on": "settings.solving.skipFinished.on",
+        "off": "settings.solving.skipFinished.off"
+      },
+      "platforms": ["web", "ios", "android"]
+    },
+    {
+      "id": "backspaceIntoPreviousWord",
+      "kind": "switch",
+      "default": {
+        "web": { "coarsePointer": true, "finePointer": false },
+        "ios": true,
+        "android": true
+      },
+      "group": "betweenClues",
+      "order": 2,
+      "copy": {
+        "title": "settings.solving.backspace.title",
+        "on": "settings.solving.backspace.on",
+        "off": "settings.solving.backspace.off"
+      },
+      "platforms": ["web", "ios", "android"]
+    },
+    {
+      "id": "swipeSensitivity",
+      "kind": "choice",
+      "options": [
+        { "value": "relaxed", "label": "settings.solving.swipe.relaxed" },
+        { "value": "standard", "label": "settings.solving.swipe.standard" },
+        { "value": "precise", "label": "settings.solving.swipe.precise" }
+      ],
+      "default": "standard",
+      "group": "touch",
+      "order": 1,
+      "copy": { "title": "settings.solving.swipe.title" },
+      "platforms": ["ios", "android"]
+    },
+    {
+      "id": "outlinedBoardMarks",
+      "kind": "switch",
+      "default": false,
+      "group": "board",
+      "order": 1,
+      "copy": {
+        "title": "settings.solving.board.outline.title",
+        "on": "settings.solving.board.outline.on",
+        "off": "settings.solving.board.outline.off"
+      },
+      "platforms": ["ios", "android"]
+    }
+  ]
+}

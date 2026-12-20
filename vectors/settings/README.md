@@ -1,0 +1,78 @@
+---
+status: normative
+---
+
+# vectors/settings
+
+The Solving page, once for every client: which settings it carries, what kind each is, its
+default, the section it sits in and its place there, the copy it reads, and which clients
+carry it. The page's look is each client's own (DESIGN.md: the web is not a visual spec for
+the native apps); what it holds and in what order is this file.
+
+Each client keeps its own registry (owner ruling 2026-12-19: no generator across clients).
+A registry has one entry per setting, binding the manifest's `id` to the client's stored key
+and its navigation pref, and the client renders its Solving page from that registry. A local
+test pins every registry to this manifest.
+
+## solving.json
+
+- `page`: `title` and `footer`, copy keys. The footer closes the last section.
+- `groups`: the page's sections, in page order. Each has an `id`, a `title` copy key, a
+  `demo` (or `null`), an optional `footer` copy key, and `platforms`, the clients that draw
+  it. A demo leads its section, above the settings:
+  - `route`: the CROSS trace, typed through the engine's `typingAdvance`.
+  - `clueHop`: the cursor hopping clue to clue on three stacked clues, the middle one full,
+    through the engine's `tabTarget` and `backspaceTarget`.
+  - `swipePad`: the swipe test pad, judged by the real classifier (touch clients only).
+- `settings`: in page order. Each has:
+  - `id`: the name every registry uses for it.
+  - `kind`: `switch` (on or off) or `choice` (one of `options`).
+  - `options` (choice only): each a `value`, a `label` copy key and an optional
+    `explanation` copy key, in the order the control lists them.
+  - `default`: a boolean for a switch, an option `value` for a choice. Where clients
+    differ it is an object keyed by every client in `platforms`; web's entry may be
+    `{ "coarsePointer", "finePointer" }`, resolved from the primary pointer.
+  - `group` and `order`: its section, and its place there counting from 1.
+  - `copy`: `title`, plus `on` and `off` for a switch (the explanation follows the value);
+    a choice explains itself through its options.
+  - `platforms`: the clients that carry it, a subset of its group's.
+
+Defaults are the client's, not the engine's: the engine's are in `vectors/README.md`
+(`when.prefs`). Stored keys are never in this file and never change once shipped, so a
+choice a person made survives.
+
+## Adding a setting
+
+One entry per place; a test fails until every place has it.
+
+1. **The rule.** If it steers the cursor: a `NavigationPrefs` field with its engine
+   default in `packages/engine/src/navigation.ts`, cases in `vectors/v1/navigation/` (the
+   `when.prefs` table in `vectors/README.md` names the key), watched failing on each
+   client's runner, then the engine and the Swift and Kotlin ports.
+2. **The copy.** `title`, `on` and `off` (or the option labels) in `copy/settings.yaml`
+   under `settings.solving.*`, on every platform that carries it, then `pnpm copy:gen`.
+3. **The manifest.** An entry in `settings` here, in page order, with the next `order` in
+   its group. `packages/copy/src/settingsManifest.test.ts` checks the shape and that every
+   copy key it names ships where it is drawn.
+4. **Web.** An entry in `SOLVING_SETTINGS` in `apps/web/src/ui/settings/solvingRegistry.ts`:
+   the stored key (`crossy:nav:*` in localStorage), how it reads and writes the pref, and its
+   default. `solvingRegistry.test.ts` pins it to this file.
+5. **iOS.** An entry in `SolvingSettingsRegistry.all`
+   (`apps/ios/Sources/CrossyUI/SolvingSettingsRegistry.swift`) and its stored property in
+   `NavigationSettingsStore`. `SolvingSettingsRegistryTests` pins it.
+6. **Android.** An entry in `SolvingSettingsRegistry.all`
+   (`apps/android/app/src/main/kotlin/crossy/app/SolvingSettingsRegistry.kt`) and its state
+   in `NavigationSettingsStore`. `SolvingSettingsRegistryTests` pins it.
+
+The pages render every registry entry in its group, so nothing else moves. A setting whose
+demo should replay when it changes says so in its registry entry.
+
+## Who reads it
+
+- Web: `apps/web/src/ui/settings/solvingRegistry.test.ts`.
+- iOS: `apps/ios/Tests/CrossyUITests/SolvingSettingsRegistryTests.swift`.
+- Android: `apps/android/app/src/test/kotlin/crossy/app/SolvingSettingsRegistryTests.kt`.
+- The catalog: `packages/copy/src/settingsManifest.test.ts`.
+
+Each test fails on a missing, extra or misordered setting, a wrong group, kind, option list,
+copy key or default.

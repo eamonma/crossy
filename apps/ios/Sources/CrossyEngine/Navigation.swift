@@ -145,12 +145,17 @@ private func tabCycle(_ grid: Grid) -> [CycleClue] {
 /// clue's axis, so Tab skips full clues, crosses from across into down, and wraps back
 /// around. The current clue re-enters candidacy only after a full cycle. With nothing
 /// empty anywhere, Tab still moves to the adjacent clue with no skipping: its first cell
-/// on Tab, its last on Shift+Tab, axis crossing included. An out-of-range, block, or
-/// empty-grid `from` clamps to the grid's first playable cell with `direction` unchanged.
-/// Owner decision 2026-07-10 supersedes audit Verdict 1's same-axis no-cross wrap (DESIGN
-/// §5; the exact cases are the next-word / previous-word / full-word-asymmetry vectors).
+/// on Tab, its last on Shift+Tab, axis crossing included. With `skipFinishedClues` off
+/// (owner ruling 2026-12-19) nothing is skipped: Tab always takes the adjacent clue,
+/// landing on its first empty cell, or on its first cell (last on Shift+Tab) when it is
+/// full. An out-of-range, block, or empty-grid `from` clamps to the grid's first playable
+/// cell with `direction` unchanged. Owner decision 2026-07-10 supersedes audit Verdict 1's
+/// same-axis no-cross wrap (DESIGN §5; the exact cases are the next-word / previous-word /
+/// full-word-asymmetry / skip-finished-clues vectors). Only `skipFinishedClues` of `prefs`
+/// steers Tab.
 public func tabTarget(
-    _ grid: Grid, _ direction: Direction, _ from: Int, _ toward: Toward, _ filled: Set<Int>
+    _ grid: Grid, _ direction: Direction, _ from: Int, _ toward: Toward, _ filled: Set<Int>,
+    _ prefs: NavigationPrefs = .default
 ) -> (cell: Int, direction: Direction) {
     if cellCount(grid) == 0 || !inRange(grid, from) || isBlock(grid, from) {
         return (firstPlayable(grid), direction)
@@ -166,16 +171,19 @@ public func tabTarget(
 
     let step = toward == .forward ? 1 : -1
     // Scan the cycle after the current clue for the first clue with an empty cell. The
-    // current clue re-enters candidacy only after a full cycle (i == n).
-    for i in 1...n {
+    // current clue re-enters candidacy only after a full cycle (i == n). With
+    // skipFinishedClues off the scan stops at the adjacent clue.
+    let reach = prefs.skipFinishedClues ? n : 1
+    for i in 1...reach {
         let clue = cycle[(((current + step * i) % n) + n) % n]
         for cell in clue.cells where !filled.contains(cell) {
             return (cell, clue.direction)
         }
     }
 
-    // Nothing empty anywhere: move to the adjacent clue with no skipping so navigation
-    // stays live after completion. Tab lands on its first cell, Shift+Tab on its last.
+    // Nothing empty anywhere (or, skip off, the adjacent clue is full): move to the
+    // adjacent clue so navigation stays live after completion. Tab lands on its first
+    // cell, Shift+Tab on its last.
     let adjacent = cycle[(((current + step) % n) + n) % n]
     let fallback = toward == .forward ? adjacent.cells.first : adjacent.cells.last
     return (fallback ?? from, adjacent.direction)
@@ -223,7 +231,7 @@ public func typingAdvance(
         }
         return (from, direction)  // the word is full: no move (NYT), stay on the square just typed
     case .nextClue:
-        return tabTarget(grid, direction, from, .forward, filled)
+        return tabTarget(grid, direction, from, .forward, filled, prefs)
     }
 }
 

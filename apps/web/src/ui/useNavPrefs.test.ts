@@ -86,6 +86,7 @@ describe("readStoredNavPrefs", () => {
       endOfWord: "next-clue",
       backspaceIntoPreviousWord: true,
       space: "clear-and-advance",
+      skipFinishedClues: true,
     });
   });
 

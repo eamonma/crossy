@@ -57,8 +57,11 @@ function primaryPointerIsCoarse(): boolean {
 /** The prefs for this browser: each stored value, else the default for this device. */
 export function readStoredNavPrefs(): NavPrefs {
   if (typeof window === "undefined") return DEFAULT_NAV_PREFS;
+  const defaults = navPrefsDefaultsFor({
+    coarsePointer: primaryPointerIsCoarse(),
+  });
   let { skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space } =
-    navPrefsDefaultsFor({ coarsePointer: primaryPointerIsCoarse() });
+    defaults;
   try {
     skipFilledInWord = readFlag(SKIP_KEY, skipFilledInWord);
     const end = window.localStorage.getItem(END_KEY);
@@ -73,7 +76,13 @@ export function readStoredNavPrefs(): NavPrefs {
   } catch {
     // Blocked storage: fall back to this device's defaults.
   }
-  return { skipFilledInWord, endOfWord, backspaceIntoPreviousWord, space };
+  return {
+    ...defaults,
+    skipFilledInWord,
+    endOfWord,
+    backspaceIntoPreviousWord,
+    space,
+  };
 }
 
 function write(key: string, value: string): void {

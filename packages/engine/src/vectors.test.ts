@@ -261,7 +261,7 @@ const NAV_GIVEN_KEYS = ["cols", "rows", "blocks", "fills"];
 const NAV_WHEN_KEYS: Record<string, readonly string[]> = {
   advance: ["op", "direction", "from", "toward", "canEscapeWord"],
   wordBounds: ["op", "direction", "from"],
-  tab: ["op", "direction", "from", "toward"],
+  tab: ["op", "direction", "from", "toward", "prefs"],
   typing: ["op", "direction", "from", "hadLetter", "prefs"],
   backspace: ["op", "direction", "from", "prefs"],
   space: ["op", "direction", "from", "prefs"],
@@ -279,6 +279,7 @@ const NAV_PREFS_KEYS = [
   "endOfWord",
   "backspaceIntoPreviousWord",
   "space",
+  "skipFinishedClues",
 ];
 
 function unknownKeys(
@@ -349,6 +350,7 @@ function navigationShapeProblems(c: JsonObject): string[] {
       // tab pins the landing clue's axis: the cycle crosses axes (vectors/README.md).
       if (t.direction !== "across" && t.direction !== "down")
         problems.push('then.direction: "across" or "down" required');
+      if (w.prefs !== undefined) problems.push(...navPrefsProblems(w.prefs));
       break;
     case "wordBounds":
       if (!isInt(t.start)) problems.push("then.start: integer required");
@@ -411,6 +413,11 @@ function navPrefsProblems(prefs: unknown): string[] {
     problems.push(
       'when.prefs.space: "clearAndAdvance" or "switchDirection" when present',
     );
+  if (
+    prefs.skipFinishedClues !== undefined &&
+    typeof prefs.skipFinishedClues !== "boolean"
+  )
+    problems.push("when.prefs.skipFinishedClues: boolean when present");
   return problems;
 }
 
@@ -938,6 +945,8 @@ function buildPrefs(prefs: JsonObject | undefined): NavigationPrefs {
         : prefs.space === "switchDirection"
           ? "switch-direction"
           : "clear-and-advance",
+    skipFinishedClues:
+      (prefs.skipFinishedClues as boolean | undefined) ?? d.skipFinishedClues,
   };
 }
 
@@ -980,6 +989,7 @@ function runNavigation(c: JsonObject): void {
         from,
         w.toward as Toward,
         buildFilled(c.given as JsonObject),
+        buildPrefs(w.prefs as JsonObject | undefined),
       );
       expect(result.cell, "then.cell").toBe(then.cell);
       expect(result.direction, "then.direction").toBe(then.direction);
@@ -1321,7 +1331,7 @@ describe("vector suite (INV-1: one shared suite drives every port)", () => {
     ).toEqual([
       'when.prefs.endOfWord: "firstBlank" or "nextClue" when present',
     ]);
-    // hadLetter belongs to typing only; prefs never reach tab.
+    // hadLetter belongs to typing only; tab takes prefs (skipFinishedClues), advance never does.
     expect(
       navigationShapeProblems({
         ...base,
@@ -1341,9 +1351,22 @@ describe("vector suite (INV-1: one shared suite drives every port)", () => {
           direction: "across",
           from: 8,
           toward: "forward",
-          prefs: {},
+          prefs: { skipFinishedClues: "no" },
         },
         then: { cell: 10, direction: "across" },
+      }),
+    ).toEqual(["when.prefs.skipFinishedClues: boolean when present"]);
+    expect(
+      navigationShapeProblems({
+        ...base,
+        when: {
+          op: "advance",
+          direction: "across",
+          from: 8,
+          toward: "forward",
+          prefs: {},
+        },
+        then: { cell: 9 },
       }),
     ).toEqual(['when: unknown key "prefs"']);
     expect(

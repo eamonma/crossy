@@ -110,6 +110,8 @@ private fun buildPrefs(raw: JsonElement?): NavigationPrefs {
             "clearAndAdvance" -> SpaceBehavior.CLEAR_AND_ADVANCE
             else -> d.space
         },
+        skipFinishedClues =
+            (prefs["skipFinishedClues"] as? JsonPrimitive)?.booleanOrNull ?: d.skipFinishedClues,
     )
 }
 
@@ -142,7 +144,7 @@ private fun runNavigation(c: JsonObject) {
         }
         "tab" -> {
             val toward = parseToward((w["toward"] as? JsonPrimitive)?.content)
-            val result = tabTarget(grid, direction, from, toward, buildFilled(given))
+            val result = tabTarget(grid, direction, from, toward, buildFilled(given), buildPrefs(w["prefs"]))
             expectMatch(JsonPrimitive(result.cell), then.getValue("cell"), "then.cell")
             expectMatch(JsonPrimitive(result.direction.wire), then.getValue("direction"), "then.direction")
         }

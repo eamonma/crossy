@@ -103,7 +103,7 @@ private val NAV_GIVEN_KEYS = listOf("cols", "rows", "blocks", "fills")
 private val NAV_WHEN_KEYS = mapOf(
     "advance" to listOf("op", "direction", "from", "toward", "canEscapeWord"),
     "wordBounds" to listOf("op", "direction", "from"),
-    "tab" to listOf("op", "direction", "from", "toward"),
+    "tab" to listOf("op", "direction", "from", "toward", "prefs"),
     "typing" to listOf("op", "direction", "from", "hadLetter", "prefs"),
     "backspace" to listOf("op", "direction", "from", "prefs"),
     "space" to listOf("op", "direction", "from", "prefs"),
@@ -116,7 +116,8 @@ private val NAV_THEN_KEYS = mapOf(
     "backspace" to listOf("cell", "direction"),
     "space" to listOf("cell", "direction", "clear"),
 )
-private val NAV_PREFS_KEYS = listOf("skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space")
+private val NAV_PREFS_KEYS =
+    listOf("skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space", "skipFinishedClues")
 
 /** The problems for every key of [obj] outside [allowed], worded like the TS runner's. */
 private fun unknownKeys(obj: JsonObject, allowed: List<String>, where: String): List<String> =
@@ -139,6 +140,9 @@ private fun navPrefsProblems(prefs: JsonElement?): List<String> {
     val space = obj["space"]
     if (space != null && !(isString(space) && space.jsonContent() in listOf("clearAndAdvance", "switchDirection"))) {
         problems.add("when.prefs.space: \"clearAndAdvance\" or \"switchDirection\" when present")
+    }
+    if (obj["skipFinishedClues"] != null && !isBool(obj["skipFinishedClues"])) {
+        problems.add("when.prefs.skipFinishedClues: boolean when present")
     }
     return problems
 }
@@ -244,6 +248,7 @@ fun navigationShapeProblems(c: JsonObject): List<String> {
             if (!isInt(then["cell"])) problems.add("then.cell: integer required")
             val thenDir = (then["direction"] as? JsonPrimitive)?.content
             if (thenDir != "across" && thenDir != "down") problems.add("then.direction: \"across\" or \"down\" required")
+            if (w["prefs"] != null) problems += navPrefsProblems(w["prefs"])
         }
         "wordBounds" -> {
             if (!isInt(then["start"])) problems.add("then.start: integer required")

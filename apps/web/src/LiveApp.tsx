@@ -1224,6 +1224,7 @@ function LiveGame({
       selection.cell,
       direction,
       filled,
+      navPrefs,
     );
     setSelection({ cell: target.cell, direction: target.direction });
     gridRef.current?.focus();

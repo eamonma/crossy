@@ -19,6 +19,9 @@
 //  - space (default "clear-and-advance" on every platform): Space clears the square and steps
 //    forward in the word. "switch-direction" toggles across/down in place and writes nothing,
 //    as the NYT player does (owner ruling 2026-12-15).
+//  - skipFinishedClues (default ON on every platform): Tab, Shift+Tab and End of word: Next clue
+//    pass over clues whose squares are all filled. OFF takes the adjacent clue, full or not
+//    (owner ruling 2026-12-19).
 import type { EndOfWord, NavigationPrefs, SpaceBehavior } from "@crossy/engine";
 
 export type { EndOfWord, SpaceBehavior };
@@ -35,6 +38,7 @@ export const DEFAULT_NAV_PREFS: NavPrefs = {
   endOfWord: "first-blank",
   backspaceIntoPreviousWord: false,
   space: "clear-and-advance",
+  skipFinishedClues: true,
 };
 
 /**

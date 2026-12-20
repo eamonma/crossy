@@ -133,7 +133,7 @@ class InputActionsTests {
         val before = setOf(15, 16, 17, 18)
         val prefs = BoardNavigation.NavigationPrefs(skipFilledInWord = true, endOfWord = BoardNavigation.EndOfWord.NEXT_CLUE)
         val effect = InputActions.letter(prefsEnv(19, before, prefs), 'a')
-        val tab = BoardNavigation.tabTarget(prefsGeom, isAcross = true, from = 19, forward = true, filled = before + 19)
+        val tab = BoardNavigation.tabTarget(prefsGeom, isAcross = true, from = 19, forward = true, filled = before + 19, prefs = prefs)
         assertEquals(tab.cell, effect.selection.cell)
         assertEquals(tab.isAcross, effect.selection.isAcross)
         assertEquals(listOf<GridMutation>(GridMutation.Place(19, "A")), effect.mutations)

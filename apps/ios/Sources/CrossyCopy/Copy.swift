@@ -2524,6 +2524,20 @@ public enum Copy {
             /// Note: Title of the Solving page and of its row and section in Settings. These settings change how the cursor moves while typing.
             public static var title: String { CopyTable.string("settings.solving.title", "Settings") }
 
+            public enum group {
+                /// Within a word
+                /// Note: Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space).
+                public static var withinWord: String { CopyTable.string("settings.solving.group.withinWord", "Settings") }
+
+                /// Between clues
+                /// Note: Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word).
+                public static var betweenClues: String { CopyTable.string("settings.solving.group.betweenClues", "Settings") }
+
+                /// Touch
+                /// Note: Section title on the Solving page for how swipes on the grid are read.
+                public static var touch: String { CopyTable.string("settings.solving.group.touch", "Settings") }
+            }
+
             public enum skipFilled {
                 /// Skip filled squares
                 /// Note: Switch. When on, typing skips squares that already hold a letter.
@@ -2558,6 +2572,20 @@ public enum Copy {
                 /// Move to the next unfinished clue, even if this word has blanks left.
                 /// Note: Explanation shown when Next clue is selected.
                 public static var nextClueExplanation: String { CopyTable.string("settings.solving.endOfWord.nextClueExplanation", "Settings") }
+            }
+
+            public enum skipFinished {
+                /// Skip finished clues
+                /// Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
+                public static var title: String { CopyTable.string("settings.solving.skipFinished.title", "Settings") }
+
+                /// Moving to the next clue passes over clues that are already full.
+                /// Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
+                public static var on: String { CopyTable.string("settings.solving.skipFinished.on", "Settings") }
+
+                /// Moving to the next clue stops at every clue, full or not.
+                /// Note: Explanation under the Skip finished clues switch when it is off.
+                public static var off: String { CopyTable.string("settings.solving.skipFinished.off", "Settings") }
             }
 
             public enum backspace {
