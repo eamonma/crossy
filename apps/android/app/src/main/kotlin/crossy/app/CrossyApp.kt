@@ -1168,12 +1168,7 @@ private fun SettingsContent(
             isGuest = me.isAnonymous,
         ),
         solving = navPrefs.solvingPrefs,
-        onSkipFilledChange = navPrefs::updateSkipFilledInWord,
-        onEndOfWordNextClueChange = navPrefs::updateEndOfWordIsNextClue,
-        onBackspaceIntoPreviousWordChange = navPrefs::updateBackspaceIntoPreviousWord,
-        onSwipeSensitivityChange = navPrefs::updateSwipeSensitivity,
-        onOutlinedMarksChange = navPrefs::updateOutlinedMarks,
-        onSpaceSwitchesDirectionChange = navPrefs::updateSpaceSwitchesDirection,
+        onSolvingChange = navPrefs::update,
         // Colors: the root's store, so the choice repaints the app the moment it is tapped.
         onThemeChange = onThemeChange,
         onSignOut = onSignOut,

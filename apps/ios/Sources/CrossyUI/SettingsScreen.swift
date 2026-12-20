@@ -330,14 +330,7 @@ public struct SettingsScreen: View {
                     onSave: onSaveReactionSet)
             }
         case .solving:
-            SettingsSolvingPage(
-                skipFilled: $typingPrefs.skipFilledInWord,
-                endOfWordIsNextClue: $typingPrefs.endOfWordIsNextClue,
-                backspaceIntoPreviousWord: $typingPrefs.backspaceIntoPreviousWord,
-                spaceSwitchesDirection: $typingPrefs.spaceSwitchesDirection,
-                swipeSensitivity: $typingPrefs.swipeSensitivity,
-                outlinedBoardMarks: $typingPrefs.outlinedBoardMarks,
-                accent: identity.identityColor)
+            SettingsSolvingPage(prefs: typingPrefs, accent: identity.identityColor)
         case .colors:
             SettingsColorsPage()
         case .appIcon:

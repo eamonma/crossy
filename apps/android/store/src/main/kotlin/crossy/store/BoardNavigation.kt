@@ -64,6 +64,9 @@ object BoardNavigation {
         val endOfWord: EndOfWord,
         val backspaceIntoPreviousWord: Boolean = false,
         val space: Space = Space.CLEAR_AND_ADVANCE,
+        /** Tab, Next clue and the clue swipes pass over full clues (on, the default) or take the
+         *  adjacent clue, full or not (owner ruling 2026-12-19). */
+        val skipFinishedClues: Boolean = true,
     ) {
         internal val engine: EngineNavigationPrefs
             get() = EngineNavigationPrefs(
@@ -77,6 +80,7 @@ object BoardNavigation {
                     Space.CLEAR_AND_ADVANCE -> SpaceBehavior.CLEAR_AND_ADVANCE
                     Space.SWITCH_DIRECTION -> SpaceBehavior.SWITCH_DIRECTION
                 },
+                skipFinishedClues = skipFinishedClues,
             )
 
         companion object {
@@ -147,16 +151,18 @@ object BoardNavigation {
     private fun Landing.plain(): TypingLanding = TypingLanding(cell, direction == Direction.ACROSS)
 
     /** Tab and Shift+Tab over the circular clue cycle, axis crossing included (the next-word /
-     * previous-word / full-word-asymmetry vectors). */
+     * previous-word / full-word-asymmetry / skip-finished-clues vectors). `skipFinishedClues` is
+     * the one pref it reads. */
     fun tabTarget(
         geometry: Geometry,
         isAcross: Boolean,
         from: Int,
         forward: Boolean,
         filled: Set<Int>,
+        prefs: NavigationPrefs,
     ): TabLanding {
         val target: TabTarget =
-            tabTarget(geometry.grid, direction(isAcross), from, toward(forward), filled)
+            tabTarget(geometry.grid, direction(isAcross), from, toward(forward), filled, prefs.engine)
         return TabLanding(target.cell, target.direction == Direction.ACROSS)
     }
 }

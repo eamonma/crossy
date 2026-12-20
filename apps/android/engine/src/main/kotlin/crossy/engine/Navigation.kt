@@ -153,10 +153,13 @@ private fun tabCycle(grid: Grid): List<CycleClue> {
  * from its start; the returned `direction` is the landing clue's axis, so Tab skips full clues,
  * crosses from across into down, and wraps back around. The current clue re-enters candidacy only
  * after a full cycle. With nothing empty anywhere, Tab still moves to the adjacent clue with no
- * skipping: its first cell on Tab, its last on Shift+Tab, axis crossing included. An out-of-range,
- * block, or empty-grid `from` clamps to the grid's first playable cell with `direction` unchanged.
- * Owner decision 2026-07-10 supersedes audit Verdict 1's same-axis no-cross wrap (DESIGN §5; the
- * exact cases are the next-word / previous-word / full-word-asymmetry vectors).
+ * skipping: its first cell on Tab, its last on Shift+Tab, axis crossing included. With
+ * `skipFinishedClues` off (owner ruling 2026-12-19) nothing is skipped: Tab always takes the
+ * adjacent clue, landing on its first empty cell, or on its first cell (last on Shift+Tab) when it
+ * is full. An out-of-range, block, or empty-grid `from` clamps to the grid's first playable cell
+ * with `direction` unchanged. Owner decision 2026-07-10 supersedes audit Verdict 1's same-axis
+ * no-cross wrap (DESIGN §5; the exact cases are the next-word / previous-word / full-word-asymmetry
+ * / skip-finished-clues vectors). Only `skipFinishedClues` of `prefs` steers Tab.
  */
 fun tabTarget(
     grid: Grid,
@@ -164,6 +167,7 @@ fun tabTarget(
     from: Int,
     toward: Toward,
     filled: Set<Int>,
+    prefs: NavigationPrefs = NavigationPrefs.DEFAULT,
 ): TabTarget {
     if (cellCount(grid) == 0 || !inRange(grid, from) || isBlock(grid, from)) {
         return TabTarget(firstPlayable(grid), direction)
@@ -177,14 +181,16 @@ fun tabTarget(
 
     val step = if (toward == Toward.FORWARD) 1 else -1
     // Scan the cycle after the current clue for the first clue with an empty cell. The current
-    // clue re-enters candidacy only after a full cycle (i == n).
-    for (i in 1..n) {
+    // clue re-enters candidacy only after a full cycle (i == n). With skipFinishedClues off the scan
+    // stops at the adjacent clue.
+    val reach = if (prefs.skipFinishedClues) n else 1
+    for (i in 1..reach) {
         val clue = cycle[(((current + step * i) % n) + n) % n]
         for (cell in clue.cells) if (cell !in filled) return TabTarget(cell, clue.direction)
     }
 
-    // Nothing empty anywhere: move to the adjacent clue with no skipping so navigation stays
-    // live after completion. Tab lands on its first cell, Shift+Tab on its last.
+    // Nothing empty anywhere (or, skip off, the adjacent clue is full): move to the adjacent clue
+    // so navigation stays live after completion. Tab lands on its first cell, Shift+Tab on its last.
     val adjacent = cycle[(((current + step) % n) + n) % n]
     val fallback = if (toward == Toward.FORWARD) adjacent.cells.first() else adjacent.cells.last()
     return TabTarget(fallback, adjacent.direction)
@@ -239,7 +245,7 @@ fun typingAdvance(
             Landing(from, direction) // the word is full: no move (NYT), stay on the square just typed
         }
         EndOfWordBehavior.NEXT_CLUE -> {
-            val target = tabTarget(grid, direction, from, Toward.FORWARD, filled)
+            val target = tabTarget(grid, direction, from, Toward.FORWARD, filled, prefs)
             Landing(target.cell, target.direction)
         }
     }

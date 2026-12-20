@@ -3,7 +3,6 @@
 // @crossy/copy/web; static strings are read there directly by the components.
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession, SetReactionSetReason } from "../../identity";
-import type { EndOfWord, SpaceBehavior } from "../../input/prefs";
 
 const C = Copy.settings;
 
@@ -52,17 +51,3 @@ export function deleteFailureOf(reason: DeleteFailure): string {
       return C.account.deleteError.unknown;
   }
 }
-
-/** The explanations under the Solving controls, which change with the value. */
-export const solvingCopyOf = {
-  skip: (on: boolean): string =>
-    on ? C.solving.skipFilled.on : C.solving.skipFilled.off,
-  end: (value: EndOfWord): string =>
-    value === "first-blank"
-      ? C.solving.endOfWord.firstBlankExplanation
-      : C.solving.endOfWord.nextClueExplanation,
-  backspace: (on: boolean): string =>
-    on ? C.solving.backspace.on : C.solving.backspace.off,
-  space: (value: SpaceBehavior): string =>
-    value === "switch-direction" ? C.solving.space.on : C.solving.space.off,
-};

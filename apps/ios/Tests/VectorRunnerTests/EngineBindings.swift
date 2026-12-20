@@ -106,7 +106,9 @@ enum EngineBindings {
             try expectInt(bounds.end, then["end"], "then.end")
         case "tab":
             let toward = parseToward(w["toward"] as? String)
-            let result = tabTarget(grid, direction, from, toward, buildFilled(given))
+            let result = tabTarget(
+                grid, direction, from, toward, buildFilled(given),
+                buildPrefs(w["prefs"] as? [String: Any]))
             try expectInt(result.cell, then["cell"], "then.cell")
             try expectString(directionString(result.direction), then["direction"], "then.direction")
         case "typing":
@@ -161,7 +163,8 @@ enum EngineBindings {
             endOfWord: endOfWord,
             backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
                 ?? d.backspaceIntoPreviousWord,
-            space: space)
+            space: space,
+            skipFinishedClues: (prefs["skipFinishedClues"] as? Bool) ?? d.skipFinishedClues)
     }
 
     // MARK: - Comparator

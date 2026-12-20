@@ -223,9 +223,13 @@ Account, then Privacy and Terms (in-app Safari sheets), and the version footer.
 - **Reactions.** Your five as an open fan over a clue bar (the room's fan moved into
   the deck's verb row on 2026-12-05; this stage follows in a later Settings pass);
   select one, and a Suggested pick replaces it and saves at once (a pick already in the set swaps).
-- **Solving.** The route trace shows where typing moves the cursor, computed from the
-  real navigation (`SolvingTrace`), still until you change a setting. The swipe pad
-  judges a test swipe with the real classifier under each preset (`SwipePadVerdict`).
+- **Solving.** Four sections in the manifest's order (`vectors/settings/solving.json`,
+  through `SolvingSettingsRegistry`), each led by its demo. Within a word: the route trace
+  shows where typing moves the cursor (`SolvingTrace`). Between clues: the clue hop shows
+  Next clue and Backspace crossing clues (`ClueHopTrace`). Both are computed from the real
+  navigation and still until you change a setting. Touch: the swipe pad judges a test
+  swipe with the real classifier under each preset (`SwipePadVerdict`). Board: Outline
+  cursors and words.
 - **Live Activity.** A switch in place, default on, per device. Off, leaving a room
   starts no island and turning it off ends a running one and unregisters its push
   token. Off in iOS Settings, the switch reads off, is disabled, and offers a row that

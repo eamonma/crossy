@@ -1,0 +1,319 @@
+[
+  {
+    "name": "DESIGN §5 Skip finished clues off (owner ruling 2026-12-19): Tab lands on the adjacent full clue's first square instead of skipping it",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": { "3": "D", "4": "E" }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 1,
+      "toward": "forward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 3, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues on (the default, stated): Tab skips the same full clue to the next unfinished one",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": { "3": "D", "4": "E" }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 1,
+      "toward": "forward",
+      "prefs": { "skipFinishedClues": true }
+    },
+    "then": { "cell": 5, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off: Tab still lands on the adjacent clue's first empty square when it has one",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": { "3": "D" }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 1,
+      "toward": "forward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 4, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off: Shift+Tab lands on the previous full clue's last square",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": { "7": "H", "8": "I", "9": "J" }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 10,
+      "toward": "backward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 9, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off: Shift+Tab lands on the previous clue's first empty square, scanned from its start, when it has one",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": { "7": "H", "9": "J" }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 10,
+      "toward": "backward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 8, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off: when every later clue is full, Tab takes the very next one (3) rather than scanning round to the crossing down clue's blank (0 down)",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "3": "X",
+        "4": "X",
+        "5": "X",
+        "7": "X",
+        "8": "X",
+        "9": "X",
+        "10": "X",
+        "11": "X",
+        "12": "X",
+        "14": "X",
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 1,
+      "toward": "forward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 3, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues on, same board: Tab scans past every full clue into the crossing down clue's blank",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "3": "X",
+        "4": "X",
+        "5": "X",
+        "7": "X",
+        "8": "X",
+        "9": "X",
+        "10": "X",
+        "11": "X",
+        "12": "X",
+        "14": "X",
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 1,
+      "toward": "forward"
+    },
+    "then": { "cell": 0, "direction": "down" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off: Shift+Tab from the first across clue wraps to the last down clue, full, and lands on its last square in down",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "3": "X",
+        "4": "X",
+        "5": "X",
+        "7": "X",
+        "8": "X",
+        "9": "X",
+        "10": "X",
+        "11": "X",
+        "12": "X",
+        "14": "X",
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 0,
+      "toward": "backward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 18, "direction": "down" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues on, same board: Shift+Tab scans back past every full down clue to the one-square down clue at 1",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "3": "X",
+        "4": "X",
+        "5": "X",
+        "7": "X",
+        "8": "X",
+        "9": "X",
+        "10": "X",
+        "11": "X",
+        "12": "X",
+        "14": "X",
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 0,
+      "toward": "backward"
+    },
+    "then": { "cell": 1, "direction": "down" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off: a full board moves Tab to the adjacent clue's first square, as with the switch on",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "0": "X",
+        "1": "X",
+        "3": "X",
+        "4": "X",
+        "5": "X",
+        "7": "X",
+        "8": "X",
+        "9": "X",
+        "10": "X",
+        "11": "X",
+        "12": "X",
+        "14": "X",
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 15,
+      "toward": "forward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 0, "direction": "down" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off: a full board moves Shift+Tab to the previous clue's last square",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": {
+        "0": "X",
+        "1": "X",
+        "3": "X",
+        "4": "X",
+        "5": "X",
+        "7": "X",
+        "8": "X",
+        "9": "X",
+        "10": "X",
+        "11": "X",
+        "12": "X",
+        "14": "X",
+        "15": "X",
+        "16": "X",
+        "17": "X",
+        "18": "X",
+        "19": "X"
+      }
+    },
+    "when": {
+      "op": "tab",
+      "direction": "across",
+      "from": 10,
+      "toward": "backward",
+      "prefs": { "skipFinishedClues": false }
+    },
+    "then": { "cell": 9, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues off with End of word: Next clue: typing the last square lands on the next clue's first square though it is full",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": { "1": "B", "3": "D", "4": "E" }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 1,
+      "prefs": { "endOfWord": "nextClue", "skipFinishedClues": false }
+    },
+    "then": { "cell": 3, "direction": "across" }
+  },
+  {
+    "name": "DESIGN §5 Skip finished clues on with End of word: Next clue: the same keystroke skips the full clue to the next unfinished one",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13],
+      "fills": { "1": "B", "3": "D", "4": "E" }
+    },
+    "when": {
+      "op": "typing",
+      "direction": "across",
+      "from": 1,
+      "prefs": { "endOfWord": "nextClue" }
+    },
+    "then": { "cell": 5, "direction": "across" }
+  }
+]

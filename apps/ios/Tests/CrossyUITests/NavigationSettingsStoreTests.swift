@@ -36,6 +36,17 @@ final class NavigationSettingsStoreTests: XCTestCase {
         XCTAssertTrue(store.backspaceIntoPreviousWord)
     }
 
+    func test_skipFinishedClues_defaultsOn_persists_andReachesTheNavigationPrefs() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        XCTAssertTrue(store.skipFinishedClues)
+        XCTAssertTrue(store.navigationPrefs.skipFinishedClues)
+        store.skipFinishedClues = false
+        XCTAssertEqual(defaults.object(forKey: "nav.skipFinishedClues") as? Bool, false)
+        let fresh = NavigationSettingsStore(defaults: defaults)
+        XCTAssertFalse(fresh.skipFinishedClues)
+        XCTAssertFalse(fresh.navigationPrefs.skipFinishedClues)
+    }
+
     func test_defaultMappedPrefs_areSkipOnFirstBlankBackspaceOn() {
         let store = NavigationSettingsStore(defaults: defaults)
         XCTAssertEqual(

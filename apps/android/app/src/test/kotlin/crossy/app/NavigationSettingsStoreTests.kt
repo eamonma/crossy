@@ -205,4 +205,37 @@ class NavigationSettingsStoreTests {
         assertFalse(NavigationSettingsStore(backend).outlinedMarks)
         assertEquals(BoardMarkStyle.TINT, NavigationSettingsStore(backend).boardMarkStyle)
     }
+
+    // Skip finished clues (owner ruling 2026-12-19): on by default everywhere, stored under the iOS
+    // key name, and carried to the room's navigation prefs so Tab, Next clue and the clue swipes read
+    // it (skip-finished-clues.json).
+    @Test
+    fun skipFinishedClues_defaultsOn_persistsUnderItsKey_andReachesTheRoom_skipFinishedClues() {
+        val backend = FakeBackend()
+        val store = NavigationSettingsStore(backend)
+        assertTrue(store.skipFinishedClues)
+        assertTrue(store.navigationPrefs.skipFinishedClues)
+        assertTrue(store.solvingPrefs.skipFinishedClues)
+
+        store.updateSkipFinishedClues(false)
+        assertEquals("nav.skipFinishedClues", NavigationSettingsStore.KEY_SKIP_FINISHED_CLUES)
+        assertEquals(false, backend.map[NavigationSettingsStore.KEY_SKIP_FINISHED_CLUES])
+        assertFalse(store.navigationPrefs.skipFinishedClues)
+
+        val restored = NavigationSettingsStore(backend)
+        assertFalse(restored.skipFinishedClues)
+        assertFalse(restored.navigationPrefs.skipFinishedClues)
+    }
+
+    @Test
+    fun update_persistsOnlyWhatChanged_settingsManifest() {
+        val backend = FakeBackend()
+        val store = NavigationSettingsStore(backend)
+        store.update(store.solvingPrefs.copy(skipFinishedClues = false, outlinedMarks = true))
+        assertEquals(
+            mapOf(NavigationSettingsStore.KEY_SKIP_FINISHED_CLUES to false, NavigationSettingsStore.KEY_OUTLINED_MARKS to true),
+            backend.map,
+        )
+        assertTrue(backend.strings.isEmpty())
+    }
 }

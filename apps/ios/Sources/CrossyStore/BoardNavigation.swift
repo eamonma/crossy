@@ -62,15 +62,20 @@ public enum BoardNavigation {
         public let endOfWord: EndOfWord
         public let backspaceIntoPreviousWord: Bool
         public let space: Space
+        /// Tab, Next clue and the clue swipes pass over full clues (on, the default) or
+        /// take the adjacent clue, full or not (owner ruling 2026-12-19).
+        public let skipFinishedClues: Bool
 
         public init(
             skipFilledInWord: Bool, endOfWord: EndOfWord,
-            backspaceIntoPreviousWord: Bool = false, space: Space = .clearAndAdvance
+            backspaceIntoPreviousWord: Bool = false, space: Space = .clearAndAdvance,
+            skipFinishedClues: Bool = true
         ) {
             self.skipFilledInWord = skipFilledInWord
             self.endOfWord = endOfWord
             self.backspaceIntoPreviousWord = backspaceIntoPreviousWord
             self.space = space
+            self.skipFinishedClues = skipFinishedClues
         }
 
         public static let `default` = NavigationPrefs(
@@ -79,7 +84,8 @@ public enum BoardNavigation {
         var engine: CrossyEngine.NavigationPrefs {
             CrossyEngine.NavigationPrefs(
                 skipFilledInWord: skipFilledInWord, endOfWord: endOfWord.engine,
-                backspaceIntoPreviousWord: backspaceIntoPreviousWord, space: space.engine)
+                backspaceIntoPreviousWord: backspaceIntoPreviousWord, space: space.engine,
+                skipFinishedClues: skipFinishedClues)
         }
     }
 
@@ -148,14 +154,14 @@ public enum BoardNavigation {
     }
 
     /// Tab and Shift+Tab over the circular clue cycle, axis crossing included
-    /// (PR #30 semantics; the next-word / previous-word / full-word-asymmetry
-    /// vectors).
+    /// (PR #30 semantics; the next-word / previous-word / full-word-asymmetry /
+    /// skip-finished-clues vectors). `skipFinishedClues` is the one pref it reads.
     public static func tabTarget(
         _ geometry: Geometry, isAcross: Bool, from: Int, forward: Bool,
-        filled: Set<Int>
+        filled: Set<Int>, prefs: NavigationPrefs
     ) -> (cell: Int, isAcross: Bool) {
         let target = CrossyEngine.tabTarget(
-            geometry.grid, direction(isAcross), from, toward(forward), filled)
+            geometry.grid, direction(isAcross), from, toward(forward), filled, prefs.engine)
         return (target.cell, target.direction == .across)
     }
 }

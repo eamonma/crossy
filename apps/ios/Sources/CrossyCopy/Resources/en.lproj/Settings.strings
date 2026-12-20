@@ -103,6 +103,15 @@
 /* Title of the Solving page and of its row and section in Settings. These settings change how the cursor moves while typing. */
 "settings.solving.title" = "Solving";
 
+/* Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space). */
+"settings.solving.group.withinWord" = "Within a word";
+
+/* Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word). */
+"settings.solving.group.betweenClues" = "Between clues";
+
+/* Section title on the Solving page for how swipes on the grid are read. */
+"settings.solving.group.touch" = "Touch";
+
 /* Switch. When on, typing skips squares that already hold a letter. */
 "settings.solving.skipFilled.title" = "Skip filled squares";
 
@@ -126,6 +135,15 @@
 
 /* Explanation shown when Next clue is selected. */
 "settings.solving.endOfWord.nextClueExplanation" = "Move to the next unfinished clue, even if this word has blanks left.";
+
+/* Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked. */
+"settings.solving.skipFinished.title" = "Skip finished clues";
+
+/* Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word. */
+"settings.solving.skipFinished.on" = "Moving to the next clue passes over clues that are already full.";
+
+/* Explanation under the Skip finished clues switch when it is off. */
+"settings.solving.skipFinished.off" = "Moving to the next clue stops at every clue, full or not.";
 
 /* Switch. Backspace is the key name. */
 "settings.solving.backspace.title" = "Backspace into previous word";

@@ -125,12 +125,14 @@ public enum InputActions {
             env.with(
                 navigationPrefs: BoardNavigation.NavigationPrefs(
                     skipFilledInWord: prefs.skipFilledInWord, endOfWord: prefs.endOfWord,
-                    backspaceIntoPreviousWord: false, space: prefs.space)))
+                    backspaceIntoPreviousWord: false, space: prefs.space,
+                    skipFinishedClues: prefs.skipFinishedClues)))
         if effect.mutations.isEmpty, effect.selection == env.selection { return nil }
         return effect
     }
 
-    /// Next word: Tab over the circular clue cycle, full clues skipped, axis
+    /// Next word: Tab over the circular clue cycle, full clues skipped (unless the
+    /// Skip finished clues pref is off; skip-finished-clues.json), axis
     /// crossing included (PR #30; next-word.json). On touch this is the swipe along
     /// the solving direction (root DESIGN.md §5).
     public static func nextWord(_ env: InputEnv) -> InputEffect {
@@ -199,7 +201,7 @@ public enum InputActions {
     private static func tab(_ env: InputEnv, forward: Bool) -> InputEffect {
         let target = BoardNavigation.tabTarget(
             env.geometry, isAcross: env.selection.isAcross, from: env.selection.cell,
-            forward: forward, filled: env.filled)
+            forward: forward, filled: env.filled, prefs: env.navigationPrefs)
         return InputEffect(
             selection: GridSelection(cell: target.cell, isAcross: target.isAcross))
     }

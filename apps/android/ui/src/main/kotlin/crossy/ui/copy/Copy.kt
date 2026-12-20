@@ -3164,6 +3164,26 @@ object Copy {
              */
             val title: String get() = CopyRuntime.string(R.string.settings_solving_title)
 
+            object group {
+                /**
+                 * Within a word
+                 * Note: Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space).
+                 */
+                val withinWord: String get() = CopyRuntime.string(R.string.settings_solving_group_within_word)
+
+                /**
+                 * Between clues
+                 * Note: Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word).
+                 */
+                val betweenClues: String get() = CopyRuntime.string(R.string.settings_solving_group_between_clues)
+
+                /**
+                 * Touch
+                 * Note: Section title on the Solving page for how swipes on the grid are read.
+                 */
+                val touch: String get() = CopyRuntime.string(R.string.settings_solving_group_touch)
+            }
+
             object skipFilled {
                 /**
                  * Skip filled squares
@@ -3214,6 +3234,26 @@ object Copy {
                  * Note: Explanation shown when Next clue is selected.
                  */
                 val nextClueExplanation: String get() = CopyRuntime.string(R.string.settings_solving_end_of_word_next_clue_explanation)
+            }
+
+            object skipFinished {
+                /**
+                 * Skip finished clues
+                 * Note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_title)
+
+                /**
+                 * Moving to the next clue passes over clues that are already full.
+                 * Note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
+                 */
+                val on: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_on)
+
+                /**
+                 * Moving to the next clue stops at every clue, full or not.
+                 * Note: Explanation under the Skip finished clues switch when it is off.
+                 */
+                val off: String get() = CopyRuntime.string(R.string.settings_solving_skip_finished_off)
             }
 
             object backspace {

@@ -35,27 +35,33 @@ public enum SpaceBehavior: Sendable, Equatable {
 /// typing into an empty cell; off advances to the immediately next cell regardless of fill.
 /// `backspaceIntoPreviousWord` on lets Backspace on an empty word start move to the end of
 /// the previous clue (owner ruling 2026-12-05); off, Backspace stops there. `space` picks
-/// what Space does (owner ruling 2026-12-15).
+/// what Space does (owner ruling 2026-12-15). `skipFinishedClues` on (the default) lets
+/// Tab, Shift+Tab, Next clue and the clue swipes pass over clues whose squares are all
+/// filled; off, they take the adjacent clue, full or not (owner ruling 2026-12-19).
+/// Filled, never correct: the client does not know correctness (INV-6).
 public struct NavigationPrefs: Sendable, Equatable {
     public let skipFilledInWord: Bool
     public let endOfWord: EndOfWordBehavior
     public let backspaceIntoPreviousWord: Bool
     public let space: SpaceBehavior
+    public let skipFinishedClues: Bool
 
     public init(
         skipFilledInWord: Bool, endOfWord: EndOfWordBehavior,
         backspaceIntoPreviousWord: Bool = false,
-        space: SpaceBehavior = .clearAndAdvance
+        space: SpaceBehavior = .clearAndAdvance,
+        skipFinishedClues: Bool = true
     ) {
         self.skipFilledInWord = skipFilledInWord
         self.endOfWord = endOfWord
         self.backspaceIntoPreviousWord = backspaceIntoPreviousWord
         self.space = space
+        self.skipFinishedClues = skipFinishedClues
     }
 
     /// The engine default the navigation vectors assume: skip filled cells, wrap to the
     /// word's first blank at its end, Backspace stops at a word's start, Space clears and
-    /// advances.
+    /// advances, Tab skips finished clues.
     public static let `default` = NavigationPrefs(
         skipFilledInWord: true, endOfWord: .firstBlank)
 }

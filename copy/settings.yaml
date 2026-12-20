@@ -187,6 +187,16 @@ messages:
   settings.solving.title:
     text: Solving
     note: Title of the Solving page and of its row and section in Settings. These settings change how the cursor moves while typing.
+  settings.solving.group.withinWord:
+    text: Within a word
+    note: Section title on the Solving page for the settings that move the cursor inside one word (skipping filled squares, the end of a word, Space).
+  settings.solving.group.betweenClues:
+    text: Between clues
+    note: Section title on the Solving page for the settings that move the cursor from one clue to another (skipping finished clues, Backspace into the previous word).
+  settings.solving.group.touch:
+    text: Touch
+    platforms: [ios, android]
+    note: Section title on the Solving page for how swipes on the grid are read.
   settings.solving.skipFilled.title:
     text: Skip filled squares
     note: Switch. When on, typing skips squares that already hold a letter.
@@ -211,6 +221,15 @@ messages:
   settings.solving.endOfWord.nextClueExplanation:
     text: Move to the next unfinished clue, even if this word has blanks left.
     note: Explanation shown when Next clue is selected.
+  settings.solving.skipFinished.title:
+    text: Skip finished clues
+    note: Switch. When on, moving to the next or previous clue passes over clues whose squares are all filled. Finished means filled, not checked.
+  settings.solving.skipFinished.on:
+    text: Moving to the next clue passes over clues that are already full.
+    note: Explanation under the Skip finished clues switch when it is on. Moving to the next clue covers Tab, swipes and the end of a word.
+  settings.solving.skipFinished.off:
+    text: Moving to the next clue stops at every clue, full or not.
+    note: Explanation under the Skip finished clues switch when it is off.
   settings.solving.backspace.title:
     text: Backspace into previous word
     note: Switch. Backspace is the key name.
@@ -284,6 +303,30 @@ messages:
     text: At the end it goes back to the blank C.
     platforms: [web]
     note: Last sentence of the diagram description when Back to first blank is selected. Keep C as is.
+
+  # Solving: the clue hop diagram's spoken form (web only, like the route's). The diagram shows
+  # three stacked clues, the middle one the full word HOPS: keep HOPS and its letters as is.
+
+  settings.solving.hop.intro:
+    text: Three clues, one above another. The middle one, HOPS, is full. The cursor starts on the first clue.
+    platforms: [web]
+    note: First sentence of the spoken description of a diagram of the cursor moving between clues. Keep HOPS untranslated; it is a word in the diagram.
+  settings.solving.hop.skips:
+    text: Next clue passes over HOPS to the third clue.
+    platforms: [web]
+    note: Sentence in the diagram description when Skip finished clues is on. Keep HOPS as is.
+  settings.solving.hop.stops:
+    text: Next clue stops on HOPS, then moves on to the third clue.
+    platforms: [web]
+    note: Sentence in the diagram description when Skip finished clues is off. Keep HOPS as is.
+  settings.solving.hop.backspaceBack:
+    text: Backspace on its empty first square goes back to the end of HOPS and clears the S.
+    platforms: [web]
+    note: Last sentence of the diagram description when Backspace into previous word is on. Keep HOPS and S as is.
+  settings.solving.hop.backspaceStays:
+    text: Backspace on its empty first square stays put.
+    platforms: [web]
+    note: Last sentence of the diagram description when Backspace into previous word is off.
 
   # Solving: swipe sensitivity (touch only)
 

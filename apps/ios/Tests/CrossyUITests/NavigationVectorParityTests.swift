@@ -33,6 +33,7 @@ final class NavigationVectorParityTests: XCTestCase {
     ]
     private static let knownPrefsKeys: Set<String> = [
         "skipFilledInWord", "endOfWord", "backspaceIntoPreviousWord", "space",
+        "skipFinishedClues",
     ]
 
     func test_inputActions_matchNavigationVectors_tabTypingBackspace_PR30() throws {
@@ -98,7 +99,8 @@ final class NavigationVectorParityTests: XCTestCase {
             let forward = (when["toward"] as? String) != "backward"
             let env = InputEnv(
                 puzzle: puzzle, filled: fills,
-                selection: GridSelection(cell: from, isAcross: isAcross), frozen: false)
+                selection: GridSelection(cell: from, isAcross: isAcross), frozen: false,
+                navigationPrefs: prefs)
             let effect = forward ? InputActions.nextWord(env) : InputActions.previousWord(env)
             XCTAssertEqual(effect.selection.cell, expectedCell, "\(file): \(name)")
             if let direction = then["direction"] as? String {
@@ -165,7 +167,8 @@ final class NavigationVectorParityTests: XCTestCase {
             endOfWord: endOfWord,
             backspaceIntoPreviousWord: (prefs["backspaceIntoPreviousWord"] as? Bool)
                 ?? d.backspaceIntoPreviousWord,
-            space: space)
+            space: space,
+            skipFinishedClues: (prefs["skipFinishedClues"] as? Bool) ?? d.skipFinishedClues)
     }
 
     private func intValue(_ any: Any?) -> Int? {
