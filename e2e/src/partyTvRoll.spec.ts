@@ -2,8 +2,8 @@
 // Chromium on the BUILT web client. A paired TV and four members, three of whom arrive after the
 // TV opened the room (as people do at a party: the TV goes up first). Each person's row in the roll
 // carries the clue they are on, whether they typed or only moved, at once, after a minute of their
-// own quiet (resting, still named), after the TV reloads, and after the session redeploys with the
-// TV back before the phones. The TV once memoized the roster by identity while the store changed
+// own quiet (resting, still named), after the TV reloads, and after the session redeploys, including
+// the host who sat still through it. The TV once memoized the roster by identity while the store changed
 // it in place, so anyone who arrived after the TV's snapshot was a name alone until a reload.
 
 import { chromium, expect, test } from "@playwright/test";
@@ -178,22 +178,33 @@ test("every person present shows their clue in the roll, typed or only moved, li
   });
   await expect.poll(placed, { timeout: 10_000 }).toEqual(everyone);
 
-  // The session redeploys with the phones away: the TV is back first, its snapshot holding Ada
-  // alone, and the others return one by one. Each is placed again without a reload.
-  for (const p of [bo, cy, dee]) await p.goto("about:blank");
-  await harness.restartSession();
+  // Ada moves off the word she typed in, so her cursor and her letters name different clues: from
+  // here on, the roll can place her on this clue only from her cursor.
   const where = async (who: string): Promise<string | null> =>
     (await roll(tv)).find((r) => r.name === who)?.where ?? null;
-  const adaWas = await where("Ada");
-  await expect
-    .poll(
-      async () => {
-        await ada.keyboard.press("Tab");
-        return where("Ada");
-      },
-      { timeout: 30_000, intervals: [1_000] },
-    )
-    .not.toBe(adaWas);
+  /** Press Tab on `p` until the TV places `person` somewhere new: a row that is briefly empty (the
+   * TV reconnecting) is not a move. */
+  const moveOn = async (p: Page, person: string): Promise<string> => {
+    const was = await where(person);
+    await expect
+      .poll(
+        async () => {
+          await p.keyboard.press("Tab");
+          const now = await where(person);
+          return now !== null && now !== was;
+        },
+        { timeout: 30_000, intervals: [1_000] },
+      )
+      .toBe(true);
+    return (await where(person)) ?? "";
+  };
+  const adaWas = await moveOn(ada, "Ada");
+
+  // The session redeploys with the phones away and forgets every cursor. Ada's phone stays open
+  // and she sits still: it puts her back on her clue itself once it reconnects. The others return
+  // one by one and are placed again without a reload.
+  for (const p of [bo, cy, dee]) await p.goto("about:blank");
+  await harness.restartSession();
   await openRoom(bo, game.bToken);
   await openRoom(cy, cyToken);
   await openRoom(dee, deeToken);
@@ -201,5 +212,14 @@ test("every person present shows their clue in the roll, typed or only moved, li
   await bo.keyboard.type("B");
   await moveTo(cy, 2);
   await moveTo(dee, 3);
+  // Ada's phone may still be walking its reconnect backoff (PROTOCOL.md section 7).
+  await expect
+    .poll(async () => ({ placed: await placed(), ada: await where("Ada") }), {
+      timeout: 30_000,
+    })
+    .toEqual({ placed: everyone, ada: adaWas });
+
+  // And a move after the redeploy reaches the TV live.
+  await moveOn(ada, "Ada");
   await expect.poll(placed, { timeout: 10_000 }).toEqual(everyone);
 });
