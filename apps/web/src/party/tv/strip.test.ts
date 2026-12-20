@@ -1,7 +1,7 @@
 // Who sits in the strip of names and faces under the board, and how each is lit.
 import { describe, expect, it } from "vitest";
 import type { CheckVoteView, Participant } from "@crossy/protocol";
-import { castOf, strip, STRIP_CAP } from "./strip";
+import { castOf, roomCredits, strip, STRIP_CAP } from "./strip";
 import type { StripInputs } from "./strip";
 
 function person(
@@ -58,8 +58,23 @@ describe("strip: who is in it", () => {
     expect(ids(inputs({ phase: "rest", writers }))).toEqual(["ada", "cy"]);
   });
 
-  it("falls back to who is here when no letter has a known writer", () => {
-    expect(ids(inputs({ phase: "rest" }))).toEqual(["ada", "bo"]);
+  it("falls back to the whole room, here or gone, when no letter has a known writer", () => {
+    expect(ids(inputs({ phase: "rest" }))).toEqual(["ada", "bo", "cy"]);
+  });
+
+  it("at the finish and after, a phone that locks takes no one out of the credits", () => {
+    // Presence churns all evening (a phone in a pocket disconnects); who is credited must not.
+    const locked = [TV, { ...ADA, connected: false }, BO, CY, DEE];
+    for (const phase of ["finish", "rest"] as const) {
+      expect(ids(inputs({ phase, participants: locked }))).toEqual(
+        ids(inputs({ phase })),
+      );
+      const writers = new Set(["ada", "bo"]);
+      expect(ids(inputs({ phase, writers, participants: locked }))).toEqual([
+        "ada",
+        "bo",
+      ]);
+    }
   });
 
   it("caps the row and counts the rest, so a crowd never overflows the TV", () => {
@@ -69,6 +84,22 @@ describe("strip: who is in it", () => {
     const s = strip(inputs({ participants: many, selfUserId: null }));
     expect(s.members).toHaveLength(STRIP_CAP);
     expect(s.extra).toBe(3);
+  });
+});
+
+describe("roomCredits: who the titles credit", () => {
+  it("everyone in the room, here or gone, in room order; never the TV or a watcher", () => {
+    expect(roomCredits([TV, ADA, BO, CY, DEE], "tv")).toEqual([
+      "ada",
+      "bo",
+      "cy",
+    ]);
+  });
+
+  it("does not follow presence: a member whose phone locks stays credited", () => {
+    expect(
+      roomCredits([TV, { ...ADA, connected: false }, BO, CY, DEE], "tv"),
+    ).toEqual(roomCredits([TV, ADA, BO, CY, DEE], "tv"));
   });
 });
 

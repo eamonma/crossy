@@ -33,11 +33,22 @@ describe("screeningShot", () => {
     );
   });
 
-  it("sees the room out at the end, whatever the room's state", () => {
+  it("sees the room out when the replay plays to its end", () => {
     expect(screeningShot(view(room()), at(true))).toBe("end");
+  });
+
+  it("§9a: a room paused on its end row is paused, not seen out: a word shown or closed there keeps the page up", () => {
+    // Show on TV in a room nobody pressed starts on the end row, and Close is a paused press at
+    // the same row: neither is the screening's end, so neither hands the TV to the finish.
     expect(screeningShot(view(room({ state: "paused" })), at(true))).toBe(
-      "end",
+      "paused",
     );
+    expect(
+      screeningShot(
+        view(room({ state: "paused", word: { dir: "down", num: 6 } })),
+        at(true),
+      ),
+    ).toBe("paused");
   });
 
   it("does not screen a replay built differently from its own", () => {

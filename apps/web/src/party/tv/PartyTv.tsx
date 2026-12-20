@@ -103,7 +103,7 @@ import {
   tvPhase,
 } from "./phase";
 import type { TvPhase } from "./phase";
-import { castOf, herePeople, strip } from "./strip";
+import { castOf, herePeople, roomCredits, strip } from "./strip";
 import { NO_ACTIVITY, activeAt, cursorMoves, noteActive } from "./activity";
 import type { Activity } from "./activity";
 import { openClues, solveMode } from "./openClues";
@@ -281,6 +281,11 @@ export function PartyTv({
     () => herePeople(people, store.selfUserId).map((p) => p.userId),
     [people, store.selfUserId],
   );
+  // The titles' cast: the whole room, here or gone, never who is connected right now (strip.ts).
+  const credits = useMemo(
+    () => roomCredits(people, store.selfUserId),
+    [people, store.selfUserId],
+  );
   const words = useMemo(() => {
     void version;
     return phase === "solving" || phase === "vote" || phase === "stall"
@@ -416,14 +421,14 @@ export function PartyTv({
     scene,
     startMs: finishSeenAt ?? 0,
     solo: writerSet.size <= 1,
-    cast: here,
+    cast: credits,
     nameOf: nameOrUnknown,
   });
   // A member pressing play hands the screen to the screening.
   const revealing = run !== null && !run.done && shot === null;
   const restGlaze =
     titles.length > 0 && (scene === null || run?.done === true)
-      ? { titles, letters: fills, colorOf, cast: here }
+      ? { titles, letters: fills, colorOf, cast: credits }
       : null;
   // The finish with titles to stage: the board turns to clay in the bloom's place (ENDGAME.md
   // ruling 56), until the stage's curtain covers it.
@@ -604,7 +609,7 @@ export function PartyTv({
                         letters={fills}
                         writers={writers}
                         colorOf={colorOf}
-                        cast={here}
+                        cast={credits}
                         titles={titles}
                         reduced={reduced}
                         hold="clay"
