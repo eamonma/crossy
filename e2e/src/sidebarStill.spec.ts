@@ -86,12 +86,11 @@ async function signIn(reducedMotion: "reduce" | "no-preference") {
   await expect(
     page.getByRole("heading", { name: /^Welcome back/ }),
   ).toBeVisible();
-  // Settings: a page Crosstopher never takes, so the rail keeps its mark.
-  await page.keyboard.press(`${await mod(page)}+k`);
-  await expect(page.locator("[cmdk-input]")).toBeFocused();
-  await page.keyboard.type("Open settings");
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#reactions")).toBeAttached();
+  // Home with rooms: a page Crosstopher never takes, so the rail keeps its mark. (Settings
+  // no longer qualifies: he stands at the foot of Appearance, and the mark steps aside there.)
+  await expect(
+    page.locator('[data-slot="sidebar-content"] svg').first(),
+  ).toBeAttached();
   await page.mouse.move(900, 450);
   return page;
 }

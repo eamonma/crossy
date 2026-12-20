@@ -10,6 +10,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/web";
 import { ThemeProvider } from "../useTheme";
+import { OnStageProvider, useStageTaken } from "../arrivals/onStage";
 import { AppearanceSection } from "./AppearanceSection";
 
 vi.mock("../../crosstopher/LazyCrosstopher", () => ({
@@ -231,5 +232,30 @@ describe("Appearance: Crosstopher unlocks the hidden looks", () => {
         .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
     });
     expect(document.body.textContent).not.toContain(C.hideHidden.title);
+  });
+});
+
+describe("Appearance: one Crosstopher per screen", () => {
+  it("takes the stage while it is mounted, so the shell's mark steps aside, and gives it back when it goes", () => {
+    let taken: boolean | null = null;
+    function Mark() {
+      taken = useStageTaken();
+      return null;
+    }
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    const page = (settings: boolean) => (
+      <OnStageProvider>
+        <Mark />
+        <ThemeProvider>
+          {settings && <AppearanceSection now={() => clock} />}
+        </ThemeProvider>
+      </OnStageProvider>
+    );
+    act(() => root.render(page(true)));
+    expect(taken).toBe(true);
+    act(() => root.render(page(false)));
+    expect(taken).toBe(false);
   });
 });
