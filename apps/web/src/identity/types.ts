@@ -2,6 +2,7 @@
 // imports supabase-js; it depends on this interface, so the vendor is swappable and testable
 // (DESIGN.md section 8: swapping providers reimplements the port and nothing else). Two
 // adapters implement it: the Supabase adapter (supabaseAdapter.ts) and the mock (mockAdapter.ts).
+import type { Feature } from "@crossy/protocol";
 
 /** The session shape the UI needs: a stable id, a display name, and the guest flag. */
 export interface IdentitySession {
@@ -40,6 +41,12 @@ export interface IdentitySession {
    * re-render with the new five, no reload.
    */
   reactionSet?: readonly string[] | null;
+  /**
+   * The features on for this account (PROTOCOL.md §12, "Features"), adopted from /me like
+   * reactionSet. Absent until /me has named one, which reads as none. Read it through
+   * hooks/useFeature.
+   */
+  features?: readonly Feature[];
 }
 
 /**
@@ -130,6 +137,8 @@ export interface UserProfile {
   /** The personal reaction set (PROTOCOL.md §12): five emoji in slot order, or null for the
    *  default five. Works for a guest (their durable users row holds the column like any account). */
   reactionSet: readonly string[] | null;
+  /** The features on for this account (PROTOCOL.md §12, "Features"). Always empty for a guest. */
+  features: readonly Feature[];
 }
 
 /**

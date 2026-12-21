@@ -181,7 +181,23 @@ describe("mock identity adapter", () => {
         avatarUrl: null,
         needsName: true,
         reactionSet: null,
+        features: [],
       });
+    });
+
+    it("loadProfile puts the account's features on the session, and none on a guest's", async () => {
+      const identity = createMockIdentity({
+        initialSession: { ...permanent, displayName: "Ada" },
+        features: ["studio"],
+        guestsEnabled: true,
+      });
+      expect(identity.getSession()?.features).toBeUndefined();
+      await identity.loadProfile();
+      expect(identity.getSession()?.features).toEqual(["studio"]);
+      await identity.signOut();
+      await identity.signInGuest();
+      await identity.loadProfile();
+      expect(identity.getSession()?.features ?? []).toEqual([]);
     });
 
     it("loadProfile reports a named account (needsName false)", async () => {

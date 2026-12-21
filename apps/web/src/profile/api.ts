@@ -3,6 +3,7 @@
 // port stays a thin, testable seam (DESIGN.md name-onboarding §6.1). authedFetch already does
 // the one reactive 401 refresh-and-retry, so a token the server just rejected recovers here for
 // free, and a transient failure is never a sign-out (INV-11).
+import { readFeatures } from "@crossy/protocol";
 import type { Bearer } from "../net/authedFetch";
 import { authedFetch } from "../net/authedFetch";
 import type {
@@ -54,7 +55,8 @@ function toReactionSet(value: unknown): readonly string[] | null {
 
 /** Narrow an unknown JSON body to the /me payload shape, tolerating a missing `needsName`
  *  (an older server): fold it to `!isAnonymous && displayName === null`, the same rule. A
- *  missing `reactionSet` reads as null, the defaults (PROTOCOL.md §12). */
+ *  missing `reactionSet` reads as null, the defaults, and missing `features` as none
+ *  (PROTOCOL.md §12). */
 function toProfile(body: unknown): UserProfile {
   const o = (body ?? {}) as Record<string, unknown>;
   const userId = typeof o.userId === "string" ? o.userId : "";
@@ -73,6 +75,7 @@ function toProfile(body: unknown): UserProfile {
     avatarUrl,
     needsName,
     reactionSet,
+    features: readFeatures(o.features),
   };
 }
 

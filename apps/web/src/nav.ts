@@ -1,7 +1,8 @@
 // The SPA's path router, kept hand-rolled and small (no react-router): route parsing, link
 // builders, and the one navigation primitive the screens share. Paths select the surface:
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
-// play intent, D22), `/new` (create), `/game/<id>` (the live game, with
+// play intent, D22), `/new` (create), `/studio` (the Studio, only for an account with the feature;
+// App shows home to the rest), `/game/<id>` (the live game, with
 // `?code=` riding along on invite links). Old query-routed URLs (`?game=`, `?puzzles=1`,
 // `?create=1`) still parse to the same routes and are canonicalized once via replaceState
 // (`canonicalHref`), so invite links in the wild keep working. The dev/smoke overrides
@@ -31,6 +32,7 @@ export type Route =
   | { readonly kind: "puzzles"; readonly play?: string }
   | { readonly kind: "create" }
   | { readonly kind: "settings" }
+  | { readonly kind: "studio" }
   | { readonly kind: "game"; readonly gameId: string; readonly party?: boolean }
   | { readonly kind: "auth-confirm" }
   | { readonly kind: "loupe-lab" }
@@ -155,6 +157,7 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (segments[0] === "puzzles") return puzzlesRoute(params);
   if (segments[0] === "new") return { kind: "create" };
   if (segments[0] === "settings") return { kind: "settings" };
+  if (segments[0] === "studio") return { kind: "studio" };
   // The magic-link landing (`/auth/confirm`): the token_hash and type ride the query string, read
   // in the view. It renders for signed-out and signed-in alike (a link clicked while already signed
   // in still lands here), so it is dispatched before the signed-in gate.
