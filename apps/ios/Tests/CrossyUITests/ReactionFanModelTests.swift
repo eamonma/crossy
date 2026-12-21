@@ -231,4 +231,33 @@ final class ReactionFanModelTests: XCTestCase {
         // slack widens it further for the occluding thumb.
         XCTAssertGreaterThanOrEqual(ReactionFanLayout.slotSize, 44)
     }
+
+    // MARK: - The call at the end of the row (design/solve/FLARE.md F1, F5)
+
+    /// Calling the room closes the fan like a fire, and the finger that called has spent its
+    /// touch: still down, it cannot reopen the fan, and its release fires nothing.
+    func test_aCallClosesTheFanAndSpendsTheTouch_F5() {
+        var fan = ReactionFanModel()
+        fan.holdBegan()
+        fan.holdMoved(over: 2)
+        fan.called()
+        XCTAssertEqual(fan.phase, .closed)
+        XCTAssertNil(fan.highlighted)
+        fan.holdBegan()
+        XCTAssertEqual(fan.phase, .closed, "the same finger cannot reopen it")
+        XCTAssertEqual(fan.holdEnded(over: 2, onButton: false, at: 10), .none)
+        fan.holdBegan()
+        XCTAssertEqual(fan.phase, .heldOpen, "the next touch opens it as ever")
+    }
+
+    func test_aCallFromTheStandingFanNeedsNoReleaseToRecover_F5() {
+        var fan = ReactionFanModel()
+        fan.holdBegan()
+        _ = fan.holdEnded(over: nil, onButton: true, at: 10)
+        XCTAssertEqual(fan.phase, .tapOpen)
+        fan.called(holding: false)
+        XCTAssertEqual(fan.phase, .closed)
+        fan.holdBegan()
+        XCTAssertEqual(fan.phase, .heldOpen)
+    }
 }

@@ -247,6 +247,15 @@ public final class GameStore {
     /// the sticker layer. Set by the composition root.
     @ObservationIgnored public var onReaction: (@MainActor (ReactionMessage) -> Void)?
 
+    /// Inbound flares hand off here, the onReaction pattern: the store holds nothing for a
+    /// flare (PROTOCOL.md §9: fan-out, then gone, never in a snapshot), so its clock, its
+    /// marks and its line belong to the room's view layer (design/solve/FLARE.md). A flare
+    /// moves no cursor, so it never touches `cursors`. Set by the composition root.
+    @ObservationIgnored public var onFlare: (@MainActor (FlareNotice) -> Void)?
+
+    /// The seat the welcome named, for the gates that need it before any roster lands.
+    @ObservationIgnored private var welcomeRole: Role?
+
     @ObservationIgnored private let newCommandId: () -> String
     @ObservationIgnored private var outboxWake: AsyncStream<Void>.Continuation?
 
@@ -343,6 +352,24 @@ public final class GameStore {
     public func react(emoji: String, cell: Int) {
         if sync == .connecting { return }
         emit(.react(ReactMessage(emoji: emoji, cell: cell)))
+    }
+
+    /// Call the room to a square and a direction (PROTOCOL.md §5, §9; design/solve/FLARE.md
+    /// F4): the presence family's third frame. Stateless: no overlay, no seq, nothing kept, and
+    /// it moves no cursor, the sender's own included. Refused where the session would drop it
+    /// (F2): before the first welcome, outside an ongoing game, and from a spectator, who has no
+    /// cursor to point at. Not held for a reconnect: a call is for the moment it is made. The
+    /// rest between calls is the caller's (FlareCall), longer than the server's 5 s limit.
+    public func flare(cell: Int, direction: Direction) {
+        if sync == .connecting || sync == .reconnecting { return }
+        if status != .ongoing { return }
+        if selfRole == .spectator { return }
+        emit(.flare(FlareMessage(cell: cell, direction: direction)))
+    }
+
+    /// Self's seat: the roster's, which a Join in updates, else the welcome's.
+    private var selfRole: Role? {
+        participants.first { $0.userId == selfUserId }?.role ?? welcomeRole
     }
 
     /// Flip the room's screen options (PROTOCOL.md §9b): the flags given, and only those, so a
@@ -595,6 +622,7 @@ public final class GameStore {
         switch message {
         case .welcome(let welcome):
             selfUserId = welcome.selfIdentity.userId
+            welcomeRole = welcome.selfIdentity.role
             applySnapshot(welcome.board)
             resendCursor(role: welcome.selfIdentity.role)
         case .sync(let snapshot):
@@ -665,9 +693,10 @@ public final class GameStore {
         case .screenOptions(let notice):
             // The room's answer to any member's flip (PROTOCOL.md §9b), applied as it arrives.
             screenOptions = notice.options
-        case .flare:
+        case .flare(let notice):
             // Pure fan-out (PROTOCOL.md §9): no snapshot carries a flare, so the store keeps
-            // nothing to reconcile. Nothing shows one yet (design/solve/FLARE.md).
+            // nothing to reconcile. Hand the notice to the room (design/solve/FLARE.md).
+            onFlare?(notice)
             return
         case .playback, .screens:
             // The room's replay is not the store's (PROTOCOL.md §9a, §12b): CrossySession hands

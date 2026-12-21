@@ -35,6 +35,8 @@ public struct ReactionFanModel: Equatable, Sendable {
     /// Whether the current hold began on an already-standing fan, so releasing on
     /// the button TOGGLES it closed instead of reopening it.
     private var holdBeganTapOpen = false
+    /// The held finger called the room: it opens nothing more until it lifts.
+    private var touchSpent = false
 
     /// The five slots this fan offers, in slot order: the holder's personal set (D25),
     /// defaulting to the protocol's default five for a surface with no store.
@@ -51,6 +53,8 @@ public struct ReactionFanModel: Equatable, Sendable {
     /// The touch landed on the button. Opens the fan immediately (no long-press
     /// latency: the hold IS the open).
     public mutating func holdBegan() {
+        // A finger that called the room keeps the fan closed until it lifts (`called`).
+        guard !touchSpent else { return }
         holdBeganTapOpen = phase == .tapOpen
         phase = .heldOpen
         highlighted = nil
@@ -68,6 +72,10 @@ public struct ReactionFanModel: Equatable, Sendable {
     public mutating func holdEnded(
         over index: Int?, onButton: Bool, at now: TimeInterval
     ) -> Effect {
+        if touchSpent {
+            touchSpent = false
+            return .none
+        }
         guard phase == .heldOpen else { return .none }
         highlighted = nil
         if let index, emojis.indices.contains(index) {
@@ -108,6 +116,15 @@ public struct ReactionFanModel: Equatable, Sendable {
     /// finger's eventual release fires nothing.
     public mutating func yield() {
         close()
+    }
+
+    /// The room was called from the call key at the row's end (design/solve/FLARE.md F5):
+    /// calling closes the fan as firing does. When the call came from a held finger
+    /// (`holding`, the hold-slide), that finger has spent its touch: until it lifts it cannot
+    /// reopen the fan, and its release fires nothing.
+    public mutating func called(holding: Bool = true) {
+        close()
+        touchSpent = holding
     }
 
     /// The idle timer fired. Validated against `openedAt` so a timer scheduled for a

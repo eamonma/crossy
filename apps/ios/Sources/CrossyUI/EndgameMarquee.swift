@@ -41,13 +41,7 @@ struct EndgameMarquee: Equatable {
 
     /// "Mara", "Ivo and Sena", "Ana, Ben, and Cleo".
     static func names(_ names: [String]) -> String {
-        switch names.count {
-        case 0: return ""
-        case 1: return names[0]
-        case 2: return Copy.common.list.two(first: names[0], second: names[1])
-        default:
-            return Copy.common.list.last(rest: CopyList.series(Array(names.dropLast())), last: names.last!)
-        }
+        CopyList.names(names)
     }
 
     /// What a screen reader hears for one title: its name, and who.
