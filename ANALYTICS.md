@@ -6,8 +6,9 @@ verified: 133db08
 # Crossy Analytics
 
 Normative. Product analytics ride PostHog. This document owns the event vocabulary, the
-identity rule, the INV-6 posture, and the port standard. An event or property not
-covered here does not ship; extending the vocabulary is a reviewed edit to this file.
+identity rule, the INV-6 posture, the port standard, and how feature flags are read. An
+event or property not covered here does not ship; extending the vocabulary is a reviewed
+edit to this file.
 
 ## Event vocabulary v1
 
@@ -56,3 +57,36 @@ previews, and a deploy without a token never touch the vendor. On web and the se
 the token arrives via env at container start (config.json on web), never baked into
 the JS bundle; on iOS it is committed config (CrossyConfig.plist), the
 publishable-key footing, since a phc token is write-only and public by design.
+
+## Feature flags
+
+A feature flag turns part of Crossy on for some accounts and leaves it off for the rest.
+PostHog holds the rules; the API reads them and nothing else does. Clients read `features`
+from `GET /me` (PROTOCOL.md section 12, "Features"), so the server and the client agree,
+an ad blocker cannot hide a feature, and the API can refuse a gated route.
+
+| Flag     | Turns on                          |
+| -------- | --------------------------------- |
+| `studio` | the Studio, for making crosswords |
+
+- **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's
+  name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`
+  is off. Adding one is an edit to that list, to PROTOCOL.md and to the table above.
+- **What off means.** The feature does not exist for that account: no link to it, its code is
+  never downloaded, its web address shows home, and its API routes answer the same 404 as an
+  unknown route. Off is the answer whenever there is doubt: no `POSTHOG_TOKEN`, no such flag,
+  or PostHog slow or down. Guests have every flag off, without PostHog being asked.
+- **Timing.** The API waits at most half a second for PostHog. After no answer it leaves
+  PostHog alone for 15 seconds, with every flag it has not kept an answer for off. It keeps an
+  answer for one minute per user, in memory. The web reads `features` when a page loads, so a
+  change in the dashboard shows on the first reload after that minute.
+- **Reading one.** In the API, `requireFeature` on a route or `featuresOf` in a handler
+  (`apps/api/src/http/features.ts`). On the web, `useFeature`, which is false while loading.
+  A flag decides what is offered, never who may see a solution (INV-6) or write to a game.
+- **What PostHog receives.** The project token, the flag names and the user id: the same
+  `distinctId` as above, and no email, name or other property. So a flag's rule can name user
+  ids, not emails. Reading a flag sends no event.
+- **Retiring one.** Once a feature is for everyone, or dropped: delete its checks in the code,
+  its name from the protocol's list, PROTOCOL.md and the table; deploy; then delete the flag in
+  PostHog. In the other order the feature turns off for everyone until the deploy. An older
+  client reads the missing name as off, so remove the web's check no later than the name.
