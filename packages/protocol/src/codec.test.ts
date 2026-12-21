@@ -203,6 +203,10 @@ describe("client to server messages (PROTOCOL.md §5)", () => {
       name: "react",
       frame: { type: "react", emoji: "🎉", cell: 17 },
     },
+    {
+      name: "flare",
+      frame: { type: "flare", cell: 17, direction: "down" },
+    },
     { name: "checkPuzzle", frame: { type: "checkPuzzle", commandId: "c3" } },
     {
       name: "castCheckVote",
@@ -502,6 +506,10 @@ describe("ephemeral notices (PROTOCOL.md §6)", () => {
     {
       name: "reaction",
       frame: { type: "reaction", userId: "u2", emoji: "🎉", cell: 5 },
+    },
+    {
+      name: "flare",
+      frame: { type: "flare", userId: "u2", cell: 5, direction: "across" },
     },
     { name: "kicked", frame: { type: "kicked", reason: "removed by host" } },
   ];
