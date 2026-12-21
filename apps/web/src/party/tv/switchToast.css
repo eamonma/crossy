@@ -30,6 +30,15 @@
   animation: tv-toast 7000ms linear 1600ms both;
 }
 
+/* Over the clue view the clues run to the frame's foot, so the line stands in the head's band
+   instead, centred on the clock's line (the 120 by 67.5 frame's top plus 2.4u), between the room's
+   name and the clock: clear of every clue, whose box starts 11.5u down. */
+.tv-toast[data-at="head"] {
+  top: calc(50% - var(--u) * 33.75 + var(--u) * 2.4);
+  bottom: auto;
+  max-width: calc(var(--u) * 56);
+}
+
 @keyframes tv-toast {
   0% {
     opacity: 0;
