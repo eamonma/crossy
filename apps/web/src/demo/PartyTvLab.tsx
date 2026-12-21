@@ -27,6 +27,9 @@
 //     names=long          every member's name long
 //                         `window.partyTvLab.show("6D" | null)` and `.play(row)` move it from a script.
 //
+// On the solve screen `window.partyTvLab.react("Mara", "🔥")` sends a reaction from that person on
+// their own square, and `react("Ivo", "🐐", "done")` on a square whose words are both full.
+//
 // The panel flips the two switches the way a member's phone would, by the room's notice. Reduced
 // motion follows the app's setting. No networking happens here.
 import { useEffect, useMemo, useState } from "react";
@@ -117,19 +120,22 @@ function SolveLab({ params }: { params: URLSearchParams }) {
       ),
     [open, rest, marks, wide],
   );
-  // A handle for proof scripts: one step of the room, the letter that ends a stall.
+  // A handle for proof scripts: one step of the room, the letter that ends a stall; and a
+  // reaction from someone, on their own square or on a square whose words are both full.
   useEffect(() => {
     (
       window as {
         partyTvLab?: {
           step(): void;
           call(name: string, tag: string, at?: number): void;
+          react(name: string, emoji: string, at?: "own" | "done"): void;
         };
       }
     ).partyTvLab = {
       step: () => room.step(),
       // A call to the room from someone in it (design/solve/FLARE.md F19).
       call: (name, tag, at) => callIn(room.store, room.puzzle, name, tag, at),
+      react: (name, emoji, at) => room.react(name, emoji, at),
     };
   }, [room]);
 

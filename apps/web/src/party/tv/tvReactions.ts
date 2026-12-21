@@ -9,6 +9,11 @@ export const TV_REACTION_DECAY_MS = 7000;
 /** The TV's sticker against the phone's, both measured in the board's own squares. */
 export const TV_STICKER_SCALE = 1.4;
 
+/** The clue view's sticker against its square (ClueViewStickers.tsx), a step under the board's:
+ * at the entrance's 1.9x balloon it stays clear of the clue's text over the row (0.32em above a
+ * square at most 1.2em), and at rest it sits on the square like the board's. */
+export const TV_SQUARE_STICKER_SCALE = 1.2;
+
 /** Squares of board per standing sticker: a burst never covers more than about one in six. */
 const SQUARES_PER_STICKER = 6;
 const CAP_MIN = 3;

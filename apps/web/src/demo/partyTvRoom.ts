@@ -52,6 +52,9 @@ export interface LabRoom {
   step(): void;
   /** Clues with an empty square. */
   openCount(): number;
+  /** A reaction from the person whose first name starts `name`: on their own square, or with
+   * `done` on a filled square both of whose words are full (no open clue holds it). */
+  react(name: string, emoji: string, at?: "own" | "done"): void;
 }
 
 function mulberry(seed: number): () => number {
@@ -321,11 +324,28 @@ export function labRoom(
 
   const awake = ["Bartholomew", "Sena", "Mara", "Ivo"];
   const typing = awake.filter((n) => !stops.includes(n));
+  let doneTurn = 0;
 
   return {
     store,
     puzzle,
     openCount: () => allClues.filter(isOpen).length,
+    react(name, emoji, where = "own") {
+      const p = byName(name);
+      let cell = cursorOf.get(p.userId)?.cell;
+      if (where === "done") {
+        const done = [...letters.keys()]
+          .filter((x) =>
+            allClues.every((c) => !c.cells.includes(x) || isFull(c)),
+          )
+          .sort((a, b) => a - b);
+        // Spread across the board, a different square each call.
+        cell = done[Math.floor(done.length * ((0.3 + doneTurn * 0.17) % 1))];
+        doneTurn += 1;
+      }
+      if (cell === undefined) return;
+      store.receive({ type: "reaction", userId: p.userId, emoji, cell });
+    },
     warm() {
       // Each awake person moves one square within their word: a moment of theirs, word unchanged.
       for (const name of awake) {

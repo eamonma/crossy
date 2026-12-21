@@ -109,6 +109,20 @@ describe("SwitchToast", () => {
     expect(toast()).toBeNull();
   });
 
+  it("into the clue view it stands in the head's band, clear of every clue; back to the roll it stays low", () => {
+    show(ROLL);
+    show(QUIET);
+    expect(host.querySelector(".tv-toast")?.getAttribute("data-at")).toBe(
+      "head",
+    );
+    wait(TOAST_DELAY_MS + TOAST_MS);
+    show(ROLL);
+    expect(toast()).toBe(Copy.party.reason.typing);
+    expect(host.querySelector(".tv-toast")?.getAttribute("data-at")).toBe(
+      "foot",
+    );
+  });
+
   it("holds still under Reduce Motion, and still leaves on its own", () => {
     show(ROLL, "room-a", true);
     show(QUIET, "room-a", true);

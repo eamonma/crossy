@@ -206,6 +206,21 @@ describe("PartyTv", () => {
     expect(html).toMatch(/data-wrong="true"[^>]*><span>Z<\/span>/);
   });
 
+  it("D33: the TV's board draws a pencil letter in graphite, as the clue view's squares do", () => {
+    const cells = empty();
+    const [a, b] = [...Array(CELLS).keys()].filter(
+      (i) => !puzzle.blocks.has(i),
+    );
+    cells[a!] = { v: "Q", by: "ada" };
+    cells[b!] = { v: "R", by: "bo", p: true };
+    const html = tv({ cells, firstFillAt: "2026-12-15T20:00:00Z" });
+    expect(html).toContain('data-mode="roll"');
+    const board = html.slice(html.indexOf('class="tv-solve-board"'));
+    // One token for both: the board's graphite is the squares' graphite.
+    expect(board).toMatch(/fill="var\(--letter-pencil\)"[^>]*>R<\/text>/);
+    expect(board).toMatch(/fill="var\(--letter\)"[^>]*>Q<\/text>/);
+  });
+
   it("§9b: with the join code on, the roll seats the QR with the room's code from the board", () => {
     const html = tv({
       ...midSolve(),

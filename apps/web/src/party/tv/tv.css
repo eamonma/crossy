@@ -25,7 +25,8 @@
   --stroke: #4b4c58;
   --board-frame: #4b4c58;
   --letter: #edeae2;
-  /* A pencil letter (D33): the ink thinned toward its square, as the app's own token is. */
+  /* A pencil letter (D33): the ink thinned toward its square, as the app's own token is. The one
+     graphite for the TV: the board's letters (CrosswordGrid) and the clue view's squares. */
   --letter-pencil: color-mix(in oklab, var(--letter) 58%, var(--cell-default));
   --clue-number: #a3a5b4;
   --circle: #747686;
@@ -113,16 +114,19 @@
   pointer-events: none;
 }
 /* Reduce Motion, the app's own setting: a still sticker that appears and fades, as on a phone. */
-.tv-stickers[data-reduced] .sticker {
+.tv-stickers[data-reduced] .sticker,
+.tv-clue-stickers[data-reduced] .sticker {
   rotate: none;
 }
-.tv-stickers[data-reduced] .sticker-pop--in {
+.tv-stickers[data-reduced] .sticker-pop--in,
+.tv-clue-stickers[data-reduced] .sticker-pop--in {
   animation:
     sticker-fade-in 180ms var(--ease-out) both,
     sticker-fade-out var(--sticker-out-dur) var(--ease-standard)
       calc(var(--sticker-life) - var(--sticker-out-dur)) forwards;
 }
-.tv-stickers[data-reduced] .sticker-pop--leaving {
+.tv-stickers[data-reduced] .sticker-pop--leaving,
+.tv-clue-stickers[data-reduced] .sticker-pop--leaving {
   animation: sticker-fade-out var(--sticker-out-dur) var(--ease-standard)
     forwards;
 }
@@ -1123,7 +1127,10 @@
 }
 .tv-open-clues {
   position: absolute;
-  overflow: hidden;
+  /* The other pages stand a column gap (3u) off either side, so a margin under that lets a
+     sticker's entrance on an edge square breathe past the box and still shows no other page. */
+  overflow: clip;
+  overflow-clip-margin: calc(var(--u) * 2.5);
 }
 .tv-open-cols {
   height: 100%;
@@ -1206,6 +1213,7 @@
   box-shadow: 0 0 0 calc(var(--u) * 0.08) var(--board-frame);
 }
 .tv-sq {
+  position: relative;
   box-sizing: border-box;
   display: grid;
   place-items: center;
@@ -1253,6 +1261,24 @@
 /* A lit clue's row wears its person's outline, as their word does on the board. */
 .tv-open-clue[data-lit] .tv-open-squares {
   box-shadow: 0 0 0 calc(var(--u) * 0.22) var(--who);
+}
+
+/* The room's reactions in the clue view (ClueViewStickers.tsx). On a square, the layer is the
+   square (the board's sticker layer, positioned over it): the sticker centred down it and sized
+   against it, a step under the board's, so its entrance clears the clue's text above. */
+/* The rail by the clock, for a square no clue on screen holds: slots stand leftward from the
+   clock, a square of the clock's height each, clear of the clock and the count under it. */
+.tv-open-rail {
+  position: absolute;
+  top: 0;
+  right: calc(100% + var(--u) * 2.4);
+  width: 0;
+  height: calc(var(--u) * 4.2);
+}
+.tv-open-rail > .tv-rail-slot {
+  inset: 0 calc(var(--u) * 5.2 * var(--slot, 0)) auto auto;
+  width: calc(var(--u) * 4.2);
+  height: calc(var(--u) * 4.2);
 }
 
 .tv-open-pages {
