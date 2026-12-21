@@ -7,8 +7,8 @@
 //
 // The rebus entry (design/solve/REBUS.md) rides the same path, twin of apps/web/src/input/rebusKeys.ts:
 // the rebus key, Escape and Insert open one (R3); while it is open, letters grow it, Backspace trims it,
-// Done, Return and Escape write it and step on as a typed letter would (R12), and every move writes it,
-// then moves (R13). The room's other ways out (a tap, a swipe, a clue step, a jump, a hold) come through
+// Done and Return write it and step on as a typed letter would, Escape cancels it (R12), and every move
+// writes it, then moves (R13). The room's other ways out (a tap, a swipe, a clue step, a jump, a hold) come through
 // tap, hold and move here, so no composable decides what leaving an entry does.
 
 package crossy.ui
@@ -57,6 +57,8 @@ object SolveKeys {
             HardwareKeyAction.Space -> effect(InputActions.space(env))
             HardwareKeyAction.HeldBackspace -> InputActions.heldBackspace(env)?.let { effect(it) } ?: same(handled = false)
             HardwareKeyAction.CloseFan, HardwareKeyAction.CloseClueList -> same(handled = false)
+            // No entry to cancel: the key is not the board's.
+            HardwareKeyAction.CancelRebus -> same(handled = false)
             HardwareKeyAction.Hold -> same()
         }
     }
@@ -135,10 +137,12 @@ object SolveKeys {
             HardwareKeyAction.HeldBackspace ->
                 if (entry.letters.isEmpty()) entryStep(entry, handled = false) else entryStep(RebusField.backspace(entry))
             HardwareKeyAction.CloseFan, HardwareKeyAction.CloseClueList -> entryStep(entry, handled = false)
+            // Escape cancels: nothing written, the square as it was, the cursor in place (R12).
+            HardwareKeyAction.CancelRebus -> KeyStep(here, close(mode))
         }
     }
 
-    /** Done, Return and Escape (R12): write the entry and step on exactly as a typed letter in its
+    /** Done and Return (R12): write the entry and step on exactly as a typed letter in its
      *  square would. An empty or unchanged entry writes nothing and the cursor stays (R14, R16). */
     private fun done(env: InputEnv, mode: KeyMode, entry: RebusEntry): KeyStep {
         val write = RebusField.write(entry) ?: return KeyStep(env.selection, close(mode))

@@ -222,11 +222,10 @@ class SolveKeysTests {
     }
 
     @Test
-    fun `done, return and escape write the entry and step on as a typed letter would, R12`() {
+    fun `done and return write the entry and step on as a typed letter would, R12`() {
         for (finish in listOf<(Harness) -> Unit>(
             { it.perform(HardwareKeyAction.Deck(DeckKey.Rebus)) },
             { it.key(HardwareKey.Return) },
-            { it.key(HardwareKey.Escape) },
         )) {
             val h = Harness(puzzle)
             h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
@@ -237,6 +236,35 @@ class SolveKeysTests {
             val typed = Harness(puzzle).also { it.type("h") }
             assertEquals(typed.selection, h.selection, "the advance a typed letter takes")
         }
+    }
+
+    @Test
+    fun `escape cancels an open entry, sending nothing, the cursor in place, R12`() {
+        for (pencil in listOf(false, true)) {
+            val h = Harness(puzzle)
+            h.selection = GridSelection(3, isAcross = true)
+            h.mode = KeyMode(pencil = pencil)
+            h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
+            h.type("he")
+            assertTrue(h.key(HardwareKey.Escape), "Escape is the entry's")
+            assertEquals(null, h.mode.rebus)
+            assertTrue(h.places.isEmpty() && h.clears.isEmpty(), "pencil $pencil")
+            assertEquals(GridSelection(3, isAcross = true), h.selection)
+        }
+    }
+
+    @Test
+    fun `escape over a filled square leaves it holding what it held, R12`() {
+        val h = Harness(puzzle)
+        h.values[0] = "HEART"
+        h.perform(HardwareKeyAction.Deck(DeckKey.Rebus))
+        h.type("sp")
+        assertEquals("SP", h.letters)
+        h.key(HardwareKey.Escape)
+        assertEquals(null, h.mode.rebus)
+        assertTrue(h.places.isEmpty() && h.clears.isEmpty())
+        assertEquals("HEART", h.values[0])
+        assertEquals(GridSelection(0, isAcross = true), h.selection)
     }
 
     @Test

@@ -135,6 +135,20 @@ class RoomRebusTests {
         key(Copy.solve.rebus.commit).assertExists()
     }
 
+    @Test
+    fun escapeCancelsAnOpenEntry_writingNothing_R12() {
+        val store = open()
+        press(Copy.solve.rebus.start)
+        press("B")
+        press("O")
+        val before = gridState()
+        compose.onRoot().performKeyInput { pressKey(Key.Escape) }
+        compose.waitForIdle()
+        key(Copy.solve.rebus.start).assertExists()
+        assertNull("Escape sends nothing", store.render.value.renderValue(0))
+        assertEquals(before, gridState())
+    }
+
     // MARK: Composing
 
     @Test
