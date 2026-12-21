@@ -89,8 +89,10 @@ class RebusFaceTests {
 
     @Test
     fun `a friend's puck narrows a rebus and sets it toward the start, a single letter unmoved, R22`() {
-        assertEquals(15f, RebusFace.of("HEART", narrow = true).x)
+        assertEquals(13.5f, RebusFace.of("HEART", narrow = true).x)
         assertEquals(18f, RebusFace.of("HEART").x)
+        // Clear of the puck, which begins at x 25.
+        assertTrue(RebusFace.of("HEART", narrow = true).x + RebusFace.NARROW_INK_WIDTH / 2f <= 25f)
         assertEquals(18f, RebusFace.of("A", narrow = true).x)
         assertEquals(24f, RebusFace.of("A", narrow = true).size)
         assertTrue(RebusFace.of("STAR", narrow = true).size < RebusFace.of("STAR").size)

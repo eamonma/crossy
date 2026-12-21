@@ -30,8 +30,9 @@ object RebusFace {
     /** The width a line may fill: the square less a 2-unit margin each side. */
     const val INK_WIDTH = 32f
 
-    /** The width when a friend's puck stands in the square's bottom-right corner (R22). */
-    const val NARROW_INK_WIDTH = 26f
+    /** The width when a friend's puck stands in the square's bottom-right corner (R22): from 2 to 25,
+     *  clear of the puck, which begins at 25. */
+    const val NARROW_INK_WIDTH = 23f
 
     /** A capital's average advance, in ems, taken at the wide end so nothing touches. */
     const val CAP_ADVANCE = 0.66f
