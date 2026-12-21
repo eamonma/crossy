@@ -87,7 +87,10 @@ messages:
     note: Row for Escape and Insert on the board. A rebus square holds more than one letter; the letters are typed into a small box beside the square.
   keyboard.shortcut.rebusDone:
     text: Put the letters in the square and move on
-    note: Row for Enter and Escape while that box is open. Escape keeps what was typed, so pressing it twice never loses letters.
+    note: Row for Enter while that box is open.
+  keyboard.shortcut.rebusCancel:
+    text: Close the box and leave the square as it was
+    note: Row for Escape while that box is open. Nothing typed in the box is kept, as Escape cancels anywhere else.
 
   # Reactions
 

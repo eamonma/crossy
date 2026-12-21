@@ -314,8 +314,9 @@ names for everyone else, no praise, no exclamation marks. The words live in
   one square along the axis or toggle across it, Tab and Shift-Tab move by word, Space
   clears and advances. Escape closes the fan or the clue list, topmost first; with
   nothing open, Escape or Insert opens a rebus entry. An open entry keeps the letter keys:
-  letters and digits grow it, Return and Escape write it and step on, Space is held, and the
-  arrows and Tab write it and then move (`design/solve/REBUS.md` R3, R11 to R13).
+  letters and digits grow it, Return writes it and steps on, Escape cancels it (nothing written,
+  the cursor in place), Space is held, and the arrows and Tab write it and then move
+  (`design/solve/REBUS.md` R3, R11 to R13).
   Typing while the clue list stands over the keys (17.4) lands on the board and leaves
   the list open. Held Delete and arrows repeat on the deck's cadence (`KeyRepeat`, 17.6);
   a held Delete takes 17.6's held step, so it never crosses into the previous word.

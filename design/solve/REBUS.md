@@ -21,12 +21,13 @@ A solver meets a square that needs more than one letter, usually on a Thursday, 
 knowing the word "rebus". The least they should need to know is that there is a key for it, and
 the key is on the keyboard they are already typing on, never behind a More menu. The least they
 should need to do is press it, type the letters, and carry on: no field to aim at, no mode to
-remember to leave, nothing lost if they press the wrong thing.
+remember to leave, nothing changed if they open it by mistake.
 
 So the entry happens where the eyes already are. A small card, the lens, stands beside the square,
 off the word being solved, with the letters at a size you can read at a glance; the square beneath
 it shows exactly how the letters will rest. Leaving it any way at all keeps what it shows, except
-emptying it, which takes it back. Opening one by accident and closing it changes nothing.
+Escape, which cancels as Escape does everywhere else, and emptying it. Opening one by accident and
+closing it changes nothing.
 
 At rest, a rebus square sets its letters on a type ladder: one line up to four letters, two lines
 from five, so ten letters stand at about a third of a single letter's height instead of a thread.
@@ -40,7 +41,8 @@ and are marked so):
   More key, its Android app behind a three-dot key, Puzzmo's behind 123, Crosshare's on the
   secondary layout. People who never find it give up on the puzzle.
 - Desktop solvers have muscle memory: Escape opens rebus on NYT, Crosshare and Puzzmo; Insert on
-  Across Lite and XWord. Crosshare also cancels on Escape, so a second Escape loses the letters.
+  Across Lite and XWord. Crosshare also cancels an open entry on Escape, the convention Crossy
+  keeps.
 - Across Lite composes in a tiny window over the cell; Crosshare composes inline in the cell; the
   NYT phone apps use a text box. Crosshare shrinks one line without a floor; XWord wraps past four.
 - Nobody teaches it in the app. Help pages and blog comments do the teaching.
@@ -104,10 +106,11 @@ other key that would type or move does what R12 and R13 say.
 
 ### Finishing
 
-**R12 Done.** While an entry is open the Rebus key is Done, a check mark, spoken
-`solve.rebus.commit`. Done, Return or Enter, and Escape all write the entry and move the cursor on
-exactly as a typed letter in that square would. On a computer the lens ends in a return mark that
-does the same.
+**R12 Done, and Escape.** While an entry is open the Rebus key is Done, a check mark, spoken
+`solve.rebus.commit`. Done and Return or Enter write the entry and move the cursor on exactly as a
+typed letter in that square would. On a computer the lens ends in a return mark that does the same.
+Escape cancels: it closes the entry, writes nothing, sends nothing, and leaves the square holding
+what it held and the cursor where it was, as an accidental start does (R16).
 
 **R13 Moving away writes, then moves.** A tap on another square, an arrow, Tab, Shift-Tab, a clue
 step, a clue list jump, a swipe and the direction key all write the entry first, then move where
@@ -232,19 +235,18 @@ web player composes, commits and draws a rebus (nytimes.com refused automated re
 ## Tests each platform owes
 
 Each platform pins, by R-number, at least: R5 (seeded and selected; first letter replaces;
-Backspace clears), R9 (the eleventh letter refused), R11 (Space held, Shift not pencil), R12 (write
-and advance as a letter), R13 (a move writes, then moves, no advance), R14 and R16 (unchanged and
+Backspace clears), R9 (the eleventh letter refused), R11 (Space held, Shift not pencil), R12 (Done and
+Return write and advance as a letter; Escape cancels, sending nothing, the square and the cursor
+unchanged), R13 (a move writes, then moves, no advance), R14 and R16 (unchanged and
 empty entries write nothing; an accidental start sends nothing), R15, R17, R20 to R22 (the ladder's
 rungs, breaks and fit), R1 (the key's place and its Done face), R2 (a hold opens, a moving finger
-does not, the lift does nothing more), R3 (Escape and Insert open; Escape writes), and R25 (the line
+does not, the lift does nothing more), R3 (Escape and Insert open), and R25 (the line
 shows until the first write).
 
 ## Open questions for the owner
 
 - Pencil on the web's phone keys gives its slot to Rebus (R1) and lives in the room's bar there.
   The alternative is a narrower pair of keys sharing the slot.
-- Escape writes an open entry (R12) instead of cancelling it, so a second Escape never loses
-  letters, unlike Crosshare. Emptying the entry is the only way to take it back.
 - The first-time line shows until the first write (R25), which may be several openings for someone
   who opens it by accident. The alternative is exactly once.
 - Whether friends should see that someone is composing a rebus. That needs a wire change and is not

@@ -9,8 +9,8 @@
 // Where the web answers null (Enter, a Ctrl, Alt or Meta chord, a character outside A-Z0-9) the map
 // answers null and the system keeps the key. The room's own surfaces: Escape closes the fan or the clue
 // list, topmost first, and with nothing open it opens a rebus entry, as Insert does (design/solve/
-// REBUS.md R3). In an open entry Return and Escape write it, letters grow it, Space is held and the
-// moves still move (SolveKeys writes the entry first).
+// REBUS.md R3). In an open entry Return writes it, Escape cancels it, letters grow it, Space is held
+// and the moves still move (SolveKeys writes the entry first).
 
 package crossy.ui
 
@@ -117,6 +117,9 @@ sealed interface HardwareKeyAction {
     data object CloseFan : HardwareKeyAction
     data object CloseClueList : HardwareKeyAction
 
+    /** Escape in an open rebus entry: close it writing nothing, the cursor in place (R12). */
+    data object CancelRebus : HardwareKeyAction
+
     /** Consumed with no effect: Space and Insert inside an open rebus entry (R11). */
     data object Hold : HardwareKeyAction
 }
@@ -154,10 +157,11 @@ object HardwareKeyMap {
             HardwareKey.Tab -> HardwareKeyAction.Word(forward = !press.shift)
             // The web leaves Enter alone; an open entry writes on it (R12).
             HardwareKey.Return -> if (composing) HardwareKeyAction.Deck(DeckKey.Rebus) else null
-            // Topmost first (R3): an open entry writes, then the fan and the clue list close, and with
-            // nothing open Escape opens an entry, as NYT, Crosshare and Puzzmo do.
+            // Topmost first (R3): an open entry is cancelled, writing nothing (R12), then the fan and the
+            // clue list close, and with nothing open Escape opens an entry, as NYT, Crosshare and
+            // Puzzmo do.
             HardwareKey.Escape -> when {
-                composing -> HardwareKeyAction.Deck(DeckKey.Rebus)
+                composing -> HardwareKeyAction.CancelRebus
                 context.fanOpen -> HardwareKeyAction.CloseFan
                 context.clueListOpen -> HardwareKeyAction.CloseClueList
                 context.canRebus -> HardwareKeyAction.Deck(DeckKey.Rebus)

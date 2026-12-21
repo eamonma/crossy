@@ -163,6 +163,21 @@ final class SelectionModelTests: XCTestCase {
         XCTAssertEqual(harness.model.selection, GridSelection(cell: 1, isAcross: true))
     }
 
+    func test_R12_escapeCancels_writingNothing_theCursorInPlace() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [0: "HEART"]
+        harness.model.openRebus()
+        harness.model.press(.letter("S"))
+        harness.model.press(.letter("P"))
+        harness.model.cancelRebus()
+        XCTAssertFalse(harness.model.isRebusActive)
+        XCTAssertEqual(harness.places.count, 0)
+        XCTAssertEqual(harness.clears, [])
+        XCTAssertEqual(harness.values[0], "HEART")
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
+        XCTAssertEqual(harness.model.rebusWrites, 0, "a cancel is not a write (R25)")
+    }
+
     func test_R9_theEleventhLetterIsRefused_andTheRoomIsTold() {
         let harness = Harness(puzzle: puzzle)
         harness.model.press(.rebus)

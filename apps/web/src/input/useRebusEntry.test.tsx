@@ -74,6 +74,22 @@ describe("the room's rebus entry", () => {
     expect(selection.cell).toBe(16);
   });
 
+  it("R12 Escape cancels an open entry: nothing written, the cursor in place, the line still shows", () => {
+    mount();
+    act(() => room.press());
+    act(() => void room.key("h", false));
+    act(() => void room.key("i", false));
+    let taken = false;
+    act(() => {
+      taken = room.key("Escape", false);
+    });
+    expect(taken).toBe(true);
+    expect(room.entry).toBeNull();
+    expect(written).toEqual([]);
+    expect(selection.cell).toBe(15);
+    expect(room.hint).toBe(true);
+  });
+
   it("R13 leaving writes first", () => {
     mount();
     act(() => room.press());

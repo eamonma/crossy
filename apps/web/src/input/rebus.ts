@@ -1,8 +1,8 @@
 // The rebus entry (design/solve/REBUS.md): several letters composed for one square, as pure state
 // the room holds while it is open. It opens holding what the square holds, selected, so the first
 // letter replaces it and Backspace clears it, as any text field does. Letters grow it to the wire's
-// cap of 10 (PROTOCOL.md section 3). Every way out but emptying it writes what it shows; an entry
-// that ends where it began writes nothing, so opening one by accident costs nothing.
+// cap of 10 (PROTOCOL.md section 3). Every way out but Escape and emptying it writes what it shows;
+// an entry that ends where it began writes nothing, so opening one by accident costs nothing.
 
 /** The wire's value cap (PROTOCOL.md section 3): 1 to 10 characters. */
 export const REBUS_CAP = 10;

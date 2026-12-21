@@ -117,10 +117,10 @@ class HardwareKeyMapTests {
     }
 
     @Test
-    fun `in an open entry return and escape write it, R12`() {
+    fun `in an open entry return writes it and escape cancels it, R12`() {
         val rebus = HardwareKeyContext(rebusOpen = true, fanOpen = true, clueListOpen = true, canRebus = true)
         assertEquals(HardwareKeyAction.Deck(DeckKey.Rebus), action(HardwareKey.Return, context = rebus))
-        assertEquals(HardwareKeyAction.Deck(DeckKey.Rebus), action(HardwareKey.Escape, context = rebus))
+        assertEquals(HardwareKeyAction.CancelRebus, action(HardwareKey.Escape, context = rebus))
     }
 
     @Test

@@ -228,7 +228,7 @@ public final class SelectionModel {
         rebus = rebus?.kept()
     }
 
-    /// Done, Return and Escape (R12): write the entry and step on exactly as a typed letter
+    /// Done and Return (R12): write the entry and step on exactly as a typed letter
     /// in its square would. An entry that writes nothing closes with the cursor in place
     /// (R14, R16).
     public func commitRebus() {
@@ -237,6 +237,12 @@ public final class SelectionModel {
         guard !isFrozen(), let write = entry.write else { return }
         rebusWrites += 1
         apply(InputActions.rebus(env(), write.value), pencil: isPencilOn)
+    }
+
+    /// Escape (R12): cancel the entry. Nothing is written or sent, the square keeps what it
+    /// held and the cursor stays, as after an accidental start (R16).
+    public func cancelRebus() {
+        rebus = nil
     }
 
     /// The room completing or ending, a seat becoming a spectator, the board going away
