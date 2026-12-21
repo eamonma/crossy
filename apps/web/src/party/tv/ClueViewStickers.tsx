@@ -6,8 +6,10 @@
 // the TV's clock and its count under Reduce Motion. A finish's fountains never rise here: the
 // clue view leaves the screen when the room finishes.
 //
-// A sticker keeps the home it took until it is re-sent or moves square, so a page turning or a
-// clue filling never sends one hopping across the screen: it leaves with its square.
+// A sticker keeps its home while that clue is on screen, so nothing standing moves. When a page
+// turns or its clue fills, it is placed again by the same rule (a square on the new page, else
+// the rail) with its shout, as a sticker moved to a new square is on the board: never lost while
+// it stands. One in the rail keeps its slot.
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { Clue } from "../../domain/types";
@@ -18,7 +20,8 @@ import {
   seedOf,
   stickerTilt,
 } from "../../reactions/ReactionStickers";
-import { railSlots, stickerHome } from "./stickerHomes";
+import { nextHome, railSlots } from "./stickerHomes";
+import type { StickerSpot } from "./stickerHomes";
 import {
   TV_REACTION_DECAY_MS,
   TV_SQUARE_STICKER_SCALE,
@@ -43,12 +46,6 @@ export interface ClueStickers {
 
 const NONE: ClueStickers = { onSquares: new Map(), rail: [] };
 
-interface Home {
-  readonly cell: number;
-  readonly pulse: number;
-  readonly clue: string | null;
-}
-
 /**
  * Where each standing reaction is in the clue view. `shown` is the clues on screen in screen
  * order, or null while the clue view is not up or has not yet measured its page: then nothing
@@ -59,24 +56,13 @@ export function useClueStickers(
   shown: readonly Clue[] | null,
   words: readonly NewestWord[],
 ): ClueStickers {
-  const homes = useRef(new Map<string, Home>());
+  const homes = useRef(new Map<string, StickerSpot>());
   const slots = useRef<ReadonlyMap<string, number>>(new Map());
   return useMemo(() => {
     if (shown === null) return NONE;
-    const next = new Map<string, Home>();
-    for (const e of entries) {
-      const was = homes.current.get(e.key);
-      next.set(
-        e.key,
-        was !== undefined && was.cell === e.cell && was.pulse === e.pulse
-          ? was
-          : {
-              cell: e.cell,
-              pulse: e.pulse,
-              clue: stickerHome(e, shown, words),
-            },
-      );
-    }
+    const next = new Map<string, StickerSpot>();
+    for (const e of entries)
+      next.set(e.key, nextHome(homes.current.get(e.key), e, shown, words));
     homes.current = next;
 
     const piles = new Map<string, Map<number, ReactionEntry[]>>();

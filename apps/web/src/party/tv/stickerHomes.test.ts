@@ -2,7 +2,7 @@
 // else in the rail beside the clock. A sticker never covers a clue's text or number. Pure.
 import { describe, expect, it } from "vitest";
 import type { Clue } from "../../domain/types";
-import { railSlots, stickerHome } from "./stickerHomes";
+import { nextHome, railSlots, stickerHome } from "./stickerHomes";
 
 const clue = (
   number: number,
@@ -42,6 +42,36 @@ describe("stickerHome", () => {
     expect(stickerHome({ cell: 12, userId: "bo" }, [D3, A10], words)).toBe(
       "3D",
     );
+  });
+});
+
+describe("nextHome", () => {
+  const ada = { cell: 13, userId: "ada", pulse: 0 };
+
+  it("a sticker keeps its home while that clue stays on screen, wherever the sender goes", () => {
+    const was = nextHome(undefined, ada, [A10, A20], []);
+    expect(was.clue).toBe("10A");
+    const words = [{ userId: "ada", cells: [21, 22, 23] }];
+    expect(nextHome(was, ada, [A20, A10], words)).toBe(was);
+  });
+
+  it("when its clue leaves the screen (a page turns, the clue fills) it finds a new home by the same rule", () => {
+    const D13 = clue(13, "down", [3, 13, 23]);
+    const was = nextHome(undefined, ada, [A10], []);
+    expect(nextHome(was, ada, [D13], []).clue).toBe("13D");
+    expect(nextHome(was, ada, [A20], []).clue).toBeNull();
+  });
+
+  it("one in the rail stays in its slot as pages turn", () => {
+    const was = nextHome(undefined, ada, [A20], []);
+    expect(was.clue).toBeNull();
+    expect(nextHome(was, ada, [A10], [])).toBe(was);
+  });
+
+  it("a re-sent or moved sticker is placed afresh", () => {
+    const was = nextHome(undefined, ada, [A20], []);
+    expect(nextHome(was, { ...ada, pulse: 1 }, [A10], []).clue).toBe("10A");
+    expect(nextHome(was, { ...ada, cell: 22 }, [A20], []).clue).toBe("20A");
   });
 });
 
