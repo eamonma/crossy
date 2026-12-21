@@ -76,6 +76,8 @@ import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 // The party TV's solve screen on a synthetic room, behind `?demo=party-tv`.
 const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
+// A live room on a synthetic store, for calling the room, behind `?demo=flare`.
+const FlareLab = lazy(() => import("./demo/FlareLab"));
 
 type Theme = "light" | "dark";
 
@@ -205,6 +207,14 @@ function Router({
     return (
       <Suspense fallback={null}>
         <PartyTvLab params={params} />
+      </Suspense>
+    );
+  }
+
+  if (route.kind === "flare-lab") {
+    return (
+      <Suspense fallback={null}>
+        <FlareLab params={params} />
       </Suspense>
     );
   }

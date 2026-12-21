@@ -37,6 +37,7 @@ import { buildShareUrl } from "../domain/invite";
 import { GameToolbar } from "../ui/GameToolbar";
 import { endgameFixture } from "./endgameFixtures";
 import { LAB_CODE, LAB_NAME, labRoom } from "./partyTvRoom";
+import { callIn } from "./flareRoom";
 import { SCREENING_WORDS, screeningLab } from "./partyTvScreening";
 import type { ScreeningWordKey } from "./partyTvScreening";
 
@@ -118,8 +119,17 @@ function SolveLab({ params }: { params: URLSearchParams }) {
   );
   // A handle for proof scripts: one step of the room, the letter that ends a stall.
   useEffect(() => {
-    (window as { partyTvLab?: { step(): void } }).partyTvLab = {
+    (
+      window as {
+        partyTvLab?: {
+          step(): void;
+          call(name: string, tag: string, at?: number): void;
+        };
+      }
+    ).partyTvLab = {
       step: () => room.step(),
+      // A call to the room from someone in it (design/solve/FLARE.md F19).
+      call: (name, tag, at) => callIn(room.store, room.puzzle, name, tag, at),
     };
   }, [room]);
 

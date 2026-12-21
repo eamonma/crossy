@@ -16,6 +16,7 @@ import type {
   Cursor,
   Direction,
   ErrorCode,
+  FlareNotice,
   GameStatus,
   MovePlaybackMessage,
   Participant,
@@ -233,6 +234,7 @@ export class GameStore {
   private readonly listeners = new Set<() => void>();
   private readonly flashListeners = new Set<(flash: ConflictFlash) => void>();
   private readonly reactionListeners = new Set<(r: ReactionNotice) => void>();
+  private readonly flareListeners = new Set<(f: FlareNotice) => void>();
   private readonly presenceListeners = new Set<(p: PresenceNotice) => void>();
   private readonly fillListeners = new Set<(f: LiveFill) => void>();
   private readonly voteClosedListeners = new Set<
@@ -403,6 +405,16 @@ export class GameStore {
   }
 
   /**
+   * Relay an incoming flare notice to the view (PROTOCOL.md §6, §9; design/solve/FLARE.md), the
+   * reaction's split: the store forwards and keeps nothing. A flare is never in a snapshot, so a
+   * listener that subscribes late hears nothing of one already showing elsewhere (F16).
+   */
+  subscribeFlare(listener: (f: FlareNotice) => void): () => void {
+    this.flareListeners.add(listener);
+    return () => this.flareListeners.delete(listener);
+  }
+
+  /**
    * Relay each presence notice to the view (PROTOCOL.md §6), the same detect-and-forward split as
    * the reaction: the roster itself is reconciled state, the arrival is not, and only a notice is
    * an arrival. A snapshot's roster (welcome, sync) relays nothing.
@@ -541,6 +553,20 @@ export class GameStore {
         ? { type: "react", emoji, cell, count }
         : { type: "react", emoji, cell },
     );
+  }
+
+  /**
+   * Call the room to a square and direction (PROTOCOL.md §5, §9; design/solve/FLARE.md F4).
+   * Presence: no overlay, no seq, no reply, and no cursor moves, this one's included. Refused before
+   * the first snapshot, while reconnecting (a frame before the hello is fatal, and a call is not
+   * worth replaying late), and outside an ongoing game, where the session would drop it. The hold,
+   * the rest and the choice of square are the caller's (src/flare).
+   */
+  flare(cell: number, direction: Direction): void {
+    if (this.syncValue === "connecting" || this.syncValue === "reconnecting")
+      return;
+    if (this.statusValue !== "ongoing") return;
+    this.transport.send({ type: "flare", cell, direction });
   }
 
   /**
@@ -735,6 +761,10 @@ export class GameStore {
         // Pure fan-out, then gone (PROTOCOL.md §6): forward to the view's ReactionModel and store
         // nothing. No bump, since no reconciled state changed; a sticker is not board state.
         for (const listener of this.reactionListeners) listener(message);
+        return;
+      case "flare":
+        // Presence, then gone (PROTOCOL.md §6, §9): forward and keep nothing. No bump.
+        for (const listener of this.flareListeners) listener(message);
         return;
       case "puzzleChecked":
         // An ordinary sequenced event (PROTOCOL.md §6, §7): applied under the seq gate so

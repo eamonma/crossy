@@ -6,6 +6,7 @@
 // arrives as an argument.
 import { Copy } from "@crossy/copy/web";
 import { DIGITS, LETTERS, SHELL_CHORDS, type Chord } from "./chords";
+import { CALL_KEY } from "../flare/callKey";
 
 /** Where a shortcut works. */
 export type Scope = "anywhere" | "board" | "endgame";
@@ -127,6 +128,14 @@ export const SHORTCUTS: readonly Shortcut[] = [
     chords: keys("/", "?", "!"),
     label: K.shortcut.react,
     link: { section: "reactions", label: K.shortcut.reactLink },
+  },
+  {
+    // Calling the room (design/solve/FLARE.md F6): Enter held half a second, on the board only.
+    id: "callRoom",
+    group: "reactions",
+    scopes: ["board"],
+    chords: [{ key: CALL_KEY, held: true }],
+    label: Copy.room.flare.button,
   },
 
   {

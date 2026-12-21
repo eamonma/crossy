@@ -4334,6 +4334,18 @@ export const room = {
       }
     },
     /**
+     * {count, plural, one {{names} is here, on {label}: {clue}} other {{names} are here, on {label}: {clue}}}
+     * Note: Spoken by VoiceOver or TalkBack, quietly and never over the person's own typing, when someone calls the room to a clue. names and count as in room.flare.here; label is the clue's spoken name, like "12 Across"; clue is the clue's text.
+     */
+    announce: (args: { names: string; count: number; label: string; clue: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " is here, on " + args.label + ": " + args.clue;
+        default:
+          return args.names + " are here, on " + args.label + ": " + args.clue;
+      }
+    },
+    /**
      * Go to {label}
      * Note: Spoken label of the line that says someone is here. Activating it moves the person's own cursor to that clue and square. label is the clue's spoken name, like "12 Across".
      */

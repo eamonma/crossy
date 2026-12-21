@@ -457,7 +457,7 @@ messages:
   room.flare.announce:
     text: "{count, plural, one {{names} is here, on {label}: {clue}} other {{names} are here, on {label}: {clue}}}"
     args: { names: string, count: number, label: string, clue: string }
-    platforms: [ios, android]
+    platforms: [web, ios, android]
     note: Spoken by VoiceOver or TalkBack, quietly and never over the person's own typing, when someone calls the room to a clue. names and count as in room.flare.here; label is the clue's spoken name, like "12 Across"; clue is the clue's text.
   room.flare.goTo:
     text: Go to {label}

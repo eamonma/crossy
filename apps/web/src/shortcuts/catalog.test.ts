@@ -10,6 +10,7 @@ import { REACTION_KEYS_IDLE, reactionKeyDown } from "../reactions/reactionKeys";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { endgameKeyAction } from "../endgame/endgameKeyMap";
 import { isCommandMenuKey } from "../commands/hotkey";
+import { CALL_KEY, takesCallKey } from "../flare/callKey";
 import {
   GROUPS,
   SHORTCUTS,
@@ -141,6 +142,12 @@ describe("every key a handler takes is listed (probe over every key)", () => {
         expect(covers("board", key), `frozen ${key}`).toBe(true);
   });
 
+  it("F6: the call key is listed on the board, and it is the only key the call takes", () => {
+    for (const key of ALL_KEYS)
+      if (takesCallKey(key))
+        expect(covers("board", key), `call ${key}`).toBe(true);
+  });
+
   it("reactions: each key the idle reaction map consumes is listed in both rooms", () => {
     for (const key of ALL_KEYS) {
       const r = reactionKeyDown(
@@ -190,8 +197,19 @@ describe("every listed key is taken by its handler", () => {
     for (const key of chordList("board")) {
       const probe = key === "A-Z" ? "q" : key === "0-9" ? "4" : key;
       if (probe === "/" || probe === "?" || probe === "!") continue; // reactions
+      if (probe === CALL_KEY) continue; // the call, below
       expect(keyEffect(boardEnv, probe, false), `board ${key}`).not.toBeNull();
     }
+  });
+
+  it("F6: the call is Enter, held, on the board only, outside the letters, digits and reaction keys", () => {
+    const call = shortcut("callRoom");
+    expect(call.chords).toEqual([{ key: CALL_KEY, held: true }]);
+    expect(call.scopes).toEqual(["board"]);
+    expect(call.group).toBe("reactions");
+    for (const c of call.chords) expect(takesCallKey(c.key)).toBe(true);
+    for (const key of ["/", "?", "!", "a", "Z", "4"])
+      expect(takesCallKey(key), key).toBe(false);
   });
 
   it("reactions: every reaction chord is consumed by the idle reaction map", () => {
