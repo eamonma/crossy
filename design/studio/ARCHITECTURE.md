@@ -192,7 +192,7 @@ type Square =
       locked?: true; // autofill and fixes leave it alone
       given?: true; // shown to the solver from the start
       circle?: true;
-      shade?: string; // "gray" or "#rrggbb"
+      shade?: string; // a named shade, or "#rrggbb" kept from an imported file
       barRight?: true; // a bar between this square and the one to its right
       barBelow?: true;
     };
@@ -1006,36 +1006,33 @@ the identity module does not import each module it cleans up after.
 
 ## 11. The seam with the grid
 
-The grid's design owns how squares are drawn and touched. The document gives it two things.
+How squares are drawn and touched is `design/studio/GRID.md`. Its section 14 defines the
+read-only slices the Studio's board takes and the intents it sends; this section states what the
+document side owes it.
 
-**Read-only views**, derived and memoised, rebuilt only for what changed:
+**Views come in slices, by concern.** The pattern, the structure, the letters, the suggestions
+and each kind of mark are separate values, and each keeps its identity until its own content
+changes. A keystroke replaces the letters and nothing else. One record per square was the first
+shape here; it would make every layer of the board walk every square on every edit. `derive`
+returns the slices, since a command knows which addresses it touched.
+
+**The grid never touches the document.** It reports gestures. The Studio's board turns them into
+the named commands of section 4.1, each taking squares or an entry's place. The grid's folder
+cannot import this package.
+
+**Session state is not in the document, and mostly not in the grid.** The cursor, the selected
+area, the active tool and a word being tried live in the Studio's session store, because the
+clue list, the Fill panel and every command read them. Hover and the press in flight are the
+grid's. Autofill's letters while it works come from the fill worker. None of it is saved or
+undone.
+
+**Two details.** `partnersOf(square)` returns a list, since quarter-turn symmetry gives a black
+square three partners. A shade is drawn from a named shade that follows the theme; a colour that
+came in from a file is kept for export and drawn as the nearest named shade.
+
+Panels read entries, which the grid does not need:
 
 ```ts
-interface GridView {
-  rows: number;
-  cols: number;
-  squares: readonly SquareView[];
-  entries: readonly EntryView[];
-}
-interface SquareView {
-  index: number;
-  row: number;
-  col: number;
-  kind: "open" | "block" | "void";
-  text: string; // what to draw; "" when empty
-  rebus: boolean;
-  suggested: boolean;
-  locked: boolean;
-  given: boolean;
-  circle: boolean;
-  shade: string | null;
-  barRight: boolean;
-  barBelow: boolean;
-  number: number | null;
-  across: number | null;
-  down: number | null; // indexes into `entries`
-  symmetricPartner: number | null; // where a block here would also go
-}
 interface EntryView {
   dir: Dir;
   row: number;
@@ -1056,11 +1053,6 @@ interface EntryView {
   offers: readonly string[]; // letters of records offered under R3
 }
 ```
-
-**Named commands**, section 4.1, each taking squares or an entry's place. The grid never writes
-to the document any other way. Selection, the cursor, hover, a dragged box, ghost letters from a
-candidate being tried and search animation are the grid's own state and never enter the
-document.
 
 ## 12. Three models, run through the scenarios
 
