@@ -54,20 +54,20 @@ the code hides them, so this needs a VoiceOver pass on device).
 Each rule is a pass/fail test. (unit) rules are unit tests on the macOS host; the rest
 are judged on device with the setting applied.
 
-| #   | Rule                                        | Test                                                                                                                                                                                                                                             |
-| --- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A1  | **Prose follows the text size.**            | (unit) The clue, its tag, the rebus entry, the clue list rows and headers take their sizes from the system text size through one pinned table. At Large every value equals today's.                                                              |
-| A2  | **Clue length moves nothing, at any size.** | (unit) For each of the 12 text sizes, every frame is a function of screen, safe area and text size only. The layout function still takes no clue. L1, L4, L5 and L6 hold at every size on the six reference devices.                             |
-| A3  | **The board keeps a floor.**                | (unit) A 15x15 board's cells are 19 pt or larger at every text size on every reference device.                                                                                                                                                   |
-| A4  | **Fixed controls show large content.**      | At accessibility sizes a long press on a verb key, REBUS, backspace or a toolbar item shows the Large Content Viewer, and lifting fires nothing a second time.                                                                                   |
-| A5  | **Contrast floors hold in every mode.**     | (unit) Key labels are 7:1 or better against the key fill at rest, under Increase Contrast and under Reduce Transparency, on both grounds. Under Increase Contrast, clue tags and cell numbers reach 4.5:1.                                       |
-| A6  | **VoiceOver can solve.**                    | Without touching the board, a VoiceOver user hears the clue, its length and pattern; moves by clue; switches direction; types and deletes; hears their word filled, a friend finishing it, a reaction, the vote and completion.                  |
-| A7  | **Every control has a speakable name.**     | Voice Control: every interactive element has a stable name; the direction key answers to "Direction"; the slot answers to "Clue".                                                                                                                |
-| A8  | **A hardware keyboard solves.**             | (unit) Letters, digits, Backspace, Delete, arrows, Tab, Shift-Tab and Space follow the vectored key map (the same `vectors/v1/navigation` cases the web passes). Escape closes the rebus entry, the fan or the clue list, topmost first.         |
-| A9  | **Every motion has a reduced form.**        | Under Reduce Motion nothing on the solve screen scales or travels unless a finger is driving it.                                                                                                                                                 |
-| A10 | **Colour is never the only carrier.**       | (unit) Differentiate Without Colour turns on the outlined mark style, as Increase Contrast does.                                                                                                                                                 |
-| A11 | **No dead zones, honest targets.**          | (unit) Key hit areas tile the deck with no gaps. The verb row and clue list rows are 44 pt tall or more. Grid cells are exempt: zoom, the verb keys, VoiceOver, Switch Control and the hardware keyboard are the paths that need no precise tap. |
-| A12 | **Announcements never flood.**              | (unit) Over the announcer's pure fold: at most one friend announcement per 5 s; never for squares outside your current word; never within 1 s of your own last key.                                                                              |
+| #   | Rule                                        | Test                                                                                                                                                                                                                                                                               |
+| --- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | **Prose follows the text size.**            | (unit) The clue, its tag, the rebus entry, the clue list rows and headers take their sizes from the system text size through one pinned table. At Large every value equals today's.                                                                                                |
+| A2  | **Clue length moves nothing, at any size.** | (unit) For each of the 12 text sizes, every frame is a function of screen, safe area and text size only. The layout function still takes no clue. L1, L4, L5 and L6 hold at every size on the six reference devices.                                                               |
+| A3  | **The board keeps a floor.**                | (unit) A 15x15 board's cells are 19 pt or larger at every text size on every reference device.                                                                                                                                                                                     |
+| A4  | **Fixed controls show large content.**      | At accessibility sizes a long press on a verb key, REBUS, backspace or a toolbar item shows the Large Content Viewer, and lifting fires nothing a second time.                                                                                                                     |
+| A5  | **Contrast floors hold in every mode.**     | (unit) Key labels are 7:1 or better against the key fill at rest, under Increase Contrast and under Reduce Transparency, on both grounds. Under Increase Contrast, clue tags and cell numbers reach 4.5:1.                                                                         |
+| A6  | **VoiceOver can solve.**                    | Without touching the board, a VoiceOver user hears the clue, its length and pattern; moves by clue; switches direction; types and deletes; hears their word filled, a friend finishing it, a reaction, the vote and completion.                                                    |
+| A7  | **Every control has a speakable name.**     | Voice Control: every interactive element has a stable name; the direction key answers to "Direction"; the slot answers to "Clue".                                                                                                                                                  |
+| A8  | **A hardware keyboard solves.**             | (unit) Letters, digits, Backspace, Delete, arrows, Tab, Shift-Tab and Space follow the vectored key map (the same `vectors/v1/navigation` cases the web passes). Escape closes the fan or the clue list, topmost first, and with nothing open opens a rebus entry (`REBUS.md` R3). |
+| A9  | **Every motion has a reduced form.**        | Under Reduce Motion nothing on the solve screen scales or travels unless a finger is driving it.                                                                                                                                                                                   |
+| A10 | **Colour is never the only carrier.**       | (unit) Differentiate Without Colour turns on the outlined mark style, as Increase Contrast does.                                                                                                                                                                                   |
+| A11 | **No dead zones, honest targets.**          | (unit) Key hit areas tile the deck with no gaps. The verb row and clue list rows are 44 pt tall or more. Grid cells are exempt: zoom, the verb keys, VoiceOver, Switch Control and the hardware keyboard are the paths that need no precise tap.                                   |
+| A12 | **Announcements never flood.**              | (unit) Over the announcer's pure fold: at most one friend announcement per 5 s; never for squares outside your current word; never within 1 s of your own last key.                                                                                                                |
 
 ## Text size
 
@@ -223,7 +223,9 @@ letter rows, verb row (the slot sorts ahead of the board).
   Across), Rebus, Clue list. Magic tap anywhere in the room speaks the slot's value.
 - **The pattern** reads filled squares as letters and runs of empty squares as counts,
   spelled letter by letter, never as a word: `P, 5 blank, T, blank`. A full word reads
-  its letters; an empty one reads `Empty`. A rebus square reads its whole value.
+  its letters; an empty one reads `Empty`. A rebus square reads its whole value. While a rebus entry is open, the lens beside its
+  square is an element after the board, valued with the entry (`design/solve/REBUS.md`
+  R26, R27).
 - **The keys** carry the keyboard-key trait, so VoiceOver's own typing style applies
   (standard, or touch typing: slide, lift to type). Each letter row is a container, so
   Switch Control scans rows before keys. The direction key's label becomes `Direction`,
@@ -310,13 +312,14 @@ names for everyone else, no praise, no exclamation marks. The words live in
   runs (root DESIGN.md section 5): letters and digits place, Backspace and Delete clear
   and step back with the person's backspace-into-previous-word preference, arrows move
   one square along the axis or toggle across it, Tab and Shift-Tab move by word, Space
-  clears and advances. Escape closes the rebus entry, the fan or the clue list, topmost
-  first. An open rebus field keeps the keys: letters and digits grow it, Return commits
-  it, and the arrows, Tab and Space are held so the entry never loses a keystroke.
+  clears and advances. Escape closes the fan or the clue list, topmost first; with
+  nothing open, Escape or Insert opens a rebus entry. An open entry keeps the letter keys:
+  letters and digits grow it, Return and Escape write it and step on, Space is held, and the
+  arrows and Tab write it and then move (`design/solve/REBUS.md` R3, R11 to R13).
   Typing while the clue list stands over the keys (17.4) lands on the board and leaves
   the list open. Held Delete and arrows repeat on the deck's cadence (`KeyRepeat`, 17.6);
   a held Delete takes 17.6's held step, so it never crosses into the previous word.
-  Cmd, Ctrl and Option chords, Enter outside the rebus field and anything outside A-Z0-9
+  Cmd, Ctrl and Option chords, Enter outside a rebus entry and anything outside A-Z0-9
   go back to the system. The keys are read by a hidden UIKit responder by hardware key
   code (`HardwareKeyboardHost`), not SwiftUI's `onKeyPress`: every key is known by code
   on every layout and an unclaimed press goes back up the responder chain.

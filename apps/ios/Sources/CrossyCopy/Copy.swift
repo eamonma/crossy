@@ -3183,20 +3183,30 @@ public enum Copy {
 
         public enum rebus {
             /// Rebus
-            /// Note: Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar.
+            /// Note: Spoken label of the key that opens rebus entry, for typing several letters into one square, and of the small box those letters are typed into. Also an action on the clue bar and the board for VoiceOver and TalkBack.
             public static var start: String { CopyTable.string("solve.rebus.start", "Solve") }
 
             /// Rebus
             /// Note: The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form.
             public static var legend: String { CopyTable.string("solve.rebus.legend", "Solve") }
 
-            /// Commit rebus
-            /// Note: Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square.
+            /// Done
+            /// Note: Spoken label of the rebus key while rebus entry is open, and of the return mark at the end of the box on a computer. It puts the typed letters into the square. The key shows a check mark.
             public static var commit: String { CopyTable.string("solve.rebus.commit", "Solve") }
 
-            /// Rebus
-            /// Note: Shown in the clue bar when rebus entry opens, before the first letter is typed.
+            /// Letters
+            /// Note: Shown faintly in the box beside the square when rebus entry opens, before the first letter is typed. One short word.
             public static var placeholder: String { CopyTable.string("solve.rebus.placeholder", "Solve") }
+
+            /// A rebus square holds more than one letter. Type them all here.
+            /// Note: One line under the box, shown each time rebus entry opens until the person has put letters in a rebus square once on this device. It teaches the word and the act; keep it to one sentence and keep "here", since it points at the box.
+            public static var hint: String { CopyTable.string("solve.rebus.hint", "Solve") }
+
+            /// {count, plural, one {A square holds up to # letter.} other {A square holds up to # letters.}}
+            /// Note: Shown under the box, and spoken, when someone types past the most letters a square can hold. count is that most, 10.
+            public static func full(count: Int) -> String {
+                CopyTable.format("solve.rebus.full", "Solve", count)
+            }
 
             public enum speech {
                 /// Rebus entry, empty.

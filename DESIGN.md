@@ -342,7 +342,7 @@ Format: decision, why, rejected alternatives, cost. Status is adopted unless mar
 
 **D11 Server-noticed completion; solutions never leave the server; Check is a command.** The actor detects the full board, validates, emits. This deletes v2's claim endpoint, its "Verifying..." limbo dialog, and the stale-claim race, rather than fixing them. Cost: Check pays one round trip, roughly 50 ms; a deliberate button press tolerates it. (The check's own shape is D27: room-wide, gated on a full grid; the per-user check this entry originally assumed was removed before it was ever implemented.)
 
-**D12 Rebus: comparator accepts full string or first character, case-insensitive; buffer input on web, inline field on iOS.** First-char is the format's own convention; v2's first-char-only was accidental, this is chosen. Cost: comparator vectors must encode both acceptances.
+**D12 Rebus: comparator accepts full string or first character, case-insensitive; buffer input on web, inline field on iOS.** First-char is the format's own convention; v2's first-char-only was accidental, this is chosen. Cost: comparator vectors must encode both acceptances. Amended 2026-12-20: input is one design on every platform, a lens beside the square, `design/solve/REBUS.md`.
 
 **D13 Puzzle ingestion is an anti-corruption layer with named rejections; 25x25 cap; clues normalized at the boundary.** Rejected: v2's silent stripping (a diagramless puzzle would ingest and render wrong). Cost: some real puzzles are refused, with a reason the user can read.
 

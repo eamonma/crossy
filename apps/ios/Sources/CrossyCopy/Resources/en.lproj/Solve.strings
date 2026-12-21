@@ -65,17 +65,20 @@
 "solve.switchDirection#across" = "Switch to Across";
 "solve.switchDirection#other" = "Switch to Down";
 
-/* Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar. */
+/* Spoken label of the key that opens rebus entry, for typing several letters into one square, and of the small box those letters are typed into. Also an action on the clue bar and the board for VoiceOver and TalkBack. */
 "solve.rebus.start" = "Rebus";
 
 /* The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form. */
 "solve.rebus.legend" = "Rebus";
 
-/* Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square. */
-"solve.rebus.commit" = "Commit rebus";
+/* Spoken label of the rebus key while rebus entry is open, and of the return mark at the end of the box on a computer. It puts the typed letters into the square. The key shows a check mark. */
+"solve.rebus.commit" = "Done";
 
-/* Shown in the clue bar when rebus entry opens, before the first letter is typed. */
-"solve.rebus.placeholder" = "Rebus";
+/* Shown faintly in the box beside the square when rebus entry opens, before the first letter is typed. One short word. */
+"solve.rebus.placeholder" = "Letters";
+
+/* One line under the box, shown each time rebus entry opens until the person has put letters in a rebus square once on this device. It teaches the word and the act; keep it to one sentence and keep "here", since it points at the box. */
+"solve.rebus.hint" = "A rebus square holds more than one letter. Type them all here.";
 
 /* Spoken value of rebus entry before anything is typed. */
 "solve.rebus.speech.empty" = "Rebus entry, empty.";

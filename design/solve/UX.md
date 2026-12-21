@@ -134,7 +134,7 @@ press's. The repeat stops by itself when a step would change nothing, and it nev
 crosses into the previous word, even with backspace into the previous word on: a held
 key stops at the start of the word it is in, and only a fresh press crosses, so in a
 shared room a held key cannot chew through a friend's word. In a rebus entry the held
-key edits the buffer and stops when it is empty. Lifting the finger, a second finger on
+key trims the entry and stops when it is empty, never closing it (`design/solve/REBUS.md`). Lifting the finger, a second finger on
 any other key (the verb row and the reaction key included), the app resigning active,
 and the deck leaving or being covered (a terminal status, the vote card, the clue list,
 the fan opening) all stop it. No other key repeats. The timing is `KeyRepeat`, a pure
@@ -301,11 +301,11 @@ need keys. So the list takes the keys' half of the screen and never the board's.
 - Nothing covers the board, so it stays live: friends' letters, cursors and stickers
   keep arriving while you browse. Typing waits until the list closes.
 
-## Rebus, interim rule
+## Rebus
 
-Composing a rebus moves nothing. While composing, the rebus field takes the clue
-slot's frame; the clue returns when the entry commits or cancels. A later track may
-move composition to a bubble on the cell (root DESIGN.md D12).
+`design/solve/REBUS.md` owns rebus entry. Composing moves nothing: the entry stands beside
+its square, off the word being solved (R6), and the clue slot keeps the clue throughout
+(R8). The interim rule that put the entry in the clue slot's frame is retired.
 
 ## States without the deck
 
@@ -337,7 +337,7 @@ Track numbers are `ROADMAP.md` Phase 17's. Cursor by shape and dark board contra
 landed as 17.2 (#366) alongside this contract; 17.3 made its outlines an optional setting
 and restored the tint marks as the default (apps/ios/DESIGN.md §2).
 
-- 17.5: the rebus bubble on the cell.
+- 17.5: the rebus entry on the cell, now `design/solve/REBUS.md`.
 - 17.6: key callouts and touch-up commit (held Backspace and the verb row's proportions
   landed, above).
 - 17.7: the zoom model and the large-grid opening.
@@ -368,5 +368,6 @@ All superseded by the 2026-12-05 ruling, and amended in place where they are rec
 - **The completed room's reshape** (owner ruling and finding 2026-07-10, recorded in
   `SolveScreen.swift`: the deck leaves and the board takes its space): the board keeps
   its frame at completion.
-- **The baseline rebus field above the deck** (`apps/ios/EXPERIENCE.md` launch cut):
-  interim, the field takes the clue slot.
+- **The baseline rebus field above the deck** (`apps/ios/EXPERIENCE.md` launch cut), and
+  the interim rule after it that put the field in the clue slot: the entry stands beside its
+  square (`design/solve/REBUS.md`).

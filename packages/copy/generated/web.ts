@@ -3097,6 +3097,16 @@ export const keyboard = {
      */
     pencilOnce: "Fill the square in pencil, or in ink while pencil is on",
     /**
+     * Type several letters into one square
+     * Note: Row for Escape and Insert on the board. A rebus square holds more than one letter; the letters are typed into a small box beside the square.
+     */
+    rebus: "Type several letters into one square",
+    /**
+     * Put the letters in the square and move on
+     * Note: Row for Enter and Escape while that box is open. Escape keeps what was typed, so pressing it twice never loses letters.
+     */
+    rebusDone: "Put the letters in the square and move on",
+    /**
      * Send a reaction
      * Note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
      */
@@ -3178,6 +3188,11 @@ export const keyboard = {
      * Note: The Escape key, inside a keycap, as printed on keyboards.
      */
     escape: "Esc",
+    /**
+     * Insert
+     * Note: The Insert key, inside a keycap, as printed on keyboards. Many laptops lack it; the row beside it names Escape too.
+     */
+    insert: "Insert",
     /**
      * Backspace
      * Note: The Backspace key, inside a keycap, off a Mac. A Mac shows ⌫.
@@ -5479,6 +5494,57 @@ export const solve = {
      * Note: Spoken label of the keys under the board on a phone.
      */
     keyboard: "On-screen keyboard",
+  },
+  rebus: {
+    /**
+     * Rebus
+     * Note: Spoken label of the key that opens rebus entry, for typing several letters into one square, and of the small box those letters are typed into. Also an action on the clue bar and the board for VoiceOver and TalkBack.
+     */
+    start: "Rebus",
+    /**
+     * Rebus
+     * Note: The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form.
+     */
+    legend: "Rebus",
+    /**
+     * Done
+     * Note: Spoken label of the rebus key while rebus entry is open, and of the return mark at the end of the box on a computer. It puts the typed letters into the square. The key shows a check mark.
+     */
+    commit: "Done",
+    /**
+     * Letters
+     * Note: Shown faintly in the box beside the square when rebus entry opens, before the first letter is typed. One short word.
+     */
+    placeholder: "Letters",
+    /**
+     * A rebus square holds more than one letter. Type them all here.
+     * Note: One line under the box, shown each time rebus entry opens until the person has put letters in a rebus square once on this device. It teaches the word and the act; keep it to one sentence and keep "here", since it points at the box.
+     */
+    hint: "A rebus square holds more than one letter. Type them all here.",
+    /**
+     * {count, plural, one {A square holds up to # letter.} other {A square holds up to # letters.}}
+     * Note: Shown under the box, and spoken, when someone types past the most letters a square can hold. count is that most, 10.
+     */
+    full: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "A square holds up to " + integer.format(args.count) + " letter.";
+        default:
+          return "A square holds up to " + integer.format(args.count) + " letters.";
+      }
+    },
+    speech: {
+      /**
+       * Rebus entry, empty.
+       * Note: Spoken value of rebus entry before anything is typed.
+       */
+      empty: "Rebus entry, empty.",
+      /**
+       * Rebus entry, {letters}.
+       * Note: Spoken value of rebus entry. letters is what has been typed so far.
+       */
+      value: (args: { letters: string }): string => "Rebus entry, " + args.letters + ".",
+    },
   },
   pencil: {
     /**

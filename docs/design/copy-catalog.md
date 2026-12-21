@@ -634,7 +634,8 @@ and capitalized by styling (`.textCase`, `uppercase()`, CSS).
 **REBUS.** The rebus key's legend moved into the catalog (`solve.rebus.legend`): it is an
 interface word naming an act, not one of the A to Z letters, and its width is the kind of
 constraint a translator must see. The spoken key label (`solve.rebus.start`) and the entry's
-placeholder are separate keys, since a translator may need a shorter legend than label.
+placeholder are separate keys, since a translator may need a shorter legend than label. Since the redesign (`design/solve/REBUS.md`) the rebus keys reach the web too, the commit label
+is Done, and the entry teaches the word once (`solve.rebus.hint`) rather than renaming it.
 
 **What moved.** `rooms.untitled` became `common.untitledRoom` and `join.error.denied` became
 `common.removedByHost`, pure renames on all three platforms: the room's title and the removed
