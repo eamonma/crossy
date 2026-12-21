@@ -43,6 +43,7 @@ import {
   WASH_ALPHA,
 } from "./mosaicReveal";
 import { isolationAlpha } from "./mosaicIsolation";
+import { SquareValue } from "./SquareValue";
 
 const CELL = 36;
 
@@ -609,21 +610,18 @@ export function ContributionMosaic({
               </text>
             )}
             {cell.letter !== null && (
-              <text
+              <SquareValue
+                value={cell.letter}
+                left={x}
+                top={y}
                 ref={(el) => {
                   if (el) letterRefs.current.set(cell.index, el);
                   else letterRefs.current.delete(cell.index);
                 }}
                 className="mosaic-letter"
-                x={x + CELL / 2}
-                y={y + 32}
-                fontSize={24}
-                textAnchor="middle"
                 fill={ONSCREEN_INK}
                 style={initialLetterStyle}
-              >
-                {cell.letter}
-              </text>
+              />
             )}
           </g>
         );
