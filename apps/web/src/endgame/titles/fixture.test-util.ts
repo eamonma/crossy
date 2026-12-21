@@ -46,21 +46,21 @@ export const DAILY: readonly SaidTitle[] = [
     ["ann"],
     120,
     "The proofreader",
-    "For putting six wrong letters right in one pass.",
+    "For fixing six of our wrong letters in one pass.",
     [16, 17, 18, 31],
   ),
   said(
     ["bo", "cy"],
     500,
     "The seesaw",
-    "For 37 Down, passed back and forth four times.",
+    "For taking turns on 37 Down, back and forth four times.",
     [40, 55, 70, 85],
   ),
   said(
     ["ann", "dee", "eve"],
     700,
     "The potluck",
-    "For 23 Down, with letters from all three of them.",
+    "For chipping in on 23 Down, one answer with letters from three people.",
     [100, 115, 130],
   ),
   said(
@@ -75,13 +75,19 @@ export const DAILY: readonly SaidTitle[] = [
     ["eve"],
     1395,
     "The closer",
-    "For the very last square, in 14 Across. It held out for two minutes.",
+    "For getting the very last square, in 14 Across. It held out for two minutes.",
     [212, 213, 214],
   ),
 ];
 
 export const SOLO: readonly SaidTitle[] = [
-  said(["ann"], 60, "The sprinter", "For 14 squares in 28 seconds.", [0, 1, 2]),
+  said(
+    ["ann"],
+    60,
+    "The sprinter",
+    "For rattling off 14 squares in 28 seconds.",
+    [0, 1, 2],
+  ),
   said(
     [],
     900,

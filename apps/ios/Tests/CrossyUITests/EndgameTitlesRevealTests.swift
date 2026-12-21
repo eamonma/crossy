@@ -20,7 +20,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
 
     private func said(
         _ kind: String, _ userIds: [String], cells: [Int], name: String = "The sprinter",
-        line: String = "For 14 squares in 28 seconds."
+        line: String = "For rattling off 14 squares in 28 seconds."
     ) -> EndgameTitleSaid {
         EndgameTitleSaid(
             title: EndgameTitle(
@@ -34,9 +34,9 @@ final class EndgameTitlesRevealTests: XCTestCase {
     private var daily: [EndgameTitleSaid] {
         [
             said("sprinter", ["u1"], cells: [0, 1, 2, 3]),
-            said("seesaw", ["u2", "u3"], cells: [20, 21, 22], name: "The seesaw", line: "For 37 Down, passed back and forth four times."),
-            said("rush-hour", [], cells: [40, 41], name: "The rush hour", line: "43 squares in one minute, from four of us."),
-            said("closer", ["u4"], cells: [60], name: "The closer", line: "For the very last square, in 14 Across. It held out for two minutes."),
+            said("seesaw", ["u2", "u3"], cells: [20, 21, 22], name: "The seesaw", line: "For taking turns on 37 Down, back and forth four times."),
+            said("rush-hour", [], cells: [40, 41], name: "The rush hour", line: "In one minute, four of us filled in 43 squares."),
+            said("closer", ["u4"], cells: [60], name: "The closer", line: "For getting the very last square, in 14 Across. It held out for two minutes."),
         ]
     }
 
@@ -408,8 +408,8 @@ final class EndgameTitlesRevealTests: XCTestCase {
         let firsts = [7, 0, 20, 13, 24, 2]
         let titles = [
             said(
-                "full-house", [], cells: firsts, name: "The full house",
-                line: "All six of us solved this one.")
+                "full-house", [], cells: firsts, name: "The whole gang",
+                line: "All six of us got a square on the board.")
         ]
         let seq = R.sequence(titles, cast: Self.members, solo: false, beat: 1)
         let card = reveals(seq)[0]

@@ -31,7 +31,7 @@ final class EndgameFiringTests: XCTestCase {
                 kind: kind, userIds: ids, atSeconds: 10, cells: cells,
                 name: EndgameSentence(key: "\(kind).name", args: [:]),
                 line: EndgameSentence(key: "\(kind).line", args: [:])),
-            name: name, line: "For five squares in four seconds.")
+            name: name, line: "For rattling off five squares in four seconds.")
     }
 
     /// A feat, the room's moment, and a pair, the rarest last.
