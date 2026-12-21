@@ -19,7 +19,7 @@ export interface ShareCardSolver {
   /** The identity-roster hex this solver wears on a dark ground. */
   readonly colorDark: string;
   /** The solver's post-game title for the credits block: the caps label ("The
-   * saboteur") and the optional evidence line ("Overwrote 7 correct squares"). */
+   * saboteur") and the optional evidence line ("Typed over 7 squares we had right"). */
   readonly title?: {
     readonly label: string;
     readonly detail?: string;

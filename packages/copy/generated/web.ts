@@ -5485,15 +5485,15 @@ export const titles = {
      */
     label: "The saboteur",
     /**
-     * {count, plural, one {Overwrote # correct square} other {Overwrote # correct squares}}
-     * Note: Line under The saboteur. count is how many squares, already right and solved by someone else, this person changed to a wrong letter or cleared. Always 3 or more today. The share card cuts it after 36 characters.
+     * {count, plural, one {Typed over # square we had right} other {Typed over # squares we had right}}
+     * Note: Line under The saboteur. count is how many squares, already right and solved by someone else, this person changed to a wrong letter or cleared. We is the room. Always 3 or more today. The share card cuts it after 36 characters.
      */
     detail: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return "Overwrote " + integer.format(args.count) + " correct square";
+          return "Typed over " + integer.format(args.count) + " square we had right";
         default:
-          return "Overwrote " + integer.format(args.count) + " correct squares";
+          return "Typed over " + integer.format(args.count) + " squares we had right";
       }
     },
   },
@@ -5504,10 +5504,10 @@ export const titles = {
      */
     label: "The one-hit wonder",
     /**
-     * One square, flawlessly chosen
-     * Note: Line under The one-hit wonder. The person's only square was right first time. The share card cuts it after 36 characters.
+     * Just one square, and it was right
+     * Note: Line under The one-hit wonder. The person solved one square in the whole game and never typed a wrong letter. The share card cuts it after 36 characters.
      */
-    detail: "One square, flawlessly chosen",
+    detail: "Just one square, and it was right",
   },
   iceBreaker: {
     /**
@@ -5523,20 +5523,20 @@ export const titles = {
   },
   bullseye: {
     /**
-     * The bullseye
-     * Note: Title for a solver who filled many squares without a single wrong letter. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+     * The steady hand
+     * Note: Title for a solver who filled many squares without a single wrong letter. A steady hand never slips. Its wire key is bullseye, its name until a reader could not tell what that meant. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
      */
-    label: "The bullseye",
+    label: "The steady hand",
     /**
-     * {count, plural, one {# square, none wrong} other {# squares, none wrong}}
-     * Note: Line under The bullseye. count is how many squares this person solved; they never typed a wrong letter. Always 5 or more today. The share card cuts it after 36 characters.
+     * {count, plural, one {# square, not one wrong letter} other {# squares, not one wrong letter}}
+     * Note: Line under The steady hand. count is how many squares this person solved; they never typed a wrong letter. Always 5 or more today. The share card cuts it after 36 characters.
      */
     detail: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return integer.format(args.count) + " square, none wrong";
+          return integer.format(args.count) + " square, not one wrong letter";
         default:
-          return integer.format(args.count) + " squares, none wrong";
+          return integer.format(args.count) + " squares, not one wrong letter";
       }
     },
   },
@@ -5547,15 +5547,15 @@ export const titles = {
      */
     label: "The headliner",
     /**
-     * {count, plural, one {Led # of the long ones} other {Led # of the long ones}}
-     * Note: Line under The headliner. count is how many of the puzzle's longest or starred answers this person solved more of than anyone else. The long ones are those answers. English reads the same for 1 and more; your language may not. The share card cuts it after 36 characters.
+     * {count, plural, one {Led the way on # long answer} other {Led the way on # long answers}}
+     * Note: Line under The headliner. count is how many of the puzzle's longest or starred answers this person solved more of than anyone else. Leading the way is doing the larger part of one answer, never a comparison across the game. The share card cuts it after 36 characters.
      */
     detail: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return "Led " + integer.format(args.count) + " of the long ones";
+          return "Led the way on " + integer.format(args.count) + " long answer";
         default:
-          return "Led " + integer.format(args.count) + " of the long ones";
+          return "Led the way on " + integer.format(args.count) + " long answers";
       }
     },
   },
@@ -5599,37 +5599,37 @@ export const titles = {
   },
   marathoner: {
     /**
-     * The marathoner
-     * Note: Title for a solver who was there in every sitting of a room that solved over more than one sitting. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+     * The regular
+     * Note: Title for a solver who was there in every sitting of a room that solved over more than one sitting. A regular is someone who is always there, as at a cafe. Its wire key is marathoner, its earlier name. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
      */
-    label: "The marathoner",
+    label: "The regular",
     /**
-     * Showed up for both sittings
-     * Note: Line under The marathoner when the room solved in exactly two sittings. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. The share card cuts it after 36 characters.
+     * Showed up both times we sat down
+     * Note: Line under The regular when the room solved in exactly two sittings. A sitting is one stretch of solving; a gap of 30 minutes or more starts the next. The share card cuts it after 36 characters.
      */
-    detailBoth: "Showed up for both sittings",
+    detailBoth: "Showed up both times we sat down",
     /**
-     * {count, plural, one {Showed up for all # sittings} other {Showed up for all # sittings}}
-     * Note: Line under The marathoner when the room solved in three or more sittings. count is how many; it is never below 3 here (two sittings read Showed up for both sittings). English reads the same in both forms; your language may not. The share card cuts it after 36 characters.
+     * {count, plural, one {Showed up all # times we sat down} other {Showed up all # times we sat down}}
+     * Note: Line under The regular when the room solved in three or more sittings. count is how many; it is never below 3 here (two sittings read Showed up both times we sat down). A time we sat down is a sitting, one stretch of solving; a gap of 30 minutes or more starts the next. English reads the same in both forms; your language may not. The share card cuts it after 36 characters.
      */
     detail: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return "Showed up for all " + integer.format(args.count) + " sittings";
+          return "Showed up all " + integer.format(args.count) + " times we sat down";
         default:
-          return "Showed up for all " + integer.format(args.count) + " sittings";
+          return "Showed up all " + integer.format(args.count) + " times we sat down";
       }
     },
   },
   quickStarter: {
     /**
-     * The quick starter
-     * Note: Title for the solver with the most squares in the first fifth of the solve. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+     * The early bird
+     * Note: Title for the solver with the most squares in the first fifth of the solve. From the saying that the early bird catches the worm. Its wire key is quick-starter, its earlier name. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
      */
-    label: "The quick starter",
+    label: "The early bird",
     /**
      * {count, plural, one {# square in the opening stretch} other {# squares in the opening stretch}}
-     * Note: Line under The quick starter. count is how many squares this person solved among the first fifth of all squares solved. The share card cuts it after 36 characters.
+     * Note: Line under The early bird. count is how many squares this person solved among the first fifth of all squares solved. The share card cuts it after 36 characters.
      */
     detail: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
@@ -5661,20 +5661,20 @@ export const titles = {
   },
   specialist: {
     /**
-     * The specialist
-     * Note: Title for the solver who kept most to one quarter of the grid. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
+     * The homebody
+     * Note: Title for the solver who kept most to one quarter of the grid. A homebody likes staying home. Its wire key is specialist, its earlier name. Shown in capitals beside the person's name; the share card cuts it after 22 characters (24 on the tall card). Fixed by vectors/analysis/title-labels.json.
      */
-    label: "The specialist",
+    label: "The homebody",
     /**
-     * {count, plural, one {Kept to one corner, # square} other {Kept to one corner, # squares}}
-     * Note: Line under The specialist. A corner is one quarter of the grid; count is how many squares this person solved there. The share card cuts it after 36 characters.
+     * {count, plural, one {Filled # square in one corner} other {Filled # squares in one corner}}
+     * Note: Line under The homebody. A corner is one quarter of the grid; count is how many squares this person solved there. The share card cuts it after 36 characters.
      */
     detail: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return "Kept to one corner, " + integer.format(args.count) + " square";
+          return "Filled " + integer.format(args.count) + " square in one corner";
         default:
-          return "Kept to one corner, " + integer.format(args.count) + " squares";
+          return "Filled " + integer.format(args.count) + " squares in one corner";
       }
     },
   },
@@ -5685,10 +5685,10 @@ export const titles = {
      */
     label: "The long hauler",
     /**
-     * On the case for {time}
+     * {time} from first square to last
      * Note: Line under The long hauler. time is the span from this person's first square to their last, as clock digits like 26:12 (minutes and seconds) or 1:01:40 (hours, minutes, seconds). The share card cuts it after 36 characters.
      */
-    detail: (args: { time: string }): string => "On the case for " + args.time,
+    detail: (args: { time: string }): string => args.time + " from first square to last",
   },
   wanderer: {
     /**
@@ -5697,10 +5697,10 @@ export const titles = {
      */
     label: "The wanderer",
     /**
-     * Roamed the whole grid
-     * Note: Line under The wanderer. The person's squares were spread across the grid. The share card cuts it after 36 characters.
+     * Left squares all over the grid
+     * Note: Line under The wanderer. The person's squares were spread across many rows and columns of the grid. The share card cuts it after 36 characters.
      */
-    detail: "Roamed the whole grid",
+    detail: "Left squares all over the grid",
   },
   scribbler: {
     /**
@@ -5709,15 +5709,15 @@ export const titles = {
      */
     label: "The scribbler",
     /**
-     * {count, plural, one {Busiest pencil, # letter down} other {Busiest pencil, # letters down}}
-     * Note: Line under The scribbler. count is every letter this person typed or erased. The pencil is a figure of speech for their typing. The share card cuts it after 36 characters.
+     * {count, plural, one {# keystroke, do-overs included} other {# keystrokes, do-overs included}}
+     * Note: Line under The scribbler. count is every letter this person typed or erased. A do-over is a second go at a square. It states a count, never that this person typed more than anyone (the title can pass to someone who did not). The share card cuts it after 36 characters.
      */
     detail: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return "Busiest pencil, " + integer.format(args.count) + " letter down";
+          return integer.format(args.count) + " keystroke, do-overs included";
         default:
-          return "Busiest pencil, " + integer.format(args.count) + " letters down";
+          return integer.format(args.count) + " keystrokes, do-overs included";
       }
     },
   },

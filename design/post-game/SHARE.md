@@ -205,7 +205,7 @@ revoked_at IS NULL`, so the mint is idempotent (mint-or-return-existing). A revo
     `vectors/analysis/title-labels.json` and pinned by all four consumers (web `TITLE_COPY`,
     iOS/Android `TitleLadder`, the API's `apps/api/src/share/titleLabels.ts`), so the
     server card reads a label it does not fork. **Labels only:** the evidence/detail line
-    under a label (`"Overwrote 7 correct squares"`) interpolates the solve's own stats and
+    under a label (`"Typed over 7 squares we had right"`) interpolates the solve's own stats and
     stays client-owned prose, and the og variant compresses credits to titles only anyway,
     so the server sets `label` and no `detail`. The bundle's titles were already read for
     the solo rule, and still are (fewer than two writers -> the fill-order ramp, no credits).
