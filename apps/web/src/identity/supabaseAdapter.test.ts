@@ -805,6 +805,92 @@ describe("supabase identity adapter", () => {
       user: fakeUser({ id, user_metadata: {}, ...over }),
     });
 
+    /** Sign in as u-me and load a `/me` carrying `extra`; `refreshed` counts the re-renders. */
+    async function loadedWith(extra: Record<string, unknown>) {
+      const body = { ...(await meResponse("u-me").json()), ...extra };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => Promise.resolve(jsonResponse(200, body))),
+      );
+      const { deps, fireAuthChange } = makeDepsWithSession("u-me");
+      const identity = createSupabaseIdentity(deps);
+      await identity.load();
+      const refreshed = vi.fn();
+      identity.onChange(refreshed);
+      const profile = await identity.loadProfile();
+      return { identity, fireAuthChange, profile, refreshed };
+    }
+
+    it("puts the /me features on the session, and drops a name it does not know", async () => {
+      try {
+        const { identity, profile } = await loadedWith({
+          features: ["studio", "tomorrow"],
+        });
+        expect(profile.features).toEqual(["studio"]);
+        expect(identity.getSession()?.features).toEqual(["studio"]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("keeps the features through a token refresh, and drops them for another user", async () => {
+      try {
+        const { identity, fireAuthChange } = await loadedWith({
+          features: ["studio"],
+        });
+        fireAuthChange(reemitted("u-me"), "TOKEN_REFRESHED");
+        expect(identity.getSession()?.features).toEqual(["studio"]);
+        fireAuthChange(reemitted("u-other"), "SIGNED_IN");
+        expect(identity.getSession()?.features).toBeUndefined();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("a second /me with the same features re-renders nothing (an open room reconnects on every change)", async () => {
+      for (const extra of [{ features: ["studio"] }, { features: [] }, {}]) {
+        try {
+          const { identity, profile, refreshed } = await loadedWith(extra);
+          expect(profile.features).toEqual(extra.features ?? []);
+          expect(refreshed).toHaveBeenCalledTimes(1); // the name, set and features together
+          await identity.loadProfile();
+          expect(refreshed).toHaveBeenCalledTimes(1);
+        } finally {
+          vi.unstubAllGlobals();
+        }
+      }
+    });
+
+    it("no features is no change, so a guest's first /me re-renders nothing", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() =>
+          Promise.resolve(
+            jsonResponse(200, {
+              userId: "u-me",
+              displayName: null,
+              isAnonymous: true,
+              avatarUrl: null,
+              needsName: false,
+              reactionSet: null,
+              features: [],
+            }),
+          ),
+        ),
+      );
+      try {
+        const { deps } = makeDepsWithSession("u-me", { is_anonymous: true });
+        const identity = createSupabaseIdentity(deps);
+        await identity.load();
+        const refreshed = vi.fn();
+        identity.onChange(refreshed);
+        await identity.loadProfile();
+        expect(refreshed).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("adopts the /me avatar and keeps it when a same-user refresh omits it", async () => {
       const avatarUrl = "https://cdn.test/profile.png";
       const profile = { ...(await meResponse("u-me").json()), avatarUrl };

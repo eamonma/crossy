@@ -1,0 +1,12 @@
+# The Studio: making crosswords, on web. Behind the studio feature (ANALYTICS.md, "Feature flags").
+# Use the words constructors use: grid, square, block, entry, clue, crossing, fill, autofill, word
+# list, score, theme entry, symmetry, rebus.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+surface: studio
+platforms: [web]
+messages:
+  studio.title:
+    text: Studio
+    note: The page's title. The Studio is the part of Crossy for making crosswords.

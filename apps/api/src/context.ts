@@ -5,6 +5,7 @@
 // middleware resolves an `Identity` and every downstream handler reads it type-safely.
 import type { AuthPort, Identity } from "@crossy/auth";
 import type { Analytics } from "./analytics/analytics";
+import type { FeatureFlags } from "./analytics/feature-flags";
 import type { Db } from "./db/client";
 
 /**
@@ -90,6 +91,11 @@ export interface AppDeps {
    * event properties are counts and ids only (INV-6).
    */
   readonly analytics?: Analytics;
+  /**
+   * The feature flags port (src/analytics). Read it through `http/features.ts`, never directly, so
+   * the guest rule holds everywhere. Omit for every feature off.
+   */
+  readonly featureFlags?: FeatureFlags;
   /**
    * Apple app identifier `<TeamID>.<bundleID>` published in the AASA file
    * (`/.well-known/apple-app-site-association`), so `/g/{code}` links open the iOS app as

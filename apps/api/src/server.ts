@@ -13,6 +13,10 @@ import {
   readPosthogConfig,
 } from "./analytics/analytics";
 import type { Analytics } from "./analytics/analytics";
+import {
+  createNoopFeatureFlags,
+  createPosthogFeatureFlags,
+} from "./analytics/feature-flags";
 import { buildApp, corsOrigins } from "./app";
 import { createDb } from "./db/client";
 import { createHttpMembershipNotifier } from "./identity/http-notifier";
@@ -133,8 +137,15 @@ async function main(): Promise<void> {
     posthogConfig === null
       ? createNoopAnalytics()
       : createPosthogAnalytics(posthogConfig);
+  // Feature flags read the same project (ANALYTICS.md, "Feature flags"). No token, no features.
+  const featureFlags =
+    posthogConfig === null
+      ? createNoopFeatureFlags()
+      : createPosthogFeatureFlags(posthogConfig);
   if (posthogConfig === null) {
-    console.warn("POSTHOG_TOKEN unset: product analytics is a no-op");
+    console.warn(
+      "POSTHOG_TOKEN unset: product analytics is a no-op and every feature flag is off",
+    );
   }
 
   const app = buildApp({
@@ -144,6 +155,7 @@ async function main(): Promise<void> {
     // Every new full account gets a solo starter game on first sight (owner decision).
     starterSeedEnabled: true,
     analytics,
+    featureFlags,
     ...(corsOrigin !== undefined && corsOrigin !== "" ? { corsOrigin } : {}),
     ...(appleAppId !== undefined && appleAppId !== "" ? { appleAppId } : {}),
     ...(inviteHost !== undefined && inviteHost !== "" ? { inviteHost } : {}),

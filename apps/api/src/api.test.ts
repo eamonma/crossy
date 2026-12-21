@@ -23,6 +23,7 @@ import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
 import type { Hono } from "hono";
+import { createFakeFeatureFlags } from "./analytics/fake-feature-flags";
 import { buildApp } from "./app";
 import { createDb } from "./db/client";
 import { puzzleDigest } from "./puzzles/digest";
@@ -86,6 +87,7 @@ const membershipNotifier: MembershipNotifier = {
     if (welcomeShouldFail) throw new Error("session unreachable (test)");
   },
 };
+const featureFlags = createFakeFeatureFlags();
 const vendorIdentity: VendorIdentityPort = {
   async deleteUser(userId) {
     if (vendorShouldFail) throw new Error("vendor delete failed (test)");
@@ -245,6 +247,7 @@ beforeAll(async () => {
     sessionWsBase: SESSION_WS_BASE,
     membershipNotifier,
     vendorIdentity,
+    featureFlags,
     // The invite host is enabled here so its DB-backed paths (a real code resolving to a game) are
     // exercised against Postgres. It is host-scoped, so every existing test (which requests a
     // relative path, host `localhost`) is unaffected; only `http://crossy.ing/...` requests below
@@ -531,7 +534,27 @@ describe("self display identity /me (DESIGN.md name-onboarding; PROTOCOL.md §12
     avatarUrl: string | null;
     needsName: boolean;
     reactionSet: string[] | null;
+    features: string[];
   }
+
+  it("GET and PATCH /me name the features on for the caller (PROTOCOL.md section 12)", async () => {
+    const sub = randomUUID();
+    featureFlags.turnOn("studio", sub);
+    const token = await auth.mintUpgraded({ sub });
+    const read = (await (await get("/me", token)).json()) as MeBody;
+    expect(read.features).toEqual(["studio"]);
+    const patched = await patchJson("/me", token, { displayName: "Ada" });
+    expect(((await patched.json()) as MeBody).features).toEqual(["studio"]);
+  });
+
+  it("GET /me names no features for any other account, nor for a guest a flag names", async () => {
+    const other = await get("/me", await auth.mintUpgraded());
+    expect(((await other.json()) as MeBody).features).toEqual([]);
+    const sub = randomUUID();
+    featureFlags.turnOn("studio", sub);
+    const guest = await get("/me", await auth.mintAnonymous({ sub }));
+    expect(((await guest.json()) as MeBody).features).toEqual([]);
+  });
 
   it("GET /me returns needsName true and displayName null for a nameless permanent mint (R3)", async () => {
     const sub = randomUUID();

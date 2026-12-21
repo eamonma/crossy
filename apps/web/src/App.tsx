@@ -23,6 +23,7 @@ import {
   useDelayedFlag,
   RECONNECT_OVERLAY_GRACE_MS,
 } from "./hooks/useDelayedFlag";
+import { useFeature } from "./hooks/useFeature";
 import type { Clue } from "./domain/types";
 import { createFakeSession, SELF_USER_ID } from "./demo/fakeSession";
 import type { FakeSession } from "./demo/fakeSession";
@@ -80,6 +81,10 @@ const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
 const FlareLab = lazy(() => import("./demo/FlareLab"));
 // The rebus entry's composing directions on the real board, behind `?demo=rebus`.
 const RebusLab = lazy(() => import("./demo/RebusLab"));
+
+// The Studio, for accounts with the studio feature. Loaded only when they open it, so nobody else
+// downloads it (ANALYTICS.md, "Feature flags").
+const Studio = lazy(() => import("./studio/Studio"));
 
 type Theme = "light" | "dark";
 
@@ -161,6 +166,8 @@ function Router({
     () => parseRoute(loc.pathname, params),
     [loc.pathname, params],
   );
+
+  const studio = useFeature(identity, "studio");
 
   // A signed-in session (or the `?token=` dogfood override) gets the sidebar shell; everyone
   // else keeps the landing hero and the standalone gates exactly as before.
@@ -326,6 +333,15 @@ function Router({
         navigate={navigate}
         params={params}
       />,
+    );
+  }
+
+  // Without the feature `/studio` falls through to what any unknown address shows.
+  if (route.kind === "studio" && studio) {
+    return shell(
+      <Suspense fallback={null}>
+        <Studio />
+      </Suspense>,
     );
   }
 
