@@ -4,13 +4,17 @@
 // beside its colour bar, its row of squares outlined in their colour and each awake person's square
 // lit, as their word is on the board. A clue is never cut: the type shrinks toward the TV's floor
 // of 2.25 units, across one to three columns as the answers allow, until every clue fits whole,
-// and only past the floor do the clues page, turning on their own.
+// and only past the floor do the clues page, turning on their own. The room's reactions stand on
+// their squares here (ClueViewStickers.tsx), never over a clue's text or number.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Clue } from "../../domain/types";
+import type { ReactionEntry } from "../../reactions/reactionModel";
 import { ClueText } from "../../ui/ClueText";
 import { richParts } from "../../ui/richText";
+import { SquareStickers } from "./ClueViewStickers";
+import type { SquareStickerMap } from "./ClueViewStickers";
 import { COL_GAP, clueSquares, fitLadder, numberEm, seatsOn } from "./clueView";
 import type { ClueFit, SquareMarks } from "./clueView";
 import type { Box } from "./layout";
@@ -37,6 +41,12 @@ export interface OpenClueListProps {
   box: Box;
   /** Reports the page count and the page showing, for the head's line. */
   onPages: (pages: number, shown: number) => void;
+  /** Reports the clues on the page showing, by key, in screen order: where a sticker can land.
+   * Null until the list has measured its pages. */
+  onShown: (keys: readonly string[] | null) => void;
+  /** The room's stickers on the clues' squares (ClueViewStickers.tsx). */
+  stickers: SquareStickerMap;
+  reduced: boolean;
 }
 
 export function OpenClueList({
@@ -51,15 +61,24 @@ export function OpenClueList({
   active,
   box,
   onPages,
+  onShown,
+  stickers,
+  reduced,
 }: OpenClueListProps) {
   const cols = useRef<HTMLDivElement>(null);
   const longest = open.reduce((n, c) => Math.max(n, c.cells.length), 1);
   const maxNumber = open.reduce((n, c) => Math.max(n, c.number), 0);
   const ladder = fitLadder(box.w, longest, maxNumber);
   const floor = ladder[ladder.length - 1] as ClueFit;
-  const [fit, setFit] = useState<{ fit: ClueFit; pages: number }>({
+  const [fit, setFit] = useState<{
+    fit: ClueFit;
+    pages: number;
+    /** Each clue's page, by key, as "key:page" joined, compared whole; null until measured. */
+    pageOf: string | null;
+  }>({
     fit: floor,
     pages: 1,
+    pageOf: null,
   });
   const [page, setPage] = useState(0);
   const litBy = new Map(lit.map((l) => [l.key, l]));
@@ -92,23 +111,46 @@ export function OpenClueList({
     }
     set(chosen);
     const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-    const pages = Math.max(
-      1,
-      Math.round((el.scrollWidth + gap) / (el.clientWidth + gap)),
-    );
+    // A page is the box's width and one gap; a box not laid out yet is one page.
+    const step = el.clientWidth + gap;
+    const pages =
+      el.clientWidth > 0
+        ? Math.max(1, Math.round((el.scrollWidth + gap) / step))
+        : 1;
+    // Each clue's page, from where its column stands against the page showing.
+    const base = el.getBoundingClientRect().left;
+    const pageOf = [...el.querySelectorAll<HTMLElement>(".tv-open-clue")]
+      .map((c) => {
+        const at = c.getBoundingClientRect().left - base;
+        const n = el.clientWidth > 0 ? Math.floor((at + 1) / step) : 0;
+        return `${c.dataset.clue ?? ""}:${Math.max(0, n)}`;
+      })
+      .join(",");
     setFit((prev) =>
       prev.fit.size === chosen.size &&
       prev.fit.cols === chosen.cols &&
       prev.fit.square === chosen.square &&
-      prev.pages === pages
+      prev.pages === pages &&
+      prev.pageOf === pageOf
         ? prev
-        : { fit: chosen, pages },
+        : { fit: chosen, pages, pageOf },
     );
     // The ladder follows from the signature.
   }, [sig]);
 
   const pages = fit.pages;
   const shown = page % pages;
+  // The clues on the page showing, in screen order: Across, then Down.
+  const onPage = (fit.pageOf ?? "")
+    .split(",")
+    .filter((kv) => kv.endsWith(`:${shown}`))
+    .map((kv) => kv.slice(0, kv.lastIndexOf(":")))
+    .join(",");
+  const measured = fit.pageOf !== null;
+  useLayoutEffect(
+    () => onShown(!measured ? null : onPage === "" ? [] : onPage.split(",")),
+    [onShown, onPage, measured],
+  );
   useEffect(() => {
     if (!active || pages < 2) return;
     const id = window.setInterval(
@@ -131,6 +173,8 @@ export function OpenClueList({
         seats={seatsOn(on, words, resting)}
         colorOf={colorOf}
         onNight={onNight}
+        stickers={stickers.get(clueKey(c))}
+        reduced={reduced}
       />
     );
   };
@@ -200,6 +244,8 @@ function OpenClue({
   seats,
   colorOf,
   onNight,
+  stickers,
+  reduced,
 }: {
   clue: Clue;
   lit: LitClue | undefined;
@@ -208,6 +254,9 @@ function OpenClue({
   seats: ReadonlyMap<number, string>;
   colorOf: (userId: string) => string;
   onNight: (wire: string) => string;
+  /** The stickers on this clue's squares, by square. */
+  stickers: ReadonlyMap<number, readonly ReactionEntry[]> | undefined;
+  reduced: boolean;
 }) {
   const first = lit?.people[0];
   const second = lit?.people[1] ?? first;
@@ -221,6 +270,7 @@ function OpenClue({
   return (
     <div
       className="tv-open-clue"
+      data-clue={clueKey(clue)}
       data-lit={lit !== undefined || undefined}
       data-rest={lit?.resting || undefined}
       style={style}
@@ -248,6 +298,7 @@ function OpenClue({
             <span
               key={s.cell}
               className="tv-sq"
+              data-cell={s.cell}
               data-pencil={s.pencil || undefined}
               data-wrong={s.wrong || undefined}
               data-here={s.who !== null || undefined}
@@ -258,6 +309,12 @@ function OpenClue({
               }
             >
               {s.letter !== null && <span key={s.letter}>{s.letter}</span>}
+              {stickers?.has(s.cell) && (
+                <SquareStickers
+                  entries={stickers.get(s.cell) as readonly ReactionEntry[]}
+                  reduced={reduced}
+                />
+              )}
             </span>
           ))}
         </span>

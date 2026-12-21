@@ -1,6 +1,8 @@
 // Why the solve screen switched, said once per reason per room (switchReason.ts): a short line on
-// the TV's raised key colour, low and centred, that comes up as the switch settles and leaves on
-// its own. Calm and silent. Under Reduce Motion it is a cut both ways.
+// the TV's raised key colour, centred, that comes up as the switch settles and leaves on its own.
+// Low under Roll call; over the clue view, whose clues run to the frame's foot, it stands in the
+// head's band on the clock's line, clear of every clue. Calm and silent. Under Reduce Motion it is
+// a cut both ways.
 import { useEffect, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/web";
 import { explain, readSaid, switchReason, writeSaid } from "./switchReason";
@@ -53,6 +55,9 @@ export function SwitchToast({
   const [shown, setShown] = useState<{
     reason: SwitchReason;
     n: number;
+    /** Where it stands, fixed as it comes up: the head's band over the clue view, whose clues
+     * run to the frame's foot; the foot under Roll call. */
+    at: "head" | "foot";
   } | null>(null);
   const before = useRef<SolveView | null>(null);
   const said = useRef<Said | null>(null);
@@ -71,7 +76,8 @@ export function SwitchToast({
     const s = memo.room === null ? null : storage();
     if (s !== null && memo.room !== null) writeSaid(s, memo.room, next.said);
     const say = next.say;
-    setShown((x) => ({ reason: say, n: (x?.n ?? 0) + 1 }));
+    const at = mode === "open" ? "head" : "foot";
+    setShown((x) => ({ reason: say, n: (x?.n ?? 0) + 1, at }));
   }, [phase, mode, option]);
 
   useEffect(() => {
@@ -90,6 +96,7 @@ export function SwitchToast({
       className="tv-toast"
       role="status"
       aria-live="polite"
+      data-at={shown.at}
       data-reduced={reduced || undefined}
     >
       {LINES[shown.reason]}

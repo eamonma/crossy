@@ -284,6 +284,144 @@ describe("the room's reactions on the party TV (PROTOCOL.md §9, §12b)", () => 
   });
 });
 
+describe("reactions in the clue view (PROTOCOL.md §9, §9b)", () => {
+  const CLUES = { screenOptions: { openClues: true, joinCode: false } };
+  const all = [...puzzle.acrossClues, ...puzzle.downClues];
+  const keyOf = (c: (typeof all)[number]) =>
+    `${c.number}${c.direction === "across" ? "A" : "D"}`;
+  const onSquares = () => [
+    ...host.querySelectorAll(".tv-open-clue .tv-sq .sticker"),
+  ];
+  const inRail = () => [...host.querySelectorAll(".tv-open-rail .sticker")];
+  const squareOf = (s: Element) =>
+    Number(s.closest(".tv-sq")?.getAttribute("data-cell"));
+  const clueOf = (s: Element) =>
+    s.closest(".tv-open-clue")?.getAttribute("data-clue");
+
+  it("§9b: a reaction lands on its square in a clue on screen, once, and never where the board stood", () => {
+    const store = roomStore(board("ongoing", CLUES));
+    tvOf(store);
+    expect(host.querySelector('.tv-solve[data-mode="open"]')).not.toBeNull();
+    const across = all.find(
+      (c) => c.direction === "across" && c.cells.some((x) => x % 2 === 0),
+    )!;
+    const cell = across.cells.find((x) => x % 2 === 0)!;
+    react(store, ADA.userId, "🔥", cell);
+    expect(stickers()).toHaveLength(0);
+    expect(inRail()).toHaveLength(0);
+    // Its across and its down may both be on screen: the sticker stands in one of them.
+    expect(onSquares()).toHaveLength(1);
+    expect(onSquares()[0]!.textContent).toBe("🔥");
+    expect(squareOf(onSquares()[0]!)).toBe(cell);
+  });
+
+  it("§9b: where two clues on screen cross, the sender's own word holds the sticker", () => {
+    const isOpen = (c: (typeof all)[number]) =>
+      c.cells.some((x) => x % 2 === 0);
+    const down = all.find(
+      (c) =>
+        c.direction === "down" &&
+        isOpen(c) &&
+        c.cells.some((x) =>
+          all.some(
+            (a) => a.direction === "across" && isOpen(a) && a.cells.includes(x),
+          ),
+        ),
+    )!;
+    const cell = down.cells.find((x) =>
+      all.some(
+        (a) => a.direction === "across" && isOpen(a) && a.cells.includes(x),
+      ),
+    )!;
+    const store = roomStore(
+      board("ongoing", {
+        ...CLUES,
+        cursors: [{ userId: ADA.userId, cell, direction: "down" }],
+      }),
+    );
+    tvOf(store);
+    react(store, ADA.userId, "🤔", cell);
+    expect(onSquares()).toHaveLength(1);
+    expect(clueOf(onSquares()[0]!)).toBe(keyOf(down));
+  });
+
+  it("§9b: a reaction whose square no clue on screen holds stands in the rail by the clock, over no clue", () => {
+    // Every square filled but one: only its across and its down stay open.
+    const hole = open[0]!;
+    const cells = Array.from({ length: CELLS }, (_, i) =>
+      puzzle.blocks.has(i) || i === hole
+        ? { v: null, by: null }
+        : { v: fixture.letters.get(i) ?? "A", by: BO.userId },
+    );
+    const store = roomStore(board("ongoing", { ...CLUES, cells }));
+    tvOf(store);
+    const far = open.find(
+      (x) => !all.some((c) => c.cells.includes(hole) && c.cells.includes(x)),
+    )!;
+    react(store, CY.userId, "🐐", far);
+    expect(onSquares()).toHaveLength(0);
+    expect(stickers()).toHaveLength(0);
+    expect(inRail()).toHaveLength(1);
+    expect(inRail()[0]!.textContent).toBe("🐐");
+    expect(inRail()[0]!.closest(".tv-open-clues")).toBeNull();
+  });
+
+  it("§9: while a call stands over the clue view, a sticker on a square stays put and a new one stands in the rail", () => {
+    const store = roomStore(board("ongoing", CLUES));
+    tvOf(store);
+    const across = all.find(
+      (c) => c.direction === "across" && c.cells.some((x) => x % 2 === 0),
+    )!;
+    const cell = across.cells.find((x) => x % 2 === 0)!;
+    react(store, ADA.userId, "🔥", cell);
+    expect(onSquares()).toHaveLength(1);
+    act(() =>
+      store.receive({
+        type: "flare",
+        userId: BO.userId,
+        cell,
+        direction: "across",
+      }),
+    );
+    expect(host.querySelector('.tv-solve[data-call="on"]')).not.toBeNull();
+    // The one standing steps back with its clue; nothing moves.
+    expect(onSquares()).toHaveLength(1);
+    expect(squareOf(onSquares()[0]!)).toBe(cell);
+    // One sent during the call is not put on a faded square, nor over the call.
+    react(store, CY.userId, "🐐", cell);
+    expect(onSquares()).toHaveLength(1);
+    expect(inRail()).toHaveLength(1);
+    expect(inRail()[0]!.textContent).toBe("🐐");
+    expect(host.querySelector(".tv-call-layer .sticker")).toBeNull();
+  });
+
+  it("§9: several at once each take their own place, the clue view's stickers fading on the TV's clock", () => {
+    const hole = open[0]!;
+    const cells = Array.from({ length: CELLS }, (_, i) =>
+      puzzle.blocks.has(i) || i === hole
+        ? { v: null, by: null }
+        : { v: fixture.letters.get(i) ?? "A", by: BO.userId },
+    );
+    const store = roomStore(board("ongoing", { ...CLUES, cells }));
+    tvOf(store);
+    const far = open.filter(
+      (x) => !all.some((c) => c.cells.includes(hole) && c.cells.includes(x)),
+    );
+    react(store, ADA.userId, "🔥", hole);
+    react(store, BO.userId, "🤔", far[0]!);
+    react(store, CY.userId, "💀", far[1]!);
+    expect(onSquares()).toHaveLength(1);
+    expect(inRail()).toHaveLength(2);
+    const slots = inRail().map((s) =>
+      s.closest<HTMLElement>(".tv-rail-slot")?.style.getPropertyValue("--slot"),
+    );
+    expect(new Set(slots).size).toBe(2);
+    act(() => vi.advanceTimersByTime(TV_REACTION_DECAY_MS));
+    expect(onSquares()).toHaveLength(0);
+    expect(inRail()).toHaveLength(0);
+  });
+});
+
 describe("the finish spam on the party TV (PROTOCOL.md §9; D34)", () => {
   const spam = (
     store: GameStore,

@@ -219,7 +219,7 @@ export function PartyTv({
   );
 
   // Letters as they stand (INV-10's composite, as the solve screen paints them) and who wrote each.
-  // Which of those letters are pencil (D33), for the open clues' squares.
+  // Which of those letters are pencil (D33), graphite on the board and in the clues' squares.
   const { fills, writers, pencil } = useMemo(() => {
     void version;
     const f = new Map<number, string>();
@@ -504,6 +504,7 @@ export function PartyTv({
       joinCode={joinCode}
       stickers={stickers}
       call={call}
+      reactions={reactions}
     />
   ) : null;
 
@@ -665,6 +666,7 @@ export function PartyTv({
                   store={store}
                   puzzle={markedPuzzle}
                   fills={fills}
+                  pencil={pencil}
                   words={words}
                   colorOf={colorOf}
                   flare={
