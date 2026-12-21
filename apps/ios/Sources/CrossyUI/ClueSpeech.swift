@@ -82,10 +82,28 @@ public enum ClueSpeech {
 
     public static var noWord: String { Copy.solve.speech.noWord }
 
+    // MARK: The rebus entry (design/solve/REBUS.md R25 to R27)
+
+    /// An entry's spoken value: what it holds, or that it is empty.
     public static func rebusValue(buffer: String) -> String {
         buffer.isEmpty
             ? Copy.solve.rebus.speech.empty : Copy.solve.rebus.speech.value(letters: buffer)
     }
+
+    /// What opening an entry speaks, in order: the entry, then the first-time line when it shows.
+    /// Two whole lines, never joined.
+    public static func rebusOpening(letters: String, hint: Bool) -> [String] {
+        [rebusValue(buffer: letters)] + (hint ? [rebusHint] : [])
+    }
+
+    /// The first-time line (R25).
+    public static var rebusHint: String { Copy.solve.rebus.hint }
+    /// The cap's line (R9), shown and spoken when an eleventh letter is refused.
+    public static var rebusFull: String { Copy.solve.rebus.full(count: RebusEntry.cap) }
+    /// The lens's name (R27).
+    public static var rebusLensLabel: String { Copy.solve.rebus.start }
+    /// The lens's one action (R27): write the entry, as the Done key does.
+    public static var rebusDoneAction: String { Copy.solve.rebus.commit }
 
     // MARK: The slot's custom actions
 

@@ -509,7 +509,7 @@ struct EndgameKilnCanvas: View {
         let weight = Font.Weight(cssAxis: ground.glyphWeight)
         func glyph(_ s: String, _ ctx: GraphicsContext) -> GraphicsContext.ResolvedText {
             if let g = glyphs[s] { return g }
-            let size = GridModule.glyphFontSize * cell / GridModule.unit * (s.count > 1 ? 0.6 : 1)
+            let size = GridModule.glyphFontSize * cell / GridModule.unit
             let g = ctx.resolve(Text(verbatim: s).font(.system(size: size, weight: weight)).foregroundColor(tileInk))
             glyphs[s] = g
             return g
@@ -544,7 +544,14 @@ struct EndgameKilnCanvas: View {
                 g.draw(number(n, g), at: CGPoint(x: -cell * 0.41, y: -cell * 0.41), anchor: .topLeading)
             }
             if let letter = letters[tile.cell] {
-                g.draw(glyph(letter, g), at: CGPoint(x: 0, y: cell * 0.06), anchor: .center)
+                if letter.count > 1 {
+                    // A rebus sets on the type ladder (design/solve/REBUS.md R24).
+                    g.drawSquareValue(
+                        letter, side: cell, centre: CGPoint(x: 0, y: cell * 0.06),
+                        weight: weight, color: tileInk)
+                } else {
+                    g.draw(glyph(letter, g), at: CGPoint(x: 0, y: cell * 0.06), anchor: .center)
+                }
             }
         }
 

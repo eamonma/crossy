@@ -61,7 +61,7 @@ final class DeckMotionWalks: XCTestCase {
         hold(2)
     }
 
-    /// Rebus entry: the entry composes in the clue slot's frame, key by key, and commits.
+    /// Rebus entry: the entry composes in the lens beside its square, key by key, and is written.
     func test_walk_rebus() {
         let rig = room(RoomRig.demoRoom)
         rig.app.launch()
@@ -71,7 +71,7 @@ final class DeckMotionWalks: XCTestCase {
         for letter in ["H", "E", "A", "R", "T"] { rig.press(letter) }
         rig.eventually("the entry composes") { rig.slotValue.contains("HEART") }
         hold(1)
-        rig.press("Commit rebus")
+        rig.press("Done")
         rig.eventually("the entry commits") { rig.key("Rebus").exists }
         hold(2)
     }

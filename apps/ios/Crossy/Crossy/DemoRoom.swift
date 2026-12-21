@@ -11,7 +11,7 @@
 //  mailbox. I2c grew the chrome around this shape; I3 swaps only the transport.
 //
 //  Launch-argument scripts (the SP-i2 precedent; simctl cannot synthesize touch):
-//    -i2bScript             type DAS into 1-Across (-i2bRebus opens the field)
+//    -i2bScript             type DAS into 1-Across (-i2bRebus composes HEART)
 //    -i2cScript             Bee's cursor patrols the board (presence, glints)
 //    -i2cBrowser            land the clue browser open
 //    -i2cWord 2             advance the selection two words from 1-Across (the
@@ -88,6 +88,9 @@
 //                           breath, mark wash, "2 to fix" lands last
 //    -voteSolo              the solo ceremony: auto-pass with ZERO vote chrome and
 //                           the quiet checkLanded thud (marks apply instantly)
+//    -demoRebus <state>     the rebus entry (design/solve/REBUS.md): two, five, ten,
+//                           full, edit, pencil, rest or check (rebusScript); with
+//                           -rebus.hintRetired YES the first-time line stays hidden
 //
 
 import CrossyProtocol
@@ -311,6 +314,11 @@ final class DemoRoom {
                             commandId: "demo-pencil-\(cell)", at: DemoFixture.isoNow(),
                             pencil: true)))
             }
+        }
+
+        if let index = arguments.firstIndex(of: "-demoRebus") {
+            let mode = arguments.indices.contains(index + 1) ? arguments[index + 1] : "five"
+            await rebusScript(mode: mode)
         }
 
         if arguments.contains("-i2bScript") {
@@ -608,6 +616,93 @@ extension DemoRoom {
                         commandId: "demo-vote", at: DemoFixture.isoNow())))
         case .solo:
             break  // handled above
+        }
+    }
+
+    /// The rebus entry's states (design/solve/REBUS.md; evidence only, simctl cannot tap or
+    /// hold): every step is the selection model's own path, the one the Rebus key, the letter
+    /// keys and a hold take, and friends' squares arrive as delivered sequenced cellSets.
+    ///   two, five, ten   open an entry on the cursor's square and type that many letters
+    ///   full             type ten, then an eleventh, which is refused (R9)
+    ///   edit             write HEART, come back and open it again: the value selected (R5)
+    ///   pencil           pencil mode on, then compose STAR (R7, R11)
+    ///   rest             a busy board of written rebus squares at rest, one under a
+    ///                    friend's puck (R20 to R23); compose with -demoBoard 15
+    ///   check            the rest board, then a check that marks two rebus squares (R23)
+    /// `-rebus.hintRetired YES` hides the first-time line (R25) for a run.
+    private func rebusScript(mode: String) async {
+        func type(_ letters: String) async {
+            for character in letters {
+                selection.press(.letter(character))
+                try? await Task.sleep(for: .milliseconds(90))
+            }
+        }
+        func compose(_ letters: String) async {
+            selection.openRebus()
+            try? await Task.sleep(for: .milliseconds(250))
+            await type(letters)
+        }
+        let playable = (0..<puzzle.cellCount).filter { !puzzle.blocks.contains($0) }
+        let start = selection.selection.cell
+        try? await Task.sleep(for: .milliseconds(300))
+        switch mode {
+        case "two": await compose("AB")
+        case "ten": await compose("ABCDEFGHIJ")
+        case "full":
+            await compose("ABCDEFGHIJ")
+            try? await Task.sleep(for: .milliseconds(400))
+            await type("K")
+        case "edit":
+            await compose("HEART")
+            selection.commitRebus()
+            try? await Task.sleep(for: .milliseconds(400))
+            selection.jump(to: GridSelection(cell: start, isAcross: true))
+            try? await Task.sleep(for: .milliseconds(300))
+            selection.openRebus()
+        case "pencil":
+            selection.togglePencil()
+            await compose("STAR")
+        case "rest", "check":
+            // Spread the values over the board, clear of the cursor's word.
+            let picks = stride(from: playable.count / 5, to: playable.count, by: 7)
+                .map { playable[$0] }
+            let values = [
+                "HEART", "STAR", "ONE", "AB", "ABCDEFGHIJ", "TEN", "MOON", "Q", "SEVENTY",
+                "IOU", "LOVE", "ROSE", "X", "EIGHTY", "CAT", "DO", "NINE", "SUN",
+            ]
+            try? await Task.sleep(for: .milliseconds(300))
+            // Each event takes the store's next seq when it goes, since Bee's reactions take
+            // seqs too; a stale counter would gap and send the room resyncing.
+            for (index, cell) in picks.enumerated() {
+                let seq = store.seq + 1
+                await transport.deliver(
+                    .cellSet(
+                        CellSetMessage(
+                            seq: seq, cell: cell, value: values[index % values.count],
+                            by: index.isMultiple(of: 2) ? "bee" : "you",
+                            commandId: "demo-rebus-\(cell)", at: DemoFixture.isoNow(),
+                            pencil: index % 5 == 3)))
+                // Let the store take it before the next one reads its seq.
+                for _ in 0..<50 where store.seq < seq {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+            }
+            // A friend's puck on a rebus square narrows it (R22).
+            if let puck = picks.first {
+                await transport.deliver(
+                    .cursor(CursorMessage(userId: "bee", cell: puck, direction: .across)))
+            }
+            guard mode == "check" else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            await transport.deliver(
+                .puzzleChecked(
+                    PuzzleCheckedMessage(
+                        seq: store.seq + 1,
+                        wrongCells: Array(picks.prefix(2)) + picks.dropFirst(3).prefix(1),
+                        checkCount: 1, by: "bee", commandId: "demo-rebus-check",
+                        at: DemoFixture.isoNow())))
+        default:
+            await compose("HEART")
         }
     }
 

@@ -77,7 +77,7 @@ final class HardwareKeyVectorTests: XCTestCase {
         var mutations: [GridMutation] = []
         let model = SelectionModel(
             puzzle: setup.puzzle,
-            isFilled: { filled.contains($0) },
+            renderValue: { filled.contains($0) ? "X" : nil },
             isFrozen: { false },
             sendPlace: { cell, value, _ in
                 mutations.append(.place(cell: cell, value: value))

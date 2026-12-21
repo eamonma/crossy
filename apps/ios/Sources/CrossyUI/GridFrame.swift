@@ -9,12 +9,16 @@ import CrossyDesign
 
 public struct GridFrame: Equatable, Sendable {
     public let puzzle: GridPuzzle
-    /// The user-visible value per cell (INV-10 composite); absent means empty.
-    public let values: [Int: String]
+    /// The user-visible value per cell (INV-10 composite); absent means empty. A square
+    /// with a rebus entry open shows the entry instead (`composing`).
+    public private(set) var values: [Int: String]
     /// The cells whose letter renders pencil (D33): graphite, one weight lighter. The
     /// store's pencil composite, emptied on a completed board so a solved grid looks
     /// solved. Empty by default, so a frame built without pencil facts draws all ink.
-    public let pencil: Set<Int>
+    public private(set) var pencil: Set<Int>
+    /// The square a rebus entry is composing for, which wears a ring (design/solve/REBUS.md
+    /// R7). Nil with no entry open.
+    public private(set) var composing: Int?
     /// Pencil mode is on (D33): the current cell gains a graphite underline, so the next
     /// letter's style shows where the eyes already are.
     public let pencilOn: Bool
@@ -102,6 +106,21 @@ public struct GridFrame: Equatable, Sendable {
                     color: mark.color, rim: ground.rim(mark.color))
             }
         }
+    }
+
+    /// This frame with a rebus entry open (design/solve/REBUS.md R7): its square previews the
+    /// entry's letters exactly as they will rest, in the mode they will be written in, and an
+    /// emptied entry shows an empty square. Local only: nothing of it reaches the store.
+    public func composing(_ entry: RebusEntry, pencil isPencil: Bool) -> GridFrame {
+        var frame = self
+        frame.composing = entry.cell
+        frame.values[entry.cell] = entry.letters.isEmpty ? nil : entry.letters
+        if isPencil {
+            frame.pencil.insert(entry.cell)
+        } else {
+            frame.pencil.remove(entry.cell)
+        }
+        return frame
     }
 
     /// The background level for one cell, per the pinned precedence (CellFill).

@@ -8,7 +8,8 @@ import CrossyStore
 // The hardware keyboard's actions on the selection model (design/solve/ACCESSIBILITY.md
 // A8): the rules the vectors do not reach. An arrow across the axis toggles in place
 // (root DESIGN.md section 5, the web's arrow()), a terminal room stays explorable while
-// it refuses mutation (the web's frozen rule), the rebus field keeps the keys, and the
+// it refuses mutation (the web's frozen rule), a rebus entry opens, grows and is written
+// from the keyboard (design/solve/REBUS.md R3, R11 to R13), and the
 // room's own surfaces (the fan, the clue list) are the room's to close, not the model's.
 
 @MainActor
@@ -18,7 +19,7 @@ final class HardwareKeyModelTests: XCTestCase {
 
     @MainActor
     private final class Harness {
-        var filled: Set<Int> = []
+        var values: [Int: String] = [:]
         var frozen = false
         var places: [(cell: Int, value: String, pencil: Bool)] = []
         var clears: [Int] = []
@@ -27,21 +28,22 @@ final class HardwareKeyModelTests: XCTestCase {
         init(puzzle: GridPuzzle) {
             model = SelectionModel(
                 puzzle: puzzle,
-                isFilled: { [weak self] in self?.filled.contains($0) ?? false },
+                renderValue: { [weak self] in self?.values[$0] },
                 isFrozen: { [weak self] in self?.frozen ?? false },
                 sendPlace: { [weak self] cell, value, pencil in
                     self?.places.append((cell, value, pencil))
-                    self?.filled.insert(cell)
+                    self?.values[cell] = value
                 },
                 sendClear: { [weak self] cell in
                     self?.clears.append(cell)
-                    self?.filled.remove(cell)
+                    self?.values[cell] = nil
                 })
         }
 
         @discardableResult
         func key(_ key: HardwareKey, shift: Bool = false) -> Bool {
-            let context = HardwareKeyContext(rebusOpen: model.isRebusActive)
+            let context = HardwareKeyContext(
+                rebusOpen: model.isRebusActive, canCompose: !frozen)
             guard
                 let action = HardwareKeyMap.action(
                     for: HardwareKeyPress(
@@ -87,7 +89,7 @@ final class HardwareKeyModelTests: XCTestCase {
 
     func test_space_clearsAFilledSquareAndAdvancesWithinTheWord_spaceClearAdvance() {
         let h = Harness(puzzle: puzzle)
-        h.filled = [0, 1]
+        h.values = [0: "A", 1: "B"]
         h.key(.space)
         XCTAssertEqual(h.clears, [0])
         XCTAssertEqual(h.model.selection, GridSelection(cell: 1, isAcross: true))
@@ -117,7 +119,7 @@ final class HardwareKeyModelTests: XCTestCase {
 
     func test_frozenRoom_refusesLettersSpaceAndBackspace_butArrowsAndTabMove() {
         let h = Harness(puzzle: puzzle)
-        h.filled = [0]
+        h.values = [0: "A"]
         h.frozen = true
         XCTAssertTrue(h.key(.character("a")), "handled, so the system does not take it")
         XCTAssertTrue(h.key(.space))
@@ -132,42 +134,77 @@ final class HardwareKeyModelTests: XCTestCase {
         XCTAssertNotEqual(h.model.selection.cell, 1, "Tab still moves by word")
     }
 
-    // MARK: - The rebus field keeps the keys
+    // MARK: - A rebus entry from the keyboard (design/solve/REBUS.md R3, R11 to R13)
 
-    func test_rebusField_lettersAndDigitsGrowIt_returnCommitsOneValue() {
+    func test_R3_escapeOpensAnEntry_lettersAndDigitsGrowIt_returnWritesAndStepsOn_R12() {
         let h = Harness(puzzle: puzzle)
-        h.model.press(.rebus)
+        XCTAssertTrue(h.key(.escape))
+        XCTAssertTrue(h.model.isRebusActive)
         h.key(.character("h"))
         h.key(.character("e"))
         h.key(.character("2"))
-        XCTAssertEqual(h.model.rebusBuffer, "HE2")
+        XCTAssertEqual(h.model.rebus?.letters, "HE2")
         h.key(.backspace)
-        XCTAssertEqual(h.model.rebusBuffer, "HE")
+        XCTAssertEqual(h.model.rebus?.letters, "HE")
         h.key(.returnKey)
         XCTAssertFalse(h.model.isRebusActive)
         XCTAssertEqual(h.places.map(\.value), ["HE"])
         XCTAssertEqual(h.places.map(\.cell), [0])
+        XCTAssertEqual(h.model.selection, GridSelection(cell: 1, isAcross: true))
     }
 
-    func test_rebusField_holdsCursorKeys_theEntryNeverLosesAKeystroke() {
+    func test_R3_insertOpensAnEntry_escapeWritesIt_neverLosesTheLetters_R12() {
         let h = Harness(puzzle: puzzle)
-        h.model.press(.rebus)
+        XCTAssertTrue(h.key(.insert))
         h.key(.character("a"))
-        for key: HardwareKey in [.rightArrow, .downArrow, .tab, .space] {
-            XCTAssertTrue(h.key(key), "\(key) is held, not passed to the system")
-        }
-        XCTAssertEqual(h.model.rebusBuffer, "A")
-        XCTAssertEqual(h.model.selection, GridSelection(cell: 0, isAcross: true))
-    }
-
-    func test_escape_cancelsTheRebusField_withoutPlacingAnything() {
-        let h = Harness(puzzle: puzzle)
-        h.model.press(.rebus)
-        h.key(.character("a"))
+        h.key(.character("b"))
         XCTAssertTrue(h.key(.escape))
+        XCTAssertFalse(h.model.isRebusActive)
+        XCTAssertEqual(h.places.map(\.value), ["AB"])
+        XCTAssertEqual(h.model.selection, GridSelection(cell: 1, isAcross: true))
+    }
+
+    func test_R3_escapeOnAnUntouchedEntrySendsNothing_R16() {
+        let h = Harness(puzzle: puzzle)
+        h.key(.escape)
+        h.key(.escape)
         XCTAssertFalse(h.model.isRebusActive)
         XCTAssertTrue(h.places.isEmpty)
         XCTAssertEqual(h.model.selection, GridSelection(cell: 0, isAcross: true))
+    }
+
+    func test_R13_anArrowWritesTheEntryThenMoves_spaceIsHeld_R11() {
+        let h = Harness(puzzle: puzzle)
+        h.key(.escape)
+        h.key(.character("a"))
+        XCTAssertTrue(h.key(.space), "Space is held, not passed to the system")
+        XCTAssertEqual(h.model.rebus?.letters, "A")
+        h.key(.character("b"))
+        h.key(.rightArrow)
+        XCTAssertFalse(h.model.isRebusActive)
+        XCTAssertEqual(h.places.map(\.value), ["AB"])
+        XCTAssertEqual(h.model.selection, GridSelection(cell: 1, isAcross: true))
+    }
+
+    func test_R13_tabWritesTheEntryThenMovesByWord() {
+        let h = Harness(puzzle: puzzle)
+        h.key(.escape)
+        h.key(.character("a"))
+        h.key(.character("b"))
+        h.key(.tab)
+        XCTAssertEqual(h.places.map(\.cell), [0])
+        XCTAssertNotEqual(h.model.selection.cell, 0)
+    }
+
+    func test_R11_periodFlipsTheEntrysPencil_shiftDoesNot_D33() {
+        let h = Harness(puzzle: puzzle)
+        h.key(.escape)
+        h.key(.character("A"), shift: true)
+        h.key(.character("."))
+        h.key(.character("b"))
+        h.key(.returnKey)
+        XCTAssertEqual(h.places.map(\.value), ["AB"])
+        XCTAssertEqual(h.places.map(\.pencil), [true])
     }
 
     // MARK: - A held Delete (17.6's step)
@@ -179,7 +216,7 @@ final class HardwareKeyModelTests: XCTestCase {
         var clears: [Int] = []
         let model = SelectionModel(
             puzzle: strip,
-            isFilled: { filled.contains($0) },
+            renderValue: { filled.contains($0) ? "X" : nil },
             isFrozen: { false },
             sendPlace: { cell, _, _ in filled.insert(cell) },
             sendClear: { cell in
@@ -206,12 +243,12 @@ final class HardwareKeyModelTests: XCTestCase {
         XCTAssertEqual(filled, [0, 1, 2], "the previous word is untouched")
     }
 
-    func test_heldDelete_editsTheRebusField_andStopsAtEmpty_neverLeavingIt() {
+    func test_R15_heldDeleteTrimsTheEntry_andStopsAtEmpty_neverClosingIt() {
         let h = Harness(puzzle: puzzle)
         h.model.press(.rebus)
         h.key(.character("a"))
         XCTAssertTrue(h.model.perform(.heldBackspace))
-        XCTAssertEqual(h.model.rebusBuffer, "")
+        XCTAssertEqual(h.model.rebus?.letters, "")
         XCTAssertFalse(h.model.perform(.heldBackspace), "empty: the repeat ends")
         XCTAssertTrue(h.model.isRebusActive)
     }

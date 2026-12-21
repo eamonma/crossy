@@ -44,6 +44,29 @@ final class GridFrameTests: XCTestCase {
         return store
     }
 
+    // design/solve/REBUS.md R7 and R10: while an entry is open its square previews the entry
+    // in the mode it will be written in, and wears a ring; the store is untouched, so a friend's
+    // letters elsewhere keep arriving and nothing of the entry reaches the wire.
+    func test_R7_theComposingSquarePreviewsTheEntry_inItsMode_theStoreUntouched_INV10() {
+        let store = liveStore()
+        let frame = GridFrame(store: store, puzzle: mini, selection: nil, ground: .studio)
+        var entry = RebusEntry.open(cell: 0, value: "S").kept()
+        for character in "TAR" {
+            if case .grew(let next) = entry.typing(character) { entry = next }
+        }
+        let shown = frame.composing(entry, pencil: true)
+        XCTAssertEqual(shown.values[0], "STAR")
+        XCTAssertTrue(shown.pencil.contains(0))
+        XCTAssertEqual(shown.composing, 0)
+        XCTAssertEqual(shown.values[6], "A", "the rest of the board is the store's")
+        XCTAssertEqual(store.renderValue(0), "S")
+        XCTAssertNil(frame.composing)
+
+        let emptied = frame.composing(RebusEntry.open(cell: 0, value: "S").backspace()!, pencil: false)
+        XCTAssertNil(emptied.values[0], "an emptied entry shows an empty square")
+        XCTAssertFalse(emptied.pencil.contains(0))
+    }
+
     // INV-10: the frame's values are exactly the store's rendered composite for
     // every cell, pending overlay entries winning over sequenced state.
     func test_frameValuesEqualTheStoreComposite_overlayIncluded_INV10() {
@@ -322,15 +345,14 @@ final class GridFrameTests: XCTestCase {
         XCTAssertEqual(selected.fill(6), .current)
 
         func glyphOrigin(_ frame: GridFrame, cell: Int) -> CGPoint {
-            let value = frame.values[cell] ?? ""
+            let value = frame.values[cell] ?? "A"
             let marks = frame.presence[cell] ?? []
             let origin = GridModule.cellOrigin(cell, cols: mini.cols)
-            let size = GridModule.glyphSize(forLength: max(value.count, 1))
-            let shift = marks.isEmpty ? 0 : GridModule.glyphPresenceShift
-            return CGPoint(
-                x: origin.x + GridModule.glyphCenterX + shift,
-                y: origin.y + GridModule.capCenterY(
-                    baseline: GridModule.glyphBaseline, fontSize: GridModule.glyphFontSize))
+            let lines = SquareText.lines(
+                value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
+                singleShift: GridModule.glyphShift(marks: marks.count, photo: false),
+                narrow: !marks.isEmpty)
+            return lines[0].at
         }
 
         XCTAssertEqual(glyphOrigin(unselected, cell: 6), glyphOrigin(selected, cell: 6))

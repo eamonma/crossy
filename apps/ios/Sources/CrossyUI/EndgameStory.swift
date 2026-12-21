@@ -1094,12 +1094,11 @@ struct StoryStrip: View, Equatable {
                         lineWidth: max(1, StageModule.ringStroke * scale))
                 }
                 if let letter = cell.letter {
-                    let glyph = GridModule.glyphSize(forLength: letter.count) * scale
-                    context.draw(
-                        Text(verbatim: letter)
-                            .font(.system(size: glyph, weight: Font.Weight(cssAxis: ground.glyphWeight)))
-                            .foregroundStyle(ink.opacity(cell.ink)),
-                        at: CGPoint(x: rect.midX, y: rect.midY))
+                    // The type ladder at this square's size (design/solve/REBUS.md R24).
+                    context.drawSquareValue(
+                        letter, side: side, centre: CGPoint(x: rect.midX, y: rect.midY),
+                        weight: Font.Weight(cssAxis: ground.glyphWeight),
+                        color: ink.opacity(cell.ink))
                 }
                 if cell.struck {
                     var strike = Path()

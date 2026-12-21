@@ -1535,12 +1535,11 @@ private struct PaperWordSquares: View, Equatable {
                         Path(rect),
                         with: .color(Color(rgb: people.color(owner)).opacity(StageModule.washAlpha)))
                 }
-                let glyph = GridModule.glyphSize(forLength: chip.letter.count) / GridModule.unit * side
-                context.draw(
-                    Text(verbatim: chip.letter)
-                        .font(.system(size: glyph * 1.04, weight: Font.Weight(cssAxis: ground.glyphWeight)))
-                        .foregroundStyle(ink),
-                    at: CGPoint(x: rect.midX, y: rect.midY))
+                // The type ladder at this chip's size (design/solve/REBUS.md R24).
+                context.drawSquareValue(
+                    chip.letter, side: side, centre: CGPoint(x: rect.midX, y: rect.midY),
+                    weight: Font.Weight(cssAxis: ground.glyphWeight), color: ink,
+                    sizeScale: 1.04)
             }
             var lines = Path()
             for i in 1..<max(2, word.chips.count) where i < word.chips.count {

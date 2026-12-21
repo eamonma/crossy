@@ -89,6 +89,12 @@ public struct CrossyGridView: View {
     /// How far the stickers step back with the duck: 0 at rest. The room animates it (the
     /// sticker layer is its own view, never redrawn per frame).
     private let stickerDim: Double
+    /// An open rebus entry (design/solve/REBUS.md R6 to R9): its square previews the entry and
+    /// wears a ring, and the lens stands beside it. Nil with none open.
+    private let rebusLens: RebusLensInput?
+    /// A press held on a playable square (R2): open an entry there. Nil where this seat cannot
+    /// compose (a spectator, a finished room), so the board has no hold.
+    private let onHoldSquare: ((Int) -> Void)?
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -107,6 +113,10 @@ public struct CrossyGridView: View {
     /// The camera-follow animator (I2c): Canvas draws through context transforms,
     /// which SwiftUI cannot animate, so the follow pan interpolates by hand.
     @State private var followTask: Task<Void, Never>?
+    /// The hold on a square (R2): one touch's samples, folded.
+    @State private var hold = SquareHold()
+    @State private var holdTask: Task<Void, Never>?
+    @GestureState private var holdTouching = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The room's avatar cache (SolveScreen injects it): teammates' photos for the
     /// presence pucks. Nil in previews, where every puck is the initial.
@@ -144,9 +154,13 @@ public struct CrossyGridView: View {
         flare: FlareBoard? = nil,
         duck: BoardDuck = BoardDuck(),
         stickerDim: Double = 0,
+        rebusLens: RebusLensInput? = nil,
+        onHoldSquare: ((Int) -> Void)? = nil,
         onSwipe: ((SwipeIntent) -> Void)? = nil,
         onPlaceCursor: @escaping (Int) -> Void
     ) {
+        self.rebusLens = rebusLens
+        self.onHoldSquare = onHoldSquare
         self.flare = flare
         self.duck = duck
         self.stickerDim = stickerDim
@@ -183,10 +197,13 @@ public struct CrossyGridView: View {
                 .clamped(
                     viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
                     occlusion: occlusion)
-            let frame = GridFrame(
+            let stored = GridFrame(
                 store: store, puzzle: puzzle,
                 selection: selection, ground: ground,
                 crossReference: crossReference, pencilOn: pencilOn)
+            // An open rebus entry previews in its square (design/solve/REBUS.md R7).
+            let frame: GridFrame =
+                rebusLens.map { stored.composing($0.entry, pencil: $0.pencil) } ?? stored
             // Teammates' photos, read from the cache here in body so @Observable redraws
             // the board when a load lands (the Canvas closure runs outside tracking). A url
             // still loading or failed is absent, and its puck draws the initial.
@@ -287,7 +304,8 @@ public struct CrossyGridView: View {
             }
             .gesture(
                 SpatialTapGesture().onEnded { value in
-                    guard
+                    // The lift after a hold does nothing more (R2): its tap is the hold's.
+                    guard !hold.takeTap(),
                         let cell = camera.cell(
                             at: value.location, rows: puzzle.rows, cols: puzzle.cols),
                         !puzzle.blocks.contains(cell)
@@ -295,6 +313,11 @@ public struct CrossyGridView: View {
                     onPlaceCursor(cell)
                 }
             )
+            // Hold a square (design/solve/REBUS.md R2), alongside the tap, pan and pinch: a
+            // still press of about 450 ms opens a rebus entry there. Off where this seat
+            // cannot compose.
+            .simultaneousGesture(
+                holdGesture(camera: camera), including: onHoldSquare == nil ? .none : .all)
             // Pinch and pan are ONE gesture, so a two-finger pinch solves scale
             // and centroid-pan together off one frozen base, never two gestures
             // racing the same camera against separate bases. The drag reports the
@@ -312,6 +335,8 @@ public struct CrossyGridView: View {
                         followTask?.cancel()
                         let base = dragBase ?? camera
                         dragBase = base
+                        // A second finger makes the touch a pinch, never a hold (R2).
+                        if value.first != nil { hold.cancel() }
                         if let magnify = value.first {
                             // A pinch: pin the board point under the start centroid
                             // to the live centroid at the new scale, so a drifting
@@ -412,7 +437,16 @@ public struct CrossyGridView: View {
                 followCamera(from: camera, to: target)
             }
             .onAppear { wireFlashSink() }
-            .onDisappear { followTask?.cancel() }
+            .onDisappear {
+                followTask?.cancel()
+                holdTask?.cancel()
+            }
+            // A touch the system cancelled ends the hold too.
+            .onChange(of: holdTouching) { _, touching in
+                guard !touching, hold.isTouching else { return }
+                hold.lift()
+                holdTask?.cancel()
+            }
             // The edge-pop gutter (owner report 2026-07-12): the camera drag
             // claims any touch that moves one point, so a back swipe from the
             // leading edge never reached the system's interactive pop — the
@@ -439,6 +473,15 @@ public struct CrossyGridView: View {
                         }
                     )
             }
+            // The rebus lens (design/solve/REBUS.md R6): above every touch surface of the
+            // board, so a tap on it keeps the entry (R18) and never reaches the grid.
+            .overlay {
+                RebusLensLayer(
+                    input: rebusLens, puzzle: puzzle, camera: camera,
+                    isAcross: selection?.isAcross ?? true, viewport: viewport,
+                    occlusion: occlusion, ground: ground, ring: frame.cursorRim,
+                    tint: frame.cursorTint)
+            }
         }
         .accessibilityLabel(
             Text(verbatim: Copy.solve.grid.name(cols: puzzle.cols, rows: puzzle.rows)))
@@ -448,6 +491,37 @@ public struct CrossyGridView: View {
     /// interactive pop can (the edge-pop gutter above). Sized to the system's
     /// own edge-gesture band.
     private static let popGutterWidth: CGFloat = 24
+
+    /// The hold (design/solve/REBUS.md R2): every sample of one finger feeds SquareHold, and a
+    /// timer asks it whether the finger has stood still long enough. A finger that moves more
+    /// than a few points is a pan or a swipe; the board's own gestures keep it.
+    private func holdGesture(camera: GridCamera) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            // Gesture state resets on a system cancel too, where onEnded never runs.
+            .updating($holdTouching) { _, touching, _ in touching = true }
+            .onChanged { value in
+                let now = Date().timeIntervalSinceReferenceDate
+                let starting = !hold.isTouching
+                hold.touch(at: value.location, time: now)
+                guard starting else { return }
+                holdTask?.cancel()
+                holdTask = Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(SquareHold.duration))
+                    guard !Task.isCancelled,
+                        let point = hold.due(at: Date().timeIntervalSinceReferenceDate),
+                        let cell = camera.cell(at: point, rows: puzzle.rows, cols: puzzle.cols),
+                        !puzzle.blocks.contains(cell), let onHoldSquare
+                    else { return }
+                    KeyHaptics.shared.tick()
+                    onHoldSquare(cell)
+                }
+            }
+            .onEnded { _ in
+                hold.lift()
+                holdTask?.cancel()
+                holdTask = nil
+            }
+    }
 
     /// The follow pan, interpolated by hand at display cadence: the Canvas draws
     /// through context transforms, so `withAnimation` on the camera state would
@@ -551,6 +625,19 @@ extension CrossyGridView {
             frame, markStyle, scale: camera.scale,
             friendsOpacity: 1 - duck.level(at: now) * BoardDuck.depth, &context)
         drawPencilUnderline(frame, ground.board, scale: camera.scale, &context)
+        // The composing square wears a ring in the cursor's colour, the lens's own, so the eye
+        // ties the two (design/solve/REBUS.md R6, R7). Under the letters, so a long line's ends
+        // are never cut by it.
+        if let cell = frame.composing {
+            let inset = GridModule.composingRingStroke / 2 + 0.5
+            context.stroke(
+                Path(
+                    roundedRect: GridModule.cellRect(cell, cols: puzzle.cols)
+                        .insetBy(dx: inset, dy: inset),
+                    cornerRadius: 3),
+                with: .color(Color(rgb: frame.cursorRim)),
+                lineWidth: GridModule.composingRingStroke)
+        }
         drawCellContent(frame, visible, ground, photos, flare, now, dimming, &context)
         // The callers' squares (F8): solid over everything a square holds, their own letter
         // and number redrawn on it so nothing they hold is lost.
@@ -737,32 +824,24 @@ extension CrossyGridView {
                         anchor: .leading)
                 }
 
-                // The entry glyph: ink, centered, stepped clear of a presence stack,
-                // rebus strings scaled to fit (GridModule.glyphSize). A pencil letter
-                // keeps the typeface, size and place, and changes only its colour and
-                // weight (D33): graphite, one step lighter. No tint, italic or box.
+                // The entry glyph: ink, centered, stepped clear of a presence stack. A
+                // rebus sets its letters on the type ladder, narrowed beside a friend's
+                // puck (design/solve/REBUS.md R20 to R22). A pencil letter keeps the
+                // typeface, size and place, and changes only its colour and weight (D33):
+                // graphite, one step lighter. No tint, italic or box.
                 if let value = frame.values[cell] {
-                    let size = GridModule.glyphSize(forLength: value.count)
-                    let shift = GridModule.glyphShift(marks: marks.count, photo: photo != nil)
                     let isPencil = frame.pencil.contains(cell)
                     let pencilInk =
                         (flare?.marks.wash.contains(cell) == true ? washPencil : nil)
                         ?? board.graphite
-                    context.draw(
-                        Text(verbatim: value)
-                            .font(
-                                .system(
-                                    size: size,
-                                    weight: Font.Weight(
-                                        cssAxis: isPencil
-                                            ? ground.pencilGlyphWeight : ground.glyphWeight)))
-                            .foregroundStyle(Color(rgb: isPencil ? pencilInk : tokens.ink)),
-                        at: CGPoint(
-                            x: origin.x + GridModule.glyphCenterX + shift,
-                            y: origin.y + GridModule.capCenterY(
-                                baseline: GridModule.glyphBaseline,
-                                fontSize: GridModule.glyphFontSize)),
-                        anchor: .center)
+                    context.drawSquareValue(
+                        value, side: GridModule.unit,
+                        centre: SquareText.boardCentre(origin: origin),
+                        singleShift: GridModule.glyphShift(marks: marks.count, photo: photo != nil),
+                        narrow: !marks.isEmpty,
+                        weight: Font.Weight(
+                            cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
+                        color: Color(rgb: isPencil ? pencilInk : tokens.ink))
                 }
 
                 // A friend's puck steps back with the board (F9). A caller's own square
@@ -834,23 +913,12 @@ extension CrossyGridView {
             }
             if let value = frame.values[square.cell] {
                 let isPencil = frame.pencil.contains(square.cell)
-                layer.draw(
-                    Text(verbatim: value)
-                        .font(
-                            .system(
-                                size: GridModule.glyphSize(forLength: value.count),
-                                weight: Font.Weight(
-                                    cssAxis: isPencil
-                                        ? ground.pencilGlyphWeight : ground.glyphWeight)))
-                        .foregroundStyle(glyph),
-                    at: CGPoint(
-                        x: origin.x + GridModule.glyphCenterX
-                            + GridModule.glyphShift(marks: 1, photo: false),
-                        y: origin.y
-                            + GridModule.capCenterY(
-                                baseline: GridModule.glyphBaseline,
-                                fontSize: GridModule.glyphFontSize)),
-                    anchor: .center)
+                layer.drawSquareValue(
+                    value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
+                    singleShift: GridModule.glyphShift(marks: 1, photo: false), narrow: true,
+                    weight: Font.Weight(
+                        cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
+                    color: glyph)
                 layer.draw(
                     Text(verbatim: square.initial)
                         .font(.system(size: GridModule.avatarInitialFontSize, weight: .bold))
@@ -1045,20 +1113,15 @@ extension CrossyGridView {
                     with: .color(Color(rgb: color).opacity(GridMosaic.washAlpha * intensity)))
                 guard let value = frame.values[cell] else { continue }
                 let origin = GridModule.cellOrigin(cell, cols: puzzle.cols)
-                let size = GridModule.glyphSize(forLength: value.count)
                 let marks = frame.presence[cell] ?? []
-                let shift = GridModule.glyphShift(
-                    marks: marks.count, photo: GridPresence.photo(for: marks, in: photos) != nil)
-                context.draw(
-                    Text(verbatim: value)
-                        .font(.system(size: size, weight: Font.Weight(cssAxis: ground.glyphWeight)))
-                        .foregroundStyle(Color(rgb: color).opacity(intensity)),
-                    at: CGPoint(
-                        x: origin.x + GridModule.glyphCenterX + shift,
-                        y: origin.y + GridModule.capCenterY(
-                            baseline: GridModule.glyphBaseline,
-                            fontSize: GridModule.glyphFontSize)),
-                    anchor: .center)
+                context.drawSquareValue(
+                    value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
+                    singleShift: GridModule.glyphShift(
+                        marks: marks.count,
+                        photo: GridPresence.photo(for: marks, in: photos) != nil),
+                    narrow: !marks.isEmpty,
+                    weight: Font.Weight(cssAxis: ground.glyphWeight),
+                    color: Color(rgb: color).opacity(intensity))
             }
         }
     }

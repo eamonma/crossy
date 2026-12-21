@@ -10,13 +10,32 @@
 // §4) is KeyDeck's business.
 
 import CoreGraphics
+import CrossyCopy
 
-/// One deck key. Letters are the deck's alphabet; `rebus` opens (and commits) the
-/// inline multi-glyph field; `backspace` is the vectored step-back.
+/// One deck key. Letters are the deck's alphabet; `rebus` opens a rebus entry and, while
+/// one is open, is Done (design/solve/REBUS.md R1, R12); `backspace` is the vectored
+/// step-back.
 public enum DeckKey: Hashable, Sendable {
     case letter(Character)
     case backspace
     case rebus
+}
+
+/// What a deck key wears: its letter, a system symbol, or a printed legend. Pure, so the
+/// Rebus key's two faces are pinned (R1: the legend at rest, R12: a check mark, Done, while
+/// an entry is open).
+public enum DeckKeyFace: Equatable, Sendable {
+    case letter(Character)
+    case symbol(String)
+    case legend(String)
+
+    public static func of(_ key: DeckKey, rebusOpen: Bool) -> DeckKeyFace {
+        switch key {
+        case .letter(let character): return .letter(character)
+        case .backspace: return .symbol("delete.left")
+        case .rebus: return rebusOpen ? .symbol("checkmark") : .legend(Copy.solve.rebus.legend)
+        }
+    }
 }
 
 /// One verb-row key (design/solve/UX.md), left to right: the reaction key at the
@@ -110,12 +129,16 @@ public enum DeckLayout {
     /// applies to the middle row.
     public static func rowWidth(row: Int, deckWidth: CGFloat) -> CGFloat {
         let keys = keys(row: row)
-        let widths = keys.map { key -> CGFloat in
-            switch key {
-            case .letter: return keyWidth(deckWidth: deckWidth)
-            case .backspace, .rebus: return specialKeyWidth(deckWidth: deckWidth)
-            }
-        }
+        let widths = keys.map { width(of: $0, deckWidth: deckWidth) }
         return widths.reduce(0, +) + keySpacing * CGFloat(keys.count - 1)
+    }
+
+    /// One key's width: a letter unit, or the specials' (REBUS opposite delete and as wide,
+    /// design/solve/REBUS.md R1).
+    public static func width(of key: DeckKey, deckWidth: CGFloat) -> CGFloat {
+        switch key {
+        case .letter: return keyWidth(deckWidth: deckWidth)
+        case .backspace, .rebus: return specialKeyWidth(deckWidth: deckWidth)
+        }
     }
 }

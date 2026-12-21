@@ -98,37 +98,31 @@ public struct KeyDeck: View {
     // MARK: - Letters
 
     private func keyWidth(_ key: DeckKey, deckWidth: CGFloat) -> CGFloat {
-        switch key {
-        case .letter: return DeckLayout.keyWidth(deckWidth: deckWidth)
-        case .backspace, .rebus: return DeckLayout.specialKeyWidth(deckWidth: deckWidth)
-        }
+        DeckLayout.width(of: key, deckWidth: deckWidth)
     }
 
+    /// The key's face (DeckKeyFace): the Rebus key is Done, a check mark, while an entry is
+    /// open (design/solve/REBUS.md R12).
     @ViewBuilder
     private func label(_ key: DeckKey) -> some View {
-        switch key {
+        switch DeckKeyFace.of(key, rebusOpen: isRebusActive) {
         case .letter(let character):
             Text(String(character))
                 .font(.system(size: 21, weight: Font.Weight(cssAxis: ground.glyphWeight)))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
-        case .backspace:
-            Image(systemName: "delete.left")
-                .font(.system(size: 18, weight: .medium))
+        case .symbol(let name):
+            let isDelete = key == .backspace
+            Image(systemName: name)
+                .font(.system(size: isDelete ? 18 : 16, weight: isDelete ? .medium : .semibold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
-        case .rebus:
-            if isRebusActive {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-            } else {
-                // An uppercase label takes a touch of tracking (DESIGN.md §6). The catalog
-                // writes the legend in sentence case; the capitals are styling.
-                Text(verbatim: Copy.solve.rebus.legend)
-                    .textCase(.uppercase)
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-            }
+        case .legend(let legend):
+            // An uppercase label takes a touch of tracking (DESIGN.md §6). The catalog
+            // writes the legend in sentence case; the capitals are styling.
+            Text(verbatim: legend)
+                .textCase(.uppercase)
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(0.8)
+                .foregroundStyle(Color(rgb: ground.tokens.ink))
         }
     }
 

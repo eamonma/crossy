@@ -389,9 +389,7 @@ public struct SolveScreen: View {
                 HardwareKeyboardHost(
                     claim: DeckClaim.resolve(claimRoom, height: layout.keyboardClaim.height),
                     isEnabled: claimRoom.takesKeys,
-                    context: HardwareKeyContext(
-                        rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
-                        clueListOpen: chrome.isBrowserOpen),
+                    context: hardwareKeyContext,
                     perform: performHardwareKey))
         }
         // The deck claims the keyboard's frame and is already laid out in it: the room
@@ -809,9 +807,6 @@ public struct SolveScreen: View {
             deviceClass: layout.deviceClass,
             slotType: layout.slotType,
             labelColumn: clueLabelColumn(layout.slotType),
-            // The interim rebus rule: composing takes the slot's frame, so
-            // nothing moves; the clue returns on commit or cancel.
-            rebusBuffer: status == .ongoing ? model.rebusBuffer : nil,
             slotAccessibility: slotAccessibility,
             yieldsToLine: flareLine != nil)
     }
@@ -820,10 +815,10 @@ public struct SolveScreen: View {
     /// verb keys' steps as its adjust, and its custom actions. Strings from ClueSpeech.
     private var slotAccessibility: SlotAccessibility {
         let selection = model.selection
-        let ongoing = roomStatus == .ongoing
+        let composes = canComposeRebus
         let value: String
-        if ongoing, let buffer = model.rebusBuffer {
-            value = ClueSpeech.rebusValue(buffer: buffer)
+        if let rebus = model.rebus {
+            value = ClueSpeech.rebusValue(buffer: rebus.letters)
         } else if let entry = clues.current(for: selection) {
             value = ClueSpeech.slotValue(
                 entry: entry, value: { store.renderValue($0) }, cursorCell: selection.cell)
@@ -834,8 +829,33 @@ public struct SolveScreen: View {
             value: value, isAcross: selection.isAcross,
             onNext: { model.swipe(.nextWord) },
             onPrevious: { model.swipe(.previousWord) },
-            onSwitchDirection: { model.tap(cell: model.selection.cell) },
-            onRebus: { if ongoing { model.press(.rebus) } })
+            onSwitchDirection: { model.swipe(.toggleDirection) },
+            onRebus: { if composes { model.press(.rebus) } })
+    }
+
+    // MARK: - The rebus entry (design/solve/REBUS.md)
+
+    /// Whether this seat may compose a rebus: a host or solver in an ongoing room (R4).
+    private var canComposeRebus: Bool {
+        roomStatus == .ongoing
+            && !RosterList.selfIsSpectator(rosterMembers, selfUserId: store.selfUserId)
+    }
+
+    /// The room's open surfaces and the seat's right to compose, for the hardware keys.
+    private var hardwareKeyContext: HardwareKeyContext {
+        HardwareKeyContext(
+            rebusOpen: model.isRebusActive, fanOpen: fan.isOpen,
+            clueListOpen: chrome.isBrowserOpen, canCompose: canComposeRebus)
+    }
+
+    /// The lens's input while an entry is open (R6 to R9, R25).
+    private var rebusLens: RebusLensInput? {
+        guard let entry = model.rebus else { return nil }
+        return RebusLensInput(
+            entry: entry, pencil: model.isPencilOn, hint: RebusHint.shows(),
+            refusals: model.rebusRefusals,
+            onKeep: { model.keepRebus() },
+            onDone: { model.commitRebus() })
     }
 
     /// The slot's run-in label column, fixed for the puzzle's life at one text size
@@ -855,6 +875,9 @@ public struct SolveScreen: View {
     /// board, so the old keep-clear rescue is the standing window itself.
     private func boardView(layout: SolveLayout, weather: RoomWeather) -> some View {
         let occlusion = layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols)
+        let lens: RebusLensInput? = rebusLens
+        let onHoldSquare: ((Int) -> Void)? = canComposeRebus ? { holdSquare($0) } : nil
+        let effects = RebusRoomEffects(model: model, canCompose: canComposeRebus)
         return CrossyGridView(
             store: store, puzzle: puzzle, ground: ground,
             selection: model.selection,
@@ -902,6 +925,10 @@ public struct SolveScreen: View {
             flare: flareBoard,
             duck: duck,
             stickerDim: stickerDim,
+            // The rebus entry (design/solve/REBUS.md): the lens beside its square, and a
+            // hold on a square to open one there (R2), for a seat that may compose (R4).
+            rebusLens: lens,
+            onHoldSquare: onHoldSquare,
             // A swipe never becomes a tap, so the yield law needs
             // its own hook here (DESIGN.md §4): panels pour back,
             // the swipe still navigates.
@@ -925,6 +952,14 @@ public struct SolveScreen: View {
             }
         }
         .animation(.crossyChrome, value: weather.boardDimmed)
+        // The entry's speech, haptics, first-time line and room rules (RebusRoomEffects).
+        .modifier(effects)
+    }
+
+    /// A hold on a playable square (R2): panels yield as under any touch, and an entry opens.
+    private func holdSquare(_ cell: Int) {
+        dismissTransients()
+        model.openRebus(at: cell)
     }
     // MARK: - The endgame (ROADMAP 18.5; every completed room's since 18.5.6)
 
@@ -2184,7 +2219,9 @@ public struct SolveScreen: View {
         case .nextClue:
             model.swipe(.nextWord)
         case .direction:
-            model.tap(cell: model.selection.cell)
+            // The axis toggle. With a rebus entry open it writes the entry first, then
+            // turns (design/solve/REBUS.md R13); a tap on the square would keep the entry.
+            model.swipe(.toggleDirection)
         case .pencil:
             model.togglePencil()
         case .react:

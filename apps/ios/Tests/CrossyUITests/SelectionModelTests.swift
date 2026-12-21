@@ -8,9 +8,9 @@ import CrossyStore
 // SelectionModel: the observable owner of the local cursor (I2b), driven here
 // through injected closures so no store is constructed; the GameStore binding is a
 // five-line convenience the demo exercises. Pins the intent wiring (deck press,
-// tap, swipe), the rebus buffer lifecycle with its one-command commit
-// (EXPERIENCE.md baseline, PROTOCOL §3 cap), and that board facts flow in through
-// the INV-10 rendered-composite closure, never a second source of truth.
+// tap, swipe), the rebus entry's life (design/solve/REBUS.md, cited by R-number), and
+// that board facts flow in through the INV-10 rendered-composite closure, never a second
+// source of truth.
 
 @MainActor
 final class SelectionModelTests: XCTestCase {
@@ -21,7 +21,16 @@ final class SelectionModelTests: XCTestCase {
     /// `filled`, exactly the composite a bound GameStore would render (INV-10).
     @MainActor
     private final class Harness {
-        var filled: Set<Int> = []
+        /// The fake board's rendered values (INV-10's composite).
+        var values: [Int: String] = [:]
+        /// The filled squares; setting it fills each with a placeholder letter.
+        var filled: Set<Int> {
+            get { Set(values.keys) }
+            set {
+                values = Dictionary(
+                    uniqueKeysWithValues: newValue.map { ($0, values[$0] ?? "X") })
+            }
+        }
         var frozen = false
         var prefs: BoardNavigation.NavigationPrefs = .default
         var places: [(cell: Int, value: String, pencil: Bool)] = []
@@ -31,15 +40,15 @@ final class SelectionModelTests: XCTestCase {
         init(puzzle: GridPuzzle) {
             model = SelectionModel(
                 puzzle: puzzle,
-                isFilled: { [weak self] in self?.filled.contains($0) ?? false },
+                renderValue: { [weak self] in self?.values[$0] },
                 isFrozen: { [weak self] in self?.frozen ?? false },
                 sendPlace: { [weak self] cell, value, pencil in
                     self?.places.append((cell, value, pencil))
-                    self?.filled.insert(cell)
+                    self?.values[cell] = value
                 },
                 sendClear: { [weak self] cell in
                     self?.clears.append(cell)
-                    self?.filled.remove(cell)
+                    self?.values[cell] = nil
                 },
                 navigationPrefs: { [weak self] in self?.prefs ?? .default })
         }
@@ -107,58 +116,307 @@ final class SelectionModelTests: XCTestCase {
         XCTAssertEqual(harness.model.selection, GridSelection(cell: 8, isAcross: false))
     }
 
-    // MARK: - Rebus lifecycle (EXPERIENCE.md baseline)
+    // MARK: - The rebus entry (design/solve/REBUS.md)
 
-    func test_rebusCommit_sendsOneMultiGlyphCommandAndAdvances_protocol3() {
+    func test_R5_theKeyOpensAnEntryHoldingTheSquaresValue_selected() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [0: "HEART"]
+        harness.model.press(.rebus)
+        XCTAssertEqual(harness.model.rebus, RebusEntry.open(cell: 0, value: "HEART"))
+        XCTAssertEqual(harness.model.rebus?.selected, true)
+        harness.model.press(.letter("S"))
+        XCTAssertEqual(harness.model.rebus?.letters, "S", "the first letter replaces the value")
+    }
+
+    func test_R5_backspaceClearsTheSelectedValue_theEntryStaysOpen() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [0: "HEART"]
+        harness.model.press(.rebus)
+        harness.model.press(.backspace)
+        XCTAssertEqual(harness.model.rebus?.letters, "")
+        XCTAssertTrue(harness.model.isRebusActive)
+        XCTAssertEqual(harness.clears, [], "composing never touches the board")
+    }
+
+    func test_R12_doneWritesOneValueAndStepsOnAsATypedLetter_protocol3() {
         let harness = Harness(puzzle: puzzle)
         harness.model.press(.rebus)
-        XCTAssertTrue(harness.model.isRebusActive)
         for character in "REBUS" { harness.model.press(.letter(character)) }
-        XCTAssertEqual(harness.model.rebusBuffer, "REBUS")
-        XCTAssertEqual(harness.places.count, 0, "typing into the buffer never hits the wire")
+        XCTAssertEqual(harness.model.rebus?.letters, "REBUS")
+        XCTAssertEqual(harness.places.count, 0, "typing into the entry never hits the wire")
         harness.model.press(.rebus)
         XCTAssertFalse(harness.model.isRebusActive)
         XCTAssertEqual(harness.places.map(\.value), ["REBUS"])
         XCTAssertEqual(harness.places.map(\.cell), [0])
+        // A typed letter in square 0 steps to 1 (typing-advance.json).
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 1, isAcross: true))
+        XCTAssertEqual(harness.model.rebusWrites, 1)
+    }
+
+    func test_R12_commitIsTheSameAsDone() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.openRebus()
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
+        harness.model.commitRebus()
+        XCTAssertEqual(harness.places.map(\.value), ["AB"])
         XCTAssertEqual(harness.model.selection, GridSelection(cell: 1, isAcross: true))
     }
 
-    func test_rebusBuffer_capsAtTenGlyphs_protocol3() {
+    func test_R9_theEleventhLetterIsRefused_andTheRoomIsTold() {
         let harness = Harness(puzzle: puzzle)
         harness.model.press(.rebus)
-        for character in "ABCDEFGHIJKLM" { harness.model.press(.letter(character)) }
-        XCTAssertEqual(harness.model.rebusBuffer, "ABCDEFGHIJ")
+        for character in "ABCDEFGHIJ" { harness.model.press(.letter(character)) }
+        XCTAssertEqual(harness.model.rebusRefusals, 0)
+        harness.model.press(.letter("K"))
+        harness.model.press(.letter("L"))
+        XCTAssertEqual(harness.model.rebus?.letters, "ABCDEFGHIJ")
+        XCTAssertEqual(harness.model.rebusRefusals, 2, "each refused letter is one signal")
     }
 
-    func test_rebusBackspace_editsThenExits_emptyCommitJustCloses() {
+    func test_R11_shiftNeverMakesALetterPencilInsideAnEntry_D33() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"), invertsPencil: true)
+        harness.model.press(.letter("B"))
+        harness.model.press(.rebus)
+        XCTAssertEqual(harness.places.map(\.value), ["AB"])
+        XCTAssertEqual(harness.places.map(\.pencil), [false])
+    }
+
+    func test_R11_thePencilKeyFlipsTheEntrysMode_whichItWritesIn_D33() {
         let harness = Harness(puzzle: puzzle)
         harness.model.press(.rebus)
         harness.model.press(.letter("A"))
-        harness.model.press(.backspace)
-        XCTAssertEqual(harness.model.rebusBuffer, "")
-        harness.model.press(.backspace)
-        XCTAssertFalse(harness.model.isRebusActive, "backspace on an empty buffer exits")
-        XCTAssertEqual(harness.clears, [], "rebus editing never clears board cells")
-
+        harness.model.press(.letter("B"))
+        harness.model.togglePencil()
+        XCTAssertTrue(harness.model.isRebusActive, "the pencil key keeps the entry")
         harness.model.press(.rebus)
-        harness.model.press(.rebus)  // empty commit
-        XCTAssertFalse(harness.model.isRebusActive)
-        XCTAssertEqual(harness.places.count, 0)
+        XCTAssertEqual(harness.places.map(\.pencil), [true])
     }
 
-    func test_tapAndSwipe_discardOpenRebusEntry() {
+    func test_R11_spaceDoesNothingInsideAnEntry() {
         let harness = Harness(puzzle: puzzle)
         harness.model.press(.rebus)
         harness.model.press(.letter("A"))
+        harness.model.space()
+        XCTAssertEqual(harness.model.rebus?.letters, "A")
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
+        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertTrue(harness.clears.isEmpty)
+    }
+
+    func test_R13_aTapOnAnotherSquareWritesThenMoves_noTypingAdvance() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
         harness.model.tap(cell: 8)
         XCTAssertFalse(harness.model.isRebusActive)
-        XCTAssertEqual(harness.places.count, 0)
+        XCTAssertEqual(harness.places.map(\.cell), [0])
+        XCTAssertEqual(harness.places.map(\.value), ["AB"])
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 8, isAcross: true))
+    }
 
+    func test_R13_aSwipeAndAClueStepWriteThenMove() {
+        let harness = Harness(puzzle: puzzle)
+        let grid = Grid(cols: puzzle.cols, rows: puzzle.rows, blocks: puzzle.blocks)
         harness.model.press(.rebus)
         harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
         harness.model.swipe(.nextWord)
+        XCTAssertEqual(harness.places.map(\.value), ["AB"])
+        // The move reads the board after the write: square 0 is filled now.
+        let expected = tabTarget(grid, .across, 0, .forward, [0])
+        XCTAssertEqual(
+            harness.model.selection,
+            GridSelection(cell: expected.cell, isAcross: expected.direction == .across))
+    }
+
+    func test_R13_theDirectionKeyWritesThenTurns() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
+        harness.model.swipe(.toggleDirection)
+        XCTAssertEqual(harness.places.map(\.value), ["AB"])
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: false))
+    }
+
+    func test_R13_anArrowAndAClueJumpWriteThenMove() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
+        harness.model.arrow(isAcross: true, forward: true)
+        XCTAssertEqual(harness.places.map(\.value), ["AB"])
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 1, isAcross: true))
+
+        harness.model.press(.rebus)
+        harness.model.press(.letter("C"))
+        harness.model.press(.letter("D"))
+        harness.model.jump(to: GridSelection(cell: 8, isAcross: false))
+        XCTAssertEqual(harness.places.map(\.cell), [0, 1])
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 8, isAcross: false))
+    }
+
+    func test_R14_anUnchangedEntryWritesNothing_andTheCursorStays() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [0: "HEART"]
+        harness.model.press(.rebus)
+        harness.model.press(.rebus)
         XCTAssertFalse(harness.model.isRebusActive)
-        XCTAssertEqual(harness.places.count, 0)
+        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
+        XCTAssertEqual(harness.model.rebusWrites, 0)
+    }
+
+    func test_R14_anEmptiedEntryWritesNothing_takingItBack() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [0: "HEART"]
+        harness.model.press(.rebus)
+        harness.model.press(.backspace)
+        harness.model.press(.rebus)
+        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertTrue(harness.clears.isEmpty)
+        XCTAssertEqual(harness.values[0], "HEART")
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
+    }
+
+    func test_R16_anAccidentalStartSendsNothing_anyWayOut() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.rebus)
+        harness.model.press(.rebus)
+        harness.model.tap(cell: 8)
+        harness.model.press(.rebus)
+        harness.model.swipe(.nextWord)
+        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertTrue(harness.clears.isEmpty)
+    }
+
+    func test_R15_backspaceOnAnEmptyEntryClosesIt_writingNothing_cursorInPlace() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.jump(to: GridSelection(cell: 8, isAcross: true))
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.backspace)
+        XCTAssertEqual(harness.model.rebus?.letters, "")
+        harness.model.press(.backspace)
+        XCTAssertFalse(harness.model.isRebusActive)
+        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertTrue(harness.clears.isEmpty)
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 8, isAcross: true))
+    }
+
+    func test_R17_theRoomEndingClosesTheEntryWithoutWriting() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
+        harness.model.closeRebus()
+        XCTAssertFalse(harness.model.isRebusActive)
+        XCTAssertTrue(harness.places.isEmpty)
+    }
+
+    func test_R17_aFrozenRoomNeverWritesAnOpenEntry_evenOnDone() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
+        harness.frozen = true
+        harness.model.press(.rebus)
+        XCTAssertFalse(harness.model.isRebusActive)
+        XCTAssertTrue(harness.places.isEmpty)
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
+    }
+
+    func test_R4_aFrozenRoomOpensNoEntry() {
+        let harness = Harness(puzzle: puzzle)
+        harness.frozen = true
+        harness.model.press(.rebus)
+        XCTAssertFalse(harness.model.isRebusActive)
+        harness.model.openRebus(at: 8)
+        XCTAssertFalse(harness.model.isRebusActive)
+    }
+
+    func test_R18_aTapOnTheComposingSquareKeepsTheValue_neverTurnsTheCursor() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [0: "HEA"]
+        harness.model.press(.rebus)
+        harness.model.tap(cell: 0)
+        XCTAssertTrue(harness.model.isRebusActive)
+        XCTAssertEqual(harness.model.rebus?.selected, false)
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
+        harness.model.press(.letter("R"))
+        harness.model.press(.letter("T"))
+        XCTAssertEqual(harness.model.rebus?.letters, "HEART")
+    }
+
+    func test_R18_aTapOnTheLensKeepsTheValue() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [0: "HEA"]
+        harness.model.press(.rebus)
+        harness.model.keepRebus()
+        harness.model.press(.letter("R"))
+        XCTAssertEqual(harness.model.rebus?.letters, "HEAR")
+    }
+
+    func test_R10_aFriendWritingTheComposingSquareChangesNothingInTheEntry() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.values[0] = "Z"  // a friend's write lands
+        harness.model.press(.letter("B"))
+        XCTAssertEqual(harness.model.rebus?.letters, "AB")
+        XCTAssertEqual(harness.model.rebus?.seed, "")
+    }
+
+    func test_R2_aHoldOpensAnEntryThere_movingTheCursor_directionUnchanged() {
+        let harness = Harness(puzzle: puzzle)
+        harness.values = [8: "HEART"]
+        harness.model.swipe(.toggleDirection)
+        harness.model.openRebus(at: 8)
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 8, isAcross: false))
+        XCTAssertEqual(harness.model.rebus, RebusEntry.open(cell: 8, value: "HEART"))
+    }
+
+    func test_R2_aHoldOnABlockOpensNothing() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.openRebus(at: 2)
+        XCTAssertFalse(harness.model.isRebusActive)
+        XCTAssertEqual(harness.model.selection, GridSelection(cell: 0, isAcross: true))
+    }
+
+    func test_R2_R13_aHoldElsewhereWritesTheOpenEntryFirst() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
+        harness.model.openRebus(at: 8)
+        XCTAssertEqual(harness.places.map(\.cell), [0])
+        XCTAssertEqual(harness.model.rebus?.cell, 8)
+    }
+
+    func test_R2_aHoldOnTheComposingSquareKeepsTheEntry() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.openRebus(at: 0)
+        XCTAssertEqual(harness.model.rebus?.letters, "A")
+        XCTAssertTrue(harness.places.isEmpty)
+    }
+
+    func test_R25_onlyAWriteCountsTowardRetiringTheFirstTimeLine() {
+        let harness = Harness(puzzle: puzzle)
+        harness.model.press(.rebus)
+        harness.model.press(.rebus)
+        XCTAssertEqual(harness.model.rebusWrites, 0)
+        harness.model.press(.rebus)
+        harness.model.press(.letter("A"))
+        harness.model.press(.letter("B"))
+        harness.model.tap(cell: 8)
+        XCTAssertEqual(harness.model.rebusWrites, 1)
     }
 
     // MARK: - Held Backspace (design/solve/UX.md, 17.6)
@@ -212,16 +470,16 @@ final class SelectionModelTests: XCTestCase {
         XCTAssertEqual(harness.clears, [])
     }
 
-    /// In a rebus entry the held key edits the buffer and stops when it is empty: it
-    /// never leaves rebus mode (a tap on an empty buffer does that).
-    func test_repeatBackspace_inRebusEditsTheBufferAndStopsAtEmpty_heldBackspace() {
+    /// In a rebus entry the held key trims the entry and stops when it is empty: it never
+    /// closes it (a fresh press on an empty entry does, R15).
+    func test_R15_repeatBackspaceTrimsTheEntryAndStopsAtEmpty_heldBackspace() {
         let harness = Harness(puzzle: puzzle)
         harness.model.press(.rebus)
         for character in "ABC" { harness.model.press(.letter(character)) }
         harness.model.press(.backspace)
         XCTAssertTrue(harness.model.repeatBackspace())
         XCTAssertTrue(harness.model.repeatBackspace())
-        XCTAssertEqual(harness.model.rebusBuffer, "")
+        XCTAssertEqual(harness.model.rebus?.letters, "")
         XCTAssertFalse(harness.model.repeatBackspace())
         XCTAssertTrue(harness.model.isRebusActive)
         XCTAssertEqual(harness.clears, [])
