@@ -28,6 +28,10 @@
 // liveness timer lives on the socket, not the actor, so it cannot leak across actor passivation:
 // a close always clears it, and a passivated actor has no sockets.
 //
+// Flares (PROTOCOL.md §9): `flare` runs in the actor's mailbox through `stepFlare`, which keeps the
+// limit of one per user per 5 seconds across that user's sockets; an accepted one fans out like a
+// cursor, to every other connection and every seat. Every drop is silent.
+//
 // Room playback (PROTOCOL.md §9a): `movePlayback` is rate-capped per socket (party/playback.ts),
 // then runs in the actor's mailbox through `stepPlayback`; an accepted one fans out a `playback`
 // notice to every connection, the sender's included. Every drop is silent.
@@ -838,6 +842,17 @@ function handleConnection(
           allowReaction(Date.now())
         ) {
           actor.react(connection, message);
+        }
+        return;
+      case "flare":
+        // "I am here, look at me" (PROTOCOL.md §9): posted to the actor's mailbox, which runs the
+        // step (an ongoing game, a host or solver, a playable square, one per user per 5 s) and
+        // fans the notice out to every other connection and every seat. Presence family: no seq,
+        // no write, no cursor moved, and every drop is silent. Not awaited, like setScreenOptions.
+        if (actor !== null && connection !== null) {
+          actor.flare(connection, message).catch((error: unknown) => {
+            console.error(`flare fault for game ${gameId}:`, error);
+          });
         }
         return;
       case "movePlayback":
