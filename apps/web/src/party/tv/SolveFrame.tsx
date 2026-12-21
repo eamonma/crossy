@@ -7,8 +7,9 @@
 // on it, and the clock with the count of open clues over the top right. A stall or the room's
 // option (PROTOCOL.md §9b) hands the screen to the open clues; sustained typing after a stall hands
 // it back (phase.ts). The change is calm and slow both ways: the roll steps out and the board fades
-// where it stands, then the clues come up; back, the reverse. The room's reactions stay where the
-// board stood. Under Reduce Motion it is a cut.
+// where it stands, then the clues come up; back, the reverse. Under Reduce Motion it is a cut. The
+// room's reactions stand on the board in Roll call; in the clue view, on their squares in the clues
+// on screen, else in a rail by the clock (ClueViewStickers.tsx), never over a clue.
 //
 // The join code, when the room has it on, is the roll's last seat: one more place at the table.
 // In open clues it stands in a rail of its own on the right, clear of every clue.
@@ -30,9 +31,11 @@ import {
   ROLL_FRAME,
 } from "./layout";
 import type { Box } from "./layout";
+import { StickerRail, useClueStickers } from "./ClueViewStickers";
 import { OpenClueList, OpenPages } from "./OpenClueList";
-import { rollFit } from "./roll";
+import { clueKey, rollFit } from "./roll";
 import type { LitClue, RollRow } from "./roll";
+import type { TvReactions } from "./TvStickers";
 import type { NewestWord } from "./words";
 import type { FlareShown } from "../../flare/model";
 import { TvCall, tvBoardFlare } from "./TvCall";
@@ -66,12 +69,15 @@ export interface SolveFrameProps {
   readonly say: string | null;
   /** The room's invite code while the join code is on, else null. */
   readonly joinCode: string | null;
+  /** The board's sticker layer, for Roll call. */
   readonly stickers: ReactNode;
   /** A call to the room showing (design/solve/FLARE.md F19), or null. */
   readonly call?: {
     readonly shown: FlareShown;
     readonly phase: "on" | "fading";
   } | null;
+  /** The room's reactions, for the clue view's squares and rail. */
+  readonly reactions: TvReactions;
 }
 
 export function SolveFrame(p: SolveFrameProps) {
@@ -90,6 +96,25 @@ export function SolveFrame(p: SolveFrameProps) {
   const marks = useMemo(
     () => ({ pencil: p.pencil, wrong: p.puzzle.wrong }),
     [p.pencil, p.puzzle.wrong],
+  );
+  // The clues on the page showing, by key in screen order; null until the list has measured.
+  const [onScreen, setOnScreen] = useState<string | null>(null);
+  const onShown = useCallback(
+    (keys: readonly string[] | null) =>
+      setOnScreen(keys === null ? null : keys.join(",")),
+    [],
+  );
+  const shownClues = useMemo(() => {
+    if (!open || onScreen === null) return null;
+    const byKey = new Map(p.open.map((c) => [clueKey(c), c]));
+    return onScreen
+      .split(",")
+      .flatMap((k) => (byKey.has(k) ? [byKey.get(k) as Clue] : []));
+  }, [open, onScreen, p.open]);
+  const clueStickers = useClueStickers(
+    p.reactions.entries,
+    shownClues,
+    p.words,
   );
   return (
     <div
@@ -128,7 +153,7 @@ export function SolveFrame(p: SolveFrameProps) {
                 : null
             }
           />
-          {p.stickers}
+          {!open && p.stickers}
         </div>
       </div>
 
@@ -139,6 +164,7 @@ export function SolveFrame(p: SolveFrameProps) {
       >
         <div className="tv-open-head">{p.head}</div>
         <div className="tv-open-side">
+          <StickerRail rail={clueStickers.rail} reduced={p.reduced} />
           <span className="tv-clock">{p.clock}</span>
           <span className="tv-open-count">
             <OpenPages pages={pager.pages} shown={pager.shown} />
@@ -157,6 +183,9 @@ export function SolveFrame(p: SolveFrameProps) {
           active={open}
           box={clues}
           onPages={onPages}
+          onShown={onShown}
+          stickers={clueStickers.onSquares}
+          reduced={p.reduced}
         />
         {p.joinCode !== null && (
           <div

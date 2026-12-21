@@ -504,6 +504,7 @@ export function PartyTv({
       joinCode={joinCode}
       stickers={stickers}
       call={call}
+      reactions={reactions}
     />
   ) : null;
 

@@ -28,17 +28,24 @@ const MODULE = 36;
 const STICKER_CENTER_X = 17;
 const STICKER_CENTER_Y = 20;
 const STICKER_SCATTER = 8;
-const STICKER_PILE_CAP = 4;
+export const STICKER_PILE_CAP = 4;
 
 // A stable unsigned hash of the sprite key (FNV-1a), so a sprite's tilt and scatter are
 // deterministic across re-renders and unique per sprite.
-function seedOf(key: string): number {
+export function seedOf(key: string): number {
   let h = 2166136261;
   for (let i = 0; i < key.length; i += 1) {
     h ^= key.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
   return h >>> 0;
+}
+
+/** A sticker's seeded tilt, 8 to 12 degrees either way. */
+export function stickerTilt(key: string): number {
+  const seed = seedOf(key);
+  const magnitude = 8 + (seed % 5); // 8..12 degrees
+  return (seed & 1) === 0 ? magnitude : -magnitude;
 }
 
 function Sticker({
@@ -54,8 +61,6 @@ function Sticker({
   counted: boolean;
 }) {
   const seed = seedOf(entry.key);
-  const magnitude = 8 + (seed % 5); // 8..12 degrees
-  const rot = (seed & 1) === 0 ? magnitude : -magnitude;
   const spread = STICKER_SCATTER * 2 + 1;
   const jitterX = ((seed >> 1) % spread) - STICKER_SCATTER;
   const jitterY = ((seed >> 4) % spread) - STICKER_SCATTER;
@@ -66,15 +71,44 @@ function Sticker({
   const topPct =
     ((row * MODULE + STICKER_CENTER_Y + jitterY) / (MODULE * rows)) * 100;
   return (
+    <StickerAt
+      entry={entry}
+      left={leftPct}
+      top={topPct}
+      tilt={stickerTilt(entry.key)}
+      counted={counted}
+    />
+  );
+}
+
+/** One sticker at its anchor in a layer (percentages of the layer), tilted: the one sticker
+ * markup, for a board's layer here and for a screen that anchors a sticker elsewhere (the party
+ * TV's clue view). */
+export function StickerAt({
+  entry,
+  left,
+  top,
+  tilt,
+  counted,
+}: {
+  entry: ReactionEntry;
+  left: number;
+  top: number;
+  /** Degrees. */
+  tilt: number;
+  /** Badge the sticker with every sticker it stands for, above one. */
+  counted: boolean;
+}) {
+  return (
     <div
       className="sticker"
       style={{
-        left: `${leftPct}%`,
-        top: `${topPct}%`,
+        left: `${left}%`,
+        top: `${top}%`,
         // The tilt feeds the static CSS `rotate` through --tilt (styles.css), never the animated
         // `transform`; the reduced-motion rule zeroes it (an inline `rotate` would win over that
         // rule, a custom property does not).
-        ["--tilt" as string]: `${rot}deg`,
+        ["--tilt" as string]: `${tilt}deg`,
       }}
     >
       {/* The animated node, remounted by the pulse key so a coalesced re-tap replays the whole
