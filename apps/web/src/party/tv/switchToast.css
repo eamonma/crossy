@@ -31,12 +31,16 @@
 }
 
 /* Over the clue view the clues run to the frame's foot, so the line stands in the head's band
-   instead, centred on the clock's line (the 120 by 67.5 frame's top plus 2.4u), between the room's
-   name and the clock: clear of every clue, whose box starts 11.5u down. */
+   instead, centred on the clock's line (the 120 by 67.5 frame's top plus 2.6u), between the room's
+   name and the clock: clear of every clue, whose box starts 11.5u down. A step smaller, 1.9u like
+   the count beside it, so it stands on one line above the count. Under the screen's own layers:
+   a sticker in the rail by the clock stands over it, never hidden by it. */
 .tv-toast[data-at="head"] {
-  top: calc(50% - var(--u) * 33.75 + var(--u) * 2.4);
+  top: calc(50% - var(--u) * 33.75 + var(--u) * 2.6);
   bottom: auto;
-  max-width: calc(var(--u) * 56);
+  z-index: -1;
+  max-width: calc(var(--u) * 60);
+  font-size: calc(var(--u) * 1.9);
 }
 
 @keyframes tv-toast {
