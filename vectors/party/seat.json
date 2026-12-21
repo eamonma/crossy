@@ -133,6 +133,28 @@
     }
   },
   {
+    "name": "§12b gate: a host sends flare: passes",
+    "intent": "flare is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "host"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "flare",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
     "name": "§12b gate: a host sends setScreenOptions: passes",
     "intent": "Any member may change what the room's TV shows (section 9b); the frame passes to stepScreenOptions, whose own rules still apply.",
     "given": {
@@ -466,6 +488,28 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a solver sends flare: passes",
+    "intent": "flare is open to this role (section 5); it passes to its handler, whose own rules still apply.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "solver"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "flare",
+        "cell": 0,
+        "direction": "across"
       }
     },
     "then": {
@@ -837,6 +881,28 @@
     }
   },
   {
+    "name": "§12b gate: a spectator sends flare: passes",
+    "intent": "The gate passes a member frame by type, not role. The flare handler drops a spectator's flare silently (section 9): a spectator has no cursor to point at.",
+    "given": {
+      "connection": {
+        "kind": "member",
+        "role": "spectator"
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "flare",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "accept": true
+      }
+    }
+  },
+  {
     "name": "§12b gate: a spectator sends setScreenOptions: passes",
     "intent": "Any member may change what the room's TV shows (section 9b); the frame passes to stepScreenOptions, whose own rules still apply.",
     "given": {
@@ -1196,6 +1262,29 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a live screen seat sends flare: is dropped",
+    "intent": "A seat has no cursor and no voice in the room: anything outside heartbeat, requestSync and a cue is dropped silently.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": true
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "flare",
+        "cell": 0,
+        "direction": "across"
       }
     },
     "then": {
@@ -1578,6 +1667,29 @@
     }
   },
   {
+    "name": "§12b gate: a live screen seat without the play-log entitlement sends flare: is dropped",
+    "intent": "A seat has no cursor and no voice in the room: anything outside heartbeat, requestSync and a cue is dropped silently.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "live",
+        "entitled": false
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "flare",
+        "cell": 0,
+        "direction": "across"
+      }
+    },
+    "then": {
+      "outcome": {
+        "drop": true
+      }
+    }
+  },
+  {
     "name": "§12b gate: a live screen seat without the play-log entitlement sends setScreenOptions: is dropped",
     "intent": "A TV never writes: a seat's setScreenOptions is dropped silently, so a TV cannot turn its own join code on (section 9b).",
     "given": {
@@ -1942,6 +2054,33 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "DENIED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is revoked sends flare: closes DENIED",
+    "intent": "Revocation ends the seat: the session answers any frame from it, this one included, with the fatal DENIED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "revoked",
+        "entitled": true
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "flare",
+        "cell": 0,
+        "direction": "across"
       }
     },
     "then": {
@@ -2355,6 +2494,33 @@
         "type": "react",
         "emoji": "🔥",
         "cell": 0
+      }
+    },
+    "then": {
+      "outcome": {
+        "close": {
+          "type": "error",
+          "code": "UNAUTHORIZED",
+          "fatal": true
+        }
+      }
+    }
+  },
+  {
+    "name": "§12b gate: a screen seat the session knows is past its expiry sends flare: closes UNAUTHORIZED",
+    "intent": "Past its expiry the seat's credential is spent: the session answers any frame with the fatal UNAUTHORIZED and closes 1008 rather than act on it.",
+    "given": {
+      "connection": {
+        "kind": "seat",
+        "standing": "expired",
+        "entitled": true
+      }
+    },
+    "when": {
+      "frame": {
+        "type": "flare",
+        "cell": 0,
+        "direction": "across"
       }
     },
     "then": {
