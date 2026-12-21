@@ -21,6 +21,17 @@ final class RoomNoticeTests: XCTestCase {
         XCTAssertEqual(RoomNotice.tvConnected.text, Copy.remote.tv.connected)
     }
 
+    // The caller's own quiet line after calling the room, and the hint a plain tap earns
+    // (design/solve/FLARE.md F3, F5): the room's quiet line is where the phone says both.
+    func test_theCallsQuietLinesReadTheirCatalogLines_F3_F5() {
+        XCTAssertEqual(
+            RoomNotice.flareSent(label: "12 Across").text,
+            Copy.room.flare.sent(label: "12 Across"))
+        XCTAssertEqual(RoomNotice.flareHoldHint.text, Copy.room.flare.holdHint)
+        XCTAssertEqual(RoomNotice.flareSent(label: "1 Down").seconds, FlareCall.sentLineSeconds)
+        XCTAssertEqual(RoomNotice.flareHoldHint.seconds, FlareCall.hintSeconds)
+    }
+
     // A failure stands long enough to read a sentence; the copy confirmation is a blink.
     func test_aFailureStandsLongerThanTheCopyConfirmation_ID5() {
         for failure in [RoomNotice.endGameFailed, .removeFailed, .shareCardFailed] {

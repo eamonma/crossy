@@ -5,6 +5,7 @@
 // whatever it sits on, held by FlareContrastTests over every ground and roster colour.
 
 import CrossyDesign
+import Foundation
 
 /// The flare's marks as the grid draws them: plain data, resolved from the book once per
 /// render. The viewer's own square keeps its own look where the word crosses it (F8).
@@ -30,6 +31,43 @@ public struct FlareMarks: Equatable, Sendable {
             .filter { $0.cell != viewerCell }
             .map { Square(cell: $0.cell, identity: $0.identity, initial: $0.initial) }
         return FlareMarks(wash: wash, washColor: newest.identity, squares: squares)
+    }
+}
+
+/// The flare as the board draws it: the marks and their clock (F10, F17). Plain data, so the
+/// Canvas reads it per frame with no actor hop.
+public struct FlareBoard: Equatable, Sendable {
+    public let marks: FlareMarks
+    /// When the marks begin to fade.
+    public let fadeStart: TimeInterval
+    public let fadeSeconds: TimeInterval
+
+    public init(marks: FlareMarks, fadeStart: TimeInterval, fadeSeconds: TimeInterval) {
+        self.marks = marks
+        self.fadeStart = fadeStart
+        self.fadeSeconds = fadeSeconds
+    }
+
+    /// From the book: nil with nothing showing.
+    public static func make(
+        _ book: FlareBook, viewerCell: Int?, reduceMotion: Bool
+    ) -> FlareBoard? {
+        guard let showing = book.showing,
+            let marks = FlareMarks.make(showing, viewerCell: viewerCell)
+        else { return nil }
+        return FlareBoard(
+            marks: marks, fadeStart: showing.heldFrom + FlareBook.holdSeconds,
+            fadeSeconds: reduceMotion ? FlareBook.reducedFadeSeconds : FlareBook.fadeSeconds)
+    }
+
+    public func opacity(at now: TimeInterval) -> Double {
+        if now < fadeStart { return 1 }
+        let progress = (now - fadeStart) / max(fadeSeconds, .leastNonzeroMagnitude)
+        return progress >= 1 ? 0 : 1 - progress
+    }
+
+    public func isFading(at now: TimeInterval) -> Bool {
+        now >= fadeStart && now < fadeStart + fadeSeconds
     }
 }
 

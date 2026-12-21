@@ -203,7 +203,15 @@ public final class RoomChromeModel {
     public enum RoomScriptAction: Equatable, Sendable {
         case clueList
         case share
+        /// The flare's line, as its tap would (design/solve/FLARE.md F12): go, back, dismiss.
+        case flareGo
+        case flareBack
+        case flareDismiss
     }
+
+    /// Evidence only (never set in production): hold the call key's fill at a fraction, so a
+    /// still can show the hold mid-way (simctl cannot hold a finger for a measured time).
+    public var callFillOverride: Double?
 
     /// Bumped by every scripted room intent (the demo's `-demoEndgameScript` items `clues` and
     /// `share`).

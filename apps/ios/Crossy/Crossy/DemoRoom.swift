@@ -64,6 +64,9 @@
 //                           row (the row tap's landing) and close (17.4)
 //    -demoFan               stand the verb row's reaction fan open, mid-slide over
 //                           the second emoji (simctl cannot hold a finger)
+//    -demoFlare <mode>      someone calls the room (design/solve/FLARE.md): busy, join,
+//                           go, replace, or call (your own key at rest, mid-hold and
+//                           resting); -demoFlareLead <ms> sets the lead (default 1600)
 //    -demoPencil [on|off]   a board mixing pencil and ink (D33): you ink DA and
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
@@ -240,6 +243,15 @@ final class DemoRoom {
             // vote card mid-hold. A child task, so it composes with -voteOpen.
             let mode = arguments.indices.contains(index + 1) ? arguments[index + 1] : "full"
             Task { await fanScript(mode: mode) }
+        }
+
+        if let index = arguments.firstIndex(of: "-demoFlare") {
+            // The flare (design/solve/FLARE.md; evidence only, simctl cannot hold a finger):
+            // a friend calls the room, joins, the room is gone to and come back from, and
+            // this person's own call key at rest, mid-hold and resting. A child task, so it
+            // composes with -demoBoard and -stress.
+            let mode = arguments.indices.contains(index + 1) ? arguments[index + 1] : "call"
+            Task { await flareScript(mode: mode) }
         }
 
         if let index = arguments.firstIndex(of: "-demoEndgameScript"),
@@ -689,6 +701,107 @@ extension DemoRoom {
         chrome.scriptReactionFan(.release(over: nil, onKey: true))
         await wait(1_000)
         chrome.scriptReactionFan(.tapEmoji(3))
+    }
+
+    /// The flare script (-demoFlare <mode>), each beat a delivered wire frame or the touch's
+    /// own call, so the room's production path runs end to end:
+    ///   busy   a late-game board (most squares filled, friends' cursors and stickers about),
+    ///          then Bee calls the room to a word away from yours
+    ///   join   Bee calls, then Ada calls the same word: one line, both names
+    ///   go     Bee calls, then the line's tap goes there: the line offers the way back
+    ///   replace  Bee calls, then Ada calls another word: the new one replaces it
+    ///   call   your own call key: the fan stands with the key at rest, the key held half
+    ///          way, then a real hold calls the room, and the fan stands again with the key
+    ///          resting
+    private func flareScript(mode: String) async {
+        func wait(_ milliseconds: Int) async {
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+        }
+        func flare(_ userId: String, _ cell: Int, across: Bool = true) async {
+            await transport.deliver(
+                .flare(
+                    FlareNotice(userId: userId, cell: cell, direction: across ? .across : .down)))
+        }
+        // A word to call away from the viewer's own (the cursor opens on the first across).
+        let away = clues.across.dropFirst(clues.across.count / 2).first ?? clues.across.last
+        let other = clues.down.dropFirst(clues.down.count / 3).first ?? clues.down.first
+        let lead =
+            arguments.firstIndex(of: "-demoFlareLead").flatMap {
+                arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil
+            } ?? 1_600
+        switch mode {
+        case "busy":
+            await busyBoard()
+            await wait(lead)
+            if let away { await flare("bee", away.cells[min(1, away.cells.count - 1)]) }
+        case "join":
+            await wait(lead)
+            guard let away else { return }
+            await flare("bee", away.cells[0])
+            await wait(1_200)
+            await flare("ada", away.cells[away.cells.count - 1])
+        case "go":
+            await wait(lead)
+            guard let away else { return }
+            await flare("bee", away.cells[min(1, away.cells.count - 1)])
+            await wait(1_400)
+            chrome.scriptRoom(.flareGo)
+        case "replace":
+            await wait(lead)
+            guard let away, let other else { return }
+            await flare("bee", away.cells[0])
+            await wait(1_500)
+            await flare("ada", other.cells[0], across: false)
+        default:
+            // Your own key: at rest, then held half way (a still cannot time a real hold),
+            // then a real hold calls the room, and the fan stands again, resting.
+            await wait(lead)
+            chrome.presentReactionFan()
+            await wait(2_000)
+            chrome.callFillOverride = 0.5
+            await wait(2_000)
+            chrome.callFillOverride = nil
+            chrome.scriptReactionFan(.callDown)
+            await wait(900)
+            chrome.scriptReactionFan(.callUp)
+            chrome.scriptReactionFan(.release(over: nil, onKey: false))
+            await wait(1_200)
+            chrome.presentReactionFan()
+        }
+    }
+
+    /// A late-game board for the flare's busy still: most open squares filled by the room,
+    /// friends' cursors scattered, a few stickers landing.
+    private func busyBoard() async {
+        try? await Task.sleep(for: .milliseconds(200))
+        var seq = store.seq
+        let people = store.participants.map(\.userId).filter { $0 != "you" }
+        for cell in 0..<puzzle.cellCount
+        where !puzzle.blocks.contains(cell) && store.renderValue(cell) == nil
+            && (cell * 7 + cell / puzzle.cols) % 5 != 0
+        {
+            guard let value = solution[cell], !people.isEmpty else { continue }
+            seq += 1
+            await transport.deliver(
+                .cellSet(
+                    CellSetMessage(
+                        seq: seq, cell: cell, value: value,
+                        by: people[(cell / 3) % people.count], commandId: "demo-busy-\(cell)",
+                        at: DemoFixture.isoNow())))
+        }
+        let playable = (0..<puzzle.cellCount).filter { !puzzle.blocks.contains($0) }
+        for (index, userId) in people.prefix(6).enumerated() {
+            let cell = playable[(index * 37 + 11) % playable.count]
+            await transport.deliver(
+                .cursor(CursorMessage(userId: userId, cell: cell, direction: index % 2 == 0 ? .across : .down)))
+        }
+        for (index, emoji) in ["🔥", "🤔", "🐐"].enumerated() {
+            await transport.deliver(
+                .reaction(
+                    ReactionMessage(
+                        userId: people[index % people.count], emoji: emoji,
+                        cell: playable[(index * 53 + 29) % playable.count])))
+        }
     }
 
     /// The reaction script: every ~7 s Bee (or Ada, alternating) reacts at a cell in

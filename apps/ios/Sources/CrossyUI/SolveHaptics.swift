@@ -52,6 +52,9 @@ public enum SolveHaptic: Equatable, Sendable {
     /// The vote failed or lapsed: two soft light impacts, a quiet "not this time" that never
     /// reads as a celebration or a knock.
     case checkVoteFailed
+    /// You called the room (design/solve/FLARE.md F5): one light impact as the call leaves,
+    /// the reaction send's weight. Receiving a call plays nothing: it is easily ignored.
+    case flareSent
 }
 
 /// Starting values for the I2e device tuning pass (DESIGN.md §7: tuned on
@@ -76,6 +79,8 @@ public enum SolveHapticTuning {
     public static let checkVoteBallotIntensity: Double = 0.6
     public static let checkVoteFailedIntensity: Double = 0.5
     public static let checkVoteFailedGapMilliseconds: Int = 110
+    /// The call's send (FLARE.md F5): one light impact.
+    public static let flareSentIntensity: Double = 0.7
 }
 
 /// The exactly-when derivation. Feed every observed (filled, selection) pair;
@@ -223,6 +228,9 @@ public final class SolveHaptics {
             case .checkVotePassed:
                 // The vote's own pass, timed to the mark wash: the completion success two-beat.
                 pattern.notificationOccurred(.success)
+            case .flareSent:
+                tick.impactOccurred(intensity: SolveHapticTuning.flareSentIntensity)
+                tick.prepare()
             case .checkVoteFailed:
                 thud.impactOccurred(intensity: SolveHapticTuning.checkVoteFailedIntensity)
                 Task { @MainActor in

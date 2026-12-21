@@ -80,6 +80,15 @@ public struct CrossyGridView: View {
     private let markStyle: BoardMarkStyle
     /// Pencil mode (D33): the current cell wears a graphite underline while it is on.
     private let pencilOn: Bool
+    /// Someone called the room (design/solve/FLARE.md F8): the called word's wash and each
+    /// caller's solid square, with their fade. Nil with no flare showing.
+    private let flare: FlareBoard?
+    /// The board stepping back (F9): the duck's state, read per frame for its level. The
+    /// viewer's own word and square always stay forward.
+    private let duck: BoardDuck
+    /// How far the stickers step back with the duck: 0 at rest. The room animates it (the
+    /// sticker layer is its own view, never redrawn per frame).
+    private let stickerDim: Double
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -132,9 +141,15 @@ public struct CrossyGridView: View {
         swipeTuning: SwipeTuning = .standard,
         markStyle: BoardMarkStyle = .tint,
         pencilOn: Bool = false,
+        flare: FlareBoard? = nil,
+        duck: BoardDuck = BoardDuck(),
+        stickerDim: Double = 0,
         onSwipe: ((SwipeIntent) -> Void)? = nil,
         onPlaceCursor: @escaping (Int) -> Void
     ) {
+        self.flare = flare
+        self.duck = duck
+        self.stickerDim = stickerDim
         self.markStyle = markStyle
         self.pencilOn = pencilOn
         self.store = store
@@ -205,6 +220,16 @@ public struct CrossyGridView: View {
             let wash: CheckWash? = checkWashStartedAt.map {
                 CheckWash(cells: store.checkedWrong.sorted(), startedAt: $0)
             }
+            // The flare (FLARE.md F8, F9): the timeline runs only while the board steps back
+            // or the marks fade; the room re-renders at each of those edges, so between them
+            // the marks stand as a constant and the timeline pauses as at rest.
+            let renderedAt = Date().timeIntervalSinceReferenceDate
+            let flareMoving =
+                duck.isRunning(at: renderedAt) || (flare?.isFading(at: renderedAt) ?? false)
+            let ownForward: Set<Int> =
+                selection.map {
+                    puzzle.wordCells(through: $0.cell, isAcross: $0.isAcross).union([$0.cell])
+                } ?? []
             // The timeline drives redraws only while a flash decays, the mosaic
             // BLOOMS, or the mark wash reveals; a settled mosaic is a constant field, so it pauses like rest (the Canvas
             // redraws only when the snapshot inputs change). The wash's own start
@@ -217,15 +242,17 @@ public struct CrossyGridView: View {
             TimelineView(
                 .animation(
                     minimumInterval: nil,
-                    paused: flashes.isEmpty && (mosaic?.settled ?? true) && wash == nil)
+                    paused: flashes.isEmpty && (mosaic?.settled ?? true) && wash == nil
+                        && !flareMoving)
             ) { timeline in
                 let now = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, size in
                     Self.draw(
                         frame: frame, camera: camera, ground: ground,
                         flashes: flashes, mosaic: mosaic, wash: wash, now: now,
-                        markStyle: markStyle, photos: photos, context: &context,
-                        viewport: size)
+                        markStyle: markStyle, photos: photos,
+                        flare: flare, duck: duck, ownForward: ownForward,
+                        context: &context, viewport: size)
                 }
             }
             // Fetch each teammate's photo once; the cache dedupes and remembers misses.
@@ -243,6 +270,14 @@ public struct CrossyGridView: View {
                     ReactionStickerLayer(
                         reactions: reactions, puzzle: puzzle, camera: camera,
                         reduceMotion: reduceMotion || simulatesReduceMotion)
+                    // The stickers step back with the board (FLARE.md F9), on the duck's
+                    // own legs: quickly down, gently back.
+                    .opacity(1 - stickerDim)
+                    .animation(
+                        .easeInOut(
+                            duration: stickerDim > 0
+                                ? BoardDuck.Shape.standard.down : BoardDuck.Shape.standard.back),
+                        value: stickerDim)
                 }
                 if let wake = finishWake?.shown, let startedAt = finishWake?.startedAt {
                     FinishWakeLayer(
@@ -482,8 +517,9 @@ extension CrossyGridView {
     private nonisolated static func draw(
         frame: GridFrame, camera: GridCamera, ground: GridGround,
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
-        markStyle: BoardMarkStyle, photos: [String: Image], context: inout GraphicsContext,
-        viewport: CGSize
+        markStyle: BoardMarkStyle, photos: [String: Image],
+        flare: FlareBoard?, duck: BoardDuck, ownForward: Set<Int>,
+        context: inout GraphicsContext, viewport: CGSize
     ) {
         let puzzle = frame.puzzle
         let board = ground.board
@@ -492,19 +528,35 @@ extension CrossyGridView {
         let visible = camera.visibleCells(
             viewport: viewport, rows: puzzle.rows, cols: puzzle.cols)
 
-        drawFills(frame, visible, board, markStyle, wash, now, &context)
+        // How far each square's treatments step back right now (FLARE.md F9); 0 at rest.
+        let dimming: (Int) -> Double =
+            duck.current == nil
+            ? { _ in 0 } : { duck.dimming(cell: $0, alsoForward: ownForward, at: now) }
+        drawFills(frame, visible, board, markStyle, wash, now, dimming, &context)
         // The settled record's blurred color field lives UNDER everything that
         // must stay crisp: blocks (redrawn inside the field pass), hairlines,
         // numbers, letters, and the closing frame all draw after it.
         if let mosaic {
             drawMosaicField(frame, visible, mosaic, now, board, &context)
         }
+        // The called word's wash (FLARE.md F8): a coat like the others, under the lattice and
+        // every glyph.
+        if let flare {
+            drawFlareWash(flare, visible, frame.puzzle, ground, now, &context)
+        }
         drawLines(puzzle, visible, board, &context)
         // Rims (outlined style only) sit over the lattice they replace and under every
-        // glyph and puck.
-        drawRims(frame, markStyle, scale: camera.scale, &context)
+        // glyph and puck. Friends' rims step back with the board (F9); yours stand.
+        drawRims(
+            frame, markStyle, scale: camera.scale,
+            friendsOpacity: 1 - duck.level(at: now) * BoardDuck.depth, &context)
         drawPencilUnderline(frame, ground.board, scale: camera.scale, &context)
-        drawCellContent(frame, visible, ground, photos, &context)
+        drawCellContent(frame, visible, ground, photos, flare, now, dimming, &context)
+        // The callers' squares (F8): solid over everything a square holds, their own letter
+        // and number redrawn on it so nothing they hold is lost.
+        if let flare {
+            drawFlareSquares(frame, flare, ground, now, &context)
+        }
         if let mosaic {
             drawMosaic(frame, visible, mosaic, now, ground, photos, &context)
         }
@@ -526,13 +578,16 @@ extension CrossyGridView {
     private nonisolated static func drawFills(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
         _ board: BoardTokens, _ style: BoardMarkStyle, _ wash: CheckWash?,
-        _ now: TimeInterval, _ context: inout GraphicsContext
+        _ now: TimeInterval, _ dimming: (Int) -> Double, _ context: inout GraphicsContext
     ) {
         for row in visible.rows {
             for col in visible.cols {
                 let cell = row * frame.puzzle.cols + col
                 let rect = GridModule.cellRect(cell, cols: frame.puzzle.cols)
                 let fill = frame.fill(cell)
+                // The duck fades a square's coat back toward its plain paper (F9).
+                let dim = dimming(cell)
+                func coat(_ alpha: Double) -> Double { BoardDuck.ducked(alpha, by: dim) }
                 let base = fill == .block ? board.block : board.cell
                 context.fill(Path(rect), with: .color(Color(rgb: base)))
                 switch fill {
@@ -544,25 +599,28 @@ extension CrossyGridView {
                     // cell order (Wave 15.5, U6); no wash draws it at full.
                     let reveal = wash?.reveal(cell: cell, now: now) ?? 1
                     context.fill(
-                        Path(rect), with: .color(Color(rgb: board.check).opacity(reveal)))
+                        Path(rect), with: .color(Color(rgb: board.check).opacity(coat(reveal))))
                 case .current:
                     context.fill(
                         Path(rect),
-                        with: .color(Color(rgb: frame.cursorTint).opacity(style.cursorAlpha)))
+                        with: .color(
+                            Color(rgb: frame.cursorTint).opacity(coat(style.cursorAlpha))))
                 case .crossReference:
                     context.fill(
                         Path(rect),
                         with: .color(
-                            Color(rgb: frame.cursorTint).opacity(style.crossReferenceAlpha)))
+                            Color(rgb: frame.cursorTint).opacity(
+                                coat(style.crossReferenceAlpha))))
                 case .activeWord:
                     context.fill(
                         Path(rect),
-                        with: .color(Color(rgb: frame.cursorTint).opacity(style.wordAlpha)))
+                        with: .color(Color(rgb: frame.cursorTint).opacity(coat(style.wordAlpha))))
                 case .teammate:
                     if style.teammateAlpha > 0, let mark = frame.presence[cell]?.first {
                         context.fill(
                             Path(rect),
-                            with: .color(Color(rgb: mark.color).opacity(style.teammateAlpha)))
+                            with: .color(
+                                Color(rgb: mark.color).opacity(coat(style.teammateAlpha))))
                     }
                 case .block, .base:
                     break
@@ -598,12 +656,15 @@ extension CrossyGridView {
     /// The style's rims, one rect each: none for tint, the outlined grammar's handful
     /// of strokes otherwise (BoardMarkStyle.rims decides; this only paints).
     private nonisolated static func drawRims(
-        _ frame: GridFrame, _ style: BoardMarkStyle, scale: CGFloat,
+        _ frame: GridFrame, _ style: BoardMarkStyle, scale: CGFloat, friendsOpacity: Double,
         _ context: inout GraphicsContext
     ) {
         for rim in style.rims(frame, scale: scale) {
+            let yours = rim.color == frame.cursorRim
             context.stroke(
-                Path(rim.rect), with: .color(Color(rgb: rim.color)), lineWidth: rim.width)
+                Path(rim.rect),
+                with: .color(Color(rgb: rim.color).opacity(yours ? 1 : friendsOpacity)),
+                lineWidth: rim.width)
         }
     }
 
@@ -624,11 +685,23 @@ extension CrossyGridView {
     /// Circles, numbers, glyphs, presence: the module contract (GridModule, Wave 2.1d).
     private nonisolated static func drawCellContent(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
-        _ ground: GridGround, _ photos: [String: Image], _ context: inout GraphicsContext
+        _ ground: GridGround, _ photos: [String: Image], _ flare: FlareBoard?,
+        _ now: TimeInterval, _ dimming: (Int) -> Double, _ context: inout GraphicsContext
     ) {
         let puzzle = frame.puzzle
         let tokens = ground.tokens
         let board = ground.board
+        // A pencil letter in the called word deepens just enough to keep 4.5:1 on the wash
+        // (FLARE.md F8); the callers' own squares paint their marks after this pass.
+        let flareShown = (flare?.opacity(at: now) ?? 0) > 0
+        let washPencil: CrossyDesign.RGBColor? = flare.flatMap { flare in
+            guard flareShown else { return nil }
+            let wash = board.cell.mixed(
+                toward: ground.rosterColor(flare.marks.washColor), amount: FlarePaint.washAlpha)
+            return FlarePaint.pencil(onWash: wash, ground: ground)
+        }
+        let calledSquares: Set<Int> =
+            flareShown ? Set(flare?.marks.squares.map(\.cell) ?? []) : []
         for row in visible.rows {
             for col in visible.cols {
                 let cell = row * puzzle.cols + col
@@ -672,6 +745,9 @@ extension CrossyGridView {
                     let size = GridModule.glyphSize(forLength: value.count)
                     let shift = GridModule.glyphShift(marks: marks.count, photo: photo != nil)
                     let isPencil = frame.pencil.contains(cell)
+                    let pencilInk =
+                        (flare?.marks.wash.contains(cell) == true ? washPencil : nil)
+                        ?? board.graphite
                     context.draw(
                         Text(verbatim: value)
                             .font(
@@ -680,7 +756,7 @@ extension CrossyGridView {
                                     weight: Font.Weight(
                                         cssAxis: isPencil
                                             ? ground.pencilGlyphWeight : ground.glyphWeight)))
-                            .foregroundStyle(Color(rgb: isPencil ? board.graphite : tokens.ink)),
+                            .foregroundStyle(Color(rgb: isPencil ? pencilInk : tokens.ink)),
                         at: CGPoint(
                             x: origin.x + GridModule.glyphCenterX + shift,
                             y: origin.y + GridModule.capCenterY(
@@ -689,10 +765,113 @@ extension CrossyGridView {
                         anchor: .center)
                 }
 
-                drawPresence(marks, photo: photo, at: origin, board: board, &context)
+                // A friend's puck steps back with the board (F9). A caller's own square
+                // carries their mark instead (drawFlareSquares).
+                guard !calledSquares.contains(cell) else { continue }
+                let dim = dimming(cell)
+                if dim > 0 {
+                    var ducked = context
+                    ducked.opacity = 1 - dim
+                    drawPresence(marks, photo: photo, at: origin, board: board, &ducked)
+                } else {
+                    drawPresence(marks, photo: photo, at: origin, board: board, &context)
+                }
             }
         }
     }
+
+    /// The called word's wash (FLARE.md F8): the newest caller's colour over each square of
+    /// the word, fading with the marks.
+    private nonisolated static func drawFlareWash(
+        _ flare: FlareBoard, _ visible: (rows: Range<Int>, cols: Range<Int>),
+        _ puzzle: GridPuzzle, _ ground: GridGround, _ now: TimeInterval,
+        _ context: inout GraphicsContext
+    ) {
+        let opacity = flare.opacity(at: now)
+        guard opacity > 0 else { return }
+        let color = Color(rgb: ground.rosterColor(flare.marks.washColor))
+            .opacity(FlarePaint.washAlpha * opacity)
+        for cell in flare.marks.wash {
+            guard visible.rows.contains(cell / puzzle.cols),
+                visible.cols.contains(cell % puzzle.cols)
+            else { continue }
+            context.fill(Path(GridModule.cellRect(cell, cols: puzzle.cols)), with: .color(color))
+        }
+    }
+
+    /// Each caller's square (FLARE.md F8): solid in their colour with their initial, as their
+    /// puck shows it. A square that holds a letter keeps it, in the colour that reads on the
+    /// solid, with the initial where a friend's puck sits; an empty square carries the initial
+    /// large. The clue number is redrawn too.
+    private nonisolated static func drawFlareSquares(
+        _ frame: GridFrame, _ flare: FlareBoard, _ ground: GridGround, _ now: TimeInterval,
+        _ context: inout GraphicsContext
+    ) {
+        let opacity = flare.opacity(at: now)
+        guard opacity > 0 else { return }
+        let puzzle = frame.puzzle
+        var layer = context
+        layer.opacity = opacity
+        for square in flare.marks.squares {
+            let solid = FlarePaint.solid(ground.rosterColor(square.identity), on: ground)
+            let glyph = Color(rgb: FlarePaint.glyph(on: solid, ground: ground))
+            let origin = GridModule.cellOrigin(square.cell, cols: puzzle.cols)
+            layer.fill(
+                Path(GridModule.cellRect(square.cell, cols: puzzle.cols)),
+                with: .color(Color(rgb: solid)))
+            if let number = puzzle.numbers[square.cell] {
+                layer.draw(
+                    Text(verbatim: "\(number)")
+                        .font(.system(size: GridModule.numberFontSize, weight: .semibold))
+                        .foregroundStyle(glyph),
+                    at: CGPoint(
+                        x: origin.x + GridModule.numberLeading,
+                        y: origin.y
+                            + GridModule.capCenterY(
+                                baseline: GridModule.numberBaseline,
+                                fontSize: GridModule.numberFontSize)),
+                    anchor: .leading)
+            }
+            if let value = frame.values[square.cell] {
+                let isPencil = frame.pencil.contains(square.cell)
+                layer.draw(
+                    Text(verbatim: value)
+                        .font(
+                            .system(
+                                size: GridModule.glyphSize(forLength: value.count),
+                                weight: Font.Weight(
+                                    cssAxis: isPencil
+                                        ? ground.pencilGlyphWeight : ground.glyphWeight)))
+                        .foregroundStyle(glyph),
+                    at: CGPoint(
+                        x: origin.x + GridModule.glyphCenterX
+                            + GridModule.glyphShift(marks: 1, photo: false),
+                        y: origin.y
+                            + GridModule.capCenterY(
+                                baseline: GridModule.glyphBaseline,
+                                fontSize: GridModule.glyphFontSize)),
+                    anchor: .center)
+                layer.draw(
+                    Text(verbatim: square.initial)
+                        .font(.system(size: GridModule.avatarInitialFontSize, weight: .bold))
+                        .foregroundStyle(glyph),
+                    at: CGPoint(
+                        x: origin.x + GridModule.avatarCenter.x,
+                        y: origin.y + GridModule.avatarCenter.y),
+                    anchor: .center)
+            } else {
+                layer.draw(
+                    Text(verbatim: square.initial)
+                        .font(.system(size: GridModule.glyphFontSize * 0.72, weight: .bold))
+                        .foregroundStyle(glyph),
+                    at: CGPoint(
+                        x: origin.x + GridModule.unit / 2,
+                        y: origin.y + GridModule.unit / 2 + GridModule.unit * 0.04),
+                    anchor: .center)
+            }
+        }
+    }
+
 
     /// The Wave 2.1d presence stack: one teammate is a direction arrow top-right
     /// plus an avatar puck bottom-right; several collapse to a count badge in the

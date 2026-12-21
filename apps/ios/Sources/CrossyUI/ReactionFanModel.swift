@@ -156,6 +156,9 @@ public enum ReactionFanScriptStep: Equatable, Sendable {
     case release(over: Int?, onKey: Bool)
     /// A tap on an emoji of the standing fan.
     case tapEmoji(Int)
+    /// The finger on the call key at the row's end (design/solve/FLARE.md F3): down, or up.
+    case callDown
+    case callUp
 }
 
 /// The open fan's geometry, pure so the hold-slide hit test and the render cannot

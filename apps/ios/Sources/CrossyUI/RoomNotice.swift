@@ -25,6 +25,11 @@ public enum RoomNotice: Equatable, Sendable {
     case linkCopied
     /// A TV took the room's code: Show on a TV has closed, and the TV is a moment from showing it.
     case tvConnected
+    /// The room was called to a clue (design/solve/FLARE.md F5): the caller's own quiet line.
+    /// `label` is the clue's spoken name, "12 Across".
+    case flareSent(label: String)
+    /// A plain tap on the call key sends nothing; this teaches the hold (F3).
+    case flareHoldHint
 
     public var text: String {
         switch self {
@@ -33,13 +38,20 @@ public enum RoomNotice: Equatable, Sendable {
         case .shareCardFailed: return Copy.share.card.failed
         case .linkCopied: return Copy.room.share.copied
         case .tvConnected: return Copy.remote.tv.connected
+        case .flareSent(let label): return Copy.room.flare.sent(label: label)
+        case .flareHoldHint: return Copy.room.flare.holdHint
         }
     }
 
     /// How long the line stands: a sentence long enough to be read, the copy confirmation a
-    /// blink.
+    /// blink, the call's own lines a moment.
     public var seconds: Double {
-        self == .linkCopied ? 1.6 : 4
+        switch self {
+        case .linkCopied: return 1.6
+        case .flareSent: return FlareCall.sentLineSeconds
+        case .flareHoldHint: return FlareCall.hintSeconds
+        default: return 4
+        }
     }
 }
 
