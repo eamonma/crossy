@@ -3103,9 +3103,14 @@ export const keyboard = {
     rebus: "Type several letters into one square",
     /**
      * Put the letters in the square and move on
-     * Note: Row for Enter and Escape while that box is open. Escape keeps what was typed, so pressing it twice never loses letters.
+     * Note: Row for Enter while that box is open.
      */
     rebusDone: "Put the letters in the square and move on",
+    /**
+     * Close the box and leave the square as it was
+     * Note: Row for Escape while that box is open. Nothing typed in the box is kept, as Escape cancels anywhere else.
+     */
+    rebusCancel: "Close the box and leave the square as it was",
     /**
      * Send a reaction
      * Note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
