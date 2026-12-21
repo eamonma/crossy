@@ -9,7 +9,7 @@ import XCTest
 // a Cmd/Ctrl/Option chord, a key outside A-Z0-9) the map answers nil, so the system keeps
 // the key. The iOS additions are the room's own surfaces: Escape closes the fan or the
 // clue list, and with nothing open it and Insert open a rebus entry (design/solve/REBUS.md
-// R3), which Escape and Return then write.
+// R3), which Return then writes and Escape cancels (R12).
 
 final class HardwareKeyMapTests: XCTestCase {
     private let idle = HardwareKeyContext()
@@ -124,9 +124,9 @@ final class HardwareKeyMapTests: XCTestCase {
         XCTAssertNil(action(.insert, context: idle))
     }
 
-    func test_R12_escapeAndReturnWriteAnOpenEntry_neverCancelIt() {
+    func test_R12_returnWritesAnOpenEntry_escapeCancelsIt() {
         let rebus = HardwareKeyContext(rebusOpen: true, fanOpen: true, clueListOpen: true)
-        XCTAssertEqual(action(.escape, context: rebus), .commitRebus)
+        XCTAssertEqual(action(.escape, context: rebus), .cancelRebus)
         XCTAssertEqual(action(.returnKey, context: rebus), .commitRebus)
     }
 

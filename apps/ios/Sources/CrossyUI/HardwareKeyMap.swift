@@ -10,8 +10,9 @@
 // A-Z0-9) the map answers nil and the system keeps the key. The iOS additions are the
 // room's own surfaces and the rebus entry (design/solve/REBUS.md R3, R11 to R13): Escape
 // closes the fan or the clue list, topmost first, and with nothing open it opens an entry,
-// as Insert does. An open entry takes letters and digits, Backspace trims it, Escape and
-// Return write it, the moves write it and then move (the model's job), and Space is held.
+// as Insert does. An open entry takes letters and digits, Backspace trims it, Return writes
+// it, Escape cancels it, the moves write it and then move (the model's job), and Space is
+// held.
 
 import Foundation
 
@@ -128,8 +129,10 @@ public enum HardwareKeyAction: Equatable, Sendable {
     case heldBackspace
     /// Escape or Insert with nothing open: a rebus entry on the cursor's square (R3).
     case openRebus
-    /// Escape or Return on an open entry: write it and step on as a typed letter would (R12).
+    /// Return on an open entry: write it and step on as a typed letter would (R12).
     case commitRebus
+    /// Escape on an open entry: close it writing nothing, the cursor in place (R12).
+    case cancelRebus
     case closeFan
     case closeClueList
     /// Consumed with no effect: Space and Insert inside an open entry (R11).
@@ -178,9 +181,9 @@ public enum HardwareKeyMap {
             // The web's board leaves Enter alone; an open entry is written on it (R12).
             return composing ? .commitRebus : nil
         case .escape:
-            // Topmost first (R3): an open entry is written, never cancelled (R12), then the
-            // fan, then the clue list; with nothing open, an entry opens.
-            if composing { return .commitRebus }
+            // Topmost first (R3): an open entry is cancelled, writing nothing (R12), then
+            // the fan, then the clue list; with nothing open, an entry opens.
+            if composing { return .cancelRebus }
             if context.fanOpen { return .closeFan }
             if context.clueListOpen { return .closeClueList }
             return context.canCompose ? .openRebus : nil
@@ -217,6 +220,8 @@ extension SelectionModel {
             openRebus()
         case .commitRebus:
             commitRebus()
+        case .cancelRebus:
+            cancelRebus()
         case .hold:
             break
         case .closeFan, .closeClueList:
