@@ -2271,6 +2271,54 @@ public enum Copy {
             }
         }
 
+        public enum flare {
+            /// Call the room here
+            /// Note: Spoken label of the button at the end of the reaction row. Its face is the person's own initial on their colour, not a word. Holding it about half a second shows everyone else the clue and square the person is on.
+            public static var button: String { CopyTable.string("room.flare.button", "Room") }
+
+            /// Hold to call the room here
+            /// Note: Shown for a moment after a plain tap on the call button, which sends nothing, and as its tooltip on web. The button needs a hold of about half a second so it is never sent by accident.
+            public static var holdHint: String { CopyTable.string("room.flare.holdHint", "Room") }
+
+            /// Called the room to {label}
+            /// Note: One quiet line, shown to the person who called the room for a couple of seconds, confirming it went out. label is the clue's spoken name, like "12 Across" (solve.clueName).
+            public static func sent(label: String) -> String {
+                CopyTable.format("room.flare.sent", "Room", label)
+            }
+
+            /// Ready again in a moment
+            /// Note: Spoken value of the call button for the few seconds after a call, while it rests and cannot send again.
+            public static var resting: String { CopyTable.string("room.flare.resting", "Room") }
+
+            /// {count, plural, one {{names} is here} other {{names} are here}}
+            /// Note: Line outside the board when someone calls the room to a clue, beside the clue's short label and text. names is the caller's name, or a list of everyone calling the room to the same clue joined with common.list; count is how many people. On the room's TV it is set large, the name in the person's colour.
+            public static func here(names: String, count: Int) -> String {
+                CopyTable.format("room.flare.here", "Room", names, count)
+            }
+
+            /// {count, plural, one {{names} is here, on {label}: {clue}} other {{names} are here, on {label}: {clue}}}
+            /// Note: Spoken by VoiceOver or TalkBack, quietly and never over the person's own typing, when someone calls the room to a clue. names and count as in room.flare.here; label is the clue's spoken name, like "12 Across"; clue is the clue's text.
+            public static func announce(names: String, count: Int, label: String, clue: String) -> String {
+                CopyTable.format("room.flare.announce", "Room", names, count, label, clue)
+            }
+
+            /// Go to {label}
+            /// Note: Spoken label of the line that says someone is here. Activating it moves the person's own cursor to that clue and square. label is the clue's spoken name, like "12 Across".
+            public static func goTo(label: String) -> String {
+                CopyTable.format("room.flare.goTo", "Room", label)
+            }
+
+            /// Back to {label}
+            /// Note: The same line for a few seconds after the person went to a called clue. It returns their cursor to where it was. label is the spoken name of the clue they were on, like "3 Down".
+            public static func back(label: String) -> String {
+                CopyTable.format("room.flare.back", "Room", label)
+            }
+
+            /// Dismiss
+            /// Note: Spoken label of the small close control on the line that says someone is here. It clears the line and the marks on the board for this person only.
+            public static var dismiss: String { CopyTable.string("room.flare.dismiss", "Room") }
+        }
+
         /// The host ended this game
         /// Note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.
         public static var ended: String { CopyTable.string("room.ended", "Room") }

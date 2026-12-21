@@ -54,5 +54,39 @@
 			<string>%1$lld solvers</string>
 		</dict>
 	</dict>
+	<!-- Line outside the board when someone calls the room to a clue, beside the clue's short label and text. names is the caller's name, or a list of everyone calling the room to the same clue joined with common.list; count is how many people. On the room's TV it is set large, the name in the person's colour. -->
+	<key>room.flare.here</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@ is here</string>
+			<key>other</key>
+			<string>%1$@ are here</string>
+		</dict>
+	</dict>
+	<!-- Spoken by VoiceOver or TalkBack, quietly and never over the person's own typing, when someone calls the room to a clue. names and count as in room.flare.here; label is the clue's spoken name, like "12 Across"; clue is the clue's text. -->
+	<key>room.flare.announce</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$@ is here, on %3$@: %4$@</string>
+			<key>other</key>
+			<string>%1$@ are here, on %3$@: %4$@</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

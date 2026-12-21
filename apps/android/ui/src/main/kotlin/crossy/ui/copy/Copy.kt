@@ -2805,6 +2805,62 @@ object Copy {
             fun send(emoji: String): String = CopyRuntime.string(R.string.room_reactions_send, emoji)
         }
 
+        object flare {
+            /**
+             * Call the room here
+             * Note: Spoken label of the button at the end of the reaction row. Its face is the person's own initial on their colour, not a word. Holding it about half a second shows everyone else the clue and square the person is on.
+             */
+            val button: String get() = CopyRuntime.string(R.string.room_flare_button)
+
+            /**
+             * Hold to call the room here
+             * Note: Shown for a moment after a plain tap on the call button, which sends nothing, and as its tooltip on web. The button needs a hold of about half a second so it is never sent by accident.
+             */
+            val holdHint: String get() = CopyRuntime.string(R.string.room_flare_hold_hint)
+
+            /**
+             * Called the room to {label}
+             * Note: One quiet line, shown to the person who called the room for a couple of seconds, confirming it went out. label is the clue's spoken name, like "12 Across" (solve.clueName).
+             */
+            fun sent(label: String): String = CopyRuntime.string(R.string.room_flare_sent, label)
+
+            /**
+             * Ready again in a moment
+             * Note: Spoken value of the call button for the few seconds after a call, while it rests and cannot send again.
+             */
+            val resting: String get() = CopyRuntime.string(R.string.room_flare_resting)
+
+            /**
+             * {count, plural, one {{names} is here} other {{names} are here}}
+             * Note: Line outside the board when someone calls the room to a clue, beside the clue's short label and text. names is the caller's name, or a list of everyone calling the room to the same clue joined with common.list; count is how many people. On the room's TV it is set large, the name in the person's colour.
+             */
+            fun here(names: String, count: Int): String = CopyRuntime.plural(R.plurals.room_flare_here, count, names, count)
+
+            /**
+             * {count, plural, one {{names} is here, on {label}: {clue}} other {{names} are here, on {label}: {clue}}}
+             * Note: Spoken by VoiceOver or TalkBack, quietly and never over the person's own typing, when someone calls the room to a clue. names and count as in room.flare.here; label is the clue's spoken name, like "12 Across"; clue is the clue's text.
+             */
+            fun announce(names: String, count: Int, label: String, clue: String): String = CopyRuntime.plural(R.plurals.room_flare_announce, count, names, count, label, clue)
+
+            /**
+             * Go to {label}
+             * Note: Spoken label of the line that says someone is here. Activating it moves the person's own cursor to that clue and square. label is the clue's spoken name, like "12 Across".
+             */
+            fun goTo(label: String): String = CopyRuntime.string(R.string.room_flare_go_to, label)
+
+            /**
+             * Back to {label}
+             * Note: The same line for a few seconds after the person went to a called clue. It returns their cursor to where it was. label is the spoken name of the clue they were on, like "3 Down".
+             */
+            fun back(label: String): String = CopyRuntime.string(R.string.room_flare_back, label)
+
+            /**
+             * Dismiss
+             * Note: Spoken label of the small close control on the line that says someone is here. It clears the line and the marks on the board for this person only.
+             */
+            val dismiss: String get() = CopyRuntime.string(R.string.room_flare_dismiss)
+        }
+
         /**
          * The host ended this game
          * Note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.

@@ -130,6 +130,27 @@
 /* Spoken in a finished game, where the board shows no cursor, to say which square a reaction will land on. Said when the reactions open, and as the hint of the React key. row and column count from 1 at the top left. */
 "room.reactions.landsOn" = "Lands on row %1$lld, column %2$lld";
 
+/* Spoken label of the button at the end of the reaction row. Its face is the person's own initial on their colour, not a word. Holding it about half a second shows everyone else the clue and square the person is on. */
+"room.flare.button" = "Call the room here";
+
+/* Shown for a moment after a plain tap on the call button, which sends nothing, and as its tooltip on web. The button needs a hold of about half a second so it is never sent by accident. */
+"room.flare.holdHint" = "Hold to call the room here";
+
+/* One quiet line, shown to the person who called the room for a couple of seconds, confirming it went out. label is the clue's spoken name, like "12 Across" (solve.clueName). */
+"room.flare.sent" = "Called the room to %1$@";
+
+/* Spoken value of the call button for the few seconds after a call, while it rests and cannot send again. */
+"room.flare.resting" = "Ready again in a moment";
+
+/* Spoken label of the line that says someone is here. Activating it moves the person's own cursor to that clue and square. label is the clue's spoken name, like "12 Across". */
+"room.flare.goTo" = "Go to %1$@";
+
+/* The same line for a few seconds after the person went to a called clue. It returns their cursor to where it was. label is the spoken name of the clue they were on, like "3 Down". */
+"room.flare.back" = "Back to %1$@";
+
+/* Spoken label of the small close control on the line that says someone is here. It clears the line and the marks on the board for this person only. */
+"room.flare.dismiss" = "Dismiss";
+
 /* Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon. */
 "room.ended" = "The host ended this game";
 
