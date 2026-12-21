@@ -19,8 +19,8 @@ import type { SquareMarks } from "./clueView";
 /** How long a call holds on the TV (F19): longer than a phone's 5 s, read from across a room. */
 export const TV_FLARE_MS = 8000;
 
-/** A name's place in the "is here" line, kept apart so each name can wear its colour. */
-const NAME = /\u0001(\d+)\u0002/;
+/** A name's place in the "is here" line, held by private-use marks so each name can wear its colour. */
+const NAME = /\uE000(\d+)\uE001/;
 
 /** The TV board's marks: the called word in the newest caller's TV colour, each square solid. */
 export function tvBoardFlare(
@@ -51,7 +51,7 @@ export function TvCall({
   // room.flare.here with each name held as a token, then split, so the catalog's own order and
   // joining stand and only the names take colour.
   const line = Copy.room.flare.here({
-    names: joinList(names.map((_, i) => `\u0001${i}\u0002`)),
+    names: joinList(names.map((_, i) => `\uE000${i}\uE001`)),
     count: shown.callers.length,
   });
   const parts = line.split(NAME);
