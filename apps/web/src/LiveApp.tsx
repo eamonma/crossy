@@ -133,6 +133,8 @@ import { Commands } from "./commands/CommandMenuProvider";
 import { boardCommands } from "./ui/boardCommands";
 import { roomLamp } from "./crosstopher/roomLamp";
 import { useReducedMotion } from "./ui/settings/useReducedMotion";
+import { useTheme } from "./ui/useTheme";
+import { useLiveFlare } from "./flare/useLiveFlare";
 
 type Role = "host" | "solver" | "spectator";
 
@@ -241,7 +243,7 @@ function jwtIsAnonymous(token: string): boolean {
   return jwtPayload(token)["is_anonymous"] === true;
 }
 
-interface Ready {
+export interface Ready {
   connection: GameConnection;
   puzzle: Puzzle;
   role: Role;
@@ -808,7 +810,9 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
   );
 }
 
-function LiveGame({
+/** The interactive room, once its store is ready. Exported for the flare lab (demo/FlareLab.tsx),
+ * which mounts it on a synthetic store. */
+export function LiveGame({
   ready,
   identity,
   navigate,
@@ -1182,6 +1186,12 @@ function LiveGame({
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>): void {
     if (!isPlainKey(e)) return;
+    // The call key (design/solve/FLARE.md F6): held, it calls the room to your word. It takes Enter
+    // and nothing else, so every other key types as if no call were showing (F13).
+    if (flare.keyDown(e.key, e.repeat)) {
+      e.preventDefault();
+      return;
+    }
     // Reaction keys run first (the `/` leader, mapped fire, `?`/`!` direct keys, and a captured
     // key's held repeats), once synced and off the mosaic. An unmapped key inside the HUD returns
     // false, so it falls through to the letter handler below and never gets swallowed (Wave 7.3).
@@ -1198,6 +1208,7 @@ function LiveGame({
   function onKeyUp(e: React.KeyboardEvent<HTMLDivElement>): void {
     // Releases a mapped key captured by a HUD fire back to normal typing (owner ruling
     // 2026-07-14). Unconditional: a release must land even if sync state changed mid-hold.
+    if (flare.keyUp(e.key)) return;
     reactions.handleKeyUp(e.key);
   }
 
@@ -1369,6 +1380,28 @@ function LiveGame({
   // one character: a blink while he is up on the board is dropped, and a finish cuts a blink short
   // (crosstopher/spotlight.ts).
   const reduceMotion = useReducedMotion();
+  const isDark = useTheme().theme === "dark";
+  // Calling the room (design/solve/FLARE.md): the button and key, the line over the reaction row,
+  // the marks and the duck on the board. Only going or coming back moves your cursor (F12, F13).
+  const selfParticipant = store.participants.find(
+    (p) => p.userId === store.selfUserId,
+  );
+  const flare = useLiveFlare({
+    store,
+    puzzle,
+    role,
+    cursor: selection,
+    ownWord: activeClue?.cells ?? [],
+    moveTo: setSelection,
+    boardRef: gridRef,
+    boardShown: !sheetOpen,
+    isDark,
+    reduced: reduceMotion,
+    self: {
+      initial: selfParticipant?.displayName.charAt(0) ?? "",
+      color: selfParticipant?.color ?? null,
+    },
+  });
   const quiet = useRef(reduceMotion);
   quiet.current = reduceMotion;
   useEffect(() => {
@@ -1827,6 +1860,7 @@ function LiveGame({
                       className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
                         awaitingFirstSync ? " opacity-45" : ""
                       }`}
+                      data-duck={flare.duckPhase}
                       data-testid="grid"
                       ref={gridRef}
                       tabIndex={0}
@@ -1844,6 +1878,8 @@ function LiveGame({
                         presence={presence}
                         flashes={flashes}
                         xref={referencedCellSet}
+                        flare={flare.gridFlare}
+                        duck={flare.gridDuck}
                         onCellClick={onCellClick}
                         onFlashEnd={onFlashEnd}
                       />
@@ -1888,14 +1924,33 @@ function LiveGame({
                 to the current cursor cell, which survives completion. Drawn from the first frame
                 and held like the grid until the first welcome, so its arrival never moves the
                 board: on a desk the stage centres the board and this row together. */}
-                <div className={TRAY_ROW}>
-                  <ReactionTray
-                    options={reactionSet.options}
-                    disabled={awaitingFirstSync}
-                    onReact={(emoji) => reactions.send(emoji, selection.cell)}
-                    hold={cellHold(reactions, selection.cell)}
-                  />
+                <div className={cn(TRAY_ROW, "relative")}>
+                  {/* A call to the room lies over this row while it lasts (FlareLine), never in
+                  the flow, so nothing moves; the tray steps out under it and back after. */}
+                  <div
+                    className="flare-tray"
+                    data-covered={flare.covered || undefined}
+                    inert={flare.covered}
+                  >
+                    <ReactionTray
+                      options={reactionSet.options}
+                      disabled={awaitingFirstSync}
+                      onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                      hold={cellHold(reactions, selection.cell)}
+                      trailing={flare.button}
+                    />
+                  </div>
+                  {flare.line !== null && (
+                    <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+                      {flare.line}
+                    </div>
+                  )}
                 </div>
+                {/* What a screen reader hears of a call, quietly and after the person's own
+                typing (F18). */}
+                <p className="sr-only" aria-live="polite">
+                  {flare.announce}
+                </p>
               </div>
 
               <ClueRail

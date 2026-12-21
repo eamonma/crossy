@@ -14,6 +14,8 @@ import type { Selection } from "../input/actions";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
+import type { DuckPhase } from "./duck";
+import { duckedFill } from "./flareMarks";
 
 const CELL = 36;
 
@@ -44,6 +46,39 @@ export interface PresenceEntry {
   direction: Direction;
 }
 
+/**
+ * A call to the room showing on this board (design/solve/FLARE.md F8): the called word's squares
+ * wear `wash`, and each caller's square goes solid with their initial in the square's ink. While
+ * `leaving`, every square paints its own ground again and the marks fade out on the transition.
+ * The viewer's own square always keeps its own look.
+ */
+export interface BoardFlare {
+  readonly word: readonly number[];
+  /** The wash's paint (flareMarks.ts washFill). */
+  readonly wash: string;
+  /** Each caller's square: who, its solid paint, the ink on it and their initial. */
+  readonly squares: ReadonlyMap<
+    number,
+    {
+      readonly userId: string;
+      readonly fill: string;
+      readonly ink: string;
+      readonly initial: string;
+    }
+  >;
+  readonly leaving: boolean;
+}
+
+/**
+ * The board's duck while one runs (F9, duck.ts): squares outside `forward` step back, their grounds
+ * and the marks on them (numbers, other cursors, circles), never their letters. Down and held, they
+ * are back; up, they return.
+ */
+export interface BoardDuck {
+  readonly forward: ReadonlySet<number>;
+  readonly phase: DuckPhase;
+}
+
 /** One conflict flash in flight: the writer's color fading over the cell. */
 export interface FlashEntry {
   color: string;
@@ -66,6 +101,10 @@ interface Props {
   /** Pencil mode is on (D33): the current square gains a graphite underline, so the next letter's
    * style shows where the eyes already are. */
   pencilMode?: boolean;
+  /** A call to the room showing on this board (F8); absent on read-only surfaces. */
+  flare?: BoardFlare | null;
+  /** The board's duck while one runs (F9). */
+  duck?: BoardDuck | null;
   onCellClick: (cell: number) => void;
   onFlashEnd: (cell: number, nonce: number) => void;
 }
@@ -135,13 +174,21 @@ function PresenceStack({
     <>
       {letter(source === null ? LETTER_SHIFT : PHOTO_LETTER_SHIFT)}
       <g
+        className="presence-mark"
         transform={`translate(${x + 27},${y + 3}) scale(${7 / 12})`}
         fill={entry.color}
       >
         <path d={cursorPath(entry.direction)} />
       </g>
-      <circle cx={cx} cy={cy} r={puck.radius} fill={entry.color} />
+      <circle
+        className="presence-mark"
+        cx={cx}
+        cy={cy}
+        r={puck.radius}
+        fill={entry.color}
+      />
       <text
+        className="presence-mark"
         x={cx}
         y={cy}
         fontSize={8}
@@ -158,6 +205,7 @@ function PresenceStack({
             <circle cx={cx} cy={cy} r={photoRadius} />
           </clipPath>
           <image
+            className="presence-mark"
             href={source}
             x={cx - photoRadius}
             y={cy - photoRadius}
@@ -195,6 +243,8 @@ export function CrosswordGrid({
   xref = EMPTY,
   pencil = EMPTY,
   pencilMode = false,
+  flare = null,
+  duck = null,
   onCellClick,
   onFlashEnd,
 }: Props) {
@@ -202,6 +252,8 @@ export function CrosswordGrid({
   const grid: Grid = { cols, rows, blocks: puzzle.blocks };
   const activeWord = activeWordCells(grid, selection);
   const teammateCells = new Set(presence.keys());
+  const flareWord = flare === null ? EMPTY : new Set(flare.word);
+  const ducking = duck !== null && duck.phase !== "up";
   // Clip ids are document-global: two boards on one page must not resolve each other's.
   const clipPrefix = `presence-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -220,27 +272,71 @@ export function CrosswordGrid({
     );
     const number = puzzle.numbers.get(cell);
     const value = fills.get(cell);
-    const here = presence.get(cell) ?? [];
+    // The flare's marks (F8): never on the viewer's own square, and gone while they leave.
+    const own = cell === selection?.cell;
+    const marked =
+      flare !== null &&
+      !own &&
+      (flareWord.has(cell) || flare.squares.has(cell));
+    const solid =
+      flare !== null && marked && !flare.leaving
+        ? flare.squares.get(cell)
+        : undefined;
+    const washed =
+      flare !== null && marked && !flare.leaving && solid === undefined;
+    const ducked = ducking && duck !== null && !duck.forward.has(cell);
+    // A caller's own cursor on their called square is said once, by the square's initial.
+    const here = (presence.get(cell) ?? []).filter(
+      (p) => solid === undefined || p.userId !== solid.userId,
+    );
+    const letterInk =
+      solid !== undefined
+        ? solid.ink
+        : pencil.has(cell)
+          ? "var(--letter-pencil)"
+          : "var(--letter)";
     const letter = (shift: number) =>
       value !== undefined &&
       !isBlock && (
         <text
+          className="cell-letter"
           x={x + CELL / 2 + shift}
           y={y + 32}
           fontSize={24}
           textAnchor="middle"
           // Graphite is the only change a pencil letter makes (D33). Ink already sits at the
           // family's lightest cut (Schibsted Grotesk starts at 400), so there is no lighter
-          // weight to drop to; the colour carries the difference.
-          fill={pencil.has(cell) ? "var(--letter-pencil)" : "var(--letter)"}
+          // weight to drop to; the colour carries the difference. On a caller's solid square
+          // the letter takes the square's ink (F8).
+          fill={letterInk}
         >
           {value}
         </text>
       );
+    const ground =
+      solid !== undefined
+        ? solid.fill
+        : washed && flare !== null
+          ? flare.wash
+          : role === "teammate" && here[0] !== undefined
+            ? `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`
+            : null;
 
     cells.push(
-      <g key={cell}>
+      <g
+        key={cell}
+        data-cell={cell}
+        data-flare={
+          flare !== null && marked
+            ? flare.leaving
+              ? "leaving"
+              : "on"
+            : undefined
+        }
+        data-ducked={ducked || undefined}
+      >
         <rect
+          className="cell-ground"
           x={x}
           y={y}
           width={CELL}
@@ -253,15 +349,18 @@ export function CrosswordGrid({
             cursor: isBlock ? "default" : "pointer",
             // A friend's square wears their own colour at --teammate-coat over --cell-teammate;
             // gold is the lamp on your own square. A coat of 0 (light) leaves --cell-teammate.
-            ...(role === "teammate" && here[0] !== undefined
-              ? {
-                  fill: `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`,
-                }
-              : {}),
+            // A call's wash or solid square takes the ground (F8); the duck takes the rest back
+            // toward the room (F9).
+            ...(ducked
+              ? { fill: duckedFill(ground ?? `var(--cell-${role})`) }
+              : ground !== null
+                ? { fill: ground }
+                : {}),
           }}
         />
         {puzzle.circles.has(cell) && (
           <circle
+            className="cell-mark"
             cx={x + CELL / 2}
             cy={y + CELL / 2}
             r={CELL / 2.1}
@@ -272,17 +371,36 @@ export function CrosswordGrid({
         )}
         {number !== undefined && (
           <text
+            className="cell-mark"
             x={x + 2}
             y={y + 10}
             fontSize={10}
             fontWeight={700}
-            fill="var(--clue-number)"
+            fill={solid !== undefined ? solid.ink : "var(--clue-number)"}
           >
             {number}
           </text>
         )}
         {/* A single teammate's stack places the letter itself: its step depends on the photo. */}
-        {here.length !== 1 && letter(here.length > 1 ? LETTER_SHIFT : 0)}
+        {here.length !== 1 &&
+          letter(here.length > 1 || solid !== undefined ? LETTER_SHIFT : 0)}
+        {/* The caller's initial on their square, where their cursor's puck sits (F8). */}
+        {solid !== undefined && (
+          <text
+            data-flare-initial
+            className="flare-initial"
+            x={x + PUCK.center}
+            y={y + PUCK.center}
+            fontSize={9}
+            fontWeight={700}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill={solid.ink}
+            pointerEvents="none"
+          >
+            {solid.initial}
+          </text>
+        )}
         {pencilMode && cell === selection?.cell && !isBlock && (
           <rect
             data-pencil-underline={cell}
@@ -307,12 +425,14 @@ export function CrosswordGrid({
         {here.length > 1 && (
           <>
             <circle
+              className="presence-mark"
               cx={x + 29}
               cy={y + 29}
               r={7}
               fill="var(--presence-badge)"
             />
             <text
+              className="presence-mark"
               x={x + 29}
               y={y + 29}
               fontSize={9}
@@ -357,6 +477,7 @@ export function CrosswordGrid({
     // (session replay is disabled outright at init; see ANALYTICS.md).
     <svg
       className="board ph-no-capture"
+      data-duck={duck?.phase}
       viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
       role="img"
       aria-label={Copy.solve.grid.name({ cols, rows })}

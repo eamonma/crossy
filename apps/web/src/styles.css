@@ -400,6 +400,153 @@
 }
 
 /*
+ * Calling the room (design/solve/FLARE.md). No pulse, ring or flash anywhere: salience is the
+ * board stepping back and the two marks.
+ *
+ * The board's duck (F9; ui/duck.ts): squares outside the forward set take their grounds toward the
+ * room and their marks (numbers, circles, other cursors, stickers) fade back, about 150 ms down and
+ * 250 ms up. Letters never change. The transitions exist only while a duck runs, so keyboard moves
+ * never animate a square.
+ */
+.board[data-duck] .cell-ground {
+  transition: fill 250ms cubic-bezier(0.45, 0, 0.55, 1);
+}
+.board[data-duck] g[data-ducked] .cell-ground {
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+.board[data-duck] :is(.cell-mark, .presence-mark) {
+  transition: opacity 250ms cubic-bezier(0.45, 0, 0.55, 1);
+}
+.board[data-duck] g[data-ducked] :is(.cell-mark, .presence-mark) {
+  opacity: 0.3;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+.board-wrap .board-stickers {
+  transition: opacity 250ms cubic-bezier(0.45, 0, 0.55, 1);
+}
+.board-wrap[data-duck="down"] .board-stickers,
+.board-wrap[data-duck="held"] .board-stickers {
+  opacity: 0.3;
+  transition-duration: 150ms;
+}
+
+/*
+ * The two marks (F8): the called word's wash and the caller's solid square arrive over 200 ms and
+ * leave over 300 ms (F10); under reduced motion both are a 120 ms fade (F17).
+ */
+.board g[data-flare] :is(.cell-ground, .cell-letter, .cell-mark) {
+  transition: fill 200ms var(--ease-out);
+}
+.board g[data-flare="leaving"] :is(.cell-ground, .cell-letter, .cell-mark) {
+  transition-duration: 300ms;
+}
+.flare-initial {
+  animation: flare-initial-in 200ms var(--ease-out) both;
+}
+@keyframes flare-initial-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board g[data-flare] :is(.cell-ground, .cell-letter, .cell-mark),
+  .board g[data-flare="leaving"] :is(.cell-ground, .cell-letter, .cell-mark) {
+    transition-duration: 120ms;
+  }
+  .flare-initial {
+    animation-duration: 120ms;
+  }
+}
+
+/*
+ * The line (F11, flare/FlareLine.tsx) lies over the reaction row; the tray under it steps out and
+ * back in on the same beat, so the row reads as one place that changed its words.
+ */
+.flare-line {
+  animation: flare-line-in 220ms var(--ease-out) both;
+  transition:
+    opacity 300ms var(--ease-out),
+    translate 300ms var(--ease-out);
+}
+.flare-line[data-phase="fading"] {
+  opacity: 0;
+  translate: 0 2px;
+}
+@keyframes flare-line-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+.flare-line[data-reduced] {
+  animation: flare-line-fade 120ms ease-out both;
+  transition: opacity 120ms ease-out;
+}
+.flare-line[data-reduced][data-phase="fading"] {
+  translate: none;
+}
+@keyframes flare-line-fade {
+  from {
+    opacity: 0;
+  }
+}
+.flare-tray {
+  transition: opacity 200ms var(--ease-out);
+}
+.flare-tray[data-covered] {
+  opacity: 0;
+}
+
+/*
+ * The call button (F1, F3, F5): your own square in the row's last stamp. A hold fills the stamp
+ * from its foot in your colour, linearly, as long as the half second it takes; let go early and it
+ * drains. Resting, the square sits dimmed until it can send again.
+ */
+.call-button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.call-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--call) 26%, transparent);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 160ms var(--ease-out);
+}
+.call-button[data-state="holding"] .call-fill {
+  transform: scaleY(1);
+  transition: transform 500ms linear;
+}
+.call-face {
+  position: relative;
+  transition:
+    scale 150ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.call-button[data-state="holding"] .call-face {
+  scale: 0.94;
+}
+.call-button[data-state="resting"] .call-face {
+  opacity: 0.38;
+}
+@media (hover: hover) and (pointer: fine) {
+  .call-button:hover {
+    background: var(--color-fill-quiet);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .call-button[data-state="holding"] .call-face {
+    scale: none;
+  }
+}
+
+/*
  * Reaction stickers (ROADMAP Phase 7 Wave 7.3), rendered as an HTML overlay above the board SVG
  * (reactions/ReactionStickers.tsx). The feel is the iMessage-loud grammar (owner ruling
  * 2026-07-14, replacing the original spring slap): the sticker fades in small, balloons to ~1.9x,

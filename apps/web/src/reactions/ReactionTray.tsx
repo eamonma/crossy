@@ -3,6 +3,7 @@
 // to react at your current cell. It teaches its own shortcuts without shouting: the `/` leader hint
 // leads the strip, and the two direct-key slots (slots 1 and 2) wear their `!` and `?` keycaps. The strip
 // renders the caller's resolved personal set (§12), so it reshapes to a user's five with no edit here.
+import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import { LEADER_KEY } from "./reactionSet";
 import type { ReactionOption } from "./reactionSet";
@@ -21,6 +22,7 @@ export function ReactionTray({
   onReact,
   disabled = false,
   hold,
+  trailing,
   className,
 }: {
   /** The caller's resolved reaction options in slot order (the personal set, §12). */
@@ -30,6 +32,9 @@ export function ReactionTray({
   disabled?: boolean;
   /** On a completed board: a tap sends one, a hold streams the finish spam (PROTOCOL.md §9). */
   hold?: ReactionHold | undefined;
+  /** What ends the row past a rule, set apart from the emoji: the call button
+   * (design/solve/FLARE.md F1), where the room has one. */
+  trailing?: ReactNode;
   className?: string;
 }) {
   const press = useHoldPress(hold, onReact);
@@ -83,6 +88,12 @@ export function ReactionTray({
           )}
         </button>
       ))}
+      {trailing !== undefined && trailing !== null && (
+        <>
+          <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
+          {trailing}
+        </>
+      )}
     </div>
   );
 }
