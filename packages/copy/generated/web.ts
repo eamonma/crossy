@@ -3261,7 +3261,7 @@ export const party = {
     },
     /**
      * {page} of {pages}
-     * Note: On the TV under the small board when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
+     * Note: On the TV under the clock, beside the count of open clues, when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
      */
     page: (args: { page: number; pages: number }): string => integer.format(args.page) + " of " + integer.format(args.pages),
   },

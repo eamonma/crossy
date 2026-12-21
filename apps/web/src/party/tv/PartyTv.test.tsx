@@ -181,6 +181,31 @@ describe("PartyTv", () => {
     expect(html).toContain(Copy.party.openClues.count({ count: open }));
   });
 
+  it("§9b, INV-6: the open clues are a clue view, each clue's squares holding the room's fill, pencil and check marks as they stand", () => {
+    const cells = empty();
+    const [a, b, c] = [...Array(CELLS).keys()].filter(
+      (i) => !puzzle.blocks.has(i),
+    );
+    cells[a!] = { v: "Q", by: "ada" };
+    cells[b!] = { v: "R", by: "bo", p: true };
+    cells[c!] = { v: "Z", by: "cy" };
+    const html = tv({
+      cells,
+      firstFillAt: "2026-12-15T20:00:00Z",
+      checkedWrongCells: [c!],
+      screenOptions: { openClues: true, joinCode: false },
+    });
+    const squares = html.match(/class="tv-sq"/g) ?? [];
+    const open = [...puzzle.acrossClues, ...puzzle.downClues];
+    expect(squares.length).toBe(
+      open.reduce((n, clue) => n + clue.cells.length, 0),
+    );
+    // Each letter in the squares of both its words, as it stands on the board.
+    expect(html.match(/<span>Q<\/span>/g)?.length).toBe(2);
+    expect(html).toMatch(/data-pencil="true"[^>]*><span>R<\/span>/);
+    expect(html).toMatch(/data-wrong="true"[^>]*><span>Z<\/span>/);
+  });
+
   it("§9b: with the join code on, the roll seats the QR with the room's code from the board", () => {
     const html = tv({
       ...midSolve(),

@@ -466,7 +466,7 @@ It is the new `board.screenOptions`, `inviteCode` and all.
 
 **Rate limit.** Per socket, at most 10 `setScreenOptions` a second; excess is dropped silently, as `moveCursor`'s is (section 9).
 
-**What a screen does with them** is the screen's, not the wire's. On the web TV, open clues take the screen while the option is on, the board small beside them, and also through a stall, a minute with no letter, handing the board back on the first letter after it; the join code sits in the screen's list of people as one more place at the table. A TV never sends the command, and nothing a screen shows is ever written back.
+**What a screen does with them** is the screen's, not the wire's. On the web TV, open clues take the screen while the option is on, as a clue view with no board, each clue over its own row of squares holding the room's fill as it stands, and also through a stall, a minute with no letter, handing the board back on the first letter after it; the join code sits in the screen's list of people as one more place at the table. A TV never sends the command, and nothing a screen shows is ever written back.
 
 `vectors/party/screen-options.json` pins `stepScreenOptions`: legality, every field rule, the senders, a flag left out, and when the invite code travels. The rate limit is the session's, in front of the step, and is pinned by its tests.
 

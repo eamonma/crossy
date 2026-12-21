@@ -9,7 +9,7 @@ import {
   castForm,
   fitBox,
   joinShown,
-  openBoard,
+  openCluesBox,
   pageBoard,
   rollBoard,
   spacedCode,
@@ -55,7 +55,7 @@ describe("spacedCode", () => {
   });
 });
 
-describe("the solve frame (owner ruling 2026-12-19: Roll call, open clues)", () => {
+describe("the solve frame (owner rulings 2026-12-19 and 2026-12-20: Roll call, the open clues as a clue view)", () => {
   it("seats a square board at 58 units on the right, beside the 51-unit roll", () => {
     expect(rollBoard(15, 15)).toEqual({ x: 58.5, y: 4.75, w: 58, h: 58 });
   });
@@ -68,12 +68,18 @@ describe("the solve frame (owner ruling 2026-12-19: Roll call, open clues)", () 
     expect(b.y + b.h / 2).toBeCloseTo(4.75 + 29);
   });
 
-  it("makes the board small beside the open clues, its right edge where the roll's board had it", () => {
-    const b = openBoard(15, 15);
-    expect(b.w).toBe(OPEN.side);
-    expect(b.x + b.w).toBe(116.5);
-    // The clue columns end a gap before the board's column.
-    expect(OPEN.cluesX + OPEN.cluesW).toBeLessThan(b.x);
+  it("gives the open clues the whole frame under the clock: no board in that mode", () => {
+    const box = openCluesBox(false);
+    expect(box.x).toBe(3.5);
+    expect(box.x + box.w).toBe(116.5);
+    expect(box.y).toBeGreaterThanOrEqual(OPEN.headH);
+    expect(box.y + box.h).toBeLessThanOrEqual(67.5 - 2.5);
+  });
+
+  it("with the join code on, the clues give up a rail on the right for its QR, clear of it", () => {
+    const box = openCluesBox(true);
+    expect(box.x + box.w + OPEN.railGap).toBe(116.5 - OPEN.rail);
+    expect(OPEN.rail).toBeGreaterThanOrEqual(9);
   });
 
   it("fits any aspect within its box", () => {

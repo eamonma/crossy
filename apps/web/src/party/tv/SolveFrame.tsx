@@ -1,16 +1,18 @@
 // The solve screen (owner ruling 2026-12-19): Roll call every day, open clues in a stall.
 //
 // Roll call: the roll on the left (roll.ts), each person present in a row with the clue they are on,
-// and the board large on the right. Open clues: the clues with an empty square across the left
-// (openClues.ts, OpenClueList.tsx), each lit clue with who is on it, and the board small in the
-// right column under the clock. A stall or the room's option (PROTOCOL.md §9b) hands the screen to
-// the open clues; sustained typing after a stall hands it back (phase.ts). The change is calm and
-// slow both ways: the roll steps out, the board glides to its small place and dims a little, then
-// the clues come up; back, the reverse. Under Reduce Motion it is a cut.
+// and the board large on the right. Open clues (owner ruling 2026-12-20): a clue view without the
+// board, every clue with an empty square across the whole frame (openClues.ts, OpenClueList.tsx),
+// each with its own row of squares holding the room's fill (clueView.ts), each lit clue with who is
+// on it, and the clock with the count of open clues over the top right. A stall or the room's
+// option (PROTOCOL.md §9b) hands the screen to the open clues; sustained typing after a stall hands
+// it back (phase.ts). The change is calm and slow both ways: the roll steps out and the board fades
+// where it stands, then the clues come up; back, the reverse. The room's reactions stay where the
+// board stood. Under Reduce Motion it is a cut.
 //
 // The join code, when the room has it on, is the roll's last seat: one more place at the table.
-// In open clues it stands under the small board.
-import { useMemo } from "react";
+// In open clues it stands in a rail of its own on the right, clear of every clue.
+import { useCallback, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { renderSVG } from "uqr";
 import { Copy } from "@crossy/copy/web";
@@ -20,9 +22,15 @@ import { ClueText } from "../../ui/ClueText";
 import { richParts } from "../../ui/richText";
 import type { GameStore } from "../../store/gameStore";
 import { LiveBoard } from "./LiveBoard";
-import { OPEN, openBoard, rollBoard, spacedCode, ROLL_FRAME } from "./layout";
+import {
+  OPEN,
+  openCluesBox,
+  rollBoard,
+  spacedCode,
+  ROLL_FRAME,
+} from "./layout";
 import type { Box } from "./layout";
-import { OpenClueList } from "./OpenClueList";
+import { OpenClueList, OpenPages } from "./OpenClueList";
 import { rollFit } from "./roll";
 import type { LitClue, RollRow } from "./roll";
 import type { NewestWord } from "./words";
@@ -34,6 +42,8 @@ export interface SolveFrameProps {
   /** With the standing check marks in `wrong`. */
   readonly puzzle: Puzzle;
   readonly fills: ReadonlyMap<number, string>;
+  /** Squares whose letter is pencil (D33), for the open clues' squares. */
+  readonly pencil: ReadonlySet<number>;
   readonly words: readonly NewestWord[];
   /** People whose word rests: on the board but no letter or move in the last minute. */
   readonly resting: ReadonlySet<string>;
@@ -59,25 +69,36 @@ export interface SolveFrameProps {
 
 export function SolveFrame(p: SolveFrameProps) {
   const roll = rollBoard(p.puzzle.cols, p.puzzle.rows);
-  const small = openBoard(p.puzzle.cols, p.puzzle.rows);
-  const style = {
-    "--open-dx": small.x - roll.x,
-    "--open-dy": small.y - roll.y,
-    "--open-k": small.w / roll.w,
-  } as CSSProperties;
   const open = p.mode === "open";
+  const join = p.joinCode !== null;
+  const clues = openCluesBox(join);
+  const [pager, setPager] = useState({ pages: 1, shown: 0 });
+  const onPages = useCallback(
+    (pages: number, shown: number) =>
+      setPager((was) =>
+        was.pages === pages && was.shown === shown ? was : { pages, shown },
+      ),
+    [],
+  );
+  const marks = useMemo(
+    () => ({ pencil: p.pencil, wrong: p.puzzle.wrong }),
+    [p.pencil, p.puzzle.wrong],
+  );
   return (
     <div
       className="tv-solve"
       data-mode={p.mode}
       data-reduced={p.reduced || undefined}
-      style={style}
     >
       <div className="tv-roll-layer" aria-hidden={open || undefined}>
         <RollColumn {...p} />
       </div>
 
-      <div className="tv-solve-board" style={place(roll)}>
+      <div
+        className="tv-solve-board"
+        style={place(roll)}
+        aria-hidden={open || undefined}
+      >
         <div
           className="tv-board"
           style={{
@@ -103,31 +124,33 @@ export function SolveFrame(p: SolveFrameProps) {
         aria-hidden={!open || undefined}
       >
         <div className="tv-open-head">{p.head}</div>
-        <div
-          className="tv-open-side"
-          style={{
-            left: `calc(var(--u) * ${small.x})`,
-            width: `calc(var(--u) * ${OPEN.side})`,
-          }}
-        >
+        <div className="tv-open-side">
           <span className="tv-clock">{p.clock}</span>
           <span className="tv-open-count">
+            <OpenPages pages={pager.pages} shown={pager.shown} />
             {Copy.party.openClues.count({ count: p.open.length })}
           </span>
         </div>
         <OpenClueList
           open={p.open}
           lit={p.lit}
+          fills={p.fills}
+          marks={marks}
+          words={p.words}
+          resting={p.resting}
+          colorOf={p.colorOf}
           onNight={p.onNight}
           active={open}
-          pagesX={small.x}
+          box={clues}
+          onPages={onPages}
         />
         {p.joinCode !== null && (
           <div
             className="tv-open-join"
             style={{
-              left: `calc(var(--u) * ${small.x})`,
-              top: `calc(var(--u) * ${small.y + small.h + 2.5})`,
+              left: `calc(var(--u) * ${clues.x + clues.w + OPEN.railGap})`,
+              width: `calc(var(--u) * ${OPEN.rail})`,
+              top: `calc(var(--u) * ${clues.y})`,
             }}
           >
             <JoinQr code={p.joinCode} />

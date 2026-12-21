@@ -117,8 +117,6 @@ import "./tv.css";
 
 /** The lobby's board waits a little below full light for the first letter. */
 const LOBBY_DIM = 0.85;
-/** The small board beside the open clues sits a little below full light. */
-const OPEN_DIM = 0.82;
 /** The flat mark's size, in TV units. */
 const MARK_UNITS = 3.4;
 
@@ -219,18 +217,21 @@ export function PartyTv({
   );
 
   // Letters as they stand (INV-10's composite, as the solve screen paints them) and who wrote each.
-  const { fills, writers } = useMemo(() => {
+  // Which of those letters are pencil (D33), for the open clues' squares.
+  const { fills, writers, pencil } = useMemo(() => {
     void version;
     const f = new Map<number, string>();
     const w = new Map<number, string>();
+    const p = new Set<number>();
     for (let cell = 0; cell < puzzle.cols * puzzle.rows; cell += 1) {
       const value = store.renderValue(cell);
       if (value === null) continue;
       f.set(cell, value);
+      if (store.renderPencil(cell)) p.add(cell);
       const by = store.writerOf(cell);
       if (by !== null) w.set(cell, by);
     }
-    return { fills: f, writers: w };
+    return { fills: f, writers: w, pencil: p };
   }, [store, version, puzzle]);
 
   const phase = tvPhase({
@@ -245,14 +246,13 @@ export function PartyTv({
   // Mid-solve: Roll call, or the open clues through a stall or while the room asks for them.
   const options = store.screenOptions;
   const mode = solveMode(phase, options.openClues);
+  // The open clues carry no board, so only the lobby and a stall dim it.
   const dim =
     phase === "lobby"
       ? LOBBY_DIM
-      : mode === "open"
-        ? Math.min(OPEN_DIM, stallDim(now - quiet.lastAt, stall, reduced))
-        : phase === "stall"
-          ? stallDim(now - quiet.lastAt, stall, reduced)
-          : 1;
+      : phase === "stall"
+        ? stallDim(now - quiet.lastAt, stall, reduced)
+        : 1;
 
   useCrosstopherBeats(store, phase, reduced);
   const reactions = useTvReactions(store, puzzle);
@@ -465,6 +465,7 @@ export function PartyTv({
       store={store}
       puzzle={markedPuzzle}
       fills={fills}
+      pencil={pencil}
       words={words}
       resting={resting}
       colorOf={colorOf}

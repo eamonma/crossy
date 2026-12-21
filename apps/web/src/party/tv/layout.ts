@@ -27,8 +27,9 @@ export function spacedCode(code: string): string {
 
 // ---- The solve frame (owner ruling 2026-12-19): Roll call every day, open clues in a stall ----
 // One 120 by 67.5 unit frame. Roll call: the roll on the left, the board large on the right. Open
-// clues: the clue columns across the left, the board small in the right column under the clock.
-// The board moves between its two boxes; everything else crossfades.
+// clues (owner ruling 2026-12-20, a clue view without the board): the clue columns across the whole
+// frame under the clock, each clue with its own row of squares (clueView.ts). The board fades out
+// where it stands; everything else crossfades.
 
 export interface Box {
   readonly x: number;
@@ -60,23 +61,22 @@ export function rollBoard(cols: number, rows: number): Box {
 }
 
 /**
- * Open clues' frame: the board's column on the right (`side` units wide, the clock over it), and
- * the clue columns across the rest. Sized so 25 open clues of a daily 15 by 15 fit one screen at
- * 1080p within the 2.25-unit floor (owner ruling 2026-12-19: the board smaller in this mode).
+ * Open clues' frame: the head and the clock along the top (`headH` units), the clue columns across
+ * the whole width under them. With the join code on, its QR takes a rail on the right (`rail` units
+ * wide, `railGap` clear of the clues), so the room's code never sits over a clue.
  */
 export const OPEN = {
-  side: 21,
-  boardY: 11,
-  cluesX: 3.5,
-  cluesY: 7,
-  cluesW: 88.5,
-  cluesH: 59.5,
+  headH: 11.5,
+  bottom: 64.5,
+  rail: 14,
+  railGap: 3,
 } as const;
 
-/** Open clues' board: small in the right column, under the clock. */
-export function openBoard(cols: number, rows: number): Box {
-  const { w, h } = fitBox(cols, rows, { w: OPEN.side, h: OPEN.side });
-  return { x: RIGHT - w, y: OPEN.boardY, w, h };
+/** The open clues' box: the frame under the head, less the join code's rail while it is on. */
+export function openCluesBox(join: boolean): Box {
+  const x = ROLL_FRAME.x;
+  const right = join ? RIGHT - OPEN.rail - OPEN.railGap : RIGHT;
+  return { x, y: OPEN.headH, w: right - x, h: OPEN.bottom - OPEN.headH };
 }
 
 // ---- The screening's Page (owner ruling 2026-12-19, "page is good for tv endgame") -----------
