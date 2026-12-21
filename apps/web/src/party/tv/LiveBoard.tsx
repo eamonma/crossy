@@ -8,7 +8,11 @@ import type { CSSProperties } from "react";
 import type { GameStore } from "../../store/gameStore";
 import type { Puzzle } from "../../domain/types";
 import { CrosswordGrid } from "../../ui/CrosswordGrid";
-import type { FlashEntry, PresenceEntry } from "../../ui/CrosswordGrid";
+import type {
+  BoardFlare,
+  FlashEntry,
+  PresenceEntry,
+} from "../../ui/CrosswordGrid";
 import type { NewestWord } from "./words";
 
 /** One square in the grid's SVG units (CrosswordGrid's convention). */
@@ -27,6 +31,7 @@ export function LiveBoard({
   words,
   resting = NOBODY,
   colorOf,
+  flare = null,
 }: {
   store: GameStore;
   /** With the standing check marks already in `wrong`. */
@@ -37,6 +42,8 @@ export function LiveBoard({
   resting?: ReadonlySet<string>;
   /** A person's colour on the night ground. */
   colorOf: (userId: string) => string;
+  /** A call to the room, lit on the board in the caller's colour (design/solve/FLARE.md F19). */
+  flare?: BoardFlare | null;
 }) {
   const [flashes, setFlashes] = useState<ReadonlyMap<number, FlashEntry>>(
     () => new Map(),
@@ -68,6 +75,7 @@ export function LiveBoard({
         selection={null}
         presence={NO_PRESENCE}
         flashes={flashes}
+        flare={flare}
         onCellClick={NOOP}
         onFlashEnd={onFlashEnd}
       />

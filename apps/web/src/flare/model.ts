@@ -78,6 +78,8 @@ export function receiveFlare(
   notice: FlareNotice,
   room: FlareRoom,
   now: number,
+  /** How long a call holds: 5 s on a phone or computer (F10), longer on the room's TV (F19). */
+  holdMs: number = FLARE_MARKS_MS,
 ): FlareReceived {
   const ignored = { shown: current, change: "ignored" as const };
   if (!room.ongoing || !room.boardShown) return ignored;
@@ -93,7 +95,7 @@ export function receiveFlare(
     color: person?.color ?? null,
     cell: notice.cell,
   };
-  const until = now + FLARE_MARKS_MS;
+  const until = now + holdMs;
   const live =
     current !== null && flarePhase(current, now) !== "gone" ? current : null;
 

@@ -63,19 +63,26 @@ export function flareRoom(open = 14): FlareRoom {
     selfId: self.userId,
     sent,
     notice,
-    call(name, tag, at = 0) {
-      const person = store.participants.find((p) =>
-        p.displayName.startsWith(name),
-      );
-      const m = /^(\d+)([AD])$/.exec(tag);
-      if (person === undefined || m === null) return;
-      const direction = m[2] === "A" ? "across" : "down";
-      const list =
-        direction === "across" ? puzzle.acrossClues : puzzle.downClues;
-      const clue = list.find((c) => c.number === Number(m[1]));
-      if (clue === undefined) return;
-      const cell = clue.cells[Math.min(at, clue.cells.length - 1)]!;
-      notice(person.userId, cell, direction);
-    },
+    call: (name, tag, at = 0) => callIn(store, puzzle, name, tag, at),
   };
+}
+
+/** A flare from the first member whose name starts with `name`, at the word `tag` ("18A") on its
+ * `at`th square, fed to `store` as the session would relay it. The party TV lab uses it too. */
+export function callIn(
+  store: GameStore,
+  puzzle: Puzzle,
+  name: string,
+  tag: string,
+  at = 0,
+): void {
+  const person = store.participants.find((p) => p.displayName.startsWith(name));
+  const m = /^(\d+)([AD])$/.exec(tag);
+  if (person === undefined || m === null) return;
+  const direction = m[2] === "A" ? "across" : "down";
+  const list = direction === "across" ? puzzle.acrossClues : puzzle.downClues;
+  const clue = list.find((c) => c.number === Number(m[1]));
+  if (clue === undefined) return;
+  const cell = clue.cells[Math.min(at, clue.cells.length - 1)]!;
+  store.receive({ type: "flare", userId: person.userId, cell, direction });
 }

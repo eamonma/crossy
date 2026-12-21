@@ -34,6 +34,8 @@ import { OpenClueList, OpenPages } from "./OpenClueList";
 import { rollFit } from "./roll";
 import type { LitClue, RollRow } from "./roll";
 import type { NewestWord } from "./words";
+import type { FlareShown } from "../../flare/model";
+import { TvCall, tvBoardFlare } from "./TvCall";
 
 export interface SolveFrameProps {
   readonly mode: "roll" | "open";
@@ -65,6 +67,11 @@ export interface SolveFrameProps {
   /** The room's invite code while the join code is on, else null. */
   readonly joinCode: string | null;
   readonly stickers: ReactNode;
+  /** A call to the room showing (design/solve/FLARE.md F19), or null. */
+  readonly call?: {
+    readonly shown: FlareShown;
+    readonly phase: "on" | "fading";
+  } | null;
 }
 
 export function SolveFrame(p: SolveFrameProps) {
@@ -89,6 +96,7 @@ export function SolveFrame(p: SolveFrameProps) {
       className="tv-solve"
       data-mode={p.mode}
       data-reduced={p.reduced || undefined}
+      data-call={p.call?.phase}
     >
       <div className="tv-roll-layer" aria-hidden={open || undefined}>
         <RollColumn {...p} />
@@ -113,6 +121,11 @@ export function SolveFrame(p: SolveFrameProps) {
             words={p.words}
             resting={p.resting}
             colorOf={p.colorOf}
+            flare={
+              p.call != null && !open
+                ? tvBoardFlare(p.call.shown, p.call.phase, p.colorOf)
+                : null
+            }
           />
           {p.stickers}
         </div>
@@ -158,6 +171,23 @@ export function SolveFrame(p: SolveFrameProps) {
           </div>
         )}
       </section>
+
+      {/* F19: the caller takes the roll's place; over the open clues, which have no board to
+          light, the call brings its word's own squares. */}
+      {p.call != null && (
+        <div
+          className="tv-call-layer"
+          style={open ? undefined : place(ROLL_FRAME)}
+        >
+          <TvCall
+            key={p.call.shown.key}
+            shown={p.call.shown}
+            phase={p.call.phase}
+            colorOf={p.colorOf}
+            squares={open ? { fills: p.fills, marks } : null}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -111,6 +111,8 @@ import { litClues, rollRows } from "./roll";
 import { SolveFrame } from "./SolveFrame";
 import { SwitchToast } from "./SwitchToast";
 import { TvStickers, useTvReactions } from "./TvStickers";
+import { TV_FLARE_MS, TvCall, tvBoardFlare } from "./TvCall";
+import { useRoomFlare } from "../../flare/useRoomFlare";
 import { tvColor } from "./tvColor";
 import { EMPTY_MEMORY, newestWords, noteFill } from "./words";
 import "./tv.css";
@@ -256,6 +258,19 @@ export function PartyTv({
 
   useCrosstopherBeats(store, phase, reduced);
   const reactions = useTvReactions(store, puzzle);
+  // A call to the room (design/solve/FLARE.md F19): every one the seat receives, held about 8 s.
+  // The TV is never a caller, so none is its own, and its board is always on screen.
+  const flare = useRoomFlare({
+    store,
+    puzzle,
+    boardShown: true,
+    reduced,
+    holdMs: TV_FLARE_MS,
+  });
+  const call =
+    flare.shown !== null && flare.phase !== null
+      ? { shown: flare.shown, phase: flare.phase }
+      : null;
   const stickers = (
     <TvStickers puzzle={puzzle} reactions={reactions} reduced={reduced} />
   );
@@ -488,6 +503,7 @@ export function PartyTv({
       }
       joinCode={joinCode}
       stickers={stickers}
+      call={call}
     />
   ) : null;
 
@@ -559,6 +575,19 @@ export function PartyTv({
               <p className="tv-say" aria-live="polite">
                 {proposalLine({ self: false, name: proposerName })}
               </p>
+            )}
+            {/* A call before the first letter: the lobby's board lights it, and the caller is
+                named here, beside it (F19). */}
+            {call !== null && !solved && (
+              <div className="tv-call-lobby">
+                <TvCall
+                  key={call.shown.key}
+                  shown={call.shown}
+                  phase={call.phase}
+                  colorOf={colorOf}
+                  squares={null}
+                />
+              </div>
             )}
             {shownWord !== null && (
               <div className="tv-word-tag" aria-live="polite">
@@ -638,6 +667,11 @@ export function PartyTv({
                   fills={fills}
                   words={words}
                   colorOf={colorOf}
+                  flare={
+                    call === null
+                      ? null
+                      : tvBoardFlare(call.shown, call.phase, colorOf)
+                  }
                 />
                 {stickers}
               </>

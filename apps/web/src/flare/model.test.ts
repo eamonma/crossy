@@ -74,6 +74,19 @@ describe("F10 how long", () => {
   });
 });
 
+describe("F19 the TV's longer hold", () => {
+  it("F19: a screen may hold a call longer, about 8 seconds, and a join restarts that", () => {
+    const a = shown(
+      receiveFlare(null, notice("mara", 8, "across"), room(), 0, 8000),
+    );
+    expect(flareEnd(a)).toBe(8000);
+    const j = shown(
+      receiveFlare(a, notice("jun", 9, "across"), room(), 6000, 8000),
+    );
+    expect(flareEnd(j)).toBe(14000);
+  });
+});
+
 describe("F14 one at a time", () => {
   it("F14: a newer flare for a different word replaces the one showing", () => {
     const a = shown(receiveFlare(null, notice("mara", 8, "across"), room(), 0));

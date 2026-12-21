@@ -49,6 +49,8 @@ export function useRoomFlare(opts: {
   /** The board is on screen (F16): no sheet over it, the page visible. */
   readonly boardShown: boolean;
   readonly reduced: boolean;
+  /** How long a call holds; the room's TV holds it longer (F19). */
+  readonly holdMs?: number;
   /** A call landed, replaced another, or joined the one showing: the board's duck listens. */
   readonly onCall?: (shown: FlareShown, change: FlareChange) => void;
 }): RoomFlare {
@@ -83,6 +85,7 @@ export function useRoomFlare(opts: {
             },
           },
           at,
+          o.holdMs,
         );
         if (r.change === "ignored" || r.shown === null) return;
         shownRef.current = r.shown;
@@ -97,7 +100,7 @@ export function useRoomFlare(opts: {
   );
 
   // F10: the game leaving `ongoing` clears it at once; F16: so does the board leaving the screen.
-  useSyncExternalStore(store.subscribe, store.getVersion);
+  useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
   const ongoing = store.status === "ongoing";
   useEffect(() => {
     if ((!ongoing || !opts.boardShown) && shownRef.current !== null) {

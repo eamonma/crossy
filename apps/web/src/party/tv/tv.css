@@ -826,6 +826,94 @@
   transition: opacity 1000ms ease-out 1000ms;
 }
 
+/* A call to the room (design/solve/FLARE.md F19; TvCall.tsx). For about eight seconds the roll
+   steps back and the caller takes its place; over the open clues, which have no board, the clues
+   step back and the call stands in the middle of the frame with its word's own squares. No duck,
+   no pulse: the board is already calm. Reduce Motion cuts, as the rest of the solve screen does. */
+.tv-roll,
+.tv-open-clues {
+  transition: opacity 500ms ease-out;
+}
+.tv-solve[data-call="on"] .tv-roll {
+  opacity: 0;
+}
+.tv-solve[data-call="on"] .tv-open-clues {
+  opacity: 0.05;
+}
+.tv-call-layer {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  pointer-events: none;
+}
+.tv-solve[data-mode="open"] .tv-call-layer {
+  inset: calc(var(--u) * 11.5) calc(var(--u) * 14) calc(var(--u) * 6);
+}
+.tv-call {
+  animation: tv-call-in 600ms ease-out both;
+  transition: opacity 300ms ease-out;
+}
+.tv-call[data-phase="fading"] {
+  opacity: 0;
+}
+@keyframes tv-call-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--u) * 0.8);
+  }
+}
+.tv-call p {
+  margin: 0;
+}
+.tv-call-who {
+  font-size: calc(var(--u) * 4.6);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--tv-ink);
+  text-wrap: balance;
+}
+.tv-call-where {
+  margin-top: calc(var(--u) * 2.2) !important;
+  font-size: calc(var(--u) * 2);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tv-muted);
+}
+.tv-call-clue {
+  margin-top: calc(var(--u) * 0.8) !important;
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 4.2);
+  line-height: 1.16;
+  color: var(--tv-ink);
+  text-wrap: pretty;
+}
+.tv-call-squares {
+  --sq: 4.2;
+  align-self: flex-start;
+  width: max-content;
+  margin-top: calc(var(--u) * 2.6);
+}
+.tv-call .tv-sq {
+  background: color-mix(in srgb, var(--who) 34%, var(--cell-default));
+}
+/* Before the first letter the lobby has no roll: the caller is named in its side column. */
+.tv-call-lobby .tv-call-who {
+  font-size: calc(var(--u) * 3);
+}
+.tv-call-lobby .tv-call-where {
+  margin-top: calc(var(--u) * 1.4) !important;
+  font-size: calc(var(--u) * 1.6);
+}
+.tv-call-lobby .tv-call-clue {
+  font-size: calc(var(--u) * 2.6);
+}
+.tv-call .tv-sq[data-called] {
+  background: var(--at);
+  color: var(--cell-block);
+}
+
 /* The roll. */
 .tv-roll {
   position: absolute;
@@ -1625,8 +1713,14 @@
   .tv-roll-body,
   .tv-roll-meta,
   .tv-word-of,
-  .tv-word-of .tv-word-cell {
+  .tv-word-of .tv-word-cell,
+  .tv-roll,
+  .tv-open-clues,
+  .tv-call {
     transition: none !important;
+  }
+  .tv-call {
+    animation: none;
   }
   .tv-roll-clue,
   .tv-seat-qr,
