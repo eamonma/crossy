@@ -100,7 +100,7 @@ they serve, in the order people work: theme, fill, clues, review.
 ## Rules for messages
 
 1. **Thing, fact, next step.** Name what the message is about, say what is true, say what to do.
-   "51 Down can't be filled. No word matches ··TL·N. Change one of its letters."
+   "51 Down can't be filled. No word matches ??TL?N. Change one of its letters."
 2. **One message, one idea, two sentences or three.** The first sentence must make sense alone.
 3. **Buttons are a verb and an object.** Autofill grid. Add black square. Lock entry. Short
    everyday buttons stay as they are: Undo, Done, Cancel, Close.
@@ -112,15 +112,16 @@ they serve, in the order people work: theme, fill, clues, review.
 7. **Blame nobody and joke about nothing.** No metaphors: a reader should never have to work out
    what a road, a shelf or a pencil stands for.
 8. **Every color or mark also has words.** Say "Errors", not "Red".
-9. **Read it cold.** A reading-level score does not catch bad copy. "The road. 12 stops, 1 stuck."
-   scores as easy. Show the line alone to someone who has not seen the screen, and ask what it
-   means and what they would do next.
+9. **Write a blank letter as ?.** ??TL?N, as constructors and word searches do.
+10. **Read it cold.** A reading-level score does not catch bad copy. "The road. 12 stops, 1 stuck."
+    scores as easy. Show the line alone to someone who has not seen the screen, and ask what it
+    means and what they would do next.
 
 ### Patterns
 
 | Case                        | Write                                                                                                         | Not                                                                                      |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| An entry with no words      | 51 Down can't be filled. No word matches ··TL·N. Change one of its letters.                                   | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
+| An entry with no words      | 51 Down can't be filled. No word matches ??TL?N. Change one of its letters.                                   | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
 | A grid that can't be filled | This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix. | No fill from here. Every slot still has words, yet they cannot all agree. Proved in 2 s. |
 | Autofill ran out of time    | Autofill ran out of time. It filled 61 of 78 entries. Keep them, or try for longer.                           | Not settled in 10 s. It reached 61 of 78 words and proved nothing either way.            |
 | A fix and its cost          | Clear TEMPO. 12 words would then fit 51 Down. This removes a theme entry.                                     | Clear TEMPO. Its E is at fault. TEMPO is one of yours.                                   |
