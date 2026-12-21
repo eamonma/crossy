@@ -34,7 +34,7 @@ object FlarePaint {
 
     /** How far a square sinks toward the blocks at the duck's full depth, per ground. Dark paper is
      *  already near the blocks, so it travels further to read as a step. */
-    const val DUCK_SINK_LIGHT: Double = 0.07
+    const val DUCK_SINK_LIGHT: Double = 0.1
     const val DUCK_SINK_DARK: Double = 0.34
 
     /** The called square: solid in the caller's colour, its letter and initial in the board's ink or

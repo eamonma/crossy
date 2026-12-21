@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -103,37 +104,44 @@ internal fun FlareLine(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Pucks(content.people, ground)
-            Text(
-                content.here,
-                color = ink,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-            )
-            Text(
-                content.tag,
-                color = ink,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                style = androidx.compose.ui.text.TextStyle.Default.withTabularNumerals(),
-            )
-            if (content.back == null) {
+            // Who and where take what the way back and the cross leave. The names yield first: they
+            // cut short before the label ever does, and the clue's text takes whatever is left.
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
-                    content.clue,
-                    color = FlarePaint.lineQuiet(ground).toColor(),
-                    fontSize = 13.sp,
+                    content.here,
+                    color = ink,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = if (content.back == null) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f, fill = false),
                 )
-                if (content.goTo != null) GoChevron(ink.copy(alpha = 0.55f))
-            } else {
-                Box(Modifier.weight(1f))
-                BackPill(content.back, ground, onBack)
+                Text(
+                    content.tag,
+                    color = ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = androidx.compose.ui.text.TextStyle.Default.withTabularNumerals(),
+                )
+                if (content.back == null) {
+                    Text(
+                        content.clue,
+                        color = FlarePaint.lineQuiet(ground).toColor(),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
+            if (content.back != null) BackPill(content.back, ground, onBack)
+            else if (content.goTo != null) GoChevron(ink.copy(alpha = 0.55f))
             DismissCross(ground, onDismiss)
         }
     }
