@@ -1,7 +1,10 @@
 // A word shown on the party TV (PROTOCOL.md section 9a, "Showing a word"; brand log 2026-12-15,
 // Lifted), screened: its keystrokes cut by the endgame's own word detail (EndgamePlayer.partsOf,
-// the call Story makes) and paced by the endgame's Steady clock at the TV's own numbers, and what each square shows at each
+// the call Story makes) and paced by Story's own Steady clock, the one the phones and the web play
+// a word on (ENDGAME-SURFACE.md section 5, "Steady replay"), and what each square shows at each
 // step. No time is on the wire: the TV is told a word and who showed it, and paces the rest itself.
+// The rise and the lead before the tries are the TV's; the tries themselves are Story's to the
+// keystroke, every one of them landed before the word holds.
 // It lives with the follower because the TV reads the endgame only through this folder
 // (party-tv-reads-the-endgame-stage-only). Pure.
 //
@@ -12,21 +15,15 @@
 import type { StoryParts } from "../../endgame/player";
 import type { PlayLog } from "../../endgame/playLog";
 import type { Keystroke } from "../../endgame/wire";
-import { SteadyClock } from "../../endgame/wordStory";
-import type { WordStory } from "../../endgame/wordStory";
+import type { SteadyClock, WordStory } from "../../endgame/wordStory";
 
-/** The screening's numbers. Ms unless named. */
+/** The screening's numbers, in ms. The tries' pace is not here: it is Story's (STORY). */
 export const SCREENING = {
   /** The word rising out of the board. Close sets it back down in `closeMs`. */
   openMs: 1400,
   closeMs: 900,
   /** What the paused board held in the word fades, so the story starts from empty. */
   leadMs: 600,
-  /** One keystroke, a change of hands, and the longest the tries may take: seconds, the Steady
-   * clock's units. Slower than the phone's (0.25, 0.25, 12): a room reads it from a sofa. */
-  step: 0.42,
-  beat: 0.55,
-  cap: 12,
   /** Steps a struck letter stays before the square empties. */
   eraseLinger: 2,
 } as const;
@@ -47,30 +44,26 @@ export interface Screening {
   readonly keys: readonly Keystroke[];
   readonly cells: readonly number[];
   readonly story: WordStory;
+  /** Story's clock for the word, the phone's own. */
   readonly clock: SteadyClock;
-  /** The tries' length, from the first keystroke's step to the closing step after the last. */
+  /** The tries' length, Story's replay of the word: from the first keystroke's step to the
+   * closing step after the last. */
   readonly triesMs: number;
   /** Each square's owner: the author of its first correct entry. */
   readonly owners: readonly (string | null)[];
 }
 
 /** The parts of a word the screening reads: the phone's own Story (EndgamePlayer.partsOf, through
- * ScreenPlayer.storyOf), so the TV's tries, rows and counts are the phone's to the keystroke. */
-export type ScreenParts = Pick<StoryParts, "story"> & {
+ * ScreenPlayer.storyOf), so the TV's tries, rows, counts and pace are the phone's to the keystroke. */
+export type ScreenParts = Pick<StoryParts, "story" | "clock"> & {
   readonly word: Pick<StoryParts["word"], "cells">;
 };
 
-/** Pace a word's story at the TV's numbers. The story is the one it is given; this cuts none. */
+/** Pace a word's story on the clock it comes with, Story's. This cuts no story and sets no pace. */
 export function screenWord(parts: ScreenParts): Screening {
-  const { story } = parts;
+  const { story, clock } = parts;
   const keys = story.keys;
   const cells = parts.word.cells;
-  const clock = new SteadyClock(
-    story,
-    SCREENING.step,
-    SCREENING.beat,
-    SCREENING.cap,
-  );
   const owners = cells.map(
     (cell) => keys.find((e) => e.cell === cell && e.first)?.userId ?? null,
   );
@@ -79,7 +72,8 @@ export function screenWord(parts: ScreenParts): Screening {
     cells,
     story,
     clock,
-    triesMs: Math.min(clock.duration(0), SCREENING.cap) * 1000,
+    // Story's replay runs to its end, whatever its length: a cut here would skip the last tries.
+    triesMs: clock.duration(0) * 1000,
     owners,
   };
 }
