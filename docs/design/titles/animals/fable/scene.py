@@ -4,8 +4,9 @@ script's, so a figure and a tile are one family.
 
 The board is seen from straight above; a figure seen that way flattens into a relief. So the figure is
 drawn standing, as a pop-up: its own camera looks at it from the front and ELEVATION degrees up, and
-the still is laid over the board with its foot on the square. Its shadow is rendered from above with
-the tile's own key, so it lies on the board where the tiles' shadows do.
+the still is laid over the board with its foot on the square. Its shadow is cast by the tile's own
+key, so it falls the way the tiles' shadows do, and is seen by the figure's own camera, so it lies
+under the figure's feet at any size.
 
 Passes, each a still on a transparent frame VIEW squares across:
 
@@ -15,7 +16,7 @@ Passes, each a still on a transparent frame VIEW squares across:
   mask     where the glaze lies: 1 on glaze, 0 on bare clay (the foot ring, a reserve) and on eyes
   cav      the surface's curvature, 0.5 flat: post.py thins the glaze on edges and pools it in
            hollows with it
-  shadow   the figure's shadow on the board, seen from above
+  shadow   the figure's shadow on the board, as its own camera sees it
   glazed   a check only: the figure glazed in Cycles in one colour, to hold the composite against
 
   --seq thrown:N renders N bisque frames of the figure thrown on a wheel from its tile's clay: it
@@ -229,17 +230,14 @@ def key(name, az, el, energy):
     return ob
 
 
-def cameras():
+def camera():
     c = bpy.data.cameras.new("figure"); c.type = "ORTHO"; c.ortho_scale = VIEW
     fig = bpy.data.objects.new("figure-cam", c); sc.collection.objects.link(fig)
     e = math.radians(ELEVATION)
     target = Vector((0, 0, AIM))
     fig.location = target + 6 * Vector((0, -math.cos(e), math.sin(e)))
     fig.rotation_euler = (target - fig.location).to_track_quat("-Z", "Y").to_euler()
-    c = bpy.data.cameras.new("board"); c.type = "ORTHO"; c.ortho_scale = VIEW
-    top = bpy.data.objects.new("board-cam", c); sc.collection.objects.link(top)
-    top.location = (0, 0, 5)
-    return fig, top
+    return fig
 
 
 # ---- the figure ----
@@ -280,8 +278,8 @@ def eyes(kind, name, g, parent):
     up_left = Vector((-0.6 * math.cos(turn), -0.6 * math.sin(turn), 0.8))
     for spec in figures.FIGURES[name]["eyes"]:
         r = spec["r"] * g["scale"]
-        for side in (1, -1):
-            at = spec["at"] if spec["own"] else (spec["at"][0], spec["at"][1] * side, spec["at"][2])
+        for side in ((1,) if spec["one"] else (1, -1)):
+            at = (spec["at"][0], spec["at"][1] * side, spec["at"][2])
             out = (spec["out"][0], spec["out"][1] * side, spec["out"][2])
             p, n = figures.surface_point(name, at, out, g["cx"], g["scale"])
             p, n = Vector(p.tolist()), Vector(n.tolist())
@@ -318,7 +316,6 @@ def shoot(kind, path, material):
     board = kind == "shadow"
     plain = kind in ("bisque", "glazed")
     set_world(kind)
-    sc.camera = CAM_BOARD if board else CAM_FIGURE
     KEY_B.hide_render = not board; KEY_F.hide_render = board
     GROUND.hide_render = not board
     FIG.visible_camera = not board
@@ -339,8 +336,12 @@ def ease_out(x): return 1 - (1 - min(1, max(0, x))) ** 3
 def thrown(n, folder):
     """Thrown on the wheel: a low pat of clay, about a tile's worth, is pulled up into the figure,
     turning one and a quarter times and slowing, a touch past its height before it settles. Each
-    frame is the clay's own field on its way from pat to figure (figures.clay), meshed afresh."""
+    frame is the clay's own field on its way from pat to figure (figures.clay), meshed afresh. Once
+    the figure is whole its eyes open, so the last frame is the bisque still an app shows next."""
+    global EYES
     whole = FIG.data
+    EYES = eyes("dot", A.animal, G, FIG)
+    full = [tuple(e.scale) for e in EYES]
     sc.render.resolution_x = sc.render.resolution_y = A.seqpx
     for f in range(n):
         u = f / (n - 1)
@@ -352,16 +353,23 @@ def thrown(n, folder):
         tall = 1 + 0.07 * math.sin(math.pi * min(1, max(0, (u - 0.45) / 0.5)))   # a little too tall, then down
         FIG.scale = (1 / math.sqrt(tall), 1 / math.sqrt(tall), tall)
         FIG.rotation_euler.z = BASE + math.radians(-450 * (1 - ease_out(u)))
+        seen = 0.0 if made < 1 else min(1, (u - 0.72) / 0.14)
+        seen = seen * seen * (3 - 2 * seen)
+        for e, size in zip(EYES, full):
+            e.hide_render = seen <= 0
+            e.scale = [v * max(seen, 1e-3) for v in size]
         shoot("bisque", f"{folder}/{f:03d}.png", M["bisque"])
         if FIG.data is not whole:
             clay = FIG.data; FIG.data = whole; bpy.data.meshes.remove(clay)
     FIG.scale = (1, 1, 1); FIG.rotation_euler.z = BASE
+    for e in EYES: bpy.data.objects.remove(e, do_unlink=True)
+    EYES = []
     sc.render.resolution_x = sc.render.resolution_y = A.px
 
 
 setup()
 W_DOT, W_RAMP, W_BG = world()
-CAM_FIGURE, CAM_BOARD = cameras()
+sc.camera = camera()
 KEY_F = key("figure", *KEY_FIGURE, 120)
 KEY_B = key("board", *KEY_BOARD, 120)
 bpy.ops.mesh.primitive_plane_add(size=VIEW * 3, location=(0, 0, 0))

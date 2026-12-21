@@ -6,7 +6,7 @@ holds the one rule for laying them together (python3 with numpy and Pillow):
   shade.webp    black, its alpha how deep the glaze runs: the body's own shading, and more where
                 it pools in a hollow
   sheen.webp    white, its alpha the satin's light, and more where the glaze breaks thin on an edge
-  shadow.webp   black, its alpha the figure's shadow on the board
+  shadow.webp   black, its alpha the figure's shadow on the board, its centre at the figure's foot
 
 The glaze is the tile's (endgame/titles/Porcelain.tsx) with two changes a figure needs. The colour
 is clipped by the mask still, since a figure is no rounded square. And the shading deepens the
@@ -31,6 +31,7 @@ POOL_MOST = 0.9           # how deep the deepest pool is
 SATIN = 1.5                # the satin's strength
 SHADE = 0.9                # how far the shading runs to the deep glaze
 WHITE = np.array([1.0, 0.975, 0.94])   # the body showing through thin glaze: warm
+FOOT_Y = 0.5 + 0.3 * np.cos(np.radians(34.0)) / 1.6   # where a figure's foot is in its still: scene.py's camera
 DEEP = dict(l=0.5, c=1.0, h=-12.0)     # the deep glaze from a colour, in OKLCH: darker, a touch warmer
 
 
@@ -72,10 +73,14 @@ def stills(src, none):
     light = np.clip(lum(h) * h[..., 3], 0, 1) * SATIN
     light = light + (1 - light) * thin
     shadow = load(f"{none}/shadow.png")[..., 3]
-    # A long shadow runs out of the frame: fade it to nothing before the edge, so no edge shows.
+    # The shadow is rendered by the figure's camera, its foot at FOOT_Y. An app lays the shadow
+    # still with its centre on the foot, so move the foot to the centre.
     n = shadow.shape[0]
+    # A long shadow runs out of the frame: fade it to nothing before the edge, so no edge shows.
     yy, xx = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
     shadow = shadow * (1 - step(0.62, 0.98, np.maximum(np.abs(xx), np.abs(yy))))
+    up = int(round((FOOT_Y - 0.5) * n))
+    shadow = np.concatenate([shadow[up:], np.zeros((up, n))], 0)
     return dict(bisque=bisque, mask=layer(1, mask), shade=layer(0, dark * mask),
                 sheen=layer(1, light * mask), shadow=layer(0, shadow))
 
@@ -179,7 +184,7 @@ def pack(src, out, frames=30):
     import json
     import figures
     weigh = {}
-    manifest = dict(frame=1.6, foot=[0.5, round(0.5 + 0.3 * np.cos(np.radians(34.0)) / 1.6, 4)],
+    manifest = dict(frame=1.6, foot=[0.5, round(float(FOOT_Y), 4)],
                     thrown=dict(frames=frames, columns=6, px=256), kinds={})
     for animal, fig in figures.FIGURES.items():
         kind = fig["kind"]
