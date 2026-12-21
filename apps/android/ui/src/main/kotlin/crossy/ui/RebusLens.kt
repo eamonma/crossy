@@ -57,7 +57,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -309,7 +311,8 @@ private fun RebusLensCard(
     ) {
         Row(
             Modifier
-                .heightIn(min = 44.dp)
+                .heightIn(min = 48.dp)
+                .padding(vertical = 6.dp)
                 .graphicsLayer { translationX = shake.value * density },
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -332,6 +335,11 @@ private fun RebusLensCard(
                     letterSpacing = 0.04.em,
                     maxLines = 1,
                     softWrap = false,
+                    // The capitals sit on the row's middle, not the font's ascent.
+                    style = TextStyle(
+                        lineHeight = 1.em,
+                        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                    ),
                     modifier = if (entry.selected) {
                         Modifier
                             .clip(RoundedCornerShape(3.dp))
@@ -354,6 +362,7 @@ private fun RebusLensCard(
                 color = ground.board.number.toColor(),
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
+                letterSpacing = 0.sp,
                 modifier = Modifier.widthIn(max = 240.dp).padding(top = 8.dp, bottom = 10.dp),
             )
         }
