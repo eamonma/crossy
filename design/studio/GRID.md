@@ -823,7 +823,8 @@ are memoised; entries are never stored; one `numberGrid` in the engine; the curs
 hover and autofill's animation never enter the document; a dragged box is one command and one
 undo step.
 
-It differs in five places.
+It asked for five changes, which the document proposal has since taken up. They are kept here
+with their reasons.
 
 **1. The grid never touches the document, even through commands.** The proposal says the grid
 writes only through named commands. Here the grid package emits gestures and nothing else. The
@@ -1127,8 +1128,6 @@ Open, for the owner:
    section 15 is worth building early; if not, it can wait for a complaint.
 4. **Where does a lock show when only some of an entry is locked?** Section 7 draws a rail for
    a fully locked entry and a tick for a lone locked square.
-5. **Who settles the view's shape with the document's design?** Section 14, point 2, is the
-   one disagreement that changes code on both sides.
 
 ## 21. Where this document should live
 
