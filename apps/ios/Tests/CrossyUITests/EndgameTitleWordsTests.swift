@@ -36,10 +36,10 @@ final class EndgameTitleWordsTests: XCTestCase {
         XCTAssertEqual(W.say(sentence("safecracker.name")), "The safecracker")
         XCTAssertEqual(
             W.say(sentence("proofreader.line", count(6))),
-            "For putting six wrong letters right in one pass.")
+            "For fixing six of our wrong letters in one pass.")
         var sprint = count(14)
         sprint["span"] = .object(["duration": .number(28.4)])
-        XCTAssertEqual(W.say(sentence("sprinter.line", sprint)), "For 14 squares in 28 seconds.")
+        XCTAssertEqual(W.say(sentence("sprinter.line", sprint)), "For rattling off 14 squares in 28 seconds.")
         XCTAssertEqual(
             W.say(
                 sentence(
@@ -53,7 +53,7 @@ final class EndgameTitleWordsTests: XCTestCase {
         cavalry["time"] = .object(["time": .number(720)])
         XCTAssertEqual(
             W.say(sentence("cavalry.line", cavalry)),
-            "For turning up 12 minutes in and solving 23 squares.")
+            "For turning up 12 minutes in, after half the grid was done, and filling in 23 squares.")
     }
 
     func test_numeralsUnderTenAreWords_tenAndUpAreDigits() {
@@ -94,7 +94,7 @@ final class EndgameTitleWordsTests: XCTestCase {
         let said = W.said(titles)
         XCTAssertEqual(said.map(\.title.kind), ["first", "last"])
         XCTAssertEqual(said[0].name, "The sprinter")
-        XCTAssertEqual(said[0].line, "For 14 squares in 28 seconds.")
+        XCTAssertEqual(said[0].line, "For rattling off 14 squares in 28 seconds.")
     }
 
     func test_neverChoosesWordsFromKind() {
@@ -130,44 +130,53 @@ final class EndgameTitleVectorTests: XCTestCase {
     /// Each case's titles said aloud: the name, then the line (ENDGAME.md section 5.9's table).
     private static let said: [String: [[String]]] = [
         "every kind's line in a room, in the stored order": [
-            ["The sprinter", "For 14 squares in 28 seconds."],
-            ["The headliner", "For all 15 squares of 17 Across, in 12 seconds."],
-            ["The ice breaker", "For the right letter in 37 Across that ended three minutes without one."],
+            ["The sprinter", "For rattling off 14 squares in 28 seconds."],
+            ["The one-liner", "For filling in all 15 squares of 17 Across in 12 seconds."],
             [
-                "The can opener",
-                "For the right letter in 12 Across after one minute without one. Then 24 more followed inside a minute.",
+                "The ice breaker",
+                "For the letter in 37 Across that ended three minutes without a single new square.",
             ],
-            ["The saboteur", "For wiping 10 squares we\u{2019}d already solved. We had them back in nine seconds."],
-            ["The proofreader", "For putting six wrong letters right in one pass."],
+            [
+                "The spark",
+                "For the letter in 12 Across that ended one minute without a new square. Then 24 more followed in the next minute.",
+            ],
+            ["The saboteur", "For wiping 10 squares we already had right. We got them back in nine seconds."],
+            ["The proofreader", "For fixing six of our wrong letters in one pass."],
             ["The referee", "For calling a check 19 minutes in. It caught three wrong squares."],
-            ["The house sitter", "For 31 squares, alone, while everyone else was away."],
+            ["The house sitter", "For filling in 31 squares alone while everyone else was away."],
             ["The bloodhound", "For finding the one wrong square in a full grid. It took three minutes."],
-            ["The closer", "For the very last square, in 14 Across. It held out for two minutes."],
-            ["The safecracker", "For one square in 14 Down, cracked on try number five."],
-            ["The cavalry", "For turning up 12 minutes in and solving 23 squares."],
-            ["The seesaw", "For 37 Down, passed back and forth four times."],
+            ["The closer", "For getting the very last square, in 14 Across. It held out for two minutes."],
+            ["The safecracker", "For cracking one square in 14 Down on try number five."],
+            [
+                "The cavalry",
+                "For turning up 12 minutes in, after half the grid was done, and filling in 23 squares.",
+            ],
+            ["The seesaw", "For taking turns on 37 Down, back and forth four times."],
             ["The seesaw", "For taking turns on every square of 31 Across."],
-            ["The pillow fight", "For one square in 14 Down, written four times between them."],
-            ["The jinx", "For the same square in 5 Down, the same letter, inside a second."],
-            ["The potluck", "For 23 Down, with letters from all three of them."],
-            ["The potluck", "For 23 Across, one letter from each of them."],
-            ["The hinge", "For one letter that finished 17 Across and 4 Down at once."],
-            ["The dominoes", "For five answers finished in eight seconds."],
+            ["The pillow fight", "For typing over each other in one square of 14 Down, four letters in all."],
+            [
+                "Great minds",
+                "For typing the same letter in the same square of 5 Down, within a second of each other.",
+            ],
+            ["The potluck", "For chipping in on 23 Down, one answer with letters from three people."],
+            ["The potluck", "For chipping in on 23 Across, one letter each."],
+            ["The two for one", "For finishing 17 Across and 4 Down with a single letter."],
+            ["The dominoes", "For finishing five answers in eight seconds, one after another."],
             ["All hands", "Every one of us put a letter in 18 Across."],
             ["The hunt", "The grid was full and four squares were wrong. We found them in two minutes."],
             ["The second wind", "We came back 44 hours later and finished it."],
             ["The slow cooker", "We sat down five times over three days."],
             ["The blitz", "All 186 squares in nine minutes."],
-            ["The rush hour", "43 squares in one minute, from four of us."],
-            ["The wave", "A square each from four of us, one after another, in three seconds."],
-            ["The slow burn", "One sitting, 52 minutes."],
-            ["The full house", "All eight of us solved this one."],
+            ["The rush hour", "In one minute, four of us filled in 43 squares."],
+            ["The conga line", "A square each from four of us, one after another, in three seconds."],
+            ["The marathon", "One sitting lasted 52 minutes."],
+            ["The whole gang", "All eight of us got a square on the board."],
             ["The veto", "A check was called 19 minutes in. We voted no and finished it anyway."],
         ],
         "alone, the room's lines take you for we": [
             ["The second wind", "You came back seven hours later and finished it."],
             ["The slow cooker", "You sat down four times over three hours."],
-            ["The sprinter", "For 10 squares in nine seconds."],
+            ["The sprinter", "For rattling off 10 squares in nine seconds."],
         ],
         "no titles": [],
     ]

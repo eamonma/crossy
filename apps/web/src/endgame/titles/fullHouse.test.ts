@@ -32,8 +32,8 @@ const FULL_HOUSE: SaidTitle = {
   userIds: [],
   atSeconds: 54,
   cells: FIRSTS,
-  name: "The full house",
-  line: "All six of us solved this one.",
+  name: "The whole gang",
+  line: "All six of us got a square on the board.",
 };
 
 describe("the full house lights each person's first square", () => {

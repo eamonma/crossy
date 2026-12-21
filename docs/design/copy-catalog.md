@@ -684,7 +684,7 @@ for the completion announcement. Today every platform says "Solved together" to 
 solved alone.
 
 **Generated sentences are whole messages.** Each title's detail is one message, a plural over
-the evidence count where a count drives the grammar (`Overwrote # correct squares`), so no code
+the evidence count where a count drives the grammar (`Typed over # squares we had right`), so no code
 appends an "s" to a noun fragment. The marathoner's two sittings read "both": a two is its own
 key (`detailBoth`), as a zero would be, since the catalog has no exact-value branches. The
 sprinter's window is a number arg read from the engine constant. A name never takes a possessive:

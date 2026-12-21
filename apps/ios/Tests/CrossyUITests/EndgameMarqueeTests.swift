@@ -16,10 +16,10 @@ final class EndgameMarqueeTests: XCTestCase {
 
     private var credits: Credits {
         Credits(rows: [
-            .init(name: "The sprinter", line: "For 14 squares in 28 seconds.", people: [person("u1", "Mara")]),
-            .init(name: "The rush hour", line: "43 squares in one minute, from four of us.", people: []),
+            .init(name: "The sprinter", line: "For rattling off 14 squares in 28 seconds.", people: [person("u1", "Mara")]),
+            .init(name: "The rush hour", line: "In one minute, four of us filled in 43 squares.", people: []),
             .init(
-                name: "The seesaw", line: "For 37 Down, passed back and forth four times.",
+                name: "The seesaw", line: "For taking turns on 37 Down, back and forth four times.",
                 people: [person("u2", "Ivo"), person("u3", "Sena")]),
         ])
     }
