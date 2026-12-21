@@ -665,6 +665,10 @@ public final class GameStore {
         case .screenOptions(let notice):
             // The room's answer to any member's flip (PROTOCOL.md §9b), applied as it arrives.
             screenOptions = notice.options
+        case .flare:
+            // Pure fan-out (PROTOCOL.md §9): no snapshot carries a flare, so the store keeps
+            // nothing to reconcile. Nothing shows one yet (design/solve/FLARE.md).
+            return
         case .playback, .screens:
             // The room's replay is not the store's (PROTOCOL.md §9a, §12b): CrossySession hands
             // these to the party's link before the store sees them. Ordered by rev, never seq.
