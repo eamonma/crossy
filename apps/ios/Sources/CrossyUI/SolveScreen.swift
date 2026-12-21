@@ -329,7 +329,13 @@ public struct SolveScreen: View {
         }
     }
 
+    /// The room: its layers and chrome (`roomBase`), then its observers in three small
+    /// groups, so no one expression asks the type checker for the whole chain at once.
     private var room: some View {
+        roomLifecycle(flareObservers(roomObservers(roomBase)))
+    }
+
+    private var roomBase: some View {
         // The weather is grace-gated (Track A-ios, PROTOCOL.md §7): the non-live
         // pair reads as live until it has held for RoomWeather
         // .reconnectOverlayGraceSeconds, so a routine Railway edge recycle
@@ -497,6 +503,13 @@ public struct SolveScreen: View {
         // The room's live pucks read the avatar cache here (the pill cluster); a
         // null or unresolved url just shows the initial (PROTOCOL.md §4).
         .environment(\.avatarImageCache, avatarCache)
+    }
+
+    /// The room's state observers: the relay, the haptics, the celebration, the analysis,
+    /// the room's own transitions and the vote card's arrival.
+    private func roomObservers(_ content: some View) -> some View {
+        let spectating = RosterList.selfIsSpectator(rosterMembers, selfUserId: store.selfUserId)
+        return content
         .onChange(of: model.selection) { _, selection in
             relayCursor(selection, spectating: spectating)
             observeHaptics()
@@ -568,9 +581,13 @@ public struct SolveScreen: View {
             // A blocking card over the board ends a flare on this screen (FLARE.md F16).
             if standing { dismissFlare() }
         }
-        // The flare's surroundings (FLARE.md F2, F16): the clue list or the facts sheet over
-        // the board, or the app leaving the screen, ends a flare here; the call key leaving
-        // ends a hold mid-way.
+    }
+
+    /// The flare's surroundings and its clock (design/solve/FLARE.md F2, F16): the clue list
+    /// or the facts sheet over the board, or the app leaving the screen, ends a flare here;
+    /// the call key leaving ends a hold mid-way.
+    private func flareObservers(_ content: some View) -> some View {
+        content
         .onChange(of: chrome.isBrowserOpen) { _, open in if open { dismissFlare() } }
         .onChange(of: factsPresented) { _, presented in if presented { dismissFlare() } }
         .onChange(of: scenePhase) { _, phase in
@@ -581,6 +598,12 @@ public struct SolveScreen: View {
         .onChange(of: callFace == nil) { _, gone in if gone { cancelCall() } }
         // The flare's clock: the room wakes at each edge the book, the duck and the key name.
         .task(id: flareClockKey) { await runFlareClock() }
+    }
+
+    /// The scripted intents (evidence only), the vote mirror, and the room's appearing and
+    /// leaving.
+    private func roomLifecycle(_ content: some View) -> some View {
+        content
         // The scripted fan (evidence only): each step is the call the key's gesture
         // makes, under the same animation.
         .onChange(of: chrome.reactionFanRequest) { _, _ in
