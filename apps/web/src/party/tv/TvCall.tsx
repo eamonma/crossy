@@ -13,6 +13,7 @@ import type { FlareShown } from "../../flare/model";
 import { ClueText } from "../../ui/ClueText";
 import type { BoardFlare } from "../../ui/CrosswordGrid";
 import { joinList } from "../../ui/listJoin";
+import { RebusText, rebusStyle } from "../../ui/RebusText";
 import { clueSquares } from "./clueView";
 import type { SquareMarks } from "./clueView";
 
@@ -99,12 +100,18 @@ export function TvCall({
                   data-pencil={s.pencil || undefined}
                   data-wrong={s.wrong || undefined}
                   style={
-                    by === undefined
-                      ? undefined
-                      : ({ "--at": colorOf(by) } as CSSProperties)
+                    {
+                      ...(by === undefined ? {} : { "--at": colorOf(by) }),
+                      // A rebus takes the solve board's ladder (design/solve/REBUS.md R24).
+                      ...(s.letter === null ? {} : rebusStyle(s.letter)),
+                    } as CSSProperties
                   }
                 >
-                  {s.letter !== null && <span>{s.letter}</span>}
+                  {s.letter !== null && (
+                    <span>
+                      <RebusText value={s.letter} />
+                    </span>
+                  )}
                 </span>
               );
             },

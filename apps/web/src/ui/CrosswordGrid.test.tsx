@@ -39,9 +39,11 @@ function render(
   );
 }
 
-/** The <text> element that draws one letter. */
+/** The <text> element that draws one letter (its one line rides a tspan, REBUS.md R20). */
 function letter(html: string, value: string): string {
-  const match = new RegExp(`<text[^>]*>${value}</text>`).exec(html);
+  const match = new RegExp(
+    `<text[^>]*>(?:<tspan[^>]*>)?${value}(?:</tspan>)?</text>`,
+  ).exec(html);
   if (match === null) throw new Error(`no letter ${value}`);
   return match[0];
 }

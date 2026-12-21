@@ -46,7 +46,9 @@ import {
   keyEffect,
 } from "./input/actions";
 import { isPlainKey } from "./input/plainKey";
-import type { Selection } from "./input/actions";
+import type { Mutation, Selection } from "./input/actions";
+import { useRebusEntry } from "./input/useRebusEntry";
+import { RebusLens } from "./ui/RebusLens";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
 import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
 import { cellHold, hudHold, useReactions } from "./reactions/useReactions";
@@ -1143,20 +1145,9 @@ export function LiveGame({
       <SolvingNow roster={roster} onGoTo={goToTeammate} />
     );
 
-  const handleKey = useCallback(
-    (key: string, shift: boolean): boolean => {
-      // Lock input until the first welcome: the store also refuses mutations while
-      // `connecting` (defense in depth), but swallowing the key here keeps the selection
-      // from advancing over a board that has no authoritative state yet.
-      if (isSpectator || awaitingFirstSync) return false;
-      const effect = keyEffect(
-        { grid, filled, selection, frozen, prefs: navPrefs, pencil: pencilOn },
-        key,
-        shift,
-      );
-      if (effect === null) return false;
-      if (effect.togglePencil === true) setPencilMode((on) => !on);
-      for (const mutation of effect.mutations) {
+  const applyMutations = useCallback(
+    (mutations: readonly Mutation[]) => {
+      for (const mutation of mutations) {
         if (mutation.type === "placeLetter") {
           store.placeLetter(
             mutation.cell,
@@ -1168,6 +1159,45 @@ export function LiveGame({
           store.clearCell(mutation.cell);
         }
       }
+    },
+    [store],
+  );
+
+  // The rebus entry (design/solve/REBUS.md): several letters composed for one square in a lens
+  // beside it. Only where this person can type: a solver or host, synced, in an ongoing room (R4);
+  // anything else closes an open entry without writing (R17).
+  const rebus = useRebusEntry({
+    env: () => ({
+      grid,
+      filled,
+      selection,
+      frozen,
+      prefs: navPrefs,
+      pencil: pencilOn,
+    }),
+    values: fills,
+    enabled: !isSpectator && !awaitingFirstSync && !frozen,
+    apply: applyMutations,
+    select: setSelection,
+    togglePencil: () => setPencilMode((on) => !on),
+  });
+
+  const handleKey = useCallback(
+    (key: string, shift: boolean, repeat = false): boolean => {
+      // Lock input until the first welcome: the store also refuses mutations while
+      // `connecting` (defense in depth), but swallowing the key here keeps the selection
+      // from advancing over a board that has no authoritative state yet.
+      if (isSpectator || awaitingFirstSync) return false;
+      // An open rebus entry, or a key that opens one, comes first (REBUS.md R3, R11 to R13).
+      if (rebus.key(key, shift, repeat)) return true;
+      const effect = keyEffect(
+        { grid, filled, selection, frozen, prefs: navPrefs, pencil: pencilOn },
+        key,
+        shift,
+      );
+      if (effect === null) return false;
+      if (effect.togglePencil === true) setPencilMode((on) => !on);
+      applyMutations(effect.mutations);
       setSelection(effect.selection);
       return true;
     },
@@ -1180,7 +1210,8 @@ export function LiveGame({
       frozen,
       navPrefs,
       pencilOn,
-      store,
+      rebus,
+      applyMutations,
     ],
   );
 
@@ -1202,7 +1233,7 @@ export function LiveGame({
       e.preventDefault();
       return;
     }
-    if (handleKey(e.key, e.shiftKey)) e.preventDefault();
+    if (handleKey(e.key, e.shiftKey, e.repeat)) e.preventDefault();
   }
 
   function onKeyUp(e: React.KeyboardEvent<HTMLDivElement>): void {
@@ -1214,8 +1245,20 @@ export function LiveGame({
 
   function onCellClick(cell: number): void {
     gridRef.current?.focus();
+    // A click on the square being composed keeps its value to add to (REBUS.md R18); a click
+    // anywhere else writes the entry first (R13).
+    if (rebus.entry !== null && cell === rebus.entry.cell) {
+      rebus.keep();
+      return;
+    }
+    rebus.leave();
     const next = cellClick(grid, selection, cell);
     if (next !== null) setSelection(next);
+  }
+
+  function onCellHold(cell: number): void {
+    gridRef.current?.focus();
+    rebus.hold(cell);
   }
 
   // The completed mosaic's click path: identical selection logic to onCellClick (blocks return null,
@@ -1238,11 +1281,13 @@ export function LiveGame({
       filled,
       navPrefs,
     );
+    rebus.leave();
     setSelection({ cell: target.cell, direction: target.direction });
     gridRef.current?.focus();
   }
 
   function jumpToClue(clue: Clue): void {
+    rebus.leave();
     setSelection(clueClick(clue));
     gridRef.current?.focus();
   }
@@ -1253,6 +1298,7 @@ export function LiveGame({
   // here too so a stale closure can never jump to a cursor that has since cleared.
   function goToTeammate(entry: SolverEntry): void {
     if (entry.at === null) return;
+    rebus.leave();
     setSelection({ cell: entry.at.cell, direction: entry.at.direction });
     gridRef.current?.focus();
   }
@@ -1392,7 +1438,11 @@ export function LiveGame({
     role,
     cursor: selection,
     ownWord: activeClue?.cells ?? [],
-    moveTo: setSelection,
+    // Going to a call writes an open rebus entry first, as every move does (REBUS.md R13).
+    moveTo: (next) => {
+      rebus.leave();
+      setSelection(next);
+    },
     boardRef: gridRef,
     boardShown: !sheetOpen,
     isDark,
@@ -1880,9 +1930,25 @@ export function LiveGame({
                         xref={referencedCellSet}
                         flare={flare.gridFlare}
                         duck={flare.gridDuck}
+                        rebus={rebus.entry}
                         onCellClick={onCellClick}
+                        onCellHold={onCellHold}
                         onFlashEnd={onFlashEnd}
                       />
+                      {/* The rebus entry, beside its square, off the word (REBUS.md R6). */}
+                      {rebus.entry !== null && (
+                        <RebusLens
+                          cols={puzzle.cols}
+                          rows={puzzle.rows}
+                          direction={selection.direction}
+                          entry={rebus.entry}
+                          pencil={pencilOn}
+                          hint={rebus.hint}
+                          full={rebus.full}
+                          onKeep={rebus.keep}
+                          onDone={rebus.press}
+                        />
+                      )}
                       {/* The reveal wash across the wrong cells on a passed vote. Decorative and
                       pointer-transparent; the vote's state lives in the Proscenium text and the
                       polite live region (PROTOCOL.md §6; D32; the UX spec). */}
@@ -1989,6 +2055,7 @@ export function LiveGame({
                 onKey={(key) => handleKey(key, false)}
                 disabled={frozen || awaitingFirstSync}
                 pencil={pencilToggle}
+                rebus={{ open: rebus.entry !== null, onPress: rebus.press }}
               />
             )}
           </>

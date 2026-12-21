@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import type { Grid } from "@crossy/engine";
 import { keyEffect } from "../input/actions";
+import { openRebus } from "../input/rebus";
+import { rebusKeyEffect } from "../input/rebusKeys";
 import type { InputEnv } from "../input/actions";
 import { REACTION_KEYS_IDLE, reactionKeyDown } from "../reactions/reactionKeys";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
@@ -148,6 +150,18 @@ describe("every key a handler takes is listed (probe over every key)", () => {
         expect(covers("board", key), `call ${key}`).toBe(true);
   });
 
+  it("the rebus entry (design/solve/REBUS.md R3, R11 to R13): each key that opens one, and each key an open one takes, is in the board scope", () => {
+    const values = new Map([[8, "A"]]);
+    for (const entry of [null, openRebus(8, "A"), openRebus(8, null)])
+      for (const key of ALL_KEYS)
+        for (const shift of [false, true])
+          if (rebusKeyEffect(boardEnv, values, entry, key, shift) !== null)
+            expect(
+              covers("board", key, { shift }),
+              `rebus ${key} (${entry === null ? "closed" : "open"})`,
+            ).toBe(true);
+  });
+
   it("reactions: each key the idle reaction map consumes is listed in both rooms", () => {
     for (const key of ALL_KEYS) {
       const r = reactionKeyDown(
@@ -198,7 +212,17 @@ describe("every listed key is taken by its handler", () => {
       const probe = key === "A-Z" ? "q" : key === "0-9" ? "4" : key;
       if (probe === "/" || probe === "?" || probe === "!") continue; // reactions
       if (probe === CALL_KEY) continue; // the call, below
-      expect(keyEffect(boardEnv, probe, false), `board ${key}`).not.toBeNull();
+      const taken =
+        keyEffect(boardEnv, probe, false) !== null ||
+        rebusKeyEffect(boardEnv, new Map(), null, probe, false) !== null ||
+        rebusKeyEffect(
+          boardEnv,
+          new Map(),
+          openRebus(8, null),
+          probe,
+          false,
+        ) !== null;
+      expect(taken, `board ${key}`).toBe(true);
     }
   });
 

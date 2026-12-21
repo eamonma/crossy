@@ -21,15 +21,15 @@ import { KEY_COLUMNS, KEY_GAP_PX, KEY_HIT_PX, keyRows } from "./keyboardLayout";
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("the keys' geometry", () => {
-  for (const pencil of [true, false]) {
-    it(`every row spans the same ${KEY_COLUMNS} half keys (pencil ${pencil ? "shown" : "absent"})`, () => {
-      for (const row of keyRows(pencil))
+  for (const lead of ["pencil", "rebus", null] as const) {
+    it(`every row spans the same ${KEY_COLUMNS} half keys (leading with ${lead ?? "nothing"})`, () => {
+      for (const row of keyRows(lead))
         expect(row.reduce((sum, k) => sum + k.span, 0)).toBe(KEY_COLUMNS);
     });
   }
 
   it("every letter's cap is one key wide; A and L reach the row's ends", () => {
-    const letters = keyRows(true)
+    const letters = keyRows("pencil")
       .flat()
       .filter((k) => k.kind === "letter");
     expect(letters.map((k) => k.key).join("")).toBe(
@@ -46,11 +46,11 @@ describe("the keys' geometry", () => {
   });
 
   it("pencil leads the bottom row and delete ends it, each a key and a half", () => {
-    const bottom = keyRows(true)[2]!;
+    const bottom = keyRows("pencil")[2]!;
     expect(bottom[0]).toMatchObject({ kind: "pencil", span: 3, cap: 3 });
     expect(bottom.at(-1)).toMatchObject({ kind: "delete", span: 3, cap: 3 });
     // Without pencil, its slot stays, empty, so Z to M stand where they always do.
-    const bare = keyRows(false)[2]!;
+    const bare = keyRows(null)[2]!;
     expect(bare[0]).toMatchObject({ kind: "spacer", span: 3 });
   });
 
@@ -92,6 +92,39 @@ describe("the pencil key leads the bottom row (D33)", () => {
     const html = renderToStaticMarkup(<Keyboard onKey={() => {}} />);
     expect(html).not.toContain(Copy.solve.pencil.name);
     expect(html).toContain("data-spacer");
+  });
+});
+
+describe("R1 the rebus key leads the bottom row, where iOS and Android put it", () => {
+  it("takes the slot before Z, as wide as delete, labelled Rebus", () => {
+    const bottom = keyRows("rebus")[2]!;
+    expect(bottom[0]).toMatchObject({ kind: "rebus", span: 3, cap: 3 });
+    const html = renderToStaticMarkup(
+      <Keyboard onKey={() => {}} rebus={{ open: false, onPress: () => {} }} />,
+    );
+    const at = html.indexOf(`aria-label="${Copy.solve.rebus.start}"`);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBeLessThan(html.indexOf(">Z<"));
+    expect(html).toContain(Copy.solve.rebus.legend);
+  });
+
+  it("R12 while an entry is open it is Done, a check mark", () => {
+    const html = renderToStaticMarkup(
+      <Keyboard onKey={() => {}} rebus={{ open: true, onPress: () => {} }} />,
+    );
+    expect(html).toContain(`aria-label="${Copy.solve.rebus.commit}"`);
+    expect(html).not.toContain(`aria-label="${Copy.solve.rebus.start}"`);
+  });
+
+  it("rebus wins the slot over pencil, which stays in the room's bar", () => {
+    const html = renderToStaticMarkup(
+      <Keyboard
+        onKey={() => {}}
+        rebus={{ open: false, onPress: () => {} }}
+        pencil={{ on: false, onToggle: () => {} }}
+      />,
+    );
+    expect(html).not.toContain(Copy.solve.pencil.name);
   });
 });
 

@@ -74,7 +74,8 @@ describe("F8 two marks", () => {
     const c = cells({ flare: FLARE });
     expect(ground(c[2]!)).toContain("fill:SOLID");
     expect(c[2]).toMatch(/data-flare-initial[^>]*>M</);
-    expect(c[2]).toMatch(/fill="INK"[^>]*>B</);
+    // The letter rides a tspan, one per line of the rebus ladder (REBUS.md R20).
+    expect(c[2]).toMatch(/fill="INK"[^>]*>(?:<tspan[^>]*>)?B</);
   });
 
   it("F8: where the called word crosses the viewer's own square, that square keeps its own look", () => {
@@ -125,7 +126,7 @@ describe("F9 the duck", () => {
 
   it("F9: a ducked square's letter keeps its own ink", () => {
     const c = cells({ flare: FLARE, duck });
-    expect(c[6]).toMatch(/fill="var\(--letter\)"[^>]*>C</);
+    expect(c[6]).toMatch(/fill="var\(--letter\)"[^>]*>(?:<tspan[^>]*>)?C</);
   });
 
   it("F9: on the way back up the squares return to their grounds", () => {

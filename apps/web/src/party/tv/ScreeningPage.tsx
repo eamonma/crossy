@@ -10,6 +10,7 @@
 //
 // One clock moves the lifted word, the rows and the tape (LiftedWord.tsx useWordShow), and the
 // story is the phone's own (ScreenPlayer.storyOf). Nothing here decides a fact about the word.
+import { RebusText, rebusStyle } from "../../ui/RebusText";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
@@ -545,12 +546,18 @@ function RowSquares({
           className="tv-page-sq"
           data-k={f.k}
           data-right={f.right}
-          data-long={f.long || undefined}
-          style={{ "--c": colorOf(f.owner) } as CSSProperties}
+          style={
+            {
+              "--c": colorOf(f.owner),
+              ...rebusStyle(f.letter),
+            } as CSSProperties
+          }
         >
           {f.wash && <i className="tv-page-wash" />}
           {f.ring && <i className="tv-page-ring" />}
-          <b>{f.letter}</b>
+          <b>
+            <RebusText value={f.letter} />
+          </b>
         </span>
       ))}
     </span>

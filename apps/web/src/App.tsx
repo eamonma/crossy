@@ -78,6 +78,8 @@ const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
 // A live room on a synthetic store, for calling the room, behind `?demo=flare`.
 const FlareLab = lazy(() => import("./demo/FlareLab"));
+// The rebus entry's composing directions on the real board, behind `?demo=rebus`.
+const RebusLab = lazy(() => import("./demo/RebusLab"));
 
 type Theme = "light" | "dark";
 
@@ -215,6 +217,14 @@ function Router({
     return (
       <Suspense fallback={null}>
         <FlareLab params={params} />
+      </Suspense>
+    );
+  }
+
+  if (route.kind === "rebus-lab") {
+    return (
+      <Suspense fallback={null}>
+        <RebusLab params={params} />
       </Suspense>
     );
   }

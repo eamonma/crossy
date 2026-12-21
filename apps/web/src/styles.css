@@ -207,6 +207,21 @@
 }
 
 /*
+ * The phone's rebus key (design/solve/REBUS.md R1): its legend in small tracked capitals, as the
+ * phones draw it. While an entry is open it is Done, wearing the focus gold the entry's ring does.
+ */
+.rebus-legend {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rebus-open {
+  background: var(--color-focus-ring);
+  color: var(--cell-default);
+}
+
+/*
  * Board sizing. The stage is the calm space the board sits in; the fit box inside it is
  * the largest rectangle of the board's aspect that fits. Reads --board-cols / --board-aspect
  * set inline by the solve screen; the loading shell and the endgame draw the same stage, so the
@@ -379,6 +394,203 @@
  */
 .hit-target-low::after {
   transform: translate(-50%, calc(-50% + 5px));
+}
+
+/*
+ * A rebus square's lines in an HTML square (ui/RebusText.tsx; design/solve/REBUS.md R24): two
+ * stacked lines from five letters, centred, a hair of air between small capitals.
+ */
+.rebus-lines {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.08;
+  letter-spacing: 0.03em;
+}
+
+/*
+ * The rebus entry (ui/RebusLens.tsx; design/solve/REBUS.md R6 to R9, R28). An anchor the size of
+ * its square, and the entry standing off one side of it: a paper card in the board's own ground,
+ * ringed in the focus gold its square wears. It rises from its square in 160 ms and leaves faster;
+ * under reduced motion it only fades. A refused letter past the cap shakes the row once.
+ */
+.board .rebus-anchor,
+.rebus-anchor {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+}
+.rebus-lens {
+  --rebus-gap: 6px;
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: max(44px, 100%);
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-4);
+  background: var(--cell-default);
+  box-shadow:
+    0 0 0 2px var(--color-focus-ring),
+    var(--shadow-md);
+  color: var(--letter);
+  font-family: var(--font-sans);
+  cursor: text;
+  user-select: none;
+  -webkit-touch-callout: none;
+  animation: rebus-in 160ms var(--ease-out) both;
+}
+.rebus-lens[data-pencil] {
+  color: var(--letter-pencil);
+}
+.rebus-lens[data-side="above"] {
+  bottom: calc(100% + var(--rebus-gap));
+  transform-origin: 50% 100%;
+}
+.rebus-lens[data-side="below"] {
+  top: calc(100% + var(--rebus-gap));
+  transform-origin: 50% 0;
+}
+.rebus-lens[data-side="after"] {
+  left: calc(100% + var(--rebus-gap));
+  transform-origin: 0 50%;
+}
+.rebus-lens[data-side="before"] {
+  right: calc(100% + var(--rebus-gap));
+  transform-origin: 100% 50%;
+}
+.rebus-lens:is([data-side="above"], [data-side="below"])[data-align="start"] {
+  left: 0;
+}
+.rebus-lens:is([data-side="above"], [data-side="below"])[data-align="center"] {
+  left: 50%;
+  translate: -50% 0;
+}
+.rebus-lens:is([data-side="above"], [data-side="below"])[data-align="end"] {
+  right: 0;
+}
+.rebus-lens:is([data-side="after"], [data-side="before"])[data-align="start"] {
+  top: 0;
+}
+.rebus-lens:is([data-side="after"], [data-side="before"])[data-align="center"] {
+  top: 50%;
+  translate: 0 -50%;
+}
+.rebus-lens:is([data-side="after"], [data-side="before"])[data-align="end"] {
+  bottom: 0;
+}
+.rebus-lens-row {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+/* The caret hugs the letters; the return mark keeps a gap and rides to the row's end. */
+.rebus-lens-row > :nth-last-child(2) {
+  margin-inline-end: 8px;
+}
+.rebus-lens-row[data-nudge] {
+  animation: rebus-nudge 220ms var(--ease-out);
+}
+.rebus-lens-letters[data-selected] {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-focus-ring) 28%, transparent);
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--color-focus-ring) 28%, transparent);
+}
+.rebus-lens-placeholder {
+  color: var(--color-text-muted);
+  font-size: 0.62em;
+  letter-spacing: 0;
+}
+.rebus-lens-caret {
+  width: 2px;
+  height: 0.86em;
+  margin-inline-start: 2px;
+  border-radius: 1px;
+  background: var(--color-focus-ring);
+  animation: rebus-caret 1s steps(1) infinite;
+}
+.rebus-lens-placeholder + .rebus-lens-caret {
+  order: -1;
+  margin-inline: 0 4px;
+}
+.rebus-lens-done {
+  display: none;
+}
+@media (pointer: fine) {
+  .rebus-lens-done {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-inline-start: auto;
+    padding-inline-start: 0;
+    flex: none;
+    border-radius: 6px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+  .rebus-lens-done:hover {
+    background: var(--color-fill-quiet);
+    color: var(--color-text);
+  }
+}
+@media (pointer: coarse) {
+  .rebus-lens {
+    padding-inline-end: 12px;
+  }
+}
+.rebus-lens-hint {
+  max-width: 15rem;
+  margin: 0 8px 10px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  line-height: 1.35;
+  white-space: normal;
+  letter-spacing: 0;
+}
+@keyframes rebus-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@keyframes rebus-nudge {
+  25% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+@keyframes rebus-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rebus-lens {
+    animation: rebus-fade 120ms linear both;
+  }
+  .rebus-lens-row[data-nudge] {
+    animation: none;
+  }
+  .rebus-lens-caret {
+    animation: none;
+  }
+}
+@keyframes rebus-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 /*

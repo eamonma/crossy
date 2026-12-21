@@ -61,6 +61,10 @@ describe("parseRoute (paths select the surface)", () => {
     expect(parseRoute("/", p("?demo=crosstopher"))).toEqual({
       kind: "crosstopher-lab",
     });
+    // And the rebus lab: its composing directions on the real board (design/solve/REBUS.md).
+    expect(parseRoute("/", p("?demo=rebus&direction=loupe"))).toEqual({
+      kind: "rebus-lab",
+    });
     expect(parseRoute("/", p("?demo=1"))).toEqual({ kind: "demo" });
     // The endgame's opt-out is not a route: a game link with it is still the game.
     expect(parseRoute("/game/g-1", p("?endgame=0"))).toEqual({
