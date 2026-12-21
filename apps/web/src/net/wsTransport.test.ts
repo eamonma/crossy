@@ -256,3 +256,45 @@ describe("Track D observability: the transport logs one greppable line on every 
     expect(line![0]).toContain("visibility=unknown");
   });
 });
+
+describe("ws transport unknown notices (PROTOCOL.md section 3)", () => {
+  it("drops a notice of a type it does not know, then keeps delivering: no close, no reconnect, no resync", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const sockets: FakeSocket[] = [];
+    const delivered: string[] = [];
+    const onConnectionLost = vi.fn();
+    const transport = new WsTransport({
+      url: "wss://session.test/games/g1/ws",
+      getToken: () => Promise.resolve("token-1"),
+      onMessage: (message) => delivered.push(message.type),
+      onConnectionLost,
+      createSocket: (() => {
+        const socket = new FakeSocket();
+        sockets.push(socket);
+        return socket;
+      }) as unknown as (url: string) => WebSocket,
+    });
+    live = transport;
+    transport.connect();
+    sockets[0]!.open();
+    await flush();
+
+    // Types a newer server might send, with and without a seq: section 3 says ignore and log.
+    const frames = [
+      { type: "sparkle", userId: "u2", cell: 3 },
+      { type: "confetti", seq: 99 },
+      { type: "cursor", userId: "u2", cell: 3, direction: "across" },
+    ];
+    for (const frame of frames) {
+      sockets[0]!.onmessage?.({ data: JSON.stringify(frame) } as MessageEvent);
+    }
+    await flush();
+
+    expect(delivered).toEqual(["cursor"]);
+    // Only the hello went out: no requestSync, and the socket stayed open.
+    expect(sockets[0]!.sent).toHaveLength(1);
+    expect(sockets[0]!.closedWith).toEqual([]);
+    expect(sockets).toHaveLength(1);
+    expect(onConnectionLost).not.toHaveBeenCalled();
+  });
+});
