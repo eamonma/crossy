@@ -117,17 +117,17 @@
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved squares one after another in a quick burst, across more than one answer. The catalogue alternate is The whirlwind. */
 "endgame.title.sprinter.name" = "The sprinter";
 
-/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved every square of one of the grid's longest answers, alone and fast. The catalogue alternate is The showstopper. */
-"endgame.title.headliner.name" = "The headliner";
+/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One person solved every square of one of the grid's longest answers, alone and fast. A play on words: a one-liner is a quick joke, and this is one whole line of the grid done in one go. Use your language's own short name for that. Earlier name: The headliner. The catalogue alternate is The showstopper. */
+"endgame.title.headliner.name" = "The one-liner";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a long stretch with no new right square, while people kept typing. The catalogue alternate is The jump start. */
 "endgame.title.iceBreaker.name" = "The ice breaker";
 
-/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The ice breaker. clue is a word, like 17 Across. span is how long the room went without a new right square. span is a duration in rounded prose, like two minutes or under a second. */
-"endgame.title.iceBreaker.line" = "For the right letter in %1$@ that ended %2$@ without one.";
+/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The ice breaker. clue is a word, like 17 Across. span is how long nobody got a new square right, whatever was typed meanwhile. It is also said to a solver alone, so it names no we. span is a duration in rounded prose, like two minutes or under a second. */
+"endgame.title.iceBreaker.line" = "For the letter in %1$@ that ended %2$@ without a single new square.";
 
-/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a dry spell, after which the room solved many squares in a minute. The catalogue alternate is The corkscrew. */
-"endgame.title.canOpener.name" = "The can opener";
+/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The right letter that ended a dry spell, after which the room solved many squares in a minute. A spark, the small thing a fire starts from. Earlier name: The can opener. The catalogue alternate is The corkscrew. */
+"endgame.title.canOpener.name" = "The spark";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin. */
 "endgame.title.saboteur.name" = "The saboteur";
@@ -148,7 +148,7 @@
 "endgame.title.closer.name" = "The closer";
 
 /* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second. */
-"endgame.title.closer.line" = "For the very last square, in %1$@. It held out for %2$@.";
+"endgame.title.closer.line" = "For getting the very last square, in %1$@. It held out for %2$@.";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith. */
 "endgame.title.safecracker.name" = "The safecracker";
@@ -165,23 +165,23 @@
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people wrote the same square in turn. Both names land together. The catalogue alternate is The tug of war. */
 "endgame.title.pillowFight.name" = "The pillow fight";
 
-/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people typed the same right letter in the same square within a second. Both names land together. The catalogue alternate is The echo. */
-"endgame.title.jinx.name" = "The jinx";
+/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Two people typed the same right letter in the same square within a second. Both names land together. From the saying that great minds think alike; use your language's saying for two people having the same idea at once. No article. Earlier name: The jinx. The catalogue alternate is The echo. */
+"endgame.title.jinx.name" = "Great minds";
 
-/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The jinx, two names together. clue is a word, like 17 Across. Never says which letter. */
-"endgame.title.jinx.line" = "For the same square in %1$@, the same letter, inside a second.";
+/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under Great minds, two names together. clue is a word, like 17 Across. Never says which letter. */
+"endgame.title.jinx.line" = "For typing the same letter in the same square of %1$@, within a second of each other.";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Three or more people put letters in one answer. Everyone in it is named together. The catalogue alternate is The dinner party. */
 "endgame.title.potluck.name" = "The potluck";
 
 /* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, when every square was a different person's. clue is a word, like 17 Across. */
-"endgame.title.potluck.lineOneEach" = "For %1$@, one letter from each of them.";
+"endgame.title.potluck.lineOneEach" = "For chipping in on %1$@, one letter each.";
 
-/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One letter finished an Across and a Down at once. The catalogue alternate is The two for one. */
-"endgame.title.hinge.name" = "The hinge";
+/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One letter finished an Across and a Down at once. Two for one, as a shop says it: two things for the price of one. Earlier name: The hinge. */
+"endgame.title.hinge.name" = "The two for one";
 
-/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hinge. clue is the Across and other the Down, like 17 Across and 4 Down. */
-"endgame.title.hinge.line" = "For one letter that finished %1$@ and %2$@ at once.";
+/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The two for one. clue is the Across and other the Down, like 17 Across and 4 Down. */
+"endgame.title.hinge.line" = "For finishing %1$@ and %2$@ with a single letter.";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Answers finished one after another in a few seconds. Whoever finished them is named together. The catalogue alternate is The chain reaction. */
 "endgame.title.dominoes.name" = "The dominoes";
@@ -216,17 +216,17 @@
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room's busiest minute, three or more people in it. Names the whole room. The catalogue alternate is The stampede. */
 "endgame.title.rushHour.name" = "The rush hour";
 
-/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Squares in a row, each from a different person. Names everyone in it, or the room. The catalogue alternate is The round robin. */
-"endgame.title.wave.name" = "The wave";
+/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Squares in a row, each from a different person. Names everyone in it, or the room. A conga line is a party dance, people in a row one behind another. Earlier name: The wave. The catalogue alternate is The round robin. */
+"endgame.title.wave.name" = "The conga line";
 
-/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One long sitting. Names the whole room. The catalogue alternate is The long game. */
-"endgame.title.slowBurn.name" = "The slow burn";
+/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. One long sitting. Names the whole room. A marathon, said of anything done for a long time without stopping. Earlier name: The slow burn. The catalogue alternate is The long game. */
+"endgame.title.slowBurn.name" = "The marathon";
 
-/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow burn, the whole room's. span is the longest sitting, like two hours. span is a duration in rounded prose, like two minutes or under a second. */
-"endgame.title.slowBurn.line" = "One sitting, %1$@.";
+/* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The marathon, the whole room's, and a solver's alone, so it names no we. span is the longest sitting, like two hours. span is a duration in rounded prose, like two minutes or under a second. */
+"endgame.title.slowBurn.line" = "One sitting lasted %1$@.";
 
-/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Six or more people solved squares. Names the whole room. The catalogue alternate is The whole gang. */
-"endgame.title.fullHouse.name" = "The full house";
+/* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. Six or more people solved squares. Names the whole room. The whole gang, as friends say when everyone turned up. Earlier name: The full house. */
+"endgame.title.fullHouse.name" = "The whole gang";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks. */
 "endgame.title.veto.name" = "The veto";

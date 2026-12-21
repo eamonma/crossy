@@ -89,7 +89,9 @@ describe("the titles at rest, at the head of the clue list", () => {
       expect(at).toBeGreaterThan(from);
       from = at;
     }
-    expect(html).toContain("For 37 Down, passed back and forth four times.");
+    expect(html).toContain(
+      "For taking turns on 37 Down, back and forth four times.",
+    );
     expect(html).toContain(">Bo<");
     expect(html).toContain("colour-of-bo");
   });
