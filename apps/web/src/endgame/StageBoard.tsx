@@ -24,6 +24,7 @@ import {
 } from "react";
 import type { Puzzle } from "../domain/types";
 import { WASH_ALPHA } from "../ui/mosaicReveal";
+import { ShadedCircle } from "../ui/ShadedCircle";
 import type { PlayLog } from "./playLog";
 import type { Keystroke } from "./wire";
 
@@ -313,6 +314,9 @@ export const StageBoard = memo(
                   height={CELL - 0.6}
                   style={{ opacity: 0 }}
                 />
+                {puzzle.shadedCircles?.has(cell) && (
+                  <ShadedCircle cell={cell} left={x} top={y} />
+                )}
                 <rect
                   data-ring={cell}
                   className="eg-wash"

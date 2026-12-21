@@ -14,6 +14,7 @@ import type { Selection } from "../input/actions";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
+import { ShadedCircle } from "./ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
 import { SquareValue } from "./SquareValue";
@@ -445,6 +446,9 @@ export function CrosswordGrid({
                 : {}),
           }}
         />
+        {!isBlock && puzzle.shadedCircles?.has(cell) && (
+          <ShadedCircle cell={cell} left={x} top={y} className="cell-mark" />
+        )}
         {puzzle.circles.has(cell) && (
           <circle
             className="cell-mark"

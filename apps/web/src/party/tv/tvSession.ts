@@ -16,6 +16,7 @@
 // the socket first as a fatal error; while a leave is in flight that is held, and read as the room
 // gone only if the leave then fails.
 import type { ClientMessage, ServerMessage } from "@crossy/protocol";
+import { puzzleOfView } from "../../domain/puzzleView";
 import type { Puzzle } from "../../domain/types";
 import { GameStore } from "../../store/gameStore";
 import { fetchSeatView, leaveSeat, seatFetch } from "./seatApi";
@@ -24,7 +25,6 @@ import { forgetSeat, readSeat, writeSeat } from "./seatStorage";
 import type { StoredSeat } from "./seatStorage";
 import { SeatTransport } from "./seatTransport";
 import type { SeatEnd } from "./seatTransport";
-import { tvPuzzle } from "./tvPuzzle";
 
 /** The room as the TV holds it. */
 export interface TvRoom {
@@ -170,7 +170,7 @@ export function createTvSession(deps: {
         gameId: seat.gameId,
         seatId: seat.seatId,
         store,
-        puzzle: tvPuzzle(view.puzzle),
+        puzzle: puzzleOfView(view.puzzle),
         name: view.name ?? null,
         inviteCode: view.inviteCode ?? null,
         apiBase: deps.apiBase,

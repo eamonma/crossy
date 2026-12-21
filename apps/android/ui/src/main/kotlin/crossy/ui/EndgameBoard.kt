@@ -268,30 +268,36 @@ fun EndgameBoard(
                 continue
             }
             drawRect(board.cell.toColor(), origin, Size(cell, cell))
-            val value: String?
-            if (log != null) {
-                val standing = if (override != null && c in override) override[c] else log.standing(c, index)
-                value = standing?.value
-                if (standing != null) {
-                    val a = fade(c)
-                    if (standing.correct) {
-                        val owner = log.ownerOf(c) ?: standing.userId
-                        drawRect(colorOf(owner), origin, Size(cell, cell), alpha = Stage.WASH_ALPHA * a)
-                    } else {
-                        val inset = Stage.RING_INSET * s
-                        val stroke = Stage.RING_STROKE * s
-                        drawRoundRect(
-                            color = colorOf(standing.userId),
-                            alpha = a,
-                            topLeft = Offset(origin.x + inset + stroke / 2, origin.y + inset + stroke / 2),
-                            size = Size(cell - 2 * inset - stroke, cell - 2 * inset - stroke),
-                            cornerRadius = CornerRadius(Stage.RING_RADIUS * s),
-                            style = Stroke(stroke),
-                        )
-                    }
-                }
-            } else {
-                value = letters[c]
+            val standing = when {
+                log == null -> null
+                override != null && c in override -> override[c]
+                else -> log.standing(c, index)
+            }
+            val value = if (log != null) standing?.value else letters[c]
+            if (standing != null && standing.correct) {
+                val owner = log?.ownerOf(c) ?: standing.userId
+                drawRect(colorOf(owner), origin, Size(cell, cell), alpha = Stage.WASH_ALPHA * fade(c))
+            }
+            // A shaded circle is the solve board's soft ink wash (CrossyGrid), over the owner's colour and
+            // under the ring, the number and the letter.
+            if (c in geometry.shadedCircles) {
+                drawCircle(
+                    ink.copy(alpha = GridModule.SHADE_ALPHA),
+                    GridModule.CIRCLE_RADIUS * s,
+                    Offset(origin.x + cell / 2, origin.y + cell / 2),
+                )
+            }
+            if (standing != null && !standing.correct) {
+                val inset = Stage.RING_INSET * s
+                val stroke = Stage.RING_STROKE * s
+                drawRoundRect(
+                    color = colorOf(standing.userId),
+                    alpha = fade(c),
+                    topLeft = Offset(origin.x + inset + stroke / 2, origin.y + inset + stroke / 2),
+                    size = Size(cell - 2 * inset - stroke, cell - 2 * inset - stroke),
+                    cornerRadius = CornerRadius(Stage.RING_RADIUS * s),
+                    style = Stroke(stroke),
+                )
             }
             // Every square on the type ladder, as the solve board sets it (design/solve/REBUS.md R24).
             if (!value.isNullOrEmpty()) {

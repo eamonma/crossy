@@ -12,31 +12,12 @@ import {
   SEAT_TOKEN_PATTERN,
 } from "@crossy/protocol";
 import type { ScreenPairing } from "@crossy/protocol";
-import type { ClueRun } from "../../domain/types";
+import type { ViewPuzzle } from "../../domain/puzzleView";
 import type { StoredSeat } from "./seatStorage";
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type Pairing = ScreenPairing;
-
-/** A structured clue as the game view carries it (ClientPuzzle, PROTOCOL.md §12). */
-export interface ViewClue {
-  readonly number: number;
-  readonly text: string;
-  readonly runs?: readonly ClueRun[];
-}
-
-/** The solution-free puzzle on the game view (ClientPuzzle, INV-6). */
-export interface ViewPuzzle {
-  readonly rows: number;
-  readonly cols: number;
-  readonly blocks: readonly number[];
-  readonly circles?: readonly number[];
-  readonly clues?: {
-    readonly across: readonly ViewClue[];
-    readonly down: readonly ViewClue[];
-  };
-}
 
 /** What the TV reads off `GET /games/{id}`: the member's view, the invite code in the lobby only. */
 export interface SeatGameView {

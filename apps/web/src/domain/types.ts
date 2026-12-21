@@ -49,6 +49,8 @@ export interface Puzzle {
   blocks: ReadonlySet<number>;
   numbers: ReadonlyMap<number, number>;
   circles: ReadonlySet<number>;
+  /** Shaded circles, a render variant of circles (DESIGN.md section 7). Absent when none. */
+  shadedCircles?: ReadonlySet<number>;
   /** Cells a check has flagged wrong, to exercise the red background role. */
   wrong: ReadonlySet<number>;
   acrossClues: readonly Clue[];
