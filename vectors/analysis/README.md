@@ -260,7 +260,7 @@ worded the label itself. They are promoted to shared normative ground here becau
 server-rendered share card now renders them in its credits block (native apps consume the server
 card PNG, not a client render; `design/post-game/SHARE.md`), so forking them server-side would
 break "never fork a string". **LABELS ONLY:** the evidence/detail line under a label
-(`"Overwrote 7 correct squares"`) interpolates the solve's own stats and stays client-owned; it is
+(`"Typed over 7 squares we had right"`) interpolates the solve's own stats and stays client-owned; it is
 not pinned here. Content is the web `TITLE_COPY` labels verbatim, the ratified card copy; the three
 client twins were byte-identical when promoted, so nothing was reconciled.
 

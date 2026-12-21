@@ -84,7 +84,7 @@ describe("no guessing: the title, the deed, a neutral beat, then the name", () =
         expect(len("name")).toBeCloseTo(1.5, 6);
       });
     expect(readFor("The hunt")).toBeCloseTo(1.6, 6);
-    expect(readFor(DAILY[0]!.line)).toBeCloseTo(0.5 + 9 / 2.8, 6);
+    expect(readFor(DAILY[0]!.line)).toBeCloseTo(0.5 + 10 / 2.8, 6);
     expect(readFor(DAILY[3]!.line)).toBeCloseTo(4.5, 6);
   });
 

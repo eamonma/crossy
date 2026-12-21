@@ -4,7 +4,7 @@
 // (native apps consume the server card PNG, not a client render; design/post-game/SHARE.md), so they
 // are shared normative ground now: if TitleLadder's labels ever drift from the web/iOS/server copies,
 // this fails against the frozen vector. LABELS ONLY: the evidence/detail line under a label
-// ("Overwrote 7 correct squares") interpolates the solve's stats and stays client-owned, so it is
+// ("Typed over 7 squares we had right") interpolates the solve's stats and stays client-owned, so it is
 // not pinned here. INV-1: labels are display strings shown verbatim, never folded or compared. The
 // vector is located by walking up from the test working directory, the RepoLayout trick the engine
 // runner and DisplayNameVectorTests use (the JVM has no compiled-in `#filePath` like the Swift twin).
