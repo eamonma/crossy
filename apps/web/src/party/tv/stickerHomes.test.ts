@@ -75,6 +75,24 @@ describe("nextHome", () => {
   });
 });
 
+describe("nextHome while a call stands (the clues stepped back)", () => {
+  const ada = { cell: 13, userId: "ada", pulse: 0 };
+
+  it("a sticker already on a square stays there, stepping back with its clue, even as the page turns", () => {
+    const was = nextHome(undefined, ada, [A10], []);
+    expect(nextHome(was, ada, [A10], [], true)).toBe(was);
+    expect(nextHome(was, ada, [A20], [], true)).toBe(was);
+  });
+
+  it("one that arrives during the call stands in the rail, never on a faded square", () => {
+    expect(nextHome(undefined, ada, [A10], [], true).clue).toBeNull();
+    const was = nextHome(undefined, ada, [A10], []);
+    expect(
+      nextHome(was, { ...ada, pulse: 1 }, [A10], [], true).clue,
+    ).toBeNull();
+  });
+});
+
 describe("railSlots", () => {
   it("the first sticker takes the slot nearest the clock, the next the one beside it", () => {
     const slots = railSlots(new Map(), ["a", "b"]);

@@ -115,6 +115,7 @@ export function SolveFrame(p: SolveFrameProps) {
     p.reactions.entries,
     shownClues,
     p.words,
+    p.call != null,
   );
   return (
     <div

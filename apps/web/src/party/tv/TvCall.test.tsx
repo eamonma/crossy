@@ -145,6 +145,7 @@ function frame(mode: "roll" | "open", shown: FlareShown | null): string {
     say: null,
     joinCode: null,
     stickers: null,
+    reactions: { entries: [], bursts: [] },
     call: shown === null ? null : { shown, phase: "on" },
   };
   return renderToStaticMarkup(<SolveFrame {...props} />);

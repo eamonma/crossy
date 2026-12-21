@@ -366,6 +366,35 @@ describe("reactions in the clue view (PROTOCOL.md §9, §9b)", () => {
     expect(inRail()[0]!.closest(".tv-open-clues")).toBeNull();
   });
 
+  it("§9: while a call stands over the clue view, a sticker on a square stays put and a new one stands in the rail", () => {
+    const store = roomStore(board("ongoing", CLUES));
+    tvOf(store);
+    const across = all.find(
+      (c) => c.direction === "across" && c.cells.some((x) => x % 2 === 0),
+    )!;
+    const cell = across.cells.find((x) => x % 2 === 0)!;
+    react(store, ADA.userId, "🔥", cell);
+    expect(onSquares()).toHaveLength(1);
+    act(() =>
+      store.receive({
+        type: "flare",
+        userId: BO.userId,
+        cell,
+        direction: "across",
+      }),
+    );
+    expect(host.querySelector('.tv-solve[data-call="on"]')).not.toBeNull();
+    // The one standing steps back with its clue; nothing moves.
+    expect(onSquares()).toHaveLength(1);
+    expect(squareOf(onSquares()[0]!)).toBe(cell);
+    // One sent during the call is not put on a faded square, nor over the call.
+    react(store, CY.userId, "🐐", cell);
+    expect(onSquares()).toHaveLength(1);
+    expect(inRail()).toHaveLength(1);
+    expect(inRail()[0]!.textContent).toBe("🐐");
+    expect(host.querySelector(".tv-call-layer .sticker")).toBeNull();
+  });
+
   it("§9: several at once each take their own place, the clue view's stickers fading on the TV's clock", () => {
     const hole = open[0]!;
     const cells = Array.from({ length: CELLS }, (_, i) =>

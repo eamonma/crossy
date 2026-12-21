@@ -10,6 +10,11 @@
 // turns or its clue fills, it is placed again by the same rule (a square on the new page, else
 // the rail) with its shout, as a sticker moved to a new square is on the board: never lost while
 // it stands. One in the rail keeps its slot.
+//
+// While a call to the room stands over the clue view (TvCall.tsx), the clues step back to 5% and
+// the call takes the middle of the frame. Nothing moves then: a sticker on a square steps back
+// with its clue and returns with it, and one sent during the call stands in the rail, which the
+// call leaves clear, never on a faded square or over the call.
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { Clue } from "../../domain/types";
@@ -55,6 +60,8 @@ export function useClueStickers(
   entries: readonly ReactionEntry[],
   shown: readonly Clue[] | null,
   words: readonly NewestWord[],
+  /** A call to the room stands over the clue view (stickerHomes.ts nextHome `hold`). */
+  calling = false,
 ): ClueStickers {
   const homes = useRef(new Map<string, StickerSpot>());
   const slots = useRef<ReadonlyMap<string, number>>(new Map());
@@ -62,7 +69,10 @@ export function useClueStickers(
     if (shown === null) return NONE;
     const next = new Map<string, StickerSpot>();
     for (const e of entries)
-      next.set(e.key, nextHome(homes.current.get(e.key), e, shown, words));
+      next.set(
+        e.key,
+        nextHome(homes.current.get(e.key), e, shown, words, calling),
+      );
     homes.current = next;
 
     const piles = new Map<string, Map<number, ReactionEntry[]>>();
@@ -91,7 +101,7 @@ export function useClueStickers(
         slot: slots.current.get(entry.key) ?? 0,
       })),
     };
-  }, [entries, shown, words]);
+  }, [entries, shown, words, calling]);
 }
 
 /** How far along its row a sticker sits off its square's centre, in percent of the square:

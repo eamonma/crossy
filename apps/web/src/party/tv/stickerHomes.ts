@@ -53,18 +53,22 @@ export function nextHome(
   },
   shown: readonly Pick<Clue, "number" | "direction" | "cells">[],
   words: readonly Pick<NewestWord, "userId" | "cells">[],
+  /** A call to the room stands and the clues have stepped back under it: every sticker standing
+   * keeps its home (one on a square steps back with its clue), and one placed now goes to the
+   * rail, never onto a faded square or over the call. */
+  hold = false,
 ): StickerSpot {
   if (
     was !== undefined &&
     was.cell === at.cell &&
     was.pulse === at.pulse &&
-    (was.clue === null || shown.some((c) => clueKey(c) === was.clue))
+    (hold || was.clue === null || shown.some((c) => clueKey(c) === was.clue))
   )
     return was;
   return {
     cell: at.cell,
     pulse: at.pulse,
-    clue: stickerHome(at, shown, words),
+    clue: hold ? null : stickerHome(at, shown, words),
   };
 }
 
