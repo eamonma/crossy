@@ -213,6 +213,10 @@ public final class RoomChromeModel {
     /// still can show the hold mid-way (simctl cannot hold a finger for a measured time).
     public var callFillOverride: Double?
 
+    /// Evidence only (never set in production): hold the board's step back this many seconds,
+    /// so a still can catch the duck at its deepest on a loaded machine.
+    public var duckHoldOverride: Double?
+
     /// Bumped by every scripted room intent (the demo's `-demoEndgameScript` items `clues` and
     /// `share`).
     public private(set) var roomScriptRequest = 0

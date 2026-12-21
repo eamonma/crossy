@@ -1837,7 +1837,12 @@ public struct SolveScreen: View {
             // around the new marks (F9), except under Reduce Motion (F17).
             withAnimation(flareFade) { flares = book }
             if let showing = book.showing {
-                duck.request(forward: showing.forward, at: now, reduceMotion: reduceMotion)
+                let standard = BoardDuck.Shape.standard
+                let shape = chrome.duckHoldOverride.map {
+                    BoardDuck.Shape(down: standard.down, hold: $0, back: standard.back)
+                } ?? standard
+                duck.request(
+                    forward: showing.forward, at: now, shape: shape, reduceMotion: reduceMotion)
                 if !reduceMotion { duckStickers(startedAt: now) }
                 announce(FlareLine.make(showing, action: .none).announcement)
             }
@@ -1854,7 +1859,7 @@ public struct SolveScreen: View {
     /// The stickers step back with the board: down at once, back after the duck's hold.
     private func duckStickers(startedAt: TimeInterval) {
         stickerDim = BoardDuck.depth
-        let shape = BoardDuck.Shape.standard
+        let shape = duck.current?.shape ?? BoardDuck.Shape.standard
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(shape.down + shape.hold))
             guard duck.current?.startedAt == startedAt || duck.current == nil else { return }

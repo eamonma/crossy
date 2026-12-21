@@ -66,7 +66,9 @@
 //                           the second emoji (simctl cannot hold a finger)
 //    -demoFlare <mode>      someone calls the room (design/solve/FLARE.md): busy, join,
 //                           go, replace, or call (your own key at rest, mid-hold and
-//                           resting); -demoFlareLead <ms> sets the lead (default 1600)
+//                           resting); -demoFlareLead <ms> sets the lead (default 1600),
+//                           -demoFlareKeep has each caller call again every 4 s, and
+//                           -demoDuckHold <s> holds the board's step back (slow stills)
 //    -demoPencil [on|off]   a board mixing pencil and ink (D33): you ink DA and
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
@@ -717,7 +719,10 @@ extension DemoRoom {
         func wait(_ milliseconds: Int) async {
             try? await Task.sleep(for: .milliseconds(milliseconds))
         }
+        var calls: [(String, Int, Bool)] = []
         func flare(_ userId: String, _ cell: Int, across: Bool = true) async {
+            calls.removeAll { $0.0 == userId }
+            calls.append((userId, cell, across))
             await transport.deliver(
                 .flare(
                     FlareNotice(userId: userId, cell: cell, direction: across ? .across : .down)))
@@ -729,6 +734,15 @@ extension DemoRoom {
             arguments.firstIndex(of: "-demoFlareLead").flatMap {
                 arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil
             } ?? 1_600
+        // -demoDuckHold <s>: hold the board's step back that long (a slow machine's stills).
+        if let index = arguments.firstIndex(of: "-demoDuckHold"),
+            arguments.indices.contains(index + 1), let hold = Double(arguments[index + 1])
+        {
+            chrome.duckHoldOverride = hold
+        }
+        // -demoFlareKeep: each caller calls again every 4 s, which joins their own flare and
+        // restarts its time (F14), so the marks and the line stand for a slow still.
+        let keep = arguments.contains("-demoFlareKeep")
         switch mode {
         case "busy":
             await busyBoard()
@@ -768,33 +782,41 @@ extension DemoRoom {
             await wait(1_200)
             chrome.presentReactionFan()
         }
+        while keep && !Task.isCancelled {
+            await wait(4_000)
+            for (userId, cell, across) in calls { await flare(userId, cell, across: across) }
+        }
     }
 
     /// A late-game board for the flare's busy still: most open squares filled by the room,
     /// friends' cursors scattered, a few stickers landing.
     private func busyBoard() async {
         try? await Task.sleep(for: .milliseconds(200))
-        var seq = store.seq
         let people = store.participants.map(\.userId).filter { $0 != "you" }
-        for cell in 0..<puzzle.cellCount
-        where !puzzle.blocks.contains(cell) && store.renderValue(cell) == nil
-            && (cell * 7 + cell / puzzle.cols) % 5 != 0
-        {
-            guard let value = solution[cell], !people.isEmpty else { continue }
-            seq += 1
-            await transport.deliver(
-                .cellSet(
-                    CellSetMessage(
-                        seq: seq, cell: cell, value: value,
-                        by: people[(cell / 3) % people.count], commandId: "demo-busy-\(cell)",
-                        at: DemoFixture.isoNow())))
-        }
+        guard !people.isEmpty else { return }
         let playable = (0..<puzzle.cellCount).filter { !puzzle.blocks.contains($0) }
-        for (index, userId) in people.prefix(6).enumerated() {
-            let cell = playable[(index * 37 + 11) % playable.count]
-            await transport.deliver(
-                .cursor(CursorMessage(userId: userId, cell: cell, direction: index % 2 == 0 ? .across : .down)))
+        // One snapshot at the room's own seq, so the loopback's echoes stay in order: the
+        // room as it stands late in the game, most squares written by the room.
+        let cells: [CrossyProtocol.Cell] = (0..<puzzle.cellCount).map { cell in
+            if let held = store.cells[cell] { return held }
+            guard !puzzle.blocks.contains(cell), (cell * 7 + cell / puzzle.cols) % 5 != 0,
+                let value = solution[cell]
+            else { return Cell(v: nil, by: nil) }
+            return Cell(v: value, by: people[(cell / 3) % people.count])
         }
+        let cursors = people.prefix(6).enumerated().map { index, userId in
+            Cursor(
+                userId: userId, cell: playable[(index * 37 + 11) % playable.count],
+                direction: index % 2 == 0 ? .across : .down)
+        }
+        await transport.deliver(
+            .sync(
+                SyncMessage(
+                    board: Board(
+                        seq: store.seq, status: .ongoing, firstFillAt: store.firstFillAt,
+                        completedAt: nil, abandonedAt: nil, cells: cells,
+                        participants: store.participants, cursors: cursors,
+                        recentCommandIds: [], stats: nil))))
         for (index, emoji) in ["🔥", "🤔", "🐐"].enumerated() {
             await transport.deliver(
                 .reaction(
