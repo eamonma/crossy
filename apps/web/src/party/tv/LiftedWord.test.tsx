@@ -11,7 +11,7 @@ import { createScreenPlayer } from "../follower/screen";
 import type { ScreenPlayer } from "../follower/screen";
 import { SCREENING } from "../follower/wordScreening";
 import { boardBox } from "./layout";
-import { LiftedWord } from "./LiftedWord";
+import { Lifted, LiftedWord } from "./LiftedWord";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -141,5 +141,60 @@ describe("Lifted", () => {
     expect(lifted()?.dataset.reduced).toBeDefined();
     render(null, true);
     expect(lifted()).toBeNull();
+  });
+});
+
+describe("R24 a lifted square's letters (design/solve/REBUS.md)", () => {
+  /** The word up, its first square holding `value`; the text that holds it. */
+  const letterOf = (value: string): SVGTextElement => {
+    act(() =>
+      root.render(
+        <Lifted
+          show={{
+            clue,
+            parts: null,
+            screening: null,
+            moment: null,
+            phase: "held",
+            open: 1,
+            faces: [
+              {
+                k: "letter",
+                letter: value,
+                correct: true,
+                by: "ann",
+                fresh: false,
+              },
+            ],
+            ink: 1,
+            step: 0,
+            settled: true,
+          }}
+          puzzle={puzzle}
+          box={boardBox(puzzle.cols, puzzle.rows)}
+          colorOf={() => "gray"}
+          reduced={false}
+        />,
+      ),
+    );
+    return host.querySelector<SVGTextElement>(
+      ".tv-lifted-sq text[text-anchor]",
+    )!;
+  };
+
+  it("a single letter is the 24-unit glyph on the 32 baseline, untracked", () => {
+    const text = letterOf("A");
+    expect(text.textContent).toBe("A");
+    expect(text.getAttribute("x")).toBe("18");
+    expect(text.getAttribute("y")).toBe("32");
+    expect(text.getAttribute("font-size")).toBe("24");
+    expect(text.hasAttribute("letter-spacing")).toBe(false);
+  });
+
+  it("a rebus takes the ladder's lines, size and tracking", () => {
+    const text = letterOf("HEART");
+    expect([...text.children].map((t) => t.textContent)).toEqual(["HEA", "RT"]);
+    expect(text.getAttribute("font-size")).toBe("11");
+    expect(Number(text.getAttribute("letter-spacing"))).toBeCloseTo(0.33);
   });
 });

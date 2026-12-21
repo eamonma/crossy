@@ -57,6 +57,7 @@ function makeIdentity(initial: IdentitySession | null = null): {
         avatarUrl: session?.avatarUrl ?? null,
         needsName: false,
         reactionSet: null,
+        features: [],
       }),
     setDisplayName: () =>
       Promise.resolve({

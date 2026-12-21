@@ -15,10 +15,13 @@
 // NAME_TOO_LONG / NAME_INVALID). Idempotent on the canonical value.
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
+import type { Identity } from "@crossy/auth";
 import { schema } from "@crossy/db";
+import type { Feature } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import { authMiddleware } from "../auth/middleware";
 import { fail } from "../http/errors";
+import { featuresOf } from "../http/features";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import { canonicalize, validate as validateName } from "./display-name";
 import { validate as validateReactionSet } from "./reaction-set";
@@ -29,7 +32,8 @@ import { validate as validateReactionSet } from "./reaction-set";
  * this surface only (the gameplay wire stays non-null; PROTOCOL.md §4). `needsName` is the
  * server-computed onboarding trigger, `!isAnonymous && displayName === null`. `reactionSet` is
  * the caller's five reaction emoji in slot order, or null for the default five (PROTOCOL.md §9,
- * §12); null is the state of every account until it configures a set.
+ * §12); null is the state of every account until it configures a set. `features` names the
+ * features on for the caller (§12, "Features").
  */
 export interface MePayload {
   readonly userId: string;
@@ -38,20 +42,26 @@ export interface MePayload {
   readonly avatarUrl: string | null;
   readonly needsName: boolean;
   readonly reactionSet: readonly string[] | null;
+  readonly features: readonly Feature[];
 }
 
 /** SELECT the caller's display identity from `users` and shape the `/me` payload. The row
- * always exists: authMiddleware ran jitUpsertUser first, so there is no not-found here. */
-async function readMe(deps: AppDeps, userId: string): Promise<MePayload> {
-  const rows = await deps.db
-    .select({
-      displayName: schema.users.displayName,
-      isAnonymous: schema.users.isAnonymous,
-      avatar: schema.users.avatar,
-      reactionSet: schema.users.reactionSet,
-    })
-    .from(schema.users)
-    .where(eq(schema.users.userId, userId));
+ * always exists: authMiddleware ran jitUpsertUser first, so there is no not-found here. The
+ * features are read beside it; that read never rejects and its wait is bounded. */
+async function readMe(deps: AppDeps, identity: Identity): Promise<MePayload> {
+  const { userId } = identity;
+  const [rows, features] = await Promise.all([
+    deps.db
+      .select({
+        displayName: schema.users.displayName,
+        isAnonymous: schema.users.isAnonymous,
+        avatar: schema.users.avatar,
+        reactionSet: schema.users.reactionSet,
+      })
+      .from(schema.users)
+      .where(eq(schema.users.userId, userId)),
+    featuresOf(deps, identity),
+  ]);
   const row = rows[0];
   const displayName = row?.displayName ?? null;
   const isAnonymous = row?.isAnonymous ?? false;
@@ -62,6 +72,7 @@ async function readMe(deps: AppDeps, userId: string): Promise<MePayload> {
     avatarUrl: row?.avatar ?? null,
     needsName: !isAnonymous && displayName === null,
     reactionSet: row?.reactionSet ?? null,
+    features,
   };
 }
 
@@ -80,7 +91,7 @@ export function meRoutes(deps: AppDeps): Hono<ApiEnv> {
   // GET /me: self display identity. Errors: UNAUTHORIZED only (the row always exists).
   app.get("/", async (c) => {
     const identity = c.get("identity");
-    return c.json(await readMe(deps, identity.userId));
+    return c.json(await readMe(deps, identity));
   });
 
   // Keyed on the authenticated user (set by authMiddleware above), the same keying idiom the
@@ -151,7 +162,7 @@ export function meRoutes(deps: AppDeps): Hono<ApiEnv> {
       .set(update)
       .where(eq(schema.users.userId, identity.userId));
 
-    return c.json(await readMe(deps, identity.userId));
+    return c.json(await readMe(deps, identity));
   });
 
   return app;

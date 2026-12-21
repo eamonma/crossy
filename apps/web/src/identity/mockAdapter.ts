@@ -2,6 +2,7 @@
 // project. It runs the same port the app consumes, so the demo path and the unit suite never
 // touch supabase-js or the network. Sign-in is synchronous here: signInWithProvider seeds a
 // fake account session rather than navigating away, so the app shell is exercisable offline.
+import type { Feature } from "@crossy/protocol";
 import type {
   EmailOtpResult,
   EmailOtpSendResult,
@@ -35,6 +36,8 @@ export interface MockIdentityOptions {
    * mock stays a faithful signed-in shell. setDisplayName mutates this store, the single source.
    */
   meDisplayName?: string | null;
+  /** The features the mock /me names for an account (PROTOCOL.md §12). Defaults to none. */
+  features?: readonly Feature[];
 }
 
 const GUEST_SESSION: IdentitySession = {
@@ -106,6 +109,7 @@ export function createMockIdentity(opts: MockIdentityOptions = {}): Identity {
       avatarUrl: s.avatarUrl,
       needsName: !s.isAnonymous && displayName === null,
       reactionSet: meReactionSet,
+      features: s.isAnonymous ? [] : (opts.features ?? []),
     };
   }
 
@@ -196,7 +200,13 @@ export function createMockIdentity(opts: MockIdentityOptions = {}): Identity {
       if (session === null) {
         return Promise.reject(new Error("signed out: no profile to load"));
       }
-      return Promise.resolve(profileOf(session));
+      const profile = profileOf(session);
+      // Adopt the features as the real adapter does; none is the same as not yet known.
+      if (profile.features.length > 0 && session.features === undefined) {
+        session = { ...session, features: profile.features };
+        emit("refreshed");
+      }
+      return Promise.resolve(profile);
     },
     setDisplayName(name: string): Promise<SetDisplayNameResult> {
       // Validate at the mock edge the same way the field does, so a test that submits a valid

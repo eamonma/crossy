@@ -7,6 +7,7 @@
 // Measured on the prototype (proto/porcelain-board): an SVG node per tile cannot hold a 225-tile
 // wave on a mid phone (56 ms a frame at a 4x CPU throttle); one canvas with each glaze a cached
 // sprite can.
+import { rebusAround } from "../../ui/rebusFace";
 import { ANIMALS } from "./animals";
 import type { AnimalPose, BandTile, KilnFrame, KilnTile } from "./fired";
 import { SATIN, deepOf, guardOf, hexOf, parseRgb, thinOf } from "./kilnColor";
@@ -136,8 +137,12 @@ export interface Place {
   readonly u: number;
 }
 
-const letterSize = (length: number): number =>
-  length <= 1 ? 0.6 : length === 2 ? 0.4 : length === 3 ? 0.3 : 0.24;
+/** A single letter's size and baseline, in squares: on the flat board, and on a tile, which sits it
+ * higher. A rebus sets round it on the solve board's ladder (design/solve/REBUS.md R24). */
+const FLAT_LETTER = { size: 0.6, baseline: 0.89 };
+const TILE_LETTER = { size: 0.6, baseline: 0.79 };
+/** A letter's sprite is this many squares wide. */
+const GLYPH_FRAME = 1.2;
 
 const make = (w: number, h: number): HTMLCanvasElement => {
   const c = document.createElement("canvas");
@@ -272,7 +277,13 @@ export class KilnPainter {
       g.drawImage(plain, 0, 0);
       const unit = plain.width / FRAME;
       g.setTransform(unit, 0, 0, unit, plain.width / 2, plain.height / 2);
-      g.drawImage(this.glyph(paint, u, letter, false), -0.5, -0.5, 1.2, 1.2);
+      g.drawImage(
+        this.glyph(paint, u, letter, false),
+        -0.5,
+        -0.5,
+        GLYPH_FRAME,
+        GLYPH_FRAME,
+      );
       this.sprites.set(k, s);
       return s;
     }
@@ -339,7 +350,7 @@ export class KilnPainter {
     const k = `${num ? "n" : "l"}${text}`;
     let s = this.glyphs.get(k);
     if (s !== undefined) return s;
-    const px = Math.ceil(u * 1.2);
+    const px = Math.ceil(u * GLYPH_FRAME);
     s = make(px, px);
     const g = s.getContext("2d")!;
     g.fillStyle = paint.tileInk;
@@ -349,10 +360,22 @@ export class KilnPainter {
       g.textAlign = "left";
       g.globalAlpha = 0.55;
       g.fillText(text, 0.01, 0.2);
-    } else {
-      g.font = `600 ${letterSize(text.length)}px ${paint.sans}`;
+    } else if (text.length > 1) {
+      // A rebus sets at the square's own scale, so it fits, and in device px: a canvas rounds the
+      // tracking of type set at a fraction of one.
+      const unit = px / GLYPH_FRAME;
+      const face = rebusAround(text, TILE_LETTER, 600);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.font = `600 ${face.size * unit}px ${paint.sans}`;
+      g.letterSpacing = `${face.tracking * unit}px`;
       g.textAlign = "center";
-      g.fillText(text, 0.5, 0.79 - (text.length > 1 ? 0.12 : 0));
+      face.lines.forEach((line, i) =>
+        g.fillText(line, 0.5 * unit, face.baselines[i]! * unit),
+      );
+    } else {
+      g.font = `600 ${TILE_LETTER.size}px ${paint.sans}`;
+      g.textAlign = "center";
+      g.fillText(text, 0.5, TILE_LETTER.baseline);
     }
     this.glyphs.set(k, s);
     return s;
@@ -464,12 +487,16 @@ export class KilnPainter {
     let font = "";
     for (const [cell, ch] of b.letters) {
       if (b.blocks.has(cell) || ch === "") continue;
-      const f = `500 ${letterSize(ch.length) * at.u}px ${paint.sans}`;
+      const face = rebusAround(ch, FLAT_LETTER, 500);
+      const f = `500 ${face.size * at.u}px ${paint.sans}`;
       if (f !== font) t.font = font = f;
-      t.fillText(
-        ch,
-        X(cell % cols) + 0.5 * at.u,
-        Y(Math.floor(cell / cols)) + (0.89 - (ch.length > 1 ? 0.17 : 0)) * at.u,
+      t.letterSpacing = `${face.tracking * at.u}px`;
+      face.lines.forEach((line, i) =>
+        t.fillText(
+          line,
+          X(cell % cols) + 0.5 * at.u,
+          Y(Math.floor(cell / cols)) + face.baselines[i]! * at.u,
+        ),
       );
     }
     this.base = base;

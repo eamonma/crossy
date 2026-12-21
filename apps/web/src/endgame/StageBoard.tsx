@@ -12,7 +12,8 @@
 //   a wrong letter    the letter inside a ring in the typist's colour, no wash
 // Right and wrong differ by fill against ring. Identity colours are the only chroma; nothing
 // borrows red. The board is excluded from session capture, as the solve board is (INV-6).
-import { paintRebus, rebusFace } from "../ui/rebusFace";
+import { paintRebus } from "../ui/rebusFace";
+import { SquareValue } from "../ui/SquareValue";
 import {
   forwardRef,
   memo,
@@ -23,6 +24,7 @@ import {
 } from "react";
 import type { Puzzle } from "../domain/types";
 import { WASH_ALPHA } from "../ui/mosaicReveal";
+import { ShadedCircle } from "../ui/ShadedCircle";
 import type { PlayLog } from "./playLog";
 import type { Keystroke } from "./wire";
 
@@ -290,7 +292,6 @@ export const StageBoard = memo(
         const number = puzzle.numbers.get(cell);
         // Without keystrokes the letters are the game view's, drawn once and left alone.
         const still = log === null ? (letters?.get(cell) ?? "") : "";
-        const stillFace = rebusFace(still);
         out.push(
           <g key={cell}>
             <rect
@@ -313,6 +314,9 @@ export const StageBoard = memo(
                   height={CELL - 0.6}
                   style={{ opacity: 0 }}
                 />
+                {puzzle.shadedCircles?.has(cell) && (
+                  <ShadedCircle cell={cell} left={x} top={y} />
+                )}
                 <rect
                   data-ring={cell}
                   className="eg-wash"
@@ -346,27 +350,16 @@ export const StageBoard = memo(
                     {number}
                   </text>
                 )}
-                <text
+                <SquareValue
+                  value={still}
+                  left={x}
+                  top={y}
                   data-letter={cell}
                   data-x0={x}
                   data-y0={y}
                   data-value={still}
-                  x={x + stillFace.x}
-                  y={y + (stillFace.baselines[0] ?? 32)}
-                  fontSize={stillFace.size || 24}
-                  textAnchor="middle"
                   fill="var(--letter)"
-                >
-                  {stillFace.lines.map((line, i) => (
-                    <tspan
-                      key={i}
-                      x={x + stillFace.x}
-                      y={y + stillFace.baselines[i]!}
-                    >
-                      {line}
-                    </tspan>
-                  ))}
-                </text>
+                />
               </>
             )}
           </g>,

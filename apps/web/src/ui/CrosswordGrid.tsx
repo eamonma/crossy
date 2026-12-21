@@ -14,9 +14,10 @@ import type { Selection } from "../input/actions";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
+import { ShadedCircle } from "./ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
-import { rebusFace } from "./rebusFace";
+import { SquareValue } from "./SquareValue";
 
 const CELL = 36;
 
@@ -371,35 +372,24 @@ export function CrosswordGrid({
           (composing ? pencilMode : pencil.has(cell))
           ? "var(--letter-pencil)"
           : "var(--letter)";
-    // A rebus square takes the type ladder (REBUS.md R20 to R22): one line to four letters, two
-    // from five. A single letter is the 24-unit glyph it always was, stepped clear of a friend's
-    // puck by `shift`; a longer value narrows its lines to clear the puck instead.
+    // A single letter steps clear of a friend's puck by `shift`; a rebus narrows its lines to
+    // clear the puck instead (REBUS.md R22).
     const letter = (shift: number) => {
       if (value === undefined || value === "" || isBlock) return null;
-      const face = rebusFace(value, { narrow: shift !== 0 });
-      const left = x + face.x + (value.length === 1 ? shift : 0);
       return (
-        <text
+        <SquareValue
+          value={value}
+          left={x + (value.length === 1 ? shift : 0)}
+          top={y}
+          narrow={shift !== 0}
           className="cell-letter"
           data-letters={cell}
-          x={left}
-          y={y + face.baselines[0]!}
-          fontSize={face.size}
-          textAnchor="middle"
           // Graphite is the only change a pencil letter makes (D33). Ink already sits at the
           // family's lightest cut (Schibsted Grotesk starts at 400), so there is no lighter
           // weight to drop to; the colour carries the difference. On a caller's solid square
           // the letter takes the square's ink (F8).
           fill={letterInk}
-          // Small capitals want a hair of air between them (REBUS.md R20).
-          letterSpacing={value.length > 1 ? face.size * 0.03 : undefined}
-        >
-          {face.lines.map((line, i) => (
-            <tspan key={i} x={left} y={y + face.baselines[i]!}>
-              {line}
-            </tspan>
-          ))}
-        </text>
+        />
       );
     };
     const ground =
@@ -456,6 +446,9 @@ export function CrosswordGrid({
                 : {}),
           }}
         />
+        {!isBlock && puzzle.shadedCircles?.has(cell) && (
+          <ShadedCircle cell={cell} left={x} top={y} className="cell-mark" />
+        )}
         {puzzle.circles.has(cell) && (
           <circle
             className="cell-mark"

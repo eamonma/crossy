@@ -221,9 +221,9 @@ route; owner-set in Railway once the Apple app record exists, see `deploy/README
 `INVITE_HOST` (the short-link hostname that activates the invite-host redirect),
 `WEB_ORIGIN` (the redirect target, falling back to `CORS_ORIGIN` since the SPA and web
 origins coincide), `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (the admin credentials
-for vendor identity deletion; both unset disables it), `POSTHOG_TOKEN` (product analytics;
-unset selects a noop and posthog-node is never constructed), and `POSTHOG_HOST` (defaults
-to `https://us.i.posthog.com`).
+for vendor identity deletion; both unset disables it), `POSTHOG_TOKEN` (product analytics
+and feature flags; unset selects a noop for each, every flag is off, and posthog-node is
+never constructed), and `POSTHOG_HOST` (defaults to `https://us.i.posthog.com`).
 It constructs the live ports and listens. Deployment provisions a login role carrying
 `crossy_api`'s privileges (see the migration note), so no `SET ROLE` is needed in
 production.

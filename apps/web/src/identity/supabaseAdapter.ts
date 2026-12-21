@@ -31,6 +31,7 @@ import type {
   SignInProvider,
   UserProfile,
 } from "./types";
+import type { Feature } from "@crossy/protocol";
 import type { Bearer } from "../net/authedFetch";
 import { getMe, setDisplayName, setReactionSet } from "../profile/api";
 
@@ -150,6 +151,11 @@ function reactionSetsEqual(
 ): boolean {
   if (a === null || b === null) return a === b;
   return a.length === b.length && a.every((e, i) => e === b[i]);
+}
+
+/** Same features on? Each name appears at most once, so equal length and membership is equality. */
+function sameFeatures(a: readonly Feature[], b: readonly Feature[]): boolean {
+  return a.length === b.length && a.every((feature) => b.includes(feature));
 }
 
 function toSession(session: Session | null): IdentitySession | null {
@@ -289,6 +295,9 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
             ...(current.reactionSet !== undefined && {
               reactionSet: current.reactionSet,
             }),
+            ...(current.features !== undefined && {
+              features: current.features,
+            }),
           }
         : mapped;
     current = next;
@@ -360,7 +369,8 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
    * account adopts a non-null /me name; an anonymous guest keeps its "Guest" label. The
    * avatar comes from the same profile the native clients use, including the server's Gravatar
    * fallback when a provider supplies no photo. For the reaction set (§12), every account adopts
-   * it, guests included. When anything actually changed, notify listeners with "refreshed" so the
+   * it, guests included. The features on for the account (§12) ride along; none is the same as
+   * not yet known, so an account with none is no change. When anything actually changed, notify listeners with "refreshed" so the
    * chrome, the tray, and the HUD re-render (the identity itself did not change, so
    * identityChanged would not have fired). Returns nothing; the caller already holds the profile.
    */
@@ -377,6 +387,9 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     }
     if (!reactionSetsEqual(next.reactionSet ?? null, profile.reactionSet)) {
       next = { ...next, reactionSet: profile.reactionSet };
+    }
+    if (!sameFeatures(next.features ?? [], profile.features)) {
+      next = { ...next, features: profile.features };
     }
     if (next === current) return;
     current = next;
