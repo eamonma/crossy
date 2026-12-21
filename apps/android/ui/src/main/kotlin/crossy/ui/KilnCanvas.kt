@@ -242,8 +242,7 @@ private class KilnPainter(
             }
             for ((c, v) in letters) {
                 if (c in covered || c in geometry.blocks || v.isEmpty()) continue
-                paint.letter.textSize = Stage.letterUnits(v.length) / GridModule.UNIT * cell
-                n.drawText(v, (c % cols + 0.5f) * cell, (c / cols + 0.5f) * cell + paint.letter.textSize * 0.36f, paint.letter)
+                drawFace(n, v, (c % cols) * cell, (c / cols) * cell, cell, paint.letter)
             }
         }
         tiles(n, p.frame.under, geometry, letters, cell, shadows = false)
@@ -309,9 +308,8 @@ private class KilnPainter(
             }
             val v = letters[t.cell]
             if (!v.isNullOrEmpty()) {
-                paint.tileLetter.textSize = Stage.letterUnits(v.length) / GridModule.UNIT * cell
                 paint.tileLetter.alpha = (255 * op).roundToInt()
-                n.drawText(v, 0f, paint.tileLetter.textSize * 0.36f, paint.tileLetter)
+                drawFace(n, v, -cell / 2, -cell / 2, cell, paint.tileLetter)
             }
             geometry.numbers[t.cell]?.let { num ->
                 paint.tileNumber.alpha = (255 * op * 0.55f).roundToInt()

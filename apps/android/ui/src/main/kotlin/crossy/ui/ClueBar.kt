@@ -58,8 +58,10 @@ import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -112,8 +114,9 @@ internal fun clueRowState(row: ClueBrowserRow): String? = when {
  *  line in a fixed column sized to the puzzle's widest tag, so the clue's first glyph has one position
  *  for the whole puzzle; the lines the clue takes are centred in the slot; a longer clue steps its type
  *  once (ClueSlotType, over real line counts from the text measurer) and fades at its tail past that.
- *  A tap opens the clue list. While a rebus entry composes, the entry takes the slot's frame (the
- *  interim rebus rule). A completed room's slot is the gold Analysis door. The list itself stays the
+ *  A tap opens the clue list. While a rebus entry composes the clue keeps the slot: the entry stands
+ *  beside its square (design/solve/REBUS.md R8), and the slot offers Rebus to TalkBack (R27). A
+ *  completed room's slot is the gold Analysis door. The list itself stays the
  *  bottom sheet (ClueBrowserSheet); the room owns whether it is open, so the vote and Escape can
  *  close it. */
 @Composable
@@ -124,8 +127,8 @@ fun ClueSlot(
     // The puzzle's largest clue number, which sizes the run-in label column.
     maxClueNumber: Int,
     modifier: Modifier = Modifier,
-    // The rebus entry in flight (null when closed): it composes in the slot's frame.
-    rebusBuffer: String? = null,
+    // The slot's TalkBack actions beyond opening the list: Rebus, or Done while an entry is open (R27).
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     // The clue browser's rows (ClueBrowser.rows), Across then Down; empty renders no list to open.
     acrossRows: List<ClueBrowserRow> = emptyList(),
     downRows: List<ClueBrowserRow> = emptyList(),
@@ -155,7 +158,6 @@ fun ClueSlot(
     ) {
         when {
             completed -> AnalysisDoor(ground) { open(true); onOpenAnalysis() }
-            rebusBuffer != null -> RebusSlotContent(clue, rebusBuffer, ground, layout, maxClueNumber)
             else -> Box(
                 Modifier
                     .fillMaxSize()
@@ -168,9 +170,13 @@ fun ClueSlot(
                                 role = Role.Button
                                 stateDescription = Copy.solve.clueList.show
                                 onClick { open(true); true }
+                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
                             }
                         } else {
-                            Modifier.semantics(mergeDescendants = true) { contentDescription = clueBarSpeech(clue) }
+                            Modifier.semantics(mergeDescendants = true) {
+                                contentDescription = clueBarSpeech(clue)
+                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
+                            }
                         },
                     )
                     .pointerInput(hasBrowser) {
@@ -330,36 +336,6 @@ private fun Modifier.tailFade(lastLineTop: Float, lineHeight: Float): Modifier =
             blendMode = BlendMode.DstIn,
         )
     }
-
-/** The rebus entry composing in the slot's frame (iOS RebusSlotContent): the tag in the label column,
- *  the buffer as it grows with an ink caret, vertically centred. Committed by the deck's rebus key. */
-@Composable
-private fun RebusSlotContent(clue: ActiveClue?, buffer: String, ground: GridGround, layout: SolveLayout, maxClueNumber: Int) {
-    val tokens = ground.tokens
-    val scale = layout.slotType
-    val column = labelColumn(maxClueNumber, scale)
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .semantics(mergeDescendants = true) { contentDescription = rebusFieldSpeech(buffer) }
-            .padding(horizontal = ClueSlotType.HORIZONTAL_PADDING.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(clue?.tag.orEmpty(), color = tokens.number.toColor(), style = tagStyle(scale), modifier = Modifier.width(column.dp))
-        if (buffer.isEmpty()) {
-            Text(Copy.solve.rebus.placeholder, color = tokens.number.toColor(), fontSize = fixedSp(scale.rebus), fontWeight = FontWeight.Medium)
-        } else {
-            Text(buffer, color = tokens.ink.toColor(), fontSize = fixedSp(scale.rebus), fontWeight = FontWeight.SemiBold, letterSpacing = fixedSp(1.2f))
-        }
-        Box(
-            Modifier
-                .padding(start = 3.dp)
-                .size(width = 2.dp, height = Math.round(scale.rebus * 19 / 17).dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(tokens.ink.toColor()),
-        )
-    }
-}
 
 /** The gold Analysis door, the completed bar's rest content (iOS analysisDoor): analysis.title in
  *  capitals in the text gold, a trailing chevron in the line gold, over a faint gold ground. A tap melts

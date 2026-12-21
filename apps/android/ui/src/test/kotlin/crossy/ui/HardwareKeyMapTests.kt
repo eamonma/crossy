@@ -50,8 +50,8 @@ class HardwareKeyMapTests {
     }
 
     @Test
-    fun `period is not the board's while the rebus field is open, D33`() {
-        assertNull(action(ch("."), context = HardwareKeyContext(rebusOpen = true)))
+    fun `period flips pencil for an open rebus entry too, R11 D33`() {
+        assertEquals(HardwareKeyAction.TogglePencil, action(ch("."), context = HardwareKeyContext(rebusOpen = true)))
     }
 
     @Test
@@ -61,7 +61,7 @@ class HardwareKeyMapTests {
     }
 
     @Test
-    fun `a shifted letter in the rebus field grows it like any letter, D33`() {
+    fun `a shifted letter in a rebus entry grows it like any letter, never pencil, R11 D33`() {
         assertEquals(HardwareKeyAction.Deck(DeckKey.Letter('Q')), action(ch("Q"), shift = true, context = HardwareKeyContext(rebusOpen = true)))
     }
 
@@ -101,28 +101,41 @@ class HardwareKeyMapTests {
     }
 
     @Test
-    fun `escape closes the topmost surface, rebus then fan then clue list`() {
-        assertNull(action(HardwareKey.Escape), "nothing open: the system keeps Escape")
-        assertEquals(HardwareKeyAction.CloseClueList, action(HardwareKey.Escape, context = HardwareKeyContext(clueListOpen = true)))
-        assertEquals(HardwareKeyAction.CloseFan, action(HardwareKey.Escape, context = HardwareKeyContext(fanOpen = true, clueListOpen = true)))
-        assertEquals(
-            HardwareKeyAction.CancelRebus,
-            action(HardwareKey.Escape, context = HardwareKeyContext(rebusOpen = true, fanOpen = true, clueListOpen = true)),
-        )
+    fun `escape closes the topmost surface first, then opens a rebus entry, R3`() {
+        assertNull(action(HardwareKey.Escape), "no seat to compose from: the system keeps Escape")
+        val seated = HardwareKeyContext(canRebus = true)
+        assertEquals(HardwareKeyAction.Deck(DeckKey.Rebus), action(HardwareKey.Escape, context = seated), "nothing open: it opens one")
+        assertEquals(HardwareKeyAction.CloseClueList, action(HardwareKey.Escape, context = seated.copy(clueListOpen = true)))
+        assertEquals(HardwareKeyAction.CloseFan, action(HardwareKey.Escape, context = seated.copy(fanOpen = true, clueListOpen = true)))
     }
 
     @Test
-    fun `the open rebus field keeps every key, letters grow it, return commits`() {
-        val rebus = HardwareKeyContext(rebusOpen = true)
+    fun `insert opens a rebus entry for a seated player only, R3 R4`() {
+        assertEquals(HardwareKeyAction.Deck(DeckKey.Rebus), action(HardwareKey.Insert, context = HardwareKeyContext(canRebus = true)))
+        assertNull(action(HardwareKey.Insert), "a spectator or a finished room has no shortcut")
+        assertEquals(HardwareKeyAction.Hold, action(HardwareKey.Insert, context = HardwareKeyContext(rebusOpen = true, canRebus = true)))
+    }
+
+    @Test
+    fun `in an open entry return and escape write it, R12`() {
+        val rebus = HardwareKeyContext(rebusOpen = true, fanOpen = true, clueListOpen = true, canRebus = true)
+        assertEquals(HardwareKeyAction.Deck(DeckKey.Rebus), action(HardwareKey.Return, context = rebus))
+        assertEquals(HardwareKeyAction.Deck(DeckKey.Rebus), action(HardwareKey.Escape, context = rebus))
+    }
+
+    @Test
+    fun `in an open entry letters grow it, space is held, and the moves move, R11 R13`() {
+        val rebus = HardwareKeyContext(rebusOpen = true, canRebus = true)
         assertEquals(HardwareKeyAction.Deck(DeckKey.Letter('B')), action(ch("b"), context = rebus))
         assertEquals(HardwareKeyAction.Deck(DeckKey.Letter('4')), action(ch("4"), context = rebus))
         assertEquals(HardwareKeyAction.Deck(DeckKey.Backspace), action(HardwareKey.Backspace, context = rebus))
         assertEquals(HardwareKeyAction.Deck(DeckKey.Backspace), action(HardwareKey.DeleteForward, context = rebus))
-        assertEquals(HardwareKeyAction.Deck(DeckKey.Rebus), action(HardwareKey.Return, context = rebus))
-        for (key in listOf(HardwareKey.Left, HardwareKey.Right, HardwareKey.Up, HardwareKey.Down, HardwareKey.Tab, HardwareKey.Space)) {
-            assertEquals(HardwareKeyAction.Hold, action(key, context = rebus), "$key while composing")
-        }
-        assertEquals(HardwareKeyAction.Hold, action(HardwareKey.Tab, shift = true, context = rebus))
+        assertEquals(HardwareKeyAction.Hold, action(HardwareKey.Space, context = rebus))
+        assertEquals(HardwareKeyAction.Hold, action(ch(" "), context = rebus))
+        assertEquals(HardwareKeyAction.Arrow(isAcross = true, forward = true), action(HardwareKey.Right, context = rebus))
+        assertEquals(HardwareKeyAction.Arrow(isAcross = false, forward = false), action(HardwareKey.Up, context = rebus))
+        assertEquals(HardwareKeyAction.Word(forward = true), action(HardwareKey.Tab, context = rebus))
+        assertEquals(HardwareKeyAction.Word(forward = false), action(HardwareKey.Tab, shift = true, context = rebus))
     }
 
     // MARK: System chords
@@ -151,6 +164,7 @@ class HardwareKeyMapTests {
         assertEquals(press(HardwareKey.Return), code(KeyEvent.KEYCODE_ENTER, "\n"))
         assertEquals(press(HardwareKey.Return), code(KeyEvent.KEYCODE_NUMPAD_ENTER, "\n"))
         assertEquals(press(HardwareKey.Escape), code(KeyEvent.KEYCODE_ESCAPE))
+        assertEquals(press(HardwareKey.Insert), code(KeyEvent.KEYCODE_INSERT))
         assertEquals(press(HardwareKey.Tab, shift = true), code(KeyEvent.KEYCODE_TAB, "\t", shift = true))
         assertEquals(press(HardwareKey.Space), code(KeyEvent.KEYCODE_SPACE, " "))
         assertEquals(press(HardwareKey.Left), code(KeyEvent.KEYCODE_DPAD_LEFT))
@@ -179,7 +193,7 @@ class HardwareKeyMapTests {
         for (key in listOf(HardwareKey.Backspace, HardwareKey.DeleteForward, HardwareKey.Left, HardwareKey.Right, HardwareKey.Up, HardwareKey.Down)) {
             assertTrue(key.repeatsWhenHeld, "$key")
         }
-        for (key in listOf(ch("a"), HardwareKey.Tab, HardwareKey.Space, HardwareKey.Escape, HardwareKey.Return)) {
+        for (key in listOf(ch("a"), HardwareKey.Tab, HardwareKey.Space, HardwareKey.Escape, HardwareKey.Insert, HardwareKey.Return)) {
             assertFalse(key.repeatsWhenHeld, "$key")
         }
     }

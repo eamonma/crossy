@@ -20,6 +20,8 @@
 //   DOUBLE_TICK     -> Vibrator waveform, two beats with the 90ms gap at the 0.8 amplitude
 //   COMPLETION      -> Vibrator waveform, a distinct rising two-beat (the analog of iOS's
 //                      UINotification .success; Android has no notification-success primitive)
+//   REBUS_HELD      -> performHapticFeedback(LONG_PRESS)   (a hold opened a rebus entry)
+//   REBUS_FULL      -> performHapticFeedback(REJECT)       (a light error; CLOCK_TICK below API 30)
 //   key press tick  -> performHapticFeedback(KEYBOARD_TAP) (iOS KeyHaptics UIImpact .light per press)
 //
 // Respecting the system's haptic settings by construction: the single-pulse rail runs through
@@ -90,6 +92,12 @@ internal class AndroidSolveHapticPlayer(
             SolveHaptic.VOTE_FAILED -> vibrate(voteFailedWaveform())
             // The call (FLARE.md F5): one light confirm, the reaction send's register.
             SolveHaptic.FLARE_SENT -> view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            // Rebus (REBUS.md R2, R9): the hold that opens an entry is the platform's long press; the
+            // refused letter is the platform's reject on API 30+, a light tick below it.
+            SolveHaptic.REBUS_HELD -> view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            SolveHaptic.REBUS_FULL -> view.performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CLOCK_TICK,
+            )
         }
     }
 

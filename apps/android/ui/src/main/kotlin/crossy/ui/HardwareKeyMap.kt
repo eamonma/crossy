@@ -7,8 +7,10 @@
 // person's navigation prefs.
 //
 // Where the web answers null (Enter, a Ctrl, Alt or Meta chord, a character outside A-Z0-9) the map
-// answers null and the system keeps the key. The room's own surfaces: Escape closes the rebus entry,
-// the fan or the clue list, topmost first, and an open rebus field keeps the keys.
+// answers null and the system keeps the key. The room's own surfaces: Escape closes the fan or the clue
+// list, topmost first, and with nothing open it opens a rebus entry, as Insert does (design/solve/
+// REBUS.md R3). In an open entry Return and Escape write it, letters grow it, Space is held and the
+// moves still move (SolveKeys writes the entry first).
 
 package crossy.ui
 
@@ -33,12 +35,15 @@ sealed interface HardwareKey {
     data object Escape : HardwareKey
     data object Return : HardwareKey
 
+    /** Insert: Across Lite's and XWord's rebus key (R3). */
+    data object Insert : HardwareKey
+
     /** Whether holding the key repeats it: Delete and the arrows. Android repeats every held key, so
      *  the room passes on the repeats of these and drops the rest, as iOS repeats only these. */
     val repeatsWhenHeld: Boolean
         get() = when (this) {
             Backspace, DeleteForward, Left, Right, Up, Down -> true
-            is Character, Tab, Space, Escape, Return -> false
+            is Character, Tab, Space, Escape, Return, Insert -> false
         }
 }
 
@@ -59,6 +64,7 @@ data class HardwareKeyPress(
             val key = when (keyCode) {
                 KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> HardwareKey.Return
                 KeyEvent.KEYCODE_ESCAPE -> HardwareKey.Escape
+                KeyEvent.KEYCODE_INSERT -> HardwareKey.Insert
                 KeyEvent.KEYCODE_DEL -> HardwareKey.Backspace
                 KeyEvent.KEYCODE_FORWARD_DEL -> HardwareKey.DeleteForward
                 KeyEvent.KEYCODE_TAB -> HardwareKey.Tab
@@ -74,18 +80,20 @@ data class HardwareKeyPress(
     }
 }
 
-/** The room's surfaces a key can act on, topmost first for Escape. */
+/** The room's surfaces a key can act on, topmost first for Escape. `canRebus` is a seated player in a
+ *  live room (R4): only then do Escape and Insert open an entry; otherwise the system keeps them. */
 data class HardwareKeyContext(
     val rebusOpen: Boolean = false,
     val fanOpen: Boolean = false,
     val clueListOpen: Boolean = false,
+    val canRebus: Boolean = false,
 )
 
 /** What a key does. The selection actions land on SolveKeys; closing the fan and the clue list is the
  *  room's. */
 sealed interface HardwareKeyAction {
-    /** Letters, digits, Backspace and the rebus commit: the deck's own path, so the rebus field and
-     *  the frozen rule behave exactly as under a finger. */
+    /** Letters, digits, Backspace and the rebus key (open, or write an open entry): the deck's own
+     *  path, so the rebus entry and the frozen rule behave exactly as under a finger. */
     data class Deck(val key: DeckKey) : HardwareKeyAction
 
     /** A letter typed with Shift held: placed in the other pencil mode, the mode unchanged (D33). */
@@ -106,11 +114,10 @@ sealed interface HardwareKeyAction {
     /** One step of a held Delete: the deck's held Backspace (17.6), which never crosses into the
      *  previous word and reports when there is nothing left to do. */
     data object HeldBackspace : HardwareKeyAction
-    data object CancelRebus : HardwareKeyAction
     data object CloseFan : HardwareKeyAction
     data object CloseClueList : HardwareKeyAction
 
-    /** Consumed with no effect: the open rebus field keeps the keys that would move the cursor. */
+    /** Consumed with no effect: Space and Insert inside an open rebus entry (R11). */
     data object Hold : HardwareKeyAction
 }
 
@@ -126,8 +133,8 @@ object HardwareKeyMap {
             HardwareKey.Space -> if (composing) HardwareKeyAction.Hold else HardwareKeyAction.Space
             is HardwareKey.Character -> when (key.text) {
                 " " -> if (composing) HardwareKeyAction.Hold else HardwareKeyAction.Space
-                // The pencil toggle (D33). An open rebus field keeps it.
-                "." -> if (composing) null else HardwareKeyAction.TogglePencil
+                // The pencil toggle (D33); inside an entry it flips the entry's mode (R11).
+                "." -> HardwareKeyAction.TogglePencil
                 else -> {
                     // One ASCII letter or digit, folded ASCII-only (INV-1) by the deck's own
                     // normalizer; anything else, accented letters included, is the system's.
@@ -139,17 +146,26 @@ object HardwareKeyMap {
             }
             HardwareKey.Backspace, HardwareKey.DeleteForward ->
                 if (held) HardwareKeyAction.HeldBackspace else HardwareKeyAction.Deck(DeckKey.Backspace)
-            HardwareKey.Left -> if (composing) HardwareKeyAction.Hold else HardwareKeyAction.Arrow(isAcross = true, forward = false)
-            HardwareKey.Right -> if (composing) HardwareKeyAction.Hold else HardwareKeyAction.Arrow(isAcross = true, forward = true)
-            HardwareKey.Up -> if (composing) HardwareKeyAction.Hold else HardwareKeyAction.Arrow(isAcross = false, forward = false)
-            HardwareKey.Down -> if (composing) HardwareKeyAction.Hold else HardwareKeyAction.Arrow(isAcross = false, forward = true)
-            HardwareKey.Tab -> if (composing) HardwareKeyAction.Hold else HardwareKeyAction.Word(forward = !press.shift)
-            // The web leaves Enter alone; the open rebus field commits on it.
+            // The moves move, writing an open entry first (R13).
+            HardwareKey.Left -> HardwareKeyAction.Arrow(isAcross = true, forward = false)
+            HardwareKey.Right -> HardwareKeyAction.Arrow(isAcross = true, forward = true)
+            HardwareKey.Up -> HardwareKeyAction.Arrow(isAcross = false, forward = false)
+            HardwareKey.Down -> HardwareKeyAction.Arrow(isAcross = false, forward = true)
+            HardwareKey.Tab -> HardwareKeyAction.Word(forward = !press.shift)
+            // The web leaves Enter alone; an open entry writes on it (R12).
             HardwareKey.Return -> if (composing) HardwareKeyAction.Deck(DeckKey.Rebus) else null
+            // Topmost first (R3): an open entry writes, then the fan and the clue list close, and with
+            // nothing open Escape opens an entry, as NYT, Crosshare and Puzzmo do.
             HardwareKey.Escape -> when {
-                composing -> HardwareKeyAction.CancelRebus
+                composing -> HardwareKeyAction.Deck(DeckKey.Rebus)
                 context.fanOpen -> HardwareKeyAction.CloseFan
                 context.clueListOpen -> HardwareKeyAction.CloseClueList
+                context.canRebus -> HardwareKeyAction.Deck(DeckKey.Rebus)
+                else -> null
+            }
+            HardwareKey.Insert -> when {
+                composing -> HardwareKeyAction.Hold
+                context.canRebus -> HardwareKeyAction.Deck(DeckKey.Rebus)
                 else -> null
             }
         }
