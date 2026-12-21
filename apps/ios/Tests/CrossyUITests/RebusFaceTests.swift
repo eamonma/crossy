@@ -13,11 +13,16 @@ final class RebusFaceTests: XCTestCase {
 
     // MARK: - R20 the ladder
 
-    func test_R20_aSingleLetterIsTodaysGlyph_24UnitsOnThe32Baseline() {
+    /// R20 lets a platform keep its own single glyph's centre if every rung shares it and
+    /// clears the number and the pencil underline. iOS raises it from the 32 baseline's 23.36
+    /// to 22, the highest centre at which the two-line rungs clear the underline.
+    func test_R20_aSingleLetterIs24Units_onThePlatformsSharedCentre() {
         let face = RebusFace.of("A")
         XCTAssertEqual(face.lines, ["A"])
         XCTAssertEqual(face.size, 24)
-        XCTAssertEqual(face.baselines, [32])
+        XCTAssertEqual(RebusFace.centreY, 22)
+        XCTAssertEqual(face.centres[0], 22, accuracy: 0.0001)
+        XCTAssertEqual(face.baselines[0], 22 + 24 * RebusFace.capHeight / 2, accuracy: 0.0001)
         XCTAssertEqual(face.x, 18)
         XCTAssertEqual(face.tracking, 0)
     }
@@ -90,6 +95,19 @@ final class RebusFaceTests: XCTestCase {
         }
     }
 
+    func test_R21_everyRungClearsThePencilUnderline_evenAtItsHeaviest_D33() {
+        // Zoomed far out the underline's weight is capped at its room: its top is highest then.
+        let underline = PencilUnderline.rect(
+            in: GridModule.cellRect(0, cols: 1), scale: .leastNonzeroMagnitude)
+        for n in 1...10 {
+            for narrow in [false, true] {
+                let face = RebusFace.of(String(max.prefix(n)), narrow: narrow)
+                XCTAssertLessThanOrEqual(
+                    face.baselines.last!, underline.minY, "\(n) letters, narrow \(narrow)")
+            }
+        }
+    }
+
     // MARK: - R22 a friend's puck narrows it
 
     func test_R22_aPuckNarrowsARebusToTheNarrowWidth_setTowardTheStart() {
@@ -102,6 +120,20 @@ final class RebusFaceTests: XCTestCase {
             }
             XCTAssertEqual(face.x, 2 + RebusFace.narrowInkWidth / 2)
             XCTAssertLessThan(face.x, 18)
+        }
+        XCTAssertEqual(RebusFace.narrowInkWidth, 23)
+        XCTAssertEqual(RebusFace.of("HEART", narrow: true).x, 13.5)
+    }
+
+    func test_R22_narrowLinesStayLeftOfTheFriendsPuck_whichStartsAtX25() {
+        // The friend's initial puck: centre 30, radius 5.
+        XCTAssertEqual(GridModule.avatarCenter.x - GridModule.avatarRadius, 25)
+        for n in 2...10 {
+            let face = RebusFace.of(String(max.prefix(n)), narrow: true)
+            for line in face.lines {
+                let right = face.x + CGFloat(line.count) * RebusFace.capAdvance * face.size / 2
+                XCTAssertLessThanOrEqual(right, 25 + 0.01, "\(n) letters: \(line)")
+            }
         }
     }
 
@@ -117,18 +149,14 @@ final class RebusFaceTests: XCTestCase {
 
     // MARK: - R24 every square, scaled to its square
 
-    func test_R24_aSingleLetterDrawsWhereItAlwaysHas_onEveryBoard() {
+    func test_R24_aSingleLetterDrawsOnTheSharedCentre_andEachBoardKeepsItsOwnPlace() {
         // The solve board's glyph centre in module units, and a 54 pt chip centred on its middle.
         let board = SquareText.lines(
             "A", side: GridModule.unit, centre: SquareText.boardCentre(origin: .zero),
             singleShift: GridModule.glyphPresenceShift, narrow: true)
         XCTAssertEqual(board.count, 1)
         XCTAssertEqual(board[0].at.x, 18 + GridModule.glyphPresenceShift, accuracy: 0.001)
-        XCTAssertEqual(
-            board[0].at.y,
-            GridModule.capCenterY(
-                baseline: GridModule.glyphBaseline, fontSize: GridModule.glyphFontSize),
-            accuracy: 0.001)
+        XCTAssertEqual(board[0].at.y, RebusFace.centreY, accuracy: 0.001)
         XCTAssertEqual(board[0].size, 24)
 
         let chip = SquareText.lines("A", side: 54, centre: CGPoint(x: 27, y: 27))

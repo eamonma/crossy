@@ -1,6 +1,6 @@
 // How a square's letters sit at rest (design/solve/REBUS.md R20 to R24), in the board's own
 // 36-unit square: a type ladder, not one shrink. The Swift twin of apps/web/src/ui/rebusFace.ts,
-// with the same rungs and breaks. One letter is today's glyph. Two to four stay on one line, a step
+// with the same rungs and breaks. One letter is the 24-unit glyph. Two to four stay on one line, a step
 // smaller each. Five to ten break onto two lines, the longer on top, so ten letters stand about 9
 // units tall instead of a thread. Pure, so the solve board, the endgame's stage, its word view,
 // its replay and the kiln all read one answer (SquareText scales it to their square).
@@ -12,8 +12,9 @@ public struct RebusFace: Equatable, Sendable {
     public static let cell: CGFloat = GridModule.unit
     /// The width a line may fill: the square less a 2-unit margin each side.
     public static let inkWidth: CGFloat = 32
-    /// The width when a friend's puck stands in the square's corner (R22), set toward the start.
-    public static let narrowInkWidth: CGFloat = 26
+    /// The width when a friend's puck stands in the square's corner (R22), set toward the start:
+    /// x 2 to 25, so the lines end where the friend's puck begins.
+    public static let narrowInkWidth: CGFloat = 23
     /// A capital's average advance in ems, taken at the wide end so nothing touches: SF Pro's
     /// capitals average about 0.62, and the small capitals' 3% tracking brings a line to 0.65.
     public static let capAdvance: CGFloat = 0.66
@@ -43,10 +44,12 @@ public struct RebusFace: Equatable, Sendable {
     public var centres: [CGFloat] { baselines.map { $0 - size * Self.capHeight / 2 } }
 
     /// The single glyph's visual centre, which every rung shares, so a square's letters never
-    /// jump up or down as an entry grows.
-    public static var centreY: CGFloat {
-        GridModule.glyphBaseline - GridModule.glyphFontSize * capHeight / 2
-    }
+    /// jump up or down as an entry grows. R20 lets a platform keep its own centre as long as
+    /// every rung shares it, fits, and clears the clue number and the pencil underline. The 32
+    /// baseline's centre (23.36) put the two-line rungs' feet on the underline (D33), so iOS
+    /// raises it to 22, the highest centre at which every rung clears the underline at its
+    /// heaviest (top at 32) while the tallest still sits under the number.
+    public static let centreY: CGFloat = 22
 
     /// The face of a square holding `value`. `narrow` when a friend's puck stands in the corner:
     /// a rebus fits the narrower width, set toward the start. A single letter keeps its size and
@@ -57,9 +60,10 @@ public struct RebusFace: Equatable, Sendable {
             return RebusFace(lines: [], size: 0, baselines: [], x: cell / 2, tracking: 0)
         }
         if n == 1 {
+            let size = GridModule.glyphFontSize
             return RebusFace(
-                lines: [value], size: GridModule.glyphFontSize,
-                baselines: [GridModule.glyphBaseline], x: cell / 2, tracking: 0)
+                lines: [value], size: size, baselines: [centreY + size * capHeight / 2],
+                x: cell / 2, tracking: 0)
         }
         let lines = split(value)
         let width = narrow ? narrowInkWidth : inkWidth
@@ -98,13 +102,9 @@ public struct SquareLine: Equatable, Sendable {
 /// around that same point, so a board that centres its letters differently keeps doing so.
 public enum SquareText {
     /// A square's single-glyph centre on the solve board, in module units: centred across, its
-    /// cap middle on the 32 baseline.
+    /// cap middle on the ladder's shared centre (RebusFace.centreY).
     public static func boardCentre(origin: CGPoint) -> CGPoint {
-        CGPoint(
-            x: origin.x + GridModule.glyphCenterX,
-            y: origin.y
-                + GridModule.capCenterY(
-                    baseline: GridModule.glyphBaseline, fontSize: GridModule.glyphFontSize))
+        CGPoint(x: origin.x + GridModule.glyphCenterX, y: origin.y + RebusFace.centreY)
     }
 
     /// The lines of `value` in a square `side` points across whose single glyph centres on
