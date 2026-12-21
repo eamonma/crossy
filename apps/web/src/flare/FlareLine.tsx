@@ -79,9 +79,12 @@ export function FlareLine({
       <span className="shrink-0 text-caption font-bold tabular-nums text-text-subtle">
         {wordTag(shown.clue)}
       </span>
-      <span className="min-w-0 truncate text-text-muted">
-        {shown.clue.text ?? ""}
-      </span>
+      {/* After going the clue is yours, in the clue bar: the line keeps room for the way back. */}
+      {shown.went === null && (
+        <span className="min-w-0 truncate text-text-muted">
+          {shown.clue.text ?? ""}
+        </span>
+      )}
     </>
   );
 
