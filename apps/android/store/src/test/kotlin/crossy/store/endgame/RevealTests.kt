@@ -19,8 +19,8 @@ class RevealTests {
 
     private val five = listOf("zoe", "ari", "bea", "cy", "dot")
     private val titles = listOf(
-        said("proofreader", listOf("zoe"), listOf(174, 173, 36, 51, 66, 81), "The proofreader", "For putting 14 wrong letters right in one pass."),
-        said("potluck", listOf("bea", "ari", "dot"), listOf(90, 91, 92), "The potluck", "For 33 Across, one letter from each of them."),
+        said("proofreader", listOf("zoe"), listOf(174, 173, 36, 51, 66, 81), "The proofreader", "For fixing 14 of our wrong letters in one pass."),
+        said("potluck", listOf("bea", "ari", "dot"), listOf(90, 91, 92), "The potluck", "For chipping in on 33 Across, one letter each."),
         said("blitz", emptyList(), listOf(10, 11), "The blitz", "All 186 squares in nine minutes."),
     )
     private fun seq(beat: Double = Reveal.BEAT, list: List<SaidTitle> = titles, solo: Boolean = false, members: List<String> = five) =
@@ -68,7 +68,7 @@ class RevealTests {
     fun theReadingRuleIsHalfASecondPlusWordsAtTwoPointEightBetweenOnePointSixAndFourPointFive() {
         assertEquals(1.6, Reveal.readFor("The blitz"), 1e-9)
         assertEquals(1.6, Reveal.readFor(null), 1e-9)
-        assertEquals(0.5 + 9 / 2.8, Reveal.readFor("For putting 14 wrong letters right in one pass."), 1e-9)
+        assertEquals(0.5 + 10 / 2.8, Reveal.readFor("For fixing 14 of our wrong letters in one pass."), 1e-9)
         assertEquals(4.5, Reveal.readFor((1..40).joinToString(" ") { "word" }), 1e-9)
     }
 
@@ -270,7 +270,7 @@ class RevealTests {
         assertTrue(tiles.all { it.glaze == 1.0 && it.lift == 0.0 && it.opacity == 1.0 })
         assertEquals(Reveal.restTiles(titles), tiles.map { Reveal.RestTile(it.cell, it.who) })
         // A square earned twice rests in the glaze it took last.
-        val twice = listOf(titles[0], said("closer", listOf("cy"), listOf(36), "The closer", "For the very last square."))
+        val twice = listOf(titles[0], said("closer", listOf("cy"), listOf(36), "The closer", "For getting the very last square."))
         assertEquals(listOf("cy"), Reveal.restTiles(twice).first { it.cell == 36 }.who)
         assertEquals(emptyList<Reveal.RestTile>(), Reveal.restTiles(emptyList()))
     }
@@ -279,7 +279,7 @@ class RevealTests {
     fun theFullHouseLiftsEachPersonsFirstSquareInBisqueAndRestsNoTile() {
         // Each person's first square, in the order they got in (vectors/endgame/titles/detect.json).
         val firsts = listOf(7, 0, 20, 13, 24, 2)
-        val list = listOf(said("full-house", emptyList(), firsts, "The full house", "All six of us solved this one."))
+        val list = listOf(said("full-house", emptyList(), firsts, "The whole gang", "All six of us got a square on the board."))
         val s = seq(list = list)
         val card = s.cards.first { it.kind == Reveal.CardKind.TITLE }
         val beat = card.step(Reveal.Step.BEAT)!!.let { (it.start + it.end) / 2 }

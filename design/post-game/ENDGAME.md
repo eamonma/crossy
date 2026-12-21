@@ -1017,10 +1017,18 @@ record's running line.
 
 **The voice: a name over a line** (ruling 42). The name is the kind's one fixed name
 (ruling 48), set large: "The sprinter", "The hunt". The line is the counted fact, said the
-way a person would say it aloud: a feat's starts with For ("For 14 squares in 28 seconds."),
-a room's speaks as we ("We came back two days later and finished it."), and alone a room's
-line takes you for we. The rules the lines keep:
+way a person would say it aloud: a feat's starts with For ("For rattling off 14 squares in
+28 seconds."), a room's speaks as we ("We came back two days later and finished it."), and
+alone a room's line takes you for we. The rules the names and lines keep:
 
+- **The name says the deed.** Someone who has never seen this table reads the name and the
+  line and knows what happened and why it is theirs. A name that needs its rule explained is
+  the wrong name: "The jinx" and "The full house" were, and are now "Great minds" and "The
+  whole gang".
+- **A line is a sentence with a verb.** What was done, then the count: "For typing the same
+  letter in the same square of 5 Down, within a second of each other." Never a list of nouns
+  ("the same square, the same letter, inside a second"). A line for two or more never says
+  them: the names come after it.
 - **Count, never interpret.** Whimsy lives in the name; the line stays true. No line tells a
   story the log cannot show.
 - **Never compare or rank people** (ruling 45). No "most", no "best", nothing that sets one
@@ -1038,39 +1046,45 @@ seconds, hours at 60 rounded minutes and days at 48 rounded hours, rounding from
 original seconds each time. A duration reads "four minutes"; a moment reads "four minutes
 in". The play log keeps the clock digits of 6.2.
 
-| Kind           | Name             | Line, read aloud                                                                                              |
-| -------------- | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| `sprinter`     | The sprinter     | For 14 squares in 28 seconds.                                                                                 |
-| `headliner`    | The headliner    | For all 15 squares of 17 Across, in 12 seconds.                                                               |
-| `ice-breaker`  | The ice breaker  | For the right letter in 37 Across that ended three minutes without one.                                       |
-| `can-opener`   | The can opener   | For the right letter in 12 Across after one minute without one. Then 24 more followed inside a minute.        |
-| `saboteur`     | The saboteur     | For wiping 10 squares we’d already solved. We had them back in nine seconds.                                  |
-| `proofreader`  | The proofreader  | For putting six wrong letters right in one pass.                                                              |
-| `referee`      | The referee      | For calling a check 19 minutes in. It caught three wrong squares.                                             |
-| `house-sitter` | The house sitter | For 31 squares, alone, while everyone else was away.                                                          |
-| `bloodhound`   | The bloodhound   | For finding the one wrong square in a full grid. It took three minutes.                                       |
-| `closer`       | The closer       | For the very last square, in 14 Across. It held out for two minutes.                                          |
-| `safecracker`  | The safecracker  | For one square in 14 Down, cracked on try number five.                                                        |
-| `cavalry`      | The cavalry      | For turning up 12 minutes in and solving 23 squares.                                                          |
-| `seesaw`       | The seesaw       | For 37 Down, passed back and forth four times. (Every square: For taking turns on every square of 31 Across.) |
-| `pillow-fight` | The pillow fight | For one square in 14 Down, written four times between them.                                                   |
-| `jinx`         | The jinx         | For the same square in 5 Down, the same letter, inside a second.                                              |
-| `potluck`      | The potluck      | For 23 Down, with letters from all three of them. (One each: For 23 Across, one letter from each of them.)    |
-| `hinge`        | The hinge        | For one letter that finished 17 Across and 4 Down at once.                                                    |
-| `dominoes`     | The dominoes     | For five answers finished in eight seconds.                                                                   |
-| `all-hands`    | All hands        | Every one of us put a letter in 18 Across.                                                                    |
-| `hunt`         | The hunt         | The grid was full and four squares were wrong. We found them in two minutes.                                  |
-| `second-wind`  | The second wind  | We came back 44 hours later and finished it.                                                                  |
-| `slow-cooker`  | The slow cooker  | We sat down five times over three days.                                                                       |
-| `blitz`        | The blitz        | All 186 squares in nine minutes.                                                                              |
-| `rush-hour`    | The rush hour    | 43 squares in one minute, from four of us.                                                                    |
-| `wave`         | The wave         | A square each from four of us, one after another, in three seconds.                                           |
-| `slow-burn`    | The slow burn    | One sitting, 52 minutes.                                                                                      |
-| `full-house`   | The full house   | All eight of us solved this one.                                                                              |
-| `veto`         | The veto         | A check was called 19 minutes in. We voted no and finished it anyway.                                         |
+| Kind           | Name             | Line, read aloud                                                                                                                  |
+| -------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `sprinter`     | The sprinter     | For rattling off 14 squares in 28 seconds.                                                                                        |
+| `headliner`    | The one-liner    | For filling in all 15 squares of 17 Across in 12 seconds.                                                                         |
+| `ice-breaker`  | The ice breaker  | For the letter in 37 Across that ended three minutes without a single new square.                                                 |
+| `can-opener`   | The spark        | For the letter in 12 Across that ended one minute without a new square. Then 24 more followed in the next minute.                 |
+| `saboteur`     | The saboteur     | For wiping 10 squares we already had right. We got them back in nine seconds.                                                     |
+| `proofreader`  | The proofreader  | For fixing six of our wrong letters in one pass.                                                                                  |
+| `referee`      | The referee      | For calling a check 19 minutes in. It caught three wrong squares.                                                                 |
+| `house-sitter` | The house sitter | For filling in 31 squares alone while everyone else was away.                                                                     |
+| `bloodhound`   | The bloodhound   | For finding the one wrong square in a full grid. It took three minutes.                                                           |
+| `closer`       | The closer       | For getting the very last square, in 14 Across. It held out for two minutes.                                                      |
+| `safecracker`  | The safecracker  | For cracking one square in 14 Down on try number five.                                                                            |
+| `cavalry`      | The cavalry      | For turning up 12 minutes in, after half the grid was done, and filling in 23 squares.                                            |
+| `seesaw`       | The seesaw       | For taking turns on 37 Down, back and forth four times. (Every square: For taking turns on every square of 31 Across.)            |
+| `pillow-fight` | The pillow fight | For typing over each other in one square of 14 Down, four letters in all.                                                         |
+| `jinx`         | Great minds      | For typing the same letter in the same square of 5 Down, within a second of each other.                                           |
+| `potluck`      | The potluck      | For chipping in on 23 Down, one answer with letters from three people. (One each: For chipping in on 23 Across, one letter each.) |
+| `hinge`        | The two for one  | For finishing 17 Across and 4 Down with a single letter.                                                                          |
+| `dominoes`     | The dominoes     | For finishing five answers in eight seconds, one after another.                                                                   |
+| `all-hands`    | All hands        | Every one of us put a letter in 18 Across.                                                                                        |
+| `hunt`         | The hunt         | The grid was full and four squares were wrong. We found them in two minutes.                                                      |
+| `second-wind`  | The second wind  | We came back 44 hours later and finished it.                                                                                      |
+| `slow-cooker`  | The slow cooker  | We sat down five times over three days.                                                                                           |
+| `blitz`        | The blitz        | All 186 squares in nine minutes.                                                                                                  |
+| `rush-hour`    | The rush hour    | In one minute, four of us filled in 43 squares.                                                                                   |
+| `wave`         | The conga line   | A square each from four of us, one after another, in three seconds.                                                               |
+| `slow-burn`    | The marathon     | One sitting lasted 52 minutes.                                                                                                    |
+| `full-house`   | The whole gang   | All eight of us got a square on the board.                                                                                        |
+| `veto`         | The veto         | A check was called 19 minutes in. We voted no and finished it anyway.                                                             |
+
+A kind's key is the wire's and never changes; its name is the catalog's. Seven kinds wear a name
+that is not their key's words: `headliner` The one-liner, `can-opener` The spark, `jinx` Great
+minds, `hinge` The two for one, `wave` The conga line, `slow-burn` The marathon and `full-house`
+The whole gang. The rest of this section, the vectors and the code call a kind by its key's words.
 
 Each name's note in `copy/endgame.yaml` carries the catalogue's alternate (The whirlwind, The
-showstopper, and so on), to swap in on a ruling, never to rotate.
+showstopper, and so on) and an earlier name where there was one, to swap in on a ruling, never to
+rotate.
 
 **Kept for the hidden achievements** (ruling 41). Twelve kinds fire too rarely for the
 reveal to count on (at most one of the 32 shared dailies), or are a condition of the whole

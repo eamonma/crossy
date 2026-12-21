@@ -564,7 +564,7 @@
 			<string>%1$lld to go.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The sprinter: how many squares the burst held, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The sprinter: how many squares the burst held, and how long it took. Rattling off is doing one after another, quickly; they were all right. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
 	<key>endgame.title.sprinter.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -576,12 +576,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For %2$@ square in %3$@.</string>
+			<string>For rattling off %2$@ square in %3$@.</string>
 			<key>other</key>
-			<string>For %2$@ squares in %3$@.</string>
+			<string>For rattling off %2$@ squares in %3$@.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The headliner: every square of one long answer, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). clue is a word, like 17 Across. span is a duration in rounded prose, like two minutes or under a second. -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The one-liner: every square of one long answer, and how long it took. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). clue is a word, like 17 Across. span is a duration in rounded prose, like two minutes or under a second. -->
 	<key>endgame.title.headliner.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -593,12 +593,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For the one square of %3$@, in %4$@.</string>
+			<string>For filling in the one square of %3$@ in %4$@.</string>
 			<key>other</key>
-			<string>For all %2$@ squares of %3$@, in %4$@.</string>
+			<string>For filling in all %2$@ squares of %3$@ in %4$@.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The can opener. clue is a word, like 17 Across. span is how long the room went without a new right square. The count is the squares anyone solved in the minute after. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The spark. clue is a word, like 17 Across. span is how long nobody got a new square right. It is also said to a solver alone, so it names no we. The count is the squares anyone solved in the minute after. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
 	<key>endgame.title.canOpener.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -610,9 +610,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For the right letter in %1$@ after %2$@ without one. Then %4$@ more followed inside a minute.</string>
+			<string>For the letter in %1$@ that ended %2$@ without a new square. Then %4$@ more followed in the next minute.</string>
 			<key>other</key>
-			<string>For the right letter in %1$@ after %2$@ without one. Then %4$@ more followed inside a minute.</string>
+			<string>For the letter in %1$@ that ended %2$@ without a new square. Then %4$@ more followed in the next minute.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
@@ -627,12 +627,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For wiping %2$@ square we’d already solved. We had it back in %3$@.</string>
+			<string>For wiping %2$@ square we already had right. We got it back in %3$@.</string>
 			<key>other</key>
-			<string>For wiping %2$@ squares we’d already solved. We had them back in %3$@.</string>
+			<string>For wiping %2$@ squares we already had right. We got them back in %3$@.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were: our is the whole room's, and the letters were other people's. English reads the same in both forms; your language may not. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.proofreader.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -644,9 +644,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For putting %2$@ wrong letter right.</string>
+			<string>For fixing %2$@ of our wrong letters in one pass.</string>
 			<key>other</key>
-			<string>For putting %2$@ wrong letters right in one pass.</string>
+			<string>For fixing %2$@ of our wrong letters in one pass.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -678,9 +678,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For %2$@ square, alone, while everyone else was away.</string>
+			<string>For filling in %2$@ square alone while everyone else was away.</string>
 			<key>other</key>
-			<string>For %2$@ squares, alone, while everyone else was away.</string>
+			<string>For filling in %2$@ squares alone while everyone else was away.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
@@ -712,12 +712,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For one square in %3$@, cracked on try number %2$@.</string>
+			<string>For cracking one square in %3$@ on try number %2$@.</string>
 			<key>other</key>
-			<string>For one square in %3$@, cracked on try number %2$@.</string>
+			<string>For cracking one square in %3$@ on try number %2$@.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The cavalry. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The cavalry. time is a moment on the solve clock in rounded prose, like 19 minutes in: when this person first typed, which was after half the grid's squares were solved. The count is the squares this person solved. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.cavalry.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -729,9 +729,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For turning up %1$@ and solving %3$@ square.</string>
+			<string>For turning up %1$@, after half the grid was done, and filling in %3$@ square.</string>
 			<key>other</key>
-			<string>For turning up %1$@ and solving %3$@ squares.</string>
+			<string>For turning up %1$@, after half the grid was done, and filling in %3$@ squares.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The seesaw, two names together. clue is a word, like 17 Across. The count is the handoffs along it. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -746,12 +746,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For %3$@, passed back and forth %2$@ time.</string>
+			<string>For taking turns on %3$@, back and forth %2$@ time.</string>
 			<key>other</key>
-			<string>For %3$@, passed back and forth %2$@ times.</string>
+			<string>For taking turns on %3$@, back and forth %2$@ times.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The pillow fight, two names together. clue is a word, like 17 Across. The count is the writes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The pillow fight, two names together. clue is a word, like 17 Across. The count is every letter the two typed in that square, turn about. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.pillowFight.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -763,12 +763,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For one square in %3$@, written %2$@ time between them.</string>
+			<string>For typing over each other in one square of %3$@, %2$@ letter in all.</string>
 			<key>other</key>
-			<string>For one square in %3$@, written %2$@ times between them.</string>
+			<string>For typing over each other in one square of %3$@, %2$@ letters in all.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, everyone in it named. clue is a word, like 17 Across. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The potluck, everyone in it named. clue is a word, like 17 Across. The count is the people, three or more. Chipping in is each giving a little to one shared thing, as at a potluck. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.potluck.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -780,9 +780,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For %3$@, with letters from %2$@ of them.</string>
+			<string>For chipping in on %3$@, one answer with letters from %2$@ person.</string>
 			<key>other</key>
-			<string>For %3$@, with letters from all %2$@ of them.</string>
+			<string>For chipping in on %3$@, one answer with letters from %2$@ people.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The dominoes. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
@@ -797,9 +797,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For %2$@ answer finished in %3$@.</string>
+			<string>For finishing %2$@ answer in %3$@.</string>
 			<key>other</key>
-			<string>For %2$@ answers finished in %3$@.</string>
+			<string>For finishing %2$@ answers in %3$@, one after another.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
@@ -865,12 +865,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld squares in one minute, from %3$@ of us.</string>
+			<string>In one minute, %3$@ of us filled in %1$lld squares.</string>
 			<key>other</key>
-			<string>%1$lld squares in one minute, from %3$@ of us.</string>
+			<string>In one minute, %3$@ of us filled in %1$lld squares.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The wave. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The conga line. The count is the people. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
 	<key>endgame.title.wave.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -887,7 +887,7 @@
 			<string>A square each from %2$@ of us, one after another, in %3$@.</string>
 		</dict>
 	</dict>
-	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The full house, the whole room's. The count is the people who solved a square. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
+	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The whole gang, the whole room's. The count is the people who solved a square, six or more. Each of them solved at least one; the board is the grid. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
 	<key>endgame.title.fullHouse.line</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -899,9 +899,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>All %2$@ of us solved this one.</string>
+			<string>All %2$@ of us got a square on the board.</string>
 			<key>other</key>
-			<string>All %2$@ of us solved this one.</string>
+			<string>All %2$@ of us got a square on the board.</string>
 		</dict>
 	</dict>
 	<!-- Rounded seconds in a title. count picks the plural and amount spells out numbers under ten. -->

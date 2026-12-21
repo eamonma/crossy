@@ -20,7 +20,7 @@ describe("@crossy/copy/server", () => {
     expect(Server.share.card.squares({ count: 1225 })).toBe("1,225 squares");
     expect(Server.titles.oneHitWonder.label).toBe("The one-hit wonder");
     expect(Server.titles.saboteur.detail({ count: 1 })).toBe(
-      "Overwrote 1 correct square",
+      "Typed over 1 square we had right",
     );
   });
 
