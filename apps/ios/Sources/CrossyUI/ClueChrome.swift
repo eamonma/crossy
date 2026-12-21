@@ -51,9 +51,6 @@ struct ClueChrome: View {
     /// agree (design/solve/ACCESSIBILITY.md, A1).
     let slotType: SlotTypeScale
     let labelColumn: CGFloat
-    /// An open rebus entry composes in the slot's own frame (the interim rebus rule:
-    /// composing moves nothing); nil shows the clue.
-    let rebusBuffer: String?
     /// The slot as VoiceOver's hub (SlotAccessibility, ACCESSIBILITY.md): the room's
     /// value and acts. Nil for a caller with none (the labs).
     var slotAccessibility: SlotAccessibility? = nil
@@ -166,9 +163,9 @@ struct ClueChrome: View {
 
     /// The open header's height (17.4): the slot's own, or taller when the current
     /// clue needs more than the slot to show in full. Grows downward only, into the
-    /// list's area. A rebus entry composes in the slot's frame and never grows it.
+    /// list's area.
     private var openHeaderHeight: CGFloat {
-        guard unrolls, rebusBuffer == nil, let current else { return morph.rest.height }
+        guard unrolls, let current else { return morph.rest.height }
         let measured = ClueSlotContent.measuredLines(
             current, scale: slotType, labelColumn: labelColumn, slotWidth: morph.rest.width)
         let step = ClueSlotType.openStep(
@@ -205,34 +202,26 @@ struct ClueChrome: View {
 
     /// The clue slot's rest content (Home Row): all text, the label run in
     /// at a fixed position (previous and next moved to the deck's verb row). A tap
-    /// opens the browser; the whole row melts open into it. While a rebus entry is
-    /// open the slot shows the entry instead, in the same frame.
+    /// opens the browser; the whole row melts open into it. A rebus entry composes in
+    /// the lens beside its square, so the clue stays here while it is answered
+    /// (design/solve/REBUS.md R8).
     private func cluePinnedRow(open: Bool, height: CGFloat? = nil) -> some View {
         let slotSize = CGSize(width: morph.rest.width, height: height ?? morph.rest.height)
         return Button(action: toggle) {
             ZStack {
-                if let rebusBuffer {
-                    RebusSlotContent(
-                        ground: ground, tag: current?.tag, buffer: rebusBuffer,
-                        slotType: slotType, labelColumn: labelColumn
-                    )
-                    .transition(.opacity)
-                } else {
-                    ClueSlotContent(
-                        ground: ground, current: current, deviceClass: deviceClass,
-                        slotType: slotType, labelColumn: labelColumn, slotSize: slotSize,
-                        // Open over the keys, the header shows the clue in full
-                        // (17.4); at rest the slot keeps its own steps.
-                        expanded: open && unrolls
-                    )
-                    .opacity(yieldsToLine && !open ? 0 : 1)
-                    .animation(
-                        .easeInOut(duration: FlareBook.reducedFadeSeconds), value: yieldsToLine)
-                    .transition(.opacity)
-                }
+                ClueSlotContent(
+                    ground: ground, current: current, deviceClass: deviceClass,
+                    slotType: slotType, labelColumn: labelColumn, slotSize: slotSize,
+                    // Open over the keys, the header shows the clue in full
+                    // (17.4); at rest the slot keeps its own steps.
+                    expanded: open && unrolls
+                )
+                .opacity(yieldsToLine && !open ? 0 : 1)
+                .animation(
+                    .easeInOut(duration: FlareBook.reducedFadeSeconds), value: yieldsToLine)
+                .transition(.opacity)
             }
             .frame(width: slotSize.width, height: slotSize.height, alignment: .topLeading)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: rebusBuffer == nil)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -646,53 +635,6 @@ private struct TailFade: View {
             }
             Spacer(minLength: 0)
         }
-    }
-}
-
-/// The rebus entry composing in the clue slot's frame (the interim rebus rule,
-/// design/solve/UX.md): the buffer as it grows with an ink caret, the tag in the label
-/// column, vertically centred. Committed as one value by the deck's rebus key. No glass
-/// of its own: it rides the slot's (glass never stacks, DESIGN.md §4).
-@available(iOS 17.0, macOS 14.0, *)
-struct RebusSlotContent: View {
-    let ground: GridGround
-    let tag: String?
-    let buffer: String
-    /// The entry follows the text size like the clue (Body: 17 pt at the default),
-    /// clamped at AX1 with it; the caret grows with the type.
-    let slotType: SlotTypeScale
-    let labelColumn: CGFloat
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(verbatim: tag ?? "")
-                .font(.system(size: slotType.tag, weight: .semibold))
-                .tracking(ClueSlotMeasure.labelTracking)
-                .monospacedDigit()
-                .foregroundStyle(Color(rgb: ground.tokens.number))
-                .frame(width: labelColumn, alignment: .leading)
-            HStack(spacing: 3) {
-                if buffer.isEmpty {
-                    Text(verbatim: Copy.solve.rebus.placeholder)
-                        .font(.system(size: slotType.rebus, weight: .medium))
-                        .foregroundStyle(Color(rgb: ground.tokens.number))
-                } else {
-                    Text(verbatim: buffer)
-                        .font(.system(size: slotType.rebus, weight: .semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(Color(rgb: ground.tokens.ink))
-                }
-                RoundedRectangle(cornerRadius: 1)
-                    .fill(Color(rgb: ground.tokens.ink))
-                    .frame(width: 2, height: (slotType.rebus * 19 / 17).rounded())
-                    .alignmentGuide(.firstTextBaseline) {
-                        $0[.bottom] - (slotType.rebus * 4 / 17).rounded()
-                    }
-            }
-        }
-        .padding(.horizontal, ClueSlotContent.horizontalPadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .accessibilityHidden(true)
     }
 }
 

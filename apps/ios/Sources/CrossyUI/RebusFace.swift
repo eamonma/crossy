@@ -1,0 +1,133 @@
+// How a square's letters sit at rest (design/solve/REBUS.md R20 to R24), in the board's own
+// 36-unit square: a type ladder, not one shrink. The Swift twin of apps/web/src/ui/rebusFace.ts,
+// with the same rungs and breaks. One letter is today's glyph. Two to four stay on one line, a step
+// smaller each. Five to ten break onto two lines, the longer on top, so ten letters stand about 9
+// units tall instead of a thread. Pure, so the solve board, the endgame's stage, its word view,
+// its replay and the kiln all read one answer (SquareText scales it to their square).
+
+import CoreGraphics
+
+public struct RebusFace: Equatable, Sendable {
+    /// The square's side, in its own units (GridModule's module).
+    public static let cell: CGFloat = GridModule.unit
+    /// The width a line may fill: the square less a 2-unit margin each side.
+    public static let inkWidth: CGFloat = 32
+    /// The width when a friend's puck stands in the square's corner (R22), set toward the start.
+    public static let narrowInkWidth: CGFloat = 26
+    /// A capital's average advance in ems, taken at the wide end so nothing touches: SF Pro's
+    /// capitals average about 0.62, and the small capitals' 3% tracking brings a line to 0.65.
+    public static let capAdvance: CGFloat = 0.66
+    /// SF Pro's cap height in ems, the same figure GridModule.capCenterY converts baselines with.
+    public static let capHeight: CGFloat = 0.72
+    /// Small capitals take about 3% tracking (R20); a single letter takes none.
+    public static let trackingEms: CGFloat = 0.03
+    /// Lines' pitch in ems: tight, since there are only ever two and both are capitals.
+    public static let linePitch: CGFloat = 1.08
+
+    /// The ladder: each length's size in units on the full width. One line to four, two from five.
+    static let ladder: [CGFloat] = [0, 24, 17, 14, 11.5, 11, 11, 10, 10, 9.2, 9.2]
+
+    /// The lines, top to bottom; empty for an empty value.
+    public let lines: [String]
+    /// The type size, in square units.
+    public let size: CGFloat
+    /// Each line's baseline, in square units from the square's top.
+    public let baselines: [CGFloat]
+    /// The lines' centre, in square units from the square's left.
+    public let x: CGFloat
+    /// The tracking, in square units.
+    public let tracking: CGFloat
+
+    /// Each line's cap centre, in square units from the square's top: where anchored drawing
+    /// puts it.
+    public var centres: [CGFloat] { baselines.map { $0 - size * Self.capHeight / 2 } }
+
+    /// The single glyph's visual centre, which every rung shares, so a square's letters never
+    /// jump up or down as an entry grows.
+    public static var centreY: CGFloat {
+        GridModule.glyphBaseline - GridModule.glyphFontSize * capHeight / 2
+    }
+
+    /// The face of a square holding `value`. `narrow` when a friend's puck stands in the corner:
+    /// a rebus fits the narrower width, set toward the start. A single letter keeps its size and
+    /// place either way, since its step clear of the puck is the board's (GridModule.glyphShift).
+    public static func of(_ value: String, narrow: Bool = false) -> RebusFace {
+        let n = min(value.count, ladder.count - 1)
+        if n == 0 {
+            return RebusFace(lines: [], size: 0, baselines: [], x: cell / 2, tracking: 0)
+        }
+        if n == 1 {
+            return RebusFace(
+                lines: [value], size: GridModule.glyphFontSize,
+                baselines: [GridModule.glyphBaseline], x: cell / 2, tracking: 0)
+        }
+        let lines = split(value)
+        let width = narrow ? narrowInkWidth : inkWidth
+        let longest = CGFloat(lines.map(\.count).max() ?? 1)
+        let size = min(ladder[n], width / (longest * capAdvance))
+        let cap = size * capHeight
+        let pitch = size * linePitch
+        // Centre the block on the glyph's centre: one line's cap middle, or two lines' shared
+        // middle half a pitch either side.
+        let firstMiddle = centreY - CGFloat(lines.count - 1) * pitch / 2
+        let baselines = lines.indices.map { firstMiddle + CGFloat($0) * pitch + cap / 2 }
+        let x = narrow ? 2 + narrowInkWidth / 2 : cell / 2
+        return RebusFace(
+            lines: lines, size: size, baselines: baselines, x: x, tracking: size * trackingEms)
+    }
+
+    /// The lines a value's length calls for: two from five letters, the longer on top.
+    private static func split(_ value: String) -> [String] {
+        guard value.count > 4 else { return [value] }
+        let top = (value.count + 1) / 2
+        return [String(value.prefix(top)), String(value.dropFirst(top))]
+    }
+}
+
+/// One line of a square's value, placed for drawing: the text, its size and tracking in points,
+/// and the point its cap centre sits on (anchor it at its centre).
+public struct SquareLine: Equatable, Sendable {
+    public let text: String
+    public let size: CGFloat
+    public let tracking: CGFloat
+    public let at: CGPoint
+}
+
+/// The ladder scaled to a square on any surface (R24). Every caller keeps its own single-letter
+/// placement: `centre` is where it draws a single glyph's centre today, and a rebus's lines stand
+/// around that same point, so a board that centres its letters differently keeps doing so.
+public enum SquareText {
+    /// A square's single-glyph centre on the solve board, in module units: centred across, its
+    /// cap middle on the 32 baseline.
+    public static func boardCentre(origin: CGPoint) -> CGPoint {
+        CGPoint(
+            x: origin.x + GridModule.glyphCenterX,
+            y: origin.y
+                + GridModule.capCenterY(
+                    baseline: GridModule.glyphBaseline, fontSize: GridModule.glyphFontSize))
+    }
+
+    /// The lines of `value` in a square `side` points across whose single glyph centres on
+    /// `centre`. `singleShift` is a single letter's step aside for a friend's puck, in module
+    /// units; `narrow` sets a rebus on the narrow width instead (R22).
+    public static func lines(
+        _ value: String, side: CGFloat, centre: CGPoint, singleShift: CGFloat = 0,
+        narrow: Bool = false
+    ) -> [SquareLine] {
+        let scale = side / GridModule.unit
+        let face = RebusFace.of(value, narrow: narrow)
+        if face.lines.count == 1, value.count == 1 {
+            return [
+                SquareLine(
+                    text: value, size: face.size * scale, tracking: 0,
+                    at: CGPoint(x: centre.x + singleShift * scale, y: centre.y))
+            ]
+        }
+        let x = centre.x + (face.x - RebusFace.cell / 2) * scale
+        return zip(face.lines, face.centres).map { line, centreY in
+            SquareLine(
+                text: line, size: face.size * scale, tracking: face.tracking * scale,
+                at: CGPoint(x: x, y: centre.y + (centreY - RebusFace.centreY) * scale))
+        }
+    }
+}

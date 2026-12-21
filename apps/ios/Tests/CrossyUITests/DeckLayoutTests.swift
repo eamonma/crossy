@@ -1,3 +1,4 @@
+import CrossyCopy
 import XCTest
 
 @testable import CrossyUI
@@ -29,6 +30,25 @@ final class DeckLayoutTests: XCTestCase {
         for width in widths {
             XCTAssertLessThan(DeckLayout.rowWidth(row: 1, deckWidth: width), width)
         }
+    }
+
+    /// design/solve/REBUS.md R1 and R12: the Rebus key leads the bottom letter row, opposite
+    /// delete and as wide, never behind a menu; while an entry is open it is Done.
+    func test_R1_theRebusKeyLeadsTheBottomRow_asWideAsDelete_R12_itsFaceIsDoneWhileOpen() {
+        XCTAssertEqual(DeckLayout.keys(row: 2).first, .rebus)
+        XCTAssertEqual(DeckLayout.keys(row: 2).last, .backspace)
+        for width in widths {
+            XCTAssertEqual(
+                DeckLayout.width(of: .rebus, deckWidth: width),
+                DeckLayout.width(of: .backspace, deckWidth: width))
+            XCTAssertGreaterThan(
+                DeckLayout.width(of: .rebus, deckWidth: width),
+                DeckLayout.width(of: .letter("Q"), deckWidth: width))
+        }
+        XCTAssertEqual(ClueSpeech.deckKeyLabel(.rebus, rebusOpen: false), Copy.solve.rebus.start)
+        XCTAssertEqual(ClueSpeech.deckKeyLabel(.rebus, rebusOpen: true), Copy.solve.rebus.commit)
+        XCTAssertEqual(DeckKeyFace.of(.rebus, rebusOpen: false), .legend(Copy.solve.rebus.legend))
+        XCTAssertEqual(DeckKeyFace.of(.rebus, rebusOpen: true), .symbol("checkmark"))
     }
 
     func test_keys_coverTheFullAlphabetOnceWithRebusLeadingAndBackspaceTrailing() {

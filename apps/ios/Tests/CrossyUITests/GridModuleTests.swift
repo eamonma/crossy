@@ -66,34 +66,8 @@ final class GridModuleTests: XCTestCase {
         XCTAssertEqual(GridModule.capCenterY(baseline: 32, fontSize: 24), 23.36, accuracy: 0.001)
     }
 
-    // Rebus strings scale to fit (root DESIGN.md §10 module rules; PROTOCOL.md §3
-    // caps a value at 10 characters).
-    func test_glyphSize_singleCharacterIsFullSize() {
-        XCTAssertEqual(GridModule.glyphSize(forLength: 1), 24)
-    }
-
-    func test_glyphSize_neverGrowsWithLength() {
-        var previous = GridModule.glyphSize(forLength: 1)
-        for length in 2...10 {
-            let size = GridModule.glyphSize(forLength: length)
-            XCTAssertLessThanOrEqual(size, previous, "length \(length)")
-            previous = size
-        }
-    }
-
-    func test_glyphSize_fitsInkWidthUntilTheFloor() {
-        for length in 2...10 {
-            let size = GridModule.glyphSize(forLength: length)
-            if size > GridModule.rebusMinimumFontSize {
-                XCTAssertLessThanOrEqual(
-                    size * GridModule.rebusCapAdvance * CGFloat(length),
-                    GridModule.rebusInkWidth + 0.001,
-                    "length \(length) overflows the ink width")
-            }
-        }
-        XCTAssertGreaterThanOrEqual(
-            GridModule.glyphSize(forLength: 10), GridModule.rebusMinimumFontSize)
-    }
+    // Rebus values sit on the type ladder now (design/solve/REBUS.md R20 to R24), pinned in
+    // RebusFaceTests.
 
     // Selection must never shift a cell's own content: only the fill/highlight
     // changes (CrossyGridView.drawFills), never the glyph or number position. The

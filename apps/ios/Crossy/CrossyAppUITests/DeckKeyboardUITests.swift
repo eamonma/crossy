@@ -176,7 +176,7 @@ final class DeckKeyboardUITests: XCTestCase {
 
     // MARK: - The deck is still the room's
 
-    /// Rebus entry composes in the slot through the same keys, and the claim's frame is
+    /// A rebus entry composes in the lens through the same keys, and the claim's frame is
     /// the same before, during and after.
     func test_rebus_composesThroughTheClaim_andTheFrameHolds() {
         let rig = room(RoomRig.demoRoom)
@@ -190,7 +190,7 @@ final class DeckKeyboardUITests: XCTestCase {
         rig.eventually("the entry composes") { rig.slotValue.contains("HEART") }
         assertClaimStands(rig, frame: claim, furniture: furniture, "while composing")
 
-        rig.press("Commit rebus")
+        rig.press("Done")
         rig.eventually("the entry commits") { rig.key("Rebus").exists }
         assertClaimStands(rig, frame: claim, furniture: furniture, "after the commit")
     }

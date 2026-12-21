@@ -101,21 +101,10 @@ public enum GridModule {
         baseline - fontSize * 0.36
     }
 
-    // MARK: Rebus scaling
+    /// The ring a square wears while a rebus entry composes for it (design/solve/REBUS.md R7),
+    /// in module units.
+    public static let composingRingStroke: CGFloat = 2.5
 
-    /// The ink width a rebus string may fill, and the SF Pro caps average advance
-    /// (~0.62 em) used to fit it. Below `rebusMinimumFontSize` a string stops
-    /// shrinking and simply runs tight; a 10-glyph rebus is the charset cap
-    /// (PROTOCOL.md §3) and is unreadable at any size in a 36-unit module.
-    public static let rebusInkWidth: CGFloat = 32
-    public static let rebusCapAdvance: CGFloat = 0.62
-    public static let rebusMinimumFontSize: CGFloat = 5
-
-    /// Entry glyph size for a value of `length` characters: 24 units for a single
-    /// glyph, longer (rebus) strings scaled to fit the ink width, floored.
-    public static func glyphSize(forLength length: Int) -> CGFloat {
-        guard length > 1 else { return glyphFontSize }
-        let fitted = rebusInkWidth / (rebusCapAdvance * CGFloat(length))
-        return min(glyphFontSize, max(rebusMinimumFontSize, fitted))
-    }
+    // A value of several letters sits on the type ladder (RebusFace, design/solve/REBUS.md
+    // R20 to R24), drawn through SquareText on every surface.
 }

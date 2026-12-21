@@ -7,8 +7,9 @@ import XCTest
 // (apps/web/src/input/actions.ts keyEffect, root DESIGN.md section 5) re-expressed as a
 // pure key-to-action table so the macOS host pins it. Where the web answers null (Enter,
 // a Cmd/Ctrl/Option chord, a key outside A-Z0-9) the map answers nil, so the system keeps
-// the key. The iOS additions are the room's own surfaces: Escape closes the rebus entry,
-// the fan or the clue list, and the open rebus field keeps the keys.
+// the key. The iOS additions are the room's own surfaces: Escape closes the fan or the
+// clue list, and with nothing open it and Insert open a rebus entry (design/solve/REBUS.md
+// R3), which Escape and Return then write.
 
 final class HardwareKeyMapTests: XCTestCase {
     private let idle = HardwareKeyContext()
@@ -39,8 +40,9 @@ final class HardwareKeyMapTests: XCTestCase {
         XCTAssertEqual(action(.character(".")), .togglePencil)
     }
 
-    func test_period_isNotTheBoardsWhileTheRebusFieldIsOpen_D33() {
-        XCTAssertNil(action(.character("."), context: HardwareKeyContext(rebusOpen: true)))
+    func test_R11_periodFlipsPencilForAnOpenEntryToo_D33() {
+        XCTAssertEqual(
+            action(.character("."), context: HardwareKeyContext(rebusOpen: true)), .togglePencil)
     }
 
     func test_shiftedLetter_invertsTheModeForThatLetter_D33() {
@@ -48,7 +50,7 @@ final class HardwareKeyMapTests: XCTestCase {
         XCTAssertEqual(action(.character("q"), shift: true), .invertedLetter("Q"))
     }
 
-    func test_shiftedLetter_inTheRebusField_growsTheBufferLikeAnyLetter_D33() {
+    func test_R11_shiftedLetterInAnEntry_isJustALetter_neverPencil_D33() {
         XCTAssertEqual(
             action(.character("Q"), shift: true, context: HardwareKeyContext(rebusOpen: true)),
             .deck(.letter("Q")))
@@ -102,35 +104,50 @@ final class HardwareKeyMapTests: XCTestCase {
         XCTAssertNil(action(.returnKey))
     }
 
-    func test_escape_closesTheTopmostSurface_rebusThenFanThenClueList() {
-        XCTAssertNil(action(.escape), "nothing open: the system keeps Escape")
+    func test_R3_escapeClosesTheTopmostSurfaceFirst_thenOpensAnEntry() {
+        XCTAssertEqual(action(.escape), .openRebus, "nothing open: Escape opens an entry")
         XCTAssertEqual(
             action(.escape, context: HardwareKeyContext(clueListOpen: true)), .closeClueList)
         XCTAssertEqual(
             action(.escape, context: HardwareKeyContext(fanOpen: true, clueListOpen: true)),
             .closeFan)
-        XCTAssertEqual(
-            action(
-                .escape,
-                context: HardwareKeyContext(rebusOpen: true, fanOpen: true, clueListOpen: true)),
-            .cancelRebus)
     }
 
-    // MARK: - The rebus field keeps the keys
+    func test_R3_insertOpensAnEntry() {
+        XCTAssertEqual(action(.insert), .openRebus)
+        XCTAssertEqual(action(.insert, context: HardwareKeyContext(rebusOpen: true)), .hold)
+    }
 
-    func test_openRebusField_keepsEveryKey_lettersGrowIt_returnCommits() {
+    func test_R4_aSeatThatCannotComposeLeavesEscapeAndInsertToTheSystem() {
+        let idle = HardwareKeyContext(canCompose: false)
+        XCTAssertNil(action(.escape, context: idle))
+        XCTAssertNil(action(.insert, context: idle))
+    }
+
+    func test_R12_escapeAndReturnWriteAnOpenEntry_neverCancelIt() {
+        let rebus = HardwareKeyContext(rebusOpen: true, fanOpen: true, clueListOpen: true)
+        XCTAssertEqual(action(.escape, context: rebus), .commitRebus)
+        XCTAssertEqual(action(.returnKey, context: rebus), .commitRebus)
+    }
+
+    // MARK: - Keys while composing (R11 to R13)
+
+    func test_R11_lettersAndDigitsGrowAnEntry_backspaceTrims_spaceIsHeld() {
         let rebus = HardwareKeyContext(rebusOpen: true)
         XCTAssertEqual(action(.character("b"), context: rebus), .deck(.letter("B")))
         XCTAssertEqual(action(.character("4"), context: rebus), .deck(.letter("4")))
         XCTAssertEqual(action(.backspace, context: rebus), .deck(.backspace))
         XCTAssertEqual(action(.deleteForward, context: rebus), .deck(.backspace))
-        XCTAssertEqual(action(.returnKey, context: rebus), .deck(.rebus))
-        // Keys that would move the cursor are held: the entry never loses a keystroke
-        // to the board while it is open.
-        for key: HardwareKey in [.leftArrow, .rightArrow, .upArrow, .downArrow, .tab, .space] {
-            XCTAssertEqual(action(key, context: rebus), .hold, "\(key) while composing")
-        }
-        XCTAssertEqual(action(.tab, shift: true, context: rebus), .hold)
+        XCTAssertEqual(action(.space, context: rebus), .hold)
+        XCTAssertEqual(action(.character(" "), context: rebus), .hold)
+    }
+
+    func test_R13_arrowsAndTabMoveAsEver_theModelWritesTheEntryFirst() {
+        let rebus = HardwareKeyContext(rebusOpen: true)
+        XCTAssertEqual(action(.rightArrow, context: rebus), .arrow(isAcross: true, forward: true))
+        XCTAssertEqual(action(.upArrow, context: rebus), .arrow(isAcross: false, forward: false))
+        XCTAssertEqual(action(.tab, context: rebus), .word(forward: true))
+        XCTAssertEqual(action(.tab, shift: true, context: rebus), .word(forward: false))
     }
 
     // MARK: - System chords are never swallowed
@@ -145,7 +162,7 @@ final class HardwareKeyMapTests: XCTestCase {
             XCTAssertNil(HardwareKeyMap.action(for: press(key, control: true), in: idle))
             XCTAssertNil(HardwareKeyMap.action(for: press(key, option: true), in: idle))
         }
-        // Not even inside the rebus field: Cmd-V, Cmd-Z and friends stay the system's.
+        // Not even inside a rebus entry: Cmd-V, Cmd-Z and friends stay the system's.
         let rebus = HardwareKeyContext(rebusOpen: true)
         XCTAssertNil(HardwareKeyMap.action(for: press(.character("v"), command: true), in: rebus))
     }
@@ -160,6 +177,7 @@ final class HardwareKeyMapTests: XCTestCase {
         static let deleteOrBackspace = 0x2A
         static let tab = 0x2B
         static let spacebar = 0x2C
+        static let insert = 0x49
         static let deleteForward = 0x4C
         static let rightArrow = 0x4F
         static let leftArrow = 0x50
@@ -186,6 +204,7 @@ final class HardwareKeyMapTests: XCTestCase {
         XCTAssertEqual(uikit(Usage.returnOrEnter, "\r"), press(.returnKey))
         XCTAssertEqual(uikit(Usage.keypadEnter, "\u{3}"), press(.returnKey))
         XCTAssertEqual(uikit(Usage.escape, "\u{1B}"), press(.escape))
+        XCTAssertEqual(uikit(Usage.insert, ""), press(.insert))
         XCTAssertEqual(uikit(Usage.tab, "\t", shift: true), press(.tab, shift: true))
         XCTAssertEqual(uikit(Usage.spacebar, " "), press(.space))
         XCTAssertEqual(uikit(Usage.leftArrow, "UIKeyInputLeftArrow"), press(.leftArrow))
@@ -221,7 +240,7 @@ final class HardwareKeyMapTests: XCTestCase {
         for key: HardwareKey in [.backspace, .deleteForward, .leftArrow, .rightArrow, .upArrow, .downArrow] {
             XCTAssertTrue(key.repeatsWhenHeld, "\(key)")
         }
-        for key: HardwareKey in [.character("a"), .tab, .space, .escape, .returnKey] {
+        for key: HardwareKey in [.character("a"), .tab, .space, .escape, .insert, .returnKey] {
             XCTAssertFalse(key.repeatsWhenHeld, "\(key)")
         }
     }

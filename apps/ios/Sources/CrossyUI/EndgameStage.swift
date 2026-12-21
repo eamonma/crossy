@@ -397,17 +397,10 @@ struct EndgameStageCanvas: View {
                 Path(roundedRect: rect, cornerRadius: StageModule.ringRadius),
                 with: .color(Color(rgb: ring).opacity(opacity)), lineWidth: StageModule.ringStroke)
         }
-        let size = GridModule.glyphSize(forLength: paint.value.count)
-        context.draw(
-            Text(verbatim: paint.value)
-                .font(.system(size: size, weight: weight))
-                .foregroundStyle(ink.opacity(opacity)),
-            at: CGPoint(
-                x: origin.x + GridModule.glyphCenterX,
-                y: origin.y
-                    + GridModule.capCenterY(
-                        baseline: GridModule.glyphBaseline, fontSize: GridModule.glyphFontSize)),
-            anchor: .center)
+        // A rebus sets on the type ladder, as on the solve board (design/solve/REBUS.md R24).
+        context.drawSquareValue(
+            paint.value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
+            weight: weight, color: ink.opacity(opacity))
     }
 
     /// The edges of a set of squares that face a square outside it: one outline around the lit

@@ -6,6 +6,11 @@
 // vectored rules. Board facts arrive through injected closures (the INV-10 rendered
 // composite and the terminal freeze), so tests drive the model without a store;
 // the GameStore binding is the one convenience initializer.
+//
+// It also holds the rebus entry (design/solve/REBUS.md), which is always on the cursor's
+// square while it is open. Every way the cursor leaves writes the entry first and then
+// moves (R13); an unchanged or empty entry writes nothing (R14, R16); a frozen room closes
+// it without writing (R17). Nothing of an entry reaches the wire until it is written.
 
 import CrossyStore
 import Observation
@@ -17,20 +22,25 @@ public final class SelectionModel {
     /// The cursor: a cell and a solving axis, always on a playable cell.
     public private(set) var selection: GridSelection
 
-    /// The inline rebus entry in flight; nil when rebus mode is off
-    /// (EXPERIENCE.md baseline rebus: multi-glyph entry committed as one value).
-    public private(set) var rebusBuffer: String?
+    /// The rebus entry in flight, on the cursor's square; nil when none is open.
+    public private(set) var rebus: RebusEntry?
+
+    /// Bumped once for each letter refused at the cap (R9). The room turns each bump into
+    /// a light error haptic, a shake and the spoken `full` line.
+    public private(set) var rebusRefusals = 0
+
+    /// Bumped once for each rebus entry written. The room retires the first-time line on
+    /// the first (R25).
+    public private(set) var rebusWrites = 0
 
     /// Pencil mode (D33): letters typed while it is on write pencil. Local to this device
     /// and this room, off every time a room opens, and never persisted: a remembered mode
     /// is the "why are all my letters grey" bug. The model is built once per room.
     public private(set) var isPencilOn = false
 
-    /// The wire value charset cap (PROTOCOL.md §3): 1 to 10 glyphs.
-    public static let rebusGlyphCap = 10
-
     private var puzzle: GridPuzzle
-    @ObservationIgnored private let isFilled: (Int) -> Bool
+    /// A square's rendered value (INV-10's composite), nil when it is empty.
+    @ObservationIgnored private let renderValue: (Int) -> String?
     @ObservationIgnored private let isFrozen: () -> Bool
     /// Places a value: the cell, the value, and whether it is pencil (D33).
     @ObservationIgnored private let sendPlace: (Int, String, Bool) -> Void
@@ -42,14 +52,14 @@ public final class SelectionModel {
 
     public init(
         puzzle: GridPuzzle,
-        isFilled: @escaping (Int) -> Bool,
+        renderValue: @escaping (Int) -> String?,
         isFrozen: @escaping () -> Bool,
         sendPlace: @escaping (Int, String, Bool) -> Void,
         sendClear: @escaping (Int) -> Void,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default }
     ) {
         self.puzzle = puzzle
-        self.isFilled = isFilled
+        self.renderValue = renderValue
         self.isFrozen = isFrozen
         self.sendPlace = sendPlace
         self.sendClear = sendClear
@@ -57,7 +67,7 @@ public final class SelectionModel {
         self.selection = InputActions.initialSelection(puzzle)
     }
 
-    /// The store binding: fills read the INV-10 rendered composite (sequenced state
+    /// The store binding: values read the INV-10 rendered composite (sequenced state
     /// painted with the overlay), the freeze reads the terminal status, and
     /// mutations go through the store's command path. Navigation prefs arrive as a
     /// closure the composition root supplies over the app's local settings store; the
@@ -68,41 +78,41 @@ public final class SelectionModel {
     ) {
         self.init(
             puzzle: puzzle,
-            isFilled: { store.renderValue($0) != nil },
+            renderValue: { store.renderValue($0) },
             isFrozen: { store.status != .ongoing },
             sendPlace: { store.placeLetter(cell: $0, value: $1, pencil: $2) },
             sendClear: { store.clearCell(cell: $0) },
             navigationPrefs: navigationPrefs)
     }
 
-    public var isRebusActive: Bool { rebusBuffer != nil }
+    public var isRebusActive: Bool { rebus != nil }
 
     /// The room's REST geometry replacing the construction stand-in (the one-host
     /// arrival, DESIGN.md §4): the live room builds this model ONCE over a 1x1
     /// placeholder so the view's `@State` pin holds a single instance for the
     /// room's whole life, then re-targets it here when the real grid arrives. The
     /// cursor restarts at the new puzzle's initial cell (a stand-in cursor means
-    /// nothing on the real grid) and an open rebus entry is discarded like every
-    /// other move-away (impossible pre-board, but the rule is total).
+    /// nothing on the real grid) and an open rebus entry closes without writing (the
+    /// board going away, R17; impossible pre-board, but the rule is total).
     public func retarget(puzzle: GridPuzzle) {
         self.puzzle = puzzle
-        rebusBuffer = nil
+        rebus = nil
         isPencilOn = false
         selection = InputActions.initialSelection(puzzle)
     }
 
     // MARK: - Intents
 
-    /// A deck key. In rebus mode, letters grow the buffer, backspace edits it (and
-    /// exits when it is already empty), and the rebus key commits the whole value as
-    /// one command. Outside it, letters and backspace follow the vectored rules and
-    /// the rebus key opens the buffer.
+    /// A deck key. In a rebus entry, letters grow it, Backspace trims it (and closes it
+    /// when it is already empty), and the Rebus key is Done. Outside one, letters and
+    /// Backspace follow the vectored rules and the Rebus key opens an entry.
     ///
     /// `invertsPencil` writes one letter in the other mode (a hardware Shift held while
-    /// typing, D33) and leaves the mode as it was.
+    /// typing, D33) and leaves the mode as it was. Inside an entry it means nothing: the
+    /// entry is one value in one mode (R11).
     public func press(_ key: DeckKey, invertsPencil: Bool = false) {
-        if rebusBuffer != nil {
-            pressInRebusMode(key)
+        if let entry = rebus {
+            press(key, in: entry)
             return
         }
         switch key {
@@ -111,18 +121,18 @@ public final class SelectionModel {
         case .backspace:
             apply(InputActions.backspace(env()))
         case .rebus:
-            rebusBuffer = ""
+            openRebus()
         }
     }
 
     /// One step of a held Backspace (design/solve/UX.md, 17.6; KeyRepeat feeds it): the
-    /// tap's rules, never crossing into the previous word. In a rebus entry it edits
-    /// the buffer and stops at empty, never leaving rebus mode (a fresh press does).
-    /// Returns whether the step changed anything; false ends the repeat.
+    /// tap's rules, never crossing into the previous word. In a rebus entry it trims the
+    /// entry and stops at empty, never closing it (a fresh press does, R15). Returns
+    /// whether the step changed anything; false ends the repeat.
     public func repeatBackspace() -> Bool {
-        if let buffer = rebusBuffer {
-            guard !buffer.isEmpty else { return false }
-            rebusBuffer = String(buffer.dropLast())
+        if let entry = rebus {
+            guard !entry.letters.isEmpty, let next = entry.backspace() else { return false }
+            rebus = next
             return true
         }
         guard let effect = InputActions.heldBackspace(env()) else { return false }
@@ -131,30 +141,35 @@ public final class SelectionModel {
     }
 
     /// A grid tap through I2a's closure: move the cursor, or toggle direction on
-    /// the selected cell; blocks are ignored. Moving away discards an open rebus
-    /// entry.
+    /// the selected cell; blocks are ignored. A tap on the composing square keeps the
+    /// entry's value to add to it, never turning the cursor (R18); a tap anywhere else
+    /// writes the entry and then moves (R13).
     public func tap(cell: Int) {
+        if let entry = rebus, cell == entry.cell {
+            keepRebus()
+            return
+        }
         guard let next = InputActions.tap(env(), cell: cell) else { return }
-        rebusBuffer = nil
+        leaveRebus()
         selection = next
     }
 
     /// A clue-browser jump (the web's clueClick, via ClueBrowserList.jumpTarget):
     /// land on the given cell with the given axis, unconditionally. Blocks and
     /// out-of-range cells are refused (a malformed clue must not strand the
-    /// cursor); an open rebus entry is discarded like every other move-away.
+    /// cursor); an open rebus entry is written first (R13).
     public func jump(to target: GridSelection) {
         guard target.cell >= 0, target.cell < puzzle.cellCount,
             !puzzle.blocks.contains(target.cell)
         else { return }
-        rebusBuffer = nil
+        leaveRebus()
         selection = target
     }
 
-    /// A grid swipe: along the solving direction is next/previous word, across it
-    /// toggles (root DESIGN.md §5). Discards an open rebus entry.
+    /// A grid swipe or a verb key: along the solving direction is next/previous word,
+    /// across it toggles (root DESIGN.md §5). An open rebus entry is written first (R13).
     public func swipe(_ intent: SwipeIntent) {
-        rebusBuffer = nil
+        leaveRebus()
         switch intent {
         case .nextWord:
             apply(InputActions.nextWord(env()))
@@ -166,49 +181,93 @@ public final class SelectionModel {
     }
 
     /// A hardware arrow (HardwareKeyMap): one square along the axis, or a toggle across
-    /// it. Discards an open rebus entry, like every other move-away.
+    /// it. An open rebus entry is written first (R13).
     public func arrow(isAcross: Bool, forward: Bool) {
-        rebusBuffer = nil
+        leaveRebus()
         apply(InputActions.arrow(env(), isAcross: isAcross, forward: forward))
     }
 
-    /// Hardware Space (HardwareKeyMap): clear and advance inside the word.
+    /// Hardware Space (HardwareKeyMap): clear and advance inside the word. Inside a rebus
+    /// entry it does nothing (R11).
     public func space() {
-        rebusBuffer = nil
+        guard rebus == nil else { return }
         apply(InputActions.space(env()))
     }
 
     /// The pencil key and the hardware `.` (D33): flip the mode for the letters that follow.
+    /// An open rebus entry shows the change at once and is written in the new mode (R11).
     public func togglePencil() {
         isPencilOn.toggle()
     }
 
-    /// Escape on an open rebus entry: close it without placing anything.
-    public func cancelRebus() {
-        rebusBuffer = nil
+    // MARK: - The rebus entry
+
+    /// The Rebus key, Escape or Insert (R1, R3): open an entry on the cursor's square,
+    /// holding its value selected (R5). Only while the room is ongoing (R4).
+    public func openRebus() {
+        guard rebus == nil, !isFrozen() else { return }
+        rebus = RebusEntry.open(cell: selection.cell, value: renderValue(selection.cell))
     }
 
-    // MARK: - Rebus mode
+    /// A hold on a playable square (R2): the cursor moves there, its direction unchanged,
+    /// and an entry opens on it. An entry open elsewhere is written first (R13); a hold on
+    /// the composing square keeps it.
+    public func openRebus(at cell: Int) {
+        guard cell >= 0, cell < puzzle.cellCount, !puzzle.blocks.contains(cell), !isFrozen()
+        else { return }
+        if let entry = rebus {
+            if entry.cell == cell { return }
+            leaveRebus()
+        }
+        selection = GridSelection(cell: cell, isAcross: selection.isAcross)
+        openRebus()
+    }
 
-    private func pressInRebusMode(_ key: DeckKey) {
+    /// A tap on the lens or the composing square (R18): keep the value and add to it.
+    public func keepRebus() {
+        rebus = rebus?.kept()
+    }
+
+    /// Done, Return and Escape (R12): write the entry and step on exactly as a typed letter
+    /// in its square would. An entry that writes nothing closes with the cursor in place
+    /// (R14, R16).
+    public func commitRebus() {
+        guard let entry = rebus else { return }
+        rebus = nil
+        guard !isFrozen(), let write = entry.write else { return }
+        rebusWrites += 1
+        apply(InputActions.rebus(env(), write.value), pencil: isPencilOn)
+    }
+
+    /// The room completing or ending, a seat becoming a spectator, the board going away
+    /// (R17): close the entry without writing.
+    public func closeRebus() {
+        rebus = nil
+    }
+
+    private func press(_ key: DeckKey, in entry: RebusEntry) {
         switch key {
         case .letter(let character):
-            guard let buffer = rebusBuffer, buffer.count < Self.rebusGlyphCap,
-                let glyph = InputActions.deckValue(String(character))
-            else { return }
-            rebusBuffer = buffer + glyph
-        case .backspace:
-            guard let buffer = rebusBuffer, !buffer.isEmpty else {
-                rebusBuffer = nil  // backspace on an empty buffer leaves rebus mode
-                return
+            switch entry.typing(character) {
+            case .grew(let next): rebus = next
+            case .full: rebusRefusals += 1
+            case .ignored: break
             }
-            rebusBuffer = String(buffer.dropLast())
+        case .backspace:
+            rebus = entry.backspace()
         case .rebus:
-            let value = rebusBuffer ?? ""
-            rebusBuffer = nil
-            guard !value.isEmpty else { return }  // an empty commit just closes
-            apply(InputActions.rebus(env(), value), pencil: isPencilOn)
+            commitRebus()
         }
+    }
+
+    /// Every move away writes the entry first, then moves (R13): no typing advance, the
+    /// move is the move. A frozen room writes nothing (R17).
+    private func leaveRebus() {
+        guard let entry = rebus else { return }
+        rebus = nil
+        guard !isFrozen(), let write = entry.write else { return }
+        rebusWrites += 1
+        sendPlace(write.cell, write.value, isPencilOn)
     }
 
     // MARK: - Plumbing
@@ -216,7 +275,7 @@ public final class SelectionModel {
     private func env() -> InputEnv {
         InputEnv(
             puzzle: puzzle,
-            filled: Set((0..<puzzle.cellCount).filter(isFilled)),
+            filled: Set((0..<puzzle.cellCount).filter { renderValue($0) != nil }),
             selection: selection,
             frozen: isFrozen(),
             navigationPrefs: navigationPrefs())
