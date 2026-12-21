@@ -6,6 +6,7 @@
 // of 2.25 units, across one to three columns as the answers allow, until every clue fits whole,
 // and only past the floor do the clues page, turning on their own. The room's reactions stand on
 // their squares here (ClueViewStickers.tsx), never over a clue's text or number.
+import { RebusText, rebusStyle } from "../../ui/RebusText";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Copy } from "@crossy/copy/web";
@@ -303,12 +304,17 @@ function OpenClue({
               data-wrong={s.wrong || undefined}
               data-here={s.who !== null || undefined}
               style={
-                s.who === null
-                  ? undefined
-                  : ({ "--at": colorOf(s.who) } as CSSProperties)
+                {
+                  ...(s.who === null ? {} : { "--at": colorOf(s.who) }),
+                  ...(s.letter === null ? {} : rebusStyle(s.letter)),
+                } as CSSProperties
               }
             >
-              {s.letter !== null && <span key={s.letter}>{s.letter}</span>}
+              {s.letter !== null && (
+                <span key={s.letter}>
+                  <RebusText value={s.letter} />
+                </span>
+              )}
               {stickers?.has(s.cell) && (
                 <SquareStickers
                   entries={stickers.get(s.cell) as readonly ReactionEntry[]}

@@ -6,8 +6,8 @@
 //
 // As on a phone's own keyboard, every letter's cap is one key wide on every row. The middle row's
 // nine letters leave half a key at each end; A and L take it into their hit areas, their caps still
-// one key wide and in line. Pencil leads the bottom row and delete ends it, each a key and a half,
-// where a thumb finds shift and delete on a phone.
+// one key wide and in line. Rebus leads the bottom row in a room (pencil where there is no rebus)
+// and delete ends it, each a key and a half, where a thumb finds shift and delete on a phone.
 
 /** The rows' width in half keys: the top row's ten letters. */
 export const KEY_COLUMNS = 20;
@@ -18,7 +18,11 @@ export const KEY_HIT_PX = 48;
 /** The gap between two caps, row to row and side to side. Half of it insets each cap. */
 export const KEY_GAP_PX = 6;
 
-export type KeyKind = "letter" | "pencil" | "delete" | "spacer";
+export type KeyKind = "letter" | "pencil" | "rebus" | "delete" | "spacer";
+
+/** What leads the bottom row: the rebus key in a room (design/solve/REBUS.md R1, where iOS and
+ * Android put it), pencil where there is no rebus, or nothing. */
+export type LeadKey = "rebus" | "pencil" | null;
 
 export interface KeySlot {
   kind: KeyKind;
@@ -36,8 +40,8 @@ export interface KeySlot {
 const letters = (row: string): KeySlot[] =>
   row.split("").map((key) => ({ kind: "letter", key, span: 2, cap: 2 }));
 
-/** The three rows, top to bottom. Without pencil its slot stays, empty, so Z to M never move. */
-export function keyRows(pencil: boolean): KeySlot[][] {
+/** The three rows, top to bottom. With no lead key its slot stays, empty, so Z to M never move. */
+export function keyRows(lead: LeadKey): KeySlot[][] {
   const middle = letters("ASDFGHJKL");
   middle[0] = { ...middle[0]!, span: 3, flank: "start" };
   middle[8] = { ...middle[8]!, span: 3, flank: "end" };
@@ -45,9 +49,7 @@ export function keyRows(pencil: boolean): KeySlot[][] {
     letters("QWERTYUIOP"),
     middle,
     [
-      pencil
-        ? { kind: "pencil", key: "", span: 3, cap: 3 }
-        : { kind: "spacer", key: "", span: 3, cap: 3 },
+      { kind: lead ?? "spacer", key: "", span: 3, cap: 3 },
       ...letters("ZXCVBNM"),
       { kind: "delete", key: "", span: 3, cap: 3 },
     ],

@@ -8,7 +8,7 @@
 // contact, so a fast pair of thumbs never waits on a lift or loses a key to an overlap, and its cap
 // shows the press at once. A click with no touch before it (a keyboard, assistive tech) types too.
 import { Copy } from "@crossy/copy/web";
-import { Pencil1Icon } from "@radix-ui/react-icons";
+import { CheckIcon, Pencil1Icon } from "@radix-ui/react-icons";
 import { useRef } from "react";
 import type { CSSProperties, PointerEvent, MouseEvent } from "react";
 import { cx } from "./primitives";
@@ -43,13 +43,18 @@ export function Keyboard({
   onKey,
   disabled = false,
   pencil,
+  rebus,
 }: {
   /** Receives a single key: an uppercase letter, or "Backspace". */
   onKey: (key: string) => void;
   disabled?: boolean;
-  /** Pencil mode (D33) and its toggle. Present, its key takes the empty slot before Z, opposite
-   * backspace and at its width, as iOS puts REBUS there; absent, the slot stays a spacer. */
+  /** Pencil mode (D33) and its toggle. Present with no rebus key, its key takes the slot before Z,
+   * opposite backspace and at its width; absent, the slot stays a spacer. */
   pencil?: { on: boolean; onToggle: () => void } | undefined;
+  /** The rebus key (design/solve/REBUS.md R1): present, it takes the slot before Z, as iOS and
+   * Android put it, and pencil keeps its toggle in the room's bar. While an entry is open it is
+   * Done, a check mark (R12). */
+  rebus?: { open: boolean; onPress: () => void } | undefined;
 }) {
   // The Toaster rides above the keys, never over them (keysInset.ts).
   const ref = useRef<HTMLDivElement>(null);
@@ -61,7 +66,10 @@ export function Keyboard({
     if (slot.kind === "letter") onKey(slot.key);
     else if (slot.kind === "delete") onKey("Backspace");
     else if (slot.kind === "pencil") pencil?.onToggle();
+    else if (slot.kind === "rebus") rebus?.onPress();
   };
+  const lead =
+    rebus !== undefined ? "rebus" : pencil !== undefined ? "pencil" : null;
   const release = (e: PointerEvent<HTMLButtonElement>) => {
     delete e.currentTarget.dataset["pressed"];
     // The click follows the lift, not the press: time the window from here, so a key held
@@ -104,7 +112,7 @@ export function Keyboard({
       className="keys md:hidden bg-background border-t border-border font-sans text-lead text-text"
       aria-label={Copy.solve.keys.keyboard}
     >
-      {keyRows(pencil !== undefined).map((row, i) => (
+      {keyRows(lead).map((row, i) => (
         <div key={i} className="keys-row">
           {row.map((slot) => {
             if (slot.kind === "spacer")
@@ -136,6 +144,39 @@ export function Keyboard({
                     )}
                   >
                     <Pencil1Icon width={20} height={20} aria-hidden />
+                  </span>
+                </button>
+              );
+            if (slot.kind === "rebus" && rebus !== undefined)
+              return (
+                <button
+                  key="rebus"
+                  type="button"
+                  className="key"
+                  style={cell(slot)}
+                  disabled={disabled}
+                  aria-label={
+                    rebus.open
+                      ? Copy.solve.rebus.commit
+                      : Copy.solve.rebus.start
+                  }
+                  {...handlers(slot)}
+                >
+                  <span
+                    data-cap=""
+                    className={cx(
+                      capClass,
+                      rebus.open && "rebus-open border-transparent",
+                    )}
+                  >
+                    {rebus.open ? (
+                      <CheckIcon width={20} height={20} aria-hidden />
+                    ) : (
+                      // The legend is sentence case in the catalog; the capitals are styling.
+                      <span className="rebus-legend" aria-hidden>
+                        {Copy.solve.rebus.legend}
+                      </span>
+                    )}
                   </span>
                 </button>
               );

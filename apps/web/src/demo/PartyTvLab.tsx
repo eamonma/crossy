@@ -10,6 +10,7 @@
 //   marks=1               pencil letters and a room check's wrong marks on the board, and Mara
 //                         typing in pencil
 //   wide=1                the 21 by 21, its top row one 21-letter answer
+//   rebus=1               rebus squares of two to ten letters among the standing letters
 //   join=1                the room's Show the join code is on
 //   drive=0               nobody types: the room goes quiet, and the TV stalls (phase.ts stallMs)
 //   rest=Ivo              that person stops after warming up, so their glow fades a minute later
@@ -109,6 +110,7 @@ function SolveLab({ params }: { params: URLSearchParams }) {
 
   const rest = params.get("rest");
   const marks = params.get("marks") === "1";
+  const rebus = params.get("rebus") === "1";
   const wide = params.get("wide") === "1";
   const room = useMemo(
     () =>
@@ -116,9 +118,9 @@ function SolveLab({ params }: { params: URLSearchParams }) {
         7,
         open === "" ? undefined : Number(open),
         rest === null ? [] : rest.split(","),
-        { marks, wide },
+        { marks, wide, rebus },
       ),
-    [open, rest, marks, wide],
+    [open, rest, marks, wide, rebus],
   );
   // A handle for proof scripts: one step of the room, the letter that ends a stall; and a
   // reaction from someone, on their own square or on a square whose words are both full.

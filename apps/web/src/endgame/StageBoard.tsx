@@ -12,6 +12,7 @@
 //   a wrong letter    the letter inside a ring in the typist's colour, no wash
 // Right and wrong differ by fill against ring. Identity colours are the only chroma; nothing
 // borrows red. The board is excluded from session capture, as the solve board is (INV-6).
+import { paintRebus, rebusFace } from "../ui/rebusFace";
 import {
   forwardRef,
   memo,
@@ -78,9 +79,7 @@ interface Props {
   label: string;
 }
 
-/** The letter size steps down as a rebus entry grows. */
-const letterSize = (length: number): number =>
-  length <= 1 ? 24 : length === 2 ? 15 : length === 3 ? 11 : 8.5;
+// A rebus entry sets on the solve board's type ladder (design/solve/REBUS.md R20, R24).
 
 export const StageBoard = memo(
   forwardRef<StageBoardApi, Props>(function StageBoard(
@@ -135,12 +134,13 @@ export const StageBoard = memo(
         wash.style.opacity = fill ? String(WASH_ALPHA) : "0";
         if (ring) ringEl.setAttribute("stroke", ring);
         ringEl.style.opacity = ring ? "1" : "0";
-        if (text.textContent !== value) {
-          text.textContent = value;
-          text.setAttribute("font-size", String(letterSize(value.length)));
-          text.setAttribute(
-            "y",
-            String(Number(text.dataset["y0"]) - (value.length > 1 ? 6 : 0)),
+        if (text.dataset["value"] !== value) {
+          text.dataset["value"] = value;
+          paintRebus(
+            text,
+            value,
+            Number(text.dataset["x0"]),
+            Number(text.dataset["y0"]),
           );
         }
       };
@@ -290,6 +290,7 @@ export const StageBoard = memo(
         const number = puzzle.numbers.get(cell);
         // Without keystrokes the letters are the game view's, drawn once and left alone.
         const still = log === null ? (letters?.get(cell) ?? "") : "";
+        const stillFace = rebusFace(still);
         out.push(
           <g key={cell}>
             <rect
@@ -347,14 +348,24 @@ export const StageBoard = memo(
                 )}
                 <text
                   data-letter={cell}
-                  data-y0={y + 32}
-                  x={x + CELL / 2}
-                  y={y + 32 - (still.length > 1 ? 6 : 0)}
-                  fontSize={letterSize(still.length)}
+                  data-x0={x}
+                  data-y0={y}
+                  data-value={still}
+                  x={x + stillFace.x}
+                  y={y + (stillFace.baselines[0] ?? 32)}
+                  fontSize={stillFace.size || 24}
                   textAnchor="middle"
                   fill="var(--letter)"
                 >
-                  {still}
+                  {stillFace.lines.map((line, i) => (
+                    <tspan
+                      key={i}
+                      x={x + stillFace.x}
+                      y={y + stillFace.baselines[i]!}
+                    >
+                      {line}
+                    </tspan>
+                  ))}
                 </text>
               </>
             )}

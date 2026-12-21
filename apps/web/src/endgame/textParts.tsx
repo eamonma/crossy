@@ -1,5 +1,7 @@
 // Small pieces of type the column shares: a pick's sentences as headline and deck, a person
 // as a dot and a name, a clue's tag and name, the board's squares as a strip.
+import { RebusText } from "../ui/RebusText";
+import { rebusScale } from "../ui/rebusFace";
 import { Copy } from "@crossy/copy/web";
 import { memo, useMemo } from "react";
 import type { GridWord, RowWord } from "./logRows";
@@ -118,7 +120,8 @@ export const Squares = memo(function Squares({
           style={{
             width: side,
             height: side,
-            fontSize: side * (f.long ? 0.42 : 0.6),
+            // A rebus takes the solve board's ladder (design/solve/REBUS.md R24).
+            fontSize: side * 0.6 * rebusScale(f.letter),
             ["--c" as string]: people.colorOf(f.owner),
             ["--wash" as string]: WASH_ALPHA,
             ["--quiet" as string]: quietInk,
@@ -126,7 +129,9 @@ export const Squares = memo(function Squares({
         >
           {f.wash && <i className="pw-sq-wash" />}
           {f.ring && <i className="pw-sq-ring" />}
-          <b>{f.letter}</b>
+          <b>
+            <RebusText value={f.letter} />
+          </b>
         </span>
       ))}
     </span>

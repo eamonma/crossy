@@ -217,8 +217,13 @@ describe("PartyTv", () => {
     expect(html).toContain('data-mode="roll"');
     const board = html.slice(html.indexOf('class="tv-solve-board"'));
     // One token for both: the board's graphite is the squares' graphite.
-    expect(board).toMatch(/fill="var\(--letter-pencil\)"[^>]*>R<\/text>/);
-    expect(board).toMatch(/fill="var\(--letter\)"[^>]*>Q<\/text>/);
+    // Each line of a square rides a tspan (design/solve/REBUS.md R20).
+    expect(board).toMatch(
+      /fill="var\(--letter-pencil\)"[^>]*>(?:<tspan[^>]*>)?R(?:<\/tspan>)?<\/text>/,
+    );
+    expect(board).toMatch(
+      /fill="var\(--letter\)"[^>]*>(?:<tspan[^>]*>)?Q(?:<\/tspan>)?<\/text>/,
+    );
   });
 
   it("§9b: with the join code on, the roll seats the QR with the room's code from the board", () => {

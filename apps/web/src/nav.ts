@@ -19,7 +19,9 @@ export type Navigate = (to: string) => void;
  * synthetic rooms behind `?demo=endgame` (demo/EndgameLab.tsx); `crosstopher-lab` is Crosstopher's
  * bench behind `?demo=crosstopher` (demo/CrosstopherLab.tsx); `party-tv-lab` is the party TV's
  * solve screen on a synthetic room behind `?demo=party-tv` (demo/PartyTvLab.tsx); `flare-lab` is
- * a live room on a synthetic store behind `?demo=flare`, for calling the room (demo/FlareLab.tsx). `party` on the
+ * a live room on a synthetic store behind `?demo=flare`, for calling the room (demo/FlareLab.tsx);
+ * `rebus-lab` is the rebus entry's composing directions behind `?demo=rebus` (demo/RebusLab.tsx).
+ * `party` on the
  * game route is the read-only projector screen (`/game/<id>?party=1`), opened on a TV; it is a
  * presentation flag on the same game, not a separate surface, so the game still loads normally.
  * `play` on the puzzles route is the extension's post-ingest play intent (D22): the library
@@ -36,6 +38,7 @@ export type Route =
   | { readonly kind: "crosstopher-lab" }
   | { readonly kind: "party-tv-lab" }
   | { readonly kind: "flare-lab" }
+  | { readonly kind: "rebus-lab" }
   | { readonly kind: "demo" };
 
 /** The dogfood/dev override params carried across every in-app link. */
@@ -139,6 +142,7 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (params.get("demo") === "crosstopher") return { kind: "crosstopher-lab" };
   if (params.get("demo") === "party-tv") return { kind: "party-tv-lab" };
   if (params.get("demo") === "flare") return { kind: "flare-lab" };
+  if (params.get("demo") === "rebus") return { kind: "rebus-lab" };
   if (params.get("demo") !== null) return { kind: "demo" };
   const legacyGame = params.get("game");
   if (legacyGame !== null && legacyGame !== "") {

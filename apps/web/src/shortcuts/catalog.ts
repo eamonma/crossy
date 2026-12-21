@@ -122,6 +122,21 @@ export const SHORTCUTS: readonly Shortcut[] = [
   },
 
   {
+    id: "rebus",
+    group: "board",
+    scopes: ["board"],
+    chords: keys("Escape", "Insert"),
+    label: K.shortcut.rebus,
+  },
+  {
+    id: "rebusDone",
+    group: "board",
+    scopes: ["board"],
+    chords: keys("Enter", "Escape"),
+    label: K.shortcut.rebusDone,
+  },
+
+  {
     id: "react",
     group: "reactions",
     scopes: ["board", "endgame"],
@@ -276,6 +291,8 @@ function keyLabel(key: string, mac: boolean): string {
       return K.key.enter;
     case "Escape":
       return K.key.escape;
+    case "Insert":
+      return K.key.insert;
     case "Backspace":
       return K.key.backspace;
     case "Delete":

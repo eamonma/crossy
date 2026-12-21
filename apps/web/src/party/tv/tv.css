@@ -1222,7 +1222,8 @@
   background: var(--cell-default);
   color: var(--letter);
   font-family: var(--font-sans);
-  font-size: calc(var(--u) * var(--sq, 2.6) * 0.7);
+  /* A rebus takes the solve board's ladder (design/solve/REBUS.md R24; ui/RebusText.tsx). */
+  font-size: calc(var(--u) * var(--sq, 2.6) * 0.7 * var(--rebus-scale, 1));
   font-weight: 400;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -1588,11 +1589,9 @@
   height: calc(var(--u) * var(--side));
   border-left: calc(var(--u) * 0.04) solid var(--stroke);
   color: var(--letter);
-  font-size: calc(var(--u) * var(--side) * 0.6);
+  /* A rebus takes the solve board's ladder (design/solve/REBUS.md R24; ui/RebusText.tsx). */
+  font-size: calc(var(--u) * var(--side) * 0.6 * var(--rebus-scale, 1));
   line-height: 1;
-}
-.tv-page-sq[data-long] {
-  font-size: calc(var(--u) * var(--side) * 0.42);
 }
 .tv-page-sq:first-child {
   border-left: 0;

@@ -26,6 +26,12 @@ const HANDLERS: Record<string, Entry> = {
     // The demo boards' copy of the live board's handler: the same two transforms.
     catalog: [{ scope: "board", keys: ["ArrowLeft", "Tab", " ", "a", "/"] }],
   },
+  "demo/RebusLab.tsx": {
+    // The rebus entry's bench: the live board's own two transforms (rebusKeys, keyEffect).
+    catalog: [
+      { scope: "board", keys: ["Escape", "Insert", "Enter", "ArrowLeft", "a"] },
+    ],
+  },
   "demo/WordLoupeLab.tsx": {
     widget: "A design bench behind ?demo, never in the product.",
   },

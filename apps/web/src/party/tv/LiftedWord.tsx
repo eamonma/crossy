@@ -12,6 +12,7 @@
 // differently) has no tries to play: the word rises out of the finished board holding its
 // finished answer, each square in its writer's wash, and a show of the same word again leaves it
 // standing.
+import { rebusFace } from "../../ui/rebusFace";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Clue, Puzzle } from "../../domain/types";
@@ -331,8 +332,8 @@ const at = (r: Rect): CSSProperties => ({
 /** The stage board's square, in its own 36 units (StageBoard.tsx), drawn at any size. */
 const CELL = 36;
 
-const letterSize = (length: number): number =>
-  length <= 1 ? 24 : length === 2 ? 15 : length === 3 ? 11 : 8.5;
+/** A rebus sets on the solve board's type ladder (design/solve/REBUS.md R24). */
+const faceOf = (letter: string) => rebusFace(letter);
 
 /**
  * The word's squares off the board: each the stage board's own square (its hairline, the owner's
@@ -421,14 +422,22 @@ function WordSquares({
               <text
                 key={fresh ? `${step}` : "still"}
                 className={fresh ? "tv-lifted-land" : undefined}
-                x={CELL / 2}
-                y={32 - (f.letter.length > 1 ? 6 : 0)}
-                fontSize={letterSize(f.letter.length)}
+                x={faceOf(f.letter).x}
+                y={faceOf(f.letter).baselines[0] ?? 32}
+                fontSize={faceOf(f.letter).size || 24}
                 textAnchor="middle"
                 fill="var(--letter)"
                 opacity={(f.k === "erased" ? 0.5 : 1) * ink}
               >
-                {f.letter}
+                {faceOf(f.letter).lines.map((line, j) => (
+                  <tspan
+                    key={j}
+                    x={faceOf(f.letter).x}
+                    y={faceOf(f.letter).baselines[j]}
+                  >
+                    {line}
+                  </tspan>
+                ))}
               </text>
             )}
             {f.k === "erased" && (

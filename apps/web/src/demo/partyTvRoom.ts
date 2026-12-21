@@ -35,6 +35,8 @@ export interface LabOptions {
   readonly marks?: boolean;
   /** The 21 by 21, its top row one 21-letter answer. */
   readonly wide?: boolean;
+  /** Rebus squares of every length on the ladder among the standing letters (REBUS.md R29). */
+  readonly rebus?: boolean;
 }
 
 interface Person {
@@ -244,6 +246,22 @@ export function labRoom(
       const v = String.fromCharCode(((l.v.charCodeAt(0) - 65 + 7) % 26) + 65);
       letters.set(cell, { v, by: l.by });
     }
+  }
+
+  // The rebus variant: standing letters in open clues turned to rebus squares, two to ten letters.
+  if (opts.rebus === true) {
+    const values = ["ON", "HEART", "BLACKBERRY", "STAR", "TEN"];
+    const standing = [
+      ...new Set(allClues.filter(isOpen).flatMap((c) => c.cells)),
+    ].filter((cell) => letters.has(cell));
+    standing.forEach((cell, i) => {
+      if (i % 5 !== 2) return;
+      const l = letters.get(cell) as { v: string; by: string };
+      letters.set(cell, {
+        v: values[((i / 5) % values.length) | 0]!,
+        by: l.by,
+      });
+    });
   }
 
   const now = Date.now();

@@ -5,8 +5,8 @@
 // clear of the top-left clue number (DESIGN section 10, owner-approved Wave 2.1d).
 // The active word derives from the engine's wordBounds, and the conflict flash
 // (Decision 2.1d-1) renders as a 300 ms ease-out fade of the writer's color.
-import { useId } from "react";
-import type { ReactNode } from "react";
+import { useId, useRef } from "react";
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { Copy } from "@crossy/copy/web";
 import { wordBounds } from "@crossy/engine";
 import type { Direction, Grid } from "@crossy/engine";
@@ -16,6 +16,7 @@ import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
+import { rebusFace } from "./rebusFace";
 
 const CELL = 36;
 
@@ -105,7 +106,13 @@ interface Props {
   flare?: BoardFlare | null;
   /** The board's duck while one runs (F9). */
   duck?: BoardDuck | null;
+  /** The rebus entry being composed (design/solve/REBUS.md R7): its square draws the entry's
+   * letters in place of its value, ringed. Null when none is open. */
+  rebus?: { readonly cell: number; readonly letters: string } | null;
   onCellClick: (cell: number) => void;
+  /** A press held on a square (REBUS.md R2): opens a rebus entry there. Absent on read-only
+   * boards, where a hold is nothing. */
+  onCellHold?: ((cell: number) => void) | undefined;
   onFlashEnd: (cell: number, nonce: number) => void;
 }
 
@@ -224,6 +231,70 @@ function PresenceStack({
   );
 }
 
+/** How long a press must rest on a square to open a rebus entry there (REBUS.md R2): the
+ * platforms' long press, near enough. */
+export const HOLD_MS = 450;
+
+/** How far a pressed finger may drift, in CSS pixels, and still be holding the square. */
+const HOLD_SLOP_PX = 8;
+
+/**
+ * Press and hold on a square (REBUS.md R2). A press that rests HOLD_MS without moving fires
+ * `onHold`; the click its lift then makes is swallowed, so a hold never also turns the cursor. A
+ * move past the slop, a lift, or a cancel before then leaves a plain tap.
+ */
+function useSquareHold(onHold: ((cell: number) => void) | undefined) {
+  const press = useRef<{
+    cell: number;
+    x: number;
+    y: number;
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const held = useRef<number | null>(null);
+
+  const end = () => {
+    if (press.current !== null) clearTimeout(press.current.timer);
+    press.current = null;
+  };
+
+  return {
+    handlers: (cell: number) =>
+      onHold === undefined
+        ? {}
+        : {
+            onPointerDown: (e: PointerEvent<SVGRectElement>) => {
+              if (e.button !== 0) return;
+              end();
+              held.current = null;
+              const timer = setTimeout(() => {
+                press.current = null;
+                held.current = cell;
+                onHold(cell);
+              }, HOLD_MS);
+              press.current = { cell, x: e.clientX, y: e.clientY, timer };
+            },
+            onPointerMove: (e: PointerEvent<SVGRectElement>) => {
+              const p = press.current;
+              if (p === null) return;
+              if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > HOLD_SLOP_PX)
+                end();
+            },
+            onPointerUp: end,
+            onPointerCancel: end,
+            onPointerLeave: end,
+            // A long press on a phone would otherwise raise the system's own menu.
+            onContextMenu: (e: MouseEvent<SVGRectElement>) =>
+              e.preventDefault(),
+          },
+    /** True once, for the click that ends a hold on `cell`. */
+    swallow: (cell: number): boolean => {
+      if (held.current !== cell) return false;
+      held.current = null;
+      return true;
+    },
+  };
+}
+
 /** The active word: the wordBounds run through the cursor on the current axis. */
 function activeWordCells(grid: Grid, selection: Selection | null): Set<number> {
   if (selection === null || grid.blocks.has(selection.cell)) return new Set();
@@ -245,10 +316,13 @@ export function CrosswordGrid({
   pencilMode = false,
   flare = null,
   duck = null,
+  rebus = null,
   onCellClick,
+  onCellHold,
   onFlashEnd,
 }: Props) {
   const { cols, rows } = puzzle;
+  const hold = useSquareHold(onCellHold);
   const grid: Grid = { cols, rows, blocks: puzzle.blocks };
   const activeWord = activeWordCells(grid, selection);
   const teammateCells = new Set(presence.keys());
@@ -271,7 +345,8 @@ export function CrosswordGrid({
       xref,
     );
     const number = puzzle.numbers.get(cell);
-    const value = fills.get(cell);
+    const composing = rebus !== null && rebus.cell === cell;
+    const value = composing ? rebus.letters : fills.get(cell);
     // The flare's marks (F8): never on the viewer's own square, and gone while they leave.
     const own = cell === selection?.cell;
     const marked =
@@ -292,27 +367,41 @@ export function CrosswordGrid({
     const letterInk =
       solid !== undefined
         ? solid.ink
-        : pencil.has(cell)
+        : // An entry being composed draws in the mode it will be written in (REBUS.md R7).
+          (composing ? pencilMode : pencil.has(cell))
           ? "var(--letter-pencil)"
           : "var(--letter)";
-    const letter = (shift: number) =>
-      value !== undefined &&
-      !isBlock && (
+    // A rebus square takes the type ladder (REBUS.md R20 to R22): one line to four letters, two
+    // from five. A single letter is the 24-unit glyph it always was, stepped clear of a friend's
+    // puck by `shift`; a longer value narrows its lines to clear the puck instead.
+    const letter = (shift: number) => {
+      if (value === undefined || value === "" || isBlock) return null;
+      const face = rebusFace(value, { narrow: shift !== 0 });
+      const left = x + face.x + (value.length === 1 ? shift : 0);
+      return (
         <text
           className="cell-letter"
-          x={x + CELL / 2 + shift}
-          y={y + 32}
-          fontSize={24}
+          data-letters={cell}
+          x={left}
+          y={y + face.baselines[0]!}
+          fontSize={face.size}
           textAnchor="middle"
           // Graphite is the only change a pencil letter makes (D33). Ink already sits at the
           // family's lightest cut (Schibsted Grotesk starts at 400), so there is no lighter
           // weight to drop to; the colour carries the difference. On a caller's solid square
           // the letter takes the square's ink (F8).
           fill={letterInk}
+          // Small capitals want a hair of air between them (REBUS.md R20).
+          letterSpacing={value.length > 1 ? face.size * 0.03 : undefined}
         >
-          {value}
+          {face.lines.map((line, i) => (
+            <tspan key={i} x={left} y={y + face.baselines[i]!}>
+              {line}
+            </tspan>
+          ))}
         </text>
       );
+    };
     const ground =
       solid !== undefined
         ? solid.fill
@@ -344,7 +433,16 @@ export function CrosswordGrid({
           fill={`var(--cell-${role})`}
           stroke="var(--stroke)"
           strokeWidth={0.6}
-          onClick={isBlock ? undefined : () => onCellClick(cell)}
+          data-square={isBlock ? undefined : cell}
+          onClick={
+            isBlock
+              ? undefined
+              : () => {
+                  if (hold.swallow(cell)) return;
+                  onCellClick(cell);
+                }
+          }
+          {...(isBlock ? {} : hold.handlers(cell))}
           style={{
             cursor: isBlock ? "default" : "pointer",
             // A friend's square wears their own colour at --teammate-coat over --cell-teammate;
@@ -401,7 +499,23 @@ export function CrosswordGrid({
             {solid.initial}
           </text>
         )}
-        {pencilMode && cell === selection?.cell && !isBlock && (
+        {composing && (
+          // The square being composed wears an inset ring, so the eye ties it to the entry
+          // standing beside it (REBUS.md R7).
+          <rect
+            data-rebus-square={cell}
+            x={x + 1.25}
+            y={y + 1.25}
+            width={CELL - 2.5}
+            height={CELL - 2.5}
+            fill="none"
+            // The board's focus gold: an open entry is where the keys go (styles.css .board-frame).
+            stroke="var(--color-focus-ring)"
+            strokeWidth={2.5}
+            pointerEvents="none"
+          />
+        )}
+        {pencilMode && cell === selection?.cell && !isBlock && !composing && (
           <rect
             data-pencil-underline={cell}
             x={x + 9}
