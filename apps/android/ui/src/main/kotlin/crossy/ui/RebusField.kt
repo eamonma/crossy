@@ -1,51 +1,81 @@
-// The inline rebus entry (EXPERIENCE.md baseline rebus: multi-glyph entry committed as one value).
-// Two pieces, both twins of iOS. `RebusBuffer` is the pure buffer lifecycle iOS keeps in
-// SelectionModel.pressInRebusMode: letters grow the buffer to the PROTOCOL.md §3 cap, backspace
-// edits it and exits when it is already empty, and the rebus key commits the whole value (an empty
-// commit just closes). It is pure over the buffer string so the room screen owns no rule, and the
-// tests pin the cadence without a composable. The entry itself composes in the clue slot's frame
-// (ClueBar.kt RebusSlotContent, iOS RebusSlotContent).
+// The rebus entry (design/solve/REBUS.md): several letters composed for one square, as pure state the
+// room holds while it is open. Twin of apps/web/src/input/rebus.ts. It opens holding what the square
+// holds, selected, so the first letter replaces it and Backspace clears it, as any text field does
+// (R5). Letters grow it to the wire's cap of 10 (PROTOCOL.md section 3; R9). Every way out but emptying
+// it writes what it shows; an entry that ends where it began writes nothing, so opening one by accident
+// costs nothing (R14, R16). The keys reach it through SolveKeys; nothing here touches a store.
 
 package crossy.ui
 
 import crossy.ui.copy.Copy
 
-/** One mode-changing step of the rebus buffer lifecycle (backspace and commit). `Editing` stays in
- *  rebus mode with the new buffer; `Exit` leaves rebus mode with nothing committed; `Commit` leaves
- *  and sends the value as one command (through InputActions.rebus). Twin of iOS's pressInRebusMode
- *  branches. Appending a letter never changes the mode, so `append` returns the buffer directly. */
-sealed interface RebusStep {
-    data class Editing(val buffer: String) : RebusStep
-    data object Exit : RebusStep
-    data class Commit(val value: String) : RebusStep
+/** An open entry: the square it composes for, what that square held when it opened (empty for an
+ *  empty square), what it shows (ASCII A-Z0-9, uppercase), and whether the opening value is selected,
+ *  so the next letter replaces it and Backspace clears it. */
+data class RebusEntry(val cell: Int, val seed: String, val letters: String, val selected: Boolean)
+
+/** A typed character's outcome: the entry it leaves, or the cap's refusal (R9), which the room shows
+ *  and says. */
+sealed interface RebusLetter {
+    data class Grown(val entry: RebusEntry) : RebusLetter
+    data object Full : RebusLetter
 }
 
-/** The rebus buffer transitions as pure functions (iOS SelectionModel.pressInRebusMode). The room
- *  screen holds the buffer string and routes deck keys here; nothing here touches a store. */
-object RebusBuffer {
-    /** The wire value charset cap (PROTOCOL.md §3): 1 to 10 glyphs. Twin of iOS's rebusGlyphCap. */
-    const val GLYPH_CAP = 10
+object RebusField {
+    /** The wire's value cap (PROTOCOL.md section 3): 1 to 10 characters. */
+    const val CAP = 10
 
-    /** A letter into the buffer: append its normalized glyph while under the cap, else hold. A
-     *  non-value character (nothing the deck offers) is ignored, exactly as iOS's guard drops it.
-     *  Always stays in rebus mode, so this returns the next buffer string. */
-    fun append(buffer: String, character: Char): String {
-        if (buffer.length >= GLYPH_CAP) return buffer
-        val glyph = InputActions.deckValue(character.toString()) ?: return buffer
-        return buffer + glyph
+    /** Open an entry on [cell] holding [value], the square's rendered value or null (R5). */
+    fun open(cell: Int, value: String?): RebusEntry {
+        val seed = value.orEmpty()
+        return RebusEntry(cell, seed, seed, selected = seed.isNotEmpty())
     }
 
-    /** Backspace edits the buffer; on an already-empty buffer it leaves rebus mode (iOS: backspace
-     *  on an empty buffer exits). Rebus editing never clears board cells. */
-    fun backspace(buffer: String): RebusStep =
-        if (buffer.isEmpty()) RebusStep.Exit else RebusStep.Editing(buffer.dropLast(1))
+    /** A typed character. Outside A-Z0-9 (after the ASCII fold, INV-1) it is held and the entry comes
+     *  back unchanged. At the cap it is refused (R9). */
+    fun letter(entry: RebusEntry, character: Char): RebusLetter {
+        val glyph = InputActions.deckValue(character.toString()) ?: return RebusLetter.Grown(entry)
+        if (entry.selected) return RebusLetter.Grown(entry.copy(letters = glyph, selected = false))
+        if (entry.letters.length >= CAP) return RebusLetter.Full
+        return RebusLetter.Grown(entry.copy(letters = entry.letters + glyph))
+    }
 
-    /** The rebus key commits: a non-empty buffer sends its value, an empty one just closes (iOS:
-     *  an empty commit just closes). */
-    fun commit(buffer: String): RebusStep =
-        if (buffer.isEmpty()) RebusStep.Exit else RebusStep.Commit(buffer)
+    /** Backspace: clears a selected value, trims one letter, or on an empty entry closes it (null;
+     *  R15). */
+    fun backspace(entry: RebusEntry): RebusEntry? = when {
+        entry.selected -> entry.copy(letters = "", selected = false)
+        entry.letters.isEmpty() -> null
+        else -> entry.copy(letters = entry.letters.dropLast(1))
+    }
+
+    /** A tap on the entry or its square: keep the opening value and add to it (R18). */
+    fun keep(entry: RebusEntry): RebusEntry = if (entry.selected) entry.copy(selected = false) else entry
+
+    /** What leaving the entry writes: its letters as one value, or nothing when it is empty or
+     *  unchanged (R14). */
+    fun write(entry: RebusEntry): GridMutation.Place? =
+        if (entry.letters.isEmpty() || entry.letters == entry.seed) null else GridMutation.Place(entry.cell, entry.letters)
 }
 
-/** The rebus field's spoken line, one whole message: empty, or the letters typed so far. */
-internal fun rebusFieldSpeech(buffer: String): String =
-    if (buffer.isEmpty()) Copy.solve.rebus.speech.empty else Copy.solve.rebus.speech.value(letters = buffer)
+/** The entry's spoken value (R26): empty, or the letters it holds. */
+internal fun rebusFieldSpeech(letters: String): String =
+    if (letters.isEmpty()) Copy.solve.rebus.speech.empty else Copy.solve.rebus.speech.value(letters = letters)
+
+/** Whether this device still owes the person the first-time line (R25): it shows each time an entry
+ *  opens until they have written a rebus square here once. Persisted by the composition root beside the
+ *  other device settings; previews, tests and the demo room keep it in memory. */
+interface RebusHintMemory {
+    /** True once a rebus square has been written on this device. */
+    val written: Boolean
+    fun markWritten()
+
+    /** Remembers for as long as it lives. */
+    class InMemory : RebusHintMemory {
+        override var written: Boolean = false
+            private set
+
+        override fun markWritten() {
+            written = true
+        }
+    }
+}

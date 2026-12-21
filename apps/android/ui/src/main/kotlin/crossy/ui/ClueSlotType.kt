@@ -38,8 +38,6 @@ data class SlotTypeScale(
     val step: Float,
     /** The run-in tag, `16A`. */
     val tag: Float,
-    /** The rebus entry composing in the slot. */
-    val rebus: Float,
     /** One line at the clue size and at the step size. */
     val clueLine: Float,
     val stepLine: Float,
@@ -54,16 +52,15 @@ data class SlotTypeScale(
         fun of(size: SlotTextSize): SlotTypeScale = published(minOf(size, CLAMP))
 
         /** iOS's published scale, unclamped: the clue on Subheadline, its step on Footnote, the tag on
-         *  Caption 1, the rebus entry on Body. Line heights are the slot's own (the views set them). */
+         *  Caption 1. Line heights are the slot's own (the views set them). */
         fun published(size: SlotTextSize): SlotTypeScale {
             val i = size.ordinal
             val clue = floatArrayOf(12f, 13f, 14f, 15f, 17f, 19f, 21f, 25f, 30f, 36f, 42f, 49f)
             val step = floatArrayOf(12f, 12f, 12f, 13f, 15f, 17f, 19f, 23f, 27f, 33f, 38f, 44f)
             val tag = floatArrayOf(11f, 11f, 11f, 12f, 14f, 16f, 18f, 22f, 26f, 32f, 37f, 43f)
-            val rebus = floatArrayOf(14f, 15f, 16f, 17f, 19f, 21f, 23f, 28f, 33f, 40f, 47f, 53f)
             val clueLine = floatArrayOf(15f, 16f, 17f, 18f, 21f, 23f, 25f, 30f, 36f, 43f, 50f, 58f)
             val stepLine = floatArrayOf(15f, 15f, 15f, 16f, 18f, 21f, 23f, 28f, 32f, 39f, 45f, 52f)
-            return SlotTypeScale(clue[i], step[i], tag[i], rebus[i], clueLine[i], stepLine[i])
+            return SlotTypeScale(clue[i], step[i], tag[i], clueLine[i], stepLine[i])
         }
     }
 }

@@ -22,6 +22,9 @@
 // under Reduce Motion. The 24dp horizontal edge gutters yield to the system back gesture (iOS
 // popGutterWidth). The conflict flash (PROTOCOL.md §8, D02) still paints above every pass, its
 // per-frame time sampled through withFrameNanos while flashes are live; Reduce Motion holds the step.
+// A press held still on a square for HOLD_MILLIS opens a rebus entry there (design/solve/REBUS.md R2);
+// the lift after it does nothing more, and a finger that moves past the touch slop first is a pan or
+// a swipe. Every square's value sets on the type ladder (RebusFace, R20 to R23).
 
 package crossy.ui
 
@@ -32,7 +35,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,13 +58,16 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -173,7 +178,16 @@ fun CrossyGrid(
     // The flare's and the duck's strength this frame, read only inside the draw so their motion
     // redraws the board without recomposing it.
     flareFrame: () -> FlareFrame = { FlareFrame.REST },
+    // An open rebus entry's square (design/solve/REBUS.md R7): it wears a ring in [ringColor], the
+    // colour its lens is ringed in, so the eye ties the two. The values the room passes already show
+    // the entry's letters there, in its mode.
+    ringedCell: Int? = null,
+    ringColor: RGBColor? = null,
+    // The board's TalkBack actions beyond moving the cursor: Rebus (R27).
+    accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     onCellTap: (Int) -> Unit = {},
+    // A press held still on a playable square (R2).
+    onCellHold: (Int) -> Unit = {},
     onSwipe: (SwipeIntent) -> Unit = {},
     // The live camera reported up to the room so a sibling overlay (ReactionStickerLayer) can ride the
     // same transform when zoomed or panned (iOS threads the resolved camera into its sticker layer).
@@ -231,6 +245,10 @@ fun CrossyGrid(
     // swipe's next word against the board as it stood at the first touch.
     val onSwipeState = rememberUpdatedState(onSwipe)
     val onCellTapState = rememberUpdatedState(onCellTap)
+    val onCellHoldState = rememberUpdatedState(onCellHold)
+    // Set while a press that became a hold is still down: the pan and the swipe stand down for the rest
+    // of it, so the lift after a hold does nothing more (R2).
+    var holding by remember(geometry) { mutableStateOf(false) }
 
     // The per-frame sample of the monotonic seconds clock (the flash book's and the mosaic's shared
     // origin), read inside withFrameNanos so it rides the compositor's cadence without re-rendering
@@ -330,6 +348,7 @@ fun CrossyGrid(
                         stateDescription = activeCellDescription
                         liveRegion = LiveRegionMode.Polite
                     }
+                    if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
                 },
             )
             .onSizeChanged { viewportPx = it }
@@ -374,6 +393,11 @@ fun CrossyGrid(
                             event.changes.firstOrNull { it.id == down.id }?.let { change ->
                                 if (change.pressed) velocityTracker.addPosition(change.uptimeMillis, change.position)
                             }
+                            // A press that became a hold owns the rest of its gesture (R2).
+                            if (holding) {
+                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                continue
+                            }
                             if (centroid != Offset.Unspecified && (zoom != 1f || pan != Offset.Zero)) {
                                 // Real movement: this is a drag or pinch, not a tap, so claim the
                                 // camera from any in-flight follow glide (a tap never flips this, so
@@ -413,7 +437,7 @@ fun CrossyGrid(
                     // tuning's travel floor. The predicted end translation is the actual translation plus
                     // the lift-off velocity projected over FLICK_PROJECTION_SECONDS, so a fast short flick
                     // still turns the page (the classifier caps it at 2x the actual travel).
-                    if (maxPointers < 2 && !cameraMoved) {
+                    if (maxPointers < 2 && !cameraMoved && !holding) {
                         val velocity = velocityTracker.calculateVelocity()
                         val translation = SwipeVector(panAccumX / density, panAccumY / density)
                         val predicted = SwipeClassifier.predictedEnd(
@@ -431,15 +455,44 @@ fun CrossyGrid(
                     }
                 }
             }
-            // The tap: resolve the cell through the camera's inverse transform; blocks are ignored.
+            // The tap and the hold: resolve the cell through the camera's inverse transform; blocks are
+            // ignored. A tap is a press and lift no other recognizer claimed (any consumed movement is a
+            // pan or a swipe). A hold is a press kept within the touch slop for HOLD_MILLIS (R2); once it
+            // fires, the rest of the gesture is its own, so the lift neither taps nor swipes.
             .pointerInput(geometry, occlusion) {
-                detectTapGestures { offset ->
+                fun cellAt(offset: Offset): Int? {
                     val vw = size.width / density
                     val vh = size.height / density
                     val cam = (camera ?: GridCamera.initial(vw, vh, rows, cols, occlusion))
                         .clamped(vw, vh, rows, cols, occlusion)
-                    val cell = cam.cell(offset.x / density, offset.y / density, rows, cols) ?: return@detectTapGestures
-                    if (cell !in geometry.blocks) onCellTapState.value(cell)
+                    val cell = cam.cell(offset.x / density, offset.y / density, rows, cols) ?: return null
+                    return cell.takeIf { it !in geometry.blocks }
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val slop = viewConfiguration.touchSlop
+                    // True: a tap. False: a pan, a swipe, a second finger, or a cancel. Null: the hold
+                    // fired while the finger stayed down.
+                    val tapped: Boolean? = withTimeoutOrNull(HOLD_MILLIS) { pressOutcome(down.id, down.position, slop) }
+                    when (tapped) {
+                        true -> cellAt(down.position)?.let { onCellTapState.value(it) }
+                        false -> Unit
+                        null -> {
+                            val cell = cellAt(down.position) ?: return@awaitEachGesture
+                            holding = true
+                            try {
+                                onCellHoldState.value(cell)
+                                // The rest of the press is the hold's: the lift does nothing more.
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                    if (event.changes.none { it.pressed }) break
+                                }
+                            } finally {
+                                holding = false
+                            }
+                        }
+                    }
                 }
             },
     ) {
@@ -663,6 +716,20 @@ fun CrossyGrid(
             }
         }
 
+        // Pass 2c: an open rebus entry's square wears a ring in its lens's colour (R7), 2 dp at any zoom,
+        // inside the square so its neighbours keep their edges.
+        if (ringedCell != null && ringColor != null && ringedCell !in geometry.blocks && onScreen(ringedCell)) {
+            val stroke = 2f * density
+            val inset = stroke / 2f + hairline / 2f
+            drawRoundRect(
+                ringColor.toColor(),
+                topLeft = Offset(offX + (ringedCell % cols) * cellPx + inset, offY + (ringedCell / cols) * cellPx + inset),
+                size = Size(cellPx - 2 * inset, cellPx - 2 * inset),
+                cornerRadius = CornerRadius(1.5f * density),
+                style = Stroke(stroke),
+            )
+        }
+
         // Pass 3: circles (inset rings) and shaded circles (a soft ink wash).
         for (c in geometry.shadedCircles) {
             if (c in geometry.blocks || !onScreen(c)) continue
@@ -702,29 +769,27 @@ fun CrossyGrid(
             )
         }
 
-        // Pass 5: entry glyphs, centered, weight per ground. Rebus strings shrink to fit. Ink by
-        // default; a pencil letter is graphite one weight lighter (D33), nothing else changes.
+        // Pass 5: entry glyphs on the type ladder (RebusFace, R20 to R22), weight per ground. Ink by
+        // default; a pencil letter is graphite one weight lighter (D33), nothing else changes. A rebus
+        // narrows toward the square's start where a friend's puck stands (R22).
         val glyphWeight = FontWeight(ground.glyphWeight)
         val pencilWeight = FontWeight(ground.pencilGlyphWeight)
         val inkColor = tokens.ink.toColor()
         val graphiteColor = ground.graphite.toColor()
         for ((c, value) in values) {
             if (c in geometry.blocks || value.isEmpty() || !onScreen(c)) continue
-            val fontUnits = glyphUnits(value.length)
             val isPencil = c in pencil
             // On a called square the letter takes the square's mark (F8), which clears 4.5:1 on it.
             val plain = if (isPencil) graphiteColor else inkColor
             val glyphColor = calledSquare(c)?.let { lerp(plain, it.solid.mark.toColor(), flareOpacity) } ?: plain
-            val layout = measurer.measure(
+            drawSquareValue(
                 value,
-                TextStyle(
-                    color = glyphColor,
-                    fontSize = (fontUnits * s).toSp(),
-                    fontWeight = if (isPencil) pencilWeight else glyphWeight,
-                ),
+                left = offX + (c % cols) * cellPx,
+                top = offY + (c / cols) * cellPx,
+                unit = s,
+                narrow = presence.containsKey(c),
+                measure = squareValueMeasure(measurer, glyphColor, if (isPencil) pencilWeight else glyphWeight),
             )
-            val center = cellCenter(c, cols, cellPx, offX, offY)
-            drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
         }
 
         // Pass 5b: each caller's initial on their square (F8), as their puck shows it: centred and large
@@ -802,13 +867,14 @@ fun CrossyGrid(
                 if (glyph <= 0.0) continue
                 val value = values[c]
                 if (value.isNullOrEmpty()) continue
-                val fontUnits = glyphUnits(value.length)
-                val layout = measurer.measure(
+                drawSquareValue(
                     value,
-                    TextStyle(color = tinted.copy(alpha = glyph.toFloat()), fontSize = (fontUnits * s).toSp(), fontWeight = glyphWeightMosaic),
+                    left = origin.x,
+                    top = origin.y,
+                    unit = s,
+                    narrow = presence.containsKey(c),
+                    measure = squareValueMeasure(measurer, tinted.copy(alpha = glyph.toFloat()), glyphWeightMosaic),
                 )
-                val center = cellCenter(c, cols, cellPx, offX, offY)
-                drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
             }
         }
 
@@ -842,12 +908,30 @@ private fun chromeSettleFraction(elapsedSeconds: Double): Double {
 private fun cellCenter(cell: Int, cols: Int, cellPx: Float, offX: Float, offY: Float): Offset =
     Offset(offX + (cell % cols) * cellPx + cellPx / 2f, offY + (cell / cols) * cellPx + cellPx / 2f)
 
-/** The glyph size in module units for a value of `length` characters: 24 for a single glyph,
- *  longer (rebus) strings scaled to the ink width and floored (twin of the iOS glyphSize). */
-private fun glyphUnits(length: Int): Float {
-    if (length <= 1) return GridModule.GLYPH_FONT_SIZE
-    val fitted = 32f / (0.62f * length)
-    return minOf(GridModule.GLYPH_FONT_SIZE, maxOf(5f, fitted))
+/** How long a press must stay still on a square to open a rebus entry there (R2: about 450 ms). */
+internal const val HOLD_MILLIS: Long = 450L
+
+/**
+ * One press until it ends or the hold's timeout cancels it: true for a tap (a lift no other recognizer
+ * claimed), false for a pan, a swipe, a second finger or a finger past the slop. The pan recognizer
+ * sits outside this one and consumes any movement it claims, so each event is read again at the Final
+ * pass, after it ran (as detectTapGestures does).
+ */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.pressOutcome(
+    id: androidx.compose.ui.input.pointer.PointerId,
+    start: Offset,
+    slop: Float,
+): Boolean {
+    var claimed = false
+    while (true) {
+        val event = awaitPointerEvent()
+        if (event.changes.count { it.pressed } > 1) return false
+        val change = event.changes.firstOrNull { it.id == id } ?: return false
+        if ((change.position - start).getDistance() > slop) return false
+        if (!change.pressed) return !claimed && !change.isConsumed
+        val after = awaitPointerEvent(PointerEventPass.Final)
+        if (after.changes.any { it.isConsumed }) claimed = true
+    }
 }
 
 /** The direction arrow, top-right of the module (a small triangle pointing along the cursor axis). */

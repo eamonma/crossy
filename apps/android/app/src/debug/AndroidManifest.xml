@@ -22,6 +22,11 @@
             android:name=".PencilLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The rebus bench (RebusLabActivity): a live room busy with rebus squares of every length. -->
+        <activity
+            android:name=".RebusLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The wire bench (WireLabActivity): the room's recovery paths over scripted frames. -->
         <activity
             android:name=".WireLabActivity"

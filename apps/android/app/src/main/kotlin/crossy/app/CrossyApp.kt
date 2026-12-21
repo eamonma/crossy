@@ -1382,6 +1382,7 @@ private fun RoomHost(
     // receive-haptics preference read on room entry (a stored default, ON, no Settings UI, matching iOS).
     val haptics = rememberSolveHapticPlayer()
     val reactionSettings = rememberReactionSettingsStore()
+    val rebusHint = rememberRebusHint()
     // The endgame: on unless this device opted out, read at room entry like the settings above. Off,
     // the room gets no EndgameHost and draws the older post-game; the demo room never gets one.
     val endgameOptIn = rememberEndgameOptIn()
@@ -1531,6 +1532,7 @@ private fun RoomHost(
             markStyle = navPrefs.boardMarkStyle,
             haptics = haptics,
             receiveReactionHaptics = reactionSettings.receiveHapticsEnabled,
+            rebusHint = rebusHint,
             avatars = avatars,
             // The room check reaches a real server only over the live socket (design R8; PROTOCOL.md
             // §5, §10): the demo room runs the scripted transport, which DROPS checkPuzzle, so it must

@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -339,15 +340,21 @@ internal fun StageSquare(
             },
         contentAlignment = Alignment.Center,
     ) {
+        // The letters on the type ladder, as the board sets them (design/solve/REBUS.md R24).
         if (letter.isNotEmpty()) {
-            val units = Stage.letterUnits(letter.length)
-            Text(
-                letter,
-                color = tokens.ink.toColor().copy(alpha = inkAlpha),
-                fontSize = with(LocalDensity.current) { (unit * units).toSp() },
-                fontWeight = FontWeight(ground.glyphWeight),
-                textDecoration = if (gone) TextDecoration.LineThrough else null,
-                maxLines = 1,
+            val measurer = rememberTextMeasurer()
+            val ink = tokens.ink.toColor().copy(alpha = inkAlpha)
+            val weight = FontWeight(ground.glyphWeight)
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    drawSquareValue(letter, 0f, 0f, unit = this.size.width / GridModule.UNIT) { line, sizePx, tracked ->
+                        measurer.measure(
+                            line,
+                            squareValueStyle(ink, sizePx, weight, tracked) { it.toSp() }
+                                .copy(textDecoration = if (gone) TextDecoration.LineThrough else null),
+                        )
+                    }
+                },
             )
         }
     }

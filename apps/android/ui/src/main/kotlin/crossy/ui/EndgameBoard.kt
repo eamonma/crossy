@@ -66,13 +66,6 @@ internal object Stage {
     /** More keystrokes than this in one frame is a jump, and a jump does not flash. */
     const val FLASH_MOST = 3
 
-    /** The letter size steps down as a rebus entry grows. */
-    fun letterUnits(length: Int): Float = when {
-        length <= 1 -> 24f
-        length == 2 -> 15f
-        length == 3 -> 11f
-        else -> 8.5f
-    }
 }
 
 /** How a position change is shown. */
@@ -300,16 +293,13 @@ fun EndgameBoard(
             } else {
                 value = letters[c]
             }
+            // Every square on the type ladder, as the solve board sets it (design/solve/REBUS.md R24).
             if (!value.isNullOrEmpty()) {
-                val layout = glyph(value, Stage.letterUnits(value.length), ink, glyphWeight)
-                drawText(
-                    layout,
-                    topLeft = Offset(
-                        origin.x + (cell - layout.size.width) / 2f,
-                        origin.y + (cell - layout.size.height) / 2f,
-                    ),
-                    alpha = if (log != null) fade(c) else 1f,
-                )
+                drawSquareValue(value, origin.x, origin.y, unit = s, alpha = if (log != null) fade(c) else 1f) { line, sizePx, tracked ->
+                    glyphs.layouts.getOrPut("$line|$sizePx|$tracked") {
+                        measurer.measure(line, squareValueStyle(ink, sizePx, glyphWeight, tracked) { it.toSp() })
+                    }
+                }
             }
         }
 

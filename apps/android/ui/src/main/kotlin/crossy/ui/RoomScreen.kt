@@ -186,6 +186,10 @@ fun RoomScreen(
     // seconds, the duck and the way back all read it. The monotonic clock on a device; a test or a
     // still passes its own, so the seconds pass when it says so.
     flareClock: () -> Double = ::reactionNow,
+    // Whether this device still owes the rebus entry's first-time line (design/solve/REBUS.md R25),
+    // persisted by the composition root beside the other device settings. Null (previews, tests, the
+    // demo room) keeps it in memory for the room's life.
+    rebusHint: RebusHintMemory? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = currentGround()
@@ -203,9 +207,14 @@ fun RoomScreen(
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
     val navGeom = remember(geometry) { BoardNavigation.Geometry(geometry.cols, geometry.rows, geometry.blocks) }
     var selection by remember(puzzle) { mutableStateOf(InputActions.initialSelection(navGeom)) }
-    // The inline rebus entry in flight; null when rebus mode is off (iOS SelectionModel.rebusBuffer).
-    // Moving the cursor away (a tap or a clue step) discards an open entry, exactly as iOS does.
-    var rebusBuffer by remember(puzzle) { mutableStateOf<String?>(null) }
+    // The rebus entry in flight (design/solve/REBUS.md), null when none is open. Pure state through
+    // SolveKeys: every way out but emptying it writes it, then moves (R13), and nothing of it reaches the
+    // wire until it is written. The lens stands beside its square; the square previews the result (R7).
+    var rebus by remember(puzzle) { mutableStateOf<RebusEntry?>(null) }
+    val rebusMemory = rebusHint ?: remember { RebusHintMemory.InMemory() }
+    // The first-time line (R25), decided as each entry opens; and the cap's refusals, each a shake.
+    var rebusHintShown by remember(puzzle) { mutableStateOf(false) }
+    var rebusRefusals by remember(puzzle) { mutableIntStateOf(0) }
 
     val values = remember(render) { boardValues(render, geometry) }
     val filled = values.keys
@@ -824,24 +833,46 @@ fun RoomScreen(
         }
     }
 
-    fun apply(effect: InputEffect) {
-        PencilInput.write(store, effect.mutations, pencil = pencilMode)
-        selection = effect.selection
-        relayCursor(effect.selection)
-    }
+    fun keyMode() = KeyMode(rebus, pencilMode)
 
-    // One key into the room's input, from the deck or a hardware keyboard (SolveKeys, the one path
-    // both take): the rebus entry, pencil, and every cursor rule through InputActions. The step's
-    // writes go to the store in its pencil mode and the cursor relays. False hands the key back.
-    fun performKey(action: HardwareKeyAction): Boolean {
-        val step = SolveKeys.perform(action, env(), KeyMode(rebusBuffer, pencilMode))
-        rebusBuffer = step.mode.rebusBuffer
+    // Every input step lands here: the cursor, the mode, the writes in the step's pencil mode, and the
+    // rebus entry's edges. An entry opening speaks what it holds and, until this device has written a
+    // rebus square once, the first-time line (R25, R26); a write of one spends that line; a refused
+    // letter plays the light error, shakes the lens and says the cap (R9).
+    fun applyStep(step: KeyStep) {
+        val before = rebus
+        val after = step.mode.rebus
+        rebus = after
         pencilMode = step.mode.pencil
         if (step.writes.isNotEmpty() || step.selection != selection) {
             PencilInput.write(store, step.writes, pencil = step.pencilWrite)
             selection = step.selection
             relayCursor(step.selection)
         }
+        if (before != null && step.writes.any { it is GridMutation.Place && it.cell == before.cell }) rebusMemory.markWritten()
+        if (after != null && after.cell != before?.cell) {
+            rebusRefusals = 0
+            rebusHintShown = !rebusMemory.written
+            val speech = rebusFieldSpeech(after.letters)
+            hostView.announceForAccessibility(if (rebusHintShown) "$speech ${Copy.solve.rebus.hint}" else speech)
+        }
+        if (step.rebusFull) {
+            rebusRefusals += 1
+            haptics.play(SolveHaptic.REBUS_FULL)
+            hostView.announceForAccessibility(Copy.solve.rebus.full(count = RebusField.CAP))
+        }
+    }
+
+    // A move (a clue step, a swipe, a jump, a friend's cursor, a flare): an open rebus entry writes
+    // first, then the move runs against the board as written (R13).
+    fun moveAway(move: (InputEnv) -> InputEffect) = applyStep(SolveKeys.move(env(), keyMode(), move))
+
+    // One key into the room's input, from the deck or a hardware keyboard (SolveKeys, the one path
+    // both take): the rebus entry, pencil, and every cursor rule through InputActions. False hands the
+    // key back.
+    fun performKey(action: HardwareKeyAction): Boolean {
+        val step = SolveKeys.perform(action, env(), keyMode()) { values[it] }
+        applyStep(step)
         return step.handled
     }
     // A long-lived loop (the held Backspace's repeat, the key listener) reads the latest board through
@@ -852,12 +883,12 @@ fun RoomScreen(
 
     // A verb key (design/solve/UX.md): previous and next step the word cycle, the direction bar
     // switches the axis exactly as a tap on the current square does, and pencil toggles the mode (D33).
-    // A clue step is a move-away, so it discards an open rebus entry.
+    // A clue step and the direction bar are moves, so an open rebus entry writes first (R13).
     fun onVerb(verb: VerbKey) {
         when (verb) {
-            VerbKey.PREVIOUS_CLUE -> { rebusBuffer = null; apply(InputActions.previousWord(env())) }
-            VerbKey.NEXT_CLUE -> { rebusBuffer = null; apply(InputActions.nextWord(env())) }
-            VerbKey.DIRECTION -> { rebusBuffer = null; apply(InputActions.toggleDirection(env())) }
+            VerbKey.PREVIOUS_CLUE -> moveAway { InputActions.previousWord(it) }
+            VerbKey.NEXT_CLUE -> moveAway { InputActions.nextWord(it) }
+            VerbKey.DIRECTION -> moveAway { InputActions.toggleDirection(it) }
             VerbKey.PENCIL -> pencilMode = !pencilMode
             VerbKey.REACT -> Unit
         }
@@ -1019,20 +1050,16 @@ fun RoomScreen(
         )
     }
     // F12: go moves the viewer's own cursor as if they had put it there; back returns it; dismiss
-    // clears this screen only. Each is a move-away, so an open rebus entry is discarded.
+    // clears this screen only. Each is a move, so an open rebus entry writes first (R13).
     fun goToFlare() {
         val (next, target) = shelf.go(selection, flareNow()) ?: return
         shelf = next
-        rebusBuffer = null
-        selection = target
-        relayCursor(target)
+        moveAway { InputEffect(target) }
     }
     fun backFromFlare() {
         val (next, from) = shelf.back(flareNow()) ?: return
         shelf = next
-        rebusBuffer = null
-        selection = from
-        relayCursor(from)
+        moveAway { InputEffect(from) }
     }
     // F4, F5: the cursor's square and direction (the other direction when no word runs this way), one
     // light haptic, the quiet line, and the standing fan kept up so the key is seen resting.
@@ -1100,6 +1127,9 @@ fun RoomScreen(
     // press. A key whose press the room took keeps its release too.
     val keysEnabled = !spectating && !(render.showVoteBench && !voteCardDismissed)
     val keysEnabledState = rememberUpdatedState(keysEnabled)
+    // Who may open a rebus entry (R4): a host or a solver, in a live room, while no card owns the stage.
+    val rebusAllowed = pencilKeyShown && keysEnabled
+    val rebusAllowedState = rememberUpdatedState(rebusAllowed)
     val heldKeys = remember(puzzle) { mutableSetOf<Int>() }
     fun onHardwareKey(event: androidx.compose.ui.input.key.KeyEvent): Boolean {
         val native = event.nativeKeyEvent
@@ -1114,7 +1144,12 @@ fun RoomScreen(
             alt = native.isAltPressed,
             meta = native.isMetaPressed,
         )
-        val context = HardwareKeyContext(rebusOpen = rebusBuffer != null, fanOpen = fan.isOpen, clueListOpen = clueListOpen)
+        val context = HardwareKeyContext(
+            rebusOpen = rebus != null,
+            fanOpen = fan.isOpen,
+            clueListOpen = clueListOpen,
+            canRebus = rebusAllowedState.value,
+        )
         val held = native.repeatCount > 0
         if (held && !press.key.repeatsWhenHeld) return native.keyCode in heldKeys
         val action = HardwareKeyMap.action(press, context, held) ?: return false
@@ -1130,6 +1165,36 @@ fun RoomScreen(
         return true
     }
     val latestHardwareKey = rememberUpdatedState { event: androidx.compose.ui.input.key.KeyEvent -> onHardwareKey(event) }
+
+    // MARK: Rebus (design/solve/REBUS.md)
+
+    // R17: a room that completes or ends, or a seat that becomes a spectator, closes the entry without
+    // writing.
+    LaunchedEffect(frozen, spectating) {
+        if (frozen || spectating) rebus = null
+    }
+    // The entry as the board shows it (R7): its letters in its square, in the mode they will be
+    // written in; an emptied entry an empty square.
+    val composing = rebus?.takeIf { !frozen && !spectating }
+    val shownValues = remember(values, composing) {
+        composing?.let { e -> if (e.letters.isEmpty()) values - e.cell else values + (e.cell to e.letters) } ?: values
+    }
+    val shownPencil = remember(pencilCells, composing, pencilMode) {
+        composing?.let { if (pencilMode) pencilCells + it.cell else pencilCells - it.cell } ?: pencilCells
+    }
+    // The ring the composing square and its lens share (R6, R7): the cursor's own colour, deepened to
+    // read on the paper as the outlined style's rims are.
+    val rebusRing = remember(ground, cursorTint) { ground.rim(cursorTint) }
+    // TalkBack's Rebus, on the board and the clue slot (R27): open an entry, or Done while one is open.
+    val rebusActions = if (rebusAllowed) {
+        listOf(
+            androidx.compose.ui.semantics.CustomAccessibilityAction(
+                if (rebus != null) Copy.solve.rebus.commit else Copy.solve.rebus.start,
+            ) { latestPerformKey.value(HardwareKeyAction.Deck(DeckKey.Rebus)) },
+        )
+    } else {
+        emptyList()
+    }
     val roomFocus = remember { FocusRequester() }
     LaunchedEffect(roomFocus) { runCatching { roomFocus.requestFocus() } }
     // The solve area's top in the room box, so a tap away from the standing fan reads in the layout's
@@ -1178,13 +1243,8 @@ fun RoomScreen(
             // The tap opens the facts sheet mid-solve only (iOS gates openFacts to `ongoing`).
             onTapTime = { if (render.status == GameStatus.ONGOING) factsOpen = true },
             // Go to a member's cursor: jump the local selection (the camera follows) exactly as a clue
-            // step does, discarding any open rebus entry. A pure move-away, so it relays the cursor.
-            onGoTo = { cursor ->
-                rebusBuffer = null
-                val target = GridSelection(cursor.cell, cursor.isAcross)
-                selection = target
-                relayCursor(target)
-            },
+            // step does. A move, so an open rebus entry writes first (R13); the cursor relays.
+            onGoTo = { cursor -> moveAway { InputEffect(GridSelection(cursor.cell, cursor.isAcross)) } },
             onKick = onKick,
             onJoinIn = onJoinIn,
             reconnectRetryAt = reconnectRetryAt,
@@ -1366,7 +1426,7 @@ fun RoomScreen(
                 ) {
                         CrossyGrid(
                             geometry = geometry,
-                            values = values,
+                            values = shownValues,
                             selection = selection,
                             activeWord = activeWord,
                             presence = presence,
@@ -1387,28 +1447,33 @@ fun RoomScreen(
                             markStyle = markStyle,
                             // Pencil letters in graphite (D33); a solved board draws every letter as ink
                             // (PencilInput.cells is empty there). The underline marks the mode on the square.
-                            pencil = pencilCells,
+                            pencil = shownPencil,
                             pencilUnderline = pencilKeyShown && pencilMode,
+                            ringedCell = composing?.cell,
+                            ringColor = rebusRing,
+                            accessibilityActions = rebusActions,
                             // Someone calling the room (FLARE.md F8, F9): the two marks and the duck.
                             flare = boardFlare,
                             duck = duck,
                             flareFrame = { flareFrame.value },
                             modifier = Modifier.fillMaxWidth(),
                             onCamera = { gridCamera = it },
-                            onCellTap = { cell ->
-                                InputActions.tap(env(), cell)?.let {
-                                    rebusBuffer = null // moving the cursor away discards an open rebus entry
-                                    selection = it
-                                    relayCursor(it)
+                            // A tap moves the cursor, writing an open rebus entry first (R13); a tap on the
+                            // composing square keeps its value to add to (R18).
+                            onCellTap = { cell -> SolveKeys.tap(env(), keyMode(), cell)?.let { applyStep(it) } },
+                            // A press held on a square opens a rebus entry there (R2, R4).
+                            onCellHold = { cell ->
+                                if (rebusAllowed) {
+                                    SolveKeys.hold(env(), keyMode(), cell) { values[it] }?.let {
+                                        haptics.play(SolveHaptic.REBUS_HELD)
+                                        applyStep(it)
+                                    }
                                 }
                             },
                             // A grid swipe drives the same navigation the deck and clue chevrons do (iOS
                             // SelectionModel.swipe): along the solving axis is next/prev word, across it toggles.
-                            // A move-away, so it discards an open rebus entry.
-                            onSwipe = { intent ->
-                                rebusBuffer = null
-                                apply(InputActions.swipe(env(), intent))
-                            },
+                            // A move, so an open rebus entry writes first (R13).
+                            onSwipe = { intent -> moveAway { InputActions.swipe(it, intent) } },
                         )
                         // The directional word loupe over the settled completed board (WordLoupeLayer): iOS mounts it
                         // as an overlay ABOVE the Canvas and BELOW the reaction stickers, so it sits here between the
@@ -1474,6 +1539,23 @@ fun RoomScreen(
                                 )
                             }
                         }
+                        // The rebus lens (R6 to R9, R25 to R28), beside its square on the grid's camera,
+                        // over everything the board carries. Read after the board (R27).
+                        RebusLensLayer(
+                            entry = composing,
+                            isAcross = selection.isAcross,
+                            geometry = geometry,
+                            camera = gridCamera,
+                            ground = ground,
+                            ring = rebusRing.toColor(),
+                            pencil = pencilMode,
+                            hint = rebusHintShown,
+                            full = rebusRefusals,
+                            reduceMotion = reduceMotion,
+                            onKeep = { rebus = SolveKeys.keep(keyMode()).rebus },
+                            onDone = { latestPerformKey.value(HardwareKeyAction.Deck(DeckKey.Rebus)) },
+                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                        )
                 }
                 ClueSlot(
                     layout = solveLayout,
@@ -1481,20 +1563,15 @@ fun RoomScreen(
                     ground = ground,
                     maxClueNumber = maxClueNumber,
                     modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value },
-                    // The interim rebus rule: the entry composes in the slot's frame.
-                    rebusBuffer = rebusBuffer.takeIf { !frozen && !spectating },
+                    // The clue keeps its slot while a rebus entry composes (R8); Rebus is an action on it (R27).
+                    accessibilityActions = rebusActions,
                     acrossRows = acrossRows,
                     downRows = downRows,
                     browserOpen = clueListOpen,
                     onBrowserOpenChange = { clueListOpen = it },
                     // A browser jump is the pointer's clueClick (iOS ClueBrowserList.jumpTarget): the clue's
-                    // first cell, its axis set. A move-away, so it discards an open rebus entry and relays.
-                    onJump = { row ->
-                        rebusBuffer = null
-                        val target = ClueBrowser.jumpTarget(row)
-                        selection = target
-                        relayCursor(target)
-                    },
+                    // first cell, its axis set. A move, so an open rebus entry writes first (R13); it relays.
+                    onJump = { row -> moveAway { InputEffect(ClueBrowser.jumpTarget(row)) } },
                     // A completed room grows the analysis surface: the slot keeps its frame as the gold
                     // Analysis door and the sheet gains the Clues/Analysis pair (iOS ClueChrome). Opening the
                     // surface kicks the idempotent fetch too.
@@ -1538,7 +1615,7 @@ fun RoomScreen(
                                 DeckState.KEYS -> LetterRows(
                                     layout = solveLayout,
                                     ground = ground,
-                                    rebusActive = rebusBuffer != null,
+                                    rebusActive = rebus != null,
                                     repeat = deckRepeat,
                                     onKey = { latestPerformKey.value(HardwareKeyAction.Deck(it)) },
                                     // The per-press tick at touch-DOWN (iOS KeyHaptics), fired for every deck key.
