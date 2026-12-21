@@ -525,6 +525,7 @@ describe("vectors/party/seat.json speaks the §12b types", () => {
       ...MUTATIONS,
       "moveCursor",
       "react",
+      "flare",
       "setScreenOptions",
       "movePlayback-press",
       "movePlayback-scrub",

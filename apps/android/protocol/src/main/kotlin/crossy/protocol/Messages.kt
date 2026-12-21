@@ -448,6 +448,11 @@ public sealed class ClientMessage {
     public data class React(val message: ReactMessage) : ClientMessage() {
         override val type: String get() = ReactMessage.WIRE_TYPE
     }
+
+    /** "I am here, look at me" (§9), presence family: no seq, no commandId, no error reply. */
+    public data class Flare(val message: FlareMessage) : ClientMessage() {
+        override val type: String get() = FlareMessage.WIRE_TYPE
+    }
     public data class CheckPuzzle(val message: CheckPuzzleMessage) : ClientMessage() {
         override val type: String get() = CheckPuzzleMessage.WIRE_TYPE
     }
@@ -528,6 +533,11 @@ public sealed class ServerMessage {
     public data class Reaction(val message: ReactionMessage) : ServerMessage() {
         override val type: String get() = ReactionMessage.WIRE_TYPE
     }
+
+    /** Another member flared (§9). Fan-out, then gone: never in a snapshot, never sequenced. */
+    public data class Flare(val message: FlareNotice) : ServerMessage() {
+        override val type: String get() = FlareNotice.WIRE_TYPE
+    }
     public data class Kicked(val message: KickedMessage) : ServerMessage() {
         override val type: String get() = KickedMessage.WIRE_TYPE
     }
@@ -578,6 +588,8 @@ public object ClientMessageSerializer : KSerializer<ClientMessage> {
                 ClientMessage.MoveCursor(input.json.decodeFromJsonElement(MoveCursorMessage.serializer(), element))
             ReactMessage.WIRE_TYPE ->
                 ClientMessage.React(input.json.decodeFromJsonElement(ReactMessage.serializer(), element))
+            FlareMessage.WIRE_TYPE ->
+                ClientMessage.Flare(input.json.decodeFromJsonElement(FlareMessage.serializer(), element))
             CheckPuzzleMessage.WIRE_TYPE ->
                 ClientMessage.CheckPuzzle(input.json.decodeFromJsonElement(CheckPuzzleMessage.serializer(), element))
             CastCheckVoteMessage.WIRE_TYPE ->
@@ -603,6 +615,7 @@ public object ClientMessageSerializer : KSerializer<ClientMessage> {
             is ClientMessage.ClearCell -> output.json.encodeToJsonElement(ClearCellMessage.serializer(), value.message)
             is ClientMessage.MoveCursor -> output.json.encodeToJsonElement(MoveCursorMessage.serializer(), value.message)
             is ClientMessage.React -> output.json.encodeToJsonElement(ReactMessage.serializer(), value.message)
+            is ClientMessage.Flare -> output.json.encodeToJsonElement(FlareMessage.serializer(), value.message)
             is ClientMessage.CheckPuzzle -> output.json.encodeToJsonElement(CheckPuzzleMessage.serializer(), value.message)
             is ClientMessage.CastCheckVote -> output.json.encodeToJsonElement(CastCheckVoteMessage.serializer(), value.message)
             is ClientMessage.Heartbeat -> output.json.encodeToJsonElement(HeartbeatMessage.serializer(), value.message)
@@ -650,6 +663,8 @@ public object ServerMessageSerializer : KSerializer<ServerMessage> {
                 ServerMessage.Cursor(input.json.decodeFromJsonElement(CursorMessage.serializer(), element))
             ReactionMessage.WIRE_TYPE ->
                 ServerMessage.Reaction(input.json.decodeFromJsonElement(ReactionMessage.serializer(), element))
+            FlareNotice.WIRE_TYPE ->
+                ServerMessage.Flare(input.json.decodeFromJsonElement(FlareNotice.serializer(), element))
             KickedMessage.WIRE_TYPE ->
                 ServerMessage.Kicked(input.json.decodeFromJsonElement(KickedMessage.serializer(), element))
             ErrorMessage.WIRE_TYPE ->
@@ -681,6 +696,7 @@ public object ServerMessageSerializer : KSerializer<ServerMessage> {
             is ServerMessage.PlayerDisconnected -> output.json.encodeToJsonElement(PlayerDisconnectedMessage.serializer(), value.message)
             is ServerMessage.Cursor -> output.json.encodeToJsonElement(CursorMessage.serializer(), value.message)
             is ServerMessage.Reaction -> output.json.encodeToJsonElement(ReactionMessage.serializer(), value.message)
+            is ServerMessage.Flare -> output.json.encodeToJsonElement(FlareNotice.serializer(), value.message)
             is ServerMessage.Kicked -> output.json.encodeToJsonElement(KickedMessage.serializer(), value.message)
             is ServerMessage.Error -> output.json.encodeToJsonElement(ErrorMessage.serializer(), value.message)
             is ServerMessage.Playback -> output.json.encodeToJsonElement(PlaybackMessage.serializer(), value.message)

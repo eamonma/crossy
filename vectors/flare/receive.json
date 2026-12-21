@@ -1,0 +1,124 @@
+[
+  {
+    "name": "§6 flare: a flare decodes to userId, cell and direction",
+    "intent": "The notice a member's flare fans out as.",
+    "frame": {
+      "type": "flare",
+      "userId": "u1",
+      "cell": 7,
+      "direction": "across"
+    },
+    "then": {
+      "notice": {
+        "type": "flare",
+        "userId": "u1",
+        "cell": 7,
+        "direction": "across"
+      }
+    }
+  },
+  {
+    "name": "§6 flare: down decodes",
+    "intent": "Both directions decode.",
+    "frame": {
+      "type": "flare",
+      "userId": "u2",
+      "cell": 12,
+      "direction": "down"
+    },
+    "then": {
+      "notice": {
+        "type": "flare",
+        "userId": "u2",
+        "cell": 12,
+        "direction": "down"
+      }
+    }
+  },
+  {
+    "name": "§6 flare: unknown fields are ignored",
+    "intent": "A newer server may add fields. A decoder keeps the three it knows and drops the rest (section 3).",
+    "frame": {
+      "type": "flare",
+      "userId": "u1",
+      "cell": 7,
+      "direction": "across",
+      "until": 5000,
+      "word": {
+        "dir": "across",
+        "num": 7
+      }
+    },
+    "then": {
+      "notice": {
+        "type": "flare",
+        "userId": "u1",
+        "cell": 7,
+        "direction": "across"
+      }
+    }
+  },
+  {
+    "name": "§6 flare: a direction that is not exactly across or down is malformed",
+    "intent": "ASCII, exact (INV-1). A malformed frame is dropped and logged, never delivered (section 11).",
+    "frame": {
+      "type": "flare",
+      "userId": "u1",
+      "cell": 7,
+      "direction": "Across"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "§6 flare: a missing direction is malformed",
+    "intent": "All three fields are required.",
+    "frame": {
+      "type": "flare",
+      "userId": "u1",
+      "cell": 7
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "§6 flare: a cell that is not an integer is malformed",
+    "intent": "A string cell is not a cell.",
+    "frame": {
+      "type": "flare",
+      "userId": "u1",
+      "cell": "7",
+      "direction": "across"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "§6 flare: a fractional cell is malformed",
+    "intent": "Cells are whole indices.",
+    "frame": {
+      "type": "flare",
+      "userId": "u1",
+      "cell": 7.5,
+      "direction": "across"
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "§6 flare: a missing userId is malformed",
+    "intent": "A flare always names who sent it.",
+    "frame": {
+      "type": "flare",
+      "cell": 7,
+      "direction": "across"
+    },
+    "then": {
+      "malformed": true
+    }
+  }
+]

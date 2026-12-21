@@ -3708,6 +3708,61 @@ describe("reactions relay (PROTOCOL.md §9)", () => {
   });
 });
 
+describe("flares relay (PROTOCOL.md §9)", () => {
+  it("§9: relays a flare to every other socket, the sender's own others included, once per user per 5 s, and drops a spectator's", async () => {
+    const aId = randomUUID();
+    const bId = randomUUID();
+    const sId = randomUUID();
+    const gameId = await seedGame({
+      // Cell 1 is a black square.
+      snapshot: puzzle(1, 3, [1], ["A", null, "C"]),
+      members: [
+        { userId: aId, role: "host" },
+        { userId: bId, role: "solver" },
+        { userId: sId, role: "spectator" },
+      ],
+    });
+    const a1 = await connectAndHello(gameId, aId);
+    const a2 = await connectAndHello(gameId, aId);
+    const b = await connectAndHello(gameId, bId);
+    const s = await connectAndHello(gameId, sId);
+    await a1.client.waitForCount("playerConnected", 2);
+
+    // Dropped, each silently: a black square, a direction that is not exactly across or down, and
+    // a spectator's. None spends a's window.
+    a1.client.sendJson({ type: "flare", cell: 1, direction: "across" });
+    a1.client.sendJson({ type: "flare", cell: 0, direction: "Across" });
+    s.client.sendJson({ type: "flare", cell: 0, direction: "across" });
+    // The one that passes, then a second from a's other socket inside the window.
+    a1.client.sendJson({ type: "flare", cell: 2, direction: "down" });
+    a2.client.sendJson({ type: "flare", cell: 0, direction: "across" });
+
+    const notice = { type: "flare", userId: aId, cell: 2, direction: "down" };
+    expect(await b.client.waitForType("flare")).toEqual(notice);
+    expect(await s.client.waitForType("flare")).toEqual(notice);
+    expect(await a2.client.waitForType("flare")).toEqual(notice);
+
+    // Barrier: once b sees each socket's cellSet, every earlier frame from it has been handled.
+    a1.client.sendJson(placeLetter(0, "A"));
+    a2.client.sendJson(placeLetter(2, "B"));
+    s.client.sendJson({ type: "requestSync" });
+    await b.client.waitForCount("cellSet", 2);
+    await s.client.waitForType("sync");
+
+    expect(b.client.ofType("flare")).toHaveLength(1);
+    expect(a2.client.ofType("flare")).toHaveLength(1);
+    expect(a1.client.ofType("flare")).toHaveLength(0);
+    for (const c of [a1, a2, b, s])
+      expect(c.client.ofType("error")).toHaveLength(0);
+    // Fan-out, then gone: no snapshot carries it, and it moved nobody's cursor.
+    expect(s.client.rawOfType("sync")[0]).not.toContain("flare");
+    const sync = s.client.ofType("sync")[0] as SyncMessage;
+    expect(sync.board.cursors).toEqual([]);
+
+    for (const c of [a1, a2, b, s]) c.client.close();
+  });
+});
+
 // The Live Activity token-read path (PROTOCOL.md "Live Activity push"; migration 0007). Folded into
 // this suite so there is still ONE Testcontainers boot per package: two container suites in one
 // vitest run race the Testcontainers reaper. The emitter reads live_activity_tokens under the

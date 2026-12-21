@@ -1193,7 +1193,7 @@ actor LoopbackTransport: Transport {
             if let openClues = flip.openClues { screenOptions.openClues = openClues }
             if let joinCode = flip.joinCode { screenOptions.joinCode = joinCode }
             deliveries.yield(.screenOptions(ScreenOptionsNotice(options: screenOptions)))
-        case .hello, .moveCursor, .react, .checkPuzzle, .castCheckVote, .heartbeat,
+        case .hello, .moveCursor, .react, .flare, .checkPuzzle, .castCheckVote, .heartbeat,
             .requestSync, .movePlayback:
             // Ephemerals vanish exactly as a serverless room would swallow them;
             // a react in particular is never echoed even by real servers

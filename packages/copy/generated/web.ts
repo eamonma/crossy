@@ -4295,6 +4295,60 @@ export const room = {
      */
     ringHint: (args: { key: string }): string => "Press " + args.key + " for the reaction ring",
   },
+  flare: {
+    /**
+     * Call the room here
+     * Note: Spoken label of the button at the end of the reaction row. Its face is the person's own initial on their colour, not a word. Holding it about half a second shows everyone else the clue and square the person is on.
+     */
+    button: "Call the room here",
+    /**
+     * Hold to call the room here
+     * Note: Shown for a moment after a plain tap on the call button, which sends nothing, and as its tooltip on web. The button needs a hold of about half a second so it is never sent by accident.
+     */
+    holdHint: "Hold to call the room here",
+    /**
+     * Hold {key} to call the room here
+     * Note: Tooltip on the call button on a computer. key is the name of the key that sends it when held.
+     */
+    keyHint: (args: { key: string }): string => "Hold " + args.key + " to call the room here",
+    /**
+     * Called the room to {label}
+     * Note: One quiet line, shown to the person who called the room for a couple of seconds, confirming it went out. label is the clue's spoken name, like "12 Across" (solve.clueName).
+     */
+    sent: (args: { label: string }): string => "Called the room to " + args.label,
+    /**
+     * Ready again in a moment
+     * Note: Spoken value of the call button for the few seconds after a call, while it rests and cannot send again.
+     */
+    resting: "Ready again in a moment",
+    /**
+     * {count, plural, one {{names} is here} other {{names} are here}}
+     * Note: Line outside the board when someone calls the room to a clue, beside the clue's short label and text. names is the caller's name, or a list of everyone calling the room to the same clue joined with common.list; count is how many people. On the room's TV it is set large, the name in the person's colour.
+     */
+    here: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " is here";
+        default:
+          return args.names + " are here";
+      }
+    },
+    /**
+     * Go to {label}
+     * Note: Spoken label of the line that says someone is here. Activating it moves the person's own cursor to that clue and square. label is the clue's spoken name, like "12 Across".
+     */
+    goTo: (args: { label: string }): string => "Go to " + args.label,
+    /**
+     * Back to {label}
+     * Note: The same line for a few seconds after the person went to a called clue. It returns their cursor to where it was. label is the spoken name of the clue they were on, like "3 Down".
+     */
+    back: (args: { label: string }): string => "Back to " + args.label,
+    /**
+     * Dismiss
+     * Note: Spoken label of the small close control on the line that says someone is here. It clears the line and the marks on the board for this person only.
+     */
+    dismiss: "Dismiss",
+  },
   /**
    * The host ended this game
    * Note: Shown where the keys were once the host ended the game. The board stays, frozen. Wording fixed by the product's lexicon.

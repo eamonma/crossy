@@ -39,6 +39,7 @@ import type {
   ClearCellMessage,
   Cursor,
   Direction,
+  FlareMessage,
   MovePlaybackMessage,
   PlaceLetterMessage,
   PlaybackContext,
@@ -49,7 +50,7 @@ import type {
   SetScreenOptionsMessage,
   Stats,
 } from "@crossy/protocol";
-import { reactionRelay } from "@crossy/protocol";
+import { reactionRelay, stepFlare } from "@crossy/protocol";
 import {
   boardCells,
   buildBoard,
@@ -243,6 +244,12 @@ export class GameActor {
    * (removeConnection) or a kick (disconnectUser), so a departed user carries no cursor.
    */
   private readonly cursors = new Map<string, Cursor>();
+  /**
+   * When each user's last relayed flare was, epoch milliseconds (PROTOCOL.md §9): the window of
+   * one flare per user per 5 seconds, keyed on the user so every socket they hold shares it. In
+   * memory only: passivation forgets it.
+   */
+  private readonly flaredAt = new Map<string, number>();
   /**
    * The room's playback (PROTOCOL.md §9a). In memory only, never persisted, never sequenced: it
    * starts from `null` with the actor, so passivation drops it and a restarted actor starts over.
@@ -691,6 +698,41 @@ export class GameActor {
       },
     );
     if (recorded) this.armReactionTimer();
+  }
+
+  /**
+   * Enqueue a member's `flare` (PROTOCOL.md §9) on the game's mailbox, so it is ordered with the
+   * mutations: one sent after the completing letter meets a completed game and is dropped. The
+   * step drops a flare from a spectator, on a square that is not playable, outside an ongoing
+   * game, or within 5 seconds of the user's last relayed one, whichever socket sent it. An accepted
+   * flare goes to every other connection and every seat, never back to the sending socket, and
+   * starts the user's window. Presence family: no `seq`, no write, no cursor moved, nothing in any
+   * snapshot. A seat's never reaches here: the gate drops it (§12b).
+   */
+  flare(connection: Connection, command: FlareMessage): Promise<void> {
+    return this.mailbox.post(() => {
+      const at = this.now().getTime();
+      const result = stepFlare(command, {
+        status: this.state.status,
+        sender: {
+          kind: "member",
+          userId: connection.userId,
+          role: connection.role,
+        },
+        grid: this.state.grid,
+        at,
+        lastAt: this.flaredAt.get(connection.userId) ?? null,
+      });
+      if ("drop" in result) {
+        console.debug(
+          `session: flare dropped game=${this.gameId} ` +
+            `user=${connection.userId} reason=${result.reason}`,
+        );
+        return;
+      }
+      this.flaredAt.set(connection.userId, at);
+      this.broadcastExcept(connection, result.notice);
+    });
   }
 
   /** Arm the reaction lane's timer while records are open, at the letters' cadence (D34). */

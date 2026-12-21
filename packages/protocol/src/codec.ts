@@ -65,6 +65,7 @@ import type {
   PlaybackWord,
   RoomPlayback,
 } from "./playback";
+import type { FlareMessage, FlareNotice } from "./flare";
 import type {
   BoardScreenOptions,
   ScreenOptionsNotice,
@@ -548,6 +549,19 @@ function decodeReact(o: Record<string, unknown>): ReactMessage {
   );
 }
 
+/**
+ * A `flare` (PROTOCOL.md §5, §9), the shapes `moveCursor` gives `cell` and `direction`: a cell
+ * that is not an integer, or a direction that is not exactly "across" or "down", is malformed.
+ * Whether the square is playable, the sender may flare and the limit allows it is `stepFlare`'s.
+ */
+function decodeFlare(o: Record<string, unknown>): FlareMessage {
+  return {
+    type: "flare",
+    cell: asInt(o.cell, "cell"),
+    direction: asDirection(o.direction, "direction"),
+  };
+}
+
 function decodeCheckPuzzle(o: Record<string, unknown>): CheckPuzzleMessage {
   return {
     type: "checkPuzzle",
@@ -634,6 +648,8 @@ export function decodeClientMessage(raw: unknown): Decoded<ClientMessage> {
         return { ok: true, value: decodeMoveCursor(o) };
       case "react":
         return { ok: true, value: decodeReact(o) };
+      case "flare":
+        return { ok: true, value: decodeFlare(o) };
       case "checkPuzzle":
         return { ok: true, value: decodeCheckPuzzle(o) };
       case "castCheckVote":
@@ -803,6 +819,16 @@ function decodeReaction(o: Record<string, unknown>): ReactionNotice {
   );
 }
 
+/** Another member flared (PROTOCOL.md §6, §9): who, and the square and direction they named. */
+function decodeFlareNotice(o: Record<string, unknown>): FlareNotice {
+  return {
+    type: "flare",
+    userId: asString(o.userId, "userId"),
+    cell: asInt(o.cell, "cell"),
+    direction: asDirection(o.direction, "direction"),
+  };
+}
+
 function decodePuzzleChecked(o: Record<string, unknown>): PuzzleCheckedEvent {
   const base = {
     type: "puzzleChecked" as const,
@@ -927,6 +953,8 @@ export function decodeServerMessage(raw: unknown): Decoded<ServerMessage> {
         return { ok: true, value: decodeCursorMessage(o) };
       case "reaction":
         return { ok: true, value: decodeReaction(o) };
+      case "flare":
+        return { ok: true, value: decodeFlareNotice(o) };
       case "playback":
         return { ok: true, value: decodePlaybackNotice(o) };
       case "screens":

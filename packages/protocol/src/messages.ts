@@ -4,6 +4,7 @@
 
 import type { Board, Direction, Role, Stats } from "./board";
 import type { ErrorCode } from "./errors";
+import type { FlareMessage, FlareNotice } from "./flare";
 import type { MovePlaybackMessage, PlaybackNotice } from "./playback";
 import type {
   ScreenOptionsNotice,
@@ -120,6 +121,7 @@ export type ClientMessage =
   | ClearCellMessage
   | MoveCursorMessage
   | ReactMessage
+  | FlareMessage
   | CheckPuzzleMessage
   | CastCheckVoteMessage
   | MovePlaybackMessage
@@ -346,6 +348,7 @@ export type EphemeralNotice =
   | PlayerDisconnectedMessage
   | CursorMessage
   | ReactionNotice
+  | FlareNotice
   | PlaybackNotice
   | ScreensNotice
   | ScreenOptionsNotice

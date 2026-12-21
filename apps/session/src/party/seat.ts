@@ -41,6 +41,7 @@ const MEMBER_TYPES: ReadonlySet<string> = new Set([
   ...MUTATIONS,
   "moveCursor",
   "react",
+  "flare",
   "movePlayback",
   "setScreenOptions",
   "heartbeat",

@@ -1,0 +1,1241 @@
+[
+  {
+    "name": "§9 flare: a host flares a square: every other socket hears it, the sender's does not",
+    "intent": "u1 holds two sockets. The flare from a1 reaches u1's other socket a2, the solver, the spectator and the room's TV, the same fan-out as cursor and reaction. a1 already knows; it is not echoed.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a solver flares down",
+    "intent": "Host and solver may flare. The notice carries the sender's userId and the cell and direction exactly as sent.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "b1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 12,
+          "direction": "down"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u2",
+            "cell": 12,
+            "direction": "down"
+          },
+          "to": ["a1", "a2", "c1", "tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a spectator's flare is dropped",
+    "intent": "A spectator has no cursor to point at. Dropped silently, with no error and no notice.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "c1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a screen seat's flare is dropped",
+    "intent": "A TV never writes. The seat gate drops the frame (section 12b), and the step drops it again.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "tv",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a completed game drops every flare",
+    "intent": "A flare calls the room to a clue, and a solved puzzle has none left to discuss. Dropped silently, unlike react, which is legal in any status.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "completed",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: an abandoned game drops every flare",
+    "intent": "Only an ongoing game takes a flare.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "abandoned",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "b1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a black square is dropped",
+    "intent": "Cell 6 is a black square. No word runs through it, so there is nothing to look at. Silent, like moveCursor: INVALID_CELL is a mutation-only code.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 6,
+          "direction": "down"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a cell past the grid is dropped",
+    "intent": "The grid has 20 cells, 0 to 19. Cell 20 is out of range, and so is -1.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 20,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000000001,
+        "frame": {
+          "type": "flare",
+          "cell": -1,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a direction that is not exactly across or down is dropped",
+    "intent": "Direction is compared exactly, ASCII (INV-1): Across and DOWN are not directions. Each such frame is malformed (section 11), as a moveCursor's would be, so the session drops and logs it and sends nothing.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "Across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000000001,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "DOWN"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000000002,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "diagonal"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000000003,
+        "frame": {
+          "type": "flare",
+          "cell": 7
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a cell that is not an integer is dropped",
+    "intent": "A cell must be an integer: a string, a fraction or a missing cell makes a malformed frame, dropped and logged.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": "7",
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000000001,
+        "frame": {
+          "type": "flare",
+          "cell": 7.5,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000000002,
+        "frame": {
+          "type": "flare",
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        },
+        {
+          "drop": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: unknown fields are ignored and never relayed",
+    "intent": "A frame carrying fields the session does not know is read for cell and direction alone (section 3). The notice carries exactly userId, cell and direction: no seq, no commandId, nothing the sender added.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across",
+          "commandId": "c1",
+          "seq": 4,
+          "note": "here"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: one flare per user per 5 seconds, and exactly 5 seconds later passes",
+    "intent": "u1 flares at T. At T + 4999 ms the flare is dropped. At T + 5000 ms it passes: the window is measured from the last flare that was relayed, and a flare exactly 5000 ms later is outside it.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000004999,
+        "frame": {
+          "type": "flare",
+          "cell": 8,
+          "direction": "down"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000005000,
+        "frame": {
+          "type": "flare",
+          "cell": 8,
+          "direction": "down"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        },
+        {
+          "drop": true
+        },
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 8,
+            "direction": "down"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: the limit is per user, across that user's sockets",
+    "intent": "u1 flares from a1, then from a2 two seconds later. One person may not flare twice in 5 seconds by opening a second tab: the second is dropped.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a2",
+        "at": 1766000002000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a2",
+        "at": 1766000005000,
+        "frame": {
+          "type": "flare",
+          "cell": 9,
+          "direction": "down"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        },
+        {
+          "drop": true
+        },
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 9,
+            "direction": "down"
+          },
+          "to": ["a1", "b1", "c1", "tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: two people each have their own window",
+    "intent": "u1 flares, then u2 half a second later. Both are relayed: the limit counts one person's flares, not the room's.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "b1",
+        "at": 1766000000500,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        },
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u2",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a1", "a2", "c1", "tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: only a relayed flare starts the window",
+    "intent": "u1's flare on a black square is dropped and spends nothing, so the next valid flare passes at once. A flare dropped for the limit spends nothing either: the window still runs from T + 1000, so T + 6000 passes.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "a2",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "b1",
+          "kind": "member",
+          "userId": "u2",
+          "role": "solver"
+        },
+        {
+          "socket": "c1",
+          "kind": "member",
+          "userId": "u3",
+          "role": "spectator"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 6,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000001000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000005999,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000006000,
+        "frame": {
+          "type": "flare",
+          "cell": 7,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "drop": true
+        },
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        },
+        {
+          "drop": true
+        },
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 7,
+            "direction": "across"
+          },
+          "to": ["a2", "b1", "c1", "tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a flare reaches the TV even when no other member is connected",
+    "intent": "u1 is the only member online, with the room's TV beside them. The TV hears the flare.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        },
+        {
+          "socket": "tv",
+          "kind": "seat"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 0,
+          "direction": "down"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 0,
+            "direction": "down"
+          },
+          "to": ["tv"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "§9 flare: a flare alone in the room is relayed to no one and still starts the window",
+    "intent": "u1 is alone. The flare is accepted and sent to nobody. A second flare 1 second later is dropped, the same as in a full room.",
+    "given": {
+      "grid": {
+        "cols": 5,
+        "rows": 4,
+        "blocks": [2, 6, 13]
+      },
+      "status": "ongoing",
+      "sockets": [
+        {
+          "socket": "a1",
+          "kind": "member",
+          "userId": "u1",
+          "role": "host"
+        }
+      ]
+    },
+    "when": [
+      {
+        "from": "a1",
+        "at": 1766000000000,
+        "frame": {
+          "type": "flare",
+          "cell": 0,
+          "direction": "across"
+        }
+      },
+      {
+        "from": "a1",
+        "at": 1766000001000,
+        "frame": {
+          "type": "flare",
+          "cell": 1,
+          "direction": "across"
+        }
+      }
+    ],
+    "then": {
+      "steps": [
+        {
+          "notice": {
+            "type": "flare",
+            "userId": "u1",
+            "cell": 0,
+            "direction": "across"
+          },
+          "to": []
+        },
+        {
+          "drop": true
+        }
+      ]
+    }
+  }
+]

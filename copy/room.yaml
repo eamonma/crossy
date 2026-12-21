@@ -424,6 +424,56 @@ messages:
     platforms: [web]
     note: Tooltip on the reactions row. key is the key that opens the ring, a slash today.
 
+  # Calling the room: a person holds a button to say "I am here, look at me", and for a few
+  # seconds everyone else's board marks the word and square they are on. design/solve/FLARE.md.
+
+  room.flare.button:
+    text: Call the room here
+    platforms: [web, ios, android]
+    note: Spoken label of the button at the end of the reaction row. Its face is the person's own initial on their colour, not a word. Holding it about half a second shows everyone else the clue and square the person is on.
+  room.flare.holdHint:
+    text: Hold to call the room here
+    platforms: [web, ios, android]
+    note: Shown for a moment after a plain tap on the call button, which sends nothing, and as its tooltip on web. The button needs a hold of about half a second so it is never sent by accident.
+  room.flare.keyHint:
+    text: Hold {key} to call the room here
+    args: { key: string }
+    platforms: [web]
+    note: Tooltip on the call button on a computer. key is the name of the key that sends it when held.
+  room.flare.sent:
+    text: Called the room to {label}
+    args: { label: string }
+    platforms: [web, ios, android]
+    note: One quiet line, shown to the person who called the room for a couple of seconds, confirming it went out. label is the clue's spoken name, like "12 Across" (solve.clueName).
+  room.flare.resting:
+    text: Ready again in a moment
+    platforms: [web, ios, android]
+    note: Spoken value of the call button for the few seconds after a call, while it rests and cannot send again.
+  room.flare.here:
+    text: "{count, plural, one {{names} is here} other {{names} are here}}"
+    args: { names: string, count: number }
+    platforms: [web, ios, android]
+    note: Line outside the board when someone calls the room to a clue, beside the clue's short label and text. names is the caller's name, or a list of everyone calling the room to the same clue joined with common.list; count is how many people. On the room's TV it is set large, the name in the person's colour.
+  room.flare.announce:
+    text: "{count, plural, one {{names} is here, on {label}: {clue}} other {{names} are here, on {label}: {clue}}}"
+    args: { names: string, count: number, label: string, clue: string }
+    platforms: [ios, android]
+    note: Spoken by VoiceOver or TalkBack, quietly and never over the person's own typing, when someone calls the room to a clue. names and count as in room.flare.here; label is the clue's spoken name, like "12 Across"; clue is the clue's text.
+  room.flare.goTo:
+    text: Go to {label}
+    args: { label: string }
+    platforms: [web, ios, android]
+    note: Spoken label of the line that says someone is here. Activating it moves the person's own cursor to that clue and square. label is the clue's spoken name, like "12 Across".
+  room.flare.back:
+    text: Back to {label}
+    args: { label: string }
+    platforms: [web, ios, android]
+    note: The same line for a few seconds after the person went to a called clue. It returns their cursor to where it was. label is the spoken name of the clue they were on, like "3 Down".
+  room.flare.dismiss:
+    text: Dismiss
+    platforms: [web, ios, android]
+    note: Spoken label of the small close control on the line that says someone is here. It clears the line and the marks on the board for this person only.
+
   # How a room ends for a person
 
   room.ended:

@@ -1097,6 +1097,8 @@ public enum ClientMessage: Sendable, Equatable, Codable {
     case clearCell(ClearCellMessage)
     case moveCursor(MoveCursorMessage)
     case react(ReactMessage)
+    /// "I am here, look at me" (§9), presence family: no seq, no commandId, no error reply.
+    case flare(FlareMessage)
     case checkPuzzle(CheckPuzzleMessage)
     case castCheckVote(CastCheckVoteMessage)
     case heartbeat(HeartbeatMessage)
@@ -1114,6 +1116,7 @@ public enum ClientMessage: Sendable, Equatable, Codable {
         case .clearCell: return ClearCellMessage.wireType
         case .moveCursor: return MoveCursorMessage.wireType
         case .react: return ReactMessage.wireType
+        case .flare: return FlareMessage.wireType
         case .checkPuzzle: return CheckPuzzleMessage.wireType
         case .castCheckVote: return CastCheckVoteMessage.wireType
         case .heartbeat: return HeartbeatMessage.wireType
@@ -1137,6 +1140,8 @@ public enum ClientMessage: Sendable, Equatable, Codable {
             self = .moveCursor(try MoveCursorMessage(from: decoder))
         case ReactMessage.wireType:
             self = .react(try ReactMessage(from: decoder))
+        case FlareMessage.wireType:
+            self = .flare(try FlareMessage(from: decoder))
         case CheckPuzzleMessage.wireType:
             self = .checkPuzzle(try CheckPuzzleMessage(from: decoder))
         case CastCheckVoteMessage.wireType:
@@ -1161,6 +1166,7 @@ public enum ClientMessage: Sendable, Equatable, Codable {
         case .clearCell(let message): try message.encode(to: encoder)
         case .moveCursor(let message): try message.encode(to: encoder)
         case .react(let message): try message.encode(to: encoder)
+        case .flare(let message): try message.encode(to: encoder)
         case .checkPuzzle(let message): try message.encode(to: encoder)
         case .castCheckVote(let message): try message.encode(to: encoder)
         case .heartbeat(let message): try message.encode(to: encoder)
@@ -1190,6 +1196,8 @@ public enum ServerMessage: Sendable, Equatable, Codable {
     case playerDisconnected(PlayerDisconnectedMessage)
     case cursor(CursorMessage)
     case reaction(ReactionMessage)
+    /// Another member flared (§9). Fan-out, then gone: never in a snapshot.
+    case flare(FlareNotice)
     /// The room's replay moved (§9a). Ordered by `rev`, never by `seq`.
     case playback(PlaybackNotice)
     /// The count of screen seats changed (§12b).
@@ -1215,6 +1223,7 @@ public enum ServerMessage: Sendable, Equatable, Codable {
         case .playerDisconnected: return PlayerDisconnectedMessage.wireType
         case .cursor: return CursorMessage.wireType
         case .reaction: return ReactionMessage.wireType
+        case .flare: return FlareNotice.wireType
         case .playback: return PlaybackNotice.wireType
         case .screens: return ScreensMessage.wireType
         case .screenOptions: return ScreenOptionsNotice.wireType
@@ -1236,7 +1245,7 @@ public enum ServerMessage: Sendable, Equatable, Codable {
         case .checkVoteClosed(let message): return message.seq
         case .gameAbandoned(let message): return message.seq
         case .welcome, .sync, .playerConnected, .playerDisconnected, .cursor,
-            .reaction, .playback, .screens, .screenOptions, .kicked, .error:
+            .reaction, .flare, .playback, .screens, .screenOptions, .kicked, .error:
             return nil
         }
     }
@@ -1271,6 +1280,8 @@ public enum ServerMessage: Sendable, Equatable, Codable {
             self = .cursor(try CursorMessage(from: decoder))
         case ReactionMessage.wireType:
             self = .reaction(try ReactionMessage(from: decoder))
+        case FlareNotice.wireType:
+            self = .flare(try FlareNotice(from: decoder))
         case PlaybackNotice.wireType:
             self = .playback(try PlaybackNotice(from: decoder))
         case ScreensMessage.wireType:
@@ -1301,6 +1312,7 @@ public enum ServerMessage: Sendable, Equatable, Codable {
         case .playerDisconnected(let message): try message.encode(to: encoder)
         case .cursor(let message): try message.encode(to: encoder)
         case .reaction(let message): try message.encode(to: encoder)
+        case .flare(let message): try message.encode(to: encoder)
         case .playback(let message): try message.encode(to: encoder)
         case .screens(let message): try message.encode(to: encoder)
         case .screenOptions(let message): try message.encode(to: encoder)

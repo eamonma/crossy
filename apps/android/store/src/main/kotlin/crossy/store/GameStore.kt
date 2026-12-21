@@ -845,6 +845,9 @@ class GameStore(
             }
             // The room's answer to any member's flip (PROTOCOL.md §9b), applied as it arrives.
             is ServerMessage.ScreenOptions -> screenOptions = message.message.options
+            // Pure fan-out (PROTOCOL.md §9): no snapshot carries a flare, so the store keeps nothing
+            // to reconcile. Nothing shows one yet (design/solve/FLARE.md).
+            is ServerMessage.Flare -> return
             is ServerMessage.Kicked -> {
                 // Followed by close 1008; the transport surfaces the closure. Nothing to reconcile
                 // (the notice carries no seq), so hand it to the composition root and return.
