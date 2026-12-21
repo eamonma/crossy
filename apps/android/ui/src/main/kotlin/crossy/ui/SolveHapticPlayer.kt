@@ -13,6 +13,7 @@
 //   WORD_THUD       -> performHapticFeedback(LONG_PRESS)   (iOS .soft @1.0: a firmer single thud)
 //   REACTION_SENT   -> performHapticFeedback(KEYBOARD_TAP) (iOS .light @0.7: a crisp confirm)
 //   REACTION_LANDED -> performHapticFeedback(CLOCK_TICK)   (iOS .soft @0.5: the softest tap)
+//   FLARE_SENT      -> performHapticFeedback(KEYBOARD_TAP) (one light haptic as a call goes out)
 //   CHECK_LANDED    -> Vibrator single beat at the 0.8 amplitude (iOS thud @0.8: one soft thud, the
 //                      room-event register weighted up; the amplitude is load-bearing, so it rides
 //                      the Vibrator rather than the constant rail that cannot express it)
@@ -87,6 +88,8 @@ internal class AndroidSolveHapticPlayer(
             SolveHaptic.VOTE_BALLOT -> view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             SolveHaptic.VOTE_PASSED -> vibrate(votePassedWaveform())
             SolveHaptic.VOTE_FAILED -> vibrate(voteFailedWaveform())
+            // The call (FLARE.md F5): one light confirm, the reaction send's register.
+            SolveHaptic.FLARE_SENT -> view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
     }
 

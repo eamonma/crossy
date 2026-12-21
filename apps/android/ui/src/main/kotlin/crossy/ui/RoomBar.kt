@@ -92,12 +92,16 @@ fun RoomBar(
     // The instant (epoch millis) the driver's next reconnect dial is due, or null when none is
     // scheduled. The time pill counts it down while reconnecting; ignored in every other state.
     reconnectRetryAt: Long? = null,
+    // Whether the roster sheet stands over the room: while it does the board is not on screen, so a
+    // flare arriving then shows nothing (design/solve/FLARE.md F16).
+    onRosterOpenChange: (Boolean) -> Unit = {},
 ) {
     val tokens = ground.tokens
     val members = remember(participants, cursors, selfUserId) {
         RosterList.membersFrom(participants, cursors, selfUserId)
     }
     var rosterOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(rosterOpen) { onRosterOpenChange(rosterOpen) }
 
     Surface(modifier = modifier.fillMaxWidth(), color = tokens.canvas.toColor(), contentColor = tokens.ink.toColor()) {
         Row(

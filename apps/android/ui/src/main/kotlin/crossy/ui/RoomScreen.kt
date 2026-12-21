@@ -59,6 +59,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -179,6 +182,10 @@ fun RoomScreen(
     // status capsule and read out by TalkBack. Null (previews) shows nothing.
     notices: RoomNoticeModel? = null,
     gameId: String? = null,
+    // The flare's clock in seconds (design/solve/FLARE.md): the call's hold and rest, the marks' five
+    // seconds, the duck and the way back all read it. The monotonic clock on a device; a test or a
+    // still passes its own, so the seconds pass when it says so.
+    flareClock: () -> Double = ::reactionNow,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = currentGround()
@@ -856,6 +863,237 @@ fun RoomScreen(
         }
     }
 
+    // MARK: The flare (design/solve/FLARE.md)
+
+    // The flare's clock, read through the latest lambda so a long-lived loop never keeps a stale one.
+    val flareClockState = rememberUpdatedState(flareClock)
+    fun flareNow(): Double = flareClockState.value()
+    // The clue at a square in a direction, from the puzzle this phone holds: null for a black square, a
+    // square off the grid, or one no clue runs through that way (F4, F15).
+    val flareClueAt: (Int, Boolean) -> FlareClue? = remember(puzzle) {
+        { cell, isAcross ->
+            (if (isAcross) puzzle.clues.across else puzzle.clues.down)
+                .firstOrNull { cell in it.cellIndices }
+                ?.let { FlareClue(it.number, isAcross, it.text, it.cellIndices) }
+        }
+    }
+    fun flareClueAnyWay(selection: GridSelection): FlareClue? =
+        flareClueAt(selection.cell, selection.isAcross) ?: flareClueAt(selection.cell, !selection.isAcross)
+    // The shelf (what shows), the duck (the board stepping back), the call key's model, and the
+    // sender's quiet line. View state beside the store, never in it: a snapshot cannot carry a flare.
+    var shelf by remember(puzzle) { mutableStateOf(FlareShelf()) }
+    var duck by remember(puzzle) { mutableStateOf(BoardDuck()) }
+    var flareButton by remember(puzzle) { mutableStateOf(FlareButton()) }
+    var flareQuiet by remember(puzzle) { mutableStateOf<FlareQuiet?>(null) }
+    var rosterOpen by remember(puzzle) { mutableStateOf(false) }
+    val flareScope = rememberCoroutineScope()
+    fun sayQuietly(text: String, seconds: Double) {
+        val line = FlareQuiet(text, (flareQuiet?.seq ?: 0) + 1)
+        flareQuiet = line
+        hostView.announceForAccessibility(text)
+        flareScope.launch {
+            delay((seconds * 1000).toLong())
+            if (flareQuiet == line) flareQuiet = null
+        }
+    }
+    // F16: a flare that arrives while the board is not on screen shows nothing and is not kept. A
+    // sheet (the facts, the roster), the clue list, a blocking vote card, or the app away.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val boardOnScreen = !factsOpen && !clueListOpen && !rosterOpen &&
+        !(render.showVoteBench && !voteCardDismissed) && postGame != PostGameSurface.ENDGAME
+    val flareContext = rememberUpdatedState(
+        FlareContext(render.selfUserId, render.status == GameStatus.ONGOING, boardOnScreen, flareClueAt),
+    )
+    fun nameOf(userId: String): String? = store.render.value.participants.firstOrNull { it.userId == userId }?.displayName
+    LaunchedEffect(store) {
+        store.flares.collect { event ->
+            val resumed = lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+            val context = flareContext.value.let { if (resumed) it else it.copy(boardOnScreen = false) }
+            val now = flareNow()
+            val step = shelf.receive(event, now, context)
+            shelf = step.shelf
+            val shown = step.shelf.shown
+            when (val arrival = step.arrival) {
+                is FlareShelf.Arrival.New -> {
+                    duck = duck.requested(BoardDuck.Request(arrival.forward), now, reduceMotionNow.value)
+                    shown?.let { hostView.announceForAccessibility(FlareWords(it.callers, it.clue, ::nameOf).announce) }
+                }
+                FlareShelf.Arrival.Joined ->
+                    shown?.let { hostView.announceForAccessibility(FlareWords(it.callers, it.clue, ::nameOf).announce) }
+                FlareShelf.Arrival.None -> Unit
+            }
+        }
+    }
+    // F10, F2: the game leaving `ongoing` clears the marks and the line at once and takes the call key
+    // away, mid-hold included.
+    LaunchedEffect(render.status) {
+        if (render.status != GameStatus.ONGOING) {
+            shelf = shelf.dismissed()
+            duck = BoardDuck()
+            flareButton = flareButton.cancelled()
+        }
+    }
+    // The line's life (F10, F12): up while the marks hold or the way back stands, then out with the
+    // marks; the shelf empties once both have left.
+    var flareLineUp by remember(puzzle) { mutableStateOf(false) }
+    LaunchedEffect(shelf) {
+        val shown = shelf.shown
+        if (shown == null) {
+            flareLineUp = false
+            return@LaunchedEffect
+        }
+        flareLineUp = flareNow() < shown.lineHoldUntil
+        val hold = shown.lineHoldUntil - flareNow()
+        if (hold > 0) delay((hold * 1000).toLong())
+        flareLineUp = false
+        val end = (shelf.endsAt() ?: return@LaunchedEffect) - flareNow()
+        if (end > 0) delay((end * 1000).toLong())
+        shelf = shelf.dismissed()
+    }
+    // The marks' strength and the duck's depth, one frame at a time while either moves; read inside the
+    // grid's draw and the stickers' layer only, so the motion never recomposes the room.
+    val flareFrame = remember(puzzle) { mutableStateOf(FlareFrame.REST) }
+    val shownFlare = shelf.shown
+    LaunchedEffect(shownFlare?.arrivedAt, shownFlare?.holdUntil, shownFlare == null, duck, reduceMotion) {
+        fun sample() {
+            val t = flareNow()
+            flareFrame.value = FlareFrame(shownFlare?.marksOpacity(t, reduceMotion) ?: 0f, duck.depth(t))
+        }
+        sample()
+        if (shownFlare == null && duck.startedAt == null) return@LaunchedEffect
+        val arrived = maxOf(duck.endsAt() ?: 0.0, shownFlare?.let { it.arrivedAt + FlareClock.fadeIn(reduceMotion) } ?: 0.0)
+        while (flareNow() < arrived) withFrameMillis { sample() }
+        sample()
+        val flare = shownFlare ?: return@LaunchedEffect
+        val hold = flare.holdUntil - flareNow()
+        if (hold > 0) delay((hold * 1000).toLong())
+        val gone = flare.holdUntil + FlareClock.fadeOut(reduceMotion)
+        while (flareNow() < gone) withFrameMillis { sample() }
+        sample()
+    }
+    // The board's view of the flare (F8): the word washed in the newest caller's colour, each caller's
+    // square solid with their initial, colours as their pucks show them.
+    val boardFlare = remember(shownFlare, render.participants, ground) {
+        shownFlare?.let { shown ->
+            fun colourOf(id: String) = ground.rosterColor(puckIdentity(id, render.participants.firstOrNull { it.userId == id }?.color))
+            BoardFlare(
+                word = shown.clue.cells.toSet(),
+                wash = colourOf(shown.newest.userId),
+                squares = shown.callers.associate { caller ->
+                    caller.cell to FlareSquare(FlarePaint.solid(colourOf(caller.userId), ground), puckInitial(nameOf(caller.userId) ?: ""))
+                },
+            )
+        }
+    }
+    // The way back lapses on its own clock (F12): recompose the line when it does.
+    var backLapsed by remember(puzzle) { mutableIntStateOf(0) }
+    LaunchedEffect(shownFlare?.wentAt) {
+        val went = shownFlare?.wentAt ?: return@LaunchedEffect
+        val wait = went + FlareClock.BACK_SECONDS - flareNow()
+        if (wait > 0) delay((wait * 1000).toLong())
+        backLapsed += 1
+    }
+    // What the line says (F11, F12): who is here, the clue's label and text, go unless the called word
+    // is already the viewer's own, and the way back while it stands.
+    val flareLine = shownFlare?.let { shown ->
+        backLapsed // read: the way back's lapse recomposes the line
+        val words = FlareWords(shown.callers, shown.clue, ::nameOf)
+        val onWord = flareClueAt(selection.cell, selection.isAcross)?.let {
+            it.number == shown.clue.number && it.isAcross == shown.clue.isAcross
+        } ?: false
+        val back = shown.wentFrom?.takeIf { shown.offersBack(flareNow()) }?.let { flareClueAnyWay(it) }?.let { FlareWords.back(it) }
+        FlareLineContent(
+            people = shown.callers.reversed().map { caller ->
+                FlareLinePerson(
+                    caller.userId,
+                    puckInitial(nameOf(caller.userId) ?: ""),
+                    ground.rosterColor(puckIdentity(caller.userId, render.participants.firstOrNull { it.userId == caller.userId }?.color)),
+                )
+            },
+            here = words.here,
+            tag = words.tag,
+            clue = shown.clue.text,
+            wash = boardFlare?.wash ?: ground.tokens.ink,
+            goTo = if (onWord || back != null) null else words.goTo,
+            back = back,
+        )
+    }
+    // F12: go moves the viewer's own cursor as if they had put it there; back returns it; dismiss
+    // clears this screen only. Each is a move-away, so an open rebus entry is discarded.
+    fun goToFlare() {
+        val (next, target) = shelf.go(selection, flareNow()) ?: return
+        shelf = next
+        rebusBuffer = null
+        selection = target
+        relayCursor(target)
+    }
+    fun backFromFlare() {
+        val (next, from) = shelf.back(flareNow()) ?: return
+        shelf = next
+        rebusBuffer = null
+        selection = from
+        relayCursor(from)
+    }
+    // F4, F5: the cursor's square and direction (the other direction when no word runs this way), one
+    // light haptic, the quiet line, and the standing fan kept up so the key is seen resting.
+    fun sendFlare() {
+        val target = FlareTarget.of(selection) { cell, isAcross -> flareClueAt(cell, isAcross) != null }
+        store.flare(target.cell, target.direction)
+        haptics.play(SolveHaptic.FLARE_SENT)
+        flareClueAt(target.cell, target.isAcross)?.let { sayQuietly(FlareWords.sent(it), FlareButton.SENT_SECONDS) }
+        fan = fan.kept(reactionNow())
+    }
+    // F3: the hold completes on the frame clock, exactly once.
+    LaunchedEffect(flareButton.isHolding) {
+        if (!flareButton.isHolding) return@LaunchedEffect
+        while (true) {
+            withFrameMillis { }
+            val step = flareButton.ticked(flareNow())
+            if (step.effect == FlareButton.Effect.SEND) {
+                flareButton = step.button
+                sendFlare()
+                break
+            }
+            if (!flareButton.isHolding) break
+        }
+    }
+    // F1, F2: the call key, for a seated player in a live room once the room knows them. Its face is
+    // their own marker, their initial on their colour, as their puck shows it.
+    val selfId = render.selfUserId
+    val self = render.participants.firstOrNull { it.userId == selfId }
+    val callKey = if (pencilKeyShown && selfId != null && render.sync != SyncState.CONNECTING) {
+        CallKey(
+            initial = puckInitial(self?.displayName ?: ""),
+            colour = ground.rosterColor(puckIdentity(selfId, self?.color)).toColor(),
+            button = flareButton,
+            now = { flareNow() },
+            onDown = {
+                flareButton = flareButton.pressed(flareNow())
+                fan = fan.kept(reactionNow())
+            },
+            onUp = {
+                val step = flareButton.released(flareNow())
+                flareButton = step.button
+                when (step.effect) {
+                    FlareButton.Effect.HINT -> sayQuietly(Copy.room.flare.holdHint, FlareButton.HINT_SECONDS)
+                    FlareButton.Effect.SEND -> sendFlare()
+                    FlareButton.Effect.NONE -> Unit
+                }
+            },
+            onActivate = {
+                val step = flareButton.activated(flareNow())
+                flareButton = step.button
+                if (step.effect == FlareButton.Effect.SEND) sendFlare()
+            },
+        )
+    } else {
+        null
+    }
+    // The key leaving (the game over, the seat changed, the fan folded) cancels a hold in flight (F2).
+    LaunchedEffect(callKey == null, fan.isOpen) {
+        if (callKey == null || !fan.isOpen) flareButton = flareButton.cancelled()
+    }
+
     // A hardware keyboard (design/solve/ACCESSIBILITY.md A8): a seated player's keys, while no card
     // owns the stage, through the web's keyboard map. Android repeats every held key: Delete and the
     // arrows take their repeats (a held Delete its held step), the rest are swallowed as iOS sends one
@@ -950,6 +1188,7 @@ fun RoomScreen(
             onKick = onKick,
             onJoinIn = onJoinIn,
             reconnectRetryAt = reconnectRetryAt,
+            onRosterOpenChange = { rosterOpen = it },
             // The finish's titles ceremony holds the room: the bar's exit and share wait until it is over.
             modifier = Modifier.onSizeChanged { roomBarHeight = it.height }
                 .then(if (ceremony) Modifier.swallowTouches() else Modifier),
@@ -1150,6 +1389,10 @@ fun RoomScreen(
                             // (PencilInput.cells is empty there). The underline marks the mode on the square.
                             pencil = pencilCells,
                             pencilUnderline = pencilKeyShown && pencilMode,
+                            // Someone calling the room (FLARE.md F8, F9): the two marks and the duck.
+                            flare = boardFlare,
+                            duck = duck,
+                            flareFrame = { flareFrame.value },
                             modifier = Modifier.fillMaxWidth(),
                             onCamera = { gridCamera = it },
                             onCellTap = { cell ->
@@ -1190,7 +1433,11 @@ fun RoomScreen(
                             geometry = geometry,
                             camera = gridCamera,
                             reduceMotion = reduceMotion,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(geometry.cols.toFloat() / geometry.rows),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(geometry.cols.toFloat() / geometry.rows)
+                                // Stickers step back with the board while it ducks (FLARE.md F9).
+                                .graphicsLayer { alpha = BoardDuck.treatment(flareFrame.value.depth) },
                         )
                         // The wake shares the grid's camera and dimensions with the stickers.
                         boardWake?.takeUnless { reduceMotion }?.let { wake ->
@@ -1277,7 +1524,13 @@ fun RoomScreen(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { translationY = (1f - arrival.value) * solveLayout.deckRise * density },
+                        .graphicsLayer { translationY = (1f - arrival.value) * solveLayout.deckRise * density }
+                        // The instrument reads after the clue slot and the line that says someone is here
+                        // (FLARE.md F18), its keys in their own order.
+                        .semantics {
+                            isTraversalGroup = true
+                            traversalIndex = 2f
+                        },
                 ) {
                     Crossfade(targetState = deckState) { state ->
                         Box(Modifier.fillMaxSize()) {
@@ -1331,6 +1584,7 @@ fun RoomScreen(
                         onVerb = { onVerb(it) },
                         onKeyTick = { haptics.keyTick() },
                         onAnyDown = { deckRepeat.cancel() },
+                        call = callKey,
                     )
                 }
             }
@@ -1391,8 +1645,61 @@ fun RoomScreen(
       ) {
           CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
       }
+      // The sender's quiet line and the hold's hint (FLARE.md F3, F5), where the room says its other
+      // quiet lines; a room notice keeps the spot when both would speak.
+      val quietText = remember(puzzle) { arrayOfNulls<String>(1) }
+      flareQuiet?.let { quietText[0] = it.text }
+      AnimatedVisibility(
+          visible = flareQuiet != null && notice == null,
+          enter = fadeIn(),
+          exit = fadeOut(),
+          modifier = Modifier
+              .align(Alignment.TopCenter)
+              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() } + 8.dp)
+              .padding(horizontal = 24.dp),
+      ) {
+          CheckVoteStatusCapsule(text = flareQuiet?.text ?: quietText[0].orEmpty(), ground = ground)
+      }
+      // The line that says someone is here (FLARE.md F11, F12): in the room bar's own frame, after its
+      // back chevron, so it covers neither the board nor the keys and moves nothing. A dismiss, a
+      // newer flare or the game ending clears it at once; it leaves by itself with the marks.
+      val lastLine = remember(puzzle) { arrayOfNulls<FlareLineContent>(1) }
+      flareLine?.let { lastLine[0] = it }
+      if (shownFlare != null) AnimatedVisibility(
+          visible = flareLineUp && flareLine != null,
+          enter = fadeIn(tween((FlareClock.fadeIn(reduceMotion) * 1000).toInt())),
+          exit = fadeOut(tween((FlareClock.fadeOut(reduceMotion) * 1000).toInt())),
+          modifier = Modifier
+              .align(Alignment.TopStart)
+              .padding(start = FLARE_LINE_START.dp, end = 8.dp)
+              .fillMaxWidth()
+              .height(with(LocalDensity.current) { roomBarHeight.toDp() })
+              // Read after the clue slot and before the keys (F18).
+              .semantics {
+                  isTraversalGroup = true
+                  traversalIndex = 1f
+              },
+      ) {
+          (flareLine ?: lastLine[0])?.let { content ->
+              FlareLine(
+                  content = content,
+                  ground = ground,
+                  onGo = { goToFlare() },
+                  onBack = { backFromFlare() },
+                  onDismiss = { shelf = shelf.dismissed() },
+                  modifier = Modifier.fillMaxSize(),
+              )
+          }
+      }
     }
 }
+
+/** The room bar's back chevron and its gap (RoomBar): the line that says someone is here starts after
+ *  them, so the way out of the room never leaves. */
+private const val FLARE_LINE_START: Float = 12f + 28f + 6f
+
+/** One quiet line of the call's own (FLARE.md F3, F5); [seq] tells two posts of one line apart. */
+internal data class FlareQuiet(val text: String, val seq: Int)
 
 /** The spectator edge (iOS SolveScreen `watchingZone`; EXPERIENCE.md Watching): the full live room,
  *  read-only, one affordance. The quiet Watching word names the seat and the Join in pill promotes it

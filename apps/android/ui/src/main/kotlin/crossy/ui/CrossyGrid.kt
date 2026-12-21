@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -162,6 +163,16 @@ fun CrossyGrid(
     // Pencil mode is on (D33): the current square gains a graphite underline, so the next letter's
     // style shows where the eyes already are.
     pencilUnderline: Boolean = false,
+    // Someone calling the room (design/solve/FLARE.md F8): the called word washed in the newest
+    // caller's colour and each caller's square solid with their initial. The viewer's own cursor
+    // square keeps its look. Null when no one is calling.
+    flare: BoardFlare? = null,
+    // The duck (F9): the squares that stay forward while the rest of the board steps back. The
+    // viewer's own word and square always stay forward. Nothing runs by default.
+    duck: BoardDuck = BoardDuck(),
+    // The flare's and the duck's strength this frame, read only inside the draw so their motion
+    // redraws the board without recomposing it.
+    flareFrame: () -> FlareFrame = { FlareFrame.REST },
     onCellTap: (Int) -> Unit = {},
     onSwipe: (SwipeIntent) -> Unit = {},
     // The live camera reported up to the room so a sibling overlay (ReactionStickerLayer) can ride the
@@ -468,11 +479,30 @@ fun CrossyGrid(
                 col >= visible.colStart && col < visible.colEnd
         }
 
+        // The flare's marks and the duck this frame (FLARE.md F8, F9). At rest both are zero and every
+        // pass below draws exactly as it always has.
+        val frame = flareFrame()
+        val flareOpacity = if (flare == null) 0f else frame.opacity
+        val duckDepth = frame.depth
+        val viewerSquare = selection?.cell
+        // Whether a square steps back: the duck runs and it is neither a requested square nor the
+        // viewer's own word or square. Its treatments keep [treatment] of their strength.
+        fun ducked(c: Int): Boolean = duckDepth > 0f && !duck.isForward(c, activeWord, viewerSquare)
+        val duckedTreatment = BoardDuck.treatment(duckDepth)
+        val duckedPaper = FlarePaint.duckedSquare(ground, duckDepth).toColor()
+        // The called squares this frame: a caller's square on the viewer's own square keeps the
+        // viewer's look (F8).
+        fun calledSquare(c: Int): FlareSquare? =
+            if (flareOpacity <= 0f || c == viewerSquare) null else flare?.squares?.get(c)
+        fun washed(c: Int): Boolean = flareOpacity > 0f && flare != null && c in flare.word && c != viewerSquare
+
         // Pass 1: cell backgrounds by the §10 precedence, over the visible window only (a zoomed 25x25
         // costs what is on screen, not 625 cells). Blocks paint recessed; playable cells paint paper,
         // then a coat of the selection color (current, then active word) or a faint teammate coat, at
         // the mark style's alphas. Under the outlined style a friend's square keeps its paper: their
-        // ring marks it (the rims pass).
+        // ring marks it (the rims pass). A ducked square sinks toward the blocks and its coat keeps a
+        // trace (F9); the flare's wash takes over a square's coat as it arrives, and a called square
+        // goes solid in its caller's colour (F8).
         for (row in visible.rowStart until visible.rowEnd) {
             for (col in visible.colStart until visible.colEnd) {
                 val c = row * cols + col
@@ -482,7 +512,10 @@ fun CrossyGrid(
                     drawRect(board.block.toColor(), origin, cellSize)
                     continue
                 }
-                drawRect(board.cell.toColor(), origin, cellSize)
+                val isDucked = ducked(c)
+                val inWash = washed(c)
+                drawRect(if (isDucked) duckedPaper else board.cell.toColor(), origin, cellSize)
+                val coat = (if (isDucked) duckedTreatment else 1f) * (if (inWash) 1f - flareOpacity else 1f)
                 when {
                     // The settled Analysis loupe drops the plain selection tint (current cell + active
                     // word): the glass is the selection now (iOS nils the frame's selection). The check,
@@ -494,7 +527,8 @@ fun CrossyGrid(
                     // cell under a pending overlay.
                     c in checkedWrong -> {
                         // The room check coat, washed in on the reveal (U6) or full at once otherwise.
-                        val (coatAlpha, coatScale) = checkCoat(c)
+                        val (washAlpha, coatScale) = checkCoat(c)
+                        val coatAlpha = washAlpha * coat
                         if (coatAlpha > 0f) {
                             if (coatScale >= 0.999f) {
                                 drawRect(board.check.toColor().copy(alpha = coatAlpha), origin, cellSize)
@@ -508,12 +542,14 @@ fun CrossyGrid(
                             }
                         }
                     }
-                    c in crossReference -> drawRect(tint.copy(alpha = markStyle.crossReferenceAlpha), origin, cellSize)
-                    !showsWordLoupe && c in activeWord -> drawRect(tint.copy(alpha = markStyle.wordAlpha), origin, cellSize)
+                    c in crossReference -> drawRect(tint.copy(alpha = markStyle.crossReferenceAlpha * coat), origin, cellSize)
+                    !showsWordLoupe && c in activeWord -> drawRect(tint.copy(alpha = markStyle.wordAlpha * coat), origin, cellSize)
                     presence.containsKey(c) -> if (markStyle.teammateAlpha > 0f) {
-                        drawRect(presence.getValue(c).first().color.toColor().copy(alpha = markStyle.teammateAlpha), origin, cellSize)
+                        drawRect(presence.getValue(c).first().color.toColor().copy(alpha = markStyle.teammateAlpha * coat), origin, cellSize)
                     }
                 }
+                if (inWash) drawRect(flare!!.wash.toColor().copy(alpha = FlarePaint.WASH_ALPHA * flareOpacity), origin, cellSize)
+                calledSquare(c)?.let { drawRect(it.solid.fill.toColor().copy(alpha = flareOpacity), origin, cellSize) }
             }
         }
 
@@ -614,8 +650,12 @@ fun CrossyGrid(
         // module unit).
         rimFrame?.let { rf ->
             for (rim in markStyle.rims(rf, cam.scale)) {
+                // A rim steps back with the square at its centre (F9).
+                val rimCol = ((rim.rect.left + rim.rect.right) / 2f / GridModule.UNIT).toInt().coerceIn(0, cols - 1)
+                val rimRow = ((rim.rect.top + rim.rect.bottom) / 2f / GridModule.UNIT).toInt().coerceIn(0, rows - 1)
+                val rimAlpha = if (ducked(rimRow * cols + rimCol)) duckedTreatment else 1f
                 drawRect(
-                    rim.color.toColor(),
+                    rim.color.toColor().copy(alpha = rimAlpha),
                     Offset(offX + rim.rect.left * s, offY + rim.rect.top * s),
                     Size((rim.rect.right - rim.rect.left) * s, (rim.rect.bottom - rim.rect.top) * s),
                     style = Stroke(rim.width * s),
@@ -638,9 +678,12 @@ fun CrossyGrid(
             if (c in geometry.blocks || !onScreen(c)) continue
             val x = offX + (c % cols) * cellPx
             val y = offY + (c / cols) * cellPx
+            // On a called square the number takes the square's mark, so it reads on the solid (F8).
+            val numberColor = calledSquare(c)?.let { lerp(board.number.toColor(), it.solid.mark.toColor(), flareOpacity) }
+                ?: board.number.toColor()
             val layout = measurer.measure(
                 number.toString(),
-                TextStyle(color = board.number.toColor(), fontSize = (GridModule.NUMBER_FONT_SIZE * s).toSp()),
+                TextStyle(color = numberColor, fontSize = (GridModule.NUMBER_FONT_SIZE * s).toSp()),
             )
             drawText(layout, topLeft = Offset(x + GridModule.NUMBER_LEADING * s, y + 1f))
         }
@@ -669,10 +712,13 @@ fun CrossyGrid(
             if (c in geometry.blocks || value.isEmpty() || !onScreen(c)) continue
             val fontUnits = glyphUnits(value.length)
             val isPencil = c in pencil
+            // On a called square the letter takes the square's mark (F8), which clears 4.5:1 on it.
+            val plain = if (isPencil) graphiteColor else inkColor
+            val glyphColor = calledSquare(c)?.let { lerp(plain, it.solid.mark.toColor(), flareOpacity) } ?: plain
             val layout = measurer.measure(
                 value,
                 TextStyle(
-                    color = if (isPencil) graphiteColor else inkColor,
+                    color = glyphColor,
                     fontSize = (fontUnits * s).toSp(),
                     fontWeight = if (isPencil) pencilWeight else glyphWeight,
                 ),
@@ -681,16 +727,42 @@ fun CrossyGrid(
             drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
         }
 
-        // Pass 6: teammate presence, the bottom-right stack (Wave 2.1d).
+        // Pass 5b: each caller's initial on their square (F8), as their puck shows it: centred and large
+        // on an empty square, small at the puck's place beside a letter.
+        flare?.squares?.forEach { (c, square) ->
+            if (calledSquare(c) == null || c in geometry.blocks || !onScreen(c) || square.initial.isEmpty()) return@forEach
+            val origin = Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx)
+            val markColor = square.solid.mark.toColor().copy(alpha = flareOpacity)
+            if (values[c].isNullOrEmpty()) {
+                val layout = measurer.measure(
+                    square.initial,
+                    TextStyle(color = markColor, fontSize = (GridModule.GLYPH_FONT_SIZE * 0.78f * s).toSp(), fontWeight = FontWeight.Bold),
+                )
+                val center = cellCenter(c, cols, cellPx, offX, offY)
+                drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+            } else {
+                val center = Offset(origin.x + GridModule.AVATAR_CENTER_X * s, origin.y + GridModule.AVATAR_CENTER_Y * s)
+                val layout = measurer.measure(
+                    square.initial,
+                    TextStyle(color = markColor, fontSize = (GridModule.AVATAR_INITIAL_FONT_SIZE * 1.15f * s).toSp(), fontWeight = FontWeight.Bold),
+                )
+                drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+            }
+        }
+
+        // Pass 6: teammate presence, the bottom-right stack (Wave 2.1d). A ducked square's marks step
+        // back with it (F9); a called square says who is there by itself, so no puck rides it (F8).
         for ((c, marks) in presence) {
             if (c in geometry.blocks || !onScreen(c)) continue
+            val markAlpha = (if (ducked(c)) duckedTreatment else 1f) * (if (calledSquare(c) != null) 1f - flareOpacity else 1f)
+            if (markAlpha <= 0f) continue
             val origin = Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx)
             if (marks.size == 1) {
                 val mark = marks.first()
-                drawDirectionArrow(origin, s, mark)
-                drawPuck(origin, s, mark.color.toColor(), mark.initial, measurer)
+                drawDirectionArrow(origin, s, mark, markAlpha)
+                drawPuck(origin, s, mark.color.toColor(), mark.initial, measurer, markAlpha)
             } else {
-                drawCountBadge(origin, s, marks.first().color.toColor(), marks.size, measurer)
+                drawCountBadge(origin, s, marks.first().color.toColor(), marks.size, measurer, markAlpha)
             }
         }
 
@@ -779,7 +851,7 @@ private fun glyphUnits(length: Int): Float {
 }
 
 /** The direction arrow, top-right of the module (a small triangle pointing along the cursor axis). */
-private fun DrawScope.drawDirectionArrow(cellOrigin: Offset, unitScale: Float, mark: PresenceMark) {
+private fun DrawScope.drawDirectionArrow(cellOrigin: Offset, unitScale: Float, mark: PresenceMark, alpha: Float = 1f) {
     val ox = cellOrigin.x + GridModule.ARROW_ORIGIN_X * unitScale
     val oy = cellOrigin.y + GridModule.ARROW_ORIGIN_Y * unitScale
     val sz = GridModule.ARROW_SIZE * unitScale
@@ -795,25 +867,25 @@ private fun DrawScope.drawDirectionArrow(cellOrigin: Offset, unitScale: Float, m
         }
         close()
     }
-    drawPath(path, mark.color.toColor())
+    drawPath(path, mark.color.toColor().copy(alpha = alpha))
 }
 
 /** The avatar puck, bottom-right: a filled disc in the writer's color with the initial in it. The
  *  initial paints white for legibility on any roster color (a neutral, not a brand paint). */
-private fun DrawScope.drawPuck(cellOrigin: Offset, unitScale: Float, color: Color, initial: String, measurer: TextMeasurer) {
+private fun DrawScope.drawPuck(cellOrigin: Offset, unitScale: Float, color: Color, initial: String, measurer: TextMeasurer, alpha: Float = 1f) {
     val center = Offset(cellOrigin.x + GridModule.AVATAR_CENTER_X * unitScale, cellOrigin.y + GridModule.AVATAR_CENTER_Y * unitScale)
-    drawCircle(color, GridModule.AVATAR_RADIUS * unitScale, center)
+    drawCircle(color.copy(alpha = alpha), GridModule.AVATAR_RADIUS * unitScale, center)
     if (initial.isEmpty()) return
-    val layout = measurer.measure(initial, TextStyle(color = Color.White, fontSize = (GridModule.AVATAR_INITIAL_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
+    val layout = measurer.measure(initial, TextStyle(color = Color.White.copy(alpha = alpha), fontSize = (GridModule.AVATAR_INITIAL_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
     drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
 }
 
 /** The count badge, bottom-right: several teammates in one cell collapse here, never the top-right
  *  slot that collides with the clue number. */
-private fun DrawScope.drawCountBadge(cellOrigin: Offset, unitScale: Float, color: Color, count: Int, measurer: TextMeasurer) {
+private fun DrawScope.drawCountBadge(cellOrigin: Offset, unitScale: Float, color: Color, count: Int, measurer: TextMeasurer, alpha: Float = 1f) {
     val center = Offset(cellOrigin.x + GridModule.BADGE_CENTER_X * unitScale, cellOrigin.y + GridModule.BADGE_CENTER_Y * unitScale)
-    drawCircle(color, GridModule.BADGE_RADIUS * unitScale, center)
-    val layout = measurer.measure(count.toString(), TextStyle(color = Color.White, fontSize = (GridModule.BADGE_COUNT_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
+    drawCircle(color.copy(alpha = alpha), GridModule.BADGE_RADIUS * unitScale, center)
+    val layout = measurer.measure(count.toString(), TextStyle(color = Color.White.copy(alpha = alpha), fontSize = (GridModule.BADGE_COUNT_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
     drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
 }
 
