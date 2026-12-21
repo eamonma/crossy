@@ -83,7 +83,7 @@ describe("every stored title the server can send is said (lines.json)", () => {
   it("says the catalog's words, numbers under ten as words and times in prose", () => {
     const [said] = sayTitles([sprinter()]);
     expect(said?.name).toBe("The sprinter");
-    expect(said?.line).toBe("For 14 squares in 28 seconds.");
+    expect(said?.line).toBe("For rattling off 14 squares in 28 seconds.");
     const [six] = sayTitles([
       sprinter({
         line: {
@@ -92,7 +92,7 @@ describe("every stored title the server can send is said (lines.json)", () => {
         },
       }),
     ]);
-    expect(six?.line).toBe("For putting six wrong letters right in one pass.");
+    expect(six?.line).toBe("For fixing six of our wrong letters in one pass.");
   });
 
   it("a time on the solve clock reads as a moment: four minutes in", () => {
@@ -221,7 +221,7 @@ describe("a title is read as sent, or dropped whole", () => {
     const [said] = sayTitles([
       sprinter({ kind: "nonsense", name: { key: "jinx.name", args: {} } }),
     ]);
-    expect(said?.name).toBe("The jinx");
+    expect(said?.name).toBe("Great minds");
   });
 });
 

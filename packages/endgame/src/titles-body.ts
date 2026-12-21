@@ -4,9 +4,9 @@
 // the server chooses the key, a device looks it up under `endgame.title.` and formats the values.
 //
 // Every title is a name and a line. The name is the kind's one fixed name ("The sprinter"); the
-// line is the counted fact, said aloud ("For 14 squares in 28 seconds."). A few kinds have a
-// second line for a shape of the fact (every square, one each) or for a solver alone, whose room
-// lines take "you" for "we". No threshold is applied here: every choice reads a stored fact.
+// line is the counted fact, said aloud ("For rattling off 14 squares in 28 seconds."). A few kinds
+// have a second line for a shape of the fact (every square, one each) or for a solver alone, whose
+// room lines take "you" for "we". No threshold is applied here: every choice reads a stored fact.
 //
 // INV-6: a line is a key and typed values: clues, seconds and whole numbers.
 
