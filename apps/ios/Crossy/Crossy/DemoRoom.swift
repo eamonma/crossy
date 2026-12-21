@@ -671,9 +671,10 @@ extension DemoRoom {
                 "IOU", "LOVE", "ROSE", "X", "EIGHTY", "CAT", "DO", "NINE", "SUN",
             ]
             try? await Task.sleep(for: .milliseconds(300))
-            var seq = store.seq
+            // Each event takes the store's next seq when it goes, since Bee's reactions take
+            // seqs too; a stale counter would gap and send the room resyncing.
             for (index, cell) in picks.enumerated() {
-                seq += 1
+                let seq = store.seq + 1
                 await transport.deliver(
                     .cellSet(
                         CellSetMessage(
@@ -681,6 +682,10 @@ extension DemoRoom {
                             by: index.isMultiple(of: 2) ? "bee" : "you",
                             commandId: "demo-rebus-\(cell)", at: DemoFixture.isoNow(),
                             pencil: index % 5 == 3)))
+                // Let the store take it before the next one reads its seq.
+                for _ in 0..<50 where store.seq < seq {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
             }
             // A friend's puck on a rebus square narrows it (R22).
             if let puck = picks.first {
@@ -689,11 +694,11 @@ extension DemoRoom {
             }
             guard mode == "check" else { return }
             try? await Task.sleep(for: .milliseconds(400))
-            seq += 1
             await transport.deliver(
                 .puzzleChecked(
                     PuzzleCheckedMessage(
-                        seq: seq, wrongCells: Array(picks.prefix(2)) + picks.dropFirst(3).prefix(1),
+                        seq: store.seq + 1,
+                        wrongCells: Array(picks.prefix(2)) + picks.dropFirst(3).prefix(1),
                         checkCount: 1, by: "bee", commandId: "demo-rebus-check",
                         at: DemoFixture.isoNow())))
         default:
