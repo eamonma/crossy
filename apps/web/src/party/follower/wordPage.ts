@@ -4,11 +4,16 @@
 // (ScreenPlayer.storyOf is EndgamePlayer.partsOf; storyLines.ts is the phone's text; goRows.ts
 // draws each go's squares and steps a row back from the line on both), and one
 // clock, the screening's, moves the lifted word, the rows and the tape together. Pure.
+import { markedRow } from "../../endgame/goTap";
+import type { Replay } from "../../endgame/goTap";
 import type { PlayLog } from "../../endgame/playLog";
 import type { StoryParts } from "../../endgame/player";
-import { TapeLayout, rowAtStep } from "../../endgame/wordStory";
+import { TapeLayout } from "../../endgame/wordStory";
 import { SCREENING, frameAt } from "./wordScreening";
 import type { Frame, FrameOptions, Screening } from "./wordScreening";
+
+/** The tries as Story's replay names them: the word's own run, from the top. */
+const WORD_RUN: Replay = { kind: "word", from: 0, t0: 0 };
 
 export { clueLength, storyCounts, storyTimes } from "../../endgame/storyLines";
 export { QUIET, inkAt, squareFaces } from "../../endgame/goRows";
@@ -51,7 +56,9 @@ export function momentAt(
     (o.reduced === true || o.again === true ? 0 : SCREENING.openMs) +
     SCREENING.leadMs;
   const elapsed = Math.max(0, (ms - start) / 1000);
-  const row = rowAtStep(parts.rows, parts.story, frame.step);
+  // The tries are Story's word run from the top, so the row is the one Story marks: the go about
+  // to play is marked before its first keystroke lands.
+  const row = markedRow(WORD_RUN, frame.step, parts.rows, parts.story);
   return {
     frame,
     row,

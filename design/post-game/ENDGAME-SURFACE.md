@@ -792,7 +792,9 @@ holds and changes no pick and no sentence.
   that would run past WORD_CAP takes a shorter step for the whole of it, down to
   WORD_FLOOR, so its rate holds from the first keystroke to the last and from wherever
   it resumes. The first keystroke lands one step in. Play runs from the held step, or
-  from the top when the word stands whole. Speed and the hold apply.
+  from the top when the word stands whole. Speed and the hold apply. **The party TV**
+  replays a shown word on this clock, at 1×, after its rise and lead (`wordScreening.ts`),
+  and holds only once the last keystroke and the closing step have played.
 - **Moving between words.** The pager, Down and Up, and on iOS a sideways swipe on the
   page, as a ring. **iOS** pages for real: the next word's page, its head with it, follows
   the finger, and on release the word turns past half the width or on a flick, else the

@@ -55,6 +55,17 @@ describe("where the screening stands in the word's story", () => {
     expect(last).toBe(word.rows.length - 1);
   });
 
+  it("Story's marked row: from the tries' first frame the go about to play is marked, before its first keystroke lands", () => {
+    // Story marks the row a run stands in until it lands its first keystroke (goTap markedRow).
+    const first = screening.clock.lands(0)[0]!;
+    expect(first).toBeGreaterThan(0);
+    const m = momentAt(word, screening, triesFrom + 1, o);
+    expect(m.frame.phase).toBe("tries");
+    expect(m.frame.step).toBe(0);
+    expect(m.row).toBe(0);
+    expect(m.played).toBe(0);
+  });
+
   it("held, the word is whole: no row playing, every row played, the tape run out", () => {
     const m = momentAt(word, screening, triesFrom + screening.triesMs + 10, o);
     expect(m.held).toBe(true);

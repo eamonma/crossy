@@ -109,7 +109,8 @@ describe("Lifted", () => {
     expect(lift()).toBe(0);
     run(SCREENING.openMs / 1000);
     expect(lift()).toBe(1);
-    run(SCREENING.leadMs / 1000 + SCREENING.cap + 1);
+    // The tries are Story's replay of the word (ENDGAME-SURFACE.md 5): over by its own clock.
+    run(SCREENING.leadMs / 1000 + storyOf(clue).clock.duration(0) + 0.1);
     expect(lifted()?.dataset.phase).toBe("held");
     // The clue number rides the first square.
     expect(host.querySelector(".tv-lifted-sq text")?.textContent).toBe(

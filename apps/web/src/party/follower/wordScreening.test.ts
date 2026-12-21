@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPlayLog } from "../../endgame/playLog";
 import type { Keystroke } from "../../endgame/wire";
-import { WordStory } from "../../endgame/wordStory";
+import { STORY, SteadyClock, WordStory } from "../../endgame/wordStory";
 import {
   SCREENING,
   facesAt,
@@ -34,14 +34,24 @@ const KEYS: Keystroke[] = [
   k(12, "ivo", "W", 90, true, true),
 ];
 
-/** A word's parts as the phone's Story cuts them (EndgamePlayer.partsOf), screened. */
+/** A word's parts as the phone's Story cuts and paces them (EndgamePlayer.partsOf). */
+const partsOf = (keys: readonly Keystroke[], cells: readonly number[]) => {
+  const story = new WordStory(keys, cells, null);
+  return { story, clock: new SteadyClock(story), word: { cells } };
+};
+
+/** A word's parts, screened. */
 const screen = (keys: readonly Keystroke[], cells: readonly number[]) =>
-  screenWord({ story: new WordStory(keys, cells, null), word: { cells } });
+  screenWord(partsOf(keys, cells));
 
 describe("the TV screens the phone's own story of a word", () => {
   it("screenWord paces the parts it is given and cuts no story of its own", () => {
     const story = new WordStory(KEYS, CELLS, 95);
-    const s = screenWord({ story, word: { cells: CELLS } });
+    const s = screenWord({
+      story,
+      clock: new SteadyClock(story),
+      word: { cells: CELLS },
+    });
     expect(s.story).toBe(story);
     expect(s.keys).toBe(story.keys);
     expect(s.cells).toEqual(CELLS);
@@ -128,15 +138,6 @@ describe("the TV paces the word itself (no time on the wire)", () => {
     expect(held).toMatchObject({ phase: "held", step: KEYS.length });
   });
 
-  it("the replay's length is bounded whatever the solve clock said", () => {
-    const long = Array.from({ length: 200 }, (_, i) =>
-      k(10 + (i % 3), "ivo", i % 2 ? "A" : null, i * 400, false),
-    );
-    expect(screen(long, CELLS).triesMs).toBeLessThanOrEqual(
-      SCREENING.cap * 1000 + 1,
-    );
-  });
-
   it("sent again, it skips the opening and replays the tries", () => {
     const s = screen(KEYS, CELLS);
     expect(frameAt(s, 0, { again: true }).phase).toBe("lead");
@@ -161,6 +162,73 @@ describe("the TV paces the word itself (no time on the wire)", () => {
     expect(facesAt(s, f.step).some((x) => x.k === "letter" && !x.correct)).toBe(
       true,
     );
+  });
+});
+
+// ENDGAME-SURFACE.md section 5, "Steady replay": every keystroke takes WORD_STEP, a change of go
+// GO_BEAT more, and a replay past WORD_CAP takes a shorter step for the whole of it, down to
+// WORD_FLOOR. The phones and the web's Story play a word on that clock; so does the TV.
+describe("Story's steady replay: the TV's word keeps the phone's pace", () => {
+  /** Ivo and Mara trading a long word back and forth: twenty goes, sixty keystrokes. */
+  const LONG: Keystroke[] = Array.from({ length: 60 }, (_, i) =>
+    k(
+      CELLS[i % 3] as number,
+      Math.floor(i / 3) % 2 === 0 ? "ivo" : "mara",
+      "ABC"[i % 3] as string,
+      i,
+      true,
+    ),
+  );
+  const triesAt = SCREENING.openMs + SCREENING.leadMs;
+
+  /** The step the TV shows `seconds` into its tries. */
+  const stepAt = (s: ReturnType<typeof screen>, seconds: number) =>
+    frameAt(s, triesAt + seconds * 1000, {}).step;
+
+  it("WORD_STEP and GO_BEAT: each try lands when Story lands it", () => {
+    const parts = partsOf(KEYS, CELLS);
+    const s = screenWord(parts);
+    expect(parts.clock.step).toBe(STORY.wordStep);
+    expect(parts.clock.beat).toBe(STORY.goBeat);
+    parts.clock.lands(0).forEach((t, i) => {
+      expect(stepAt(s, t - 0.01)).toBe(i);
+      expect(stepAt(s, t + 0.01)).toBe(i + 1);
+    });
+  });
+
+  it("the word holds once Story's replay of it is over, its closing step included", () => {
+    const parts = partsOf(KEYS, CELLS);
+    const s = screenWord(parts);
+    const end = parts.clock.duration(0);
+    expect(s.triesMs).toBeCloseTo(end * 1000, 6);
+    expect(frameAt(s, triesAt + end * 1000 - 10, {}).phase).toBe("tries");
+    expect(frameAt(s, triesAt + end * 1000 + 10, {}).phase).toBe("held");
+  });
+
+  it("WORD_CAP: a long word takes Story's shorter step and lands every keystroke before it holds", () => {
+    const parts = partsOf(LONG, CELLS);
+    const s = screenWord(parts);
+    expect(parts.clock.step).toBeLessThan(STORY.wordStep);
+    const lands = parts.clock.lands(0);
+    const last = lands[lands.length - 1] as number;
+    expect(last).toBeCloseTo(STORY.wordCap, 6);
+    expect(stepAt(s, last - 0.01)).toBe(LONG.length - 1);
+    expect(frameAt(s, triesAt + (last - 0.01) * 1000, {}).phase).toBe("tries");
+    expect(stepAt(s, last + 0.01)).toBe(LONG.length);
+  });
+
+  it("WORD_FLOOR: a word too long for the cap at the floor still plays every keystroke, never cut short", () => {
+    const many = Array.from({ length: 200 }, (_, i) =>
+      k(10 + (i % 3), "ivo", i % 2 ? "A" : null, i * 400, false),
+    );
+    const parts = partsOf(many, CELLS);
+    const s = screenWord(parts);
+    expect(parts.clock.step).toBe(STORY.wordFloor);
+    const lands = parts.clock.lands(0);
+    expect(s.triesMs).toBeCloseTo(parts.clock.duration(0) * 1000, 6);
+    lands.forEach((t, i) => {
+      expect(stepAt(s, t - 0.001)).toBe(i);
+    });
   });
 });
 
