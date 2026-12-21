@@ -213,9 +213,7 @@ describe("Story's steady replay: the TV's word keeps the phone's pace", () => {
     const last = lands[lands.length - 1] as number;
     expect(last).toBeCloseTo(STORY.wordCap, 6);
     expect(stepAt(s, last - 0.01)).toBe(LONG.length - 1);
-    expect(frameAt(s, triesAt + (last - 0.01) * 1000, {}).phase).toBe(
-      "tries",
-    );
+    expect(frameAt(s, triesAt + (last - 0.01) * 1000, {}).phase).toBe("tries");
     expect(stepAt(s, last + 0.01)).toBe(LONG.length);
   });
 
