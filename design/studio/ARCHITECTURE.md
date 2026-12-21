@@ -1,0 +1,1308 @@
+---
+status: proposed
+---
+
+# The Studio: data model, versioning, API and services
+
+Status: proposal for review, 2026-12-21. Nothing here is built.
+
+The Studio is where people make crosswords in Crossy. This document decides how a puzzle in the
+making is stored, how it changes over time, how it becomes something people solve, and which
+code owns what. How the grid is drawn is a separate design; section 11 states the seam.
+
+Words follow the Studio glossary: grid, square, block (a black square), entry, crossing, clue,
+answer, fill, autofill, suggestion, word list, score, minimum score, theme entry, revealer,
+symmetry, rebus. Section 16 lists the few terms this design needs that the glossary lacks.
+
+## 1. Summary
+
+**What is stored.** One JSON document per puzzle, saved whole, with a save counter. It holds
+the squares, what the maker has written about each answer, the title and byline, and the
+autofill settings. Entries, clue numbers and crossings are worked out from the squares every
+time and never stored.
+
+**The rule for clues.** A clue belongs to its answer's letters, not to a place in the grid. It
+shows wherever those letters are and waits when they are not. Change TEMPO to TEMPT and the clue
+steps aside; change it back next week and the clue returns. No edit to the grid can delete or
+move a clue, because grid edits never touch clues at all. The answer as written (ICE CREAM for
+ICECREAM) and the theme entry mark live in the same place and follow the same rule.
+
+**Saving.** Edits apply on the device first and are kept there. The device then sends the whole
+document with the save counter it started from. If another device saved meanwhile, the two sets
+of changes are merged when they touch different entries. When they touch the same entry they are
+never mixed: the device in hand wins and the other copy is kept as a version.
+
+**Four kinds of version, four names.**
+
+| Name           | What it is                                | Rule                                          |
+| -------------- | ----------------------------------------- | --------------------------------------------- |
+| schema version | the shape of the document format          | newer code upgrades old documents on open     |
+| revision       | the save counter of one puzzle            | every save names the revision it started from |
+| version        | a kept copy the maker can open or restore | never changes; restore moves forward          |
+| edition        | a published copy that people solve        | never changes; a correction is a new edition  |
+
+**Publishing.** Publishing compiles the document into the same `ServerPuzzle` that uploads
+produce and stores it in today's `puzzles` table. Rooms work unchanged. A solver never receives
+a solution, and the maker's letters travel only to the maker, on Studio routes, under a type the
+solving code cannot hold.
+
+**Services.** No new service. The document's rules are a pure package that the browser and the
+API both run. The API gains one module and seven tables, all written by the API alone. Autofill
+stays in the browser behind a port that could move to a server.
+
+**Checked.** The core was written as a throwaway spike and attacked with property tests: random
+edits, undo across a reload, two devices with offline spells and lost responses, schema
+upgrades, publishing. Fifteen properties pass at 3,000 runs each. The spike changed the design
+in five places (section 13).
+
+## 2. The decisions that cost most to reverse
+
+Ranked by the cost of changing later. Each gives the alternatives, the choice and its price.
+
+### D1. A clue's identity is its answer's letters
+
+_Alternatives._ (a) Clue number and direction, as .puz, ipuz and .xd store it. A block added
+anywhere renumbers every later clue, so clues land on the wrong entries without a sound.
+(b) First square and direction, as Phil does. A clue survives a change of length or letters, and
+is deleted the moment its first square stops starting an entry. (c) The exact list of squares, as
+Exet and .jpz do. Lengthen an entry by one square and its clue is discarded. (d) A stored entry
+record with its own id and a rule that re-attaches records after each grid change. Every such
+rule guesses in the hard cases (an entry split in two, two merged into one).
+(e) The answer's letters, as Crosshare and Crossword Compiler do.
+
+_Choice._ (e), made durable. The document holds a map from letters to an answer record: the
+answer as written, its clues, its theme entry mark. An entry shows the record whose key equals
+its letters exactly. Nothing is bound by position. A record also remembers where the maker last
+worked on it, used only to offer it back ("This entry was TOES. Use its clue?").
+
+_Why._ Three guarantees fall out without any re-attaching code. A clue is never shown against
+letters it was not written for. No grid edit can lose a clue, since grid edits do not write to
+the map. A clue returns with its letters, in any place. Crossword Compiler does the same within
+one editing session ("If the word is restored to the grid during the same editing session (even
+to another slot in the grid!), the clue is restored as well"); here it holds forever.
+
+_Price._ An entry that is not yet filled has no clue of its own; the Theme entries panel is
+where a clue is written before its answer is in the grid. Two entries with the same letters
+share one record, which is also an error every outlet rejects. A puzzle that repeats an answer on
+purpose and clues it two ways needs an added field (section 14).
+
+### D2. The saved thing is the whole document, with a revision
+
+_Alternatives._ A log of edits with snapshots. A replicated document (Yjs or Automerge). Both
+are written out and run through every scenario in section 12.
+
+_Choice._ One row per puzzle holding the whole document and an integer revision. A save is
+`PUT` with `If-Match`. The server validates the whole document on every save.
+
+_Why._ The document is 5 to 60 KB and has one author. A whole save is smaller than one batch of
+Figma's change journal, the server can check every invariant on every write, and a schema
+upgrade touches one shape. A log makes every past command a format that must be replayed
+forever. A replicated document merges two devices' letters inside one entry and cannot enforce a
+rule that spans squares.
+
+_Price._ History is as fine as the kept versions, not every keystroke. Each save sends the whole
+document (about 8 KB compressed for a 21 by 21). Two people editing at once needs a live channel
+(section 14).
+
+### D3. Edits are key-level changes on a flat, addressable document
+
+_Choice._ Every part of the document has an address: a square by row and column, an answer
+record by its letters, a clue by its id. Any edit is a small set of `{path, before, after}`
+changes. Undo, merge and compare all use that one form. Commands are named and serializable, but
+only their effects are ever stored.
+
+_Why._ It is Figma's model (a map of objects to properties, last writer wins per property) and
+Linear's. It makes undo exact for free, makes a three-way merge a set operation, and is the form
+a live channel would send. Because effects are stored and not commands, a command can change
+meaning in a later release without breaking any saved history.
+
+_Price._ Fields that only mean something together must be one address. The spike found this the
+hard way (section 13): a letter and whether it is a suggestion are one register.
+
+### D4. The boundary to solving is a compile step into today's `puzzles`
+
+_Choice._ An edition is produced by one pure function, document to `ServerPuzzle`, followed by
+the same domain checks and digest that vendor ingestion runs. It lands in `puzzles`. Games,
+`puzzle_snapshot`, the session service and every client are untouched.
+
+_Why._ The solving product already treats a puzzle as an immutable template. Publishing becomes
+one more translator into the catalog, not a second kind of puzzle.
+
+_Price._ The Studio can hold things a room cannot play yet (bars, given letters, grids past 25
+by 25). Publishing names each one as an error; export still works.
+
+### D5. Snapshots and editions never change; names and pointers do
+
+_Choice._ Git's split. A snapshot row is written once. Versions are named pointers to
+snapshots. An edition points to the snapshot it was compiled from and to its `puzzles` row.
+Restore writes a new revision equal to an old snapshot; it never rewinds.
+
+_Price._ Storage grows with kept versions; automatic ones are thinned (section 9).
+
+### D6. Identities
+
+| Thing                      | Identity                                            | Minted by                                 |
+| -------------------------- | --------------------------------------------------- | ----------------------------------------- |
+| puzzle (Studio)            | UUID                                                | the device, so a puzzle can start offline |
+| square                     | row and column                                      | derived                                   |
+| entry                      | direction and first square, within one grid pattern | derived, not stable across grid edits     |
+| answer record              | its letters, A to Z and 0 to 9                      | derived from what was typed               |
+| clue                       | random id, unique in the document                   | the device                                |
+| snapshot, version, edition | UUID; editions also numbered 1, 2, 3 per puzzle     | the server                                |
+| word list                  | id and version (a content digest)                   | the publisher of the list                 |
+
+Nothing durable points at an entry. Comments and test-solve feedback, when they come, anchor to
+a square, an answer's letters or a clue id.
+
+### D7. What runs where
+
+The document's rules run in the browser and in the API from one package. Autofill runs in the
+browser. Nothing of the Studio is in the session service. Section 10 gives the modules.
+
+## 3. The document
+
+Types are TypeScript, as they would be written in `packages/protocol/src/studio/`.
+
+```ts
+/** A letter or letters in a square. Opaque: it is not assignable to string (section 7). */
+type Fill = { readonly __fill: unique symbol };
+type Letters = string; // an answer's letters: A-Z and 0-9, ASCII upper case, length >= 2
+type Dir = "across" | "down";
+type Place = { dir: Dir; row: number; col: number }; // an entry's first square
+
+interface StudioDocument {
+  schemaVersion: 1;
+  type: "crossword"; // later: "acrostic" and others are other document types
+  rules: Rules;
+  grid: { rows: number; cols: number; squares: Square[] }; // row-major, like the rest of Crossy
+  answers: Record<Letters, AnswerRecord>;
+  meta: Meta; // published with the puzzle
+  autofill: AutofillSettings;
+  notes?: string; // the maker's private notes; never published
+}
+
+type Square =
+  | { kind: "block" }
+  | { kind: "void" } // not part of the grid: makes a grid that is not a rectangle
+  | {
+      kind: "open";
+      fill?: Fill; // more than one letter is a rebus
+      suggested?: true; // autofill put it there and the maker has not accepted it
+      run?: number; // which autofill run placed it (autofill.runs)
+      locked?: true; // autofill and fixes leave it alone
+      given?: true; // shown to the solver from the start
+      circle?: true;
+      shade?: string; // "gray" or "#rrggbb"
+      barRight?: true; // a bar between this square and the one to its right
+      barBelow?: true;
+    };
+
+interface AnswerRecord {
+  answer?: string; // the answer as written: "ice cream" for ICECREAM
+  enumeration?: string; // only to overrule the count worked out from `answer`
+  clues: Clue[]; // candidates, in the maker's order
+  final?: string; // id of the clue the maker is done with
+  themeEntry?: true;
+  revealer?: true;
+  required?: boolean; // a theme entry that must be in the grid, or one to place if it fits
+  explanation?: string; // for the solver after solving; cryptics use it
+  note?: string; // private
+  lastEntry?: Place; // where the maker last worked on this record: for offers only
+}
+
+interface Clue {
+  id: string;
+  parts: CluePart[]; // styled text and references to other entries
+  source: "maker" | "clueBook" | "dictionary" | "suggested" | "import";
+  accepted: boolean; // true for the maker's own; otherwise set by the accept action
+  from?: { name: string; version?: string; at?: string }; // which book, dictionary or service
+  edited?: true; // the maker changed the text after it arrived
+  difficulty?: 1 | 2 | 3;
+  ignoredWarnings?: string[];
+}
+type CluePart =
+  | { t: string; s?: ("b" | "i" | "sub" | "sup")[] } // the runs PROTOCOL.md section 12 defines
+  | { ref: Place; was?: Letters }; // "17 Across", read with today's number
+
+interface Meta {
+  title: string;
+  byline: string;
+  editor?: string;
+  copyright?: string;
+  blurb?: string; // a note shown to solvers
+  date?: string; // ISO date
+}
+
+interface Rules {
+  preset:
+    | "american"
+    | "mini"
+    | "themeless"
+    | "britishBlocked"
+    | "britishBarred"
+    | "custom";
+  symmetry:
+    | "none"
+    | "rotational"
+    | "quarterTurn"
+    | "leftRight"
+    | "upDown"
+    | "diagonal"
+    | "antiDiagonal";
+  minEntryLength: number; // 3 for American presets
+  uncheckedAllowed: boolean; // British grids check about half the squares
+  connected: boolean; // all-over interlock
+  maxWordCount: number | null; // 78 for a themed 15 by 15
+  enumerations: boolean; // print (3,5) after each clue
+}
+
+interface AutofillSettings {
+  wordLists: WordListRef[]; // in priority order: the first list that has a word gives its score
+  minScore: number;
+  excluded: Letters[]; // words autofill may not use in this puzzle; sorted
+  runs: Record<number, AutofillRun>; // runs that still have letters in the grid
+}
+type WordListRef = { id: string; version: string };
+interface AutofillRun {
+  at: string;
+  engine: string; // name and version of the filler
+  seed: number;
+  wordLists: WordListRef[];
+  minScore: number;
+  ownWords: number; // the revision of the maker's own word edits at the time
+}
+```
+
+### 3.1 Squares: what is state and what is a mark
+
+| Field                        | Kind                  | Changes entries | Reaches the solver                              |
+| ---------------------------- | --------------------- | --------------- | ----------------------------------------------- |
+| `kind` (open, block, void)   | pattern               | yes             | yes; a void is drawn as a block in a room today |
+| `barRight`, `barBelow`       | pattern               | yes             | not playable in a room yet                      |
+| `fill`                       | content               | no              | as the solution, server-side only               |
+| `suggested`, `run`, `locked` | the letter's standing | no              | never                                           |
+| `given`                      | content               | no              | not playable in a room yet                      |
+| `circle`, `shade`            | mark                  | no              | yes (`circles`, `shadedCircles`)                |
+
+Marks are part of the puzzle, since clues refer to them ("the circled letters"). They are not
+display preferences. A bar belongs to the square on its left or above it, so each bar has one
+home. A block or void carries nothing else. Grids run to 50 by 50; a room plays up to 25 by 25.
+
+`fill`, `suggested`, `locked` and `given` are saved and merged as one value per square, "the
+letter and its standing" (D3, section 13).
+
+A lock is stored on squares. An entry is locked when all its squares are; "Lock entry" locks
+each of its squares. A locked letter cannot be changed, cleared or turned into a block until it
+is unlocked, and locking a suggestion accepts it.
+
+### 3.2 Entries are derived
+
+An entry is a run of two or more open squares, across or down, ended by a block, a void, a bar
+or the edge. `entries(document)` returns each with its direction, first square, squares, number
+and letters (`null` until every square is filled). Numbering is the same function the solving
+side uses (`numberGrid` in `packages/engine`), so the Studio and a room cannot disagree. A single
+open square with no neighbour in a direction has no entry in that direction.
+
+### 3.3 Answers, clues and how they meet entries
+
+Three rules, each a named invariant with a property test (section 8).
+
+- **R1, never misplaced.** An entry shows the answer record whose key equals its letters, and no
+  other. An entry that is not filled shows none.
+- **R2, never lost.** Only a command the maker aims at a record or a clue changes one. No grid
+  command writes to `answers`: not blocks, letters, autofill, resize or import over a grid.
+- **R3, offered, not moved.** When an entry's letters have no record, the records the maker last
+  worked on at that place (`lastEntry`) and the maker's clue book entries for those letters are
+  offered. Taking one copies it to the new letters and leaves the original.
+
+"Words not in the grid" is the list of records whose letters no entry spells. It holds theme
+entries waiting for a place and clues for answers that were filled over. Nothing in it expires.
+The maker can delete from it; nothing else can.
+
+What happens in the cases that matter:
+
+| Edit                                     | Result                                                                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| A block moves and the answer shifts over | The clue is already there: same letters, new place                           |
+| A letter changes                         | The record steps aside, offered at that place as "was TEMPO"                 |
+| The letter changes back, any time later  | The record shows again, final clue and all                                   |
+| An entry is cleared and retyped          | The same                                                                     |
+| A block splits a clued entry             | Neither half spells it, so the record waits; undo or retyping brings it back |
+| Autofill refills an area                 | Records for replaced answers wait; they return if the words do               |
+
+### 3.4 The answer as written
+
+The grid holds ICECREAM; the answer is ICE CREAM. The written form (spaces, hyphens,
+apostrophes, capitals) is `AnswerRecord.answer`, stored under the letters it spells. A check
+enforces that it spells exactly its key, so it can never drift from its entry. Rebus squares do
+not matter: the key is the letters of the squares joined.
+
+Where the written form comes from, in order:
+
+1. **The maker.** Typed as a theme entry ("hot dog"), or edited on an entry. Stored.
+2. **A word list that carries it.** A list line may hold a written form beside the word and its
+   score, as CrossFire's lists carry punctuation. Read from the list, shown as from the list, and
+   stored only when the maker accepts it or the puzzle is published.
+3. **A guess.** Splitting the letters by the word list. Shown as a guess, never stored, and
+   never published. THEIRS and THE IRS share letters, which is why. When a list holds two forms
+   for one set of letters, both are offered and neither is taken as fact.
+
+`answerFor(letters)` returns `{ text, from: "maker" | "wordList" | "guess" }`. What uses it:
+
+- **Counts.** `(3,5)` and `(2-4)` are worked out from the written form. `enumeration` overrules
+  it for the rare clue that needs to. With `rules.enumerations` on, publishing an answer whose
+  form is a guess is an error.
+- **Repeats.** The repeated-word warning compares the words of written answers, so HOT DOG and
+  HOT TUB are caught as well as two identical entries. A repeat that rests on a guess is worded
+  as a maybe.
+- **Looking up a definition.** The written form is what is looked up.
+- **Import and export.** ipuz carries `answer` and `enumeration` per clue; .jpz a word's
+  `solution="Big Ben"` and a clue's `format`; .xd the letters only; .puz nothing.
+
+### 3.5 Clues from more than one source
+
+A record holds any number of candidate clues. Each says where it came from and whether the maker
+has accepted it. A clue the maker typed is accepted from the start. A clue from the clue book, a
+dictionary or a suggestion service arrives `accepted: false`, and editing it sets `edited` but
+does not accept it. The final clue must be an accepted one. Publishing an entry whose clue is not
+accepted is an error (`CLUE_NOT_ACCEPTED`), in every preset. The snapshot behind an edition keeps
+each published clue's source, so "which clues were suggested" can be answered later.
+
+Whether a dictionary or a language model drafts clues is undecided, and this design builds
+neither. If a server call is added, it belongs to a `lookup` part of the API's Studio module
+behind a `ClueSource` port, one adapter per source, with any vendor SDK confined to the adapter's
+folder by a boundary rule. The call takes letters and the written answer and returns candidates.
+It never reads or writes a puzzle. The browser adds what comes back with the ordinary `addClue`
+command, so the document does not know the service exists. An answer from an unpublished puzzle
+would leave for a third party only when the maker asks for it (section 15, question 5).
+
+### 3.6 Presets, rules and later kinds
+
+A preset is a named set of rule values. Creating a puzzle copies the preset's values into
+`rules`, so a later change to a preset never alters an existing puzzle. Rules drive warnings,
+the symmetric partner of a block, and autofill's limits. They never stop an edit. Limits differ
+by outlet (78 words at the Times, 80 at Universal), which is why they are values and not code.
+
+| Preset         | Symmetry   | Min length | Unchecked | Max words | Pattern        |
+| -------------- | ---------- | ---------- | --------- | --------- | -------------- |
+| american 15x15 | rotational | 3          | no        | 78        | blocks         |
+| themeless      | rotational | 3          | no        | 72        | blocks         |
+| mini           | none       | 2          | no        | none      | blocks         |
+| britishBlocked | rotational | 3          | yes       | none      | blocks         |
+| britishBarred  | rotational | 3          | some      | none      | bars, 12 by 12 |
+
+What later kinds would need, none of it built:
+
+- **Cryptics.** A definition mark on a run of clue text (a new style token), `explanation` and
+  `enumeration` (present). A clue across several entries needs an answer record that names its
+  places in order; that is a new field and a schema version.
+- **Metas.** A contest answer and prompt in `meta`.
+- **Two answers in one square.** An `alternatives` field on a square; rooms reject it today.
+- **Acrostics.** Not a grid crossword. A second document `type`, sharing the tables, the save
+  path, versions and editions.
+- **Other alphabets.** A rule naming the alphabet; rooms accept A to Z and 0 to 9.
+
+### 3.7 Stored, derived, cached
+
+| Stored in the document   | Derived on demand                        | Cached outside it                                       |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------- |
+| squares, answers, meta   | entries, numbers, crossings              | list columns on the puzzle row (title, size, progress)  |
+| rules, autofill settings | which record an entry shows, offers      | autofill results, in memory, keyed by grid and settings |
+| private notes            | word count, repeats, errors and warnings | the clue book (section 6)                               |
+|                          | the solver's puzzle, the silhouette      |                                                         |
+
+Layout, selection, zoom and open panels are never in the document (section 6).
+
+## 4. Change over time
+
+### 4.1 Commands and changes
+
+`apply(document, command) -> document` is pure and deterministic. Ids and times arrive on the
+command. Every command takes a set of squares where that makes sense, so a dragged box is one
+command and one undo step. Commands use the glossary's verbs:
+
+`fill`, `clear`, `accept`, `lock`, `unlock`, `addBlock`, `removeBlock`, `setVoid`, `setBar`,
+`setCircle`, `setShade`, `setGiven`, `resize`, `acceptAutofill`, `addClue`, `editClue`,
+`acceptClue`, `setFinalClue`, `removeClue`, `setAnswer`, `addThemeEntry`, `removeThemeEntry`,
+`exclude`, `allow`, `setRule`, `setMeta`.
+
+`diff(before, after)` gives the changes at these addresses:
+
+```
+grid/rows  grid/cols
+sq/{row}/{col}/kind
+sq/{row}/{col}/letter        fill, suggested, run, locked, given: one value
+sq/{row}/{col}/{circle|shade|barRight|barBelow}
+ans/{LETTERS}/{field}        answer, final, themeEntry, ...
+ans/{LETTERS}/order          the clue ids, in order
+ans/{LETTERS}/clue/{id}/{field}
+meta/{field}  rules/{field}  autofill/{field}
+```
+
+### 4.2 Undo and redo
+
+- **Scope.** One puzzle, on one device. Everything in the document can be undone: letters,
+  blocks, clues, the title, rules. Layout and selection cannot, since they are not in it.
+- **A step** is one command. Typing in a clue joins steps until a pause. Accepting an autofill
+  of 180 squares is one step. A block and its symmetric partner are one step.
+- **Form.** A step stores its changes. Undo applies them backward and checks each `before`
+  first, so it cannot corrupt a document that moved under it.
+- **Reload.** The history is kept on the device with the working copy and survives a reload or
+  a phone dropping the tab. It is capped by size (2 MB, oldest first).
+- **Other devices.** When changes from another device are merged in, the history is cleared.
+  Versions still hold everything. Undo of only one's own changes is left for when two people
+  edit at once (section 14).
+- **The server.** Undo makes a new revision like any edit. Server history only moves forward.
+
+### 4.3 Saving and two devices
+
+The device keeps three things for each puzzle: the **base** (the last document the server
+confirmed, and its revision), the **working copy**, and the **document in flight** while a save
+is unanswered.
+
+1. Every command updates the working copy and writes it to the device's storage at once.
+2. After two seconds of quiet, or ten seconds of typing, the device sends
+   `PUT /studio/puzzles/{id}` with the whole working copy and `If-Match: "r{base revision}"`.
+3. `200`: the sent document becomes the base.
+4. `412`: another save landed first. The device fetches it ("theirs") and runs
+   `merge3(base, working, theirs)`.
+   - **Independent edits merge.** The result is saved and the maker sees nothing.
+   - **Overlapping edits clash.** The working copy is saved as the new revision and theirs is
+     kept as a version, in one transaction. The maker sees one line: "This puzzle was also
+     changed on another device. That copy is saved as a version." with Compare and Use that one.
+5. A response that never arrives is safe. A write whose body equals the stored document is
+   answered `200` (RFC 9110 section 13.1.1 allows this for a change already applied). If the
+   maker typed on, the device sees that the server holds exactly what it sent, takes that as its
+   base and saves the rest.
+
+**What counts as overlapping.** Changes both sides made identically are set aside. Then the two
+sides clash if they changed the same address, if one resized the grid and the other changed any
+square, or if any entry holds squares changed by both. That last test is run on four grids: the
+base, each side and the merged result. The fourth catches two devices each removing one of two
+neighbouring blocks, which joins their changes into one entry that neither side ever saw. A merge
+therefore never puts one device's letters beside the other's in a word. Edits to clues and edits
+to the grid never clash with each other, since they live at different addresses.
+
+**Offline.** Edits continue on the device. A new puzzle can be made offline because the device
+mints its id. On reconnecting, steps 2 to 4 run.
+
+**Two tabs on one device** share one working copy. A lock in the browser lets one tab edit a
+puzzle at a time; the other shows it read-only with "Edit here".
+
+**Noticing a change made elsewhere.** A conditional `GET` when the tab regains focus and every
+30 seconds while open. There is no push channel.
+
+### 4.4 Versions the maker can see
+
+A version is a named pointer to a snapshot. Kinds:
+
+| Kind      | Made when                                                                                                | Kept                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| automatic | a save arrives and the last automatic one is over ten minutes old; it records the state before that save | thinned: all for a day, hourly for a week, daily for a month, weekly after, 50 at most |
+| named     | the maker names the current state                                                                        | until the maker deletes it                                                             |
+| clash     | two devices clashed                                                                                      | until the maker deletes it                                                             |
+| restore   | just before a restore, the state being left                                                              | as automatic                                                                           |
+| edition   | at each publish                                                                                          | for the edition's life                                                                 |
+
+- **Restore** writes a new revision whose content is the version's. It needs `If-Match`.
+- **Compare** is `diff` of two snapshots, shown on the grid and the clue list.
+- **Copy** makes a new puzzle from a version.
+- **"Try another corner" three ways.** Name the starting point. Fill the corner, name it A.
+  Restore the start, fill, name it B. Again for C. Compare A, B and C; restore the one to keep.
+  To keep A's corner with B's centre, `merge3(start, A, B)` joins them when they do not overlap.
+  No branch concept is shown to the maker. Each snapshot records its parent so a tree can be
+  drawn later.
+
+### 4.5 Schema versions
+
+- Every stored document, snapshot and device copy carries `schemaVersion`.
+- **Old to new.** A chain of pure functions, one per step, kept forever and pinned by fixture
+  vectors. A document is upgraded when read and written back in the new shape at the next save.
+  Snapshots are never rewritten; they upgrade each time they are opened. There are no bulk data
+  migrations. SQL never reads inside the document; list queries use the columns beside it.
+- **New to old.** A client that meets a schema newer than it knows does not open the puzzle for
+  editing and asks for a reload. The server refuses a save whose schema is older than the stored
+  one (`SCHEMA_TOO_OLD`) or newer than it knows (`SCHEMA_UNKNOWN`). The API deploys before the
+  web app.
+- **Fields a client does not know.** A client keeps and sends back any field it does not
+  recognise, inside any record and at the top level. So a new optional field needs no schema
+  version. A change an older client could damage by not understanding it, such as a new square
+  kind, takes a new version. The server accepts only fields it knows.
+- A device's own stored copy is upgraded the same way when newer code loads it.
+
+## 5. Publishing and the boundary to solving
+
+### 5.1 From a puzzle to an edition
+
+`POST /studio/puzzles/{id}/editions` with the revision to publish and an idempotency key. In one
+transaction the API:
+
+1. Reads the row, checks the revision, upgrades the document to the latest schema.
+2. Runs the publish checks. Errors stop it, each naming entries or squares:
+
+   | Code                                                                                            | Meaning                                                  |
+   | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+   | `SQUARE_EMPTY`                                                                                  | a square has no letter                                   |
+   | `SUGGESTION_NOT_ACCEPTED`                                                                       | a letter is still a suggestion                           |
+   | `CLUE_MISSING`                                                                                  | an entry has no clue                                     |
+   | `CLUE_NOT_ACCEPTED`                                                                             | an entry's clue came from elsewhere and was not accepted |
+   | `ANSWER_FORM_GUESSED`                                                                           | counts are on and a written answer is only a guess       |
+   | `TITLE_MISSING`                                                                                 | no title                                                 |
+   | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID`, `REBUS_TOO_LONG`, `UNSOLVABLE_CELL` | a room cannot play it yet                                |
+
+   Rule breaks from the preset (symmetry, word count, repeats, unchecked squares) are warnings.
+
+3. Compiles to a `ServerPuzzle` plus title and byline. This function is the only place a `Fill`
+   becomes a `Solution`. It reads a fixed list of fields; private notes, clue sources and
+   candidates that are not final cannot reach it.
+4. Runs the catalog's own domain checks and digest, the same code ingestion runs.
+5. Inserts the snapshot, the `puzzles` row (or finds the maker's identical one, by the existing
+   per-account digest), the edition and an edition version. Marks the previous edition's
+   `puzzles` row retired so the library shows one row per puzzle.
+
+The maker then starts a room on it as on any puzzle. An identical republish creates nothing and
+returns the current edition.
+
+### 5.2 Corrections, withdrawing
+
+- **A correction is a new edition.** New rooms get it. Rooms already playing keep the edition
+  they started with, because a game copies its puzzle at creation and treats it as fixed. Each
+  edition records whether it changed clues only or the grid as well, so clue-only fixes could be
+  sent to rooms in flight later (section 15, question 1).
+- **A title or byline fix alone** updates the `puzzles` row's display columns, which rooms read
+  on their next fetch. The puzzle's content does not change.
+- **Withdraw** marks the edition and retires its `puzzles` row: no new rooms, rooms in flight
+  finish, nothing is deleted.
+
+### 5.3 INV-6 for two products
+
+INV-6 stands as written for solving: solutions never leave the server on any solving surface.
+The Studio adds one statement (INV-S10): **a maker's letters go only to that maker, only on
+Studio routes.** Six layers hold it, the first three at compile time:
+
+1. **An opaque type.** `Fill` is not a string. It cannot be assigned to a `string` field, so a
+   letter cannot ride out in a clue or a label by accident. Reading one takes a named function
+   that only Studio code may import (an ESLint import rule).
+2. **Boundaries.** dependency-cruiser forbids the session service, the solving folders of the
+   web app, and the API's games, share, archive and screens modules from importing Studio
+   document code (section 10).
+3. **The golden.** `inv6-no-solution-leak.test.ts` is extended: no solving payload type contains
+   `Fill` or `Solution`, at any depth. Today it looks only for `Solution`, so a draft of plain
+   strings would pass unseen.
+4. **Grants.** The session's database role has no grant on any `studio_` table.
+5. **One door.** Every Studio read goes through one repository function that takes the caller's
+   id. There is no read by puzzle id alone.
+6. **Silence.** No Studio request body is logged, and nothing of a puzzle goes to analytics
+   (section 9.4).
+
+**The maker in a room on their own puzzle** gets `ClientPuzzle` like everyone else. The server
+makes no exception, and the room cannot ask the Studio for anything. The maker knows the answers
+because they wrote them, which is a matter for the room, not the types (section 15, question 2).
+
+### 5.4 Deleting
+
+- **A puzzle** goes to trash for 30 days, then it, its snapshots and its versions are deleted.
+  Its editions and their `puzzles` rows stay, since rooms may be playing them.
+- **An account.** In the deletion transaction every Studio row of that maker is deleted: puzzles,
+  snapshots, versions, word edits, clue book, preferences. Published `puzzles` rows stay and
+  their byline is cleared; the edition rows go. A room in the middle of that puzzle plays on: it
+  holds its own copy, and host succession already covers a departing host.
+
+## 6. Around the document
+
+### 6.1 Word lists
+
+- **Shared lists** are files, not rows: a text file per version at an unchanging address, and a
+  catalog in the repo giving each list's id, name, licence, notice, version, size and score
+  scale. The first is the Collaborative Word List (MIT), 248,760 words at score 50 and up,
+  3.6 MB. The notice is shown wherever the list is named.
+- **The maker's own edits** are rows: a word with a score, or excluded for good, with the
+  written form if they gave one. They sit above every list in priority. Each edit takes the next
+  number of a per-maker counter, which is both the cursor for syncing devices and the "own words
+  revision" an autofill run records.
+- **Several lists** merge by priority: the first list that has a word gives its score and
+  written form, as CrossFire layers dictionaries. The order and the minimum score are in the
+  document, so a fill can be explained: each suggested letter names its run, and the run names
+  the lists and versions, the minimum score, the seed and the engine.
+- **Excluding a word** has two scopes: this puzzle (`autofill.excluded`) or always (the maker's
+  own edits).
+- **A maker's own large list** (uploaded, hundreds of thousands of lines) is one stored file per
+  version with a metadata row, private to its owner and never shared between accounts. Not in the
+  first build; the list reference already allows it.
+- A line is `WORD;score` or `WORD;score;written form`, the format constructors already trade.
+
+### 6.2 The clue book
+
+The maker's own past clues, by answer letters: every clue published in an edition, and any the
+maker saves by hand. The API adds an edition's clues at publish; the browser adds others through
+its own route. Offered under R3. A reference to another entry inside a saved clue is flattened to
+text, since a number means nothing in the next puzzle.
+
+### 6.3 Layouts and preferences
+
+Saved layouts and Studio preferences are per person: one row, saved whole with a revision. Which
+layout a puzzle was last opened in, the selection, zoom and panel sizes are kept on the device.
+None of it is in the document, in a snapshot or in an edition (INV-S13).
+
+### 6.4 Import and export
+
+Each format is a pair of pure functions in `packages/studio-formats`, run in the browser:
+`read(bytes) -> { document, losses }` and `write(document) -> { bytes, losses }`. A loss is a
+named record (`{ code, where, count }`) shown before the file is written or after it is read. A
+scrambled .puz is refused by name.
+
+What each format cannot carry, from the specs:
+
+| Feature                                                      | ipuz | .puz              | .jpz         | .xd (v3)           |
+| ------------------------------------------------------------ | ---- | ----------------- | ------------ | ------------------ |
+| Rebus                                                        | yes  | yes, 100 distinct | yes          | yes                |
+| Circles                                                      | yes  | yes               | yes          | yes                |
+| Shade colour                                                 | yes  | no                | yes          | shaded, no colour  |
+| Circles and shading both                                     | yes  | no                | yes          | no, one per puzzle |
+| Bars                                                         | yes  | no                | yes          | no                 |
+| Void squares                                                 | yes  | no                | yes          | yes                |
+| Given letters                                                | yes  | in part           | yes          | no                 |
+| Clue italics and bold                                        | yes  | no                | yes          | yes                |
+| Answer as written, counts                                    | yes  | no                | yes, as text | letters only       |
+| Several clues per answer                                     | no   | no                | no           | no                 |
+| Clue source, theme marks, locks, autofill settings, versions | no   | no                | no           | no                 |
+| Editor, date                                                 | yes  | no                | yes          | yes                |
+
+PDF is written only: the puzzle, and the puzzle with its solution. No format carries the
+candidates, the sources or the history; the Studio's own JSON export carries the whole document.
+
+### 6.5 Seams, not built
+
+- **Test solves.** An edition with a `purpose` of test, not listed in the library. Feedback is
+  the room's existing analysis, read back by answer letters so it survives later grid edits.
+- **Comments.** Rows anchored to a square, an answer's letters or a clue id.
+- **Co-makers.** A members table. Every read already passes through one function that today
+  checks the owner.
+- **Gallery, events, earning.** They would list editions. A puzzle's id is the lasting identity
+  of a published work across its editions, and an edition row outlives the puzzle row.
+
+## 7. The API
+
+Written to the level of PROTOCOL.md section 12, which would gain this as section 12c. All routes
+are under the core API, bearer-authenticated, full accounts only (`FULL_ACCOUNT_REQUIRED`).
+
+**The feature flag.** `requireFeature("studio")` guards routes that start something new. Routes
+that read or save work that already exists are never guarded by it: owning the puzzle is the
+entitlement. A flag service that is down for a minute must not stop anyone saving.
+
+| Route                                                       | Flag               | Behaviour                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PUT /studio/puzzles/{id}` with `If-None-Match: *`          | yes                | create; the id is a UUID minted by the device; body `{document}`; `201 {revision: 1}`; an id that exists is `409 PUZZLE_EXISTS` and says nothing else                                                                                                                                                  |
+| `GET /studio/puzzles`                                       | no                 | the caller's puzzles, most recently saved first: `{id, title, rows, cols, preset, progress: {squares, filled, entries, clued}, mask, revision, updatedAt, editions}`; `limit` 1 to 100, default 50, and an opaque `cursor`; `?trash=1` lists the trash                                                 |
+| `GET /studio/puzzles/{id}`                                  | no                 | `{id, revision, schemaVersion, document, updatedAt}` with `ETag: "r{revision}"`; honours `If-None-Match` with `304`                                                                                                                                                                                    |
+| `PUT /studio/puzzles/{id}` with `If-Match`                  | no                 | save; body `{document, keepPrevious?: "clash"}`; `200 {revision}`; a stale `If-Match` is `412 REVISION_MISMATCH {revision}` unless the body equals the stored document, which is `200`; no `If-Match` is `428`; `keepPrevious` stores the replaced document as a clash version in the same transaction |
+| `DELETE /studio/puzzles/{id}`                               | no                 | to trash; `204`, idempotent                                                                                                                                                                                                                                                                            |
+| `POST /studio/puzzles/{id}/undelete`                        | no                 | out of trash within 30 days                                                                                                                                                                                                                                                                            |
+| `GET /studio/puzzles/{id}/versions`                         | no                 | `{versions: [{id, kind, name, revision, createdAt, progress}]}`, newest first, paged                                                                                                                                                                                                                   |
+| `POST /studio/puzzles/{id}/versions`                        | no                 | `{name, revision}` names the current state (`412` if the revision moved), or `{name, document}` stores a copy held by a device                                                                                                                                                                         |
+| `GET /studio/puzzles/{id}/versions/{versionId}`             | no                 | the version's document                                                                                                                                                                                                                                                                                 |
+| `PATCH`, `DELETE /studio/puzzles/{id}/versions/{versionId}` | no                 | rename; delete (an edition's version cannot be deleted)                                                                                                                                                                                                                                                |
+| `POST /studio/puzzles/{id}/restore` with `If-Match`         | no                 | `{versionId}`; a new revision equal to that version; the state left behind is kept as a restore version                                                                                                                                                                                                |
+| `POST /studio/puzzles/{id}/editions`                        | first edition only | `{revision}` and an `Idempotency-Key` header; `201 {edition: {number, puzzleId, change}}`, `200` with `unchanged: true` when nothing a solver sees differs, or `422 NOT_PUBLISHABLE {errors}`; a repeated key returns the first answer                                                                 |
+| `GET /studio/puzzles/{id}/editions`                         | no                 | `{editions: [{number, puzzleId, change, publishedAt, withdrawnAt}]}`                                                                                                                                                                                                                                   |
+| `POST /studio/puzzles/{id}/editions/{number}/withdraw`      | no                 | idempotent                                                                                                                                                                                                                                                                                             |
+| `GET /studio/word-lists`                                    | no                 | the shared lists' catalog                                                                                                                                                                                                                                                                              |
+| `GET /studio/words?after={n}`                               | no                 | the maker's own word edits after counter `n`, with removals; `{words: [{letters, score, excluded, answer, n, removed}], next}`                                                                                                                                                                         |
+| `PUT`, `DELETE /studio/words/{letters}`                     | no                 | set or remove one; `PUT` takes `{score?, excluded?, answer?}`                                                                                                                                                                                                                                          |
+| `POST /studio/words/batch`                                  | no                 | up to 1,000 edits                                                                                                                                                                                                                                                                                      |
+| `GET /studio/clues?letters=`                                | no                 | the clue book for those letters, or all of it, paged                                                                                                                                                                                                                                                   |
+| `PUT`, `DELETE /studio/clues/{clueId}`                      | no                 | save or remove a clue book entry                                                                                                                                                                                                                                                                       |
+| `GET`, `PUT /studio/preferences`                            | no                 | saved layouts and preferences, whole, with `ETag` and `If-Match`                                                                                                                                                                                                                                       |
+
+`GET /me` already reports `features`. `GET /puzzles` gains nothing: an edition appears there as
+any puzzle does, and retired ones are left out.
+
+**Errors.** The `{error, message}` body of section 12, with these codes added:
+
+| Code                                     | HTTP | Meaning                                                                               |
+| ---------------------------------------- | ---- | ------------------------------------------------------------------------------------- |
+| `STUDIO_PUZZLE_NOT_FOUND`                | 404  | no such puzzle of the caller's; also what a guarded route answers with the flag off   |
+| `PUZZLE_EXISTS`                          | 409  | create with an id already in use                                                      |
+| `REVISION_MISMATCH`                      | 412  | the puzzle has been saved since the revision named; carries the current revision      |
+| `PRECONDITION_REQUIRED`                  | 428  | a save, restore or preferences write without `If-Match`                               |
+| `DOCUMENT_INVALID`                       | 422  | the document breaks an invariant; `problems` lists codes and addresses, never content |
+| `DOCUMENT_TOO_LARGE`                     | 413  | over 1 MB                                                                             |
+| `SCHEMA_TOO_OLD`                         | 409  | the stored document has a newer schema than the one sent; reload                      |
+| `SCHEMA_UNKNOWN`                         | 422  | the document's schema is newer than the server knows                                  |
+| `NOT_PUBLISHABLE`                        | 422  | publish errors, as in section 5.1                                                     |
+| `VERSION_NOT_FOUND`, `EDITION_NOT_FOUND` | 404  |                                                                                       |
+| `LIMIT_REACHED`                          | 422  | a count limit below was hit; names which                                              |
+| `IDEMPOTENCY_KEY_REUSED`                 | 422  | the key was used with a different body                                                |
+
+**Limits.** Document 1 MB; grid 50 by 50; rebus 10 letters; clue 1,000 characters; 20 clues per
+answer; 5,000 answer records; title 200; 500 puzzles per account; 200 named and clash versions
+per puzzle; own word edits 100,000.
+
+**Rate limits** per account, on the existing limiter: saves 60 a minute; publishes 20 an hour;
+word and clue writes 600 a minute; reads 600 a minute. `429 RATE_LIMITED` with `Retry-After`.
+
+**Idempotency.** Create is idempotent by its id. Save is idempotent by content. Publish by its
+key, stored on the edition row for the edition's life. Deletes, withdraw and word writes are
+idempotent by nature.
+
+## 8. Invariants
+
+Named `INV-Sn` so tests can cite them, as the house rule asks. "Spike" names the property that
+tried to break it (section 13).
+
+| Name    | Statement                                                                                                                                    | Tested by                                                         |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| INV-S1  | An entry shows only the answer record keyed by its exact letters; an unfilled entry shows none                                               | property; spike P3, P3b                                           |
+| INV-S2  | No grid command changes `answers`                                                                                                            | property; spike P2                                                |
+| INV-S3  | Entries, numbers and crossings are derived and never stored; Studio numbering equals the engine's                                            | vectors `studio/derive`; spike P10                                |
+| INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                      | vectors `studio/commands`; spike P1                               |
+| INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                              | property; spike P5                                                |
+| INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                     | model test of the save path; spike P7                             |
+| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals replaying both when replay has one answer                        | property; spike P6a to P6d                                        |
+| INV-S8  | Snapshots and editions are never updated                                                                                                     | grants: insert, select, delete only; integration test             |
+| INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document | fixture vectors `studio/migrate`; spike P8                        |
+| INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                           | type golden; boundary rules; grants; owner-scope integration test |
+| INV-S11 | Nothing of a puzzle that is not published reaches logs or analytics                                                                          | log and event allow-list tests                                    |
+| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | publish vectors; spike P10                                        |
+| INV-S13 | Layout and preferences are never in a document, a snapshot or an edition                                                                     | schema test: unknown fields refused by the server                 |
+| INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                               |
+| INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                |
+
+The document checks behind INV-S4, run by the server on every save: grid size and length (D1);
+a block or void carries only its kind (D2); a fill is 1 to 10 letters of the alphabet, and
+suggested, locked and given need a fill (D3); a run names an existing autofill run (D4); a bar
+has an open square on both sides (D5); an answer key is valid letters and its written form spells
+it (D6); clue ids are unique, a final clue exists and is accepted, a maker's clue is accepted
+(D7); clue parts follow the run laws of PROTOCOL.md section 12 (D8); lists are sorted and unique,
+no record is empty (D9); sizes are within limits (D10).
+
+## 9. Tables and operations
+
+Seven tables, all written by the API alone (INV-7). The session role gets no grant on any of
+them. Row-level security is deny-all, as on every other table. Every migration is a pure
+addition. `puzzles` gains one nullable column, `retired_at`, written at publish and withdraw and
+left out of `GET /puzzles`.
+
+### 9.1 Tables
+
+**`studio_puzzles`**: the working copy. One row per puzzle.
+
+| Column                     | Type                                         | Notes                                           |
+| -------------------------- | -------------------------------------------- | ----------------------------------------------- |
+| `puzzle_id`                | uuid, primary key                            | minted by the device                            |
+| `owner_id`                 | uuid not null, references `users`, no action |                                                 |
+| `revision`                 | integer not null, check >= 1                 | plus one on every accepted save                 |
+| `schema_version`           | integer not null                             |                                                 |
+| `document`                 | jsonb not null                               | the whole document                              |
+| `document_bytes`           | integer not null                             | size of the canonical JSON                      |
+| `digest`                   | text not null                                | sha256 of the canonical JSON; server-only       |
+| `title`                    | text                                         | list column, copied from the document           |
+| `preset`                   | text not null                                | list column                                     |
+| `rows`, `cols`             | smallint not null                            | list columns                                    |
+| `progress`                 | jsonb not null                               | `{squares, filled, entries, clued}`; no letters |
+| `mask`                     | text not null                                | the grid pattern, `#` and `.`                   |
+| `checkpoint_at`            | timestamptz                                  | when the last automatic version was taken       |
+| `created_at`, `updated_at` | timestamptz not null                         |                                                 |
+| `deleted_at`               | timestamptz                                  | set while in trash                              |
+
+Indexes: `(owner_id, updated_at desc, puzzle_id) where deleted_at is null` for the list;
+`(deleted_at) where deleted_at is not null` for the purge. Grants: select, insert, update,
+delete to `crossy_api`.
+
+**`studio_snapshots`**: unchanging copies.
+
+| Column           | Type                                                | Notes                                                         |
+| ---------------- | --------------------------------------------------- | ------------------------------------------------------------- |
+| `snapshot_id`    | uuid, primary key                                   |                                                               |
+| `puzzle_id`      | uuid not null, references `studio_puzzles`, cascade |                                                               |
+| `owner_id`       | uuid not null                                       | for owner-scoped reads and deletion                           |
+| `schema_version` | integer not null                                    |                                                               |
+| `document`       | jsonb not null                                      |                                                               |
+| `digest`         | text not null                                       | `unique (puzzle_id, digest)`: the same content is stored once |
+| `revision`       | integer not null                                    | the revision it was, or 0 for a copy a device sent            |
+| `parent_id`      | uuid                                                | the snapshot it grew from                                     |
+| `created_at`     | timestamptz not null                                |                                                               |
+
+Grants: select, insert, delete. No update (INV-S8).
+
+**`studio_versions`**: named pointers to snapshots.
+`version_id` uuid primary key; `puzzle_id` uuid not null, cascade; `owner_id` uuid not null;
+`snapshot_id` uuid not null references `studio_snapshots`; `kind` text check in (`automatic`,
+`named`, `clash`, `restore`, `edition`); `name` text; `created_at`. Index
+`(puzzle_id, created_at desc)`.
+
+**`studio_editions`**: published copies.
+`edition_id` uuid primary key; `puzzle_id` uuid not null, no foreign key, because an edition
+outlives its puzzle; `owner_id` uuid not null; `number` integer not null,
+`unique (puzzle_id, number)`; `snapshot_id` uuid references `studio_snapshots`, set null on
+delete; `catalog_puzzle_id` uuid not null references `puzzles`, restrict, unique;
+`change` text check in (`first`, `clues`, `grid`); `purpose` text not null default `release`;
+`idempotency_key` uuid not null, `unique (owner_id, idempotency_key)`; `published_at`;
+`withdrawn_at`. Grants: select, insert, update (`withdrawn_at` only), delete.
+
+**`studio_words`**: the maker's own word edits.
+`owner_id` uuid; `letters` text check `^[A-Z0-9]{2,50}$`; primary key `(owner_id, letters)`;
+`score` smallint check 0 to 100; `excluded` boolean not null default false; `answer` text;
+`n` bigint not null, the per-maker counter; `removed` boolean not null default false;
+`updated_at`. Index `(owner_id, n)`.
+
+**`studio_clues`**: the clue book.
+`clue_id` uuid primary key; `owner_id` uuid not null; `letters` text not null; `text` text not
+null, at most 1,000; `parts` jsonb; `from_puzzle` uuid; `from_edition` integer; `created_at`;
+`unique (owner_id, letters, text)`. Index `(owner_id, letters)`.
+
+**`studio_makers`**: one row per maker.
+`owner_id` uuid primary key references `users`; `preferences` jsonb not null;
+`preferences_revision` integer not null; `words_n` bigint not null default 0;
+`created_at`, `updated_at`.
+
+### 9.2 Queries
+
+| Query                   | Statement shape                                                                                                                                                                                         | Index                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| List my puzzles         | `where owner_id = $1 and deleted_at is null order by updated_at desc limit 51`, list columns only                                                                                                       | the list index        |
+| Open one                | `where puzzle_id = $1 and owner_id = $2`                                                                                                                                                                | primary key           |
+| Save                    | `update ... set document, revision = revision + 1 ... where puzzle_id = $1 and owner_id = $2 and revision = $3 returning revision`; no row means a re-read to tell 404, 412 and "already applied" apart | primary key           |
+| Versions of one         | `where puzzle_id = $1 and owner_id = $2 order by created_at desc`                                                                                                                                       | versions index        |
+| Publish                 | one transaction: lock the puzzle row, insert snapshot, upsert `puzzles` by the existing digest index, insert edition and version, retire the previous `puzzles` row                                     | primary keys          |
+| Sync my words           | `where owner_id = $1 and n > $2 order by n limit 1000`                                                                                                                                                  | `(owner_id, n)`       |
+| Clue book for an answer | `where owner_id = $1 and letters = $2`                                                                                                                                                                  | `(owner_id, letters)` |
+
+The document column is read and written whole. No query looks inside it.
+
+### 9.3 Sizes
+
+Assumed: a maker keeps 8 puzzles; a document averages 15 KB as JSON and about 5 KB stored, since
+Postgres compresses it; 12 kept versions per puzzle; 40% of puzzles are published, 1.5 editions
+each; 150 word edits and 300 clue book rows per maker. These are judgments, not measurements.
+
+| Table              | Rows at 10 makers | at 1,000 | at 100,000  | Size at 100,000                |
+| ------------------ | ----------------- | -------- | ----------- | ------------------------------ |
+| `studio_puzzles`   | 80                | 8,000    | 800,000     | 4.5 GB                         |
+| `studio_snapshots` | 960               | 96,000   | 9.6 million | 48 GB                          |
+| `studio_versions`  | 960               | 96,000   | 9.6 million | 1.5 GB                         |
+| `studio_editions`  | 48                | 4,800    | 480,000     | 0.1 GB, plus 4 GB in `puzzles` |
+| `studio_words`     | 1,500             | 150,000  | 15 million  | 1.4 GB                         |
+| `studio_clues`     | 3,000             | 300,000  | 30 million  | 4.5 GB                         |
+| `studio_makers`    | 10                | 1,000    | 100,000     | 0.2 GB                         |
+
+Total: under 10 MB, about 650 MB, about 64 GB. Snapshots are three quarters of it and are
+unchanging, so they can move to object storage by key without a change to any caller. Write
+load: a maker at work saves about 12 times a minute. With 2% of 100,000 makers at work that is
+400 saves a second and about 2 MB a second of new row data. That is the point to send changes
+instead of whole documents; the save contract already allows it (section 14).
+
+### 9.4 Operating it
+
+- **Migrations.** Drizzle, SQL in the repo, applied by CI. All additions. Grants in the same
+  migration as the table.
+- **Recovering a lost puzzle**, nearest first: undo on the device; the device's stored working
+  copy, which saves itself on the next visit; versions; trash for 30 days; then the database's
+  point-in-time restore into a side database, from which one row is copied back. The last is an
+  owner-run step.
+- **Jobs.** Thin automatic versions; purge trash after 30 days. Both run in the API on a timer
+  and are safe to run twice.
+- **Observability.** Per route: counts, status, duration, document bytes, schema version. Per
+  save: merged, clash or plain. Publish errors by code. Version and snapshot counts per puzzle as
+  a gauge.
+- **Privacy (INV-S11).** A puzzle that is not published is private work. No Studio request or
+  response body is logged. Validation problems are logged as codes and counts. Analytics events
+  for the Studio carry ids, counts and codes only, never a title, a word, a clue or a grid, and
+  they are added to ANALYTICS.md before they ship. The Studio's whole page is `ph-no-capture`,
+  since answers show in panels as well as the grid.
+
+## 10. Services and modules
+
+**In the browser:** the document and its commands, undo, the working copy and its storage,
+merge, import and export, and autofill in a worker. **In the API:** saving with its checks,
+versions, publishing, word edits, the clue book, preferences. **In the session service:**
+nothing. **A new service:** none.
+
+**Autofill and what would move it.** The filler runs in a web worker today. Any of these would
+move it to a server: phones cannot hold the word list in memory (about 184 MB in node, not
+measured in a phone browser); open grids need minutes on many cores; a licensed list may not be
+sent to browsers. It would then be a worker service of its own, because a 60-second search must
+not share a process with request handling. The port is written so nothing else changes:
+
+```ts
+interface FillPort {
+  /** Counts and possible letters per entry and square; names the entry at fault if none fit. */
+  survey(req: FillRequest): Promise<Survey>;
+  /** Words that fit one entry, each tried against the rest of the grid. */
+  candidates(
+    req: FillRequest & { entry: Place; limit: number },
+  ): AsyncIterable<Candidate>;
+  /** A fill of the grid or of the given squares. Yields progress, then a result. */
+  autofill(
+    req: FillRequest & { squares?: number[]; budgetMs: number; seed: number },
+  ): AsyncIterable<FillProgress | FillResult>;
+  cancel(requestId: string): void;
+}
+interface FillRequest {
+  requestId: string;
+  pattern: string[]; // rows of ".", "#" and letters: the filler knows no document types
+  locked: number[];
+  wordLists: WordListRef[];
+  minScore: number;
+  excluded: string[];
+  ownWords: number;
+}
+```
+
+Requests and results are plain data, so the port runs over `postMessage` today and over HTTP
+with a stream later. The filler never changes a document. It returns letters, and the document
+takes them through `acceptAutofill`, which marks them suggested and records the run. Inside the
+filler, and only there, an entry's place is called a slot.
+
+**Modules.**
+
+| Module                         | One responsibility                                                                                 | Hides                                                         | May import                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `packages/protocol/src/studio` | the document's types and the Studio wire types                                                     | nothing; it is the contract                                   | nothing in the workspace                                                                      |
+| `packages/studio`              | the document's rules: check, derive, commands, changes, merge, upgrade, publish checks and compile | how entries are found, how a merge decides, every past schema | `protocol`, `engine`                                                                          |
+| `packages/studio-formats`      | reading and writing ipuz, .puz, .jpz, .xd                                                          | each format's bytes                                           | `studio`, `protocol`                                                                          |
+| `packages/fill`                | search: survey, candidates, autofill                                                               | the algorithm, the word index                                 | nothing; the clock is passed in                                                               |
+| `apps/api/src/studio`          | routes, the one repository, publishing                                                             | SQL, the tables                                               | `packages/studio`, `protocol`, `db`, and the API's `puzzles` module for its checks and digest |
+| `apps/web/src/studio`          | the Studio's screens, its store, device storage, sync, the fill worker                             | IndexedDB, the save loop                                      | the three packages above and shared grid pieces                                               |
+
+Inside `packages/studio`: `derive` imports nothing but `protocol` and `engine`; `commands`
+imports `derive`; `merge` imports `changes` and `derive`; `publish` imports `derive`; nothing
+imports `commands` from `derive` or `publish`.
+
+**Boundary rules**, to add to `.dependency-cruiser.cjs`:
+
+```js
+{ name: "studio-is-pure", severity: "error",
+  comment: "packages/studio is the document's rules: itself, protocol and engine only. No IO, clock or randomness (INV-9's posture).",
+  from: { path: "^packages/studio/src", pathNot: "\\.test\\.ts$" },
+  to: { pathNot: "^(packages/(studio|protocol|engine)/src|@crossy/(protocol|engine)$)" } },
+{ name: "fill-is-pure", severity: "error",
+  comment: "packages/fill knows no document types and reads no clock.",
+  from: { path: "^packages/fill/src", pathNot: "\\.test\\.ts$" },
+  to: { pathNot: "^packages/fill/src" } },
+{ name: "studio-formats-reads-the-document-only", severity: "error",
+  from: { path: "^packages/studio-formats/src", pathNot: "\\.test\\.ts$" },
+  to: { pathNot: "^(packages/(studio-formats|studio|protocol)/src|@crossy/(studio|protocol)$)" } },
+{ name: "session-never-sees-the-studio", severity: "error",
+  comment: "INV-S10: a maker's letters never reach the service that serves solvers.",
+  from: { path: "^apps/session/" },
+  to: { path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$)|packages/protocol/src/studio/)", reachable: true } },
+{ name: "solving-api-never-reads-the-studio", severity: "error",
+  comment: "INV-S10: the modules that answer solvers cannot reach Studio code or its repository.",
+  from: { path: "^apps/api/src/(games|share|archive|screens|invite-host|puzzles)/" },
+  to: { path: "^apps/api/src/studio/", reachable: true } },
+{ name: "studio-is-a-leaf", severity: "error",
+  comment: "The solve screen never imports the Studio; the Studio may import shared grid pieces.",
+  from: { path: "^apps/web/src/(ui|store|input|endgame|party)/" },
+  to: { path: "^apps/web/src/studio/" } },
+{ name: "clue-source-vendors-stay-in-their-adapter", severity: "error",
+  comment: "If a dictionary or suggestion service is added, its SDK lives in one folder.",
+  from: { path: "^(apps|packages)/", pathNot: "^apps/api/src/studio/lookup/adapters/" },
+  to: { path: "^apps/api/src/studio/lookup/adapters/" } },
+```
+
+Account deletion reaches the Studio through a list of per-module hooks composed in `app.ts`, so
+the identity module does not import each module it cleans up after.
+
+## 11. The seam with the grid
+
+The grid's design owns how squares are drawn and touched. The document gives it two things.
+
+**Read-only views**, derived and memoised, rebuilt only for what changed:
+
+```ts
+interface GridView {
+  rows: number;
+  cols: number;
+  squares: readonly SquareView[];
+  entries: readonly EntryView[];
+}
+interface SquareView {
+  index: number;
+  row: number;
+  col: number;
+  kind: "open" | "block" | "void";
+  text: string; // what to draw; "" when empty
+  rebus: boolean;
+  suggested: boolean;
+  locked: boolean;
+  given: boolean;
+  circle: boolean;
+  shade: string | null;
+  barRight: boolean;
+  barBelow: boolean;
+  number: number | null;
+  across: number | null;
+  down: number | null; // indexes into `entries`
+  symmetricPartner: number | null; // where a block here would also go
+}
+interface EntryView {
+  dir: Dir;
+  row: number;
+  col: number;
+  number: number;
+  squares: readonly number[];
+  letters: string | null;
+  pattern: string; // "??TL?N"
+  crossings: readonly number[];
+  locked: boolean;
+  themeEntry: boolean;
+  revealer: boolean;
+  clue: {
+    text: string;
+    state: "none" | "draft" | "final";
+    accepted: boolean;
+  } | null;
+  offers: readonly string[]; // letters of records offered under R3
+}
+```
+
+**Named commands**, section 4.1, each taking squares or an entry's place. The grid never writes
+to the document any other way. Selection, the cursor, hover, a dragged box, ghost letters from a
+candidate being tried and search animation are the grid's own state and never enter the
+document.
+
+## 12. Three models, run through the scenarios
+
+The chosen model is A. B and C are written out far enough to run.
+
+**A. Whole document with a revision.** Types and tables as sections 3 and 9.
+
+**B. A log of edits with snapshots.** The document type is the same; what is stored differs.
+
+```ts
+interface Edit {
+  puzzleId: string;
+  seq: number;
+  device: string;
+  at: string;
+  changes: Change[];
+}
+```
+
+`studio_edits(puzzle_id, seq, device, changes jsonb, at, primary key (puzzle_id, seq))`,
+append-only. `studio_checkpoints(puzzle_id, seq, document jsonb)`. A save is
+`POST /studio/puzzles/{id}/edits {after: seq, edits}`, answered `200 {seq}` or `409` with the
+edits since `after`. Opening a puzzle reads the last checkpoint and the edits above it.
+
+**C. A replicated document.** A Yjs document: a map of squares, a map of answers, clue text as
+shared text. `studio_docs(puzzle_id, state bytea)` and
+`studio_updates(puzzle_id, id, update bytea)`. A save posts binary updates; the server merges
+without understanding them.
+
+| Scenario                                                                               | A: rows and calls                                                                                                                                                                                                                                                                                                       | B: the log                                                                                                           | C: replicated                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Gift: five words, autofill a 9 by 9, clue, send; typo found after two friends start | `PUT` create (r1). About 40 saves; accepting the autofill is one change set of about 60 squares. `POST editions`: snapshot, `puzzles` row, edition 1, a version. `POST /games`. Fix the clue, save, `POST editions`: edition 2, `change: clues`, a new `puzzles` row, the old one retired. The two rooms keep edition 1 | About 40 edit rows and a checkpoint. Publish first folds the log. Works; adds a log kept forever                     | Publish has to load the replicated document on the server to read it. Works                                                                                                                       |
+| 2. Block added in a clued entry, undone, redone, saved                                 | `addBlock`: `sq/3/4/kind`, `sq/3/4/letter` and the partner's. `answers` untouched; the record waits. Undo applies the changes backward, byte for byte. Redo, one `PUT`. The record is under Words not in the grid                                                                                                       | Three edit rows, or undo as counter-edits. Works                                                                     | Works if the block, its partner and the removed letters are one transaction                                                                                                                       |
+| 3. TEMPO to TEMPT, then back a day later                                               | One square changes. `ans/TEMPO` is not written. The entry offers "was TEMPO". A day later one square changes back and the clue shows. No row but the saves                                                                                                                                                              | The same                                                                                                             | The same. The clue rule does not depend on storage; a stored entry id is what would break here                                                                                                    |
+| 4a. Laptop offline an hour, phone edits another corner                                 | Laptop `PUT If-Match r10`: `412`. `GET`: r20. `merge3` finds no shared entry. `PUT If-Match r20`: r21                                                                                                                                                                                                                   | Laptop posts edits after 10: `409` with the phone's edits. Must rebase, which needs the same merge test              | Merges by itself                                                                                                                                                                                  |
+| 4b. Both edit the same entry                                                           | `merge3` clashes. `PUT {keepPrevious: "clash"}`: r21 is the laptop's, r20 is kept as a clash version. One notice                                                                                                                                                                                                        | Last writer wins per change would give DEMPT from DEMPO and TEMPT. Needs the entry test added, then the same outcome | **Breaks.** Merges per key into DEMPT without a sound, and nothing in the model can refuse. A clash has to be found afterwards and repaired                                                       |
+| 5. Try a corner three ways, compare, keep one                                          | `POST versions` four times, `POST restore` three times. Four snapshot rows of about 5 KB. Compare on the device                                                                                                                                                                                                         | Versions are sequence numbers, cheap. Restore appends a large counter-edit or a checkpoint                           | Yjs snapshots need garbage collection off, so the document grows for good. Automerge does this well                                                                                               |
+| 6. 21 by 21, 140 entries, rebus, circles, shading, autofilled 40 times                 | Document about 60 KB. Undo holds 40 change sets of about 12 KB, under its 2 MB cap. About 250 saves, 8 KB each compressed. Six automatic versions an hour                                                                                                                                                               | About 250 edit rows, 500 KB. Works                                                                                   | 12,000 overwritten map values leave tombstones; the stored state is several times the content                                                                                                     |
+| 7. .puz with rebus imported, edited, exported                                          | Read on the device: GRBS and RTBL become `fill: "HEART"`; timer and solver state are named as left out. `PUT` create. Export lists what .puz cannot carry and writes the rebus back                                                                                                                                     | The same                                                                                                             | The same                                                                                                                                                                                          |
+| 8. Saved by schema 1, opened by 3; saved by 3, opened by a tab on 1                    | `GET` returns schema 1; the chain upgrades it in memory; the next save writes 3. The old tab gets schema 3 and asks for a reload; a `PUT` from it is `409 SCHEMA_TOO_OLD`                                                                                                                                               | Every stored edit has a schema too. Old edits must be upgraded forever, or history is cut at each schema change      | **Breaks.** No schema in the replicated document. An upgrade is itself an edit; two devices upgrading at once apply it twice; an old client keeps writing the old shape and nothing can refuse it |
+| 9. The maker deletes their account while a room solves                                 | `DELETE /account`: Studio rows deleted, `puzzles` row kept with the byline cleared, the game's own copy untouched, host succession as today                                                                                                                                                                             | The log goes too. Works                                                                                              | Works                                                                                                                                                                                             |
+| 10. The maker joins a room on their own puzzle                                         | `GET /games/{id}` returns `ClientPuzzle`. No Studio route is called                                                                                                                                                                                                                                                     | The same                                                                                                             | The same                                                                                                                                                                                          |
+| 11a. Later, two makers at once                                                         | Needs a live channel that orders changes (section 14). No document change                                                                                                                                                                                                                                               | Nearest: the log is the channel                                                                                      | Ready, at the standing price of 4b and 8                                                                                                                                                          |
+| 11b. Later, a new square kind                                                          | Schema 2. The upgrade only bumps the number. Old tabs reload. Exporters name it as a loss where a format lacks it                                                                                                                                                                                                       | Old edits never mention it. Works                                                                                    | Old clients ignore or mangle it; nothing can refuse them                                                                                                                                          |
+| 12. Two-word answers                                                                   | `addThemeEntry {written: "ice cream"}` writes `ans/ICECREAM {answer, themeEntry}`. Filled in the grid, the entry shows it and counts (3,5). HOT DOG and HOT TUB warn. THEIRS offers two forms as guesses. ipuz export writes `answer` and `enumeration`                                                                 | The same                                                                                                             | The same                                                                                                                                                                                          |
+
+**Verdict.** C breaks on 4b and 8, the two scenarios about one maker on two devices and about
+time, which are certain to happen. B works everywhere and costs a log that must be readable
+forever, for one benefit this product does not need yet. A works everywhere and is the least to
+run. Storing changes as effects, not commands, keeps the road from A to B short.
+
+**What would change this.** Two people editing one puzzle live becoming near-term work: move to
+ordered changes through an actor, which is B's transport on A's document. Documents growing past
+a few hundred KB, or save volume near the figure in 9.3: send changes instead of documents. A
+wish to replay the making of a puzzle: keep the device's change log and upload it.
+
+## 13. The spike
+
+A throwaway TypeScript core (document, checks, derive, commands, changes, undo, merge, a model
+of the save path, upgrades, publish) with fast-check property tests. About 1,000 lines, outside
+the repo. Fifteen properties pass at 3,000 runs each. In the two-device property, 3,000 trials
+produced 775 plain saves, 752 lost responses, 100 merges and 125 clashes with no edit lost.
+
+What it changed:
+
+1. **Save replay.** The first design gave each save an id and replayed the answer for a repeated
+   id. With a lost response and more typing, the retry carried new content under the old id, the
+   server said "already saved", and the devices never converged. Now a write is "already
+   applied" only when its body equals the stored document, and the device keeps the exact
+   document in flight.
+2. **Identical changes.** A retry clashed with itself, because the server already held the same
+   changes. Changes both sides made identically now count for neither side.
+3. **The letter and its standing are one value.** A laptop autofilled a square with A while a
+   phone typed A in it. Merging field by field kept the letter and the laptop's suggested mark:
+   the maker's own letter shown as an unaccepted suggestion, a state neither device held. `fill`,
+   `suggested`, `run`, `locked` and `given` now save and merge as one value. Figma states the
+   same rule for parent and position.
+4. **Unknown top-level sections** were dropped by undo and merge. Each now rides as one value.
+5. **The merge test needs four grids.** Found on paper before the spike and confirmed by it: two
+   devices each removing one of two neighbouring blocks join their changes into one entry that
+   exists in neither device's grid. Testing the merged grid as well catches it.
+
+Also confirmed, unchanged: R1 and R2 hold under random edits; undo is exact across a reload; a
+merge that succeeds equals replaying both sides' commands whenever replay has a single answer.
+
+Not covered by the spike: the database, HTTP, IndexedDB, the filler, the format readers, clue
+parts and references, and symmetry kinds other than a half turn.
+
+## 14. What this leaves open
+
+**Two makers at once.** Not built. What already holds: every part of the document has an
+address; edits are changes with a before and an after; answer records are keyed by letters, so
+two people writing a clue for one answer meet in one record; clue ids are unique across devices;
+grid edits and clue edits live at different addresses; the rules run anywhere. What it would
+cost: an actor per live puzzle that orders changes and applies last writer wins per address, with
+the entry test for letters that arrive together; a WebSocket section in PROTOCOL.md; presence;
+undo of one's own changes only; a members table; and moving the write of `studio_puzzles` for a
+live puzzle behind that actor, which is a change of writer under INV-7 and the costly part. The
+document format does not change. Estimate, a judgment: six to ten pull requests.
+
+**The same answer twice, clued two ways.** Needs an optional place on an answer record and a
+schema version. Until then both entries show one clue and the repeated-word error.
+
+**A clue before its answer is in the grid** is written in the Theme entries panel, by answer.
+A clue for an entry that is half filled has nowhere to live. If makers ask for it, a record
+keyed by place is the same added field.
+
+**Sending changes instead of documents.** `PATCH` with changes and the same `If-Match`. The
+change form is already defined.
+
+**A live push of "changed elsewhere"** in place of polling.
+
+## 15. Questions for the owner
+
+1. **Should a clue fix reach friends who have already started?** Today a room keeps the puzzle it
+   began with. Sending clue-only fixes into a room in flight means the puzzle in a game is no
+   longer fixed: a protocol change and a session change. The edition already records which fixes
+   are clue-only.
+2. **What should the room do when the maker is in it?** The maker knows every answer. Options:
+   nothing; a "made this" label; seat the maker to watch by default. This needs one field on the
+   game view and no change here.
+3. **When two devices clash, is "this device wins, the other copy is kept" right?** The
+   alternative is to stop and ask each time.
+4. **After an account is deleted, should its published puzzles stay playable with the byline
+   removed?** That is what uploads do today. The alternative is to withdraw them.
+5. **May an answer from a puzzle that is not published be sent to an outside dictionary or
+   suggestion service when the maker asks?** It decides whether such a source can be a server
+   call at all.
+
+## 16. Terms the glossary lacks
+
+Each is a word constructors or their tools already use.
+
+| Needed for                                                     | Proposed                                                   | In code                            | Seen in                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- | --------------------------------------- |
+| The thing being made. "Draft" is taken by clues (draft, final) | puzzle                                                     | `studio_puzzles`, `StudioDocument` | every tool                              |
+| A square that is not part of the grid                          | void                                                       | `void`                             | .jpz, Crossword Compiler                |
+| A thick line between two squares that ends an entry            | bar                                                        | `barRight`, `barBelow`             | ipuz, British barred grids              |
+| A letter the solver is shown from the start                    | given letter                                               | `given`                            | ipuz "initial value", .jpz "hint"       |
+| ICE CREAM as against ICECREAM                                  | answer (the glossary's word, for exactly this) and letters | `answer`, `letters`                | .jpz `solution="Big Ben"`               |
+| (3,5) after a clue                                             | enumeration                                                | `enumeration`                      | ipuz, Exet, British setters             |
+| A named set of rules                                           | preset                                                     | `preset`                           |                                         |
+| A kept copy; a published copy                                  | version; edition                                           | `version`, `edition`               | Ingrid "named versions"                 |
+| The maker's own past clues                                     | clue book                                                  | `clueBook`, `studio_clues`         | Crossword Compiler says "clue database" |
+| A shaded square; a circled square                              | shaded, circled                                            | `shade`, `circle`                  | every format                            |
+
+## 17. Prior art
+
+Read at first hand on 2026-12-21 unless marked. Pages were read through a fetcher that
+summarises, so quotes are close and should be checked before being repeated elsewhere.
+
+**Taken**
+
+- **Figma**, [How Figma's multiplayer technology works](https://www.figma.com/blog/how-figmas-multiplayer-technology-works/)
+  and [Making multiplayer more reliable](https://www.figma.com/blog/making-multiplayer-more-reliable/).
+  A document as a map of objects to properties; the conflict unit is one property; the server's
+  order decides; fields that must change together are one property; a whole-file checkpoint is
+  the save, with a journal added only to close a 60-second loss window. D3 and item 3 of the
+  spike.
+- **Linear**, the [reverse-engineered sync engine writeup](https://github.com/wzhudev/reverse-linear-sync-engine)
+  (not Linear's own; the talks are video and were not read). Local-first storage, a queue of
+  reversible transactions, last writer wins per property, and "throw the cache away and refetch"
+  as the answer to schema change on old clients.
+- **Notion**, [The data model behind Notion's flexibility](https://www.notion.com/blog/data-model-behind-notion).
+  Ids that do not depend on position; the server validates a whole transaction before committing.
+- **Google Drive and Docs**, [Manage revisions](https://developers.google.com/workspace/drive/api/guides/manage-revisions).
+  Revisions are merged for display; named ones are kept; restore copies an old version forward.
+  The Docs API offers both a strict write (`requiredRevisionId`) and a merging one.
+- **Contentful** and **Sanity**, [Content Management API](https://www.contentful.com/developers/docs/references/content-management-api/)
+  and [drafts](https://www.sanity.io/docs/content-lake/drafts). Draft and published as separate
+  records; a version on every write; a snapshot at each publish; history thinned by age.
+- **Git**, [Git Objects](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects). Unchanging
+  objects and movable names. D5.
+- **Stripe**, [API versioning](https://stripe.com/blog/api-versioning) and
+  [idempotent requests](https://docs.stripe.com/api/idempotent_requests). Old shapes live in a
+  chain of transforms, not in branches through the core; a key reused with a different body is an
+  error. The chain here runs forward on documents.
+- **RFC 9110** [section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html). `If-Match`, `412`,
+  and a 2xx for a change already applied; **RFC 6585** for `428`.
+- **Crossword Compiler**, [Clue Editor](https://crossword-compiler.com/en/help/html/clueeditor.htm).
+  A changed word's clue moves to a holding area and returns with the word, in any place, within
+  one session. Also word format as a field apart from the clue, and a clue database with several
+  clues per word. D1.
+- **Crosshare**, [builder reducer](https://github.com/crosshare-org/crosshare/tree/master/app/reducers).
+  Clues as a map from the entry's word to clue texts; orphans are kept. Also its split of publish
+  problems into errors and warnings. Its flaws to avoid: duplicates told apart by grid order, undo
+  that covers the grid only (21 steps), one draft per browser.
+- **CrossFire**, [manual](https://beekeeperlabs.com/crossfire/docs/index.html). Layered
+  dictionaries where "the score and punctuation is taken from the top-most dictionary in which it
+  occurs"; edits written to a separate file of the maker's own. Section 6.1.
+- **Exet**, [exet.js](https://github.com/viresh-ratnakar/exet). Every revision kept as a whole
+  document with the fill settings beside it, saved after a quiet five seconds; a revision records
+  the word list and minimum score in force. Section 4.4 and the autofill run record.
+- **ipuz**, [the spec](http://ipuz.org/). Unknown fields kept through a round trip; a kind's
+  version changes only when ignoring a new field would show the puzzle wrongly. Section 4.5.
+- **Crossy's session service**, DESIGN.md sections 5 to 9. One writer, a pure reducer, commands
+  as data, vectors before code, an unchanging puzzle per game.
+
+**Read and left**
+
+- **Yjs** ([internals](https://github.com/yjs/yjs/blob/main/INTERNALS.md)) and **Automerge**
+  ([binary format](https://automerge.org/automerge-binary-format-spec/)). They buy merging
+  without a server. This product has a server and wants rules that span squares. Yjs keeps old
+  versions only with garbage collection off; neither has a place for a schema.
+- **Event sourcing.** Greg Young, [Versioning in an Event Sourced System](https://leanpub.com/esversioning),
+  and Chris Kiehl, [Event Sourcing is Hard](https://chriskiehl.com/article/event-sourcing-is-hard):
+  "A new version of an event must be convertible from the old version"; a plain history table
+  "gets you 80% of the value of a ledger with essentially none of the cost". Kept versions are
+  that history table.
+- **JSON Patch** (RFC 6902). It addresses array items by index, so a patch is only valid against
+  the exact base it was made from. Changes here address squares by row and column and records by
+  key.
+- **.puz, .xd, Phil.** A clue tied to its number, or to its first square. Section 2, D1.
+- **.jpz.** A clue points at a word id and a word is a list of squares. Sound for a finished
+  puzzle; it says nothing about keeping ids through an edit.
+
+Not verified: CrossFire's `.cfp` contents and Crossword Compiler's native file, which neither
+vendor documents; that Google Docs stores an operation log.
+
+## 18. Build order
+
+Five pull requests, each small and tested, vectors first where behaviour is shared.
+
+1. **The document: types, checks and derived views.** Vectors first in
+   `vectors/studio/document` (valid and invalid documents, each naming the check) and
+   `vectors/studio/derive` (entries, numbers, which record an entry shows, offers). Then the
+   types in `packages/protocol/src/studio`, the opaque `Fill`, `check` and `derive` in
+   `packages/studio` on the engine's numbering, the extended INV-6 golden, and the boundary
+   rules. Nothing a user sees. Tests cite INV-S1, S3, S10, S14.
+2. **Commands, changes and undo.** Vectors in `vectors/studio/commands` (document, command,
+   document). `apply`, `diff`, `patch` and the history, with the spike's properties ported.
+   INV-S2, S4, S5, S15.
+3. **Saving to the account.** The migration for `studio_puzzles`, `studio_snapshots` and
+   `studio_versions` with grants; create, open, save and list routes with the flag on create
+   only; PROTOCOL.md section 12c; Testcontainers tests for the conditional save, "already
+   applied", owner scope and silent logs. INV-S6, S8, S10, S11.
+4. **The working copy on the device.** The store in `apps/web/src/studio`: device storage, the
+   save loop, undo across a reload, and the clash rule in its simplest form, where every `412`
+   keeps both copies. A puzzle now survives a reload and moves between a laptop and a phone.
+5. **Publishing to a room.** Publish checks and `compile` with vectors in
+   `vectors/studio/publish`; `studio_editions` and `puzzles.retired_at`; the editions route. A
+   maker can send a puzzle to friends. INV-S12.
+
+Next, in this order: `merge3` so independent edits merge (INV-S7); the schema upgrade harness
+with its first fixtures (INV-S9); named versions and restore; own word edits; .puz and ipuz.
