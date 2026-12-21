@@ -236,6 +236,14 @@ describe("every listed key is taken by its handler", () => {
       expect(takesCallKey(key), key).toBe(false);
   });
 
+  it("REBUS R12: an open entry lists Enter to write it and Escape to cancel it", () => {
+    expect(shortcut("rebusDone").chords.map((c) => c.key)).toEqual(["Enter"]);
+    expect(shortcut("rebusCancel").chords.map((c) => c.key)).toEqual([
+      "Escape",
+    ]);
+    expect(shortcut("rebusCancel").scopes).toEqual(["board"]);
+  });
+
   it("reactions: every reaction chord is consumed by the idle reaction map", () => {
     for (const key of shortcut("react").chords.map((c) => c.key))
       expect(

@@ -1,9 +1,9 @@
 // The keyboard and a rebus entry (design/solve/REBUS.md R3, R11 to R17), as one pure transform
 // beside keyEffect: the room asks this first, and a null answer hands the key to keyEffect.
 // Escape and Insert open an entry (NYT's and Across Lite's keys). While one is open, letters grow
-// it, Backspace trims it, Enter and Escape write it and step on as a typed letter would, and the
-// moves (arrows, Tab) write it and then move. Nothing about an entry reaches the wire until it is
-// written, and an entry that changed nothing writes nothing.
+// it, Backspace trims it, Enter writes it and steps on as a typed letter would, Escape cancels it,
+// and the moves (arrows, Tab) write it and then move. Nothing about an entry reaches the wire until
+// it is written, and an entry that changed nothing writes nothing.
 import { typingAdvance } from "@crossy/engine";
 import { keyEffect } from "./actions";
 import type { InputEnv, Mutation, Selection } from "./actions";
@@ -26,7 +26,10 @@ export interface RebusKeyEffect {
 export const OPEN_KEYS: readonly string[] = ["Escape", "Insert"];
 
 /** The keys that write an open entry and step on (R12). */
-const WRITE_KEYS = new Set(["Enter", "Escape"]);
+const WRITE_KEYS = new Set(["Enter"]);
+
+/** The key that cancels an open entry: nothing written, the cursor in place (R12). */
+const CANCEL_KEY = "Escape";
 
 /** The moves that write an open entry and then move (R13). */
 const MOVE_KEYS = new Set([
@@ -80,6 +83,9 @@ export function rebusKeyEffect(
 
   // A room that ended under an open entry closes it, writing nothing (R17).
   if (env.frozen) return { entry: null, selection, mutations: [] };
+
+  // Escape cancels, as it does everywhere: the square keeps what it held (R12).
+  if (key === CANCEL_KEY) return { entry: null, selection, mutations: [] };
 
   const pencil = env.pencil === true;
 

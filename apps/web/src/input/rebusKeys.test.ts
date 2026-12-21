@@ -1,5 +1,5 @@
 // The keyboard while a rebus entry is open, and the keys that open one (design/solve/REBUS.md R3,
-// R11 to R17). The 5x4 vector fixture (blocks 2, 6, 13):
+// R11 to R17). Enter writes an open entry; Escape cancels it. The 5x4 vector fixture (blocks 2, 6, 13):
 //
 //   0  1  #  3  4
 //   5  #  7  8  9
@@ -121,18 +121,16 @@ describe("R11 keys while composing", () => {
   });
 });
 
-describe("R12 Enter and Escape write and advance as a letter would", () => {
-  for (const key of ["Enter", "Escape"]) {
-    it(`${key} writes the entry and steps on through the word`, () => {
-      const entry = typed(openRebus(15, null), "HEART");
-      const out = rebusKeyEffect(env(), values(), entry, key, false);
-      expect(out?.entry).toBeNull();
-      expect(out?.mutations).toEqual([
-        { type: "placeLetter", cell: 15, value: "HEART" },
-      ]);
-      expect(out?.selection).toEqual({ cell: 16, direction: "across" });
-    });
-  }
+describe("R12 Enter writes and advances as a letter would", () => {
+  it("Enter writes the entry and steps on through the word", () => {
+    const entry = typed(openRebus(15, null), "HEART");
+    const out = rebusKeyEffect(env(), values(), entry, "Enter", false);
+    expect(out?.entry).toBeNull();
+    expect(out?.mutations).toEqual([
+      { type: "placeLetter", cell: 15, value: "HEART" },
+    ]);
+    expect(out?.selection).toEqual({ cell: 16, direction: "across" });
+  });
 
   it("pencil mode writes the entry as pencil", () => {
     const entry = typed(openRebus(15, null), "HEART");
@@ -153,12 +151,50 @@ describe("R12 Enter and Escape write and advance as a letter would", () => {
       env({ filled: new Set([15]) }),
       values([[15, "HEART"]]),
       openRebus(15, "HEART"),
+      "Enter",
+      false,
+    );
+    expect(out?.entry).toBeNull();
+    expect(out?.mutations).toEqual([]);
+    expect(out?.selection).toEqual({ cell: 15, direction: "across" });
+  });
+});
+
+describe("R12 Escape cancels an open entry", () => {
+  it("Escape closes a typed entry, writing nothing, the cursor in place", () => {
+    const entry = typed(openRebus(15, null), "HEART");
+    const out = rebusKeyEffect(env(), values(), entry, "Escape", false);
+    expect(out?.entry).toBeNull();
+    expect(out?.mutations).toEqual([]);
+    expect(out?.selection).toEqual({ cell: 15, direction: "across" });
+  });
+
+  it("Escape over a filled square leaves it holding what it held", () => {
+    const opened = openRebus(15, "HEART");
+    const entry = typed(opened, "SPADE");
+    const out = rebusKeyEffect(
+      env({ filled: new Set([15]) }),
+      values([[15, "HEART"]]),
+      entry,
       "Escape",
       false,
     );
     expect(out?.entry).toBeNull();
     expect(out?.mutations).toEqual([]);
     expect(out?.selection).toEqual({ cell: 15, direction: "across" });
+  });
+
+  it("Escape cancels in pencil mode too: nothing is written", () => {
+    const entry = typed(openRebus(15, null), "HEART");
+    const out = rebusKeyEffect(
+      env({ pencil: true }),
+      values(),
+      entry,
+      "Escape",
+      false,
+    );
+    expect(out?.entry).toBeNull();
+    expect(out?.mutations).toEqual([]);
   });
 });
 

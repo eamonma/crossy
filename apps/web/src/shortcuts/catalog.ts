@@ -132,8 +132,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
     id: "rebusDone",
     group: "board",
     scopes: ["board"],
-    chords: keys("Enter", "Escape"),
+    chords: keys("Enter"),
     label: K.shortcut.rebusDone,
+  },
+  {
+    id: "rebusCancel",
+    group: "board",
+    scopes: ["board"],
+    chords: keys("Escape"),
+    label: K.shortcut.rebusCancel,
   },
 
   {
