@@ -15,9 +15,27 @@ public struct RebusFace: Equatable, Sendable {
     /// The width when a friend's puck stands in the square's corner (R22), set toward the start:
     /// x 2 to 25, so the lines end where the friend's puck begins.
     public static let narrowInkWidth: CGFloat = 23
-    /// A capital's average advance in ems, taken at the wide end so nothing touches: SF Pro's
-    /// capitals average about 0.62, and the small capitals' 3% tracking brings a line to 0.65.
-    public static let capAdvance: CGFloat = 0.66
+    /// Each character's advance in ems: SF Pro semibold at 6 pt, about the smallest a rebus draws
+    /// at on a phone's 15 by 15 board, where the Text cut and its small-size tracking run widest.
+    /// Measured with Core Text and pinned by RebusFaceTests.
+    /// R20 lets a platform tune sizes to its face, keeping the rungs and breaks: a line takes its
+    /// rung's size, or less when its own letters are wide (MOON, WWW), so it always fits (R21).
+    static let advances: [Character: CGFloat] = [
+        "A": 0.751, "B": 0.720, "C": 0.772, "D": 0.780, "E": 0.652, "F": 0.628, "G": 0.795,
+        "H": 0.808, "I": 0.340, "J": 0.618, "K": 0.731, "L": 0.625, "M": 0.935, "N": 0.799,
+        "O": 0.821, "P": 0.700, "Q": 0.821, "R": 0.719, "S": 0.701, "T": 0.691, "U": 0.792,
+        "V": 0.744, "W": 1.034, "X": 0.751, "Y": 0.729, "Z": 0.710, "0": 0.705, "1": 0.534,
+        "2": 0.669, "3": 0.694, "4": 0.711, "5": 0.687, "6": 0.706, "7": 0.632, "8": 0.714,
+        "9": 0.706,
+    ]
+
+    /// The advance of a character outside the table, at the table's wide end.
+    static let fallbackAdvance: CGFloat = 0.8
+
+    /// A line's width in ems, tracking included.
+    public static func ems(_ line: String) -> CGFloat {
+        line.reduce(0) { $0 + (advances[$1] ?? fallbackAdvance) + trackingEms }
+    }
     /// SF Pro's cap height in ems, the same figure GridModule.capCenterY converts baselines with.
     public static let capHeight: CGFloat = 0.72
     /// Small capitals take about 3% tracking (R20); a single letter takes none.
@@ -67,8 +85,8 @@ public struct RebusFace: Equatable, Sendable {
         }
         let lines = split(value)
         let width = narrow ? narrowInkWidth : inkWidth
-        let longest = CGFloat(lines.map(\.count).max() ?? 1)
-        let size = min(ladder[n], width / (longest * capAdvance))
+        let widest = lines.map(ems).max() ?? 1
+        let size = min(ladder[n], width / widest)
         let cap = size * capHeight
         let pitch = size * linePitch
         // Centre the block on the glyph's centre: one line's cap middle, or two lines' shared

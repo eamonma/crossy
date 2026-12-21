@@ -1,6 +1,10 @@
 import CoreGraphics
 import XCTest
 
+#if canImport(AppKit)
+    import AppKit
+#endif
+
 @testable import CrossyUI
 
 // The type ladder (design/solve/REBUS.md R20 to R24): how a square's letters sit at rest, in the
@@ -10,6 +14,13 @@ import XCTest
 
 final class RebusFaceTests: XCTestCase {
     private let max = "ABCDEFGHIJ"
+    /// A narrow, even capital: every length of it reaches its rung's full size.
+    private let even = "EEEEEEEEEE"
+    /// Values that stress the fit: wide capitals, digits, real rebus answers.
+    private let hard = [
+        "MOON", "WWWW", "WWWWWWWWWW", "MMMMM", "EIGHTY", "SEVENTY", "0123456789", "HEART",
+        "QUEEN", "ABCDEFGHIJ",
+    ]
 
     // MARK: - R20 the ladder
 
@@ -28,7 +39,7 @@ final class RebusFaceTests: XCTestCase {
     }
 
     func test_R20_twoToFourLettersStayOnOneLine_eachStepSmaller() {
-        let faces = ["AB", "ABC", "ABCD"].map { RebusFace.of($0) }
+        let faces = ["EE", "EEE", "EEEE"].map { RebusFace.of($0) }
         for face in faces { XCTAssertEqual(face.lines.count, 1) }
         XCTAssertEqual(faces.map(\.size), [17, 14, 11.5])
     }
@@ -41,21 +52,32 @@ final class RebusFaceTests: XCTestCase {
     }
 
     func test_R20_theRungsArePinned_fiveToTen() {
-        let sizes = (5...10).map { RebusFace.of(String(max.prefix($0))).size }
+        let sizes = (5...10).map { RebusFace.of(String(even.prefix($0))).size }
         XCTAssertEqual(sizes, [11, 11, 10, 10, 9.2, 9.2])
+        XCTAssertEqual(RebusFace.ladder, [0, 24, 17, 14, 11.5, 11, 11, 10, 10, 9.2, 9.2])
     }
 
-    func test_R20_sizesNeverGrowAsAValueLengthens() {
+    func test_R20_theRungsNeverGrowAsAValueLengthens() {
         var last = CGFloat.infinity
         for n in 1...10 {
-            let size = RebusFace.of(String(max.prefix(n))).size
+            let size = RebusFace.of(String(even.prefix(n))).size
             XCTAssertLessThanOrEqual(size, last, "\(n) letters")
             last = size
         }
     }
 
-    func test_R20_tenLettersStandAtLeast9UnitsTall_neverASpeck() {
-        XCTAssertGreaterThanOrEqual(RebusFace.of(max).size, 9)
+    func test_R20_tenLettersStandAboutAThirdOfALetter_neverASpeck() {
+        XCTAssertGreaterThanOrEqual(RebusFace.of(even).size, 9)
+        XCTAssertGreaterThanOrEqual(RebusFace.of(max).size, 8)
+    }
+
+    func test_R20_aWideLineTakesLessThanItsRung_neverMore() {
+        XCTAssertEqual(RebusFace.of("HEART").size, 11)
+        XCTAssertLessThan(RebusFace.of("MOON").size, 11.5)
+        for value in hard {
+            let rung = RebusFace.ladder[value.count]
+            XCTAssertLessThanOrEqual(RebusFace.of(value).size, rung, value)
+        }
     }
 
     func test_R20_everyRungSharesTheSingleGlyphsVisualCentre() {
@@ -75,12 +97,13 @@ final class RebusFaceTests: XCTestCase {
     // MARK: - R21 it always fits
 
     func test_R21_everyLineFitsTheInkWidth_atEveryLengthToTen() {
-        for n in 1...10 {
-            let face = RebusFace.of(String(max.prefix(n)))
+        let values = (2...10).map { String(max.prefix($0)) } + hard
+        for value in values {
+            let face = RebusFace.of(value)
             for line in face.lines {
                 XCTAssertLessThanOrEqual(
-                    CGFloat(line.count) * RebusFace.capAdvance * face.size,
-                    RebusFace.inkWidth + 0.01, "\(n) letters: \(line)")
+                    RebusFace.ems(line) * face.size, RebusFace.inkWidth + 0.01,
+                    "\(value): \(line)")
             }
         }
     }
@@ -93,6 +116,25 @@ final class RebusFaceTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(top, GridModule.numberBaseline + 1, "\(n) letters")
             XCTAssertLessThanOrEqual(bottom, 34, "\(n) letters")
         }
+    }
+
+    /// R20 lets a platform tune the sizes to its own face's advance. The fit's table must cover
+    /// SF Pro's real characters at the board's weight, at the small sizes a rebus draws at (the
+    /// Text cut, wider than Display), measured here with Core Text: an average measure let MOON
+    /// and ten letters run past the square on the simulator.
+    func test_R21_theFitsTableCoversSFProsCharacters_atTheBoardsWeightAndSizes() {
+        #if canImport(AppKit)
+            for size: CGFloat in [6, 7, 9, 12, 17] {
+                let font = NSFont.systemFont(ofSize: size, weight: .semibold)
+                for character in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" {
+                    let width =
+                        (String(character) as NSString).size(withAttributes: [.font: font]).width
+                    XCTAssertLessThanOrEqual(
+                        width / size, (RebusFace.advances[character] ?? 0) + 0.01,
+                        "\(character) at \(size) pt")
+                }
+            }
+        #endif
     }
 
     func test_R21_everyRungClearsThePencilUnderline_evenAtItsHeaviest_D33() {
@@ -115,8 +157,8 @@ final class RebusFaceTests: XCTestCase {
             let face = RebusFace.of(String(max.prefix(n)), narrow: true)
             for line in face.lines {
                 XCTAssertLessThanOrEqual(
-                    CGFloat(line.count) * RebusFace.capAdvance * face.size,
-                    RebusFace.narrowInkWidth + 0.01, "\(n) letters")
+                    RebusFace.ems(line) * face.size, RebusFace.narrowInkWidth + 0.01,
+                    "\(n) letters")
             }
             XCTAssertEqual(face.x, 2 + RebusFace.narrowInkWidth / 2)
             XCTAssertLessThan(face.x, 18)
@@ -128,11 +170,12 @@ final class RebusFaceTests: XCTestCase {
     func test_R22_narrowLinesStayLeftOfTheFriendsPuck_whichStartsAtX25() {
         // The friend's initial puck: centre 30, radius 5.
         XCTAssertEqual(GridModule.avatarCenter.x - GridModule.avatarRadius, 25)
-        for n in 2...10 {
-            let face = RebusFace.of(String(max.prefix(n)), narrow: true)
+        let values = (2...10).map { String(max.prefix($0)) } + hard
+        for value in values {
+            let face = RebusFace.of(value, narrow: true)
             for line in face.lines {
-                let right = face.x + CGFloat(line.count) * RebusFace.capAdvance * face.size / 2
-                XCTAssertLessThanOrEqual(right, 25 + 0.01, "\(n) letters: \(line)")
+                let right = face.x + RebusFace.ems(line) * face.size / 2
+                XCTAssertLessThanOrEqual(right, 25 + 0.01, "\(value): \(line)")
             }
         }
     }

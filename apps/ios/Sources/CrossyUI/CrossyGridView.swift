@@ -625,9 +625,9 @@ extension CrossyGridView {
             frame, markStyle, scale: camera.scale,
             friendsOpacity: 1 - duck.level(at: now) * BoardDuck.depth, &context)
         drawPencilUnderline(frame, ground.board, scale: camera.scale, &context)
-        drawCellContent(frame, visible, ground, photos, flare, now, dimming, &context)
         // The composing square wears a ring in the cursor's colour, the lens's own, so the eye
-        // ties the two (design/solve/REBUS.md R6, R7).
+        // ties the two (design/solve/REBUS.md R6, R7). Under the letters, so a long line's ends
+        // are never cut by it.
         if let cell = frame.composing {
             let inset = GridModule.composingRingStroke / 2 + 0.5
             context.stroke(
@@ -638,6 +638,7 @@ extension CrossyGridView {
                 with: .color(Color(rgb: frame.cursorRim)),
                 lineWidth: GridModule.composingRingStroke)
         }
+        drawCellContent(frame, visible, ground, photos, flare, now, dimming, &context)
         // The callers' squares (F8): solid over everything a square holds, their own letter
         // and number redrawn on it so nothing they hold is lost.
         if let flare {
