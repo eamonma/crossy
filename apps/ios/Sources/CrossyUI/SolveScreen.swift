@@ -116,6 +116,10 @@ public struct SolveScreen: View {
     /// with Increase Contrast into the board's mark style here (`markStyle`); false, the
     /// tint default, for callers that pass none.
     private let prefersOutlinedMarks: Bool
+    /// The room's quiet line (RoomNotice), which the composition root stands under the bar:
+    /// the call's own "Called the room to 12 Across" and its hold hint say themselves there
+    /// (design/solve/FLARE.md F3, F5). A rig with no notice passes nothing.
+    private let onNotice: (RoomNotice) -> Void
     @State private var model: SelectionModel
     @State private var chrome: RoomChromeModel
     @State private var completion = CompletionModel()
@@ -192,6 +196,21 @@ public struct SolveScreen: View {
     /// The held Backspace's timer (17.6, KeyRepeat): armed by a Backspace press, stopped
     /// by its release and by every stop in `instrument`.
     @State private var backspaceRepeat = KeyRepeatDriver()
+    // The flare (design/solve/FLARE.md): what this screen shows of a call (FlareBook), the
+    // board stepping back for it (BoardDuck), this person's own call key (FlareCall) and its
+    // hold timer, the stickers' step back, and a tick that wakes the room at the flare's
+    // edges (the fade, the end, the way back closing, the key's rest ending).
+    @State private var flares = FlareBook()
+    @State private var duck = BoardDuck()
+    @State private var call = FlareCall()
+    @State private var callHold: Task<Void, Never>?
+    @State private var stickerDim: Double = 0
+    @State private var flareTick = 0
+    /// Reduce Motion and the app leaving the screen, mirrored as state: the store's flare sink
+    /// runs outside the view's update, where an environment read is the value it was wired
+    /// with, not the current one.
+    @State private var flareQuiet = false
+    @State private var sceneAway = false
     @Environment(\.scenePhase) private var scenePhase
     /// The chosen theme in the system's mode (ThemeEnvironment).
     @Environment(\.gridGround) private var systemGround
@@ -251,9 +270,11 @@ public struct SolveScreen: View {
         prepareShareCard: (@MainActor (GridGround) async -> Bool)? = nil,
         reactionSets: ReactionSetStore? = nil,
         swipeTuning: SwipeTuning = .standard,
-        prefersOutlinedMarks: Bool = false
+        prefersOutlinedMarks: Bool = false,
+        onNotice: @escaping (RoomNotice) -> Void = { _ in }
     ) {
         self.prefersOutlinedMarks = prefersOutlinedMarks
+        self.onNotice = onNotice
         self.store = store
         self.puzzle = puzzle
         self.clues = clues
@@ -544,7 +565,22 @@ public struct SolveScreen: View {
             // On the fan's own spring: the row re-gathers under the arriving scrim
             // instead of snapping.
             if standing { withAnimation(reduceMotion ? nil : .crossyChrome) { fan.yield() } }
+            // A blocking card over the board ends a flare on this screen (FLARE.md F16).
+            if standing { dismissFlare() }
         }
+        // The flare's surroundings (FLARE.md F2, F16): the clue list or the facts sheet over
+        // the board, or the app leaving the screen, ends a flare here; the call key leaving
+        // ends a hold mid-way.
+        .onChange(of: chrome.isBrowserOpen) { _, open in if open { dismissFlare() } }
+        .onChange(of: factsPresented) { _, presented in if presented { dismissFlare() } }
+        .onChange(of: scenePhase) { _, phase in
+            sceneAway = phase == .background
+            if sceneAway { dismissFlare() }
+        }
+        .onChange(of: reduceMotion) { _, quiet in flareQuiet = quiet }
+        .onChange(of: callFace == nil) { _, gone in if gone { cancelCall() } }
+        // The flare's clock: the room wakes at each edge the book, the duck and the key name.
+        .task(id: flareClockKey) { await runFlareClock() }
         // The scripted fan (evidence only): each step is the call the key's gesture
         // makes, under the same animation.
         .onChange(of: chrome.reactionFanRequest) { _, _ in
@@ -556,6 +592,8 @@ public struct SolveScreen: View {
             switch chrome.roomScriptAction {
             case .clueList?: if EndgameClueList.standsInBar(postGame) { clueListPresented = true }
             case .share?: shareInvite()
+            case .flareGo?, .flareBack?: performFlareLine()
+            case .flareDismiss?: dismissFlare()
             case nil: break
             }
         }
@@ -579,6 +617,9 @@ public struct SolveScreen: View {
             observeHaptics()
             SolveHaptics.shared.prepare()
             wireReactionSink()
+            flareQuiet = reduceMotion
+            sceneAway = scenePhase == .background
+            wireFlareSink()
             // The room's check landing and the three vote beats (PROTOCOL.md §6, §10; D32):
             // the card, the haptics, and the reveal. Fired only for live sequenced events.
             wireCheckVoteBeats()
@@ -589,6 +630,7 @@ public struct SolveScreen: View {
         // every reaction as out of range forever). The milestone glance reads the grid too.
         .onChange(of: puzzle) { _, _ in
             wireReactionSink()
+            wireFlareSink()
             wireMilestones()
         }
         // The personal set changed while the room stands (a Settings edit, or /me
@@ -600,6 +642,7 @@ public struct SolveScreen: View {
             fan = ReactionFanModel(emojis: slots)
         }
         .onDisappear {
+            callHold?.cancel()
             relayTrailing?.cancel()
             relay.trailingCancelled()
             // Cancel the pending reconnect-grace wake (Track A-ios): no timer
@@ -684,6 +727,14 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(1)
             }
 
+            // Someone called the room (FLARE.md F11): the line in the slot's frame, outside
+            // the board and the keys, moving nothing. VoiceOver reaches it right after the
+            // slot (F18).
+            if !opening && postGame.keepsTheSlot, let line = flareLine {
+                flareLineView(line, layout: layout)
+                    .accessibilitySortPriority(0.5)
+            }
+
             // The check vote (PROTOCOL.md §10, D32; Wave 15.10): the centered blocking card
             // over its scrim. Mounted ABOVE the clue chrome (a pending vote is never buried;
             // a facts sheet or open browser yields at the open beat), and it never appears for
@@ -738,7 +789,8 @@ public struct SolveScreen: View {
             // The interim rebus rule: composing takes the slot's frame, so
             // nothing moves; the clue returns on commit or cancel.
             rebusBuffer: status == .ongoing ? model.rebusBuffer : nil,
-            slotAccessibility: slotAccessibility)
+            slotAccessibility: slotAccessibility,
+            yieldsToLine: flareLine != nil)
     }
 
     /// The clue slot as VoiceOver's hub (SlotAccessibility): the word as the value, the
@@ -822,6 +874,11 @@ public struct SolveScreen: View {
                 systemDifferentiatesWithoutColor: differentiateWithoutColor),
             // Pencil mode (D33): the current cell's graphite underline.
             pencilOn: model.isPencilOn,
+            // Someone called the room (FLARE.md F8, F9): the marks, and the board stepping
+            // back around them. The viewer's own square keeps its look.
+            flare: flareBoard,
+            duck: duck,
+            stickerDim: stickerDim,
             // A swipe never becomes a tap, so the yield law needs
             // its own hook here (DESIGN.md §4): panels pour back,
             // the swipe still navigates.
@@ -1121,6 +1178,12 @@ public struct SolveScreen: View {
             factsPresented = false
             // The share menu is the system's now: it dismisses on any touch,
             // Mail's own behavior, so there is nothing here to pour back.
+        }
+        // The game leaving `ongoing` clears a flare at once and takes the call key with it
+        // (FLARE.md F2, F10).
+        if roomStatus != .ongoing {
+            clearFlare()
+            cancelCall()
         }
         completion.observe(
             status: roomStatus,
@@ -1657,6 +1720,10 @@ public struct SolveScreen: View {
                     over: index, onButton: onKey, at: Date().timeIntervalSinceReferenceDate)
             case .tapEmoji(let index):
                 effect = fan.tapEmoji(at: index)
+            case .callDown:
+                callDown()
+            case .callUp:
+                callUp(fromSlide: fan.phase == .heldOpen)
             }
         }
         if case .fire(let emoji) = effect { fireReaction(emoji) }
@@ -1701,6 +1768,273 @@ public struct SolveScreen: View {
         }
     }
 
+    // MARK: - The flare (design/solve/FLARE.md)
+
+    /// Whether the board is on screen for a flare (F16): nothing over it, the room in hand.
+    private var boardOnScreen: Bool {
+        !opening && !sceneAway && !factsPresented && !chrome.isBrowserOpen
+            && !voteCardStanding && !clueListPresented && postGame.keepsTheSlot
+    }
+
+    /// The fade for the line and marks leaving or arriving: 300 ms, or 150 ms under Reduce
+    /// Motion (F10, F17).
+    private var flareFade: Animation {
+        .easeOut(duration: flareQuiet ? FlareBook.reducedFadeSeconds : FlareBook.fadeSeconds)
+    }
+
+    /// The marks as the board draws them, with their clock.
+    private var flareBoard: FlareBoard? {
+        _ = flareTick
+        return FlareBoard.make(flares, viewerCell: model.selection.cell, reduceMotion: flareQuiet)
+    }
+
+    /// The line's words right now, or nil when nothing stands.
+    private var flareLine: FlareLine? {
+        _ = flareTick
+        let now = Date().timeIntervalSinceReferenceDate
+        guard let showing = flares.showing, flares.isLive(at: now, reduceMotion: flareQuiet)
+        else { return nil }
+        return FlareLine.make(
+            showing, action: flares.lineAction(selection: model.selection, at: now), clues: clues)
+    }
+
+    /// The line leaves with the marks: from the fade's start, unless a way back still holds it.
+    private var flareLineLeaving: Bool {
+        _ = flareTick
+        guard let showing = flares.showing else { return false }
+        let now = Date().timeIntervalSinceReferenceDate
+        let fading = now >= showing.heldFrom + FlareBook.holdSeconds
+        return fading && (flares.backEnd ?? -.infinity) <= now
+    }
+
+    private func flareLineView(_ line: FlareLine, layout: SolveLayout) -> some View {
+        FlareLineView(
+            line: line, ground: ground, slotType: layout.slotType,
+            labelColumn: clueLabelColumn(layout.slotType), size: layout.clueSlot.size,
+            onAction: performFlareLine, onDismiss: dismissFlare
+        )
+        .opacity(flareLineLeaving ? 0 : 1)
+        .animation(flareFade, value: flareLineLeaving)
+        .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)
+        // It arrives with a short fade, no travel: the board's own marks carry the moment.
+        .transition(.opacity)
+    }
+
+    /// The store's inbound flares land here (GameStore.onFlare). Re-wired on a puzzle change,
+    /// as the reaction sink is, because it captures the grid it validates against.
+    private func wireFlareSink() {
+        store.onFlare = { notice in receiveFlare(notice) }
+    }
+
+    private func receiveFlare(_ notice: FlareNotice) {
+        let now = Date().timeIntervalSinceReferenceDate
+        let members = Dictionary(
+            store.participants.map {
+                ($0.userId, FlareMember(name: $0.displayName, wireColor: $0.color))
+            },
+            uniquingKeysWith: { first, _ in first })
+        let context = FlareContext(
+            selfUserId: store.selfUserId, puzzle: puzzle, clues: clues, members: members,
+            boardOnScreen: boardOnScreen, ongoing: roomStatus == .ongoing)
+        var book = flares
+        let receipt = book.receive(
+            userId: notice.userId, cell: notice.cell, isAcross: notice.direction == .across,
+            context: context, at: now)
+        switch receipt {
+        case .ignored:
+            return
+        case .shown:
+            // A newer word replaces the one showing at once (F14); the board steps back
+            // around the new marks (F9), except under Reduce Motion (F17).
+            withAnimation(flareFade) { flares = book }
+            if let showing = book.showing {
+                let standard = BoardDuck.Shape.standard
+                let shape = chrome.duckHoldOverride.map {
+                    BoardDuck.Shape(down: standard.down, hold: $0, back: standard.back)
+                } ?? standard
+                duck.request(
+                    forward: showing.forward, at: now, shape: shape, reduceMotion: flareQuiet)
+                if !flareQuiet { duckStickers(startedAt: now) }
+                announce(FlareLine.make(showing, action: .none).announcement)
+            }
+        case .joined(let namesChanged):
+            flares = book
+            // A joined flare speaks once more with the new names (F18).
+            if namesChanged, let showing = book.showing {
+                announce(FlareLine.make(showing, action: .none).announcement)
+            }
+        }
+        flareTick &+= 1
+    }
+
+    /// The stickers step back with the board: down at once, back after the duck's hold.
+    private func duckStickers(startedAt: TimeInterval) {
+        stickerDim = BoardDuck.depth
+        let shape = duck.current?.shape ?? BoardDuck.Shape.standard
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(shape.down + shape.hold))
+            guard duck.current?.startedAt == startedAt || duck.current == nil else { return }
+            stickerDim = 0
+        }
+    }
+
+    /// The line's tap (F12): go to the called square, or after going, back.
+    private func performFlareLine() {
+        let now = Date().timeIntervalSinceReferenceDate
+        switch flares.lineAction(selection: model.selection, at: now) {
+        case .go:
+            if let target = flares.go(from: model.selection, at: now) {
+                dismissTransients()
+                // Exactly as if the viewer had put the cursor there: the relay sends it.
+                model.jump(to: target)
+            }
+        case .back:
+            if let back = flares.back(at: now) {
+                dismissTransients()
+                withAnimation(flareFade) { model.jump(to: back) }
+                duck.clear()
+                stickerDim = 0
+            }
+        case .none:
+            break
+        }
+        flareTick &+= 1
+    }
+
+    /// The line's close mark, and every surface that covers the board (F12, F16): the line
+    /// and the marks go on this screen only.
+    private func dismissFlare() {
+        guard flares.showing != nil || duck.current != nil else { return }
+        withAnimation(flareFade) { flares.dismiss() }
+        duck.clear()
+        stickerDim = 0
+        flareTick &+= 1
+    }
+
+    /// The game left `ongoing` (F10): everything clears at once.
+    private func clearFlare() {
+        guard flares.showing != nil || duck.current != nil else { return }
+        flares.clear()
+        duck.clear()
+        stickerDim = 0
+    }
+
+    /// The room's wake-up key for the flare's clock: any change restarts the wait.
+    private struct FlareClockKey: Equatable {
+        let showing: FlareShowing?
+        let duckStart: TimeInterval?
+        let restingUntil: TimeInterval?
+    }
+
+    private var flareClockKey: FlareClockKey {
+        FlareClockKey(
+            showing: flares.showing, duckStart: duck.current?.startedAt,
+            restingUntil: call.restingUntil)
+    }
+
+    /// Sleep to the next edge (the fade, the end, the way back closing, the duck's end, the
+    /// key's rest ending), then let the book and the duck expire and re-render.
+    private func runFlareClock() async {
+        while !Task.isCancelled {
+            let now = Date().timeIntervalSinceReferenceDate
+            let edges = [
+                flares.nextBoundary(after: now, reduceMotion: flareQuiet),
+                duck.current.map { $0.startedAt + $0.shape.total },
+                call.restingUntil,
+            ]
+            guard let next = edges.compactMap({ $0 }).filter({ $0 > now }).min() else { return }
+            try? await Task.sleep(for: .seconds(next - now + 0.02))
+            guard !Task.isCancelled else { return }
+            let then = Date().timeIntervalSinceReferenceDate
+            withAnimation(flareFade) { flares.expire(at: then, reduceMotion: flareQuiet) }
+            duck.expire(at: then)
+            flareTick &+= 1
+        }
+    }
+
+    // MARK: The call (F1 to F5)
+
+    /// Whether this person is seated for the call (F2): past the welcome, and not watching.
+    private var callSeated: Bool {
+        store.sync != .connecting && store.selfUserId != nil
+            && !RosterList.selfIsSpectator(rosterMembers, selfUserId: store.selfUserId)
+    }
+
+    /// The call key's face, or nil when this person has no button (F2).
+    private var callFace: FlareCallFace? {
+        _ = flareTick
+        guard FlareCall.isOffered(isSeated: callSeated, status: roomStatus),
+            let selfUserId = store.selfUserId
+        else { return nil }
+        let me = store.participants.first { $0.userId == selfUserId }
+        let identity = GridPresence.rosterColor(wireColor: me?.color ?? "", userId: selfUserId)
+        return FlareCallFace(
+            color: ground.rosterColor(identity),
+            initial: GridPresence.initial(of: me?.displayName ?? ""),
+            holding: call.heldSince != nil,
+            resting: call.isResting(at: Date().timeIntervalSinceReferenceDate),
+            fillOverride: chrome.callFillOverride)
+    }
+
+    /// A finger came down on the call key: the hold starts, and calls at half a second (F3).
+    private func callDown() {
+        let now = Date().timeIntervalSinceReferenceDate
+        call.holdBegan(at: now)
+        guard call.heldSince != nil else { return }
+        callHold?.cancel()
+        callHold = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(FlareCall.holdSeconds))
+            guard !Task.isCancelled else { return }
+            if call.holdTicked(at: Date().timeIntervalSinceReferenceDate) == .send {
+                sendFlare()
+            }
+        }
+    }
+
+    /// The finger lifted, or the hold-slide left the key. The hold-slide's early release only
+    /// cancels; the standing fan's plain tap teaches the hold (F3).
+    private func callUp(fromSlide: Bool) {
+        callHold?.cancel()
+        callHold = nil
+        if fromSlide {
+            call.cancel()
+            return
+        }
+        switch call.holdEnded(at: Date().timeIntervalSinceReferenceDate) {
+        case .send: sendFlare()
+        case .hint: onNotice(.flareHoldHint)
+        case .none: break
+        }
+    }
+
+    /// VoiceOver, Switch Control or Voice Control: activation calls at once (F3).
+    private func callActivate() {
+        if call.activate(at: Date().timeIntervalSinceReferenceDate) == .send { sendFlare() }
+    }
+
+    /// The hold ends without a call: the key left (F2), or the room turned.
+    private func cancelCall() {
+        callHold?.cancel()
+        callHold = nil
+        call.cancel()
+    }
+
+    /// Call the room (F4, F5): the cursor's square and direction, or the other direction when
+    /// no word runs this way. Nothing moves here; the fan closes as a fire closes it; one
+    /// light haptic, and the quiet line says where the room was called.
+    private func sendFlare() {
+        let target = FlareCall.target(selection: model.selection, puzzle: puzzle, clues: clues)
+        withAnimation(reduceMotion ? nil : .crossyChrome) {
+            fan.called(holding: fan.phase == .heldOpen)
+        }
+        store.flare(cell: target.cell, direction: target.isAcross ? .across : .down)
+        SolveHaptics.shared.play(.flareSent)
+        let word = FlareWord.through(
+            cell: target.cell, isAcross: target.isAcross, puzzle: puzzle, clues: clues)
+        onNotice(.flareSent(label: word.spokenName))
+        flareTick &+= 1
+    }
+
     // MARK: - The instrument
 
     /// The deck and the verb row as one object (17.1b): the letter rows (or a deck-less
@@ -1729,7 +2063,11 @@ public struct SolveScreen: View {
                     dismissTransients()
                     pressVerb(verb)
                 },
-                onFire: fireReaction)
+                onFire: fireReaction,
+                call: callFace,
+                onCallDown: callDown,
+                onCallUp: callUp,
+                onCallActivate: callActivate)
         }
         .animation(reduceMotion ? nil : .crossyChrome, value: status)
         .animation(reduceMotion ? nil : .crossyChrome, value: spectating)

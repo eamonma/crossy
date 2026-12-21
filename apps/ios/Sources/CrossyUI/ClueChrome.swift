@@ -57,6 +57,10 @@ struct ClueChrome: View {
     /// The slot as VoiceOver's hub (SlotAccessibility, ACCESSIBILITY.md): the room's
     /// value and acts. Nil for a caller with none (the labs).
     var slotAccessibility: SlotAccessibility? = nil
+    /// Someone called the room (design/solve/FLARE.md F11): the line stands in the slot's
+    /// frame, so the clue's words step out of its way and return when it goes. The slot's
+    /// own element stays for VoiceOver, which reads the line right after it.
+    var yieldsToLine: Bool = false
 
     @State private var dragBase: CGFloat = 0
     @State private var isDragActive = false
@@ -221,6 +225,9 @@ struct ClueChrome: View {
                         // (17.4); at rest the slot keeps its own steps.
                         expanded: open && unrolls
                     )
+                    .opacity(yieldsToLine && !open ? 0 : 1)
+                    .animation(
+                        .easeInOut(duration: FlareBook.reducedFadeSeconds), value: yieldsToLine)
                     .transition(.opacity)
                 }
             }

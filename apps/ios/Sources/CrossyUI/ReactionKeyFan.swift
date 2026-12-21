@@ -45,9 +45,23 @@ struct ReactionKeyFan: View {
     var isPencilOn: Bool = false
     var onVerb: (VerbKey) -> Void = { _ in }
     let onFire: (String) -> Void
+    /// The call key at the row's end (design/solve/FLARE.md F1): nil when the person has no
+    /// button (a spectator, a game no longer ongoing, F2). The room owns the call's grammar
+    /// (FlareCall) and its timer; the row only reports touches.
+    var call: FlareCallFace? = nil
+    /// A finger came down on the call key: the standing fan's touch, or the hold-slide
+    /// arriving on it.
+    var onCallDown: () -> Void = {}
+    /// That finger lifted, or the hold-slide left the key. `fromSlide` says it was the
+    /// hold-slide's finger, whose early release only cancels (F3).
+    var onCallUp: (_ fromSlide: Bool) -> Void = { _ in }
+    /// Assistive activation of the call key (F3).
+    var onCallActivate: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var keyPressed = false
+    /// The hold-slide's finger rests on the call key.
+    @State private var callBySlide = false
 
     private var fanAnimation: Animation? { reduceMotion ? nil : .crossyChrome }
 
@@ -60,6 +74,7 @@ struct ReactionKeyFan: View {
                     .position(x: layout.reactionKey.midX, y: layout.reactionKey.midY)
                 pieces
                 pencil
+                callKey
             }
         }
         .allowsHitTesting(isEnabled)
@@ -145,14 +160,27 @@ struct ReactionKeyFan: View {
                 if fan.phase != .heldOpen {
                     withAnimation(fanAnimation) { fan.holdBegan() }
                 }
-                let slot = layout.fanSlot(at: value.location, count: fan.emojis.count)
+                // The held finger on the call key holds the call (F3); sliding off cancels.
+                let onCall = call != nil && fan.phase == .heldOpen
+                    && layout.isOnCallKey(value.location)
+                if onCall != callBySlide {
+                    callBySlide = onCall
+                    if onCall { onCallDown() } else { onCallUp(true) }
+                }
+                let slot = layout.fanSlot(
+                    at: value.location, count: fan.emojis.count, withCall: call != nil)
                 if slot != fan.highlighted {
                     fan.holdMoved(over: slot)
                 }
             }
             .onEnded { value in
                 keyPressed = false
-                let slot = layout.fanSlot(at: value.location, count: fan.emojis.count)
+                if callBySlide {
+                    callBySlide = false
+                    onCallUp(true)
+                }
+                let slot = layout.fanSlot(
+                    at: value.location, count: fan.emojis.count, withCall: call != nil)
                 var effect = ReactionFanModel.Effect.none
                 withAnimation(fanAnimation) {
                     effect = fan.holdEnded(
@@ -172,7 +200,8 @@ struct ReactionKeyFan: View {
     /// whole: its face leaves from inside the glass (PencilKeyFace).
     @ViewBuilder
     private var pencil: some View {
-        if showsVerbKeys {
+        // While the fan stands with the call key, the call key takes the pencil's place.
+        if showsVerbKeys && !(fan.isOpen && call != nil) {
             let frame = layout.pencilKey
             PencilKey(
                 ground: ground, isOn: isPencilOn, steppedAside: fan.isOpen,
@@ -186,6 +215,26 @@ struct ReactionKeyFan: View {
         }
     }
 
+    // MARK: - The call key (design/solve/FLARE.md F1)
+
+    /// The round call key at the row's end, standing only while the fan does. It grows in at
+    /// its own centre with the row's glyph grammar; under Reduce Motion it fades.
+    @ViewBuilder
+    private var callKey: some View {
+        if fan.isOpen, let call {
+            let frame = layout.callKey
+            FlareCallKey(
+                face: call, ground: ground, size: frame.width, reduceMotion: reduceMotion,
+                onDown: onCallDown, onUp: { onCallUp(false) }, onActivate: onCallActivate
+            )
+            .position(x: frame.midX, y: frame.midY)
+            .transition(
+                reduceMotion
+                    ? .opacity
+                    : .scale(scale: 0.8, anchor: centre(of: frame)).combined(with: .opacity))
+        }
+    }
+
     // MARK: - The row's pieces
 
     @ViewBuilder
@@ -193,7 +242,7 @@ struct ReactionKeyFan: View {
         let count = fan.emojis.count
         let open = fan.isOpen
         let closed = layout.verbRowFrames(fanOpen: false, count: count).pieces
-        let slots = layout.verbRowFrames(fanOpen: true, count: count).pieces
+        let slots = layout.verbRowFrames(fanOpen: true, count: count, withCall: call != nil).pieces
         let frames = open ? slots : closed
         ZStack {
             ForEach(0..<count, id: \.self) { index in

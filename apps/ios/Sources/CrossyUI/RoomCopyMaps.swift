@@ -90,4 +90,16 @@ public enum CopyList {
             Copy.common.list.series(first: $1, rest: $0)
         }
     }
+
+    /// People's names as one phrase (common.list): "Mara", "Ivo and Sena", "Ana, Ben, and Cleo".
+    public static func names(_ names: [String]) -> String {
+        switch names.count {
+        case 0: return ""
+        case 1: return names[0]
+        case 2: return Copy.common.list.two(first: names[0], second: names[1])
+        default:
+            return Copy.common.list.last(
+                rest: series(Array(names.dropLast())), last: names[names.count - 1])
+        }
+    }
 }

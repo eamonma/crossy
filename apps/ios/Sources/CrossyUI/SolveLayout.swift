@@ -283,10 +283,13 @@ public struct SolveLayout: Equatable, Sendable {
     /// (which steps aside while the fan stands, D33), split into `count` equal keys at
     /// the deck's spacing. Never the reaction key's frame and never above the verb row,
     /// so nothing covers the board or the letters.
-    public func fanSlots(count: Int) -> [CGRect] {
+    public func fanSlots(count: Int, withCall: Bool = false) -> [CGRect] {
         guard count > 0 else { return [] }
         let minX = previousKey.minX
-        let span = verbRow.maxX - minX
+        // With the call key (design/solve/FLARE.md F1) the emoji stop short of it by the
+        // wider gap, so the call never reads as a sixth reaction.
+        let maxX = withCall ? callKey.minX - Self.callGap : verbRow.maxX
+        let span = maxX - minX
         let spacing = DeckLayout.keySpacing
         let width = (span - spacing * CGFloat(count - 1)) / CGFloat(count)
         return (0..<count).map { index in
@@ -309,11 +312,11 @@ public struct SolveLayout: Equatable, Sendable {
         public let pieces: [CGRect]
     }
 
-    public func verbRowFrames(fanOpen: Bool, count: Int) -> VerbRowFrames {
+    public func verbRowFrames(fanOpen: Bool, count: Int, withCall: Bool = false) -> VerbRowFrames {
         guard count > 0 else { return VerbRowFrames(reactionKey: reactionKey, pieces: []) }
         let pieces: [CGRect]
         if fanOpen {
-            pieces = fanSlots(count: count)
+            pieces = fanSlots(count: count, withCall: withCall)
         } else {
             pieces = (0..<count).map { piece in
                 switch Self.closedVerbKey(piece: piece, count: count) {
@@ -345,20 +348,49 @@ public struct SolveLayout: Equatable, Sendable {
     /// The fan slot under a finger (screen coordinates), with `fanHoldSlack` of grace
     /// above, below and past the trailing edge; nil on the reaction key, left of the
     /// span, or off the row.
-    public func fanSlot(at point: CGPoint, count: Int) -> Int? {
+    public func fanSlot(at point: CGPoint, count: Int, withCall: Bool = false) -> Int? {
         guard count > 0 else { return nil }
         let slack = Self.fanHoldSlack
         guard point.y >= verbRow.minY - slack, point.y <= verbRow.maxY + slack else {
             return nil
         }
         let minX = previousKey.minX
-        guard point.x >= minX - DeckLayout.keySpacing, point.x <= verbRow.maxX + slack else {
+        // With the call key the emoji end halfway into the gap before it; past that the
+        // finger is on the call key, never on an emoji.
+        let maxX = withCall ? callKey.minX - Self.callGap / 2 : verbRow.maxX + slack
+        guard point.x >= minX - DeckLayout.keySpacing, point.x <= maxX else {
             return nil
         }
-        let slots = fanSlots(count: count)
+        let slots = fanSlots(count: count, withCall: withCall)
         let pitch = slots[0].width + DeckLayout.keySpacing
         let index = Int(((point.x - minX) / pitch).rounded(.down))
         return min(max(index, 0), count - 1)
+    }
+
+    // MARK: - The call key (design/solve/FLARE.md F1)
+
+    /// The gap between the last emoji and the call key: half again the deck's spacing, so
+    /// with the call's round face it reads as its own key, never a sixth reaction, while
+    /// every emoji key keeps the 44 pt touch floor on the narrowest phone.
+    public static let callGap: CGFloat = DeckLayout.keySpacing * 1.5
+
+    /// The call key: round, the verb row's height across, at the row's trailing end under
+    /// backspace, where the pencil key stands while the fan is closed. It stands only while
+    /// the fan is open for a seated player in an ongoing game (F2).
+    public var callKey: CGRect {
+        CGRect(
+            x: verbRow.maxX - verbRow.height, y: verbRow.minY,
+            width: verbRow.height, height: verbRow.height)
+    }
+
+    /// Whether a point is on the call key: the key, or the emoji gap's far half and the
+    /// fan's slack past the row's end and above and below it.
+    public func isOnCallKey(_ point: CGPoint) -> Bool {
+        let slack = Self.fanHoldSlack
+        guard point.y >= verbRow.minY - slack, point.y <= verbRow.maxY + slack else {
+            return false
+        }
+        return point.x > callKey.minX - Self.callGap / 2 && point.x <= verbRow.maxX + slack
     }
 
     /// Whether a release lands on the reaction key (with a small slack): the tap

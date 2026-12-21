@@ -229,7 +229,9 @@ struct DemoRoomView: View {
             // The personal five (D25): the shared store when the arrival flow
             // composes this room, else the cache-backed fallback.
             reactionSets: reactionSets ?? fallbackReactionSets,
-            prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks
+            prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks,
+            // The call's quiet lines (design/solve/FLARE.md F3, F5) on the room's notice.
+            onNotice: { notice.post($0) }
         )
         // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
         .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
@@ -507,7 +509,10 @@ struct RealRoomView: View {
                     swipeTuning: room.swipeTuning,
                     // The Outline cursors and words switch, read here likewise, so
                     // flipping it in Settings repaints this board on its next render.
-                    prefersOutlinedMarks: room.prefersOutlinedMarks
+                    prefersOutlinedMarks: room.prefersOutlinedMarks,
+                    // The call's quiet lines (design/solve/FLARE.md F3, F5): "Called the
+                    // room to 12 Across" and the hold hint, on the room's notice.
+                    onNotice: { room.notice.post($0) }
                 )
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
