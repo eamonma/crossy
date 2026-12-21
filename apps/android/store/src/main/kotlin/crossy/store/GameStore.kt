@@ -28,6 +28,7 @@ import crossy.protocol.Cursor
 import crossy.protocol.Direction
 import crossy.protocol.ErrorCode
 import crossy.protocol.ErrorMessage
+import crossy.protocol.FlareMessage
 import crossy.protocol.GameStatus
 import crossy.protocol.HeartbeatMessage
 import crossy.protocol.KickedMessage
@@ -174,6 +175,14 @@ private val VOTE_ERROR_CODES: Set<ErrorCode> = setOf(
  * placement, and coalescing. `userId` lets the sticker layer key own-vs-teammate placement.
  */
 data class ReactionEvent(val userId: String, val emoji: String, val cell: Int)
+
+/**
+ * An inbound flare to fan out to the room's flare shelf (PROTOCOL.md §6, §9; design/solve/FLARE.md):
+ * another member saying "I am here, look at me" at a square and a direction. Like a reaction the
+ * store holds NOTHING for it: never sequenced, never in a snapshot, and it moves no cursor (F7). The
+ * shelf in `:ui` owns the clock, replace and join.
+ */
+data class FlareEvent(val userId: String, val cell: Int, val direction: Direction)
 
 /**
  * The published render model (AAD-2): an immutable snapshot views are pure functions of (INV-10).
@@ -360,6 +369,16 @@ class GameStore(
     )
     val reactions: SharedFlow<ReactionEvent> = _reactions.asSharedFlow()
 
+    // The flare stream (PROTOCOL.md §9; design/solve/FLARE.md), the reactions stream's twin: an
+    // inbound `flare` notice emits here and nothing else changes. replay = 0, so a screen that is not
+    // listening misses it, which F16 accepts: a flare is never queued for later.
+    private val _flares = MutableSharedFlow<FlareEvent>(
+        replay = 0,
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val flares: SharedFlow<FlareEvent> = _flares.asSharedFlow()
+
     // The room's playback frames for a follower (PROTOCOL.md §9a; iOS PartyLine): every `playback`
     // notice as it came (the fold orders them by `rev`), every `screens` count, and every snapshot's
     // playback and count. Never sequenced, never replayed to a late listener; a listener reads
@@ -488,6 +507,19 @@ class GameStore(
     fun react(emoji: String, cell: Int) {
         if (sync == SyncState.CONNECTING) return
         emit(ClientMessage.React(ReactMessage(emoji, cell)))
+    }
+
+    /** Call the room to a square and a direction (PROTOCOL.md §5, §9; design/solve/FLARE.md F4).
+     * Presence family: no overlay, no seq, no error reply, and it moves no cursor, the sender's
+     * included. Sent only where the session would take it (F2): a host or a solver, an ongoing game,
+     * a socket past its welcome. A call made while reconnecting is dropped, never held: it is a call
+     * to the room as it is now, and the welcome re-sends nothing. The client's own rest between
+     * calls is the caller's (F5), longer than the session's limit on purpose. */
+    fun flare(cell: Int, direction: Direction) {
+        if (sync == SyncState.CONNECTING || sync == SyncState.RECONNECTING) return
+        if (status != GameStatus.ONGOING) return
+        if (participants.firstOrNull { it.userId == selfUserId }?.role == Role.SPECTATOR) return
+        emit(ClientMessage.Flare(FlareMessage(cell, direction)))
     }
 
     /** Move the room's replay (PROTOCOL.md §5, §9a): a touch or a cue, built by the caller (the
@@ -846,8 +878,12 @@ class GameStore(
             // The room's answer to any member's flip (PROTOCOL.md §9b), applied as it arrives.
             is ServerMessage.ScreenOptions -> screenOptions = message.message.options
             // Pure fan-out (PROTOCOL.md §9): no snapshot carries a flare, so the store keeps nothing
-            // to reconcile. Nothing shows one yet (design/solve/FLARE.md).
-            is ServerMessage.Flare -> return
+            // to reconcile, and no cursor moves (FLARE.md F7). The room's shelf shows it.
+            is ServerMessage.Flare -> {
+                val notice = message.message
+                _flares.tryEmit(FlareEvent(notice.userId, notice.cell, notice.direction))
+                return
+            }
             is ServerMessage.Kicked -> {
                 // Followed by close 1008; the transport surfaces the closure. Nothing to reconcile
                 // (the notice carries no seq), so hand it to the composition root and return.
