@@ -44,7 +44,7 @@ messages:
   party.openClues.page:
     text: "{page} of {pages}"
     args: { page: number, pages: number }
-    note: On the TV under the small board when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
+    note: On the TV under the clock, beside the count of open clues, when the open clues need more than one screen and turn page by page on their own. page is the one showing; pages is how many there are.
   party.reason.quiet:
     text: The room went quiet, so here are the clues still open.
     note: A short line on the TV, the first time in a room that it switches from who is solving what to the list of clues that still have an empty square, because nobody has typed for a while. Leaves on its own after a few seconds. Never shown again in that room.

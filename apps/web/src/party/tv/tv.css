@@ -25,6 +25,8 @@
   --stroke: #4b4c58;
   --board-frame: #4b4c58;
   --letter: #edeae2;
+  /* A pencil letter (D33): the ink thinned toward its square, as the app's own token is. */
+  --letter-pencil: color-mix(in oklab, var(--letter) 58%, var(--cell-default));
   --clue-number: #a3a5b4;
   --circle: #747686;
   --eg-ground: var(--tv-ground);
@@ -766,9 +768,9 @@
 
 /* ---- The solve screen: Roll call, and the open clues (SolveFrame.tsx) -------------------
    One 120 by 67.5 unit frame (layout.ts). Roll call: the roll on the left, the board large on the
-   right. Open clues: the clue columns across the left, the board small under the clock on the
-   right. The board glides between its two boxes and the two layers crossfade, calm and slow both
-   ways; Reduce Motion cuts. */
+   right. Open clues: a clue view with no board, the clue columns across the whole frame under the
+   clock, each clue with its own row of squares. The board fades where it stands (the room's
+   reactions stay) and the two layers crossfade, calm and slow both ways; Reduce Motion cuts. */
 
 .tv-solve {
   --calm: cubic-bezier(0.45, 0, 0.2, 1);
@@ -785,8 +787,15 @@
 }
 .tv-solve-board {
   position: absolute;
-  transform-origin: 0 0;
-  transition: transform 1500ms var(--calm) 250ms;
+}
+/* Back: the board returns once the clues have gone, before the roll. */
+.tv-solve-board .tv-layer {
+  transition: opacity 1100ms var(--calm) 500ms;
+}
+.tv-solve-board .tv-board {
+  transition:
+    filter 1200ms ease-out,
+    box-shadow 1100ms var(--calm) 500ms;
 }
 .tv-open-layer {
   position: absolute;
@@ -799,18 +808,22 @@
   opacity: 0;
   transition: opacity 700ms ease-out;
 }
-.tv-solve[data-mode="open"] .tv-solve-board {
-  transform: translate(
-      calc(var(--u) * var(--open-dx)),
-      calc(var(--u) * var(--open-dy))
-    )
-    scale(var(--open-k));
-  transition-delay: 300ms;
+/* Away: the board fades where it stands with the roll, and only its lamp goes with it; the room's
+   reactions stay on its squares. */
+.tv-solve[data-mode="open"] .tv-solve-board .tv-layer {
+  opacity: 0;
+  transition: opacity 900ms var(--calm) 200ms;
+}
+.tv-solve[data-mode="open"] .tv-solve-board .tv-board {
+  box-shadow: none;
+  transition:
+    filter 1200ms ease-out,
+    box-shadow 900ms var(--calm) 200ms;
 }
 .tv-solve[data-mode="open"] .tv-open-layer {
   opacity: 1;
   pointer-events: auto;
-  transition: opacity 1000ms ease-out 1300ms;
+  transition: opacity 1000ms ease-out 1000ms;
 }
 
 /* The roll. */
@@ -982,7 +995,10 @@
   white-space: nowrap;
 }
 
-/* The open clues. */
+/* The open clues: a clue view with no board (OpenClueList.tsx, clueView.ts). The head and the clock
+   along the top, the clue columns across the frame under them. Each clue hangs its number in a
+   gutter, its text and then its own row of squares standing on the same edge: a slice of the board,
+   the board's own cell paint, so a 3-letter and a 21-letter answer read as one set. */
 .tv-open-head {
   position: absolute;
   top: calc(var(--u) * 2.5);
@@ -991,14 +1007,20 @@
 .tv-open-side {
   position: absolute;
   top: calc(var(--u) * 2.5);
+  right: calc(var(--u) * 3.5);
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 0.4);
+  align-items: flex-end;
+  gap: calc(var(--u) * 0.5);
+  text-align: end;
 }
 .tv-open-side .tv-clock {
-  font-size: calc(var(--u) * 3.4);
+  font-size: calc(var(--u) * 4.2);
 }
 .tv-open-count {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.4);
   font-size: calc(var(--u) * 1.9);
   color: var(--tv-muted);
   font-variant-numeric: tabular-nums;
@@ -1017,31 +1039,34 @@
 }
 .tv-open-cols {
   height: 100%;
-  /* Two columns: a long clue wraps to fewer lines and leaves less of a column empty. */
-  column-count: 2;
-  column-gap: calc(var(--u) * 2.5);
+  /* One to three columns (clueView.ts fitLadder): the last few clues stand large in one calm
+     column; a full screen takes as many as its longest answer's squares allow. */
+  column-count: var(--cols, 2);
+  column-gap: calc(var(--u) * var(--col-gap, 3));
   column-fill: balance;
   font-size: calc(var(--u) * var(--clue, 2.6));
-  line-height: 1.1;
+  line-height: 1.12;
   animation: tv-fade 800ms ease-out both;
 }
 .tv-open-dir {
-  margin: 0 0 0.2em;
-  font-size: calc(var(--u) * 1.8);
+  margin: 0 0 0.35em;
+  font-size: max(calc(var(--u) * 1.8), 0.5em);
   font-weight: 600;
   color: var(--tv-muted);
   break-after: avoid;
 }
 .tv-open-clue + .tv-open-dir {
-  margin-top: 0.5em;
+  margin-top: 0.4em;
 }
+/* The gutter is clueView.ts gutterEm: 0.35em of padding, the number's column as wide as the
+   screen's widest number (--num, in ems), a 0.35em gap. */
 .tv-open-clue {
   position: relative;
   display: grid;
-  grid-template-columns: 1.4em minmax(0, 1fr);
-  column-gap: 0.4em;
-  margin: 0 0 0.16em;
-  padding: 0.05em 0 0.05em 0.45em;
+  grid-template-columns: calc(var(--num, 1.02) * 1em) minmax(0, 1fr);
+  column-gap: 0.35em;
+  margin: 0 0 0.75em;
+  padding: 0.05em 0 0.05em 0.35em;
   break-inside: avoid;
   transition: opacity 1200ms ease-out;
 }
@@ -1056,13 +1081,15 @@
 .tv-open-body {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
 }
 .tv-open-text {
   font-family: var(--font-display);
+  text-wrap: pretty;
 }
 .tv-open-who {
-  font-size: calc(var(--u) * 1.7);
+  font-size: max(calc(var(--u) * 1.7), 0.45em);
   font-weight: 600;
   line-height: 1.15;
   overflow-wrap: anywhere;
@@ -1070,7 +1097,7 @@
 .tv-open-clue[data-lit]::before {
   content: "";
   position: absolute;
-  inset: 0.2em auto 0.2em 0;
+  inset: 0.2em auto 0.05em 0;
   width: calc(var(--u) * 0.35);
   border-radius: 999px;
   background: linear-gradient(var(--who) 50%, var(--who2) 50%);
@@ -1081,24 +1108,81 @@
 .tv-open-clue[data-rest] {
   opacity: 0.55;
 }
+
+/* A clue's row of squares: one per cell of its answer, the board's cells side by side, joined by
+   the board's own hairline. Every square on the screen is one size (--sq, in units). */
+.tv-open-squares {
+  display: flex;
+  margin-top: 0.32em;
+  border-radius: calc(var(--u) * 0.3);
+  box-shadow: 0 0 0 calc(var(--u) * 0.08) var(--board-frame);
+}
+.tv-sq {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * var(--sq, 2.6));
+  height: calc(var(--u) * var(--sq, 2.6));
+  background: var(--cell-default);
+  color: var(--letter);
+  font-family: var(--font-sans);
+  font-size: calc(var(--u) * var(--sq, 2.6) * 0.7);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 600ms ease-out;
+}
+.tv-sq + .tv-sq {
+  border-inline-start: calc(var(--u) * 0.08) solid var(--stroke);
+}
+.tv-sq:first-child {
+  border-start-start-radius: calc(var(--u) * 0.3);
+  border-end-start-radius: calc(var(--u) * 0.3);
+}
+.tv-sq:last-child {
+  border-start-end-radius: calc(var(--u) * 0.3);
+  border-end-end-radius: calc(var(--u) * 0.3);
+}
+/* A letter lands as it does on the board: there, quietly. */
+.tv-sq > span {
+  animation: tv-fade 280ms ease-out both;
+}
+/* Pencil (D33): graphite is the only change, as on the board. */
+.tv-sq[data-pencil] {
+  color: var(--letter-pencil);
+}
+/* The room check's mark, the board's wrong cell. */
+.tv-sq[data-wrong] {
+  background: var(--cell-wrong);
+}
+/* A person on this word stands here: their lit square, as on the board. */
+.tv-sq[data-here] {
+  background: color-mix(in srgb, var(--at) 30%, var(--cell-default));
+}
+.tv-sq[data-here][data-wrong] {
+  background: color-mix(in srgb, var(--at) 30%, var(--cell-wrong));
+}
+/* A lit clue's row wears its person's outline, as their word does on the board. */
+.tv-open-clue[data-lit] .tv-open-squares {
+  box-shadow: 0 0 0 calc(var(--u) * 0.22) var(--who);
+}
+
 .tv-open-pages {
-  position: absolute;
-  top: calc(var(--u) * 61);
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 0.7);
-  font-size: calc(var(--u) * 1.9);
-  color: var(--tv-muted);
-  font-variant-numeric: tabular-nums;
+  gap: calc(var(--u) * 0.6);
 }
 .tv-open-pages span {
-  width: calc(var(--u) * 1);
-  height: calc(var(--u) * 1);
+  width: calc(var(--u) * 0.8);
+  height: calc(var(--u) * 0.8);
   border-radius: 999px;
   background: var(--tv-subtle);
 }
 .tv-open-pages span[data-on] {
   background: var(--tv-ink);
+}
+.tv-open-pages span:last-of-type {
+  margin-inline-end: calc(var(--u) * 0.4);
 }
 
 /* The activity glow on the board: a word is at full while its person typed or moved in the last
@@ -1532,8 +1616,11 @@
   .tv-roll-layer,
   .tv-solve-board,
   .tv-open-layer,
+  .tv-solve-board .tv-layer,
+  .tv-solve-board .tv-board,
   .tv-open-cols,
   .tv-open-clue,
+  .tv-sq,
   .tv-roll-face,
   .tv-roll-body,
   .tv-roll-meta,
@@ -1544,6 +1631,7 @@
   .tv-roll-clue,
   .tv-seat-qr,
   .tv-open-cols,
+  .tv-sq > span,
   .tv-page-word {
     animation: none;
   }

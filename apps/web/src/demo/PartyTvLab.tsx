@@ -3,8 +3,13 @@
 // (partyTvRoom.ts). It exists so Roll call, the activity glow, the open clues and the join code can
 // be looked at without a room to hand. Query parameters set where it starts:
 //
-//   open=60 | 25 | 8      build the board with that many clues still open (default: mid-solve)
-//   clues=1               the room's Show open clues is on (PROTOCOL.md §9b)
+//   open=78 | 60 | 25 | 8 | 3
+//                         build the board with that many clues still open (default: mid-solve)
+//   clues=1               the room's Show open clues is on (PROTOCOL.md §9b): the clue view, each
+//                         open clue with its row of squares
+//   marks=1               pencil letters and a room check's wrong marks on the board, and Mara
+//                         typing in pencil
+//   wide=1                the 21 by 21, its top row one 21-letter answer
 //   join=1                the room's Show the join code is on
 //   drive=0               nobody types: the room goes quiet, and the TV stalls (phase.ts stallMs)
 //   rest=Ivo              that person stops after warming up, so their glow fades a minute later
@@ -35,7 +40,7 @@ import { LAB_CODE, LAB_NAME, labRoom } from "./partyTvRoom";
 import { SCREENING_WORDS, screeningLab } from "./partyTvScreening";
 import type { ScreeningWordKey } from "./partyTvScreening";
 
-const OPEN_PRESETS = ["", "60", "25", "8"] as const;
+const OPEN_PRESETS = ["", "78", "60", "25", "8", "3"] as const;
 /** How often someone in the room types or moves while the driver runs. */
 const STEP_MS = 1400;
 
@@ -99,14 +104,17 @@ function SolveLab({ params }: { params: URLSearchParams }) {
     return <PhoneMenu options={options} setOptions={setOptions} />;
 
   const rest = params.get("rest");
+  const marks = params.get("marks") === "1";
+  const wide = params.get("wide") === "1";
   const room = useMemo(
     () =>
       labRoom(
         7,
         open === "" ? undefined : Number(open),
         rest === null ? [] : rest.split(","),
+        { marks, wide },
       ),
-    [open, rest],
+    [open, rest, marks, wide],
   );
   // A handle for proof scripts: one step of the room, the letter that ends a stall.
   useEffect(() => {

@@ -3,8 +3,13 @@
 // name, and two people on the longest clue. A small driver feeds the real GameStore the frames a
 // session would send (cursors and letters), so the TV reacts to a live room. Fixture only: no
 // networking, no real game data.
+//
+// Two variants for the open clues' squares: `marks` pencils some standing letters (D33) and has
+// a room check flag a few wrong ones, with Mara typing in pencil; `wide` sets the room on the 21
+// by 21 ("big") with its top row opened into one 21-letter answer, the widest a row can be.
 import type { Board as WireBoard, Cell, Direction } from "@crossy/protocol";
 import { GameStore } from "../store/gameStore";
+import { computeLayout } from "../domain/layout";
 import type { Clue, Puzzle } from "../domain/types";
 import { endgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
@@ -19,6 +24,18 @@ const LONG_DOWNS: Record<number, string> = {
   6: "See 35-Across",
   9: "Opening words of a toast at a party that has gone on a little too long",
 };
+
+/** The wide variant's top row, one answer across all 21 squares, and its clue. */
+const WIDE_ANSWER = "MIDCENTURYMODERNHOUSE";
+const WIDE_CLUE =
+  "Glass walls, a flat roof, an Eames lounge chair by the window and a Panton chair in every colour";
+
+export interface LabOptions {
+  /** Pencil letters, a room check's wrong marks, and Mara typing in pencil. */
+  readonly marks?: boolean;
+  /** The 21 by 21, its top row one 21-letter answer. */
+  readonly wide?: boolean;
+}
 
 interface Person {
   readonly userId: string;
@@ -57,20 +74,36 @@ export function labRoom(
   openTarget?: number,
   /** First names of awake people who stop after warming up: their glow fades a minute later. */
   stops: readonly string[] = [],
+  opts: LabOptions = {},
 ): LabRoom {
-  const f = endgameFixture("five");
-  const prose = withProse(f.puzzle);
+  const wide = opts.wide === true;
+  const f = endgameFixture(wide ? "big" : "five");
+  const answer = new Map(f.letters);
+  let base = f.puzzle;
+  if (wide) {
+    // Open the top row into one answer: its blocks go, the layout renumbers, the downs stay noise.
+    const blocks = new Set([...base.blocks].filter((c) => c >= base.cols));
+    const layout = computeLayout(base.cols, base.rows, blocks);
+    base = { ...base, blocks, ...layout };
+    [...WIDE_ANSWER].forEach((ch, i) => answer.set(i, ch));
+  }
+  const prose = withProse(base);
   const puzzle: Puzzle = {
     ...prose,
+    acrossClues: prose.acrossClues.map((c) => {
+      if (!wide || c.cells.length !== base.cols) return c;
+      const { runs, ...rest } = c;
+      void runs;
+      return { ...rest, text: WIDE_CLUE };
+    }),
     downClues: prose.downClues.map((c) => {
-      const text = LONG_DOWNS[c.number];
+      const text = wide ? undefined : LONG_DOWNS[c.number];
       if (text === undefined) return c;
       const { runs, ...rest } = c;
       void runs;
       return { ...rest, text };
     }),
   };
-  const answer = f.letters;
   const people: Person[] = [
     ...f.members.slice(0, 3).map((m) => ({
       userId: m.userId,
@@ -111,13 +144,15 @@ export function labRoom(
   const rand = mulberry(seed);
 
   // The longest clues first, so every count keeps the worst cases on screen.
-  const wanted = [
-    clue(18, "across"),
-    clue(2, "down"),
-    clue(43, "across"),
-    clue(9, "down"),
-    clue(64, "across"),
-  ];
+  const wanted = wide
+    ? [...allClues].sort((a, b) => b.cells.length - a.cells.length).slice(0, 5)
+    : [
+        clue(18, "across"),
+        clue(2, "down"),
+        clue(43, "across"),
+        clue(9, "down"),
+        clue(64, "across"),
+      ];
   if (openTarget !== undefined) {
     // A full board, credited to the fixture's writers, then opened clue by clue to the count.
     const owner = new Map<number, string>();
@@ -189,12 +224,34 @@ export function labRoom(
   if (openTarget === undefined)
     for (const [, c] of starts) open(c, Math.min(3, c.cells.length - 2));
 
+  // The marks: among the letters standing in open clues, some pencilled and a few a check flagged,
+  // each of those turned to a wrong letter.
+  const pencil = new Set<number>();
+  const wrong = new Set<number>();
+  if (opts.marks === true) {
+    const standing = [
+      ...new Set(allClues.filter(isOpen).flatMap((c) => c.cells)),
+    ].filter((cell) => letters.has(cell));
+    standing.forEach((cell, i) => {
+      if (i % 4 === 1) pencil.add(cell);
+      else if (i % 7 === 3) wrong.add(cell);
+    });
+    for (const cell of wrong) {
+      const l = letters.get(cell) as { v: string; by: string };
+      const v = String.fromCharCode(((l.v.charCodeAt(0) - 65 + 7) % 26) + 65);
+      letters.set(cell, { v, by: l.by });
+    }
+  }
+
   const now = Date.now();
   const cells: Cell[] = Array.from(
     { length: puzzle.cols * puzzle.rows },
     (_, cell) => {
       const l = letters.get(cell);
-      return l === undefined ? { v: null, by: null } : { v: l.v, by: l.by };
+      if (l === undefined) return { v: null, by: null };
+      return pencil.has(cell)
+        ? { v: l.v, by: l.by, p: true }
+        : { v: l.v, by: l.by };
     },
   );
   const firstEmpty = (c: Clue): number =>
@@ -211,8 +268,8 @@ export function labRoom(
     completedAt: null,
     abandonedAt: null,
     cells,
-    checkedWrongCells: [],
-    checkCount: 0,
+    checkedWrongCells: [...wrong],
+    checkCount: wrong.size > 0 ? 1 : 0,
     participants: people.map((p, i) => ({
       userId: p.userId,
       displayName: p.name,
@@ -314,6 +371,9 @@ export function labRoom(
         by: p.userId,
         commandId: `lab-${seq}`,
         at: new Date().toISOString(),
+        ...(opts.marks === true && p.name === "Mara"
+          ? { pencil: true as const }
+          : {}),
       });
       const after = here.clue.cells.find((x) => !letters.has(x));
       moveTo(p, here.clue, after ?? cell);
