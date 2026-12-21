@@ -29,7 +29,8 @@ import type { GameConnection } from "./net/connect";
 import { authedFetch } from "./net/authedFetch";
 import type { Bearer } from "./net/authedFetch";
 import { mintShareLink } from "./net/shareLink";
-import { computeLayout } from "./domain/layout";
+import { puzzleOfView } from "./domain/puzzleView";
+import type { ViewPuzzle } from "./domain/puzzleView";
 import {
   buildAppLink,
   buildIosAppUrl,
@@ -38,7 +39,7 @@ import {
 } from "./domain/invite";
 import { isSignedOut } from "./domain/authGate";
 import { isAppleMobile } from "./lib/platform";
-import type { Clue, ClueRun, Puzzle } from "./domain/types";
+import type { Clue, Puzzle } from "./domain/types";
 import {
   cellClick,
   clueClick,
@@ -140,25 +141,6 @@ import { useLiveFlare } from "./flare/useLiveFlare";
 
 type Role = "host" | "solver" | "spectator";
 
-/** A structured clue on the ClientPuzzle (PROTOCOL puzzle model): number, prose, cell run. `runs`
- * is the optional styled form of `text` (italic, bold, sub/sup); its `t` concatenation equals
- * `text`, so `text` stays the plain fallback and older payloads (no `runs`) render as before. */
-interface ClientClue {
-  number: number;
-  text: string;
-  cellIndices: readonly number[];
-  runs?: readonly ClueRun[];
-}
-
-/** The solution-stripped puzzle facts the game view carries (ClientPuzzle, PROTOCOL.md §12). */
-interface ClientPuzzleView {
-  rows: number;
-  cols: number;
-  blocks: readonly number[];
-  circles?: readonly number[];
-  clues?: { across: readonly ClientClue[]; down: readonly ClientClue[] };
-}
-
 interface GameMember {
   userId: string;
   role: Role;
@@ -166,7 +148,7 @@ interface GameMember {
 }
 
 interface GameView {
-  puzzle: ClientPuzzleView;
+  puzzle: ViewPuzzle;
   members: readonly GameMember[];
   session: { ws: string };
   // Optional, added by the api PR that retired the URL-param stopgaps (ROADMAP Phase 4). The
@@ -177,47 +159,6 @@ interface GameView {
   // Optional so an older server (absent fields) reads as null, display-only, never a solution.
   puzzleTitle?: string | null;
   puzzleAuthor?: string | null;
-}
-
-/** Attach clue prose (from the payload) to the geometry-derived runs; numbering comes from the
- * grid, which is authoritative and matches ingestion. Absent text renders as an em dash later. */
-function toPuzzle(cp: ClientPuzzleView): Puzzle {
-  const blocks = new Set(cp.blocks);
-  const { numbers, acrossClues, downClues } = computeLayout(
-    cp.cols,
-    cp.rows,
-    blocks,
-  );
-  const clueOf = (
-    list: readonly ClientClue[] | undefined,
-    number: number,
-  ): ClientClue | undefined => list?.find((c) => c.number === number);
-
-  // Attach the payload's prose to the geometry-derived clue: plain `text` always, and the
-  // optional styled `runs` beside it when present. Absent both (demo boards, or a clue the
-  // payload lacks) leaves the clue untouched, so those paths render exactly as before.
-  const withText = (
-    clues: Clue[],
-    list: readonly ClientClue[] | undefined,
-  ): Clue[] =>
-    clues.map((c) => {
-      const found = clueOf(list, c.number);
-      if (found === undefined) return c;
-      return found.runs === undefined
-        ? { ...c, text: found.text }
-        : { ...c, text: found.text, runs: found.runs };
-    });
-
-  return {
-    cols: cp.cols,
-    rows: cp.rows,
-    blocks,
-    numbers,
-    circles: new Set(cp.circles ?? []),
-    wrong: new Set(),
-    acrossClues: withText(acrossClues, cp.clues?.across),
-    downClues: withText(downClues, cp.clues?.down),
-  };
 }
 
 /** Decode a claim off the token payload without a dependency, for both the identity session and
@@ -452,7 +393,7 @@ export function LiveApp({
       const role: Role =
         view.members.find((m) => m.userId === selfId)?.role ?? "spectator";
       const wsUrl = params.get("ws") ?? view.session.ws;
-      const puzzle = toPuzzle(view.puzzle);
+      const puzzle = puzzleOfView(view.puzzle);
       // Prefer the fields the API now returns (member-only invite code, game name), and fall
       // back to the URL query params so old invite links keep working (expand/contract).
       const resolvedCode = resolveInviteField(view.inviteCode, code);

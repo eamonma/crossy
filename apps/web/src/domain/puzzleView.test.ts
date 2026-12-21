@@ -1,11 +1,12 @@
-// The game view's puzzle as the TV draws it: geometry from the grid, prose from the payload. The
-// TV reads the same ClientPuzzle a member reads (INV-6: no solution field exists to read).
+// The game view's puzzle as every web board draws it: geometry from the grid, prose from the
+// payload. A member's room and the party TV read the one ClientPuzzle through this one reader
+// (INV-6: no solution field exists to read).
 import { describe, expect, it } from "vitest";
-import { tvPuzzle } from "./tvPuzzle";
+import { puzzleOfView } from "./puzzleView";
 
-describe("tvPuzzle", () => {
+describe("puzzleOfView", () => {
   it("numbers the grid from its geometry and attaches each clue's prose", () => {
-    const p = tvPuzzle({
+    const p = puzzleOfView({
       rows: 3,
       cols: 3,
       blocks: [4],
@@ -27,8 +28,21 @@ describe("tvPuzzle", () => {
   });
 
   it("draws a puzzle with no clue prose", () => {
-    const p = tvPuzzle({ rows: 2, cols: 2, blocks: [] });
+    const p = puzzleOfView({ rows: 2, cols: 2, blocks: [] });
     expect(p.acrossClues.length).toBe(2);
     expect(p.circles.size).toBe(0);
+    expect(p.shadedCircles?.size).toBe(0);
+  });
+
+  it("carries shaded circles beside the ringed ones (DESIGN.md section 7)", () => {
+    const p = puzzleOfView({
+      rows: 2,
+      cols: 2,
+      blocks: [],
+      circles: [3],
+      shadedCircles: [0, 1],
+    });
+    expect([...p.circles]).toEqual([3]);
+    expect([...(p.shadedCircles ?? [])]).toEqual([0, 1]);
   });
 });
