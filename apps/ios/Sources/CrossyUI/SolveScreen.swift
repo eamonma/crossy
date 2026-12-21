@@ -206,6 +206,11 @@ public struct SolveScreen: View {
     @State private var callHold: Task<Void, Never>?
     @State private var stickerDim: Double = 0
     @State private var flareTick = 0
+    /// Reduce Motion and the app leaving the screen, mirrored as state: the store's flare sink
+    /// runs outside the view's update, where an environment read is the value it was wired
+    /// with, not the current one.
+    @State private var flareQuiet = false
+    @State private var sceneAway = false
     @Environment(\.scenePhase) private var scenePhase
     /// The chosen theme in the system's mode (ThemeEnvironment).
     @Environment(\.gridGround) private var systemGround
@@ -568,7 +573,11 @@ public struct SolveScreen: View {
         // ends a hold mid-way.
         .onChange(of: chrome.isBrowserOpen) { _, open in if open { dismissFlare() } }
         .onChange(of: factsPresented) { _, presented in if presented { dismissFlare() } }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { dismissFlare() } }
+        .onChange(of: scenePhase) { _, phase in
+            sceneAway = phase == .background
+            if sceneAway { dismissFlare() }
+        }
+        .onChange(of: reduceMotion) { _, quiet in flareQuiet = quiet }
         .onChange(of: callFace == nil) { _, gone in if gone { cancelCall() } }
         // The flare's clock: the room wakes at each edge the book, the duck and the key name.
         .task(id: flareClockKey) { await runFlareClock() }
@@ -608,6 +617,8 @@ public struct SolveScreen: View {
             observeHaptics()
             SolveHaptics.shared.prepare()
             wireReactionSink()
+            flareQuiet = reduceMotion
+            sceneAway = scenePhase == .background
             wireFlareSink()
             // The room's check landing and the three vote beats (PROTOCOL.md §6, §10; D32):
             // the card, the haptics, and the reveal. Fired only for live sequenced events.
@@ -1761,27 +1772,27 @@ public struct SolveScreen: View {
 
     /// Whether the board is on screen for a flare (F16): nothing over it, the room in hand.
     private var boardOnScreen: Bool {
-        !opening && scenePhase == .active && !factsPresented && !chrome.isBrowserOpen
+        !opening && !sceneAway && !factsPresented && !chrome.isBrowserOpen
             && !voteCardStanding && !clueListPresented && postGame.keepsTheSlot
     }
 
     /// The fade for the line and marks leaving or arriving: 300 ms, or 150 ms under Reduce
     /// Motion (F10, F17).
     private var flareFade: Animation {
-        .easeOut(duration: reduceMotion ? FlareBook.reducedFadeSeconds : FlareBook.fadeSeconds)
+        .easeOut(duration: flareQuiet ? FlareBook.reducedFadeSeconds : FlareBook.fadeSeconds)
     }
 
     /// The marks as the board draws them, with their clock.
     private var flareBoard: FlareBoard? {
         _ = flareTick
-        return FlareBoard.make(flares, viewerCell: model.selection.cell, reduceMotion: reduceMotion)
+        return FlareBoard.make(flares, viewerCell: model.selection.cell, reduceMotion: flareQuiet)
     }
 
     /// The line's words right now, or nil when nothing stands.
     private var flareLine: FlareLine? {
         _ = flareTick
         let now = Date().timeIntervalSinceReferenceDate
-        guard let showing = flares.showing, flares.isLive(at: now, reduceMotion: reduceMotion)
+        guard let showing = flares.showing, flares.isLive(at: now, reduceMotion: flareQuiet)
         else { return nil }
         return FlareLine.make(
             showing, action: flares.lineAction(selection: model.selection, at: now), clues: clues)
@@ -1842,8 +1853,8 @@ public struct SolveScreen: View {
                     BoardDuck.Shape(down: standard.down, hold: $0, back: standard.back)
                 } ?? standard
                 duck.request(
-                    forward: showing.forward, at: now, shape: shape, reduceMotion: reduceMotion)
-                if !reduceMotion { duckStickers(startedAt: now) }
+                    forward: showing.forward, at: now, shape: shape, reduceMotion: flareQuiet)
+                if !flareQuiet { duckStickers(startedAt: now) }
                 announce(FlareLine.make(showing, action: .none).announcement)
             }
         case .joined(let namesChanged):
@@ -1927,7 +1938,7 @@ public struct SolveScreen: View {
         while !Task.isCancelled {
             let now = Date().timeIntervalSinceReferenceDate
             let edges = [
-                flares.nextBoundary(after: now, reduceMotion: reduceMotion),
+                flares.nextBoundary(after: now, reduceMotion: flareQuiet),
                 duck.current.map { $0.startedAt + $0.shape.total },
                 call.restingUntil,
             ]
@@ -1935,7 +1946,7 @@ public struct SolveScreen: View {
             try? await Task.sleep(for: .seconds(next - now + 0.02))
             guard !Task.isCancelled else { return }
             let then = Date().timeIntervalSinceReferenceDate
-            withAnimation(flareFade) { flares.expire(at: then, reduceMotion: reduceMotion) }
+            withAnimation(flareFade) { flares.expire(at: then, reduceMotion: flareQuiet) }
             duck.expire(at: then)
             flareTick &+= 1
         }
