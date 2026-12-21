@@ -82,6 +82,12 @@ messages:
   keyboard.shortcut.pencilOnce:
     text: Fill the square in pencil, or in ink while pencil is on
     note: Row for Shift held with a letter. It writes that one letter the other way from the current mode.
+  keyboard.shortcut.rebus:
+    text: Type several letters into one square
+    note: Row for Escape and Insert on the board. A rebus square holds more than one letter; the letters are typed into a small box beside the square.
+  keyboard.shortcut.rebusDone:
+    text: Put the letters in the square and move on
+    note: Row for Enter and Escape while that box is open. Escape keeps what was typed, so pressing it twice never loses letters.
 
   # Reactions
 
@@ -139,6 +145,9 @@ messages:
   keyboard.key.escape:
     text: Esc
     note: The Escape key, inside a keycap, as printed on keyboards.
+  keyboard.key.insert:
+    text: Insert
+    note: The Insert key, inside a keycap, as printed on keyboards. Many laptops lack it; the row beside it names Escape too.
   keyboard.key.backspace:
     text: Backspace
     note: The Backspace key, inside a keycap, off a Mac. A Mac shows ⌫.

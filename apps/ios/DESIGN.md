@@ -207,7 +207,7 @@ One continuous material with two registers, used semantically:
 
 - **Frosted, standing**: chrome that persists over the busy lattice and must stay
   legible. The room bar, the clue bar, sheets.
-- **Clear, momentary**: glass for events. The rebus bubble; the completion beat when
+- **Clear, momentary**: glass for events. The rebus lens; the completion beat when
   all chrome clarifies for one breath while the mosaic tints the paper.
 
 The standing pieces:
@@ -218,7 +218,7 @@ The standing pieces:
 | clue bar     | frosted  | the clue slot (2026-12-05, Home Row, `design/solve/UX.md`): constant height per device class, all text, the label run in at a fixed position, one type step from 15 to 13 pt on compact and standard phones; previous and next moved to the deck's verb row. Supersedes the breathing bar (owner ruling 2026-07-10, the ClueFitLab verdict) and the feather it floated on |
 | sheets       | frosted  | clue browser; a custom overlay panel (SP-i1), a morph target below. The roster and the share pill ride system menus instead; the facts card is a plain system sheet (RoomFactsSheet, PR #203; the earlier metaball note superseded, §4 amendment 2026-07-12) |
 | key deck     | clear    | interactive pucks over solid canvas, never over the grid (ID-4); four rows since 2026-12-05: three letter rows at the system keyboard's height and a verb row (reaction key, previous, direction bar, next) in the space bar's place, the arrows 1.7 times the reaction key and the bar the rest since 2026-12-06 (`design/solve/UX.md`) |
-| rebus bubble | clear    | momentary, exhaled by the cell (root DESIGN.md D12); queued. Interim since 2026-12-05: the rebus field takes the clue slot's frame while composing, so nothing moves |
+| rebus lens   | clear    | momentary, standing beside its square off the word being solved, ringed in the cursor's gold (`design/solve/REBUS.md` R6). Replaces the interim field in the clue slot's frame |
 | island       | system   | the room condensed; shares capsule geometry with the room bar    |
 
 **The room bar is a cluster** (owner ruling 2026-07-10). Three small standing
@@ -612,7 +612,8 @@ clean instead. The morph targets:
   RosterMenu mechanism, ruled 2026-07-11). Copy link, Share…, and Show QR code
   (a small system sheet, since a menu cannot render a scannable code inline);
   the titled section carries the invite code, the read-aloud channel.
-- A rebus-capable entry summons the bubble from the cell; commit condenses it back.
+- A rebus entry rises from its square as the lens and settles back into it when written
+  (`design/solve/REBUS.md`).
 - Backgrounding the app condenses the room bar into the island.
 - On the home screen, New game and Join ride as a cluster and merge to one pill on
   scroll.
@@ -638,8 +639,8 @@ ever carries, with one scripted exception at completion (section 8).
 **What glass never does:**
 
 - Tint with brand color.
-- Touch the board. The rebus bubble floats above a cell and never sits between the
-  eye and a filled cell.
+- Touch the word being solved. The rebus lens stands beside its square, over a strip of
+  neighbours at most, never over the word in hand.
 - Stack on itself. One glass layer, ever; a sheet replaces a bar. Sheets here are
   custom overlay panels: a system sheet presentation hard-cuts and stacks glass on
   glass (SP-i1), so it never appears in the room.

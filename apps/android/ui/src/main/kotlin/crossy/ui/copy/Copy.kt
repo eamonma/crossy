@@ -3902,7 +3902,7 @@ object Copy {
         object rebus {
             /**
              * Rebus
-             * Note: Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar.
+             * Note: Spoken label of the key that opens rebus entry, for typing several letters into one square, and of the small box those letters are typed into. Also an action on the clue bar and the board for VoiceOver and TalkBack.
              */
             val start: String get() = CopyRuntime.string(R.string.solve_rebus_start)
 
@@ -3913,16 +3913,28 @@ object Copy {
             val legend: String get() = CopyRuntime.string(R.string.solve_rebus_legend)
 
             /**
-             * Commit rebus
-             * Note: Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square.
+             * Done
+             * Note: Spoken label of the rebus key while rebus entry is open, and of the return mark at the end of the box on a computer. It puts the typed letters into the square. The key shows a check mark.
              */
             val commit: String get() = CopyRuntime.string(R.string.solve_rebus_commit)
 
             /**
-             * Rebus
-             * Note: Shown in the clue bar when rebus entry opens, before the first letter is typed.
+             * Letters
+             * Note: Shown faintly in the box beside the square when rebus entry opens, before the first letter is typed. One short word.
              */
             val placeholder: String get() = CopyRuntime.string(R.string.solve_rebus_placeholder)
+
+            /**
+             * A rebus square holds more than one letter. Type them all here.
+             * Note: One line under the box, shown each time rebus entry opens until the person has put letters in a rebus square once on this device. It teaches the word and the act; keep it to one sentence and keep "here", since it points at the box.
+             */
+            val hint: String get() = CopyRuntime.string(R.string.solve_rebus_hint)
+
+            /**
+             * {count, plural, one {A square holds up to # letter.} other {A square holds up to # letters.}}
+             * Note: Shown under the box, and spoken, when someone types past the most letters a square can hold. count is that most, 10.
+             */
+            fun full(count: Int): String = CopyRuntime.plural(R.plurals.solve_rebus_full, count, count)
 
             object speech {
                 /**

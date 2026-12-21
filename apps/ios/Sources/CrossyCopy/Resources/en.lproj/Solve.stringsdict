@@ -71,5 +71,22 @@
 			<string>%1$lld blank</string>
 		</dict>
 	</dict>
+	<!-- Shown under the box, and spoken, when someone types past the most letters a square can hold. count is that most, 10. -->
+	<key>solve.rebus.full</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>A square holds up to %1$lld letter.</string>
+			<key>other</key>
+			<string>A square holds up to %1$lld letters.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

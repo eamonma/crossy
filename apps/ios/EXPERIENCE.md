@@ -142,8 +142,8 @@ States, each honest and distinct:
   it up for the clue browser.
   A hold on the Check control proposes a majority vote (`checkPuzzle`); the room
   votes on a native centered card, and a passing vote marks the wrong cells until
-  each is edited (`design/check-vote/UX.md`). Rebus entry composes in the clue slot's
-  frame for now (`design/solve/UX.md`; the bubble, D12, is queued). Conflicts are the
+  each is edited (`design/check-vote/UX.md`). Rebus entry composes in a lens
+  beside its square (`design/solve/REBUS.md`). Conflicts are the
   300 ms flash, nothing silent (D02).
 - **Watching (spectator).** An edge on iOS, not the landing: full accounts seat as
   solvers, so this state serves the rare full-account spectator (a seat predating

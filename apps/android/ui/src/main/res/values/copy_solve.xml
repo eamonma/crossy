@@ -41,14 +41,21 @@
     <!-- A VoiceOver action on the clue bar; on Android, what TalkBack says a double tap on the direction key does ("Double-tap to switch to Across"). direction is the one it switches to, across or down. -->
     <string name="solve_switch_direction__across">Switch to Across</string>
     <string name="solve_switch_direction__other">Switch to Down</string>
-    <!-- Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar. -->
+    <!-- Spoken label of the key that opens rebus entry, for typing several letters into one square, and of the small box those letters are typed into. Also an action on the clue bar and the board for VoiceOver and TalkBack. -->
     <string name="solve_rebus_start">Rebus</string>
     <!-- The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form. -->
     <string name="solve_rebus_legend">Rebus</string>
-    <!-- Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square. -->
-    <string name="solve_rebus_commit">Commit rebus</string>
-    <!-- Shown in the clue bar when rebus entry opens, before the first letter is typed. -->
-    <string name="solve_rebus_placeholder">Rebus</string>
+    <!-- Spoken label of the rebus key while rebus entry is open, and of the return mark at the end of the box on a computer. It puts the typed letters into the square. The key shows a check mark. -->
+    <string name="solve_rebus_commit">Done</string>
+    <!-- Shown faintly in the box beside the square when rebus entry opens, before the first letter is typed. One short word. -->
+    <string name="solve_rebus_placeholder">Letters</string>
+    <!-- One line under the box, shown each time rebus entry opens until the person has put letters in a rebus square once on this device. It teaches the word and the act; keep it to one sentence and keep "here", since it points at the box. -->
+    <string name="solve_rebus_hint">A rebus square holds more than one letter. Type them all here.</string>
+    <!-- Shown under the box, and spoken, when someone types past the most letters a square can hold. count is that most, 10. -->
+    <plurals name="solve_rebus_full">
+        <item quantity="one">A square holds up to %1$,d letter.</item>
+        <item quantity="other">A square holds up to %1$,d letters.</item>
+    </plurals>
     <!-- Spoken value of rebus entry before anything is typed. -->
     <string name="solve_rebus_speech_empty">Rebus entry, empty.</string>
     <!-- Spoken value of rebus entry. letters is what has been typed so far. -->

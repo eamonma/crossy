@@ -170,30 +170,34 @@ messages:
 
   # Rebus: several letters in one square
 
+  # The rule book is design/solve/REBUS.md. "Rebus" is the puzzle world's own word, the one a
+  # puzzle's notes and a search use; the first-time line (solve.rebus.hint) says what it means.
+
   solve.rebus.start:
     text: Rebus
-    platforms: [ios, android]
-    note: Spoken label of the key that opens rebus entry, for typing several letters into one square. Also a VoiceOver action on the clue bar.
+    note: Spoken label of the key that opens rebus entry, for typing several letters into one square, and of the small box those letters are typed into. Also an action on the clue bar and the board for VoiceOver and TalkBack.
   solve.rebus.legend:
     text: Rebus
-    platforms: [ios, android]
     note: The word printed on the rebus key. Styling shows it in capitals; write it in sentence case. The key is about one and a half letter keys wide, so keep it to about six letters, or use a short form.
   solve.rebus.commit:
-    text: Commit rebus
-    platforms: [ios, android]
-    note: Spoken label of the rebus key while rebus entry is open. It puts the typed letters into the square.
+    text: Done
+    note: Spoken label of the rebus key while rebus entry is open, and of the return mark at the end of the box on a computer. It puts the typed letters into the square. The key shows a check mark.
   solve.rebus.placeholder:
-    text: Rebus
-    platforms: [ios, android]
-    note: Shown in the clue bar when rebus entry opens, before the first letter is typed.
+    text: Letters
+    note: Shown faintly in the box beside the square when rebus entry opens, before the first letter is typed. One short word.
+  solve.rebus.hint:
+    text: A rebus square holds more than one letter. Type them all here.
+    note: One line under the box, shown each time rebus entry opens until the person has put letters in a rebus square once on this device. It teaches the word and the act; keep it to one sentence and keep "here", since it points at the box.
+  solve.rebus.full:
+    text: "{count, plural, one {A square holds up to # letter.} other {A square holds up to # letters.}}"
+    args: { count: number }
+    note: Shown under the box, and spoken, when someone types past the most letters a square can hold. count is that most, 10.
   solve.rebus.speech.empty:
     text: Rebus entry, empty.
-    platforms: [ios, android]
     note: Spoken value of rebus entry before anything is typed.
   solve.rebus.speech.value:
     text: Rebus entry, {letters}.
     args: { letters: string }
-    platforms: [ios, android]
     note: Spoken value of rebus entry. letters is what has been typed so far.
 
   # Pencil: letters typed as guesses

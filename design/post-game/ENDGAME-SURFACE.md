@@ -685,7 +685,7 @@ in units of a 36-unit square.
 | Empty                    | the bare square                                                                                                                      |
 | A correct letter         | the letter over a wash of the square's owner's colour at `WASH_ALPHA` (0.3), whoever typed the standing letter                       |
 | A wrong letter           | the letter inside a ring in the typist's colour: inset 2.6, stroke 2.4, corner radius 2. No wash                                     |
-| A rebus entry            | the letter size steps 24, 15, 11, 8.5 for 1, 2, 3 and 4 or more characters (iOS: the solve board's own fit)                          |
+| A rebus entry            | the solve board's type ladder: one line to four characters, two from five (`design/solve/REBUS.md` R20, R24)                         |
 | Lit (a row, a pick)      | an ink outline, stroke 2.6, around the lit squares taken together; every other white square veiled by the ground at 0.36 (0.42 dark) |
 | Lit (the word view)      | the same, the veil at 0.70 (0.72 dark)                                                                                               |
 | A pick's square, at rest | an ink dot, radius 2, centred 6.5 in from the top and right edges, at 0.85                                                           |
@@ -697,8 +697,8 @@ in units of a 36-unit square.
 - Right and wrong differ by fill against ring. Identity colours are the only chroma;
   nothing borrows red (R12). Black squares keep their full weight under the veil.
 - A square that changes fades over 140 ms, ease-out. Under a finger it does not fade.
-- iOS draws a rebus as the solve board does: 24 units up to two characters, then fitted to
-  32 units of ink at 0.62 em a character, no smaller than 5.
+- Every platform draws a rebus as its solve board does, on the type ladder
+  (`design/solve/REBUS.md` R20).
 - **The flash.** In forward play, when a keystroke erases a letter or lands on another
   person's letter, the actor's colour covers the square at 0.9 and fades out over
   300 ms. It is skipped when more than three keystrokes land in one frame, and on a
