@@ -55,6 +55,9 @@ enum class SolveHaptic {
 
     /** The vote failed or was cancelled (D32): two soft ticks, quieter than a pass. */
     VOTE_FAILED,
+
+    /** You called the room (design/solve/FLARE.md F5): one light haptic as the hold completes. */
+    FLARE_SENT,
 }
 
 /** Starting values for the device tuning pass (DESIGN.md §7: tuned on hardware). One block to

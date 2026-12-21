@@ -77,6 +77,18 @@ class FlarePaintTests {
     }
 
     @Test
+    fun theLinesWordsKeepFourAndAHalfToOneOnItsWash_everyRosterColour_everyGround_F11() {
+        for (ground in GridGround.entries) {
+            for (identity in IdentityRoster.colors) {
+                val wash = FlarePaint.lineWash(ground.rosterColor(identity), ground)
+                assertTrue(contrast(ground.tokens.ink, wash) >= 4.5, "$ground ${identity.name}: the names on the line")
+                val quiet = FlarePaint.lineQuiet(ground)
+                assertTrue(contrast(quiet, wash) >= 4.5, "$ground ${identity.name}: the clue on the line ${contrast(quiet, wash)}")
+            }
+        }
+    }
+
+    @Test
     fun anUnduckedSquareIsThePlainSquare_F9() {
         for (ground in GridGround.entries) assertTrue(FlarePaint.duckedSquare(ground, depth = 0f) == ground.board.cell)
     }

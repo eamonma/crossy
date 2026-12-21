@@ -290,12 +290,16 @@ internal fun VerbRow(
     // Any press in the row: stops a held Backspace.
     onAnyDown: () -> Unit,
     modifier: Modifier = Modifier,
+    // The call key (design/solve/FLARE.md F1, F2): at the end of the fan, for a seated player in a
+    // live room. Null takes it away, mid-hold included.
+    call: CallKey? = null,
 ) {
     val row = layout.verbRow
     val currentFan by rememberUpdatedState(fan)
     val currentOnFan by rememberUpdatedState(onFan)
     val currentOnFire by rememberUpdatedState(onFire)
     val open = fan.isOpen
+    val calls = call != null && showsVerbKeys
     // The row's one spring. Under Reduce Motion the frames cut and the faces cross-fade on their own.
     val walk by animateFloatAsState(
         if (open) 1f else 0f,
@@ -318,7 +322,7 @@ internal fun VerbRow(
 
     val count = fan.emojis.size
     val closed = layout.verbRowFrames(fanOpen = false, count = count).pieces
-    val slots = layout.verbRowFrames(fanOpen = true, count = count).pieces
+    val slots = layout.verbRowFrames(fanOpen = true, count = count, call = calls).pieces
     Box(modifier.layoutFrame(row)) {
         for (index in 0 until count) {
             val role = SolveLayout.closedVerbKey(index, count)
@@ -372,8 +376,24 @@ internal fun VerbRow(
                 },
             )
         }
+        if (calls && (open || faces > 0f)) {
+            CallKeyCap(
+                call = call!!,
+                frame = layout.callKey.relativeTo(row),
+                ground = ground,
+                // It arrives with the emoji, as the pencil steps aside under it.
+                shown = faces,
+                enabled = enabled && open,
+                reduceMotion = reduceMotion,
+                onDown = {
+                    onAnyDown()
+                    onKeyTick()
+                },
+            )
+        }
         ReactionKeyCap(
             layout = layout,
+            call = calls,
             frame = layout.reactionKey.relativeTo(row),
             ground = ground,
             open = open,
@@ -394,6 +414,8 @@ internal fun VerbRow(
 @Composable
 private fun ReactionKeyCap(
     layout: SolveLayout,
+    // The call key stands at the row's end: a finger held over it chooses no emoji.
+    call: Boolean,
     frame: Rect,
     ground: GridGround,
     open: Boolean,
@@ -429,7 +451,7 @@ private fun ReactionKeyCap(
                     true
                 }
             }
-            .pointerInput(enabled, layout) {
+            .pointerInput(enabled, layout, call) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -444,7 +466,7 @@ private fun ReactionKeyCap(
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         last = change.position
                         if (!change.pressed) break
-                        val slot = layout.fanSlot(screen(change.position), count)
+                        val slot = layout.fanSlot(screen(change.position), count, call)
                         if (slot != model.highlighted) {
                             model = model.holdMoved(slot)
                             currentOnFan(model)
@@ -453,7 +475,7 @@ private fun ReactionKeyCap(
                     }
                     pressed = false
                     val point = screen(last)
-                    val step = model.holdEnded(layout.fanSlot(point, count), layout.isOnReactionKey(point), reactionNow())
+                    val step = model.holdEnded(layout.fanSlot(point, count, call), layout.isOnReactionKey(point), reactionNow())
                     currentOnFan(step.model)
                     (step.effect as? ReactionFanModel.Effect.Fire)?.let { currentOnFire(it.emoji) }
                 }
@@ -668,6 +690,108 @@ private fun PencilKeyCap(
         contentAlignment = Alignment.Center,
     ) {
         PencilGlyph(glyph, Modifier.size(20.dp))
+    }
+}
+
+// MARK: - The call key
+
+/** The call key's state, held by the room (design/solve/FLARE.md F1, F3, F5): whose marker it wears,
+ *  the button's model, the room's flare clock, and the three ways in. A finger's hold runs through
+ *  [onDown] and [onUp]; TalkBack, Switch Access and Voice Access activate it through [onActivate],
+ *  which sends at once. */
+class CallKey(
+    val initial: String,
+    val colour: Color,
+    val button: FlareButton,
+    val now: () -> Double,
+    val onDown: () -> Unit,
+    val onUp: () -> Unit,
+    val onActivate: () -> Unit,
+)
+
+/** The call key: the person's own marker, their initial on their colour, as their puck shows it, so
+ *  it reads as "me". A held finger fills the key with their colour from the floor up; once sent it
+ *  rests, the marker quiet and the fill draining as the rest runs out (F5). Under Reduce Motion the
+ *  rest holds still: only the finger moves the fill. */
+@Composable
+private fun CallKeyCap(
+    call: CallKey,
+    frame: Rect,
+    ground: GridGround,
+    shown: Float,
+    enabled: Boolean,
+    reduceMotion: Boolean,
+    onDown: () -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val currentCall by rememberUpdatedState(call)
+    val currentDown by rememberUpdatedState(onDown)
+    val scale by animateFloatAsState(if (pressed) 0.93f else 1f, spring(1f, PRESS_STIFFNESS), label = "key-press")
+    // The key's own frame clock while it fills or rests, so only the key redraws.
+    var frameTick by remember { mutableStateOf(0L) }
+    val button = call.button
+    LaunchedEffect(button) {
+        while (button.isHolding || button.isResting(currentCall.now())) withFrameNanos { frameTick = it }
+        frameTick += 1
+    }
+    val now = frameTick.let { call.now() }
+    val resting = button.isResting(now)
+    val growScale = if (reduceMotion) 1f else lerp(0.9f, 1f, shown)
+    val paper = ground.board.cell.toColor()
+    Box(
+        Modifier
+            .layoutFrame(frame)
+            .scale(scale * growScale)
+            .alpha(shown)
+            .clip(keyShape)
+            .background(keySurface(ground))
+            .then(
+                if (!enabled) Modifier.clearAndSetSemantics {} else Modifier.semantics {
+                    contentDescription = Copy.room.flare.button
+                    role = Role.Button
+                    if (resting) stateDescription = Copy.room.flare.resting
+                    onClick { currentCall.onActivate(); true }
+                },
+            )
+            .then(
+                if (!enabled) Modifier else Modifier.pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown()
+                        pressed = true
+                        currentDown()
+                        currentCall.onDown()
+                        waitForUpOrCancellation()
+                        pressed = false
+                        currentCall.onUp()
+                    }
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            frameTick // the frame clock's read: redraw as the fill moves
+            val t = call.now()
+            val level = when {
+                call.button.isHolding -> call.button.holdProgress(t)
+                call.button.isResting(t) -> if (reduceMotion) 1f else call.button.restRemaining(t)
+                else -> 0f
+            }
+            if (level > 0f) {
+                val alpha = if (call.button.isHolding) 0.34f else 0.14f
+                val h = size.height * level
+                drawRect(call.colour.copy(alpha = alpha), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h))
+            }
+        }
+        Box(
+            Modifier
+                .size(26.dp)
+                .alpha(if (resting) 0.4f else 1f)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(call.colour),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(call.initial, color = paper, fontSize = fixedSp(12f), fontWeight = FontWeight.Bold)
+        }
     }
 }
 

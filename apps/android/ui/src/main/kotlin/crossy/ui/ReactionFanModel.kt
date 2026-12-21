@@ -99,6 +99,10 @@ data class ReactionFanModel(
         return closed()
     }
 
+    /** The standing fan is in use (the call key held, or a call just sent, FLARE.md F3): its idle life
+     *  starts over from [now]. Anything but a standing fan is unchanged. */
+    fun kept(now: Double): ReactionFanModel = if (phase == Phase.TAP_OPEN) copy(openedAt = now) else this
+
     private fun closed(): ReactionFanModel =
         copy(phase = Phase.CLOSED, highlighted = null, openedAt = null, holdBeganTapOpen = false)
 

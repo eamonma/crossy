@@ -142,13 +142,19 @@ data class SolveLayout(
         return Rect(left, boardBand.bottom - height, left + width, boardBand.bottom)
     }
 
+    /** The call key (design/solve/FLARE.md F1): the pencil's frame, at the end of the reaction row,
+     *  shown while the fan stands for a seated player in a live room. The pencil steps aside then. */
+    val callKey: Rect get() = pencilKey
+
     /** The open fan's emoji keys: the span of previous, the bar, next and the pencil key (which steps
      *  aside while the fan stands, D33), split into `count` equal keys at the deck's spacing. Never the
-     *  reaction key's frame and never above the verb row. */
-    fun fanSlots(count: Int): List<Rect> {
+     *  reaction key's frame and never above the verb row. With [call] the span ends [CALL_GAP] short of
+     *  the call key, so the call stands apart from the emoji (F1). */
+    fun fanSlots(count: Int, call: Boolean = false): List<Rect> {
         if (count <= 0) return emptyList()
         val minX = previousKey.left
-        val span = verbRow.right - minX
+        val maxX = if (call) callKey.left - CALL_GAP else verbRow.right
+        val span = maxX - minX
         val spacing = DeckLayout.KEY_SPACING
         val width = (span - spacing * (count - 1)) / count
         return (0 until count).map { i ->
@@ -157,10 +163,10 @@ data class SolveLayout(
         }
     }
 
-    fun verbRowFrames(fanOpen: Boolean, count: Int): VerbRowFrames {
+    fun verbRowFrames(fanOpen: Boolean, count: Int, call: Boolean = false): VerbRowFrames {
         if (count <= 0) return VerbRowFrames(reactionKey, emptyList())
         val pieces = if (fanOpen) {
-            fanSlots(count)
+            fanSlots(count, call)
         } else {
             (0 until count).map { piece ->
                 when (closedVerbKey(piece, count)) {
@@ -174,14 +180,16 @@ data class SolveLayout(
     }
 
     /** The fan slot under a finger (screen dp), with [FAN_HOLD_SLACK] of grace above, below and past
-     *  the trailing edge; null on the reaction key, left of the span, or off the row. */
-    fun fanSlot(point: Offset, count: Int): Int? {
+     *  the trailing edge; null on the reaction key, left of the span, or off the row. With [call] the
+     *  grace past the last emoji is half the gap, and the call key chooses no emoji. */
+    fun fanSlot(point: Offset, count: Int, call: Boolean = false): Int? {
         if (count <= 0) return null
         val slack = FAN_HOLD_SLACK
         if (point.y < verbRow.top - slack || point.y > verbRow.bottom + slack) return null
         val minX = previousKey.left
-        if (point.x < minX - DeckLayout.KEY_SPACING || point.x > verbRow.right + slack) return null
-        val slots = fanSlots(count)
+        val maxX = if (call) callKey.left - CALL_GAP / 2 else verbRow.right + slack
+        if (point.x < minX - DeckLayout.KEY_SPACING || point.x > maxX) return null
+        val slots = fanSlots(count, call)
         val pitch = slots[0].width + DeckLayout.KEY_SPACING
         val index = floor((point.x - minX) / pitch).toInt()
         return index.coerceIn(0, count - 1)
@@ -217,6 +225,10 @@ data class SolveLayout(
     companion object {
         /** How far past the verb row a held finger still counts as on the fan. */
         const val FAN_HOLD_SLACK: Float = 18f
+
+        /** The gap that sets the call key apart from the emoji (FLARE.md F1): two of the deck's
+         *  spacings, so the call never reads as a sixth reaction. */
+        const val CALL_GAP: Float = 12f
 
         /** How far past the reaction key a release still reads as on the key. */
         const val REACTION_KEY_SLACK: Float = 10f

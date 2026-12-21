@@ -8,6 +8,25 @@ package crossy.ui
 
 import crossy.design.RGBColor
 
+/** A called square (F8): solid in its caller's colour, their initial in [solid]'s mark. */
+data class FlareSquare(val solid: FlarePaint.Solid, val initial: String)
+
+/** The flare as the board draws it: the called word washed in the newest caller's colour, each
+ *  caller's square solid with their initial. The marks' strength comes in a [FlareFrame]. */
+data class BoardFlare(
+    val word: Set<Int>,
+    val wash: RGBColor,
+    val squares: Map<Int, FlareSquare>,
+)
+
+/** One frame of the flare's motion: the marks' strength (F10, F17) and the duck's depth (F9). Read
+ *  inside draw and layer blocks only, so the motion redraws the board and never recomposes the room. */
+data class FlareFrame(val opacity: Float = 0f, val depth: Float = 0f) {
+    companion object {
+        val REST = FlareFrame()
+    }
+}
+
 object FlarePaint {
     /** The wash over the called word, in the caller's colour: louder than the viewer's own word
      *  (BoardMarkStyle.TINT.wordAlpha), quieter than their cursor square. */
@@ -38,6 +57,15 @@ object FlarePaint {
         }
         return Solid(colour.mixed(ink, 1.0), paper)
     }
+
+    /** The line's ground (F11): the caller's colour laid lightly over the canvas, about as strong as the
+     *  board's own word tint, so the line reads as theirs and the ink on it stays crisp. */
+    fun lineWash(colour: RGBColor, ground: GridGround): RGBColor =
+        ground.tokens.canvas.mixed(colour, if (ground.isDark) 0.22 else 0.14)
+
+    /** The clue's text on the line: quieter than the names, and still 4.5:1 on any line wash. */
+    fun lineQuiet(ground: GridGround): RGBColor =
+        ground.tokens.number.mixed(ground.tokens.ink, if (ground.isDark) 0.4 else 0.5)
 
     /** A square's paper at the duck's [depth]: the plain square at rest, sunk toward the blocks at 1. */
     fun duckedSquare(ground: GridGround, depth: Float): RGBColor {

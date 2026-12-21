@@ -187,6 +187,18 @@ class ReactionFanModelTests {
         assertEquals(ReactionFanModel.Phase.TAP_OPEN, fan.phase)
     }
 
+    @Test
+    fun aStandingFanKeptInUseRestartsItsIdleLife_FLARE_F3() {
+        // Holding the call key, and the call that follows, keep the standing fan up: its idle life
+        // starts over, so it never folds under a finger mid-hold.
+        var fan = ReactionFanModel().holdBegan()
+        fan = fan.holdEnded(over = null, onButton = true, now = 10.0).model
+        fan = fan.kept(now = 12.5)
+        assertEquals(ReactionFanModel.Phase.TAP_OPEN, fan.idleExpired(now = 13.0).phase)
+        assertEquals(ReactionFanModel.Phase.CLOSED, fan.idleExpired(now = 12.5 + ReactionFanModel.TAP_OPEN_IDLE_SECONDS).phase)
+        assertEquals(ReactionFanModel.Phase.CLOSED, ReactionFanModel().kept(now = 1.0).phase, "a closed fan stays closed")
+    }
+
     // --- The capsule layout (render and hit test share one geometry) ---
 
     @Test
