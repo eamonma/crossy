@@ -2,7 +2,7 @@
 // presence pucks, no key path) with each person's newest word outlined over it in their colour
 // (words.ts), at full while they typed or moved in the last minute and resting to a faint outline
 // after (activity.ts). Fills, the room-check marks and the conflict flash come from the store as they do on
-// the solve screen.
+// the solve screen, and a pencil letter is graphite (D33), the same token as the clue view's squares.
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { GameStore } from "../../store/gameStore";
@@ -22,12 +22,14 @@ const INSET_STEP = 3.4;
 const NOOP = (): void => {};
 const NO_PRESENCE: ReadonlyMap<number, readonly PresenceEntry[]> = new Map();
 const NOBODY: ReadonlySet<string> = new Set();
+const NO_PENCIL: ReadonlySet<number> = new Set();
 const Grid = memo(CrosswordGrid);
 
 export function LiveBoard({
   store,
   puzzle,
   fills,
+  pencil = NO_PENCIL,
   words,
   resting = NOBODY,
   colorOf,
@@ -37,6 +39,8 @@ export function LiveBoard({
   /** With the standing check marks already in `wrong`. */
   puzzle: Puzzle;
   fills: ReadonlyMap<number, string>;
+  /** Squares whose letter is pencil (D33): drawn in the TV's graphite, `--letter-pencil`. */
+  pencil?: ReadonlySet<number>;
   words: readonly NewestWord[];
   /** People whose word rests: drawn as a faint outline with no lit square. */
   resting?: ReadonlySet<string>;
@@ -72,6 +76,7 @@ export function LiveBoard({
       <Grid
         puzzle={puzzle}
         fills={fills}
+        pencil={pencil}
         selection={null}
         presence={NO_PRESENCE}
         flashes={flashes}

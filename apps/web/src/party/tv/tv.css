@@ -25,7 +25,8 @@
   --stroke: #4b4c58;
   --board-frame: #4b4c58;
   --letter: #edeae2;
-  /* A pencil letter (D33): the ink thinned toward its square, as the app's own token is. */
+  /* A pencil letter (D33): the ink thinned toward its square, as the app's own token is. The one
+     graphite for the TV: the board's letters (CrosswordGrid) and the clue view's squares. */
   --letter-pencil: color-mix(in oklab, var(--letter) 58%, var(--cell-default));
   --clue-number: #a3a5b4;
   --circle: #747686;

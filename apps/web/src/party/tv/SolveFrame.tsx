@@ -44,7 +44,7 @@ export interface SolveFrameProps {
   /** With the standing check marks in `wrong`. */
   readonly puzzle: Puzzle;
   readonly fills: ReadonlyMap<number, string>;
-  /** Squares whose letter is pencil (D33), for the open clues' squares. */
+  /** Squares whose letter is pencil (D33): graphite on the board and in the clues' squares. */
   readonly pencil: ReadonlySet<number>;
   readonly words: readonly NewestWord[];
   /** People whose word rests: on the board but no letter or move in the last minute. */
@@ -118,6 +118,7 @@ export function SolveFrame(p: SolveFrameProps) {
             store={p.store}
             puzzle={p.puzzle}
             fills={p.fills}
+            pencil={p.pencil}
             words={p.words}
             resting={p.resting}
             colorOf={p.colorOf}
