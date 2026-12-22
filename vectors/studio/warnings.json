@@ -1,0 +1,337 @@
+[
+  {
+    "name": "a puzzle inside its rules has no warnings",
+    "given": {
+      "grid": ["CAT", "O#O", "DOT"],
+      "rules": {
+        "symmetry": "rotational",
+        "minEntryLength": 3,
+        "connected": true,
+        "maxWordCount": 4
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "black squares with no partner",
+    "given": {
+      "grid": ["#.#", "...", "#.."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "then": [
+      {
+        "code": "NOT_SYMMETRIC",
+        "squares": [0]
+      }
+    ]
+  },
+  {
+    "name": "more entries than the limit",
+    "given": {
+      "grid": ["..", ".."],
+      "rules": {
+        "maxWordCount": 3
+      }
+    },
+    "then": [
+      {
+        "code": "TOO_MANY_WORDS",
+        "data": {
+          "count": 4,
+          "max": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "entries shorter than the rule allows",
+    "given": {
+      "grid": ["..#", "..."],
+      "rules": {
+        "minEntryLength": 3
+      }
+    },
+    "then": [
+      {
+        "code": "ENTRY_TOO_SHORT",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          },
+          {
+            "dir": "down",
+            "row": 0,
+            "col": 0
+          },
+          {
+            "dir": "down",
+            "row": 0,
+            "col": 1
+          }
+        ],
+        "data": {
+          "min": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "squares in only one entry, or in none",
+    "given": {
+      "grid": ["..#", ".#."],
+      "rules": {
+        "uncheckedAllowed": false
+      }
+    },
+    "then": [
+      {
+        "code": "SQUARE_UNCHECKED",
+        "squares": [1, 3, 5]
+      }
+    ]
+  },
+  {
+    "name": "a part of the grid cut off from the rest: the smaller part",
+    "given": {
+      "grid": ["...#."],
+      "rules": {
+        "connected": true
+      }
+    },
+    "then": [
+      {
+        "code": "NOT_CONNECTED",
+        "squares": [4]
+      }
+    ]
+  },
+  {
+    "name": "a bar cuts squares off as a black square does",
+    "given": {
+      "grid": ["....."],
+      "squares": {
+        "1": {
+          "barRight": true
+        }
+      },
+      "rules": {
+        "connected": true
+      }
+    },
+    "then": [
+      {
+        "code": "NOT_CONNECTED",
+        "squares": [0, 1]
+      }
+    ]
+  },
+  {
+    "name": "the same answer twice",
+    "given": {
+      "grid": ["CAT", "###", "CAT"]
+    },
+    "then": [
+      {
+        "code": "REPEATED_ANSWER",
+        "letters": ["CAT"],
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          },
+          {
+            "dir": "across",
+            "row": 2,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a word in two answers, both as written",
+    "given": {
+      "grid": ["HOTDOG", "######", "HOTTUB"],
+      "answers": {
+        "HOTDOG": {
+          "clues": [],
+          "answer": "hot dog"
+        },
+        "HOTTUB": {
+          "clues": [],
+          "answer": "hot tub"
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "REPEATED_WORD",
+        "letters": ["HOTDOG", "HOTTUB"],
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          },
+          {
+            "dir": "across",
+            "row": 2,
+            "col": 0
+          }
+        ],
+        "data": {
+          "word": "HOT",
+          "guessed": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "a repeat that rests on an answer nobody wrote down is a maybe",
+    "given": {
+      "grid": ["HOTDOG", "######", "DOG###"],
+      "answers": {
+        "HOTDOG": {
+          "clues": [],
+          "answer": "hot dog"
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "REPEATED_WORD",
+        "letters": ["HOTDOG", "DOG"],
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          },
+          {
+            "dir": "across",
+            "row": 2,
+            "col": 0
+          }
+        ],
+        "data": {
+          "word": "DOG",
+          "guessed": true
+        }
+      }
+    ]
+  },
+  {
+    "name": "small words may repeat",
+    "given": {
+      "grid": ["OFTHEDAY", "########", "OFTHESEA"],
+      "answers": {
+        "OFTHEDAY": {
+          "clues": [],
+          "answer": "of the day"
+        },
+        "OFTHESEA": {
+          "clues": [],
+          "answer": "of the sea"
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a theme entry the maker needs that is not in the grid",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "SUNDAE": {
+          "clues": [],
+          "themeEntry": true,
+          "required": true
+        },
+        "FLOAT": {
+          "clues": [],
+          "themeEntry": true,
+          "required": false
+        },
+        "MALT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "THEME_ENTRY_NOT_IN_GRID",
+        "letters": ["SUNDAE"]
+      }
+    ]
+  },
+  {
+    "name": "a clue that names an entry whose answer has changed",
+    "given": {
+      "grid": ["CAT", "O#.", "DOG"],
+      "answers": {
+        "DOG": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "See "
+                },
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "was": "COT"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "COD": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "See "
+                },
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "was": "CAT"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "REFERENCE_CHANGED",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 2,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  }
+]
