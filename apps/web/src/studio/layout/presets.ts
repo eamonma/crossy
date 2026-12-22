@@ -1,6 +1,6 @@
 // The layouts as they ship (design/studio/LANGUAGE.md, "Panels and layouts"), named for the step
 // they serve. A preset never changes: a person's version of one is kept beside it.
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import type { PanelId, PresetId } from "../contracts";
 import { LAYOUT_VERSION, panelsIn } from "./format";
 import type { Layout, LayoutColumn, PanelBook } from "./format";

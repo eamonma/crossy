@@ -1,6 +1,6 @@
 // `/studio/<id>`: open the puzzle, or say plainly why it is not here.
 import { useEffect, useState } from "react";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { studioHref } from "../../nav";
 import type { Navigate } from "../../nav";

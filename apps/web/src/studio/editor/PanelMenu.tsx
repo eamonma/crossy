@@ -1,6 +1,6 @@
 // The menu on every panel. Everything a drag can do is here too, so dragging is never the only way.
 import type { ReactNode } from "react";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import {
   DropdownMenu,
   DropdownMenuContent,

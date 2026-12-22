@@ -1,7 +1,7 @@
 // Statistics: the counts constructors watch. Word count against the limit for the puzzle's kind,
 // how long the entries run, and which letters are in the grid.
 import { useMemo } from "react";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { cx } from "../../ui/primitives";
 import { useStudio } from "../contracts";
 import type { PanelProps } from "../contracts";

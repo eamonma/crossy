@@ -9,7 +9,7 @@ import {
   ResetIcon,
   UpdateIcon,
 } from "@radix-ui/react-icons";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import {
   Popover,

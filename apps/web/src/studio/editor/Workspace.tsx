@@ -16,7 +16,7 @@ import {
 } from "react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { PlusIcon } from "@radix-ui/react-icons";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { Keyboard } from "../../ui/Keyboard";
 import { BOARD_KEYS, focusBoard, useStudio } from "../contracts";

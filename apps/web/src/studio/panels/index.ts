@@ -1,6 +1,6 @@
 // Every panel the Studio has, in the order they are offered. A panel still being made is a named
 // empty place: give it its `Component` here and nothing else changes.
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import type { PanelDefinition, PanelId } from "../contracts";
 import { panelBook } from "../layout/format";
 import type { PanelBook } from "../layout/format";

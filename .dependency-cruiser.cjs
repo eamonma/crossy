@@ -119,6 +119,22 @@ module.exports = {
       to: { pathNot: "^packages/copy/generated" },
     },
     {
+      name: "studio-copy-stays-in-the-studio",
+      comment:
+        "The Studio's words are a table of their own so that someone who only solves never " +
+        "downloads them (docs/design/copy-catalog.md §6). One import from the rest of the web " +
+        "app would put the whole table in its bundle.",
+      severity: "error",
+      from: {
+        path: "^apps/",
+        pathNot: "^apps/web/src/(studio/|copyCatalog\\.test\\.ts$)",
+      },
+      // The bare specifier is how a workspace import reads here.
+      to: {
+        path: "^(packages/copy/generated/studio\\.ts|@crossy/copy/studio)$",
+      },
+    },
+    {
       name: "no-package-imports-app",
       comment: "Inner rings never import outward (DESIGN.md §4).",
       severity: "error",
@@ -241,6 +257,43 @@ module.exports = {
         path: "^apps/web/src/(endgame/|input/|LiveApp)",
         pathNot:
           "^apps/web/src/endgame/(StageBoard\\.tsx|bloom\\.ts|titles/(?!useRoomTitles\\.)[^/]+)$",
+      },
+    },
+    {
+      name: "grid-maths-is-pure",
+      comment:
+        "The web grid's maths (design/studio/GRID.md section 13) runs anywhere: units, paths, the " +
+        "corner rule, the pointer model and the key maps import each other and packages/engine, " +
+        "and nothing else: no DOM library, no React at runtime, no app code. Types are allowed.",
+      severity: "error",
+      from: {
+        path: "^apps/web/src/grid/(units|paths|corners|gestures|keys)\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(apps/web/src/grid/(units|paths|corners|gestures|keys)\\.ts$|packages/engine/src/|@crossy/engine$)",
+        dependencyTypesNot: ["type-only"],
+      },
+    },
+    {
+      name: "grid-knows-no-board",
+      comment:
+        "Shared grid pieces know no screen: nothing from the solve room, the endgame, party mode, " +
+        "the Studio, a store or the component library. A board imports the grid, never the " +
+        "reverse. The second path is the bare alias, so an unresolved import fails too.",
+      severity: "error",
+      from: { path: "^apps/web/src/grid/" },
+      to: { path: "^(apps/web/src/|@/)", pathNot: "^apps/web/src/grid/" },
+    },
+    {
+      name: "grid-never-reads-the-document",
+      comment:
+        "The grid receives views and sends gestures. It cannot reach the Studio's document, its " +
+        "file formats or its filler (design/studio/GRID.md section 14).",
+      severity: "error",
+      from: { path: "^apps/web/src/grid/" },
+      to: {
+        path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$))",
       },
     },
     {

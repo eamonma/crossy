@@ -1,0 +1,6 @@
+<svg class="pointer-events-none absolute inset-0 z-[1] h-full w-full" viewBox="0 0 216 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<rect class="check-wash-cell" x="72" y="36" width="36" height="36" rx="2" style="--wash-delay:600ms">
+</rect>
+<rect class="check-wash-cell" x="108" y="108" width="36" height="36" rx="2" style="--wash-delay:660ms">
+</rect>
+</svg>

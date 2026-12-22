@@ -2,7 +2,7 @@
 // panel closed. It waits longer than a toast, holds still while it is pointed at or focused, and
 // carries its Undo.
 import { useEffect, useState } from "react";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 
 export interface NoticeMessage {

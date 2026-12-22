@@ -1,7 +1,7 @@
 // Every layout with what it is for, the ones a person saved, and the one new puzzles open in.
 import { useId } from "react";
 import { TrashIcon } from "@radix-ui/react-icons";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

@@ -1,4 +1,4 @@
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 
 /** The place of a panel that is still being made. */
 export function NotBuilt() {

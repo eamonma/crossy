@@ -1,5 +1,5 @@
 // Where a panel would land, in words: for the label on the place and for a screen reader.
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import type { PanelId } from "../contracts";
 import type { DockTarget } from "./format";
 

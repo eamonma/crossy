@@ -1,7 +1,8 @@
 // The Studio (/studio): making crosswords. App loads this module only when someone opens it, so
 // everything the Studio needs is imported from here down and nothing outside imports it.
 import { useEffect } from "react";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
+import { Copy as SiteCopy } from "@crossy/copy/web";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Navigate } from "../nav";
 import { studioDevice } from "./device";
@@ -21,7 +22,7 @@ function usePrivatePage(): void {
     document.head.append(robots);
     document.body.classList.add("ph-no-capture");
     const title = document.title;
-    document.title = `${Copy.studio.title} · ${Copy.common.appName}`;
+    document.title = `${Copy.studio.title} · ${SiteCopy.common.appName}`;
     return () => {
       robots.remove();
       document.body.classList.remove("ph-no-capture");

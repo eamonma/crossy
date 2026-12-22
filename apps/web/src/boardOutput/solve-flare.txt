@@ -1,0 +1,190 @@
+<svg class="board ph-no-capture" data-duck="down" viewBox="0 0 216 180" role="img" aria-label="6 by 5 crossword grid">
+<g data-cell="0" data-ducked="true">
+<rect class="cell-ground" x="0" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="0" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="2" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">1</text>
+<text class="cell-letter" data-letters="0" fill="var(--letter)" x="18" y="32" font-size="24" text-anchor="middle">
+<tspan x="18" y="32">A</tspan>
+</text>
+</g>
+<g data-cell="1">
+<rect class="cell-ground" x="36" y="0" width="36" height="36" fill="var(--cell-current)" stroke="var(--stroke)" stroke-width="0.6" data-square="1" style="cursor:pointer">
+</rect>
+<circle class="cell-mark" cx="54" cy="18" r="17.142857142857142" fill="none" stroke="var(--circle)" stroke-width="0.8">
+</circle>
+<text class="cell-mark" x="38" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">2</text>
+<text class="cell-letter" data-letters="1" fill="var(--letter)" x="54" y="21.509999999999998" font-size="11" text-anchor="middle" letter-spacing="0.32999999999999996">
+<tspan x="54" y="21.509999999999998">HEA</tspan>
+<tspan x="54" y="33.39">RT</tspan>
+</text>
+<rect data-rebus-square="1" x="37.25" y="1.25" width="33.5" height="33.5" fill="none" stroke="var(--color-focus-ring)" stroke-width="2.5" pointer-events="none">
+</rect>
+</g>
+<g data-cell="2" data-ducked="true">
+<rect class="cell-ground" x="72" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="2" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="74" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">3</text>
+<text class="cell-letter" data-letters="2" fill="var(--letter)" x="90" y="28.5" font-size="14" text-anchor="middle" letter-spacing="0.42">
+<tspan x="90" y="28.5">TEN</tspan>
+</text>
+</g>
+<g data-cell="3" data-ducked="true">
+<rect class="cell-ground" x="108" y="0" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6" style="cursor:default;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-block))">
+</rect>
+</g>
+<g data-cell="4" data-ducked="true">
+<rect class="cell-ground" x="144" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="4" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="146" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">4</text>
+</g>
+<g data-cell="5" data-ducked="true">
+<rect class="cell-ground" x="180" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="5" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="182" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">5</text>
+</g>
+<g data-cell="6" data-ducked="true">
+<rect class="cell-ground" x="0" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="6" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="2" y="46" font-size="10" font-weight="700" fill="var(--clue-number)">6</text>
+<text class="cell-letter" data-letters="6" fill="var(--letter)" x="18" y="68" font-size="24" text-anchor="middle">
+<tspan x="18" y="68">W</tspan>
+</text>
+</g>
+<g data-cell="7">
+<rect class="cell-ground" x="36" y="36" width="36" height="36" fill="var(--cell-word)" stroke="var(--stroke)" stroke-width="0.6" data-square="7" style="cursor:pointer">
+</rect>
+<text class="cell-letter" data-letters="7" fill="var(--letter)" x="54" y="63.625" font-size="11.5" text-anchor="middle" letter-spacing="0.345">
+<tspan x="54" y="63.625">STAR</tspan>
+</text>
+</g>
+<g data-cell="8" data-ducked="true">
+<rect class="cell-ground" x="72" y="36" width="36" height="36" fill="var(--cell-wrong)" stroke="var(--stroke)" stroke-width="0.6" data-square="8" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-wrong))">
+</rect>
+<text class="cell-letter" data-letters="8" fill="var(--letter)" x="90" y="57.51" font-size="11" text-anchor="middle" letter-spacing="0.32999999999999996">
+<tspan x="90" y="57.51">HEA</tspan>
+<tspan x="90" y="69.39">RT</tspan>
+</text>
+</g>
+<g data-cell="9" data-ducked="true">
+<rect class="cell-ground" x="108" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="9" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+</g>
+<g data-cell="10" data-ducked="true">
+<rect class="cell-ground" x="144" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="10" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<circle data-shaded="10" class="cell-mark" cx="162" cy="54" r="17.142857142857142" fill="var(--clue-number)" fill-opacity="0.18" pointer-events="none">
+</circle>
+</g>
+<g data-cell="11" data-ducked="true">
+<rect class="cell-ground" x="180" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="11" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+</g>
+<g data-cell="12" data-ducked="true">
+<rect class="cell-ground" x="0" y="72" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="12" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="2" y="82" font-size="10" font-weight="700" fill="var(--clue-number)">7</text>
+<text class="cell-letter" data-letters="12" fill="var(--letter)" x="18" y="93.852" font-size="9.2" text-anchor="middle" letter-spacing="0.27599999999999997">
+<tspan x="18" y="93.852">BLACK</tspan>
+<tspan x="18" y="103.788">BERRY</tspan>
+</text>
+</g>
+<g data-cell="13" data-ducked="true">
+<rect class="cell-ground" x="36" y="72" width="36" height="36" fill="var(--cell-word)" stroke="var(--stroke)" stroke-width="0.6" data-square="13" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-word))">
+</rect>
+</g>
+<g data-cell="14" data-ducked="true">
+<rect class="cell-ground" x="72" y="72" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6" style="cursor:default;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-block))">
+</rect>
+</g>
+<g data-cell="15" data-ducked="true">
+<rect class="cell-ground" x="108" y="72" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6" style="cursor:default;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-block))">
+</rect>
+</g>
+<g data-cell="16" data-flare="on">
+<rect class="cell-ground" x="144" y="72" width="36" height="36" fill="var(--cell-teammate)" stroke="var(--stroke)" stroke-width="0.6" data-square="16" style="cursor:pointer;fill:#3BC7B4">
+</rect>
+<text class="cell-mark" x="146" y="82" font-size="10" font-weight="700" fill="#000000">8</text>
+<text data-flare-initial="true" class="flare-initial" x="174" y="102" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#000000" pointer-events="none">A</text>
+<text class="cell-letter" data-letters="16" fill="#000000" x="159" y="104" font-size="24" text-anchor="middle">
+<tspan x="159" y="104">Q</tspan>
+</text>
+<g class="presence-mark" transform="translate(171,75) scale(0.5833333333333334)" fill="#9D95FF">
+<path d="M0 0 L6 12 L12 0 Z">
+</path>
+</g>
+<circle class="presence-mark" cx="174" cy="102" r="5" fill="#9D95FF">
+</circle>
+<text class="presence-mark" x="174" y="102" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--presence-avatar-fg)">B</text>
+</g>
+<g data-cell="17" data-flare="on">
+<rect class="cell-ground" x="180" y="72" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="17" style="cursor:pointer;fill:#dff5f1">
+</rect>
+</g>
+<g data-cell="18" data-ducked="true">
+<rect class="cell-ground" x="0" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="18" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="2" y="118" font-size="10" font-weight="700" fill="var(--clue-number)">9</text>
+</g>
+<g data-cell="19" data-ducked="true">
+<rect class="cell-ground" x="36" y="108" width="36" height="36" fill="var(--cell-word)" stroke="var(--stroke)" stroke-width="0.6" data-square="19" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-word))">
+</rect>
+</g>
+<g data-cell="20" data-ducked="true">
+<rect class="cell-ground" x="72" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="20" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+</g>
+<g data-cell="21" data-ducked="true">
+<rect class="cell-ground" x="108" y="108" width="36" height="36" fill="var(--cell-wrong)" stroke="var(--stroke)" stroke-width="0.6" data-square="21" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-wrong))">
+</rect>
+<circle data-shaded="21" class="cell-mark" cx="126" cy="126" r="17.142857142857142" fill="var(--clue-number)" fill-opacity="0.18" pointer-events="none">
+</circle>
+<text class="cell-mark" x="110" y="118" font-size="10" font-weight="700" fill="var(--clue-number)">10</text>
+<text class="cell-letter" data-letters="21" fill="var(--letter)" x="126" y="140" font-size="24" text-anchor="middle">
+<tspan x="126" y="140">M</tspan>
+</text>
+</g>
+<g data-cell="22" data-ducked="true">
+<rect class="cell-ground" x="144" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="22" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+</g>
+<g data-cell="23" data-ducked="true">
+<rect class="cell-ground" x="180" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="23" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+</g>
+<g data-cell="24" data-ducked="true">
+<rect class="cell-ground" x="0" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="24" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="2" y="154" font-size="10" font-weight="700" fill="var(--clue-number)">11</text>
+</g>
+<g data-cell="25" data-ducked="true">
+<rect class="cell-ground" x="36" y="144" width="36" height="36" fill="var(--cell-word)" stroke="var(--stroke)" stroke-width="0.6" data-square="25" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-word))">
+</rect>
+</g>
+<g data-cell="26" data-ducked="true">
+<rect class="cell-ground" x="72" y="144" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6" style="cursor:default;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-block))">
+</rect>
+</g>
+<g data-cell="27" data-ducked="true">
+<rect class="cell-ground" x="108" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="27" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-mark" x="110" y="154" font-size="10" font-weight="700" fill="var(--clue-number)">12</text>
+</g>
+<g data-cell="28" data-ducked="true">
+<rect class="cell-ground" x="144" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="28" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<circle class="cell-mark" cx="162" cy="162" r="17.142857142857142" fill="none" stroke="var(--circle)" stroke-width="0.8">
+</circle>
+<text class="cell-letter" data-letters="28" fill="var(--letter)" x="162" y="176" font-size="24" text-anchor="middle">
+<tspan x="162" y="176">7</tspan>
+</text>
+</g>
+<g data-cell="29" data-ducked="true">
+<rect class="cell-ground" x="180" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="29" style="cursor:pointer;fill:color-mix(in srgb, var(--color-background) 55%, var(--cell-default))">
+</rect>
+<text class="cell-letter" data-letters="29" fill="var(--letter)" x="198" y="176" font-size="24" text-anchor="middle">
+<tspan x="198" y="176">I</tspan>
+</text>
+</g>
+<rect class="board-frame" x="1" y="1" width="214" height="178" fill="none" stroke="var(--board-frame)" stroke-width="2" pointer-events="none">
+</rect>
+</svg>

@@ -1,6 +1,6 @@
 // The commands the frame itself owns: undo and redo, the way a click works, and the layouts.
 // Panels and tools add theirs through the same registry.
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import type { StudioAction } from "../contracts";
 import type { LayoutStore } from "../layout/layoutStore";
 import { PRESETS } from "../layout/presets";

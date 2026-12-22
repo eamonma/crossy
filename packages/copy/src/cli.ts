@@ -10,7 +10,7 @@ import {
   generateRegions,
   REPO_ROOT,
 } from "./generate";
-import { PSEUDO_WEB_PATH, pseudoWebTable } from "./pseudo";
+import { PSEUDO_TABLES, pseudoPath, pseudoTable } from "./pseudo";
 
 function print(diagnostics: readonly Diagnostic[]): void {
   for (const d of diagnostics) {
@@ -34,10 +34,14 @@ if (command === "gen") {
   }
   if (process.argv.includes("--pseudo")) {
     // A developer tool, not an output: gitignored, never drift-checked, never shipped.
-    const path = join(REPO_ROOT, PSEUDO_WEB_PATH);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, pseudoWebTable(catalog));
-    console.log(`copy: pseudo-locale web table written to ${PSEUDO_WEB_PATH}`);
+    for (const table of PSEUDO_TABLES) {
+      const path = join(REPO_ROOT, pseudoPath(table));
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, pseudoTable(catalog, table));
+      console.log(
+        `copy: pseudo-locale ${table} table written to ${pseudoPath(table)}`,
+      );
+    }
     process.exit(0);
   }
   const outputs = generate(catalog);

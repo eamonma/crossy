@@ -1,7 +1,7 @@
 // Lines between the bar and the grid, for as long as they are true: another tab is editing, the
 // puzzle is not being saved, it was deleted, or two tabs saved it.
 import { useState, useSyncExternalStore } from "react";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "../contracts";
 import type { OpenedPuzzle } from "../store/openPuzzle";
