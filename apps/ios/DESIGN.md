@@ -120,8 +120,8 @@ of that word is forward. Three pure pieces decide (`Salience`, `SalienceClock`,
 `SaliencePaint`); the grid tells the clock and paints the answer, and draws extra frames
 only through the two legs. `BoardLayer` gives every layer the board paints a tier, and each
 paint call names its layer, so a new mark fails a test until it has one. A call to the room
-(`BoardDuck`) is separate and goes deeper; the deeper wins. The grid takes `makesRoom`, on
-by default. In the clue list, a row your clue names says so (`ClueSpeech.listRow`, Y20).
+(`BoardDuck`) is separate and goes deeper; the deeper wins. The grid takes `makesRoom`, the
+Solving page's Make room for cross-references switch (`board.makeRoom`), on by default. In the clue list, a row your clue names says so (`ClueSpeech.listRow`, Y20).
 
 **Board marks: tint by default, outlines on request** (owner ruling 2026-12-05,
 17.3). #366 shipped "cursor by shape" (below) as the only grammar. Seen on a phone,

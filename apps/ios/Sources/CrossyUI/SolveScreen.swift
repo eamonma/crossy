@@ -116,8 +116,9 @@ public struct SolveScreen: View {
     /// with Increase Contrast into the board's mark style here (`markStyle`); false, the
     /// tint default, for callers that pass none.
     private let prefersOutlinedMarks: Bool
-    /// Whether the board makes room when your clue names another (design/solve/SALIENCE.md Y4),
-    /// on by default. A call to the room makes the board step back either way.
+    /// Whether the board makes room when your clue names another (design/solve/SALIENCE.md Y4):
+    /// the Solving page's switch (NavigationSettingsStore.makesRoom), threaded like the marks.
+    /// A call to the room makes the board step back either way.
     private let makesRoom: Bool
     /// The room's quiet line (RoomNotice), which the composition root stands under the bar:
     /// the call's own "Called the room to 12 Across" and its hold hint say themselves there

@@ -104,6 +104,11 @@ final class RealRoom {
     private let outlinedMarksProvider: () -> Bool
     var prefersOutlinedMarks: Bool { outlinedMarksProvider() }
 
+    /// The Make room for cross-references switch, read fresh likewise. On without a settings
+    /// surface, as on an unset device.
+    private let makesRoomProvider: () -> Bool
+    var makesRoom: Bool { makesRoomProvider() }
+
     /// The harness composition: every fact including the token is injected
     /// (RoomConfig, the CROSSY_IT_* pattern). No settings surface, so the pre-slice
     /// default prefs stand.
@@ -142,7 +147,8 @@ final class RealRoom {
         opening: RoomOpening = .room,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default },
         swipeTuning: @escaping () -> SwipeTuning = { .standard },
-        outlinedMarks: @escaping () -> Bool = { false }
+        outlinedMarks: @escaping () -> Bool = { false },
+        makesRoom: @escaping () -> Bool = { true }
     ) {
         self.gameId = gameId
         self.sessionBaseURL = sessionBaseURL
@@ -150,6 +156,7 @@ final class RealRoom {
         self.navigationPrefs = navigationPrefs
         self.swipeTuningProvider = swipeTuning
         self.outlinedMarksProvider = outlinedMarks
+        self.makesRoomProvider = makesRoom
         let placeholder = GridPuzzle(rows: 1, cols: 1, blocks: [])
         puzzle = placeholder
         clues = .empty

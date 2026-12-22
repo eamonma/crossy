@@ -172,6 +172,24 @@ final class NavigationSettingsStoreTests: XCTestCase {
         XCTAssertEqual(second.swipeTuning, .precise)
     }
 
+    // MARK: - Make room for cross-references (design/settings/UX.md, Solving: Board)
+
+    /// On for an unset device (design/solve/SALIENCE.md Y4), and off survives a fresh read.
+    func test_Y4_makesRoom_defaultsOn_persistsOff_andPublishes() {
+        let store = NavigationSettingsStore(defaults: defaults)
+        XCTAssertTrue(store.makesRoom)
+        let heard = Heard()
+        withObservationTracking {
+            _ = store.makesRoom
+        } onChange: {
+            heard.value = true
+        }
+        store.makesRoom = false
+        XCTAssertTrue(heard.value, "an open room hears of the change")
+        XCTAssertEqual(defaults.object(forKey: "board.makeRoom") as? Bool, false)
+        XCTAssertFalse(NavigationSettingsStore(defaults: defaults).makesRoom)
+    }
+
     // MARK: - Outline cursors and words (design/settings/UX.md, Solving: Board; 17.3)
 
     /// Off on an unset device: the board's default is the tint (owner ruling 2026-12-05).

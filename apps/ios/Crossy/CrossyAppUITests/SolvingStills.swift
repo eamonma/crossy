@@ -4,8 +4,8 @@
 //
 //  The Solving page walked offline over the fixture shell (-i3Fixture -i3SignedIn, Settings
 //  raised on Solving): the page top to bottom in three stills, with the clue hop played mid-page
-//  as Skip finished clues turns off and back on. The switch ends where it started, so the run
-//  leaves the device's choice as it found it.
+//  as Skip finished clues turns off and back on, then the Board section with its picture off and
+//  on. Each switch ends where it started, so the run leaves the device's choices as it found them.
 //
 //  Evidence only: it asserts only that each step landed, and runs only when told where to write.
 //  The pass names the ground, pinned with the app's -appearance argument, so one run per ground:
@@ -69,6 +69,20 @@ final class SolvingStills: XCTestCase {
         list.swipeUp(velocity: .slow)
         sleep(1)
         try save("solving-3-bottom")
+
+        // The Board section: its switch moves its picture, and Replay lands on the clue.
+        let makeRoom = app.switches.matching(
+            NSPredicate(format: "label BEGINSWITH 'Make room for cross-references'")
+        ).firstMatch
+        XCTAssertTrue(makeRoom.isHittable, "the Make room switch is not in view")
+        let press = makeRoom.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5))
+        press.tap()
+        sleep(1)
+        try save("board-off")
+        press.tap()
+        sleep(1)
+        try save("board-on")
+        XCTAssertEqual(makeRoom.value as? String, "1", "the switch ends where it started")
         app.terminate()
     }
 }

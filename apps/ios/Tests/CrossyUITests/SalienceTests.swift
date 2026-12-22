@@ -67,6 +67,12 @@ final class SalienceTests: XCTestCase {
         XCTAssertNil(standing().salience(facts(isLive: false), at: 1, reduceMotion: false))
     }
 
+    func test_Y15_turnedOffInSettings_anOpenBoardIsWholeInTheSameFrame() {
+        var off = facts()
+        off.isOn = false
+        XCTAssertNil(standing().salience(off, at: 1, reduceMotion: false))
+    }
+
     func test_Y19_theLastFriendLeavingWaitsLikeAnyOtherChange() {
         var state = standing()
         let alone = facts(hasFriends: false)

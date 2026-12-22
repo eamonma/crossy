@@ -230,7 +230,7 @@ struct DemoRoomView: View {
             // composes this room, else the cache-backed fallback.
             reactionSets: reactionSets ?? fallbackReactionSets,
             prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks,
-            makesRoom: !ProcessInfo.processInfo.arguments.contains("-demoSalienceOff"),
+            makesRoom: (typingPrefs ?? fallbackTypingPrefs).makesRoom,
             // The call's quiet lines (design/solve/FLARE.md F3, F5) on the room's notice.
             onNotice: { notice.post($0) }
         )
@@ -511,6 +511,8 @@ struct RealRoomView: View {
                     // The Outline cursors and words switch, read here likewise, so
                     // flipping it in Settings repaints this board on its next render.
                     prefersOutlinedMarks: room.prefersOutlinedMarks,
+                    // The Make room for cross-references switch, read here likewise.
+                    makesRoom: room.makesRoom,
                     // The call's quiet lines (design/solve/FLARE.md F3, F5): "Called the
                     // room to 12 Across" and the hold hint, on the room's notice.
                     onNotice: { room.notice.post($0) }

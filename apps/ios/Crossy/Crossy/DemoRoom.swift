@@ -72,8 +72,8 @@
 //    -demoSalience <mode>   a busy room of four, your clue naming others
 //                           (design/solve/SALIENCE.md; needs -demoBoard): plain (it names
 //                           nothing), one, three, starred, or walk (one, then a plain
-//                           clue, on a loop); -demoSalienceOff turns the rule off, which
-//                           is the board as it was
+//                           clue, on a loop); -board.makeRoom NO turns the rule off,
+//                           which is the board as it was
 //    -demoPencil [on|off]   a board mixing pencil and ink (D33): you ink DA and
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.

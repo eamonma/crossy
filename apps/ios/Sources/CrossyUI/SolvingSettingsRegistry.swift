@@ -18,6 +18,8 @@ enum SolvingDemo: String, Sendable {
     case clueHop
     /// The swipe test pad (SwipeTestPad).
     case swipePad
+    /// The board making room for a clue that names another (MakeRoomPicture).
+    case makeRoom
 }
 
 /// A section of the Solving page.
@@ -63,7 +65,7 @@ struct SolvingSetting {
     /// The UserDefaults key NavigationSettingsStore keeps it under.
     let storedKey: String
     let access: Access
-    /// The demo that plays when it changes, or nil.
+    /// The demo that plays its steps when it changes, or nil.
     let replays: SolvingDemo?
     /// iOS may hold the switch on whatever is stored (Increase Contrast holds the board's
     /// outlined marks); the page shows the effective value and disables the switch.
@@ -82,7 +84,8 @@ enum SolvingSettingsRegistry {
         SolvingGroup(
             id: "touch", title: "settings.solving.group.touch", demo: .swipePad,
             footer: "settings.solving.swipe.footer"),
-        SolvingGroup(id: "board", title: "settings.solving.board.title", demo: nil, footer: nil),
+        SolvingGroup(
+            id: "board", title: "settings.solving.board.title", demo: .makeRoom, footer: nil),
     ]
 
     private typealias Key = NavigationSettingsStore.Key
@@ -149,6 +152,10 @@ enum SolvingSettingsRegistry {
                     }
                 }),
             replays: nil),
+        // It replays nothing: the switch moves its picture directly (MakeRoomPictureView).
+        toggle(
+            "makeRoom", group: "board", copy: "settings.solving.board.makeRoom",
+            storedKey: Key.makesRoom, \.makesRoom, replays: nil),
         toggle(
             "outlinedBoardMarks", group: "board", copy: "settings.solving.board.outline",
             storedKey: Key.outlinedBoardMarks, \.outlinedBoardMarks, replays: nil,
