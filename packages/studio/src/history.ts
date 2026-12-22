@@ -1,6 +1,8 @@
-// Undo and redo for one puzzle on this device (ARCHITECTURE.md, section 4.2). A step holds what
-// changed, not the command that changed it. Pure: the time arrives with the step.
-import type { Change } from "../contracts";
+// Undo and redo for one puzzle on one device (ARCHITECTURE.md, section 4.2). A step holds what
+// changed, not the command that changed it, so a command can change its meaning in a later version
+// without breaking a saved step. Plain data: it is stored beside the puzzle and read back after a
+// reload. The time arrives with a step. Applying one is `patch`.
+import type { Change } from "./changes";
 
 export interface Step {
   readonly changes: readonly Change[];
@@ -21,8 +23,8 @@ export const HISTORY_LIMIT = 2_000_000;
 
 const sizeOf = (step: Step): number =>
   step.changes.reduce(
-    (n, c) =>
-      n + c.path.length + (c.before?.length ?? 0) + (c.after?.length ?? 0),
+    (size, { path, before = "", after = "" }) =>
+      size + path.length + before.length + after.length,
     0,
   );
 
@@ -40,6 +42,7 @@ function joined(first: readonly Change[], then: readonly Change[]): Change[] {
   return [...byPath.values()].filter((c) => c.before !== c.after);
 }
 
+/** The history after a step. A step that changed nothing is not one. */
 export function record(history: History, step: Step): History {
   if (step.changes.length === 0) return history;
   const last = history.undo.at(-1);
@@ -49,43 +52,38 @@ export function record(history: History, step: Step): History {
     step.join !== undefined &&
     step.join === last.join &&
     step.at - last.at <= JOIN_WITHIN_MS;
-  let undo = joins
+  const undo = joins
     ? [
         ...history.undo.slice(0, -1),
         { ...step, changes: joined(last.changes, step.changes) },
-      ].filter((s) => s.changes.length > 0)
+      ].filter(({ changes }) => changes.length > 0)
     : [...history.undo, step];
-  let size = undo.reduce((n, s) => n + sizeOf(s), 0);
-  while (undo.length > 1 && size > HISTORY_LIMIT) {
-    size -= sizeOf(undo[0]!);
-    undo = undo.slice(1);
-  }
+  let size = undo.reduce((sum, s) => sum + sizeOf(s), 0);
+  // The last step stays however large: a maker can always undo what they just did.
+  while (undo.length > 1 && size > HISTORY_LIMIT) size -= sizeOf(undo.shift()!);
   return { undo, redo: [] };
 }
 
-/** Move the last step across. The step is the caller's to apply; null when there is none. */
-export function stepBack(
-  history: History,
-): { step: Step; history: History } | null {
-  const step = history.undo.at(-1);
-  if (step === undefined) return null;
-  return {
-    step,
-    history: {
-      undo: history.undo.slice(0, -1),
-      redo: [...history.redo, step],
-    },
-  };
+export interface Move {
+  /** Apply its changes: backward for `stepBack`, forward for `stepForward`. */
+  readonly step: Step;
+  readonly history: History;
 }
-export function stepForward(
-  history: History,
-): { step: Step; history: History } | null {
-  const step = history.redo.at(-1);
-  if (step === undefined) return null;
-  return {
-    step,
-    history: { undo: [...history.undo, step], redo: history.redo.slice(0, -1) },
-  };
+
+/** Undo: the last step, and the history without it. Null when there is none. */
+export function stepBack({ undo, redo }: History): Move | null {
+  const step = undo.at(-1);
+  return step === undefined
+    ? null
+    : { step, history: { undo: undo.slice(0, -1), redo: [...redo, step] } };
+}
+
+/** Redo: the step last undone, and the history with it back. Null when there is none. */
+export function stepForward({ undo, redo }: History): Move | null {
+  const step = redo.at(-1);
+  return step === undefined
+    ? null
+    : { step, history: { undo: [...undo, step], redo: redo.slice(0, -1) } };
 }
 
 /** The history read back from storage. Anything else is no history, never an error. */

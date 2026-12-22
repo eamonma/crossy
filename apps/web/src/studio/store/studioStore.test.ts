@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { drawing, drawn, fakeStudio } from "../contracts/fakes";
 import type { Command } from "../contracts";
-import { JOIN_WITHIN_MS } from "./history";
+import { JOIN_WITHIN_MS } from "@crossy/studio";
 
 const letter = (square: number, value: string): Command => ({
   type: "fill",

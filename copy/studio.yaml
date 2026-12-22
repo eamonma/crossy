@@ -275,6 +275,15 @@ messages:
   studio.newer.action:
     text: Reload
     note: Button that reloads the page.
+  studio.damaged.title:
+    text: This puzzle can't be read.
+    note: Heading when what is saved is damaged and cannot be opened.
+  studio.damaged.body:
+    text: What is saved for it is damaged. It is still in this browser, and nothing was changed.
+    note: Under that heading.
+  studio.damaged.action:
+    text: Your puzzles
+    note: Button that goes to the list of puzzles.
   studio.elsewhere.body:
     text: This puzzle is open in another tab.
     note: A line over the grid when another tab is editing the puzzle, so this one only shows it.

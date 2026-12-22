@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { fakeRules } from "../contracts/fakes";
 import { makePuzzle, readSide, tooLong } from "./newPuzzle";
 
 const puzzle = {
@@ -11,16 +10,16 @@ const puzzle = {
 
 describe("a new puzzle", () => {
   it("has the size, the symmetry and the usual limit for its size", () => {
-    const daily = makePuzzle(fakeRules, puzzle);
+    const daily = makePuzzle(puzzle);
     expect(daily.grid.squares).toHaveLength(225);
     expect(daily.rules).toMatchObject({
       preset: "american",
       symmetry: "rotational",
       maxWordCount: 78,
     });
-    const sunday = makePuzzle(fakeRules, { ...puzzle, cols: 21, rows: 21 });
+    const sunday = makePuzzle({ ...puzzle, cols: 21, rows: 21 });
     expect(sunday.rules.maxWordCount).toBe(140);
-    const mini = makePuzzle(fakeRules, {
+    const mini = makePuzzle({
       ...puzzle,
       cols: 5,
       rows: 5,
@@ -34,7 +33,7 @@ describe("a new puzzle", () => {
   });
 
   it("holds the theme entries as written, before any is in the grid", () => {
-    const { answers } = makePuzzle(fakeRules, {
+    const { answers } = makePuzzle({
       ...puzzle,
       theme: " ice cream \n\nX\nSUNDAE",
     });

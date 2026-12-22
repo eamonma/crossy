@@ -2,7 +2,6 @@
 // the Studio imports another folder's work through these, never directly.
 export type * from "./document";
 export type * from "./views";
-export type * from "./commands";
 export type * from "./fill";
 export type * from "./definitions";
 export type * from "./layout";
@@ -10,7 +9,6 @@ export type * from "./panel";
 export type * from "./actions";
 export * from "./board";
 export type * from "./store";
-export * from "./rules";
 export * from "./repository";
 export * from "./publish";
 export * from "./preferences";

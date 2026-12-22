@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import type { StudioDevice } from "../device";
-import { rules } from "../rules";
 import { openPuzzle } from "../store/openPuzzle";
 import type { OpenResult } from "../store/openPuzzle";
 import { Editor } from "./Editor";
@@ -30,7 +29,7 @@ export function PuzzlePage({
       if (opened?.status === "open") opened.puzzle.close();
     };
     const { repository, channel, locks, now } = device;
-    void openPuzzle(puzzleId, { repository, rules, channel, locks, now })
+    void openPuzzle(puzzleId, { repository, channel, locks, now })
       .catch((): OpenResult => ({ status: "failed", reason: "unavailable" }))
       .then((found) => {
         opened = found;
@@ -45,7 +44,7 @@ export function PuzzlePage({
 
   if (result === null)
     return <div role="status" aria-label={Copy.studio.editor.loading} />;
-  const { notFound, newer, storage } = Copy.studio;
+  const { damaged, notFound, newer, storage } = Copy.studio;
   switch (result.status) {
     case "open":
       return (
@@ -62,6 +61,10 @@ export function PuzzlePage({
       );
     case "madeByNewer":
       return <Stopped {...newer} onAction={() => window.location.reload()} />;
+    case "damaged":
+      return (
+        <Stopped {...damaged} onAction={() => navigate(studioHref(params))} />
+      );
     case "failed":
       return (
         <Stopped

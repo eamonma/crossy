@@ -1,11 +1,6 @@
 // What the New puzzle box makes. Sizes and limits as the outlets that print them have them.
-import type {
-  Command,
-  DocumentRules,
-  NewPuzzleOptions,
-  StudioDocument,
-  Symmetry,
-} from "../contracts";
+import { createDocument } from "@crossy/studio";
+import type { StudioDocument, Symmetry } from "../contracts";
 
 export const SIZES = { mini: 5, daily: 15, sunday: 21 } as const;
 export type NamedSize = keyof typeof SIZES;
@@ -44,24 +39,16 @@ export const tooLong = ({ cols, rows, theme }: NewPuzzle): string | null =>
   readTheme(theme).find((line) => letterCount(line) > Math.max(cols, rows)) ??
   null;
 
-/** The most entries a grid of this size usually has, or null where nobody has a number for it. */
-const mostEntries = (cols: number, rows: number): number | null =>
-  cols !== rows ? null : cols === 15 ? 78 : cols === 21 ? 140 : null;
-
-export function makePuzzle(
-  rules: DocumentRules,
-  { cols, rows, symmetry, theme }: NewPuzzle,
-): StudioDocument {
-  const options: NewPuzzleOptions = {
+export const makePuzzle = ({
+  cols,
+  rows,
+  symmetry,
+  theme,
+}: NewPuzzle): StudioDocument =>
+  createDocument({
     cols,
     rows,
     preset: Math.max(cols, rows) <= 7 ? "mini" : "american",
     symmetry,
     themeEntries: readTheme(theme),
-  };
-  const limit: Command = {
-    type: "setRule",
-    rules: { maxWordCount: mostEntries(cols, rows) },
-  };
-  return rules.apply(rules.createDocument(options), limit);
-}
+  });

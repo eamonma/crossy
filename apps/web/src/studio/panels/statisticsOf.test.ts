@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { drawn, fakeRules } from "../contracts/fakes";
+import { derive } from "@crossy/studio";
+import { drawn } from "../contracts/fakes";
 import { statisticsOf } from "./statisticsOf";
 
-const of = (...rows: string[]) => statisticsOf(fakeRules.derive(drawn(rows)));
+const of = (...rows: string[]) => statisticsOf(derive(drawn(rows)));
 
 describe("statistics", () => {
   it("counts entries by length, with the gaps between them", () => {

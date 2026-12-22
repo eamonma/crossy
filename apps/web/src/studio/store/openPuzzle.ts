@@ -1,11 +1,8 @@
 // One puzzle, open in this tab: its store, its saving and its turn to edit, tied together. React
 // mounts one of these for `/studio/<id>` and closes it on the way out.
-import { SchemaTooNew, StorageFailed } from "../contracts";
-import type {
-  DocumentRules,
-  PuzzleRepository,
-  StoredPuzzle,
-} from "../contracts";
+import { DocumentUnreadable, SchemaTooNew, migrate } from "@crossy/studio";
+import { StorageFailed } from "../contracts";
+import type { PuzzleRepository, StoredPuzzle } from "../contracts";
 import type { TabChannel } from "../storage/changes";
 import { createEditLock } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
@@ -41,11 +38,12 @@ export type OpenResult =
   | { readonly status: "open"; readonly puzzle: OpenedPuzzle }
   | { readonly status: "notFound" }
   | { readonly status: "madeByNewer" }
+  /** It is there and cannot be read. It is left as it is, never deleted or written over. */
+  | { readonly status: "damaged" }
   | { readonly status: "failed"; readonly reason: "full" | "unavailable" };
 
 export interface OpenDeps {
   repository: PuzzleRepository;
-  rules: DocumentRules;
   channel: TabChannel;
   locks: Locks | null;
   now: () => number;
@@ -55,11 +53,11 @@ export async function openPuzzle(
   id: string,
   deps: OpenDeps,
 ): Promise<OpenResult> {
-  const { repository, rules, channel, locks, now } = deps;
+  const { repository, channel, locks, now } = deps;
   /** A saved copy in today's shape. */
   const current = (stored: StoredPuzzle): StoredPuzzle => ({
     ...stored,
-    document: rules.migrate(stored.document),
+    document: migrate(stored.document),
   });
 
   let stored: StoredPuzzle;
@@ -69,15 +67,13 @@ export async function openPuzzle(
     stored = current(found);
   } catch (error) {
     if (error instanceof SchemaTooNew) return { status: "madeByNewer" };
+    if (error instanceof DocumentUnreadable) return { status: "damaged" };
     if (error instanceof StorageFailed)
       return { status: "failed", reason: error.reason };
     throw error;
   }
 
-  const store = createStudioStore(
-    { ...stored, editable: false },
-    { rules, now },
-  );
+  const store = createStudioStore({ ...stored, editable: false }, now);
   const told = createListeners();
   let notice: PuzzleNotice = { elsewhere: false, copyId: null };
   let shown = stored.revision;

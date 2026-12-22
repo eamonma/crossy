@@ -442,6 +442,23 @@ export const studio = {
      */
     action: "Reload",
   },
+  damaged: {
+    /**
+     * This puzzle can't be read.
+     * Note: Heading when what is saved is damaged and cannot be opened.
+     */
+    title: "This puzzle can’t be read.",
+    /**
+     * What is saved for it is damaged. It is still in this browser, and nothing was changed.
+     * Note: Under that heading.
+     */
+    body: "What is saved for it is damaged. It is still in this browser, and nothing was changed.",
+    /**
+     * Your puzzles
+     * Note: Button that goes to the list of puzzles.
+     */
+    action: "Your puzzles",
+  },
   elsewhere: {
     /**
      * This puzzle is open in another tab.

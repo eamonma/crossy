@@ -1,7 +1,4 @@
-// For tests and dev-only lab pages. The app itself never imports this folder except through
-// `studio/rules.ts`, while the document's own package is on its way.
-export * from "./fill";
-export * from "./rules";
+// For tests and dev-only lab pages. Nothing a visitor loads imports this folder.
+export * from "./drawing";
 export * from "./ports";
-export { derive } from "./derive";
 export * from "./studio";

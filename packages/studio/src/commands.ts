@@ -1,6 +1,6 @@
 // Every change a puzzle can take (ARCHITECTURE.md, section 4.1). One command is one undo step.
 // Commands are plain data, and ids and times arrive on them, so applying one is pure. Squares are
-// indexes, row by row. These types belong to `@crossy/studio`; this file becomes a re-export.
+// indexes, row by row from 0.
 import type {
   AnswerRecord,
   AutofillRun,
@@ -11,7 +11,7 @@ import type {
   Meta,
   Place,
   Rules,
-} from "./document";
+} from "@crossy/protocol/studio";
 
 type Squares = { readonly squares: readonly number[] };
 
@@ -33,6 +33,7 @@ export type GridCommand =
       side: "barRight" | "barBelow";
       on: boolean;
     }
+  /** Squares come and go at the right and the bottom. */
   | { type: "resize"; rows: number; cols: number }
   /** Take what autofill found. The letters arrive as suggestions and the run is recorded. */
   | ({
@@ -41,13 +42,18 @@ export type GridCommand =
       run: AutofillRun;
     } & Squares);
 
-/** Changes to answers and their clues, by the answer's letters. */
+type AnswerField =
+  "answer" | "enumeration" | "explanation" | "note" | "required" | "revealer";
+
+/**
+ * Changes to answers and their clues, by the answer's letters. `at` is the entry the maker was on,
+ * so the answer can be offered there later.
+ */
 export type AnswerCommand =
   | {
       type: "addClue";
       letters: Letters;
-      clue: Pick<Clue, "id" | "parts" | "source" | "from">;
-      /** The entry the maker was on, so the clue can be offered there later. */
+      clue: Pick<Clue, "id" | "parts" | "source" | "from" | "difficulty">;
       at?: Place;
     }
   | {
@@ -60,25 +66,20 @@ export type AnswerCommand =
       at?: Place;
     }
   | { type: "acceptClue"; letters: Letters; clueId: string }
-  /** The clue must be accepted. Null: back to a draft. */
+  /** The clue must be accepted and have text. Null: back to a draft. */
   | { type: "setFinalClue"; letters: Letters; clueId: string | null }
   | { type: "removeClue"; letters: Letters; clueId: string }
-  /** What the maker says about an answer. Null takes a field out. */
+  /** What the maker says about an answer. Null or "" takes a field out. */
   | {
       type: "setAnswer";
       letters: Letters;
       fields: {
-        [
-          K in
-            | "answer"
-            | "enumeration"
-            | "explanation"
-            | "note"
-            | "required"
-            | "revealer"
-        ]?: NonNullable<AnswerRecord[K]> | null;
+        [K in AnswerField]?: NonNullable<AnswerRecord[K]> | null;
       };
+      at?: Place;
     }
+  /** Delete everything written about an answer. */
+  | { type: "removeAnswer"; letters: Letters }
   /** The answer as written; the letters follow from it. */
   | { type: "addThemeEntry"; answer: string; required?: boolean }
   | { type: "removeThemeEntry"; letters: Letters };
@@ -91,7 +92,9 @@ export type PuzzleCommand =
       settings: Partial<Pick<AutofillSettings, "minScore" | "wordLists">>;
     }
   | { type: "setRule"; rules: Partial<Rules> }
+  /** "" takes an optional line out. */
   | { type: "setMeta"; meta: Partial<Meta> }
+  /** "" takes the notes out. */
   | { type: "setNotes"; notes: string };
 
 export type Command = GridCommand | AnswerCommand | PuzzleCommand;

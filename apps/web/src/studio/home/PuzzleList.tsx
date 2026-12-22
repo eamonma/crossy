@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { apply, migrate } from "@crossy/studio";
 import { homeHref, studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { relativeTime } from "../../ui/homeData";
@@ -28,7 +29,6 @@ import { StorageFailed } from "../contracts";
 import type { PuzzleRepository, PuzzleSummary } from "../contracts";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
-import { rules } from "../rules";
 import { KEEP_DELETED_MS } from "../storage/deviceRepository";
 import { GridPicture } from "./GridPicture";
 import { NewPuzzleDialog } from "./NewPuzzleDialog";
@@ -103,7 +103,7 @@ export function PuzzleList({
   const edit = async (id: string, title: string): Promise<void> => {
     const stored = await repository.open(id);
     if (stored === null) return;
-    const document = rules.apply(rules.migrate(stored.document), {
+    const document = apply(migrate(stored.document), {
       type: "setMeta",
       meta: { title },
     });
@@ -120,7 +120,7 @@ export function PuzzleList({
     if (stored === null) return;
     const title = words.copyTitle({ title: titleOf(puzzle) });
     await repository.create(
-      rules.apply(rules.migrate(stored.document), {
+      apply(migrate(stored.document), {
         type: "setMeta",
         meta: { title },
       }),
@@ -273,7 +273,7 @@ export function PuzzleList({
         }}
         onCreate={async (puzzle) => {
           try {
-            open(await repository.create(makePuzzle(rules, puzzle)));
+            open(await repository.create(makePuzzle(puzzle)));
           } catch (error) {
             setMakeError(reasonOf(error));
           }

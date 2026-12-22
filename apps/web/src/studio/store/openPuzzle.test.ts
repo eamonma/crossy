@@ -1,7 +1,7 @@
 // Two tabs, one device: who may edit, and that nothing typed is lost between them.
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { drawing, drawn, fakeRules } from "../contracts/fakes";
+import { drawing, drawn } from "../contracts/fakes";
 import type { Command, PuzzleRepository } from "../contracts";
 import { createDeviceRepository } from "../storage/deviceRepository";
 import { HAND_OVER_MS } from "../storage/editLock";
@@ -38,7 +38,6 @@ function tab(over: { locks?: Locks | null } = {}) {
     async open(id: string, repo: PuzzleRepository = repository) {
       const result = await openPuzzle(id, {
         repository: repo,
-        rules: fakeRules,
         channel: mine,
         locks: over.locks === undefined ? locks : over.locks,
         now: Date.now,
@@ -216,6 +215,16 @@ describe("an open puzzle", () => {
     expect(drawing((await here.repository.open(id))!.document)).toEqual([
       "C..",
     ]);
+  });
+
+  it("says a puzzle is damaged, and leaves it where it is", async () => {
+    const here = tab();
+    const id = await here.repository.create({
+      ...drawn(["..."]),
+      answers: { cat: { clues: [] } },
+    });
+    await expect(here.open(id)).rejects.toThrow("damaged");
+    expect(await here.repository.open(id)).toMatchObject({ revision: 1 });
   });
 
   it("INV-S9: does not open a puzzle from a newer Crossy", async () => {

@@ -197,6 +197,9 @@ importers:
       '@crossy/share-card':
         specifier: workspace:*
         version: link:../../packages/share-card
+      '@crossy/studio':
+        specifier: workspace:*
+        version: link:../../packages/studio
       '@fontsource/geist-mono':
         specifier: ^5.2.8
         version: 5.2.8
@@ -446,6 +449,28 @@ importers:
 
   packages/share-card:
     devDependencies:
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/studio:
+    dependencies:
+      '@crossy/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@crossy/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      fast-check:
+        specifier: ^3.23.0
+        version: 3.23.2
       typescript:
         specifier: ^5.8.0
         version: 5.9.3

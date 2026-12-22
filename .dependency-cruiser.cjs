@@ -79,6 +79,50 @@ module.exports = {
       to: { pathNot: "^(packages/(party|protocol)/src|@crossy/protocol$)" },
     },
     {
+      name: "studio-is-pure",
+      comment:
+        "packages/studio is the rules of a puzzle being made (design/studio/ARCHITECTURE.md): " +
+        "itself, protocol and engine only. No IO, clock or randomness, INV-9's posture, so the " +
+        "browser and the server can run the same rules. Ids and times arrive on a command. Test " +
+        "files, and testing.ts which reads the vectors for them, may import more.",
+      severity: "error",
+      from: {
+        path: "^packages/studio/src",
+        pathNot: "(\\.test|/testing)\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol/studio)$)",
+      },
+    },
+    {
+      name: "studio-document-stays-in-the-studio",
+      comment:
+        "INV-S10: a puzzle being made holds letters no solver may see, so only Studio code can " +
+        "name its types or read a letter (fromFill). Protocol's index never re-exports them, " +
+        "and no other package or screen imports the subpath. The one exception is the type " +
+        "golden, which proves no solving payload holds one.",
+      severity: "error",
+      from: {
+        path: "^(packages|apps)/",
+        pathNot:
+          "^(packages/(studio|studio-formats)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
+      },
+      to: { path: "^(packages/protocol/src/studio/|@crossy/protocol/studio$)" },
+    },
+    {
+      name: "session-never-sees-the-studio",
+      comment:
+        "INV-S10: a maker's letters never reach the service that serves solvers, by any chain " +
+        "of imports.",
+      severity: "error",
+      from: { path: "^apps/session/" },
+      to: {
+        path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
+        reachable: true,
+      },
+    },
+    {
       name: "share-never-reads-keystrokes",
       comment:
         "INV-6: no source file in apps/api/src/share can reach the keystrokes read model " +
@@ -312,12 +356,11 @@ module.exports = {
       name: "studio-stand-ins-stay-in-tests",
       severity: "error",
       comment:
-        "The stand-ins in studio/contracts/fakes are for tests and labs. The one exception is " +
-        "studio/rules.ts, until the document's own package is in the workspace.",
+        "The stand-ins in studio/contracts/fakes are for tests and labs, never for a visitor.",
       from: {
         path: "^apps/web/src/",
         pathNot:
-          "(\\.test\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/rules\\.ts$|studio/.*Lab\\.tsx$))",
+          "(\\.test\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/.*Lab\\.tsx$))",
       },
       to: { path: "^apps/web/src/studio/contracts/fakes/" },
     },

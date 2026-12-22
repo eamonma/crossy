@@ -1,9 +1,8 @@
 // The open puzzle. One store per open puzzle, outside React, so a letter wakes only the panels
 // that read letters. Read it in a component with `useStudio` and `useSession` (./hooks).
 import type { Direction } from "@crossy/engine";
-import type { Command } from "./commands";
 import type { StudioDocument } from "./document";
-import type { PuzzleView } from "./views";
+import type { Command, PuzzleView } from "./views";
 
 /** Where the last change is. `failed` says why it is not on the device. */
 export type SaveState =
