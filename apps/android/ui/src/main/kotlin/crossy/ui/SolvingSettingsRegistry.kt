@@ -17,7 +17,7 @@ import crossy.ui.copy.Copy.settings.solving as S
 class CopyRef(val key: String, val text: () -> String)
 
 /** The demo that leads a group, by the manifest's name. */
-enum class SolvingDemo(val id: String) { ROUTE("route"), CLUE_HOP("clueHop"), SWIPE_PAD("swipePad") }
+enum class SolvingDemo(val id: String) { ROUTE("route"), CLUE_HOP("clueHop"), SWIPE_PAD("swipePad"), MAKE_ROOM("makeRoom") }
 
 /** One section of the page. */
 class SolvingGroup(val id: String, val title: CopyRef, val demo: SolvingDemo?, val footer: CopyRef? = null)
@@ -118,7 +118,7 @@ object SolvingSettingsRegistry {
         SolvingDemo.SWIPE_PAD,
         footer = CopyRef("settings.solving.swipe.footer") { S.swipe.footer },
     )
-    val board = SolvingGroup("board", CopyRef("settings.solving.board.title") { S.board.title }, demo = null)
+    val board = SolvingGroup("board", CopyRef("settings.solving.board.title") { S.board.title }, SolvingDemo.MAKE_ROOM)
 
     /** The page's sections, in order. */
     val groups: List<SolvingGroup> = listOf(withinWord, betweenClues, touch, board)
@@ -206,6 +206,18 @@ object SolvingSettingsRegistry {
             replays = null,
             read = { it.swipeSensitivity.manifestValue },
             write = { p, v -> p.copy(swipeSensitivity = SwipeSensitivity.entries.first { it.manifestValue == v }) },
+        ),
+        SwitchSetting(
+            id = "makeRoom",
+            group = board,
+            title = CopyRef("settings.solving.board.makeRoom.title") { S.board.makeRoom.title },
+            on = CopyRef("settings.solving.board.makeRoom.on") { S.board.makeRoom.on },
+            off = CopyRef("settings.solving.board.makeRoom.off") { S.board.makeRoom.off },
+            storedKey = "board.makeRoom",
+            // The switch moves its picture itself, at once (MakeRoomPicture); nothing replays.
+            replays = null,
+            read = { it.makesRoom },
+            write = { p, on -> p.copy(makesRoom = on) },
         ),
         SwitchSetting(
             id = "outlinedBoardMarks",

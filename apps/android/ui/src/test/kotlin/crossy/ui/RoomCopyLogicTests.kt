@@ -164,6 +164,16 @@ class RoomCopyLogicTests {
         assertNull(clueRowState(row(7, true)))
     }
 
+    @Test
+    fun aRowYourClueNamesSaysSo_straightAfterItsName_Y20() {
+        val named = row(17, isAcross = true).copy(isReferenced = true)
+        assertEquals(
+            Copy.solve.speech.linkedClue(label = Copy.solve.clueName(number = 17, direction = "across"), clue = "Steady flame"),
+            clueRowSpeech(named),
+        )
+        assertEquals("17 Across, named by your clue. Steady flame", clueRowSpeech(named))
+    }
+
     // --- The board and the keys ---
 
     @Test

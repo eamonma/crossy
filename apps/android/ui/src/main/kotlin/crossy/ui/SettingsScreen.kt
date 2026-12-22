@@ -75,6 +75,9 @@ data class SolvingPrefs(
     /** Skip finished clues: Next clue, Tab and the clue swipes pass over full clues (owner ruling
      *  2026-12-19). */
     val skipFinishedClues: Boolean = true,
+    /** Make room for cross-references (design/solve/SALIENCE.md Y4): the board makes room for a clue
+     *  that names another. */
+    val makesRoom: Boolean = true,
 ) {
     companion object {
         /** The Android defaults an untouched device reads (vectors/settings/solving.json): Backspace
@@ -87,6 +90,7 @@ data class SolvingPrefs(
             outlinedMarks = false,
             spaceSwitchesDirection = false,
             skipFinishedClues = true,
+            makesRoom = true,
         )
     }
 }
@@ -188,7 +192,7 @@ fun SettingsScreen(
             SettingsRoute.SOLVING -> SettingsSolvingPage(
                 prefs = solving,
                 onPrefsChange = onSolvingChange,
-                accent = g.accent(puckIdentity(identity.userId, null)),
+                tint = g.ground.rosterColor(puckIdentity(identity.userId, null)),
                 g = g,
                 onBack = back,
             )

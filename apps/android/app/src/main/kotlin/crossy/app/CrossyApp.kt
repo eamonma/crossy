@@ -1530,6 +1530,7 @@ private fun RoomHost(
             navigationPrefs = navPrefs.navigationPrefs,
             swipeTuning = navPrefs.swipeSensitivity.tuning,
             markStyle = navPrefs.boardMarkStyle,
+            makesRoom = navPrefs.makesRoom,
             haptics = haptics,
             receiveReactionHaptics = reactionSettings.receiveHapticsEnabled,
             rebusHint = rebusHint,
