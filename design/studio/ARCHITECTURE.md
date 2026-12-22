@@ -760,8 +760,8 @@ candidates, the sources or the history; the Studio's own JSON export carries the
 
 ## 7. The API
 
-PROTOCOL.md section 12c owns the routes that are built: create, save, open, list, the trash, versions
-and restore, with their errors and limits. This section keeps the reasons, and the routes still to
+PROTOCOL.md section 12c owns the routes that are built: create, save, open, list, the trash, versions,
+restore and editions, with their errors and limits. This section keeps the reasons, and the routes still to
 come. All of them are under the core API, bearer-authenticated, full accounts only
 (`FULL_ACCOUNT_REQUIRED`).
 
@@ -769,33 +769,23 @@ come. All of them are under the core API, bearer-authenticated, full accounts on
 that read or save work that already exists are never guarded by it: owning the puzzle is the
 entitlement. A flag service that is down for a minute must not stop anyone saving.
 
-| Route                                                  | Flag               | Behaviour                                                                                                                                                                                                                              |
-| ------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /studio/puzzles/{id}/editions`                   | first edition only | `{revision}` and an `Idempotency-Key` header; `201 {edition: {number, puzzleId, change}}`, `200` with `unchanged: true` when nothing a solver sees differs, or `422 NOT_PUBLISHABLE {errors}`; a repeated key returns the first answer |
-| `GET /studio/puzzles/{id}/editions`                    | no                 | `{editions: [{number, puzzleId, change, publishedAt, withdrawnAt}]}`                                                                                                                                                                   |
-| `POST /studio/puzzles/{id}/editions/{number}/withdraw` | no                 | idempotent                                                                                                                                                                                                                             |
-| `GET /studio/word-lists`                               | no                 | the shared lists' catalog                                                                                                                                                                                                              |
-| `GET /studio/words?after={n}`                          | no                 | the maker's own word edits after counter `n`, with removals; `{words: [{letters, score, excluded, answer, n, removed}], next}`                                                                                                         |
-| `PUT`, `DELETE /studio/words/{letters}`                | no                 | set or remove one; `PUT` takes `{score?, excluded?, answer?}`                                                                                                                                                                          |
-| `POST /studio/words/batch`                             | no                 | up to 1,000 edits                                                                                                                                                                                                                      |
-| `GET /studio/clues?letters=`                           | no                 | the clue book for those letters, or all of it, paged                                                                                                                                                                                   |
-| `PUT`, `DELETE /studio/clues/{clueId}`                 | no                 | save or remove a clue book entry                                                                                                                                                                                                       |
-| `GET`, `PUT /studio/preferences`                       | no                 | saved layouts and preferences, whole, with `ETag` and `If-Match`                                                                                                                                                                       |
+| Route                                                  | Flag | Behaviour                                                                                                                      |
+| ------------------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /studio/puzzles/{id}/editions/{number}/withdraw` | no   | idempotent                                                                                                                     |
+| `GET /studio/word-lists`                               | no   | the shared lists' catalog                                                                                                      |
+| `GET /studio/words?after={n}`                          | no   | the maker's own word edits after counter `n`, with removals; `{words: [{letters, score, excluded, answer, n, removed}], next}` |
+| `PUT`, `DELETE /studio/words/{letters}`                | no   | set or remove one; `PUT` takes `{score?, excluded?, answer?}`                                                                  |
+| `POST /studio/words/batch`                             | no   | up to 1,000 edits                                                                                                              |
+| `GET /studio/clues?letters=`                           | no   | the clue book for those letters, or all of it, paged                                                                           |
+| `PUT`, `DELETE /studio/clues/{clueId}`                 | no   | save or remove a clue book entry                                                                                               |
+| `GET`, `PUT /studio/preferences`                       | no   | saved layouts and preferences, whole, with `ETag` and `If-Match`                                                               |
 
 `GET /me` already reports `features`. `GET /puzzles` gains nothing: an edition appears there as
 any puzzle does, and retired ones are left out.
 
-**Errors still to come**, in the `{error, message}` body of PROTOCOL.md section 12:
-
-| Code                     | HTTP | Meaning                                |
-| ------------------------ | ---- | -------------------------------------- |
-| `NOT_PUBLISHABLE`        | 422  | publish errors, as in section 5.1      |
-| `EDITION_NOT_FOUND`      | 404  |                                        |
-| `IDEMPOTENCY_KEY_REUSED` | 422  | the key was used with a different body |
-
 **Limits.** PROTOCOL.md section 12c has the request size, the counts and the rates. What one document
-may hold is `LIMITS` in `packages/studio/src/letters.ts`. Still to come: own word edits 100,000; 20
-publishes an hour; 600 word and clue writes a minute.
+may hold is `LIMITS` in `packages/studio/src/letters.ts`. Still to come: own word edits 100,000; 600
+word and clue writes a minute.
 
 **Idempotency.** Create is idempotent by its id and its content. Save, restore and naming a version are
 idempotent by content. Publish by its key, stored on the edition row for the edition's life. Deletes,

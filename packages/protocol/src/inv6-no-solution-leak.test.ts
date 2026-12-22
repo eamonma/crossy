@@ -16,10 +16,12 @@ import type {
 } from "./seat";
 import {
   toFill,
+  type EditionList,
   type Fill,
   type PuzzleList,
   type PuzzleOpened,
   type PuzzleSaved,
+  type Published,
   type StudioDocument,
   type StudioErrorBody,
   type VersionList,
@@ -69,6 +71,8 @@ function structuralProof(): void {
   const studioSaved: IsFalse<ContainsAnswers<PuzzleSaved>> = true;
   const studioList: IsFalse<ContainsAnswers<PuzzleList>> = true;
   const studioVersions: IsFalse<ContainsAnswers<VersionList>> = true;
+  const studioPublished: IsFalse<ContainsAnswers<Published>> = true;
+  const studioEditions: IsFalse<ContainsAnswers<EditionList>> = true;
   const studioError: IsFalse<ContainsAnswers<StudioErrorBody>> = true;
   // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
   // @ts-expect-error a Fill is not a string
@@ -90,6 +94,8 @@ function structuralProof(): void {
     studioSaved,
     studioList,
     studioVersions,
+    studioPublished,
+    studioEditions,
     studioError,
     text,
     fill,

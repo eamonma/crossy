@@ -471,6 +471,9 @@ export async function listPuzzles(
       picture: Array.from({ length: row.rows }, (_, r) =>
         picture.slice(r * row.cols, (r + 1) * row.cols),
       ),
+      // Nothing can be published yet.
+      editions: 0,
+      published: false,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       ...(deletedAt !== null && { deletedAt: deletedAt.toISOString() }),
