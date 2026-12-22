@@ -20,6 +20,7 @@ Numbering has its own family, `vectors/v1/numbering`, which every board shares.
 | `commands.json` | `apply`: what each command does, and what it refuses (INV-S2, S4, S12, S14) |
 | `check.json` | `check`: the errors that stop publishing, by code |
 | `warnings.json` | `warnings`: broken rules and repeats, by code |
+| `merge.json` | `merge`: two devices' edits as one document, or a clash (INV-S7) |
 
 ## A document, drawn
 
@@ -60,4 +61,7 @@ An expected object constrains the fields it lists; a list is exact (the rule in
   `notes: null` means there are none. `changes` lists every address `diff` finds, in order.
   `unchanged: true` means `apply` gave the same document back. Every case also holds that the
   result is sound and that `given` was not touched.
+- **`merge.json`**: `mine` and `theirs` are the commands each side ran on `given`. `then.status` is
+  `merged` or `clash`; the other fields of `then` are the document, as in `commands.json`. Every
+  case holds with its sides swapped.
 - **`check.json`** and **`warnings.json`**: `then` is the whole list, in order, exactly.

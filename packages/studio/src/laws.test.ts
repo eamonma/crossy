@@ -16,6 +16,7 @@ import {
   derive,
   diff,
   lettersOf,
+  merge,
   migrate,
   NO_HISTORY,
   patch,
@@ -477,6 +478,18 @@ describe("the laws of a puzzle document", () => {
     );
   });
 
+  it("INV-S15: a change to a field of the grid this version does not know is a change", () => {
+    const wrapped = (wrap: unknown) =>
+      ({ ...start, grid: { ...start.grid, wrap } }) as unknown as typeof start;
+    const [before, after] = [wrapped({ a: 1 }), wrapped({ a: 2 })];
+    for (const [a, b] of [
+      [before, after],
+      [start, after],
+      [after, start],
+    ] as const)
+      expect(canonical(patch(a, diff(a, b)))).toBe(canonical(b));
+  });
+
   it("INV-S14: a written answer always spells the letters it is kept under", () => {
     fc.assert(
       fc.property(document, (d) => {
@@ -500,6 +513,246 @@ describe("the laws of a puzzle document", () => {
           view.entries.filter((e) => e.clue?.accepted === false).length,
         );
         expect(() => warnings(d, view)).not.toThrow();
+      }),
+      RUNS,
+    );
+  });
+
+  // Two devices with a base in common. Black squares keep entries short, so that some edits miss
+  // each other; a few commands each, so that some do not.
+  const edits = fc.array(
+    pick<Command>(
+      [3, command],
+      [
+        2,
+        square.map((i) => ({
+          type: "removeBlock",
+          squares: [i],
+          alone: true,
+        })),
+      ],
+      [
+        1,
+        fc.record({
+          type: is("addClue" as const),
+          letters: is("AB"),
+          clue: fc.record({ id: clueId, parts, source }),
+        }),
+      ],
+    ),
+    { maxLength: 4 },
+  );
+  const sides = fc
+    .tuple(
+      fc.uniqueArray(square, { maxLength: 12 }),
+      fc.array(command, { maxLength: 12 }),
+      edits,
+      edits,
+    )
+    .map(([blocks, before, one, two]) => {
+      const pattern: Command = {
+        type: "addBlock",
+        squares: blocks,
+        alone: true,
+      };
+      const base = runAll(start, [...before, pattern]);
+      return {
+        base,
+        mine: runAll(base, one),
+        theirs: runAll(base, two),
+        one,
+        two,
+      };
+    });
+
+  /** What a square holds, by the parts that change on their own; none for a square not there. */
+  const squareParts = (d: StudioDocument, row: number, col: number) => {
+    const { rows, cols, squares: all } = d.grid;
+    if (row >= rows || col >= cols) return {};
+    const {
+      fill,
+      suggested,
+      run: from,
+      locked,
+      given,
+      ...marks
+    } = {
+      ...(all[row * cols + col] as Extract<
+        (typeof all)[number],
+        { kind: "open" }
+      >),
+    };
+    return {
+      ...marks,
+      // An empty square and one that is not there have the same letter: none.
+      letter: fill && canonical({ fill, suggested, from, locked, given }),
+    } as Record<string, unknown>;
+  };
+
+  it("INV-S7: a merge never leaves one entry, on any of the four grids, with changes from both sides", () => {
+    let merges = 0;
+    fc.assert(
+      fc.property(sides, ({ base, mine, theirs }) => {
+        const result = merge(base, mine, theirs);
+        if (result.status === "clash") return;
+        /** Changed by one side, and not just as the other side did. */
+        const changedBy = (side: StudioDocument, other: StudioDocument) => {
+          const changed = new Set<string>();
+          for (let row = 0; row < 8; row++)
+            for (let col = 0; col < 8; col++) {
+              const [was, is, others] = [base, side, other].map((d) =>
+                squareParts(d, row, col),
+              );
+              for (const part of Object.keys({ ...was, ...is }))
+                if (is![part] !== was![part] && is![part] !== others![part])
+                  changed.add(`${row}/${col}`);
+            }
+          return changed;
+        };
+        const [byMine, byTheirs] = [
+          changedBy(mine, theirs),
+          changedBy(theirs, mine),
+        ];
+        if (byMine.size > 0 && byTheirs.size > 0) merges++;
+        for (const d of [base, mine, theirs, result.document])
+          for (const entry of derive(d).entries) {
+            const holds = (changed: ReadonlySet<string>) =>
+              entry.squares.some((i) =>
+                changed.has(
+                  `${Math.floor(i / d.grid.cols)}/${i % d.grid.cols}`,
+                ),
+              );
+            expect(holds(byMine) && holds(byTheirs)).toBe(false);
+          }
+      }),
+      { numRuns: 3000 },
+    );
+    // The law says nothing if every pair clashed.
+    expect(merges).toBeGreaterThan(50);
+  });
+
+  it("INV-S7: swapping the sides gives the same document, and it passes every check", () => {
+    fc.assert(
+      fc.property(sides, ({ base, mine, theirs }) => {
+        const result = merge(base, mine, theirs);
+        expect(canonical(merge(base, theirs, mine))).toBe(canonical(result));
+        if (result.status === "merged")
+          expect(validate(result.document)).toEqual([]);
+      }),
+      { numRuns: 2000 },
+    );
+  });
+
+  it("INV-S7: everything either side changed is in the merge, and nothing else is", () => {
+    const LISTS = /^autofill\/(excluded|runs)$|^ans\/[^/]+\/order$/;
+    const clueIds = (d: StudioDocument, letters: string) =>
+      (d.answers[letters]?.clues ?? []).map(({ id }) => id);
+    /** A member is in the merge when a side added it, or both kept it. */
+    const together = (was: string[], one: string[], two: string[]) =>
+      [...new Set([...was, ...one, ...two])]
+        .filter((x) =>
+          was.includes(x)
+            ? one.includes(x) && two.includes(x)
+            : one.includes(x) || two.includes(x),
+        )
+        .sort();
+    fc.assert(
+      fc.property(sides, ({ base, mine, theirs }) => {
+        const result = merge(base, mine, theirs);
+        if (result.status === "clash") return;
+        const merged = result.document;
+        const plain = (a: StudioDocument, b: StudioDocument) =>
+          diff(a, b).filter(({ path }) => !LISTS.test(path));
+        const expected = new Map(
+          [...plain(base, mine), ...plain(base, theirs)].map((change) => [
+            change.path,
+            change,
+          ]),
+        );
+        expect(plain(base, merged)).toEqual(
+          [...expected.values()].sort((a, b) => (a.path < b.path ? -1 : 1)),
+        );
+        const words = (d: StudioDocument) => d.autofill.excluded;
+        expect(words(merged)).toEqual(
+          together(words(base), words(mine), words(theirs)),
+        );
+        for (const letters of Object.keys(merged.answers)) {
+          const [was, one, two, is] = [base, mine, theirs, merged].map((d) =>
+            clueIds(d, letters),
+          );
+          expect([...is!].sort()).toEqual(together(was!, one!, two!));
+          // A side that chose another clue to show sees the one it chose.
+          const [had, first, second, shows] = [base, mine, theirs, merged].map(
+            (d) => d.answers[letters] && shownClue(d.answers[letters])?.id,
+          );
+          for (const chosen of [first, second])
+            if (chosen !== had) expect(shows).toBe(chosen);
+          if (first === had && second === had) expect(shows).toBe(had);
+        }
+      }),
+      { numRuns: 3000 },
+    );
+  });
+
+  it("INV-S7: a merge equals doing both sides' edits one after the other, when their order does not matter", () => {
+    let compared = 0;
+    fc.assert(
+      fc.property(sides, ({ base, mine, theirs, one, two }) => {
+        const result = merge(base, mine, theirs);
+        if (result.status === "clash") return;
+        const [then, before] = [runAll(mine, two), runAll(theirs, one)];
+        if (canonical(then) !== canonical(before)) return;
+        compared++;
+        expect(canonical(result.document)).toBe(canonical(then));
+      }),
+      { numRuns: 3000 },
+    );
+    expect(compared).toBeGreaterThan(50);
+  });
+
+  it("INV-S7, INV-S15: a field this version does not know survives a merge, from the base or one side", () => {
+    const strange = (d: StudioDocument, tone: number) =>
+      ({
+        ...d,
+        future: { tone },
+        meta: { ...d.meta, mood: tone },
+        grid: { ...d.grid, wrap: { tone } },
+        autofill: { ...d.autofill, speed: tone },
+        answers: {
+          ...d.answers,
+          ZZ: {
+            clues: [
+              { id: "z", parts: [], source: "maker", accepted: true, tone },
+            ],
+            era: tone,
+          },
+        },
+      }) as unknown as StudioDocument;
+    const kept = { future: { tone: 1 }, meta: { mood: 1 } };
+    const everywhere = {
+      ...kept,
+      grid: { wrap: { tone: 1 } },
+      autofill: { speed: 1 },
+      answers: { ZZ: { era: 1, clues: [{ tone: 1 }] } },
+    };
+    const titled = (d: StudioDocument) =>
+      apply(d, { type: "setMeta", meta: { title: "T" } });
+    fc.assert(
+      fc.property(sides, ({ base, mine, theirs }) => {
+        const old = strange(base, 0);
+        for (const [a, b, c] of [
+          [strange(base, 1), strange(mine, 1), strange(theirs, 1)],
+          [old, strange(titled(mine), 0), strange(theirs, 1)],
+          [base, titled(mine), strange(theirs, 1)],
+        ] as const) {
+          const result = merge(a, b, c);
+          if (result.status === "merged")
+            expect(result.document).toMatchObject(everywhere);
+        }
+        expect(merge(old, titled(old), strange(base, 1))).toMatchObject({
+          status: "merged",
+          document: { ...everywhere, meta: { mood: 1, title: "T" } },
+        });
       }),
       RUNS,
     );
