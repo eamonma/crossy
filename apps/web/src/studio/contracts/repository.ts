@@ -67,8 +67,8 @@ export interface PuzzleRepository {
     baseRevision: number,
     history?: unknown,
   ): Promise<SaveResult>;
-  /** The new puzzle's id. */
-  create(document: StudioDocument): Promise<string>;
+  /** The new puzzle's id. `copyOf`: the puzzle it was made from, whose owner it keeps. */
+  create(document: StudioDocument, copyOf?: string): Promise<string>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;
   /** Called when a puzzle is created, saved, deleted or restored, here or in another tab. */

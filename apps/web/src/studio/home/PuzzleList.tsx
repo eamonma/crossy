@@ -134,6 +134,7 @@ export function PuzzleList({
         type: "setMeta",
         meta: { title },
       }),
+      puzzle.id,
     );
   };
   const remove = async (puzzle: PuzzleSummary): Promise<void> => {

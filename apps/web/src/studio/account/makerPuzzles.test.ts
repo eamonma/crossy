@@ -134,7 +134,38 @@ describe("whose puzzle it is", () => {
     expect(account.puzzles.get(mine)!.owner).toBe("me");
   });
 
-  it("without leave to start one, new puzzles stay here and the ones there still save", async () => {
+  it("changes nothing for a maker without the feature, until it is on for them", async () => {
+    const without: MakerSession = { account: "me", mayStart: false };
+    const { puzzles, signIn } = browser(without);
+    const id = await puzzles.create(CAT);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.puzzles.size).toBe(0);
+    for (const someone of [without, NOBODY]) {
+      signIn(someone);
+      const [listed] = await puzzles.list();
+      expect(listed!.id).toBe(id);
+      expect(listed).not.toHaveProperty("canSaveToAccount");
+    }
+    signIn(ME);
+    expect((await puzzles.list())[0]).toMatchObject({
+      id,
+      canSaveToAccount: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.puzzles.size).toBe(0);
+  });
+
+  it("INV-S10: a copy of a puzzle belongs to whoever the puzzle does", async () => {
+    const { puzzles, signIn, device } = browser();
+    const id = await puzzles.create(CAT);
+    signIn({ account: "me", mayStart: false });
+    const copy = await puzzles.create(CAT, id);
+    expect((await device.record(copy))!.owner).toBe("me");
+    signIn(NOBODY);
+    expect(await puzzles.list()).toEqual([]);
+  });
+
+  it("when the feature goes, new puzzles stay here and the ones there still save", async () => {
     const { puzzles, signIn } = browser();
     const old = await puzzles.create(CAT);
     await vi.waitFor(() => expect(inAccount(old)).toBe("CAT"));

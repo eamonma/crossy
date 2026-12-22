@@ -343,12 +343,14 @@ export function createMakerPuzzles({
       return device.open(id);
     },
     save: device.save,
-    async create(document) {
-      const id = await device.create(document);
+    async create(document, copyOf) {
       const who = session.read();
-      // Only a puzzle made signed out is nobody's. It goes to the account once its maker may put
-      // one there.
-      if (who.account !== null) await device.give(id, who.account);
+      // A copy holds someone's work as much as the puzzle did.
+      const owner = allInAccount(who)
+        ? who.account
+        : copyOf && (await device.record(copyOf))?.owner;
+      const id = await device.create(document);
+      if (owner !== undefined) await device.give(id, owner);
       return id;
     },
     async remove(id) {

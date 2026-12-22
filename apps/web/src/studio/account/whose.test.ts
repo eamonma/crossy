@@ -30,7 +30,7 @@ async function share(seed: number): Promise<{ owned: number; gone: number }> {
 
   for (let i = 0; i < STEPS; i += 1) {
     const id = pick();
-    const what = random.under(12);
+    const what = random.under(13);
     // Each may be refused or offline. Only who sees what is in question.
     const attempt = async (work: () => Promise<unknown>): Promise<void> =>
       void (await work().catch(() => {}));
@@ -40,14 +40,22 @@ async function share(seed: number): Promise<{ owned: number; gone: number }> {
     } else if (what < 5) {
       const made = await here.puzzles.create(drawn(["CAT"]));
       all.push(made);
-      // Only a puzzle made signed out is nobody's.
-      if (who.account !== null) owners.set(made, who.account);
+      if (who.account !== null && who.mayStart) owners.set(made, who.account);
     } else if (what === 5) here.online.is = !here.online.is;
     else if (what === 6) here.tell(random.chance(0.5) ? "look" : "online");
     else if (what === 7) {
       for (const puzzle of [...account.puzzles.keys()])
         if (random.chance(0.5)) account.puzzles.delete(puzzle);
     } else if (id !== undefined) {
+      if (what === 12) {
+        const stored = await here.puzzles.open(id).catch(() => null);
+        if (stored !== null) {
+          const copy = await here.puzzles.create(stored.document, id);
+          all.push(copy);
+          const owner = owners.get(id);
+          if (owner !== undefined) owners.set(copy, owner);
+        }
+      }
       if (what === 8) await attempt(() => here.puzzles.remove(id));
       if (what === 9) await attempt(() => here.puzzles.restore(id));
       if (what === 10) await attempt(() => here.puzzles.saveToAccount(id));

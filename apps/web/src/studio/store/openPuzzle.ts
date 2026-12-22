@@ -108,7 +108,7 @@ export async function openPuzzle(
     changedElsewhere(theirs, ours) {
       // INV-S6: the saved copy stands, and the one that lost is kept as a puzzle of its own.
       store.setEditable(false);
-      void repository.create(ours).then(
+      void repository.create(ours, id).then(
         (copyId) => {
           if (closed) return;
           say({ copyId });

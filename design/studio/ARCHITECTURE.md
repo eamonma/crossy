@@ -530,10 +530,11 @@ puzzle at a time; the other shows it read-only with "Edit here". The tab that le
 first. A tab that does not answer in 1.5 seconds loses the lock, and if it saves too, the copy that
 lost is kept as a puzzle of its own.
 
-**Whose puzzle it is.** A puzzle made signed in belongs to that account, and only a maker signed in
-to it sees the puzzle in that browser. With the `studio` feature it is saved to the account by
-itself. A puzzle made signed out is nobody's, and stays on the device until a maker presses "Save to
-your account". Signing out deletes nothing. Whether anything is sent is decided in one place,
+**Whose puzzle it is.** A puzzle made signed in, with the `studio` feature, belongs to that account
+and is saved there by itself. Only its maker sees it in that browser, and a copy of it is theirs
+too, even after the feature or the account's own copy is gone. Any other puzzle is nobody's: it is on
+the device, listed to whoever uses the browser, until a maker with the feature presses "Save to your
+account". Signing out deletes nothing. Whether anything is sent is decided in one place,
 `apps/web/src/studio/account/session.ts`.
 
 **What the maker reads.** "Saved" means the account has it, for a maker whose puzzles go there.
