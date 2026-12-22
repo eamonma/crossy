@@ -26,8 +26,8 @@
     {
       "id": "board",
       "title": "settings.solving.board.title",
-      "demo": null,
-      "platforms": ["ios", "android"]
+      "demo": "makeRoom",
+      "platforms": ["web", "ios", "android"]
     }
   ],
   "settings": [
@@ -62,7 +62,9 @@
       "default": "firstBlank",
       "group": "withinWord",
       "order": 2,
-      "copy": { "title": "settings.solving.endOfWord.title" },
+      "copy": {
+        "title": "settings.solving.endOfWord.title"
+      },
       "platforms": ["web", "ios", "android"]
     },
     {
@@ -95,7 +97,10 @@
       "id": "backspaceIntoPreviousWord",
       "kind": "switch",
       "default": {
-        "web": { "coarsePointer": true, "finePointer": false },
+        "web": {
+          "coarsePointer": true,
+          "finePointer": false
+        },
         "ios": true,
         "android": true
       },
@@ -112,22 +117,46 @@
       "id": "swipeSensitivity",
       "kind": "choice",
       "options": [
-        { "value": "relaxed", "label": "settings.solving.swipe.relaxed" },
-        { "value": "standard", "label": "settings.solving.swipe.standard" },
-        { "value": "precise", "label": "settings.solving.swipe.precise" }
+        {
+          "value": "relaxed",
+          "label": "settings.solving.swipe.relaxed"
+        },
+        {
+          "value": "standard",
+          "label": "settings.solving.swipe.standard"
+        },
+        {
+          "value": "precise",
+          "label": "settings.solving.swipe.precise"
+        }
       ],
       "default": "standard",
       "group": "touch",
       "order": 1,
-      "copy": { "title": "settings.solving.swipe.title" },
+      "copy": {
+        "title": "settings.solving.swipe.title"
+      },
       "platforms": ["ios", "android"]
+    },
+    {
+      "id": "makeRoom",
+      "kind": "switch",
+      "default": true,
+      "group": "board",
+      "order": 1,
+      "copy": {
+        "title": "settings.solving.board.makeRoom.title",
+        "on": "settings.solving.board.makeRoom.on",
+        "off": "settings.solving.board.makeRoom.off"
+      },
+      "platforms": ["web", "ios", "android"]
     },
     {
       "id": "outlinedBoardMarks",
       "kind": "switch",
       "default": false,
       "group": "board",
-      "order": 1,
+      "order": 2,
       "copy": {
         "title": "settings.solving.board.outline.title",
         "on": "settings.solving.board.outline.on",

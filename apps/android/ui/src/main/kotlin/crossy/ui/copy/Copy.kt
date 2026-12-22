@@ -3479,6 +3479,32 @@ object Copy {
                  */
                 val title: String get() = CopyRuntime.string(R.string.settings_solving_board_title)
 
+                object makeRoom {
+                    /**
+                     * Make room for cross-references
+                     * Note: Switch. A cross-reference is a clue that names another clue, such as See 5-Down.
+                     */
+                    val title: String get() = CopyRuntime.string(R.string.settings_solving_board_make_room_title)
+
+                    /**
+                     * When your clue names another clue, that word stands out and friends' cursors and reactions dim.
+                     * Note: Explanation under the switch when it is on. A reaction is an emoji a friend throws onto the grid.
+                     */
+                    val on: String get() = CopyRuntime.string(R.string.settings_solving_board_make_room_on)
+
+                    /**
+                     * A word your clue names gets a light tint. Friends' cursors and reactions don't change.
+                     * Note: Explanation under the switch when it is off.
+                     */
+                    val off: String get() = CopyRuntime.string(R.string.settings_solving_board_make_room_off)
+
+                    /**
+                     * See 5-Down
+                     * Note: The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5.
+                     */
+                    val clue: String get() = CopyRuntime.string(R.string.settings_solving_board_make_room_clue)
+                }
+
                 object outline {
                     /**
                      * Outline cursors and words

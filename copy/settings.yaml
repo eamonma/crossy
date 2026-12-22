@@ -394,12 +394,31 @@ messages:
     platforms: [ios, android]
     note: Explanation under the swipe sensitivity section.
 
-  # Solving: board marks (touch only)
+  # Solving: the board. Outlined marks are touch only.
 
   settings.solving.board.title:
     text: Board
-    platforms: [ios, android]
     note: Section title for how the grid marks cursors and words.
+  settings.solving.board.makeRoom.title:
+    text: Make room for cross-references
+    note: Switch. A cross-reference is a clue that names another clue, such as See 5-Down.
+  settings.solving.board.makeRoom.on:
+    text: When your clue names another clue, that word stands out and friends' cursors and reactions dim.
+    note: Explanation under the switch when it is on. A reaction is an emoji a friend throws onto the grid.
+  settings.solving.board.makeRoom.off:
+    text: A word your clue names gets a light tint. Friends' cursors and reactions don't change.
+    note: Explanation under the switch when it is off.
+  settings.solving.board.makeRoom.clue:
+    text: See 5-Down
+    note: The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5.
+  settings.solving.board.makeRoom.pictureOn:
+    text: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint."
+    platforms: [web]
+    note: Spoken description of the picture when the switch is on.
+  settings.solving.board.makeRoom.pictureOff:
+    text: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength."
+    platforms: [web]
+    note: Spoken description of the picture when the switch is off.
   settings.solving.board.outline.title:
     text: Outline cursors and words
     platforms: [ios, android]

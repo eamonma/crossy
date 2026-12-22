@@ -121,7 +121,8 @@ what adding a setting takes).
    switches direction.
 2. **Between clues**: the clue hop, then Skip finished clues, Backspace into previous word.
 3. **Touch** (iOS and Android): the swipe test pad, then Swipe sensitivity.
-4. **Board** (iOS and Android): Outline cursors and words.
+4. **Board**: the picture of the board making room, then Make room for cross-references, and on iOS and
+   Android Outline cursors and words.
 
 The page footer, per-device scope, closes the last section. Every switch is ink, never system
 green, and reads at a glance on both grounds: on is an ink track with a knob in the card's
@@ -199,8 +200,32 @@ three Swipe sensitivity presets.
 - Footer: what sensitivity governs (next/previous clue and direction switching, flick
   assist).
 
-**4. Board (touch platforms; 17.3).** Its own short section, headed "Board", so it reads as
-about the board and not typing. One row: the **Outline cursors and words** switch,
+**4. Board.** Its own short section, headed "Board", so it reads as about the board and not
+typing.
+
+**Make room for cross-references** (every platform; on by default) turns the rule in
+`design/solve/SALIENCE.md` on and off. Its picture leads the section. The picture is a diagram, not a
+small screenshot, and it obeys the rule it explains: **one thing is seen first.** Off, friends; on, the
+word the clue names.
+
+- **What is drawn,** and nothing else: an empty 5 by 4 grid in hairlines, your square as a thin muted
+  outline, three friends (a square lightly coated in their colour, a plain dot), the named word as one
+  flat column with a small 5, and "See 5-Down" in small muted type over your square. No letters, no black
+  squares, no ink frame, no initials, arrows or reactions. The facts are `vectors/settings/makeRoom.json`.
+- **The picture pushes contrast further than the board,** in the same direction and the same colours:
+  friends keep 30 percent (the board leaves 50), and the named word takes the full colour of your own
+  square. Off, the word has the board's light tint, drawn strongly enough to be seen. Nothing moves that
+  does not move on the board, and nobody vanishes. Blurred until only shapes are left, On leaves the
+  column.
+- **The switch moves the picture directly:** the press starts the change at once, from wherever the picture
+  is, 200 ms on and 250 ms off. A press halfway turns it round.
+- **Replay** plays arriving on the clue, once: your square lands, the clue appears and the word takes its
+  light tint at once, and 300 ms later the board makes room. Off, the light tint is the whole of it.
+  Replay here is an icon in the corner with a spoken name, so that it does not compete. At rest the
+  picture is the finished one. Under Reduce Motion there is no Replay and the switch cuts.
+- Changing the switch in a room takes effect at once (SALIENCE.md Y15). Stored on the device.
+
+**Outline cursors and words** (touch platforms; 17.3) comes under it,
 built like the Backspace switch (title over a one-line explanation that follows the
 value), no diagram. Off by default: the board marks your square and word with a tint of
 your color (owner ruling 2026-12-05, which reverted 17.2's outlines to an option). On:
@@ -216,7 +241,8 @@ the outlined marks (apps/ios/DESIGN.md §2).
 
 Android has both mark styles and the switch; it has no app-readable Increase Contrast
 equivalent across its supported versions, so the switch alone decides there and the
-"held by the system" line never renders (`apps/android/PARITY.md`). Web has no Board section.
+"held by the system" line never renders (`apps/android/PARITY.md`). Web's Board section has only
+Make room for cross-references.
 
 The page runs a little past one screen and scrolls. That is accepted.
 
@@ -329,8 +355,8 @@ above the column and scrolls away with it.
   commits), Reset to defaults. Saves on pick, like iOS.
 - Solving: Within a word and Between clues, each a quiet sans subheading over one card, the
   demo at the card's head and its settings below in the row grammar (same truth-by-construction
-  rule, same still-until-touched motion and `prefers-reduced-motion` behavior). No Touch or
-  Board section.
+  rule, same still-until-touched motion and `prefers-reduced-motion` behavior), then Board. No Touch
+  section.
 - Appearance: System / Light / Dark segmented control.
 - Account: Sign out and Delete account rows, as above.
 - Signed out: Solving and Appearance still render (both local); the rest is replaced by
