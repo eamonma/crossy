@@ -1175,11 +1175,6 @@ export const studio = {
      * Note: Command that makes a click on the grid add or remove a black square.
      */
     addBlackSquares: "Add black squares",
-    /**
-     * Not on a phone
-     * Note: Why a command that moves panels cannot run in a narrow window.
-     */
-    needsRoom: "Not on a phone",
   },
   stats: {
     /**

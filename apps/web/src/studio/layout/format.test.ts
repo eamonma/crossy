@@ -203,19 +203,14 @@ describe("changing a layout", () => {
 });
 
 describe("the tabs on a phone", () => {
-  it("are the preset's own, in its order, without panels a phone does not show", () => {
-    expect(phoneTabs(TOOLS, BOOK)).toEqual(["fill", "statistics", "todo"]);
-    expect(phoneTabs(layoutOf("review"), BOOK)).toEqual([
-      "problems",
+  it("are every panel a phone shows, in the order of the work, and never the grid", () => {
+    expect(phoneTabs(BOOK)).toEqual([
       "fill",
       "clues",
+      "themeEntries",
+      "todo",
+      "problems",
+      "statistics",
     ]);
-  });
-
-  it("stay when a panel is closed on a computer, and gain one that is added", () => {
-    const closed = closePanel(TOOLS, "todo")!;
-    expect(phoneTabs(closed, BOOK)).toContain("todo");
-    const added = addPanel(FILL, "statistics", BOOK)!;
-    expect(phoneTabs(added, BOOK)).toEqual(["fill", "statistics"]);
   });
 });
