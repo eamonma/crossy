@@ -1,0 +1,93 @@
+import type { FillResult, Place, SuggestedFix } from "@crossy/fill";
+import { describe, expect, test } from "vitest";
+import { endingText, fixText, troubleText } from "./wording";
+
+const down: Place = { dir: "down", row: 0, col: 3 };
+const across: Place = { dir: "across", row: 4, col: 0 };
+const nameEntry = (p: Place) => (p.dir === "down" ? "51 Down" : "14 Across");
+const result = (more: Partial<FillResult>): FillResult => ({
+  type: "result",
+  requestId: "r",
+  ending: "filled",
+  squares: [],
+  filled: 61,
+  entries: 78,
+  trouble: null,
+  hardest: [],
+  ms: 0,
+  ...more,
+});
+
+describe("autofill's endings", () => {
+  test("filled", () => {
+    const squares = Array.from({ length: 34 }, (_, i) => [i, "A"] as const);
+    expect(endingText(result({ squares }), nameEntry)).toBe(
+      "Autofill filled 34 squares. Accept the words you want to keep.",
+    );
+    expect(endingText(result({}), nameEntry)).toBe(
+      "There are no empty squares to fill.",
+    );
+  });
+
+  test("ran out of time never says it can't be filled", () => {
+    expect(endingText(result({ ending: "ranOutOfTime" }), nameEntry)).toBe(
+      "Autofill ran out of time. It filled 61 of 78 entries. Keep them, or try for longer.",
+    );
+  });
+
+  test("cannot be filled names what is wrong when it is one entry, and the grid when it is not", () => {
+    const say = (trouble: FillResult["trouble"]) =>
+      endingText(result({ ending: "cannotBeFilled", trouble }), nameEntry);
+    expect(say({ kind: "noWords", entry: down, letters: "??TL?N" })).toBe(
+      "51 Down can’t be filled. No word matches ??TL?N. Change one of its letters.",
+    );
+    expect(say({ kind: "tried", entry: down })).toBe(
+      "This grid can’t be filled. Every entry has words that fit, but they don’t work together. Try a suggested fix.",
+    );
+  });
+
+  test("a repeated word names the entry that is stuck, then the one that has it", () => {
+    expect(
+      troubleText(
+        { kind: "repeated", entries: [across, down], word: "OREO" },
+        nameEntry,
+      ),
+    ).toBe(
+      "OREO is the only word that fits 51 Down, and 14 Across uses it already. Change a letter in one of them.",
+    );
+  });
+});
+
+describe("a suggested fix", () => {
+  const fix: SuggestedFix = {
+    change: "clearEntry",
+    squares: [1, 2],
+    entry: across,
+    word: "TEMPO",
+    minScore: null,
+    frees: down,
+    wordsThatFit: 12,
+    works: "notSure",
+  };
+  const say = (more: Partial<SuggestedFix>) =>
+    fixText({ ...fix, ...more }, nameEntry, () => "Q");
+
+  test("says the grid can be filled only when that was found", () => {
+    expect(say({})).toBe("Clear TEMPO. 12 words would then fit 51 Down.");
+    expect(say({ works: "yes" })).toBe(
+      "Clear TEMPO. The grid can then be filled.",
+    );
+  });
+
+  test("every kind of change has words", () => {
+    expect(say({ change: "clearSquare", squares: [4], wordsThatFit: 1 })).toBe(
+      "Clear the Q in 14 Across. 1 word would then fit 51 Down.",
+    );
+    expect(
+      say({ change: "lowerMinScore", minScore: 50, works: "yes" }),
+    ).toContain("Lower the minimum score to 50.");
+    expect(say({ change: "addBlackSquares", frees: null })).toBe(
+      "Add 2 black squares, one of them in 14 Across.",
+    );
+  });
+});

@@ -1,0 +1,101 @@
+// The filler's answers in the Studio's words (copy/studioFill.yaml). The filler gives codes and
+// places; whoever shows them knows the entries' numbers, so it passes a way to name a place.
+import { Copy } from "@crossy/copy/studio";
+import type {
+  BuildResult,
+  FillResult,
+  Place,
+  SuggestedFix,
+  Trouble,
+} from "@crossy/fill";
+import type { FillErrorCode } from "./port";
+
+/** "51 Down", from the numbers the grid has now. */
+export type NameEntry = (place: Place) => string;
+
+const copy = Copy.studioFill;
+
+/** How autofill ended. */
+export function endingText(result: FillResult, nameEntry: NameEntry): string {
+  const { filled, entries, squares } = result;
+  switch (result.ending) {
+    case "filled":
+      return squares.length
+        ? `${copy.ending.filled({ count: squares.length })} ${copy.ending.filledNext}`
+        : copy.ending.nothingToFill;
+    case "cannotBeFilled":
+      return result.trouble
+        ? troubleText(result.trouble, nameEntry)
+        : copy.ending.cannotBeFilled;
+    case "ranOutOfTime":
+      return copy.ending.ranOutOfTime({ filled, entries });
+    case "stopped":
+      return copy.ending.stopped({ filled, entries });
+  }
+}
+
+/** Why a grid can't be filled. */
+export function troubleText(trouble: Trouble, nameEntry: NameEntry): string {
+  switch (trouble.kind) {
+    case "noWords":
+      return copy.trouble.noWords({
+        entry: nameEntry(trouble.entry),
+        letters: trouble.letters,
+      });
+    case "crossing":
+      return copy.trouble.crossing({
+        entry: nameEntry(trouble.entries[0]),
+        crossing: nameEntry(trouble.entries[1]),
+      });
+    case "repeated":
+      return copy.trouble.repeated({
+        word: trouble.word,
+        entry: nameEntry(trouble.entries[1]),
+        other: nameEntry(trouble.entries[0]),
+      });
+    case "tried":
+      return copy.ending.cannotBeFilled;
+  }
+}
+
+/** The action, then what it fixes. What it costs the maker is the caller's to add. */
+export function fixText(
+  fix: SuggestedFix,
+  nameEntry: NameEntry,
+  letterAt: (square: number) => string,
+): string {
+  const entry = fix.entry ? nameEntry(fix.entry) : "";
+  const count = fix.squares.length;
+  const action = {
+    clearEntry: () => copy.fix.clearEntry({ word: fix.word ?? "" }),
+    clearSquare: () =>
+      copy.fix.clearSquare({ letter: letterAt(fix.squares[0]!), entry }),
+    clearArea: () => copy.fix.clearArea({ entry }),
+    clearSuggestions: () => copy.fix.clearSuggestions,
+    addBlackSquares: () => copy.fix.addBlackSquares({ count, entry }),
+    removeBlackSquares: () => copy.fix.removeBlackSquares({ count, entry }),
+    lowerMinScore: () => copy.fix.lowerMinScore({ score: fix.minScore ?? 0 }),
+  }[fix.change]();
+  if (fix.works === "yes") return `${action} ${copy.fix.works}`;
+  if (!fix.frees || !fix.wordsThatFit) return action;
+  return `${action} ${copy.fix.wordsThatFit({
+    count: fix.wordsThatFit,
+    entry: nameEntry(fix.frees),
+  })}`;
+}
+
+/** How building around theme entries ended. Null when there is nothing to say. */
+export function buildText(result: BuildResult): string | null {
+  switch (result.ending) {
+    case "cannotBeFilled":
+      return copy.build.cannotBeFilled;
+    case "ranOutOfTime":
+      return copy.build.ranOutOfTime;
+    case "filled":
+    case "stopped":
+      return null;
+  }
+}
+
+export const errorText = (code: FillErrorCode): string =>
+  code === "badRequest" ? copy.error.unavailable : copy.error[code];
