@@ -1056,7 +1056,7 @@ in". The play log keeps the clock digits of 6.2.
 | `proofreader`  | The proofreader  | For fixing six of our wrong letters in one pass.                                                                                  |
 | `referee`      | The referee      | For calling a check 19 minutes in. The check caught three wrong squares.                                                          |
 | `house-sitter` | The house sitter | For filling in 31 squares alone while everyone else was away.                                                                     |
-| `bloodhound`   | The bloodhound   | For finding the one wrong square in a full grid. It took three minutes.                                                           |
+| `bloodhound`   | The bloodhound   | For finding the one wrong square in a full grid, in three minutes.                                                                |
 | `closer`       | The closer       | For getting the very last square, in 14 Across. That square held out for two minutes.                                             |
 | `safecracker`  | The safecracker  | For cracking one square in 14 Down on try number five.                                                                            |
 | `cavalry`      | The cavalry      | For turning up 12 minutes in, after half the grid was done, and filling in 23 squares.                                            |

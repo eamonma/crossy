@@ -144,7 +144,7 @@ final class EndgameTitleVectorTests: XCTestCase {
             ["The proofreader", "For fixing six of our wrong letters in one pass."],
             ["The referee", "For calling a check 19 minutes in. The check caught three wrong squares."],
             ["The house sitter", "For filling in 31 squares alone while everyone else was away."],
-            ["The bloodhound", "For finding the one wrong square in a full grid. It took three minutes."],
+            ["The bloodhound", "For finding the one wrong square in a full grid, in three minutes."],
             ["The closer", "For getting the very last square, in 14 Across. That square held out for two minutes."],
             ["The safecracker", "For cracking one square in 14 Down on try number five."],
             [
