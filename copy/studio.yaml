@@ -1,12 +1,23 @@
-# The Studio: making crosswords, on web. Behind the studio feature (ANALYTICS.md, "Feature flags").
-# Use the words constructors use: grid, square, block, entry, clue, crossing, fill, autofill, word
-# list, score, theme entry, symmetry, rebus.
+# The Studio: making crosswords, on web. This file is the page around the tools: the list of
+# puzzles, the frame the panels sit in, layouts, and the names of panels and commands. Each tool
+# has a file of its own (studioFill, studioClues and so on).
+# Use the words constructors use, and no others: design/studio/LANGUAGE.md.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 surface: studio
 platforms: [web]
+banned:
+  slot: Say entry. A slot is a word inside autofill's code.
+  cell: Say square.
+  board: Say grid.
 messages:
   studio.title:
     text: Studio
-    note: The page's title. The Studio is the part of Crossy for making crosswords.
+    note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
+
+  # Your puzzles
+
+  studio.list.title:
+    text: Your puzzles
+    note: The heading of the Studio's first page, which lists the puzzles the person is making.

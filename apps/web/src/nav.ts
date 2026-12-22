@@ -1,8 +1,8 @@
 // The SPA's path router, kept hand-rolled and small (no react-router): route parsing, link
 // builders, and the one navigation primitive the screens share. Paths select the surface:
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
-// play intent, D22), `/new` (create), `/studio` (the Studio, only for an account with the feature;
-// App shows home to the rest), `/game/<id>` (the live game, with
+// play intent, D22), `/new` (create), `/studio` and `/studio/<id>` (the Studio, for making crosswords:
+// open to anyone with the address, linked from nowhere), `/game/<id>` (the live game, with
 // `?code=` riding along on invite links). Old query-routed URLs (`?game=`, `?puzzles=1`,
 // `?create=1`) still parse to the same routes and are canonicalized once via replaceState
 // (`canonicalHref`), so invite links in the wild keep working. The dev/smoke overrides
@@ -32,7 +32,7 @@ export type Route =
   | { readonly kind: "puzzles"; readonly play?: string }
   | { readonly kind: "create" }
   | { readonly kind: "settings" }
-  | { readonly kind: "studio" }
+  | { readonly kind: "studio"; readonly puzzleId?: string }
   | { readonly kind: "game"; readonly gameId: string; readonly party?: boolean }
   | { readonly kind: "auth-confirm" }
   | { readonly kind: "loupe-lab" }
@@ -75,6 +75,15 @@ export function createHref(params: URLSearchParams): string {
 
 export function settingsHref(params: URLSearchParams): string {
   return `/settings${qs(preservedParams(params))}`;
+}
+
+/** The Studio's list of puzzles, or one of them. */
+export function studioHref(params: URLSearchParams, puzzleId?: string): string {
+  const path =
+    puzzleId === undefined
+      ? "/studio"
+      : `/studio/${encodeURIComponent(puzzleId)}`;
+  return `${path}${qs(preservedParams(params))}`;
 }
 
 /** A game link: overrides survive, and extras (the invite `code`) ride the query string. */
@@ -133,6 +142,16 @@ function puzzlesRoute(params: URLSearchParams): Route {
     : { kind: "puzzles" };
 }
 
+/** One segment of an address, decoded; null when it is missing or not a valid encoding ("%"). */
+function decoded(segment: string | undefined): string | null {
+  if (segment === undefined) return null;
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Parse a location into a Route. Legacy query keys win over the path so an old-style URL
  * renders the right surface on the very first paint, before `canonicalHref` cleans the
@@ -157,15 +176,21 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (segments[0] === "puzzles") return puzzlesRoute(params);
   if (segments[0] === "new") return { kind: "create" };
   if (segments[0] === "settings") return { kind: "settings" };
-  if (segments[0] === "studio") return { kind: "studio" };
+  if (segments[0] === "studio") {
+    const puzzleId = decoded(segments[1]);
+    return puzzleId === null
+      ? { kind: "studio" }
+      : { kind: "studio", puzzleId };
+  }
   // The magic-link landing (`/auth/confirm`): the token_hash and type ride the query string, read
   // in the view. It renders for signed-out and signed-in alike (a link clicked while already signed
   // in still lands here), so it is dispatched before the signed-in gate.
   if (segments[0] === "auth" && segments[1] === "confirm") {
     return { kind: "auth-confirm" };
   }
-  if (segments[0] === "game" && segments[1] !== undefined) {
-    return gameRoute(decodeURIComponent(segments[1]), params);
+  if (segments[0] === "game") {
+    const gameId = decoded(segments[1]);
+    if (gameId !== null) return gameRoute(gameId, params);
   }
   return { kind: "home" };
 }

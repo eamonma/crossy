@@ -44,6 +44,19 @@ the board DOM converges on the solution. The web grid renders under `ph-no-captu
 (CrosswordGrid.tsx), so autocapture can never lift board content even by accident. A
 property that would break this posture does not ship, whatever its analytics value.
 
+## The Studio
+
+The Studio (`/studio`) opens by its address for anyone: signed in, signed out or a guest. No
+page links to it, it carries `noindex`, and its code loads only there. What someone makes in it
+stays on their device and stays out of analytics (INV-S11):
+
+- The whole page is under `ph-no-capture`, its menus and dialogs included, so autocapture
+  reads nothing on it.
+- Pageviews still count visits to `/studio`. The adapter takes a puzzle's id off every address
+  before an event is sent, and the page's title never holds a puzzle's.
+- It sends no event of its own. One that does ship says that something was done, never what a
+  puzzle holds: no letters, clues, titles, sizes or ids.
+
 ## The port standard
 
 Every codebase consumes an Analytics port; the vendor SDK is confined to the adapter
@@ -65,9 +78,9 @@ PostHog holds the rules; the API reads them and nothing else does. Clients read 
 from `GET /me` (PROTOCOL.md section 12, "Features"), so the server and the client agree,
 an ad blocker cannot hide a feature, and the API can refuse a gated route.
 
-| Flag     | Turns on                          |
-| -------- | --------------------------------- |
-| `studio` | the Studio, for making crosswords |
+| Flag     | Turns on                                                                                                                      |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `studio` | nothing yet: kept for the Studio's routes on the API. The page itself is open to anyone with its address ("The Studio" above) |
 
 - **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's
   name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`
