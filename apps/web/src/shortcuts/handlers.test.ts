@@ -100,7 +100,18 @@ const HANDLERS: Record<string, Entry> = {
   },
   "studio/editor/Workspace.tsx": {
     widget:
-      "The Studio's panels: a line's arrows size them, M moves one, Delete closes it, Escape restores a maximized one, and a row of tabs has its arrows.",
+      "The Studio's panels: a line's arrows size them, M on a panel's name moves it, Delete closes it, Escape restores a maximized one, and a row of tabs has its arrows.",
+  },
+  "studio/editor/PhoneTabs.tsx": {
+    widget:
+      "The Studio's tabs on a phone, a tab list: arrows move between tabs.",
+  },
+  "studio/editor/MoveWithKeys.tsx": {
+    widget:
+      "Moving a panel without dragging: arrows step through the places, Escape leaves it where it was.",
+  },
+  "studio/editor/onDesk.ts": {
+    widget: "A panel or a line being dragged: Escape calls it off.",
   },
   "studio/editor/TopBar.tsx": {
     widget:

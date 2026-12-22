@@ -254,20 +254,34 @@ describe("your puzzles", () => {
   });
 });
 
+/** The Fill layout with its panel open, whether or not it opens by itself yet. */
+async function useFill(): Promise<void> {
+  await press("Fill", '[role="radio"]');
+  if (panel("fill").hidden) await press("Expand Fill");
+}
+
 describe("the frame", () => {
+  it("gives a new puzzle's grid the room while its panels are being made", async () => {
+    await newPuzzle();
+    await find("Expand Theme entries");
+    expect(parseInt(panel("grid").style.width)).toBeGreaterThan(1300);
+  });
+
   it("shows the layout chosen, and its panels by name", async () => {
     await newPuzzle();
-    expect(panel("themeEntries").hidden).toBe(false);
     await press("All fill tools", '[role="radio"]');
-    for (const id of ["grid", "fill", "todo", "statistics", "wordList"])
+    for (const id of ["grid", "statistics"])
       expect(panel(id).hidden, id).toBe(false);
-    expect(panel("themeEntries").hidden).toBe(true);
+    for (const name of ["Expand Fill", "Expand To do", "Expand Word list"])
+      await find(name);
+    expect(named("Expand Theme entries")).toBeUndefined();
     expect(panel("statistics").textContent).toContain("Word count30");
   });
 
   it("moves a panel with the keyboard alone, and Undo puts it back", async () => {
     await newPuzzle();
     await press("Fill and to do", '[role="radio"]');
+    await press("Expand To do");
     const element = panel("todo");
     const before = element.style.left;
     (await find("To do panel")).focus();
@@ -286,7 +300,7 @@ describe("the frame", () => {
 
   it("closes a panel from its name, and says how to get it back", async () => {
     await newPuzzle();
-    await press("Fill", '[role="radio"]');
+    await useFill();
     (await find("Fill panel")).focus();
     await key("Delete");
     expect(panel("fill").hidden).toBe(true);
@@ -295,9 +309,28 @@ describe("the frame", () => {
     expect(panel("fill").hidden).toBe(false);
   });
 
+  it("opens a panel's menu by a click or a right click", async () => {
+    await newPuzzle();
+    await useFill();
+    await press("Fill panel");
+    await press("Maximize panel", '[role="menuitem"]');
+    expect(panel("grid").hidden).toBe(true);
+    await key("Escape");
+    expect(panel("grid").hidden).toBe(false);
+    const handle = await find("Fill panel");
+    await doing(async () =>
+      handle.dispatchEvent(
+        new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+      ),
+    );
+    await press("Collapse panel", '[role="menuitem"]');
+    await press("Expand Fill");
+    expect(panel("fill").hidden).toBe(false);
+  });
+
   it("sizes from a line with arrows, never past the grid's minimum", async () => {
     await newPuzzle();
-    await press("Fill", '[role="radio"]');
+    await useFill();
     const line = await find("Width of Fill", '[role="separator"]');
     line.focus();
     const now = () => Number(line.getAttribute("aria-valuenow"));
@@ -311,7 +344,7 @@ describe("the frame", () => {
 
   it("F6 goes from the grid round the panels", async () => {
     await newPuzzle();
-    await press("Fill", '[role="radio"]');
+    await useFill();
     document.querySelector<HTMLElement>('[role="grid"]')!.focus();
     await key("F6");
     expect(document.activeElement).toBe(await find("Fill panel"));
@@ -342,6 +375,9 @@ describe("the frame", () => {
     expect(named("Fill panel")).toBeUndefined();
     await press("C", ".key");
     await reads("C");
+    await press("Commands");
+    await press(/^Show Statistics/, "[cmdk-item]");
+    await vi.waitFor(() => expect(panel("statistics").hidden).toBe(false));
     await press("Theme", '[role="tab"]');
     expect(panel("themeEntries").hidden).toBe(false);
     expect(panel("grid").hidden).toBe(false);

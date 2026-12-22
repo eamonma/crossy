@@ -90,6 +90,19 @@ describe("Select: tap", () => {
     expect(where(studio)).toBe("0 down");
   });
 
+  it("a first press on a new puzzle's cursor only arrives there; the next turns it", () => {
+    const studio = openPuzzle(GRID);
+    point(studio, tap(0));
+    expect(where(studio)).toBe("0 across");
+    point(studio, tap(0));
+    expect(where(studio)).toBe("0 down");
+    // Typing counts as having begun.
+    const typed = openPuzzle(GRID);
+    press(typed, "a", "ArrowLeft");
+    point(typed, tap(0));
+    expect(where(typed)).toBe("0 down");
+  });
+
   it("faces the entry a square has, when it has only one", () => {
     const studio = openPuzzle(["...", ".#.", "..."]);
     point(studio, tap(3));

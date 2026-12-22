@@ -2,7 +2,7 @@
 // they serve. A preset never changes: a person's version of one is kept beside it.
 import { Copy } from "@crossy/copy/studio";
 import type { PanelId, PresetId } from "../contracts";
-import { LAYOUT_VERSION, panelsIn } from "./format";
+import { LAYOUT_VERSION, collapsePanel, panelsIn } from "./format";
 import type { Layout, LayoutColumn, PanelBook } from "./format";
 
 export interface Preset {
@@ -83,6 +83,12 @@ export const FIRST_LAYOUT: PresetId = "theme";
 
 export const presetById = (id: string): Preset | undefined =>
   PRESETS.find((p) => p.id === id);
+
+/** A preset as it opens: panels still being made are collapsed to their names. */
+export const asShipped = ({ layout }: Preset, panels: PanelBook): Layout =>
+  panelsIn(layout)
+    .filter((id) => panels.get(id)?.notReady === true)
+    .reduce((next, id) => collapsePanel(next, id) ?? next, layout);
 
 /**
  * The tabs a phone shows for a layout: those of the preset it started from, in the preset's order,

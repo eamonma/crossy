@@ -44,7 +44,10 @@ export interface Layout {
 export type PanelFacts = Pick<
   PanelDefinition,
   "id" | "was" | "minSize" | "idealSize" | "side" | "phone"
->;
+> & {
+  /** Still being made. A layout ships with it collapsed, so the grid has its room. */
+  readonly notReady?: boolean;
+};
 export type PanelBook = ReadonlyMap<PanelId, PanelFacts>;
 export const panelBook = (panels: readonly PanelFacts[]): PanelBook =>
   new Map(panels.map((panel) => [panel.id, panel]));

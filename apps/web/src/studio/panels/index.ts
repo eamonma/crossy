@@ -1,9 +1,9 @@
 // Every panel the Studio has, in the order they are offered. A panel still being made is a named
-// empty place: give it its `Component` here and nothing else changes.
+// empty place, collapsed in the layouts that have it: give it its `Component` here and it opens.
 import { Copy } from "@crossy/copy/studio";
 import type { PanelDefinition, PanelId } from "../contracts";
 import { panelBook } from "../layout/format";
-import type { PanelBook } from "../layout/format";
+import type { PanelBook, PanelFacts } from "../layout/format";
 import { notBuilt } from "./NotBuilt";
 import { Statistics } from "./Statistics";
 
@@ -12,14 +12,16 @@ type Rest = Omit<
   "id" | "title" | "tab" | "about" | "Component"
 > &
   Partial<Pick<PanelDefinition, "Component">>;
-const define = (id: PanelId, rest: Rest): PanelDefinition => ({
+const define = (id: PanelId, rest: Rest): PanelDefinition & PanelFacts => ({
   id,
   ...Copy.studio.panels[id],
-  Component: notBuilt(id),
+  ...(rest.Component === undefined
+    ? { Component: notBuilt(id), notReady: true }
+    : { Component: rest.Component }),
   ...rest,
 });
 
-export const PANELS: readonly PanelDefinition[] = [
+export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
   define("fill", {
     minSize: [300, 240],
     idealSize: "wide",
