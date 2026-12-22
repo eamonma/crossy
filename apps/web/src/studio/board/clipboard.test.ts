@@ -78,8 +78,12 @@ describe("pasted: text as one command", () => {
     });
   });
 
+  it("INV-1: an accented letter goes in as a plain one", () => {
+    expect(pasted("ÉTÉ", at(0))?.values).toEqual(["E", "T", "E"]);
+  });
+
   it("INV-1: anything but A to Z and 0 to 9 is not a letter, and nothing at all is null", () => {
-    expect(pasted("é1", at(0))).toEqual({ squares: [0], values: ["1"] });
+    expect(pasted("¿1", at(0))).toEqual({ squares: [0], values: ["1"] });
     expect(pasted(" \n", at(0))).toBeNull();
     expect(pasted("", at(0))).toBeNull();
   });

@@ -8,10 +8,14 @@ import type { StudioBoardProps } from "../contracts";
 import { AutofillBar } from "./AutofillBar";
 import { conductorOf } from "./conductor";
 import type { Conductor } from "./conductor";
-import { HowAutofillWorks } from "./HowAutofillWorks";
+import { laterDialog } from "../later";
 import { fitAbove } from "./room";
 import { StageCanvas } from "./StageCanvas";
 import "./motion.css";
+
+const HowAutofillWorks = laterDialog(() =>
+  import("./HowAutofillWorks").then((file) => file.HowAutofillWorks),
+);
 
 /** Keys that only hold another key's place, or move the focus: they do not skip. */
 const PASSES = new Set(["Shift", "Control", "Alt", "Meta", "Tab", "CapsLock"]);

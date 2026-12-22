@@ -41,11 +41,12 @@ import { useAutofill } from "../autofill";
 import { AutofillBoard, motionActions } from "../motion";
 import { boardInput } from "../board";
 import { BOOK, panelTitle } from "../panels";
+import { AutofillOptions } from "../panels/AutofillOptions";
 import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
 import { frameActions } from "../actions/frameActions";
-import { LayoutsDialog } from "./LayoutsDialog";
+import { fetchTheRest, laterDialog } from "../later";
 import { gridActions } from "../actions/gridActions";
 import { refusal } from "../actions/refusal";
 import { actionForKey, createActionRegistry } from "../actions/registry";
@@ -54,13 +55,22 @@ import { whereChanged } from "../actions/whereChanged";
 import { words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { boardMarks } from "./boardMarks";
-import { SettingsDialog } from "./SettingsDialog";
-import { ShortcutsDialog } from "./ShortcutsDialog";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
 import { useTyping } from "./useTyping";
 
-const PHONE = "(max-width: 767px)";
+const SettingsDialog = laterDialog(() =>
+  import("./SettingsDialog").then((file) => file.SettingsDialog),
+);
+const ShortcutsDialog = laterDialog(() =>
+  import("./ShortcutsDialog").then((file) => file.ShortcutsDialog),
+);
+const LayoutsDialog = laterDialog(() =>
+  import("./LayoutsDialog").then((file) => file.LayoutsDialog),
+);
+
+/** Too narrow for panels beside the grid, or a phone on its side: too low for them. */
+const PHONE = "(max-width: 767px), (max-height: 500px) and (pointer: coarse)";
 const watchPhone = (tell: () => void): (() => void) => {
   const query = window.matchMedia(PHONE);
   query.addEventListener("change", tell);
@@ -92,6 +102,7 @@ export function Editor({
   navigate: Navigate;
 }) {
   const { store } = puzzle;
+  useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("keyboard");
@@ -99,7 +110,7 @@ export function Editor({
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [dialog, setDialog] = useState<
-    "layouts" | "publish" | "settings" | "shortcuts" | null
+    "layouts" | "publish" | "settings" | "autofill" | "shortcuts" | null
   >(null);
   /** The menu on the grid. */
   const [asked, setAsked] = useState<MenuRequest | null>(null);
@@ -238,6 +249,7 @@ export function Editor({
         },
         allPuzzles: () => latestBack.current(),
         settings: () => setDialog("settings"),
+        autofillOptions: () => setDialog("autofill"),
         shortcuts: () => setDialog("shortcuts"),
       }),
     );
@@ -362,7 +374,7 @@ export function Editor({
         typing={typing}
         say={setSaid}
         board={boardProps}
-        over={(top) =>
+        over={(front) =>
           hasArea && (
             <AreaBar
               context={context}
@@ -371,7 +383,7 @@ export function Editor({
               marks={boardProps.marks}
               losing={losing}
               quiet={asked !== null}
-              top={top}
+              front={front}
               onPlace={setPlaced}
             />
           )
@@ -407,6 +419,11 @@ export function Editor({
         open={dialog === "settings"}
         onOpenChange={(open) => !open && close()}
         studio={studio}
+      />
+      <AutofillOptions
+        {...{ studio, services }}
+        open={dialog === "autofill"}
+        onOpenChange={(open) => !open && close()}
       />
       <ShortcutsDialog
         open={dialog === "shortcuts"}

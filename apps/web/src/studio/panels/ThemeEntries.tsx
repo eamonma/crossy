@@ -14,6 +14,8 @@ import { otherWords } from "../autofill";
 import { readWrittenForm } from "../clues";
 import { useStudio } from "../contracts";
 import type { EntryView, PanelProps, PuzzleView } from "../contracts";
+import { plain } from "../written";
+import { AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
 import { placesFor } from "./themePlaces";
 import type { ThemePlace } from "./themePlaces";
@@ -21,11 +23,6 @@ import { goToEntry, nameOf } from "./useSelected";
 import "./panels.css";
 
 const text = Copy.studioWords.theme;
-
-/** What was typed with its accents taken off: an answer is spelled in ASCII (INV-1), and "café" is
- * CAFE, not CAF. */
-const plain = (written: string): string =>
-  written.normalize("NFD").replace(/\p{M}/gu, "").trim();
 
 export function ThemeEntries(props: PanelProps) {
   const { studio, services, form } = props;
@@ -75,7 +72,7 @@ function AddEntry({
   const label = useId();
   const add = (e: FormEvent): void => {
     e.preventDefault();
-    const answer = plain(written);
+    const answer = plain(written).trim();
     const letters = lettersOf(answer);
     if (letters.length < 3) return setError(text.tooShort);
     if (known.includes(letters))
@@ -210,7 +207,7 @@ function Written({
   editable: boolean;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
-  const form = typed === null ? null : readWrittenForm(letters, plain(typed));
+  const form = typed === null ? null : readWrittenForm(letters, typed);
   const wrong = form !== null && !form.ok;
   const save = (): void => {
     if (form?.ok === true)
@@ -378,6 +375,7 @@ function Build({ studio, services }: PanelProps) {
             ? text.buildHint
             : text.buildReplaces}
       </p>
+      <AutofillOptionsButton {...{ studio, services }} short />
     </div>
   );
 }

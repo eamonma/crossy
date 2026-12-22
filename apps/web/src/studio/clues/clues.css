@@ -314,6 +314,36 @@
   }
 }
 
+/* A phone on its side: the keyboard leaves a line or two, which are the clue's. */
+@container editor (max-height: 11rem) {
+  .st-editor[data-typing] {
+    & .sc-steps,
+    & .sc-page > header,
+    & .sc-cards {
+      display: none;
+    }
+    & .sc-field {
+      min-height: 0;
+      scroll-margin-top: 1.75rem;
+    }
+  }
+}
+
+@container editor (max-height: 6rem) {
+  .st-editor[data-typing] {
+    & .sc-page {
+      padding-block: 0;
+    }
+    & .sc-write > :first-child {
+      display: none;
+    }
+    & .sc-field {
+      margin-top: 0;
+      scroll-margin-top: 0;
+    }
+  }
+}
+
 /* Keys are drawn where there is a keyboard to press them on. */
 .sc-keys {
   display: none;

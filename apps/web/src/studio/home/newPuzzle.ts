@@ -1,6 +1,7 @@
 // What the New puzzle box makes. Sizes and limits as the outlets that print them have them.
-import { createDocument } from "@crossy/studio";
+import { createDocument, lettersOf } from "@crossy/studio";
 import type { StudioDocument, Symmetry } from "../contracts";
+import { plain } from "../written";
 
 export const SIZES = { mini: 5, daily: 15, sunday: 21 } as const;
 export type NamedSize = keyof typeof SIZES;
@@ -12,7 +13,7 @@ export interface NewPuzzle {
   cols: number;
   rows: number;
   symmetry: Symmetry;
-  /** One answer a line, as written. */
+  /** One answer a line, as written, accents and all. */
   theme: string;
 }
 
@@ -37,12 +38,11 @@ export function readSide(text: string): number | null {
   return side >= MIN_SIDE && side <= MAX_SIDE ? side : null;
 }
 
-const letterCount = (answer: string): number =>
-  answer.replace(/[^A-Za-z0-9]/g, "").length;
+const letterCount = (answer: string): number => lettersOf(answer).length;
 export const readTheme = (theme: string): string[] =>
   theme
     .split("\n")
-    .map((line) => line.trim())
+    .map((line) => plain(line).trim())
     .filter((line) => letterCount(line) >= 2);
 /** The first theme entry with no room in the grid. */
 export const tooLong = ({ cols, rows, theme }: NewPuzzle): string | null =>

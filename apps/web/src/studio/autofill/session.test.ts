@@ -628,6 +628,21 @@ describe("a build", () => {
     expect(it.grid()).toEqual(["Q#.", "...", "..."]);
   });
 
+  test("leaves the cursor on the first entry, never on a black square", async () => {
+    const it = setUp(["...", "...", "..."], themed);
+    it.studio.session.set({ cursor: 0, direction: "down" });
+    it.session.build();
+    await it.line().say({
+      ...built,
+      pattern: ["#DF", "ABC", "GHI"],
+      places: [{ dir: "across", row: 1, col: 0 }],
+    });
+    expect(it.studio.session.read()).toMatchObject({
+      cursor: 1,
+      direction: "across",
+    });
+  });
+
   test.each([
     ["notSquare", ["...", "..."], themed],
     ["symmetry", ["...", "...", "..."], { symmetry: "leftRight" }],

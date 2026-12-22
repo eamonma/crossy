@@ -103,6 +103,11 @@ describe("how an answer is written", () => {
       ok: true,
       answer: "Ice cream",
     });
+    // Kept as the document keeps it: in ASCII (INV-1).
+    expect(readWrittenForm("CAFE", "Café")).toEqual({
+      ok: true,
+      answer: "Cafe",
+    });
     expect(readWrittenForm("ICECREAM", " ")).toEqual({
       ok: true,
       answer: null,

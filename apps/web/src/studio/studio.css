@@ -372,6 +372,22 @@
   cursor: row-resize;
 }
 
+/* A held finger asks for the grid's menu. Without this iOS takes the same hold to select words, and
+   with none in the grid it selects the whole page. */
+.st-bar,
+.st-panel[data-panel="grid"],
+.st-phone-tabs,
+.st-phone-keys,
+.st-phone-message {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.st-title-field {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Lines: drag to resize. The line is a hair; what takes the pointer is wider. */
 .st-line {
   position: absolute;
@@ -792,6 +808,10 @@
   left: 0;
   display: flex;
   flex-direction: column;
+}
+/* A phone on its side is as wide as a small computer, where the room's keys hide. */
+.st-phone-keys > .keys {
+  display: block;
 }
 .st-phone-tools {
   display: flex;

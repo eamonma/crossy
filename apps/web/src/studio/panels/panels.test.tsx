@@ -67,12 +67,7 @@ describe("Word list", () => {
       crude: ["COW"],
     });
     await panel.until(() => panel.text().includes("1 word matches."));
-    const crude = [...panel.host.querySelectorAll("label")].find((l) =>
-      l.textContent?.includes("Include crude words"),
-    )!;
-    await panel.act(() =>
-      crude.querySelector<HTMLElement>('[role="switch"]')!.click(),
-    );
+    await panel.act(() => panel.services.preferences.set({ crudeWords: true }));
     await panel.until(() => panel.text().includes("2 words match."));
   });
 

@@ -325,6 +325,18 @@ export function createAutofillSession({
     }
   }
 
+  /** A built grid is all new, and where the cursor was may be a black square now. */
+  function toFirstEntry(): void {
+    const first = studio.read().view.entries[0];
+    if (first !== undefined)
+      studio.session.set({
+        cursor: first.squares[0]!,
+        direction: first.dir,
+        area: null,
+        trying: null,
+      });
+  }
+
   // ---------------------------------------------------------------- a run
 
   function begin(
@@ -410,6 +422,7 @@ export function createAutofillSession({
       const now = studio.read();
       if (now.editable && now.view.slices.pattern === mine.view.slices.pattern)
         put(commands(), mine.id);
+      if (state.kind === "build") toFirstEntry();
       letters.set(NO_LETTERS);
       const ended = run.read();
       if (ended.status === "ended") run.set({ ...ended, placed: true });

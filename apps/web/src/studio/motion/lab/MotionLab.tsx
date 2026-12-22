@@ -17,7 +17,8 @@ import {
 } from "../../contracts/fakes";
 import type { AutofillAnimation, FillPort } from "../../contracts";
 import { openFill } from "../../fill";
-import { AnimationChoice, AutofillBoard, HowAutofillWorks } from "..";
+import { AnimationChoice, AutofillBoard } from "..";
+import { HowAutofillWorks } from "../HowAutofillWorks";
 import { unpackRun } from "../recorded/format";
 import type { PackedRun, RecordedRun } from "../recorded/format";
 import buildEleven from "../recorded/buildEleven.json";

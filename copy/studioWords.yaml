@@ -230,6 +230,18 @@ messages:
   studioWords.fill.minScoreHint:
     text: "The lowest score autofill may use. A higher one gives better words and makes the grid harder to fill."
     note: "Explains Minimum score."
+  studioWords.fill.options.title:
+    text: "Autofill options"
+    note: "Button, command and heading: a box with the minimum score, crude words and what the grid shows while autofill works."
+  studioWords.fill.options.short:
+    text: "Options"
+    note: "The same button where Autofill is right beside it."
+  studioWords.fill.options.about:
+    text: "The minimum score is kept with this puzzle. The rest is for every puzzle on this device."
+    note: "Under the heading of the box."
+  studioWords.fill.options.done:
+    text: "Done"
+    note: "Button. Closes the box. Every choice took effect as it was made."
 
   # To do
   studioWords.todo.left:
@@ -430,6 +442,9 @@ messages:
   studioWords.wordList.crudeHint:
     text: "Suggest swear words and sexual terms, and let autofill use them. You can always type one."
     note: "Under that switch."
+  studioWords.wordList.optionsHint:
+    text: "The minimum score and crude words change what is listed here."
+    note: "Beside the Autofill options button at the end of the word list."
   studioWords.wordList.excluded.title:
     text: "Excluded words"
     note: "Heading."

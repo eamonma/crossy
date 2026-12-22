@@ -3,8 +3,10 @@
 // searches and puzzle files write them. When a square holds a rebus the squares are split by tabs,
 // as a spreadsheet's are.
 import type { Direction } from "@crossy/engine";
+import { lettersOf } from "@crossy/studio";
 import { colOf, rowOf } from "../../grid/units";
 import type { GridSlices } from "../contracts";
+import { plain } from "../written";
 
 export function copied(
   { pattern, letters, shape }: GridSlices,
@@ -38,7 +40,9 @@ export function pasted(
   { slices, cursor, direction }: PasteTarget,
 ): { squares: number[]; values: string[] } | null {
   const { shape, structure } = slices;
-  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== "");
+  const lines = plain(text)
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "");
   const placed: [square: number, value: string][] = [];
   const [only] = lines;
   if (lines.length === 1 && only !== undefined) {
@@ -68,9 +72,5 @@ export function pasted(
 
 /** A line's squares, each as its letters; "" for one that says nothing. */
 const valuesOf = (line: string): string[] =>
-  (line.includes("\t") ? line.split("\t") : [...line]).map((value) =>
-    // ASCII only (INV-1).
-    value
-      .replace(/[^A-Za-z0-9]/g, "")
-      .replace(/[a-z]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 32)),
-  );
+  // ASCII only (INV-1).
+  (line.includes("\t") ? line.split("\t") : [...line]).map(lettersOf);

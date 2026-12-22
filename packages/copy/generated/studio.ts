@@ -643,6 +643,23 @@ export const studio = {
      */
     notBuilt: "This panel isn’t ready yet.",
   },
+  notLoaded: {
+    /**
+     * Not loaded
+     * Note: Heading of a box that could not load what was asked for.
+     */
+    title: "Not loaded",
+    /**
+     * This part of the page did not load. Reload the page to get it.
+     * Note: In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened.
+     */
+    body: "This part of the page did not load. Reload the page to get it.",
+    /**
+     * Reload
+     * Note: Button under that. Reloads the page.
+     */
+    reload: "Reload",
+  },
   layouts: {
     theme: {
       /**
@@ -4052,6 +4069,28 @@ export const studioWords = {
      * Note: Explains Minimum score.
      */
     minScoreHint: "The lowest score autofill may use. A higher one gives better words and makes the grid harder to fill.",
+    options: {
+      /**
+       * Autofill options
+       * Note: Button, command and heading: a box with the minimum score, crude words and what the grid shows while autofill works.
+       */
+      title: "Autofill options",
+      /**
+       * Options
+       * Note: The same button where Autofill is right beside it.
+       */
+      short: "Options",
+      /**
+       * The minimum score is kept with this puzzle. The rest is for every puzzle on this device.
+       * Note: Under the heading of the box.
+       */
+      about: "The minimum score is kept with this puzzle. The rest is for every puzzle on this device.",
+      /**
+       * Done
+       * Note: Button. Closes the box. Every choice took effect as it was made.
+       */
+      done: "Done",
+    },
   },
   todo: {
     /**
@@ -4472,6 +4511,11 @@ export const studioWords = {
      * Note: Under that switch.
      */
     crudeHint: "Suggest swear words and sexual terms, and let autofill use them. You can always type one.",
+    /**
+     * The minimum score and crude words change what is listed here.
+     * Note: Beside the Autofill options button at the end of the word list.
+     */
+    optionsHint: "The minimum score and crude words change what is listed here.",
     excluded: {
       /**
        * Excluded words
