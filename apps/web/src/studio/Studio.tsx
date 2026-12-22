@@ -1,13 +1,18 @@
 // The Studio (/studio): making crosswords. App loads this module only when someone opens it, so
 // everything the Studio needs is imported from here down and nothing outside imports it.
 import { useEffect } from "react";
-import type { ComponentType } from "react";
 import { Copy } from "@crossy/copy/web";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Navigate } from "../nav";
-import { PageTitle } from "../ui/primitives";
+import { studioDevice } from "./device";
+import type { StudioDevice } from "./device";
+import { PuzzleList } from "./home/PuzzleList";
+import { PuzzlePage } from "./editor/PuzzlePage";
+import "./studio.css";
 
 /** While the Studio is open the page is kept out of search engines, and out of analytics whole:
- * the class on the body covers its menus and dialogs, which are drawn outside its own element. */
+ * the class on the body covers its menus and dialogs, which are drawn outside its own element.
+ * The tab's title names the Studio and never a puzzle, since a pageview carries it (INV-S11). */
 function usePrivatePage(): void {
   useEffect(() => {
     const robots = document.createElement("meta");
@@ -15,9 +20,12 @@ function usePrivatePage(): void {
     robots.content = "noindex";
     document.head.append(robots);
     document.body.classList.add("ph-no-capture");
+    const title = document.title;
+    document.title = `${Copy.studio.title} · ${Copy.common.appName}`;
     return () => {
       robots.remove();
       document.body.classList.remove("ph-no-capture");
+      document.title = title;
     };
   }, []);
 }
@@ -27,14 +35,37 @@ export interface StudioProps {
   puzzleId: string | undefined;
   params: URLSearchParams;
   navigate: Navigate;
+  /** The browser, for tests. */
+  device?: StudioDevice;
 }
 
-const Studio: ComponentType<StudioProps> = () => {
+export default function Studio({
+  puzzleId,
+  params,
+  navigate,
+  device = studioDevice(),
+}: StudioProps) {
   usePrivatePage();
   return (
-    <main className="ph-no-capture min-h-dvh bg-background p-4">
-      <PageTitle>{Copy.studio.list.title}</PageTitle>
-    </main>
+    <TooltipProvider delayDuration={150}>
+      <div className="ph-no-capture bg-background text-text">
+        {puzzleId === undefined ? (
+          <PuzzleList
+            repository={device.repository}
+            params={params}
+            navigate={navigate}
+            now={device.now}
+          />
+        ) : (
+          <PuzzlePage
+            key={puzzleId}
+            puzzleId={puzzleId}
+            device={device}
+            params={params}
+            navigate={navigate}
+          />
+        )}
+      </div>
+    </TooltipProvider>
   );
-};
-export default Studio;
+}

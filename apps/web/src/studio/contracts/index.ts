@@ -8,7 +8,7 @@ export type * from "./definitions";
 export type * from "./layout";
 export type * from "./panel";
 export type * from "./actions";
-export type * from "./board";
+export * from "./board";
 export type * from "./store";
 export * from "./rules";
 export * from "./repository";

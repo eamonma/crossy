@@ -5954,6 +5954,16 @@ export const studio = {
        */
       label: "What a click on the grid does",
     },
+    /**
+     * Keyboard
+     * Note: The name of a tab on a phone, beside the panels. It shows the letter keys.
+     */
+    keyboard: "Keyboard",
+    /**
+     * Tools
+     * Note: Spoken label of the row of tabs under the grid on a phone.
+     */
+    tools: "Tools",
   },
   notFound: {
     /**
@@ -6585,10 +6595,40 @@ export const studio = {
        */
       history: "Undo and redo",
       /**
-       * Grid
-       * Note: Heading over the commands that change the grid.
+       * Fill
+       * Note: Heading over the commands that put letters in or take them out.
        */
-      grid: "Grid",
+      fill: "Fill",
+      /**
+       * Black squares
+       * Note: Heading over the commands that add and remove black squares.
+       */
+      blackSquares: "Black squares",
+      /**
+       * Locked entries
+       * Note: Heading over the commands that lock and unlock entries.
+       */
+      locks: "Locked entries",
+      /**
+       * Clues
+       * Note: Heading over the commands about clues.
+       */
+      clues: "Clues",
+      /**
+       * Word list
+       * Note: Heading over the commands about the words autofill may use.
+       */
+      words: "Word list",
+      /**
+       * Circles and shading
+       * Note: Heading over the commands that mark squares.
+       */
+      marks: "Circles and shading",
+      /**
+       * Select
+       * Note: Heading over the commands that select part of the grid.
+       */
+      select: "Select",
       /**
        * Layouts and panels
        * Note: Heading over the commands that change the layout.
@@ -6655,6 +6695,16 @@ export const studio = {
      * Note: Spoken label of the button that opens the command menu.
      */
     commands: "Commands",
+    /**
+     * Type letters
+     * Note: Command that makes a click on the grid select a square.
+     */
+    typeLetters: "Type letters",
+    /**
+     * Add black squares
+     * Note: Command that makes a click on the grid add or remove a black square.
+     */
+    addBlackSquares: "Add black squares",
     /**
      * Not on a phone
      * Note: Why a command that moves panels cannot run in a narrow window.

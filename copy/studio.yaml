@@ -251,6 +251,12 @@ messages:
   studio.editor.tool.label:
     text: What a click on the grid does
     note: Spoken label of the switch between Type letters and Add black squares.
+  studio.editor.keyboard:
+    text: Keyboard
+    note: The name of a tab on a phone, beside the panels. It shows the letter keys.
+  studio.editor.tools:
+    text: Tools
+    note: Spoken label of the row of tabs under the grid on a phone.
   studio.notFound.title:
     text: This puzzle isn't in this browser.
     note: "Heading when the address names a puzzle that is not here: deleted, or made in another browser."
@@ -626,9 +632,27 @@ messages:
   studio.actions.group.history:
     text: Undo and redo
     note: Heading over the undo and redo commands.
-  studio.actions.group.grid:
-    text: Grid
-    note: Heading over the commands that change the grid.
+  studio.actions.group.fill:
+    text: Fill
+    note: Heading over the commands that put letters in or take them out.
+  studio.actions.group.blackSquares:
+    text: Black squares
+    note: Heading over the commands that add and remove black squares.
+  studio.actions.group.locks:
+    text: Locked entries
+    note: Heading over the commands that lock and unlock entries.
+  studio.actions.group.clues:
+    text: Clues
+    note: Heading over the commands about clues.
+  studio.actions.group.words:
+    text: Word list
+    note: Heading over the commands about the words autofill may use.
+  studio.actions.group.marks:
+    text: Circles and shading
+    note: Heading over the commands that mark squares.
+  studio.actions.group.select:
+    text: Select
+    note: Heading over the commands that select part of the grid.
   studio.actions.group.layout:
     text: Layouts and panels
     note: Heading over the commands that change the layout.
@@ -670,6 +694,12 @@ messages:
   studio.actions.commands:
     text: Commands
     note: Spoken label of the button that opens the command menu.
+  studio.actions.typeLetters:
+    text: Type letters
+    note: Command that makes a click on the grid select a square.
+  studio.actions.addBlackSquares:
+    text: Add black squares
+    note: Command that makes a click on the grid add or remove a black square.
   studio.actions.needsRoom:
     text: Not on a phone
     note: Why a command that moves panels cannot run in a narrow window.
