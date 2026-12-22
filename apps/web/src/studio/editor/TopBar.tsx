@@ -31,6 +31,8 @@ import { PRESETS } from "../layout/presets";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.editor;
+/** A tip is for a pointer that can rest on something. On a phone it would sit over the grid. */
+const canHover = (): boolean => !window.matchMedia("(hover: none)").matches;
 
 export interface TopBarProps {
   studio: StudioStore;
@@ -114,7 +116,7 @@ function IconButton({
           {children}
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={6}>
+      <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
         {label}
       </TooltipContent>
     </Tooltip>
@@ -221,7 +223,11 @@ function LayoutRow({ layouts, layout, onLayouts }: TopBarProps) {
                   {current && <span className="st-segment-name">{name}</span>}
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6} hidden={current}>
+              <TooltipContent
+                side="bottom"
+                sideOffset={6}
+                hidden={current || !canHover()}
+              >
                 {name}
               </TooltipContent>
             </Tooltip>

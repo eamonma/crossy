@@ -20,12 +20,12 @@ function usePrivatePage(): void {
     robots.name = "robots";
     robots.content = "noindex";
     document.head.append(robots);
-    document.body.classList.add("ph-no-capture");
+    document.body.classList.add("ph-no-capture", "st-open");
     const title = document.title;
     document.title = `${Copy.studio.title} · ${SiteCopy.common.appName}`;
     return () => {
       robots.remove();
-      document.body.classList.remove("ph-no-capture");
+      document.body.classList.remove("ph-no-capture", "st-open");
       document.title = title;
     };
   }, []);

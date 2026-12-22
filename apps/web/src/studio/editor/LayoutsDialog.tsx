@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Select } from "../Select";
 import { LayoutPicture } from "../layout/LayoutPicture";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { PRESETS } from "../layout/presets";
@@ -93,9 +94,8 @@ export function LayoutsDialog({
         )}
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor={`${id}-home`}>{words.forNew}</Label>
-          <select
+          <Select
             id={`${id}-home`}
-            className="field st-select"
             value={state.home}
             onChange={(e) => layouts.setHome(e.target.value)}
           >
@@ -104,7 +104,7 @@ export function LayoutsDialog({
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </DialogContent>
     </Dialog>

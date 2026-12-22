@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Symmetry } from "../contracts";
+import { Select } from "../Select";
 import { GridPicture } from "./GridPicture";
 import {
   MAX_SIDE,
@@ -162,9 +163,8 @@ function Form({
       )}
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-symmetry`}>{words.symmetry}</Label>
-        <select
+        <Select
           id={`${id}-symmetry`}
-          className="field st-select"
           value={chosen}
           aria-describedby={`${id}-symmetry-hint`}
           onChange={(e) => setSymmetry(e.target.value as Symmetry)}
@@ -174,7 +174,7 @@ function Form({
               {Copy.studio.symmetry[s]}
             </option>
           ))}
-        </select>
+        </Select>
         <p
           id={`${id}-symmetry-hint`}
           className="m-0 text-caption text-text-muted"

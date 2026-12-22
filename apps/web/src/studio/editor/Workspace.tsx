@@ -44,9 +44,15 @@ import { nearest, placeAt, placesFor } from "../layout/moving";
 import type { Place } from "../layout/moving";
 import { phoneTabs } from "../layout/presets";
 import { dragLine, rangeOf, solve } from "../layout/solve";
-import type { Desk, Landed, Line, Rect, SolvedCell } from "../layout/solve";
-import { BOOK, PANELS, panelTab, panelTitle } from "../panels";
+import type { Desk, Landed, Line, Rect } from "../layout/solve";
+import { BOOK, PANELS, panelTitle } from "../panels";
+import { CellChrome } from "./CellChrome";
+import { MoveWithKeys } from "./MoveWithKeys";
+import type { Moving } from "./MoveWithKeys";
+import { at, followPointer } from "./onDesk";
 import { PanelMenu } from "./PanelMenu";
+import { PHONE_TABS, PhoneTabs } from "./PhoneTabs";
+import type { PhoneTab } from "./PhoneTabs";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.panel;
@@ -54,9 +60,6 @@ const words = Copy.studio.panel;
 const SHELF = 48;
 /** A press becomes a drag after this much travel. */
 const DRAG_AFTER = 6;
-const PHONE_TABS = 48;
-
-export type PhoneTab = PanelId | "keyboard";
 
 export interface WorkspaceProps {
   layouts: LayoutStore;
@@ -72,14 +75,7 @@ export interface WorkspaceProps {
   onClosed: (panel: PanelId) => void;
 }
 
-/** A line being dragged, or a panel being moved: what the desk shows until it is let go. */
-type Moving = {
-  id: PanelId;
-  places: readonly Place[];
-  place: Place | null;
-  /** Where the pointer is, in the desk; null when it is moved with the keys. */
-  pointer: { x: number; y: number } | null;
-};
+/** A line being dragged: what the desk shows until it is let go. */
 interface Sizing {
   line: Line;
   layout: Layout;
@@ -96,17 +92,6 @@ const lineKey = (line: Line): string =>
   line.kind === "column"
     ? `column-${line.after}`
     : `row-${line.column}-${line.after}`;
-const at = ({ x, y, w, h }: Rect, top = 0): CSSProperties => {
-  // Whole points, from both edges, so neighbours always meet.
-  const [left, up] = [Math.round(x), Math.round(y + top)];
-  return {
-    left,
-    top: up,
-    width: Math.round(x + w) - left,
-    height: Math.round(y + h + top) - up,
-  };
-};
-
 function useSize(): [React.RefObject<HTMLDivElement | null>, Room | null] {
   const ref = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<Room | null>(null);
@@ -161,11 +146,14 @@ export function Workspace(props: WorkspaceProps) {
     [desk, layout, phone],
   );
 
-  const tabs = useMemo(() => phoneTabs(state.layout, BOOK), [state.layout]);
-  const phoneTab =
-    props.phoneTab !== "keyboard" && !tabs.includes(props.phoneTab)
-      ? "keyboard"
-      : props.phoneTab;
+  // A panel shown from the command menu gets a tab for as long as it is looked at.
+  const { phoneTab } = props;
+  const tabs = useMemo(() => {
+    const own = phoneTabs(state.layout, BOOK);
+    return phoneTab === "keyboard" || own.includes(phoneTab)
+      ? own
+      : [...own, phoneTab];
+  }, [state.layout, phoneTab]);
   const rects = useMemo<ReadonlyMap<PanelId, Rect>>(() => {
     if (solved !== null) return solved.rects;
     if (room === null) return new Map();
@@ -216,10 +204,7 @@ export function Workspace(props: WorkspaceProps) {
     const place = places[nearest(places, from)]!;
     setMoving({ id, places, place, pointer: null });
   };
-  const endMove = (land: boolean): void => {
-    if (moving === null) return;
-    const { id, place } = moving;
-    setMoving(null);
+  const finishMove = ({ id, place }: Moving, land: boolean): void => {
     if (!land || place === null) {
       wantsFocus.current = id;
       return say(Copy.studio.said.canceled);
@@ -246,7 +231,6 @@ export function Workspace(props: WorkspaceProps) {
       setMoving(next);
     };
     const move = (event: PointerEvent): void => {
-      if (event.pointerId !== pointerId) return;
       const travel = Math.hypot(
         event.clientX - start.x,
         event.clientY - start.y,
@@ -262,38 +246,16 @@ export function Workspace(props: WorkspaceProps) {
       const place = placeAt(state.layout, solved, places, id, pointer);
       show({ id, places, place, pointer });
     };
-    const stop = (land: boolean): void => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", cancel);
-      window.removeEventListener("keydown", key, true);
-      const was = live;
-      if (was === null) return;
-      show(null);
-      if (!land || was.place === null) return;
-      change(
-        was.place.next,
-        id,
-        Copy.studio.said.moved({
-          panel: panelTitle(id),
-          place: placeInWords(was.place.target, panelTitle),
-        }),
-      );
-    };
-    const up = (event: PointerEvent): void => {
-      if (event.pointerId === pointerId) stop(true);
-    };
-    const cancel = (): void => stop(false);
-    const key = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== "Escape" || live === null) return;
-      event.preventDefault();
-      event.stopPropagation();
-      stop(false);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", cancel);
-    window.addEventListener("keydown", key, true);
+    followPointer(pointerId, {
+      move,
+      busy: () => live !== null,
+      end(land) {
+        const was = live;
+        if (was === null) return;
+        setMoving(null);
+        finishMove(was, land);
+      },
+    });
   };
 
   // ---- sizing
@@ -319,36 +281,21 @@ export function Workspace(props: WorkspaceProps) {
       setSizing(live);
     };
     const move = (event: PointerEvent): void => {
-      if (event.pointerId !== pointerId) return;
       last = event;
       frame ||= requestAnimationFrame(step);
     };
-    const stop = (keep: boolean): void => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", cancel);
-      window.removeEventListener("keydown", key, true);
-      if (frame !== 0) {
-        cancelAnimationFrame(frame);
-        step();
-      }
-      if (keep && live !== null) layouts.change(live.layout);
-      setSizing(null);
-    };
-    const up = (event: PointerEvent): void => {
-      if (event.pointerId === pointerId) stop(true);
-    };
-    const cancel = (): void => stop(false);
-    const key = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      stop(false);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", cancel);
-    window.addEventListener("keydown", key, true);
+    followPointer(pointerId, {
+      move,
+      busy: () => true,
+      end(keep) {
+        if (frame !== 0) {
+          cancelAnimationFrame(frame);
+          step();
+        }
+        if (keep && live !== null) layouts.change(live.layout);
+        setSizing(null);
+      },
+    });
   };
   const resetLine = (line: Line): void => {
     if (line.kind === "column") {
@@ -752,7 +699,10 @@ export function Workspace(props: WorkspaceProps) {
         <MoveWithKeys
           moving={moving}
           onPick={(next) => setMoving({ ...moving, place: next })}
-          onEnd={endMove}
+          onEnd={(land) => {
+            setMoving(null);
+            finishMove(moving, land);
+          }}
         />
       )}
       {sizing !== null && sizing.landed !== null && (
@@ -812,240 +762,3 @@ const PanelBody = memo(function PanelBody({
 }: PanelProps & Pick<PanelDefinition, "Component">) {
   return <Component {...props} />;
 });
-
-function CellChrome({
-  cell,
-  top,
-  tight,
-  rightSide,
-  handle,
-  menuFor,
-  onFront,
-  onExpand,
-  onPressStrip,
-}: {
-  cell: SolvedCell;
-  top: number;
-  tight: boolean;
-  rightSide: boolean;
-  handle: (id: PanelId) => object;
-  menuFor: (id: PanelId, trigger: ReactNode) => ReactNode;
-  onFront: (id: PanelId) => void;
-  onExpand: (id: PanelId) => void;
-  onPressStrip: (id: PanelId, e: React.PointerEvent) => void;
-}) {
-  const names = cell.tabs.map(panelTitle).join(", ");
-  if (cell.state === "rail")
-    return (
-      <div
-        className="st-rail"
-        data-side={rightSide ? "right" : "left"}
-        style={at(cell, top)}
-      >
-        {cell.tabs.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className="st-rail-name"
-            data-handle={id}
-            disabled={tight}
-            title={tight ? words.tooNarrow : undefined}
-            aria-label={words.expand({ panels: panelTitle(id) })}
-            onClick={() => onExpand(id)}
-          >
-            {panelTitle(id)}
-          </button>
-        ))}
-      </div>
-    );
-  if (cell.state === "collapsed")
-    return (
-      <button
-        type="button"
-        className="st-collapsed"
-        data-handle={cell.on}
-        style={at(cell, top)}
-        aria-expanded={false}
-        aria-label={words.expand({ panels: names })}
-        onClick={() => onExpand(cell.on)}
-      >
-        {cell.tabs.map(panelTitle).join(" · ")}
-      </button>
-    );
-  if (!cell.named)
-    return (
-      <div
-        className="st-handle"
-        style={{
-          left: Math.round(cell.x + cell.w / 2),
-          top: Math.round(cell.y + top),
-        }}
-      >
-        {menuFor(
-          cell.on,
-          <button
-            type="button"
-            className="st-handle-grip"
-            aria-label={words.handle({ panel: panelTitle(cell.on) })}
-            {...handle(cell.on)}
-          />,
-        )}
-      </div>
-    );
-  const step = (e: KeyboardEvent, from: PanelId): void => {
-    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (by === undefined || cell.tabs.length < 2) return;
-    e.preventDefault();
-    const i = cell.tabs.indexOf(from) + by + cell.tabs.length;
-    onFront(cell.tabs[i % cell.tabs.length]!);
-  };
-  return (
-    <div
-      className="st-strip"
-      style={{ ...at(cell, top), height: undefined }}
-      onPointerDown={(e) => {
-        if (e.target === e.currentTarget) onPressStrip(cell.on, e);
-      }}
-    >
-      <div role="tablist" aria-label={words.tabs} className="st-tabs">
-        {cell.tabs.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            className="st-tab"
-            aria-selected={id === cell.on}
-            tabIndex={id === cell.on ? 0 : -1}
-            title={cell.tabs.length > 1 ? panelTitle(id) : undefined}
-            onClick={() => onFront(id)}
-            onKeyDownCapture={(e) => step(e, id)}
-            {...handle(id)}
-          >
-            {cell.tabs.length > 1 ? panelTab(id) : panelTitle(id)}
-          </button>
-        ))}
-      </div>
-      {menuFor(
-        cell.on,
-        <button
-          type="button"
-          className="st-more"
-          aria-label={words.menu({ panel: panelTitle(cell.on) })}
-        />,
-      )}
-    </div>
-  );
-}
-
-function PhoneTabs({
-  tabs,
-  current,
-  top,
-  onSelect,
-}: {
-  tabs: readonly PanelId[];
-  current: PhoneTab;
-  top: number;
-  onSelect: (tab: PhoneTab) => void;
-}) {
-  const all: readonly PhoneTab[] = ["keyboard", ...tabs];
-  return (
-    <div
-      role="tablist"
-      aria-label={Copy.studio.editor.tools}
-      className="st-phone-tabs"
-      style={{ top, height: PHONE_TABS }}
-      onKeyDown={(e) => {
-        const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (by === undefined) return;
-        e.preventDefault();
-        const next =
-          all[(all.indexOf(current) + by + all.length) % all.length]!;
-        onSelect(next);
-        e.currentTarget
-          .querySelector<HTMLElement>(`[data-tab="${next}"]`)
-          ?.focus();
-      }}
-    >
-      {all.map((tab) => (
-        <button
-          key={tab}
-          type="button"
-          role="tab"
-          data-tab={tab}
-          className="st-tab"
-          aria-selected={tab === current}
-          tabIndex={tab === current ? 0 : -1}
-          onClick={() => onSelect(tab)}
-        >
-          {tab === "keyboard" ? Copy.studio.editor.keyboard : panelTab(tab)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Moving a panel without dragging it: the same places, one press at a time. */
-function MoveWithKeys({
-  moving,
-  onPick,
-  onEnd,
-}: {
-  moving: Moving;
-  onPick: (place: Place) => void;
-  onEnd: (land: boolean) => void;
-}) {
-  const { places, place } = moving;
-  const copy = Copy.studio.move;
-  const i = places.indexOf(place!);
-  const go = (to: number): void =>
-    onPick(places[(to + places.length) % places.length]!);
-  return (
-    <div
-      className="st-move"
-      role="group"
-      aria-label={copy.title({ panel: panelTitle(moving.id) })}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") go(i + 1);
-        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") go(i - 1);
-        else if (e.key === "Home") go(0);
-        else if (e.key === "End") go(places.length - 1);
-        else if (e.key === "Escape") onEnd(false);
-        else return;
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-    >
-      <b>{copy.title({ panel: panelTitle(moving.id) })}</b>
-      <span className="st-move-where" role="status">
-        {copy.position({
-          place: placeInWords(place!.target, panelTitle),
-          n: i + 1,
-          total: places.length,
-        })}
-      </span>
-      <Button
-        variant="secondary"
-        size="lg"
-        aria-label={copy.previous}
-        onClick={() => go(i - 1)}
-      >
-        ←
-      </Button>
-      <Button
-        variant="secondary"
-        size="lg"
-        aria-label={copy.next}
-        onClick={() => go(i + 1)}
-      >
-        →
-      </Button>
-      <Button size="lg" autoFocus onClick={() => onEnd(true)}>
-        {copy.here}
-      </Button>
-      <Button variant="ghost" size="lg" onClick={() => onEnd(false)}>
-        {copy.cancel}
-      </Button>
-    </div>
-  );
-}

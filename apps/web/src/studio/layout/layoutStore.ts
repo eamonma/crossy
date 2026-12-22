@@ -14,7 +14,7 @@ import {
   shapeOf,
 } from "./format";
 import type { Layout, PanelBook } from "./format";
-import { FIRST_LAYOUT, PRESETS, presetById } from "./presets";
+import { FIRST_LAYOUT, PRESETS, asShipped, presetById } from "./presets";
 
 export const LAYOUTS_KEY = "crossy-studio-layouts";
 const STEPS = 50;
@@ -80,7 +80,14 @@ export interface LayoutStoreDeps {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function readStored(raw: string | null, panels: PanelBook): Stored {
+/** Every preset as it opens, by id. */
+type Shipped = ReadonlyMap<string, Layout>;
+
+function readStored(
+  raw: string | null,
+  panels: PanelBook,
+  shipped: Shipped,
+): Stored {
   let json: unknown = null;
   try {
     json = JSON.parse(raw ?? "null");
@@ -90,7 +97,7 @@ function readStored(raw: string | null, panels: PanelBook): Stored {
   const stored = isRecord(json) && json["v"] === 1 ? json : {};
   const yours: Record<string, Layout> = {};
   if (isRecord(stored["yours"]))
-    for (const { id, layout } of PRESETS)
+    for (const [id, layout] of shipped)
       if (stored["yours"][id] !== undefined)
         yours[id] = readLayout(stored["yours"][id], layout, panels);
   const saved: SavedLayout[] = [];
@@ -100,11 +107,11 @@ function readStored(raw: string | null, panels: PanelBook): Stored {
       const { id, name, layout } = one;
       if (typeof id !== "string" || typeof name !== "string") continue;
       const from = isRecord(layout) ? String(layout["from"]) : "";
-      const fallback = presetById(from) ?? presetById("fill")!;
+      const fallback = shipped.get(from) ?? shipped.get("fill")!;
       saved.push({
         id,
         name,
-        layout: readLayout(layout, fallback.layout, panels),
+        layout: readLayout(layout, fallback, panels),
       });
     }
   const known = (id: unknown): id is string =>
@@ -133,6 +140,9 @@ export function createLayoutStore({
   newId,
 }: LayoutStoreDeps): LayoutStore {
   const listeners = createListeners();
+  const shipped: Shipped = new Map(
+    PRESETS.map((preset) => [preset.id, asShipped(preset, panels)]),
+  );
   /** False once the browser refuses to read or write: what is in hand is then all there is. */
   let keeping = storage !== null;
   const load = (): Stored => {
@@ -142,7 +152,7 @@ export function createLayoutStore({
     } catch {
       keeping = false;
     }
-    return readStored(raw, panels);
+    return readStored(raw, panels, shipped);
   };
 
   let stored = load();
@@ -156,7 +166,8 @@ export function createLayoutStore({
   const layoutFor = (id: string): Layout =>
     stored.saved.find((one) => one.id === id)?.layout ??
     stored.yours[id] ??
-    (presetById(id) ?? presetById(FIRST_LAYOUT)!).layout;
+    shipped.get(id) ??
+    shipped.get(FIRST_LAYOUT)!;
   const build = (): DeskState => {
     const layout = layoutFor(current);
     if (maximized !== null && placeOf(layout, maximized) === null)
@@ -233,8 +244,7 @@ export function createLayoutStore({
         };
       const yours = { ...latest.yours, [current]: layout };
       // Moved back by hand to how it shipped is not changed.
-      if (sameLayout(layout, presetById(current)!.layout))
-        delete yours[current];
+      if (sameLayout(layout, shipped.get(current)!)) delete yours[current];
       return { yours };
     });
   }

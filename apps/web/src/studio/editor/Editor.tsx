@@ -54,7 +54,7 @@ import {
 import { createTimeline } from "./timeline";
 import { TopBar } from "./TopBar";
 import { Workspace } from "./Workspace";
-import type { PhoneTab } from "./Workspace";
+import type { PhoneTab } from "./PhoneTabs";
 
 const PHONE = "(max-width: 767px)";
 const watchPhone = (tell: () => void): (() => void) => {
