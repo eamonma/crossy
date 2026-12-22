@@ -1,0 +1,295 @@
+/* Where the Studio's commands show: the menu on the grid, the bar beside a selected area and the
+   toolbar. Tokens only (TOKENS.md). */
+
+/* ---- The menu on the grid ---- */
+/* Where a pointer menu opens: a point with no size of its own. */
+.st-menu-point {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.st-menu [data-slot="dropdown-menu-item"] {
+  min-height: 1.75rem;
+  padding-inline: var(--spacing-2);
+}
+.st-menu-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  padding-inline: var(--spacing-1);
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-semibold);
+}
+.st-menu-name[data-large] {
+  padding: var(--spacing-4) var(--spacing-4) 0;
+  font-size: var(--text-lead);
+}
+.st-menu-pattern {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-menu-text {
+  flex: 1;
+  min-width: 0;
+}
+.st-menu-note {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+}
+
+/* The same on a phone: a sheet with rows a thumb can hit. */
+.st-menu-rows {
+  max-height: 66dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--spacing-4)
+    calc(env(safe-area-inset-bottom) + var(--spacing-3));
+}
+.st-menu-rows > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-menu-rows > ul + ul {
+  border-top: 1px solid var(--color-border);
+}
+.st-menu-row {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--spacing-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  text-align: left;
+  outline: none;
+  touch-action: manipulation;
+}
+.st-menu-row:disabled {
+  color: var(--color-text-muted);
+}
+.st-menu-row:active:not(:disabled) {
+  background: var(--color-fill-quiet);
+}
+.st-menu-row:focus-visible {
+  border-radius: var(--radius-3);
+  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+}
+
+/* ---- The bar beside a selected area ---- */
+.st-area {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: var(--spacing-1);
+  border-radius: var(--radius-5);
+  background: var(--color-panel);
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-lg);
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+/* Out of the way while a square is being pressed or the area is being stretched. */
+.st-area[data-quiet] {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+.st-area-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.st-area-count {
+  min-width: 1.75rem;
+  margin: 0 var(--spacing-1);
+  padding: 2px var(--spacing-1);
+  border-radius: var(--radius-3);
+  background: var(--color-fill-gold);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: 1.25rem;
+  text-align: center;
+}
+/* Upright, for the room beside a grid that fills the height. */
+.st-area[data-upright] {
+  width: 14rem;
+}
+.st-area[data-upright] .st-area-buttons {
+  flex-direction: column;
+  align-items: stretch;
+}
+.st-area[data-upright] .st-area-buttons > button {
+  justify-content: flex-start;
+}
+.st-area[data-upright] .st-area-count {
+  align-self: flex-start;
+  margin: var(--spacing-1) var(--spacing-3);
+}
+.st-area[data-upright] .st-area-buttons > button:last-child {
+  position: absolute;
+  top: var(--spacing-1);
+  right: var(--spacing-1);
+}
+/* The note fills the width the buttons make and never adds to it. */
+.st-area-note {
+  contain: inline-size;
+  margin: 0;
+  padding: var(--spacing-1) var(--spacing-3) var(--spacing-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.125rem;
+}
+.st-area-note > span + span::before {
+  content: " · ";
+}
+.st-area[data-upright] .st-area-note > span {
+  display: block;
+}
+.st-area[data-upright] .st-area-note > span::before {
+  content: none;
+}
+.st-area button[aria-disabled="true"],
+.st-tools button[aria-disabled="true"] {
+  color: var(--color-sand-9);
+  cursor: default;
+}
+
+/* On a phone: a strip under the tabs. */
+.st-area[data-form="phone"] {
+  right: 0;
+  width: auto;
+  max-width: none;
+  padding: var(--spacing-2) var(--spacing-4) var(--spacing-3);
+  border-radius: 0;
+  box-shadow: var(--shadow-lg);
+}
+.st-area-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  font-size: var(--text-ui);
+}
+.st-area-head small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+}
+.st-area[data-form="phone"] .st-area-buttons {
+  gap: var(--spacing-2);
+  margin: 0 calc(-1 * var(--spacing-4));
+  padding: var(--spacing-2) var(--spacing-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.st-area[data-form="phone"] .st-area-note {
+  padding: var(--spacing-1) 0 0;
+}
+
+/* ---- The toolbar ---- */
+.st-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--spacing-1);
+  height: 44px;
+  padding: 0 var(--spacing-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.st-tools-scroll {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.st-tools-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--spacing-2);
+}
+.st-tools-group + .st-tools-group {
+  border-left: 1px solid var(--color-border);
+}
+.st-tools-group > .st-caps {
+  margin-right: var(--spacing-1);
+}
+.st-tools-group [aria-pressed="true"] {
+  background: var(--color-fill-gold-strong);
+}
+.st-tools-key {
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--text-caption);
+}
+/* It gives up its headings before it scrolls. */
+@media (max-width: 84rem) {
+  .st-tools-group > .st-caps {
+    display: none;
+  }
+}
+
+/* ---- A command's tip ---- */
+.st-tip kbd {
+  margin-left: var(--spacing-2);
+  font-family: inherit;
+  opacity: 0.7;
+}
+.st-tip-note {
+  display: block;
+  opacity: 0.8;
+}
+
+/* ---- The list of keyboard shortcuts ---- */
+.st-keys {
+  max-height: 68dvh;
+  margin-right: calc(-1 * var(--spacing-2));
+  padding-right: var(--spacing-2);
+  overflow-y: auto;
+}
+.st-keys section + section {
+  margin-top: var(--spacing-5);
+}
+.st-keys ul {
+  margin: var(--spacing-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.st-keys li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  min-height: 2.25rem;
+  font-size: var(--text-ui);
+}
+.st-keys-caps {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-area {
+    transition: none;
+  }
+}

@@ -20,6 +20,9 @@ export interface WordListHeader {
   words: number;
   /** The lowest score in the file. */
   minScore: number;
+  /** Where the crude words are, counting from 0 in ASCII order: each as how far it is past the one
+   * before. They are left out of a fill unless a request allows them. */
+  crude?: readonly number[];
   /** The list's copyright and licence text, which must stay with every copy. */
   notice: string;
 }
@@ -30,12 +33,24 @@ export interface WordListFile {
 }
 
 export function encodeWordList(
-  header: Omit<WordListHeader, "words">,
+  header: Omit<WordListHeader, "words" | "crude">,
   entries: Iterable<readonly [string, number]>,
+  isCrude: (word: string) => boolean = () => false,
 ): Uint8Array {
   const sorted = [...entries].sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const bytes: number[] = [];
-  const line = JSON.stringify({ ...header, words: sorted.length });
+  let last = 0;
+  const crude = sorted.flatMap(([word], i) => {
+    if (!isCrude(word)) return [];
+    const step = i - last;
+    last = i;
+    return [step];
+  });
+  const line = JSON.stringify({
+    ...header,
+    words: sorted.length,
+    ...(crude.length > 0 && { crude }),
+  });
   // ASCII only, so a byte is a character and the header needs no text decoder.
   for (const ch of MAGIC + line + "\n") {
     const c = ch.codePointAt(0)!;
@@ -98,8 +113,16 @@ export function decodeWordList(bytes: Uint8Array): WordListFile {
       to += shared;
     } else letters[to++] = b - A;
   }
+  const crude = new Uint8Array(n);
+  let at = 0;
+  for (const step of header.crude ?? []) crude[(at += step)] = 1;
   return {
     header,
-    lexicon: Lexicon.fromSorted(letters, lengths, bytes.subarray(scoresAt)),
+    lexicon: Lexicon.fromSorted(
+      letters,
+      lengths,
+      bytes.subarray(scoresAt),
+      crude,
+    ),
   };
 }

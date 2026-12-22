@@ -49,6 +49,9 @@ export interface SessionState {
   readonly direction: Direction;
   /** A selected area: two corners and the squares between them. */
   readonly area: SelectedArea | null;
+  /** A tap stretches the area instead of moving the cursor: the way to select with no Shift key
+   * and no drag. It ends with the area. */
+  readonly selecting: boolean;
   readonly tool: Tool;
   /** A word shown in an entry but not in the grid. */
   readonly trying: TriedWord | null;

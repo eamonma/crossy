@@ -10,10 +10,9 @@ import { createSource } from "../../grid/source";
 import { fakeServices } from "../contracts/fakes";
 import type { StudioStore } from "../contracts";
 import { NO_MARKS } from "./marks";
-import type { BoardMarks } from "./marks";
+import type { BoardMarks } from "../contracts";
 import { looks, openPuzzle } from "./openPuzzle.test-util";
 import { StudioBoard } from "./StudioBoard";
-import type { StudioBoardExtras } from "./StudioBoard";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -43,7 +42,7 @@ const ROWS = ["CAT.", ".#..", "...."];
 const services = fakeServices();
 function mount(
   studio: StudioStore,
-  over: Partial<Parameters<typeof StudioBoard>[0]> & StudioBoardExtras = {},
+  over: Partial<Parameters<typeof StudioBoard>[0]> = {},
 ) {
   act(() =>
     root.render(
@@ -259,7 +258,23 @@ describe("StudioBoard: the menu", () => {
     const onMenu = vi.fn();
     mount(openPuzzle(ROWS, { cursor: 6 }), { onMenu });
     key("F10", { shiftKey: true });
-    expect(onMenu).toHaveBeenCalledWith({ squares: [6], x: 25, y: 15 });
+    expect(onMenu).toHaveBeenCalledWith({
+      squares: [6],
+      x: 25,
+      y: 15,
+      byKey: true,
+    });
+  });
+});
+
+describe("StudioBoard: a command being pointed at", () => {
+  it("fades the letters it would take out, and nothing else is drawn again", () => {
+    const losing = createSource<ReadonlySet<number>>(new Set());
+    mount(openPuzzle(ROWS), { losing });
+    const faded = () => page.querySelector('[data-layer="losing"]');
+    expect(faded()?.childElementCount ?? 0).toBe(0);
+    act(() => losing.set(new Set([0, 1])));
+    expect(faded()?.childElementCount).toBe(1);
   });
 });
 

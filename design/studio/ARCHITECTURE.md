@@ -426,14 +426,15 @@ command and one undo step. Commands use the glossary's verbs:
 
 `fill`, `clear`, `accept`, `lock`, `unlock`, `addBlock`, `removeBlock`, `setVoid`, `setBar`,
 `setCircle`, `setShade`, `setGiven`, `resize`, `acceptAutofill`, `addClue`, `editClue`,
-`acceptClue`, `setFinalClue`, `removeClue`, `setAnswer`, `removeAnswer`, `addThemeEntry`,
-`removeThemeEntry`, `exclude`, `allow`, `setAutofill`, `setRule`, `setMeta`, `setNotes`.
+`acceptClue`, `setFinalClue`, `removeClue`, `moveClue`, `setAnswer`, `removeAnswer`,
+`addThemeEntry`, `removeThemeEntry`, `exclude`, `allow`, `setAutofill`, `setRule`, `setMeta`,
+`setNotes`.
 
 A command the document cannot take, or that changes nothing, gives the same document back.
 `vectors/studio/commands.json` pins each one. Four rules it settles:
 
 - A black square and its partners go in together or not at all, so a lock on one of them stops
-  all of them.
+  all of them. With `alone` the maker means this one square: its partners stay as they are.
 - Typing over a suggestion makes the letter the maker's, even when it is the same letter.
 - `removeThemeEntry` takes the record out when nothing else was written about the answer and the
   grid does not spell it. Otherwise only the mark goes.
@@ -660,7 +661,8 @@ because they wrote them, which is a matter for the room, not the types (section 
   document, so a fill can be explained: each suggested letter names its run, and the run names
   the lists and versions, the minimum score, the seed and the engine.
 - **Excluding a word** has two scopes: this puzzle (`autofill.excluded`) or always (the maker's
-  own edits).
+  own edits). Until there is an account to keep them in, the words excluded for good stay on the
+  device, with the setting for crude words.
 - **A maker's own large list** (uploaded, hundreds of thousands of lines) is one stored file per
   version with a metadata row, private to its owner and never shared between accounts. Not in the
   first build; the list reference already allows it.
@@ -679,7 +681,9 @@ text, since a number means nothing in the next puzzle.
 Saved layouts and Studio preferences are per person: one row, saved whole with a revision. Which
 layout a puzzle was last opened in, the selection, zoom and panel sizes are kept on the device.
 None of it is in the document, in a snapshot or in an edition (INV-S13). Until there is an
-account to keep them with, layouts and preferences are on the device too.
+account to keep them with, layouts and preferences are on the device too. So are the warnings a
+maker ignored in a puzzle's grid: a clue's ignored warnings are in the document, and the document has
+no place for the grid's yet.
 
 ### 6.4 Import and export
 
@@ -964,8 +968,8 @@ else changes:
 
 ```ts
 interface FillPort {
-  /** Download and index the word list. */
-  ready(): Promise<void>;
+  /** Download and index the word list, saying how much of it has come, 0 to 1. */
+  ready(heard?: (share: number) => void): Promise<void>;
   /** Counts and possible letters per entry and square; names the entry at fault if none fit. */
   survey(req: FillRequest): Promise<Survey>;
   /** Words that fit one entry, each tried against the rest of the grid. A word may be reported
@@ -993,6 +997,10 @@ interface FillPort {
   buildAround(
     req: BuildAroundRequest,
   ): AsyncIterable<BuildProgress | BuildResult>;
+  /** Look through the word list itself: ? for any letter, * for any number of them. */
+  findWords(req: WordsRequest): Promise<FoundWords>;
+  /** Each word's score, or null when the list lacks it. */
+  scores(words: string[]): Promise<(number | null)[]>;
   /** Stop. A search ends with a result of "stopped" that keeps what it had. */
   cancel(requestId: string): void;
 }
@@ -1004,11 +1012,20 @@ interface FillRequest {
   wordLists: WordListRef[];
   minScore: number;
   excluded: string[];
+  crude?: boolean; // crude words may be used
   ownWords: number;
 }
 ```
 
 A void is written "#". List it in `locked` when asking for fixes, so that none offers to remove it.
+
+**One session for each open puzzle.** Screens do not call the port. The session
+(`apps/web/src/studio/contracts/autofill.ts`) asks every question for one puzzle: it surveys the
+grid as it changes, runs one search at a time, and puts the result in the puzzle as one undo step.
+A search that ends with a full grid can be drawn before the puzzle has it. Its letters then wait,
+and go in by themselves before an edit, another run, or the page closing, so they are never lost
+and never replace what the maker typed. Changing the grid while a search runs ends the search,
+since its answer would be for a grid that has gone.
 
 **What a search says about itself.** `trace` asks for a record of what the search did, sent in
 batches with each progress: every step of an autofill (`packages/fill/src/trace.ts`), and for a
@@ -1017,7 +1034,9 @@ few percent, and is plain numbers, so a run can be drawn live or kept and played
 must be made from the trace and claim no more than it holds.
 
 **The first word list** is a file in `packages/fill/words`, beside its licence, which also travels
-inside the file. A script builds it from a pinned download and leaves out slurs, listed as hashes.
+inside the file. A script builds it from a pinned download, leaves out slurs and marks crude words,
+both listed as hashes. A crude word is never suggested or used unless the maker turns on a setting,
+and always stands when the maker types it.
 It is served under a name with a content hash and fetched only when a puzzle opens.
 
 Requests and results are plain data, so the port runs over `postMessage` today and over HTTP

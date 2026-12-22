@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { excludedHashes, hashOf } from "../scripts/exclusions";
+import { hashesIn, hashOf } from "../scripts/exclusions";
 import { listBytes, shippedList } from "../scripts/shippedList";
+import { hasBit, members } from "./bits";
 import { Lexicon, wordAt } from "./lexicon";
 import { decodeWordList, encodeWordList } from "./wordList";
 import { WORD_LISTS, wordListFor } from "./wordLists";
@@ -35,6 +36,22 @@ describe("the word list file", () => {
     expect(file.lexicon.size).toBe(6);
   });
 
+  test("keeps which words are crude", () => {
+    const words = [
+      ["ARE", 60],
+      ["BAR", 90],
+      ["CAR", 60],
+      ["CATS", 60],
+    ] as const;
+    const { lexicon } = decodeWordList(
+      encodeWordList(header, words, (w) => w === "BAR" || w === "CATS"),
+    );
+    const crude = [...lexicon.tables.values()].flatMap((t) =>
+      members(t.crude).map((id) => wordAt(t, id)),
+    );
+    expect(crude).toEqual(["BAR", "CATS"]);
+  });
+
   test("refuses a file that is not one, or is cut short", () => {
     const bytes = encodeWordList(header, [
       ["CAT", 50],
@@ -62,6 +79,22 @@ describe("Lexicon", () => {
     expect(lex.scoreOf("CAT")).toBe(60);
     expect(lex.scoreOf("cat")).toBeNull();
     expect(lex.has("DOG")).toBe(false);
+  });
+
+  test("a view with more words keeps which are crude", () => {
+    const marked = Lexicon.fromEntries(
+      [
+        ["CAT", 60],
+        ["CAR", 55],
+        ["ARE", 70],
+      ],
+      new Set(["CAR", "CAT"]),
+    );
+    const table = marked.withWords(["BAT", "ZOO"], 58).tables.get(3)!;
+    expect(members(table.crude).map((id) => wordAt(table, id))).toEqual([
+      "CAT",
+      "CAR",
+    ]);
   });
 
   test("a view with more words leaves the list alone and puts them in order", () => {
@@ -109,8 +142,22 @@ describe("the shipped list", () => {
     expect(licence).toContain(info.copyright);
   });
 
+  test("marks the crude words, and only those", () => {
+    const crude = hashesIn("crude");
+    let marked = 0;
+    let wrong = 0;
+    for (const t of lexicon.tables.values())
+      for (let i = 0; i < t.n; i++) {
+        const is = hasBit(t.crude, i);
+        if (is) marked++;
+        if (is !== crude.has(hashOf(wordAt(t, i)))) wrong++;
+      }
+    expect(marked).toBeGreaterThan(800);
+    expect(wrong).toBe(0);
+  });
+
   test("holds no excluded word, and keeps to its scores", () => {
-    const excluded = excludedHashes();
+    const excluded = hashesIn("excluded");
     expect(excluded.size).toBeGreaterThan(100);
     let found = 0;
     for (const t of lexicon.tables.values())

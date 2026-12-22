@@ -261,27 +261,25 @@ async function useFill(): Promise<void> {
 }
 
 describe("the frame", () => {
-  it("gives a new puzzle's grid the room while its panels are being made", async () => {
+  it("opens a new puzzle at its theme, with the grid beside it", async () => {
     await newPuzzle();
-    await find("Expand Theme entries");
-    expect(parseInt(panel("grid").style.width)).toBeGreaterThan(1300);
+    expect(panel("themeEntries").hidden).toBe(false);
+    expect(panel("themeEntries").textContent).toContain("Build a grid");
+    expect(parseInt(panel("grid").style.width)).toBeGreaterThan(700);
   });
 
   it("shows the layout chosen, and its panels by name", async () => {
     await newPuzzle();
     await press("All fill tools", '[role="radio"]');
-    for (const id of ["grid", "statistics"])
+    for (const id of ["grid", "statistics", "fill", "todo", "wordList"])
       expect(panel(id).hidden, id).toBe(false);
-    for (const name of ["Expand Fill", "Expand To do", "Expand Word list"])
-      await find(name);
-    expect(named("Expand Theme entries")).toBeUndefined();
+    expect(panel("themeEntries").hidden).toBe(true);
     expect(panel("statistics").textContent).toContain("Word count30");
   });
 
   it("moves a panel with the keyboard alone, and Undo puts it back", async () => {
     await newPuzzle();
     await press("Fill and to do", '[role="radio"]');
-    await press("Expand To do");
     const element = panel("todo");
     const before = element.style.left;
     (await find("To do panel")).focus();

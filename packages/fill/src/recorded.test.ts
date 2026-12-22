@@ -29,6 +29,8 @@ const request = (
   minScore,
   excluded,
   ownWords: 0,
+  // The recordings were made before crude words were set apart.
+  crude: true,
 });
 const digest = (data: Int32Array | string) =>
   createHash("sha256").update(data).digest("hex").slice(0, 16);
@@ -215,6 +217,7 @@ describe("buildAround", () => {
             minScore: 50,
             excluded: [],
             ownWords: 0,
+            crude: true,
             budgetMs: c.timeoutMs,
             seed: c.seed,
             trace,

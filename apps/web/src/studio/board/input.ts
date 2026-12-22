@@ -131,6 +131,12 @@ function createBoardInput(studio: StudioStore): BoardInput {
           area: { anchor, focus, squares },
         });
       }
+      case "beginArea": {
+        leaveRebus();
+        const { cursor } = session.read();
+        const area = { anchor: cursor, focus: cursor, squares: [cursor] };
+        return session.set({ area, selecting: true, tool: "select" });
+      }
       case "clearArea":
         return session.set({ area: null });
       case "stopTrying":

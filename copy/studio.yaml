@@ -153,7 +153,7 @@ messages:
     text: Symmetry
     note: Label over the choice of symmetry for the black squares.
   studio.create.symmetryHint:
-    text: Adding a black square also adds its partners.
+    text: Adding a black square also adds its matching squares.
     note: Under the symmetry choice.
   studio.symmetry.rotational:
     text: Half turn

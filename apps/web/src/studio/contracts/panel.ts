@@ -3,19 +3,33 @@
 // never moved in the page, so its scroll position, focus and half-typed text survive any layout
 // change. A panel that is behind a tab stays mounted and is hidden.
 import type { ComponentType } from "react";
+import type { AutofillSession } from "./autofill";
 import type { DefinitionSource } from "./definitions";
 import type { FillPort } from "./fill";
 import type { LayoutControls, PanelId } from "./layout";
-import type { PreferenceStore } from "./preferences";
+import type {
+  IgnoredWarnings,
+  OwnWordsStore,
+  PreferenceStore,
+} from "./preferences";
 import type { PublishPort } from "./publish";
 import type { StudioStore } from "./store";
 
 /** What the Studio's screens reach beside the puzzle itself. */
-export interface StudioServices {
+export interface StudioServices extends DeviceServices {
+  /** Autofill for the open puzzle. */
+  readonly autofill: AutofillSession;
+}
+
+/** The ones that serve every puzzle on this device. */
+export interface DeviceServices {
+  /** The filler itself. A screen asks `autofill`, never this. */
   readonly fill: FillPort;
   readonly definitions: DefinitionSource;
   readonly publish: PublishPort;
   readonly preferences: PreferenceStore;
+  readonly ownWords: OwnWordsStore;
+  readonly ignored: IgnoredWarnings;
 }
 
 export interface PanelProps {

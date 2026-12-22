@@ -17,8 +17,10 @@ import type {
   FillRequest,
   FillResult,
   FixesRequest,
+  FoundWords,
   SuggestedFix,
   Survey,
+  WordsRequest,
 } from "@crossy/fill";
 
 export type {
@@ -36,15 +38,18 @@ export type {
   FillRequest,
   FillResult,
   FixesRequest,
+  FoundWords,
   SuggestedFix,
   Survey,
   TraceChunk,
   Trouble,
+  WordsRequest,
 } from "@crossy/fill";
 
 export interface FillPort {
-  /** Download and index the word list. Resolves when words can be asked for. */
-  ready(): Promise<void>;
+  /** Download and index the word list. Resolves when words can be asked for. `heard` is told how
+   * much of the file has come, 0 to 1. */
+  ready(heard?: (share: number) => void): Promise<void>;
   /** Counts and possible letters; names an entry at fault if one has no words. */
   survey(request: FillRequest): Promise<Survey>;
   /** Words that fit one entry, each tried against the rest of the grid. A word may come again when
@@ -64,6 +69,10 @@ export interface FillPort {
   buildAround(
     request: BuildAroundRequest,
   ): AsyncIterable<BuildProgress | BuildResult>;
+  /** Look through the word list itself: ? for any letter, * for any number of them. */
+  findWords(request: WordsRequest): Promise<FoundWords>;
+  /** Each word's score, or null when the word list does not have it. */
+  scores(words: readonly string[]): Promise<readonly (number | null)[]>;
   /** Stop. A search ends with a result of "stopped" that keeps what it had. Leaving a `for await`
    * early does the same without the result. */
   cancel(requestId: string): void;

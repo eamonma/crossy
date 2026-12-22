@@ -5,9 +5,12 @@ import type { DefinitionSource } from "../definitions";
 import type { FillPort, FillRequest, FillResult } from "../fill";
 import { DEFAULT_PREFERENCES } from "../preferences";
 import type { PreferenceStore, StudioPreferences } from "../preferences";
+import { createIgnoredWarnings } from "../../storage/ignoredWarnings";
+import { createOwnWords } from "../../storage/ownWords";
 import { publishNotAvailable } from "../publish";
 import type { LayoutControls, LayoutState } from "../layout";
 import type { StudioServices } from "../panel";
+import { fakeAutofill } from "./autofill";
 
 const outOfTime = (requestId: string): FillResult => ({
   type: "result",
@@ -47,6 +50,14 @@ export function fakeFill(words: readonly string[] = []): FillPort {
       yield outOfTime(requestId);
     },
     async *suggestFixes() {},
+    findWords: ({ requestId, limit }) =>
+      Promise.resolve({
+        requestId,
+        total: words.length,
+        words: words.slice(0, limit).map((word) => ({ word, score: 50 })),
+      }),
+    scores: (asked) =>
+      Promise.resolve(asked.map((word) => (words.includes(word) ? 50 : null))),
     async *buildAround({ requestId }) {
       yield {
         type: "result",
@@ -91,6 +102,9 @@ export function fakeServices(
 ): StudioServices {
   return {
     fill: fakeFill(),
+    ownWords: createOwnWords(null),
+    ignored: createIgnoredWarnings(null),
+    autofill: fakeAutofill(),
     definitions: fakeDefinitions,
     publish: publishNotAvailable,
     preferences: fakePreferences(),

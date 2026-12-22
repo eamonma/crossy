@@ -4,15 +4,15 @@
 //   pnpm --filter @crossy/fill words "$PWD/xwordlist.dict"
 //
 // It checks the download against a pinned hash, keeps words of 3 to 21 letters with a score of 50
-// or more, leaves out the ones in words/excluded.txt, and writes words/<file> with the licence in
-// its header. The same input always gives the same bytes. It prints counts, never a word.
+// or more, leaves out the ones in words/excluded.txt, marks the ones in words/crude.txt, and writes
+// words/<file> with the licence in its header. The same input always gives the same bytes. It prints counts, never a word.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { encodeWordList } from "../src/wordList";
 import { WORD_LISTS } from "../src/wordLists";
-import { excludedHashes, hashOf } from "./exclusions";
+import { hashesIn, hashOf } from "./exclusions";
 
 const SOURCE_SHA256 =
   "a945a839a5f1e6f48caf9c8de446e5cd85f3567d7f62afcf54c6b738e8906ff4";
@@ -51,14 +51,20 @@ for (const line of raw.toString("utf8").split("\n")) {
   if (score > (words.get(word) ?? -1)) words.set(word, score);
 }
 const before = words.size;
-const excluded = excludedHashes();
+const excluded = hashesIn("excluded");
 for (const w of [...words.keys()]) if (excluded.has(hashOf(w))) words.delete(w);
+
+const crudeHashes = hashesIn("crude");
+const crude = new Set(
+  [...words.keys()].filter((w) => crudeHashes.has(hashOf(w))),
+);
 
 const dir = new URL("../words/", import.meta.url);
 const notice = readFileSync(new URL("cwl-LICENSE.txt", dir), "utf8");
 const plain = encodeWordList(
   { id: info.id, version: info.version, minScore: info.minScore, notice },
   words,
+  (w) => crude.has(w),
 );
 const zipped = gzipSync(plain, { level: 9 });
 // The operating system byte of a gzip header differs by machine.
@@ -68,6 +74,7 @@ console.log({
   before,
   excluded: before - words.size,
   notFound: excluded.size - (before - words.size),
+  crude: crude.size,
   words: words.size,
   maxScore: [...words.values()].reduce((a, b) => Math.max(a, b)),
   bytes: zipped.length,

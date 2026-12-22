@@ -6,6 +6,8 @@ import {
   BuildJob,
   CandidatesJob,
   FixesJob,
+  findWords,
+  scoresOf,
   survey,
   type Job,
   type Lexicon,
@@ -18,8 +20,8 @@ const SLICE_MS = 8;
 
 export interface HostOptions {
   post(message: FromWorker, transfer: ArrayBuffer[]): void;
-  /** Fetch and index a word list. */
-  load(url: string): Promise<Lexicon>;
+  /** Fetch and index a word list, saying how much of it has come, 0 to 1. */
+  load(url: string, heard: (share: number) => void): Promise<Lexicon>;
   clock(): number;
   /** Run this after any waiting message has been heard. */
   later(run: () => void): void;
@@ -52,7 +54,21 @@ export function createHost({ post, load, clock, later }: HostOptions) {
     );
   };
 
-  function begin(ask: Exclude<Ask, { op: "survey" }>, lex: Lexicon) {
+  /** Questions answered at once. Null for one that takes time. */
+  function answer(ask: Ask, lex: Lexicon): unknown {
+    switch (ask.op) {
+      case "survey":
+        return survey(lex, ask.request);
+      case "words":
+        return findWords(lex, ask.request);
+      case "scores":
+        return scoresOf(lex, ask.words);
+      default:
+        return null;
+    }
+  }
+
+  function begin(ask: Ask, lex: Lexicon) {
     switch (ask.op) {
       case "candidates":
         return new CandidatesJob(lex, ask.request, clock);
@@ -69,6 +85,8 @@ export function createHost({ post, load, clock, later }: HostOptions) {
         return new FixesJob(lex, ask.request, clock);
       case "build":
         return new BuildJob(lex, ask.request, clock);
+      default:
+        throw new FillError("badRequest", `Answered already: ${ask.op}`);
     }
   }
 
@@ -94,7 +112,7 @@ export function createHost({ post, load, clock, later }: HostOptions) {
 
   return function hear(m: ToWorker): void {
     if (m.type === "load") {
-      load(m.url).then(
+      load(m.url, (share) => post({ type: "loading", share }, [])).then(
         (l) => {
           lexicon = l;
           post({ type: "ready" }, []);
@@ -113,8 +131,9 @@ export function createHost({ post, load, clock, later }: HostOptions) {
     }
     try {
       if (!lexicon) throw new FillError("badRequest", "No word list yet.");
-      if (m.ask.op === "survey") {
-        say(m.call, [survey(lexicon, m.ask.request)]);
+      const answered = answer(m.ask, lexicon);
+      if (answered !== null) {
+        say(m.call, [answered]);
         finish(m.call);
         return;
       }

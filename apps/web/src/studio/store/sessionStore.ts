@@ -10,6 +10,7 @@ export function createSessionStore(
     cursor: 0,
     direction: "across",
     area: null,
+    selecting: false,
     tool: "select",
     trying: null,
     ...start,
@@ -27,6 +28,7 @@ export function createSessionStore(
         (!trying.squares.includes(next.cursor) ||
           next.direction !== state.direction);
       if (left) next.trying = null;
+      if (next.area === null) next.selecting = false;
       const same = (Object.keys(next) as (keyof SessionState)[]).every(
         (key) => next[key] === state[key],
       );

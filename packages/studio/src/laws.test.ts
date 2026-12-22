@@ -112,6 +112,7 @@ const gridCommand: fc.Arbitrary<GridCommand> = pick<GridCommand>(
     fc.record({
       type: fc.constantFrom("addBlock" as const, "removeBlock" as const),
       squares: fc.uniqueArray(square, { minLength: 1, maxLength: 2 }),
+      alone: on,
     }),
   ],
   [
@@ -188,6 +189,15 @@ const otherCommand: fc.Arbitrary<Command> = pick<Command>(
     }),
   ],
   [2, fc.record({ type: is("removeClue" as const), letters: word, clueId })],
+  [
+    2,
+    fc.record({
+      type: is("moveClue" as const),
+      letters: word,
+      clueId,
+      to: fc.integer({ min: -1, max: 4 }),
+    }),
+  ],
   [
     2,
     written.chain((answer) =>

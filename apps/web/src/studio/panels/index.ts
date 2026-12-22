@@ -6,7 +6,12 @@ import { CluesPanel } from "../clues";
 import { panelBook } from "../layout/format";
 import type { PanelBook, PanelFacts } from "../layout/format";
 import { notBuilt } from "./NotBuilt";
+import { Fill } from "./Fill";
+import { Problems } from "./Problems";
 import { Statistics } from "./Statistics";
+import { ThemeEntries } from "./ThemeEntries";
+import { Todo } from "./Todo";
+import { WordList } from "./WordList";
 
 type Rest = Omit<
   PanelDefinition,
@@ -28,12 +33,14 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     idealSize: "wide",
     side: "right",
     phone: "tab",
+    Component: Fill,
   }),
   define("todo", {
     minSize: [168, 160],
     idealSize: "narrow",
     side: "left",
     phone: "tab",
+    Component: Todo,
   }),
   define("statistics", {
     minSize: [220, 180],
@@ -54,18 +61,21 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     idealSize: "narrow",
     side: "right",
     phone: "tab",
+    Component: Problems,
   }),
   define("wordList", {
     minSize: [184, 200],
     idealSize: "narrow",
     side: "left",
     phone: "tab",
+    Component: WordList,
   }),
   define("themeEntries", {
     minSize: [280, 240],
     idealSize: "wide",
     side: "left",
     phone: "tab",
+    Component: ThemeEntries,
   }),
 ];
 

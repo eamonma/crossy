@@ -26,7 +26,7 @@ export const WORD_LISTS: readonly WordListInfo[] = [
     words: 248_615,
     minScore: 50,
     maxScore: 100,
-    sha256: "02700bf662a2271c4d6c9944b4e8370a58dc24bbd6fd99e64d38f31dbe61e2cf",
+    sha256: "860ddafbde9b22bd8f253a65491eddb1f64dbdee7a14a140f8963a54930b4610",
     licence: "MIT",
     copyright: "Copyright (c) 2021 Crossword-Nexus",
     source: "https://github.com/Crossword-Nexus/collaborative-word-list",

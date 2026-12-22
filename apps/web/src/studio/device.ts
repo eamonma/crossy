@@ -1,8 +1,10 @@
 // What the Studio uses of this browser: storage, tabs, locks, the clock. Made once, the first time
 // the Studio opens, and handed down, so nothing below reads a global.
-import type { PuzzleRepository, StudioServices } from "./contracts";
+import type { PuzzleRepository, DeviceServices } from "./contracts";
 import { publishNotAvailable } from "./contracts";
 import { createDeviceRepository } from "./storage/deviceRepository";
+import { createIgnoredWarnings } from "./storage/ignoredWarnings";
+import { createOwnWords } from "./storage/ownWords";
 import { createPreferenceStore } from "./storage/preferences";
 import { createTabChannel } from "./storage/changes";
 import type { TabChannel } from "./storage/changes";
@@ -14,7 +16,7 @@ import { openFill } from "./fill";
 
 export interface StudioDevice {
   repository: PuzzleRepository;
-  services: StudioServices;
+  services: DeviceServices;
   channel: TabChannel;
   locks: Locks | null;
   storage: Storage | null;
@@ -51,6 +53,8 @@ export function createStudioDevice(): StudioDevice {
       definitions: createStaticDefinitionSource(),
       publish: publishNotAvailable,
       preferences: createPreferenceStore(storage),
+      ownWords: createOwnWords(storage),
+      ignored: createIgnoredWarnings(storage),
     },
     channel,
     locks: allowed(() => navigator.locks),

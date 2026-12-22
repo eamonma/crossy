@@ -1,6 +1,6 @@
 // The page's side of the autofill worker. The worker starts, and the word list is fetched, on the
 // first `ready` or the first question, which is when a puzzle opens.
-import type { BuildResult, FillResult, Survey } from "@crossy/fill";
+import type { BuildResult, FillResult, FoundWords, Survey } from "@crossy/fill";
 import type { Ask, FromWorker, ToWorker } from "./messages";
 import { FillError, type FillPort } from "../contracts/fill";
 
@@ -75,6 +75,7 @@ export function createFillClient({
   let loaded: Promise<void> | null = null;
   let settle: { done(): void; fail(e: FillError): void } | null = null;
   let status: FillStatus = "idle";
+  const hearing = new Set<(share: number) => void>();
   let crashes = 0;
   let calls = 0;
   const open = new Map<number, Answers>();
@@ -142,6 +143,9 @@ export function createFillClient({
 
   function hear(m: FromWorker) {
     switch (m.type) {
+      case "loading":
+        for (const heard of [...hearing]) heard(m.share);
+        return;
       case "ready":
         settle?.done();
         settle = null;
@@ -166,11 +170,13 @@ export function createFillClient({
     }
   }
 
-  function ready(): Promise<void> {
-    if (loaded) return loaded;
+  function ready(heard?: (share: number) => void): Promise<void> {
     // A person asking again is a fresh start.
-    crashes = 0;
-    return start();
+    if (!loaded) crashes = 0;
+    const loading = loaded ?? start();
+    if (heard === undefined) return loading;
+    hearing.add(heard);
+    return loading.finally(() => hearing.delete(heard));
   }
 
   async function* ask(
@@ -194,6 +200,13 @@ export function createFillClient({
   }
   const typed = <T>(it: AsyncGenerator<unknown>) => it as AsyncGenerator<T>;
 
+  /** A question with one answer. */
+  async function once<T>(requestId: string, question: Ask): Promise<T> {
+    for await (const answer of typed<T>(ask(requestId, question)))
+      return answer;
+    throw new FillError("badRequest", "Stopped before it was answered.");
+  }
+
   const stoppedFill = (requestId: string): FillResult => ({
     type: "result",
     requestId,
@@ -215,13 +228,11 @@ export function createFillClient({
       return () => void watchers.delete(heard);
     },
     ready,
-    async survey(request) {
-      for await (const s of typed<Survey>(
-        ask(request.requestId, { op: "survey", request }),
-      ))
-        return s;
-      throw new FillError("badRequest", "Stopped before it was answered.");
-    },
+    survey: (request) =>
+      once<Survey>(request.requestId, { op: "survey", request }),
+    findWords: (request) =>
+      once<FoundWords>(request.requestId, { op: "words", request }),
+    scores: (words) => once("scores", { op: "scores", words }),
     candidates: (request) =>
       typed(ask(request.requestId, { op: "candidates", request })),
     autofill: (request) =>

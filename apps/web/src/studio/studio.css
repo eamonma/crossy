@@ -3,11 +3,11 @@
 
 /* Every button in the Studio takes a tap 44px tall, whatever it is drawn at. */
 .st-home [data-slot="button"],
-.st-editor [data-slot="button"] {
+.st-editor :is([data-slot="button"], [data-slot="tooltip-trigger"]) {
   position: relative;
 }
 .st-home [data-slot="button"]::after,
-.st-editor [data-slot="button"]::after {
+.st-editor :is([data-slot="button"], [data-slot="tooltip-trigger"])::after {
   content: "";
   position: absolute;
   inset: 50% 0 auto;

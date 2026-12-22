@@ -100,7 +100,9 @@ export function ClueList({
               ? text.title
               : toWrite > 0
                 ? text.list.toWrite({ count: toWrite })
-                : text.list.allWritten}
+                : counts.notFilled > 0
+                  ? text.list.allFilledWritten
+                  : text.list.allWritten}
           </h2>
           <span className="shrink-0 text-caption text-text-muted tabular-nums">
             {text.list.final({ final: counts.final, total: counts.total })}

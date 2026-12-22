@@ -1,0 +1,275 @@
+/* The Fill, To do, Word list, Theme entries and Errors and warnings panels. Class names start with
+   sw-. Colour, size and time are TOKENS.md's. */
+.sw-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.sw-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) var(--spacing-4) var(--spacing-3);
+}
+.sw-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--spacing-4) var(--spacing-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sw-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  align-items: center;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-top: 1px solid var(--color-border);
+}
+.sw-panel :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A phone has room for one thing that scrolls, with the buttons over its end. */
+.sw-panel[data-form="phone"] {
+  height: auto;
+  min-height: 100%;
+}
+.sw-panel[data-form="phone"] > .sw-top {
+  gap: var(--spacing-2);
+  padding-block: var(--spacing-3) var(--spacing-2);
+}
+.sw-panel[data-form="phone"] > .sw-scroll {
+  overflow: visible;
+}
+.sw-panel[data-form="phone"] > .sw-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex-wrap: nowrap;
+  gap: var(--spacing-4);
+  padding-block: var(--spacing-2);
+  background: var(--color-panel);
+}
+
+/* ---- A message with something to do ---- */
+.sw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  border-radius: var(--radius-4);
+  background: var(--color-fill-quiet);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.sw-card > * {
+  max-width: 100%;
+}
+.sw-card[data-tone="problem"] {
+  background: var(--color-red-3);
+}
+.sw-bar {
+  width: 12rem;
+  max-width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+.sw-bar > div {
+  height: 100%;
+  background: var(--color-text);
+  transform-origin: left;
+}
+.sw-fixes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+.sw-fix {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-3);
+  background: var(--color-panel);
+  text-align: left;
+}
+
+/* ---- The entry in hand ---- */
+.sw-squares {
+  display: flex;
+}
+.sw-squares > button {
+  position: relative;
+  flex: 0 1 1.75rem;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  margin-left: -1px;
+  border: 1px solid var(--stroke);
+  background: var(--cell-default);
+  color: var(--letter);
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+.sw-squares > button:first-child {
+  margin-left: 0;
+}
+.sw-squares > [data-suggested] {
+  color: var(--letter-pencil);
+}
+.sw-squares > [aria-current="true"] {
+  background: var(--cell-current);
+}
+
+/* ---- Words ---- */
+.sw-word {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: var(--radius-3);
+}
+.sw-word-use {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 2.5rem auto;
+  gap: 2px var(--spacing-3);
+  align-items: baseline;
+  min-height: 2.25rem;
+  padding: var(--spacing-1) var(--spacing-2);
+  align-content: center;
+  border-radius: var(--radius-3);
+  text-align: left;
+}
+.sw-word-letters {
+  font-family: var(--font-mono);
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.12em;
+}
+.sw-word-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.25rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-word-note[data-few] {
+  color: var(--warning-ink);
+}
+.sw-word-works {
+  color: var(--color-success-text);
+  font-size: var(--text-caption);
+}
+.sw-word-score {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.sw-word-means {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.sw-word[data-trying] {
+  background: var(--color-fill-gold);
+}
+.sw-word > .sw-word-more {
+  visibility: hidden;
+}
+.sw-word:is([data-trying], :focus-within) > .sw-word-more {
+  visibility: visible;
+}
+.sw-row {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: baseline;
+  width: 100%;
+  min-height: 2rem;
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--radius-3);
+  font-size: var(--text-ui);
+  line-height: 1.5rem;
+  text-align: left;
+}
+.sw-row[aria-current="true"] {
+  background: var(--color-fill-gold-strong);
+}
+:is(.sw-word-use, .sw-row, .sw-fix, .sw-squares > button):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .sw-row:not([aria-current="true"]):hover,
+  .sw-fix:not(:disabled):hover {
+    background: var(--color-fill-quiet);
+  }
+}
+@media (pointer: coarse) {
+  .sw-word-use {
+    min-height: 2.75rem;
+  }
+  .sw-row {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+  .sw-panel [data-slot="button"] {
+    position: relative;
+  }
+  .sw-panel [data-slot="button"]::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: max(100%, var(--grid-touch-target));
+    transform: translateY(-50%);
+  }
+}
+
+/* A panel as narrow as a column: a word's note goes under it. */
+@container (max-width: 21rem) {
+  .sw-word-use {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .sw-word-note {
+    grid-column: 1 / -1;
+    order: 1;
+    text-align: left;
+    white-space: normal;
+  }
+  .sw-word-means {
+    order: 2;
+  }
+}
+
+/* ---- Theme entries ---- */
+.sw-theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-4);
+}
+
+/* ---- Errors and warnings ---- */
+.sw-finding {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-3);
+  align-items: baseline;
+  line-height: 1.25rem;
+}

@@ -1,0 +1,580 @@
+# The Fill, To do, Word list, Theme entries and Errors and warnings panels, and the scores in
+# Statistics. The words and the patterns for messages: design/studio/LANGUAGE.md.
+# How autofill ends and what its fixes are called: copy/studioFill.yaml.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioWords
+platforms: [web]
+banned:
+  slot: Say entry. A slot is the filler's own word for one.
+  candidate: Say words that fit.
+  cell: Say square.
+  dictionary: Say word list.
+messages:
+  # What more than one panel says about an entry
+  studioWords.entry.length:
+    text: "{count, plural, one {# letter} other {# letters}}"
+    args: { count: number }
+    note: "How long an entry is, beside its name."
+  studioWords.entry.none:
+    text: "Select a square in an entry."
+    note: "Shown when the selected square is black or in no entry."
+  studioWords.entry.goTo:
+    text: "Go to {entry}"
+    args: { entry: string }
+    note: "Button. entry is an entry's name, such as 51 Down."
+  studioWords.undo:
+    text: "Undo"
+    note: "Button after something was done. Takes it back."
+  studioWords.dismiss:
+    text: "Close"
+    note: "Button that takes away a message. Nothing else changes."
+
+  # The word list on its way
+  studioWords.list.loaded:
+    text: "{percent}% loaded"
+    args: { percent: number }
+    note: "How much of the word list has come."
+  studioWords.list.loadingHint:
+    text: "You can type while it loads."
+    note: "Under Loading the word list…."
+  studioWords.list.retry:
+    text: "Try again"
+    note: "Button after the word list did not load."
+
+  # Fill: the state of the grid
+  studioWords.fill.stop:
+    text: "Stop autofill"
+    note: "Button while autofill works. What it has so far is kept."
+  studioWords.fill.more:
+    text: "Keep going for 20 seconds"
+    note: "Button after autofill stopped or ran out of time. It goes on from where it was."
+  studioWords.fill.again:
+    text: "Try again"
+    note: "Button after no grid was found in time."
+  studioWords.fill.gridChanged:
+    text: "Autofill stopped because the grid changed."
+    note: "The person typed while autofill was working."
+  studioWords.fill.hardest:
+    text: "Hardest entries: {entries}."
+    args: { entries: string }
+    note: "Where autofill failed most. entries is a list such as 51 Down and 49 Across."
+  studioWords.fill.findFixes:
+    text: "Find a fix"
+    note: "Button under why a grid can't be filled. It looks for changes that would help."
+  studioWords.fill.fixes.title:
+    text: "Suggested fixes"
+    note: "Heading over changes that would let the grid be filled."
+  studioWords.fill.fixes.looking:
+    text: "Looking for fixes…"
+    inProgress: true
+    note: "While changes are being tried."
+  studioWords.fill.fixes.none:
+    text: "No single change fixes this. Undo your last few changes, or clear the entries near the problem."
+    note: "Every change was tried and none helped."
+  studioWords.fill.fixes.refill:
+    text: "{count, plural, one {Leaves # square to fill again.} other {Leaves # squares to fill again.}}"
+    args: { count: number }
+    note: "What a suggested fix costs: how many letters it clears."
+  studioWords.fill.fixes.themeEntry:
+    text: "{count, plural, one {This takes a theme entry out of the grid.} other {This takes # theme entries out of the grid.}}"
+    args: { count: number }
+    note: "What a suggested fix costs."
+
+  # Fill: the selected entry
+  studioWords.fill.count:
+    text: "{count, plural, one {# word fits} other {# words fit}}"
+    args: { count: number }
+    note: "How many words match the entry's letters and leave every crossing entry with a word."
+  studioWords.fill.noneFit:
+    text: "No words fit"
+    note: "In place of the count of words that fit."
+  studioWords.fill.matching:
+    text: "{count, plural, one {# word matches its letters.} other {# words match their letters.}}"
+    args: { count: number }
+    note: "Under the count of words that fit, when more match the entry's own letters but don't work with the crossing entries."
+  studioWords.fill.looking:
+    text: "Finding words that fit…"
+    inProgress: true
+    note: "Before the first words arrive."
+  studioWords.fill.filterLabel:
+    text: "Letters to match"
+    note: "Label of a field that narrows the list of words."
+  studioWords.fill.filterHint:
+    text: "Try ?A?E"
+    note: "Inside that field when it is empty. A ? is any letter."
+  studioWords.fill.filterNone:
+    text: "No word that fits matches {letters}."
+    args: { letters: string }
+    note: "The field narrowed the list to nothing. letters is such as ?A?E."
+  studioWords.fill.wordsLabel:
+    text: "Words that fit {entry}"
+    args: { entry: string }
+    note: "The list's name for a screen reader."
+  studioWords.fill.blocked:
+    text: "These words match its letters. Whether they work can't be checked until {entry} can be filled."
+    args: { entry: string }
+    note: "Over the list when another entry in the grid has no words. entry is its name."
+  studioWords.fill.noneWork:
+    text: "None of the words that match its letters works with the crossing entries. Change one of them."
+    note: "In place of the list."
+  studioWords.fill.leaves:
+    text: "{count, plural, one {Leaves {entry} # word} other {Leaves {entry} # words}}"
+    args: { entry: string, count: number }
+    note: "Beside a word: the crossing entry it leaves with the fewest words."
+  studioWords.fill.leavesOnly:
+    text: "{entry} would have to be {word}"
+    args: { entry: string, word: string }
+    note: "Beside a word that leaves a crossing entry a single word."
+  studioWords.fill.works:
+    text: "Works"
+    note: "Beside a word: a way to fill the whole grid with it was found."
+  studioWords.fill.doesNotWork:
+    text: "The grid can't be filled with this word"
+    note: "Beside a word that was tried against the whole grid."
+  studioWords.fill.stuck:
+    text: "{entry} couldn't be filled"
+    args: { entry: string }
+    note: "Beside a word that leaves a crossing entry with no words."
+  studioWords.fill.repeated:
+    text: "{word} would be in the grid twice"
+    args: { word: string }
+    note: "Beside a word that would force the same word in two places."
+  studioWords.fill.score:
+    text: "Score {score}"
+    args: { score: number }
+    note: "A word's score, as it is spoken."
+  studioWords.fill.scoreTip:
+    text: "How good a word is for a crossword, from the word list. Higher is better."
+    note: "Explains a score."
+  studioWords.fill.use:
+    text: "Use {word}"
+    args: { word: string }
+    note: "Button that puts a word in the grid."
+  studioWords.fill.exclude:
+    text: "Exclude {word}"
+    args: { word: string }
+    note: "Button. Autofill won't use the word in this puzzle, and it is no longer suggested."
+  studioWords.fill.excluded:
+    text: "{word} is excluded from this puzzle."
+    args: { word: string }
+    note: "After a word was excluded."
+  studioWords.fill.excludeAlways:
+    text: "Always exclude"
+    note: "Button after a word was excluded from one puzzle. It then is excluded from every puzzle."
+  studioWords.fill.excludedAlways:
+    text: "{word} is excluded from every puzzle."
+    args: { word: string }
+    note: "After Always exclude."
+  studioWords.fill.showBad:
+    text: "{count, plural, one {Show # word that doesn't work} other {Show # words that don't work}}"
+    args: { count: number }
+    note: "Button under the list of words."
+  studioWords.fill.hideBad:
+    text: "Hide words that don't work"
+    note: "Button under the list of words."
+  studioWords.fill.noneOfFirst:
+    text: "None of the first {count} words tried works. Narrow the list with the letters you want."
+    args: { count: number }
+    note: "In place of the list, when many words match and none of those tried works. count is 2 or more."
+  studioWords.fill.moreWords:
+    text: "Show more words"
+    note: "Button at the end of the list of words."
+  studioWords.fill.word.suggested:
+    text: "Suggested"
+    note: "Beside an entry whose word autofill put in and nobody has accepted."
+  studioWords.fill.word.notListed:
+    text: "{word} isn't in the word list. If it's spelled right, you can keep it."
+    args: { word: string }
+    note: "Under an entry the person filled."
+  studioWords.fill.word.accept:
+    text: "Accept word"
+    note: "Button that keeps a suggested word."
+  studioWords.fill.word.clear:
+    text: "Clear entry"
+    note: "Button that empties the selected entry."
+  studioWords.fill.word.clearHint:
+    text: "Letters used by filled crossing entries stay."
+    note: "Under Clear entry."
+  studioWords.fill.word.others:
+    text: "Show other words"
+    note: "Button on a filled entry. Lists words that could stand in its place."
+  studioWords.fill.word.locked:
+    text: "Locked. Autofill and fixes won't change it."
+    note: "Under an entry that is locked."
+  studioWords.fill.autofill:
+    text: "Autofill grid"
+    note: "Button. Fills every empty square."
+  studioWords.fill.acceptAll:
+    text: "Accept all suggestions"
+    note: "Button when every square is filled and some are suggestions. Keeps every one."
+  studioWords.fill.autofillAgain:
+    text: "Autofill again"
+    note: "Button when every square is filled and some are suggestions. Finds other words for the suggestions."
+  studioWords.fill.autofillEntry:
+    text: "Autofill around {entry}"
+    args: { entry: string }
+    note: "Button. Fills this entry and the ones that cross it."
+  studioWords.fill.goHardest:
+    text: "Go to hardest entry"
+    note: "Button. Selects the unfilled entry with the fewest words that fit."
+  studioWords.fill.moreActions:
+    text: "More ways to fill"
+    note: "Button on a phone that opens a menu of the actions there is no room for."
+  studioWords.fill.gridFilled:
+    text: "Every square is filled."
+    note: "In place of the buttons that fill the grid."
+  studioWords.fill.minScore:
+    text: "Minimum score"
+    note: "Label of a choice of 50, 60 or 80."
+  studioWords.fill.minScoreHint:
+    text: "The lowest score autofill may use. A higher one gives better words and makes the grid harder to fill."
+    note: "Explains Minimum score."
+
+  # To do
+  studioWords.todo.left:
+    text: "{count, plural, one {# left} other {# left}}"
+    args: { count: number }
+    note: "How many things are left to do on the puzzle."
+  studioWords.todo.allDone:
+    text: "All done"
+    note: "Nothing is left to do on the puzzle."
+  studioWords.todo.notStarted:
+    text: "Nothing to do yet. Add black squares or theme entries to begin."
+    note: "The grid has no black squares, letters or theme entries."
+  studioWords.todo.done:
+    text: "Every entry is filled and has a clue."
+    note: "Shown when nothing is left."
+  studioWords.todo.group.stuck:
+    text: "Can't be filled"
+    note: "Heading over entries with no words that fit."
+  studioWords.todo.group.few:
+    text: "Few words fit"
+    note: "Heading over unfilled entries with ten words or fewer."
+  studioWords.todo.group.empty:
+    text: "Not filled"
+    note: "Heading over the other unfilled entries."
+  studioWords.todo.group.suggested:
+    text: "Suggestions to accept"
+    note: "Heading over entries autofill filled that nobody has accepted."
+  studioWords.todo.group.noClue:
+    text: "Needs a clue"
+    note: "Heading over filled entries with no clue."
+  studioWords.todo.noWords:
+    text: "no words fit"
+    note: "On an entry's row."
+  studioWords.todo.wordsFit:
+    text: "{count, plural, one {# word fits} other {# words fit}}"
+    args: { count: number }
+    note: "On an entry's row, as it is spoken."
+  studioWords.todo.problems:
+    text: "{count, plural, one {# error or warning} other {# errors and warnings}}"
+    args: { count: number }
+    note: "Button at the end of the list that opens Errors and warnings."
+
+  # Errors and warnings
+  studioWords.problems.clear:
+    text: "No errors or warnings."
+    note: "In place of the lists."
+  studioWords.problems.errors:
+    text: "Errors"
+    note: "Heading over what must be fixed before publishing."
+  studioWords.problems.errorsHint:
+    text: "Fix these before you publish."
+    note: "Under Errors."
+  studioWords.problems.warnings:
+    text: "Warnings"
+    note: "Heading over what can be ignored."
+  studioWords.problems.warningsHint:
+    text: "You can publish with these."
+    note: "Under Warnings."
+  studioWords.problems.ready:
+    text: "No errors. This puzzle is ready to publish."
+    note: "There are warnings at most."
+  studioWords.problems.show:
+    text: "Show"
+    note: "Button beside an error or warning. Selects the first square or entry it is about, then the next."
+  studioWords.problems.showing:
+    text: "{index} of {count}"
+    args: { index: number, count: number }
+    note: "Beside Show, which place is selected now."
+  studioWords.problems.ignore:
+    text: "Ignore"
+    note: "Button beside a warning."
+  studioWords.problems.ignored:
+    text: "{count, plural, one {# ignored warning} other {# ignored warnings}}"
+    args: { count: number }
+    note: "Button that shows the ignored warnings."
+  studioWords.problems.unignore:
+    text: "Stop ignoring"
+    note: "Button beside an ignored warning."
+  studioWords.problems.error.squareEmpty:
+    text: "{count, plural, one {# square is empty.} other {# squares are empty.}}"
+    args: { count: number }
+    note: "An error."
+  studioWords.problems.error.suggestionNotAccepted:
+    text: "{count, plural, one {# letter is still a suggestion. Accept it or change it.} other {# letters are still suggestions. Accept them or change them.}}"
+    args: { count: number }
+    note: "An error."
+  studioWords.problems.error.clueMissing:
+    text: "{count, plural, one {# entry needs a clue.} other {# entries need clues.}}"
+    args: { count: number }
+    note: "An error."
+  studioWords.problems.error.clueNotAccepted:
+    text: "{count, plural, one {# suggested clue has not been accepted.} other {# suggested clues have not been accepted.}}"
+    args: { count: number }
+    note: "An error."
+  studioWords.problems.error.clueReferenceMissing:
+    text: "{count, plural, one {# clue mentions an entry that is no longer in the grid.} other {# clues mention entries that are no longer in the grid.}}"
+    args: { count: number }
+    note: "An error."
+  studioWords.problems.error.answerFormGuessed:
+    text: "{count, plural, one {# answer needs its spaces checked, because this puzzle prints word lengths.} other {# answers need their spaces checked, because this puzzle prints word lengths.}}"
+    args: { count: number }
+    note: "An error."
+  studioWords.problems.error.titleMissing:
+    text: "The puzzle needs a title."
+    note: "An error."
+  studioWords.problems.error.notPlayableBars:
+    text: "{count, plural, one {# square has a bar beside it. Rooms can't show bars yet.} other {# squares have bars beside them. Rooms can't show bars yet.}}"
+    args: { count: number }
+    note: "An error. A room is where people solve a puzzle together."
+  studioWords.problems.error.notPlayableGiven:
+    text: "{count, plural, one {# letter is shown from the start. Rooms can't do that yet.} other {# letters are shown from the start. Rooms can't do that yet.}}"
+    args: { count: number }
+    note: "An error. A room is where people solve a puzzle together."
+  studioWords.problems.error.oversizeGrid:
+    text: "The grid is {cols} by {rows}. The largest that can be played is {max} by {max}."
+    args: { cols: number, rows: number, max: number }
+    note: "An error."
+  studioWords.problems.warning.notSymmetric:
+    text: "{count, plural, one {# black square has no partner on the other side of the grid.} other {# black squares have no partner on the other side of the grid.}}"
+    args: { count: number }
+    note: "A warning. The puzzle asks for symmetry."
+  studioWords.problems.warning.tooManyWords:
+    text: "The grid has {count} entries. This kind of puzzle has {max} at most."
+    args: { count: number, max: number }
+    note: "A warning."
+  studioWords.problems.warning.entryTooShort:
+    text: "{count, plural, one {# entry has fewer than {min} letters.} other {# entries have fewer than {min} letters.}}"
+    args: { count: number, min: number }
+    note: "A warning."
+  studioWords.problems.warning.squareUnchecked:
+    text: "{count, plural, one {# square is in only one entry.} other {# squares are in only one entry.}}"
+    args: { count: number }
+    note: "A warning."
+  studioWords.problems.warning.notConnected:
+    text: "{count, plural, one {Black squares cut # square off from the rest of the grid.} other {Black squares cut # squares off from the rest of the grid.}}"
+    args: { count: number }
+    note: "A warning."
+  studioWords.problems.warning.repeatedAnswer:
+    text: "{answer} is in the grid {count} times."
+    args: { answer: string, count: number }
+    note: "A warning. count is 2 or more."
+  studioWords.problems.warning.repeatedWord:
+    text: "{word} is in more than one answer: {answers}."
+    args: { word: string, answers: string }
+    note: "A warning. answers is a list such as HOTDOG and DOGHOUSE."
+  studioWords.problems.warning.repeatedWordGuessed:
+    text: "{word} may be in more than one answer: {answers}."
+    args: { word: string, answers: string }
+    note: "A warning, when it is not certain where the spaces in an answer go."
+  studioWords.problems.warning.themeEntryNotInGrid:
+    text: "{count, plural, one {A required theme entry is not in the grid: {answers}.} other {# required theme entries are not in the grid: {answers}.}}"
+    args: { count: number, answers: string }
+    note: "A warning."
+  studioWords.problems.warning.referenceChanged:
+    text: "{count, plural, one {# clue mentions an entry whose answer has changed.} other {# clues mention entries whose answers have changed.}}"
+    args: { count: number }
+    note: "A warning."
+
+  # Word list
+  studioWords.wordList.search:
+    text: "Search the word list"
+    note: "Label of the field."
+  studioWords.wordList.help:
+    text: "? is any letter. * is any number of letters."
+    note: "Under the field."
+  studioWords.wordList.follow:
+    text: "Match {entry}"
+    args: { entry: string }
+    note: "Switch. The list shows words for the selected entry. entry is its name in short, such as 49A."
+  studioWords.wordList.count:
+    text: "{count, plural, one {# word matches.} other {# words match.}}"
+    args: { count: number }
+    note: "Over the results."
+  studioWords.wordList.none:
+    text: "No words match."
+    note: "Over the results when there are none."
+  studioWords.wordList.showing:
+    text: "Showing the best {count}."
+    args: { count: number }
+    note: "After the count, when not all are shown."
+  studioWords.wordList.badPattern:
+    text: "Use letters, ? and * only."
+    note: "The field holds something else."
+  studioWords.wordList.listLabel:
+    text: "Words that match"
+    note: "The list's name for a screen reader."
+  studioWords.wordList.useIn:
+    text: "Use {word} in {entry}"
+    args: { word: string, entry: string }
+    note: "Button on a word that fits the selected entry."
+  studioWords.wordList.doesNotFit:
+    text: "{word} doesn't fit {entry}"
+    args: { word: string, entry: string }
+    note: "Spoken on a word that doesn't fit the selected entry."
+  studioWords.wordList.crude:
+    text: "Include crude words"
+    note: "Switch. Off to begin with."
+  studioWords.wordList.crudeHint:
+    text: "Suggest swear words and sexual terms, and let autofill use them. You can always type one."
+    note: "Under that switch."
+  studioWords.wordList.excluded.title:
+    text: "Excluded words"
+    note: "Heading."
+  studioWords.wordList.excluded.none:
+    text: "No excluded words. Exclude a word to stop autofill from using it."
+    note: "Under that heading."
+  studioWords.wordList.excluded.puzzle:
+    text: "In this puzzle"
+    note: "Heading over words excluded from one puzzle."
+  studioWords.wordList.excluded.always:
+    text: "In every puzzle"
+    note: "Heading over words excluded from every puzzle."
+  studioWords.wordList.excluded.allow:
+    text: "Allow {word}"
+    args: { word: string }
+    note: "Button on an excluded word. Autofill may use it again."
+  studioWords.wordList.excluded.addLabel:
+    text: "Word to exclude"
+    note: "Label of a field."
+  studioWords.wordList.excluded.add:
+    text: "Exclude"
+    note: "Button beside that field."
+  studioWords.wordList.source:
+    text: "Where it comes from"
+    note: "Link to the word list's own page."
+  studioWords.wordList.about:
+    text: "{name}, {count} words. {copyright}. {licence} licence."
+    args: { name: string, count: string, copyright: string, licence: string }
+    note: "Which word list is in use. The notice must stay."
+
+  # Theme entries
+  studioWords.theme.intro:
+    text: "The entries your puzzle is about. Add them first, and the rest of the grid goes around them."
+    note: "Shown when there are none."
+  studioWords.theme.field:
+    text: "Theme entry"
+    note: "Label of a field."
+  studioWords.theme.placeholder:
+    text: "Type a word or phrase"
+    note: "Inside the field when it is empty."
+  studioWords.theme.add:
+    text: "Add"
+    note: "Button beside the field."
+  studioWords.theme.tooShort:
+    text: "Use three letters or more."
+    note: "What was typed is too short to be a theme entry."
+  studioWords.theme.already:
+    text: "{answer} is already a theme entry."
+    args: { answer: string }
+    note: "What was typed was added before."
+  studioWords.theme.list:
+    text: "Your theme entries"
+    note: "The list's name for a screen reader."
+  studioWords.theme.written:
+    text: "How {answer} is written"
+    args: { answer: string }
+    note: "Label of a field that holds the answer with its spaces and accents."
+  studioWords.theme.writtenWrong:
+    text: "That spells {typed}. It must spell {answer}."
+    args: { typed: string, answer: string }
+    note: "The written form has other letters than the answer."
+  studioWords.theme.inGrid:
+    text: "In the grid at {entry}"
+    args: { entry: string }
+    note: "On a theme entry's row."
+  studioWords.theme.notInGrid:
+    text: "Not in the grid yet"
+    note: "On a theme entry's row."
+  studioWords.theme.tooLong:
+    text: "Too long for this grid"
+    note: "On a theme entry's row."
+  studioWords.theme.revealer:
+    text: "Revealer"
+    note: "Switch. The revealer is the entry that explains the theme."
+  studioWords.theme.required:
+    text: "Must be in the grid"
+    note: "Switch. When off, the entry is placed only if it fits."
+  studioWords.theme.remove:
+    text: "Remove {answer}"
+    args: { answer: string }
+    note: "Button. It stops being a theme entry. Its letters stay in the grid."
+  studioWords.theme.removeShort:
+    text: "Remove"
+    note: "The same button, as it is drawn on the entry's own row."
+  studioWords.theme.find:
+    text: "Find a place"
+    note: "Button on a theme entry that is not in the grid."
+  studioWords.theme.finding:
+    text: "Finding places…"
+    inProgress: true
+    note: "While places are being tried."
+  studioWords.theme.place:
+    text: "Put it at {entry}"
+    args: { entry: string }
+    note: "Button. entry is an entry's name, such as 20 Across."
+  studioWords.theme.placeWorks:
+    text: "Every other entry still has words that fit."
+    note: "Beside a place for a theme entry."
+  studioWords.theme.placeFails:
+    text: "The grid can't be filled with it here."
+    note: "Beside a place for a theme entry."
+  studioWords.theme.placeClears:
+    text: "{count, plural, one {Replaces # letter.} other {Replaces # letters.}}"
+    args: { count: number }
+    note: "Beside a place for a theme entry."
+  studioWords.theme.noPlace:
+    text: "{count, plural, one {No empty entry has # letter. Move a black square to make one.} other {No empty entry has # letters. Move a black square to make one.}}"
+    args: { count: number }
+    note: "There is nowhere for a theme entry. count is its length."
+  studioWords.theme.build:
+    text: "Build a grid"
+    note: "Button. Places the theme entries, chooses the black squares and fills the rest."
+  studioWords.theme.buildAgain:
+    text: "Build another grid"
+    note: "The same button when a grid is there already."
+  studioWords.theme.buildHint:
+    text: "Places your theme entries, adds black squares and fills the rest."
+    note: "Under Build a grid."
+  studioWords.theme.buildReplaces:
+    text: "This replaces everything in the grid. You can undo it."
+    note: "Under Build another grid."
+  studioWords.theme.cannot.notSquare:
+    text: "Building works only when the grid is as wide as it is tall."
+    note: "Why Build a grid is off."
+  studioWords.theme.cannot.symmetry:
+    text: "Building works only with rotational symmetry or none. Change it in puzzle settings."
+    note: "Why Build a grid is off."
+  studioWords.theme.cannot.shape:
+    text: "Building works only on a grid with no bars and no missing squares."
+    note: "Why Build a grid is off."
+  studioWords.theme.cannot.themeEntries:
+    text: "Building needs every required theme entry to have three letters or more, no digits, and to fit the grid."
+    note: "Why Build a grid is off."
+
+  # Statistics
+  studioWords.scores.averageIs:
+    text: "The average is {score}."
+    args: { score: number }
+    note: "Under the lowest-scored entries: the average score of every filled entry."
+  studioWords.scores.lowest:
+    text: "Lowest-scored entries"
+    note: "Heading in the Statistics panel."
+  studioWords.scores.none:
+    text: "Not in the word list"
+    note: "In place of a score."
+  studioWords.scores.hint:
+    text: "Scores come from the word list. A higher one usually means a better word for a crossword."
+    note: "Under the lowest-scored entries."

@@ -32,7 +32,10 @@ messages:
     note: Heading of the clue list. count is how many filled entries have no clue yet.
   studioClues.list.allWritten:
     text: Every entry has a clue
-    note: Heading of the clue list when no filled entry is missing a clue.
+    note: Heading of the clue list when every entry is filled and has a clue.
+  studioClues.list.allFilledWritten:
+    text: Every filled entry has a clue
+    note: Heading of the clue list when no filled entry is missing a clue and some entries are not filled yet.
   studioClues.list.nothingFilled:
     text: No entries are filled yet. Fill an entry to write its clue.
     note: Shown in place of the clue list's heading line when no entry in the grid has all its letters.
@@ -206,6 +209,10 @@ messages:
   studioClues.drafts.empty:
     text: New draft
     note: Stands for a draft with no words yet.
+  studioClues.drafts.moveUp:
+    text: "Move up: {clue}"
+    args: { clue: string }
+    note: Spoken name of the button that puts one draft before the one above it. The first draft is the one shown in the clue list until one is final. clue is its text.
   studioClues.drafts.delete:
     text: "Delete draft: {clue}"
     args: { clue: string }
