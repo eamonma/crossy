@@ -19,6 +19,7 @@ export function createPreferenceStore(
     now = {
       showDefinitions: read("showDefinitions"),
       showToolbar: read("showToolbar"),
+      crudeWords: read("crudeWords"),
     };
   } catch {
     // Refused or damaged: the defaults.

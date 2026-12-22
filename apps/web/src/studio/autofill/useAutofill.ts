@@ -8,7 +8,10 @@ import type { AutofillDeps, OwnedAutofillSession } from "./session";
 export function useAutofill(
   studio: AutofillDeps["studio"],
   device: {
-    readonly services: Pick<DeviceServices, "fill">;
+    readonly services: Pick<
+      DeviceServices,
+      "fill" | "preferences" | "ownWords"
+    >;
     readonly storage: Storage | null;
     readonly now: () => number;
   },
@@ -17,6 +20,8 @@ export function useAutofill(
     createAutofillSession({
       studio,
       fill: device.services.fill,
+      preferences: device.services.preferences,
+      ownWords: device.services.ownWords,
       searched: createSearchedPuzzles(device.storage),
       now: device.now,
     }),

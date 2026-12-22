@@ -5,8 +5,10 @@ import type { Place } from "./document";
 import type {
   BuildResult,
   BuildTraceChunk,
+  Candidate,
   FillErrorCode,
   FillResult,
+  FoundWords,
   SuggestedFix,
   Survey,
   TraceChunk,
@@ -43,6 +45,17 @@ export interface AutofillSession {
   applyFix(fix: Fix): void;
   /** Fetch the word list again after it failed. */
   retry(): void;
+
+  /** The words that fit one entry, for whoever asked last. */
+  readonly words: Source<WordsState>;
+  /** Ask for the words that fit an entry, and keep them up to date as the grid changes. Null: stop. */
+  askWords(question: WordsQuestion | null): void;
+  /** What the words in the grid and the theme entries score. Null: not in the word list. A word
+   * that has not been looked up yet is not in the map. */
+  readonly scores: Source<ReadonlyMap<string, number | null>>;
+  /** Look through the word list itself (contracts/fill.ts, `findWords`), leaving out what this
+   * puzzle may not use. */
+  findWords(pattern: string, limit: number): Promise<FoundWords>;
   /**
    * Draw how a full grid came about before the puzzle has it. `show` is called when a run ends
    * "filled", and the letters go in when it calls `place`: one undo step, and safe to call twice.
@@ -52,6 +65,25 @@ export interface AutofillSession {
    * to stop.
    */
   present(show: (place: () => void) => void): () => void;
+}
+
+export interface WordsQuestion {
+  readonly entry: Place;
+  /** Squares to look at as if they were empty, for other words in place of one that is there. */
+  readonly without?: readonly number[];
+  /** Only words of this pattern, as long as the entry: "?A???". */
+  readonly like?: string;
+  /** Stop once this many words have not been ruled out. */
+  readonly limit: number;
+}
+export interface WordsState {
+  readonly question: WordsQuestion | null;
+  /** Best first. Each has been tried against its crossing entries. A word's `works` can change
+   * once it has been tried against the whole grid. */
+  readonly list: readonly Candidate[];
+  readonly status: "idle" | "looking" | "done";
+  /** The grid has changed since, and a new list is on its way. */
+  readonly behind: boolean;
 }
 
 export type SurveyState =

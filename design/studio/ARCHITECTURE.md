@@ -660,7 +660,8 @@ because they wrote them, which is a matter for the room, not the types (section 
   document, so a fill can be explained: each suggested letter names its run, and the run names
   the lists and versions, the minimum score, the seed and the engine.
 - **Excluding a word** has two scopes: this puzzle (`autofill.excluded`) or always (the maker's
-  own edits).
+  own edits). Until there is an account to keep them in, the words excluded for good stay on the
+  device, with the setting for crude words.
 - **A maker's own large list** (uploaded, hundreds of thousands of lines) is one stored file per
   version with a metadata row, private to its owner and never shared between accounts. Not in the
   first build; the list reference already allows it.
@@ -993,6 +994,10 @@ interface FillPort {
   buildAround(
     req: BuildAroundRequest,
   ): AsyncIterable<BuildProgress | BuildResult>;
+  /** Look through the word list itself: ? for any letter, * for any number of them. */
+  findWords(req: WordsRequest): Promise<FoundWords>;
+  /** Each word's score, or null when the list lacks it. */
+  scores(words: string[]): Promise<(number | null)[]>;
   /** Stop. A search ends with a result of "stopped" that keeps what it had. */
   cancel(requestId: string): void;
 }
@@ -1004,6 +1009,7 @@ interface FillRequest {
   wordLists: WordListRef[];
   minScore: number;
   excluded: string[];
+  crude?: boolean; // crude words may be used
   ownWords: number;
 }
 ```
@@ -1025,7 +1031,9 @@ few percent, and is plain numbers, so a run can be drawn live or kept and played
 must be made from the trace and claim no more than it holds.
 
 **The first word list** is a file in `packages/fill/words`, beside its licence, which also travels
-inside the file. A script builds it from a pinned download and leaves out slurs, listed as hashes.
+inside the file. A script builds it from a pinned download, leaves out slurs and marks crude words,
+both listed as hashes. A crude word is never suggested or used unless the maker turns on a setting,
+and always stands when the maker types it.
 It is served under a name with a content hash and fetched only when a puzzle opens.
 
 Requests and results are plain data, so the port runs over `postMessage` today and over HTTP

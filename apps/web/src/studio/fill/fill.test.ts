@@ -270,6 +270,23 @@ describe("the fill port", () => {
     expect((await client.survey(ask(MINI))).fillable).toBe("notSure");
   });
 
+  test("looks words up, and says what a word scores", async () => {
+    const { client } = setUp();
+    const found = await client.findWords({
+      requestId: "w",
+      pattern: "C?T",
+      minScore: 50,
+      excluded: [],
+      limit: 3,
+    });
+    expect(found.total).toBeGreaterThan(2);
+    expect(found.words).toHaveLength(3);
+    expect(await client.scores(["CAT", "QXZZZ"])).toEqual([
+      expect.any(Number),
+      null,
+    ]);
+  });
+
   test("a request that makes no sense fails alone", async () => {
     const { client } = setUp();
     const none = client.candidates({

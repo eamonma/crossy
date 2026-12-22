@@ -17,8 +17,10 @@ import type {
   FillRequest,
   FillResult,
   FixesRequest,
+  FoundWords,
   SuggestedFix,
   Survey,
+  WordsRequest,
 } from "@crossy/fill";
 
 export type {
@@ -36,10 +38,12 @@ export type {
   FillRequest,
   FillResult,
   FixesRequest,
+  FoundWords,
   SuggestedFix,
   Survey,
   TraceChunk,
   Trouble,
+  WordsRequest,
 } from "@crossy/fill";
 
 export interface FillPort {
@@ -65,6 +69,10 @@ export interface FillPort {
   buildAround(
     request: BuildAroundRequest,
   ): AsyncIterable<BuildProgress | BuildResult>;
+  /** Look through the word list itself: ? for any letter, * for any number of them. */
+  findWords(request: WordsRequest): Promise<FoundWords>;
+  /** Each word's score, or null when the word list does not have it. */
+  scores(words: readonly string[]): Promise<readonly (number | null)[]>;
   /** Stop. A search ends with a result of "stopped" that keeps what it had. Leaving a `for await`
    * early does the same without the result. */
   cancel(requestId: string): void;

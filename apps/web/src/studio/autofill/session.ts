@@ -9,6 +9,7 @@ import type {
   BuildProgress,
   BuildResult,
   BuildTraceChunk,
+  Candidate,
   Command,
   EndedRun,
   FilledSquares,
@@ -19,12 +20,17 @@ import type {
   FillResult,
   FixesRequest,
   FixesState,
+  OwnWordsStore,
+  Place,
+  PreferenceStore,
   PuzzleView,
   RunProgress,
   RunState,
   StudioStore,
   SurveyState,
   TraceChunk,
+  WordsQuestion,
+  WordsState,
 } from "../contracts";
 import { FILLER } from "../fill/lists";
 import { builtGrid, fixCommand, placeFill, placeGrid, takes } from "./placing";
@@ -34,7 +40,10 @@ import {
   gridRequest,
   listsOf,
   suggestedIn,
+  themeEntriesOf,
+  wordsRequest,
 } from "./request";
+import type { WordRules } from "./request";
 import type { SearchedPuzzles } from "./searched";
 
 /** How long a search may take, and one that is asked to go on. */
@@ -43,6 +52,8 @@ export const MORE_MS = 20_000;
 const BUILD_MS = 30_000;
 /** How often a search says how far it is. */
 const SAY_EVERY_MS = 60;
+/** How long to look for a whole fill with each word that fits. */
+const PROVE_MS = 120;
 /** The longest look at each fix, and at all of them. */
 const EACH_FIX_MS = 400;
 const FIXES_MS = 6_000;
@@ -58,6 +69,8 @@ export interface AutofillDeps {
   };
   readonly fill: FillPort;
   readonly searched: SearchedPuzzles;
+  readonly preferences: PreferenceStore;
+  readonly ownWords: OwnWordsStore;
   /** The date, in milliseconds. */
   readonly now: () => number;
   /** `performance.now`. */
@@ -73,6 +86,12 @@ export interface OwnedAutofillSession extends AutofillSession {
 }
 
 const NO_LETTERS: ReadonlyMap<number, string> = new Map();
+const NO_WORDS: WordsState = {
+  question: null,
+  list: [],
+  status: "idle",
+  behind: false,
+};
 const NO_FIXES: FixesState = { status: "idle", list: [] };
 const NO_PROGRESS: RunProgress = {
   filled: 0,
@@ -103,6 +122,8 @@ export function createAutofillSession({
   studio,
   fill,
   searched,
+  preferences,
+  ownWords,
   now,
   clock = () => performance.now(),
   newSeed = randomSeed,
@@ -110,11 +131,17 @@ export function createAutofillSession({
   const survey = createSource<SurveyState>({ status: "loading", share: 0 });
   const run = createSource<RunState>({ status: "idle" });
   const letters = createSource(NO_LETTERS);
+  const words = createSource<WordsState>(NO_WORDS);
+  const scores = createSource<ReadonlyMap<string, number | null>>(new Map());
   const fixes: MutableSource<FixesState> = createSource(NO_FIXES);
 
   let calls = 0;
   const newId = (what: string): string =>
     `${studio.read().id}/${what}/${++calls}`;
+  const rules = (): WordRules => ({
+    own: ownWords.read(),
+    crude: preferences.read().crudeWords,
+  });
   let opened = 0;
   let current: Current | null = null;
   let present: ((place: () => void) => void) | null = null;
@@ -139,11 +166,12 @@ export function createAutofillSession({
       const { document, view } = studio.read();
       try {
         const answer = await fill.survey({
-          ...gridRequest(document),
+          ...gridRequest(document, undefined, rules()),
           requestId: newId("survey"),
         });
-        if (since === opened)
-          survey.set({ status: "ready", survey: answer, view, behind: again });
+        if (since !== opened) break;
+        survey.set({ status: "ready", survey: answer, view, behind: again });
+        void lookUpScores();
       } catch (error) {
         if (since !== opened) break;
         const code = codeOf(error);
@@ -171,6 +199,86 @@ export function createAutofillSession({
     }
   }
 
+  // ---------------------------------------------------------------- words
+
+  let wordsAsked: string | null = null;
+  async function lookForWords(question: WordsQuestion | null): Promise<void> {
+    if (wordsAsked !== null) fill.cancel(wordsAsked);
+    wordsAsked = null;
+    const before = words.read();
+    if (question === null) return words.set(NO_WORDS);
+    const same =
+      before.question !== null &&
+      samePlace(before.question.entry, question.entry);
+    words.set({
+      question,
+      list: same ? before.list : [],
+      status: "looking",
+      behind: same,
+    });
+    const id = newId("words");
+    wordsAsked = id;
+    const found = new Map<string, Candidate>();
+    // Words come in batches of dozens; one change says them all.
+    let telling: ReturnType<typeof setTimeout> | undefined;
+    const tell = (status: WordsState["status"]): void => {
+      clearTimeout(telling);
+      telling = undefined;
+      if (wordsAsked === id)
+        words.set({
+          question,
+          list: [...found.values()],
+          status,
+          behind: false,
+        });
+    };
+    try {
+      for await (const candidate of fill.candidates({
+        ...gridRequest(
+          studio.read().document,
+          new Set(question.without),
+          rules(),
+        ),
+        requestId: id,
+        entry: question.entry,
+        limit: question.limit,
+        proveMs: PROVE_MS,
+        ...(question.like !== undefined && { like: question.like }),
+      })) {
+        if (wordsAsked !== id) return;
+        found.set(candidate.word, candidate);
+        telling ??= setTimeout(tell, 16, "looking");
+      }
+    } catch {
+      // The survey says what is wrong with the word list.
+    }
+    tell("done");
+  }
+
+  let lookingUp = false;
+  async function lookUpScores(): Promise<void> {
+    if (lookingUp) return;
+    lookingUp = true;
+    const { view, document } = studio.read();
+    const wanted = new Set([
+      ...view.entries.flatMap(({ letters }) => letters ?? []),
+      ...themeEntriesOf(document),
+    ]);
+    const known = scores.read();
+    const asked = [...wanted].filter((word) => !known.has(word));
+    try {
+      const answers = asked.length > 0 ? await fill.scores(asked) : [];
+      const next = new Map([...known].filter(([word]) => wanted.has(word)));
+      asked.forEach((word, i) => next.set(word, answers[i] ?? null));
+      if (asked.length > 0 || next.size < known.size) scores.set(next);
+    } catch {
+      // They stay unknown, which is what the panels then say.
+    }
+    lookingUp = false;
+    // The puzzle may have changed meanwhile. What it has now is known, or is asked for once.
+    if (studio.read().document !== document && opened > 0) void lookUpScores();
+  }
+
   // ---------------------------------------------------------------- the grid changes
 
   let last = studio.read();
@@ -183,12 +291,19 @@ export function createAutofillSession({
     const grid =
       next.view.slices.letters !== before.view.slices.letters ||
       next.view.slices.pattern !== before.view.slices.pattern;
-    const words =
+    const usable =
       minScore !== was.minScore ||
       excluded !== was.excluded ||
       wordLists !== was.wordLists;
-    if (!grid && !words) return;
+    if (next.document.answers !== before.document.answers) void lookUpScores();
+    if (grid || usable) moved(grid);
+  }
+
+  /** The grid, or the words it may use, are not what they were. */
+  function moved(grid: boolean): void {
     void follow();
+    const { question } = words.read();
+    if (question !== null) void lookForWords(question);
     if (placing) return;
     dropFixes();
     const state = run.read();
@@ -341,7 +456,7 @@ export function createAutofillSession({
       seed: mine.seed,
       wordLists: [...listsOf(autofill)],
       minScore: mine.asked?.minScore ?? autofill.minScore,
-      ownWords: 0,
+      ownWords: ownWords.read().revision,
     };
   };
 
@@ -366,7 +481,7 @@ export function createAutofillSession({
     const id = newId("run");
     const seed = newSeed();
     const asked: FillRequest = {
-      ...gridRequest(state.document, suggestedIn(state, squares)),
+      ...gridRequest(state.document, suggestedIn(state, squares), rules()),
       requestId: id,
     };
     const mine = begin("fill", id, seed, asked, squares);
@@ -390,7 +505,7 @@ export function createAutofillSession({
     if (!state.editable || cannotBuild(state.document) !== null) return;
     const id = newId("run");
     const seed = newSeed();
-    const asked = buildRequest(state.document);
+    const asked = buildRequest(state.document, rules());
     const mine = begin("build", id, seed, null, undefined);
     void hear(
       mine,
@@ -495,6 +610,14 @@ export function createAutofillSession({
     run,
     letters,
     fixes,
+    words,
+    scores,
+    askWords: (question) => void lookForWords(question),
+    findWords: (pattern, limit) =>
+      fill.findWords({
+        ...wordsRequest(studio.read().document, pattern, limit, rules()),
+        requestId: newId("find"),
+      }),
     start: (options) => start(options),
     build,
     cannotBuild: () => cannotBuild(studio.read().document),
@@ -507,7 +630,7 @@ export function createAutofillSession({
     findFixes() {
       if (fixes.read().status !== "idle") return;
       void lookForFixes({
-        ...gridRequest(studio.read().document),
+        ...gridRequest(studio.read().document, undefined, rules()),
         requestId: "",
       });
     },
@@ -533,10 +656,17 @@ export function createAutofillSession({
     open() {
       const mine = ++opened;
       last = studio.read();
+      let crude = preferences.read().crudeWords;
       const stopListening = [
         studio.subscribe(changed),
         // An edit lands on the grid it was made for: letters that are waiting go in ahead of it.
         studio.before(() => current?.place?.()),
+        ownWords.subscribe(() => moved(false)),
+        preferences.subscribe(() => {
+          const { crudeWords } = preferences.read();
+          if (crudeWords !== crude) moved(false);
+          crude = crudeWords;
+        }),
       ];
       void load();
       return () => {
@@ -545,6 +675,7 @@ export function createAutofillSession({
         for (const stop of stopListening) stop();
         leaveRun();
         dropFixes();
+        void lookForWords(null);
       };
     },
   };
@@ -563,6 +694,9 @@ function progressOf(
     patterns: known.patterns ?? before.patterns,
   };
 }
+
+const samePlace = (a: Place, b: Place): boolean =>
+  a.dir === b.dir && a.row === b.row && a.col === b.col;
 
 const codeOf = (error: unknown): FillErrorCode =>
   error instanceof FillError ? error.code : "unavailable";
