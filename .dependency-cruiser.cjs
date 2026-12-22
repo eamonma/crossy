@@ -317,7 +317,7 @@ module.exports = {
       from: {
         path: "^apps/web/src/",
         pathNot:
-          "(\\.test\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/rules\\.ts$|studio/.*Lab\\.tsx$))",
+          "(\\.test(-util)?\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/rules\\.ts$|studio/.*Lab\\.tsx$))",
       },
       to: { path: "^apps/web/src/studio/contracts/fakes/" },
     },
