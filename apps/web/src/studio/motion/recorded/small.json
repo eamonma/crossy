@@ -1,0 +1,118 @@
+{
+  "pattern": ["#...#", ".....", ".....", ".....", "#...#"],
+  "themeEntries": [],
+  "chunks": [
+    {
+      "at": 9,
+      "open": {
+        "rows": 5,
+        "cols": 5,
+        "slots": [
+          {
+            "dir": "across",
+            "squares": [1, 2, 3],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [5, 6, 7, 8, 9],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [10, 11, 12, 13, 14],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [15, 16, 17, 18, 19],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [21, 22, 23],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [5, 10, 15],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [1, 6, 11, 16, 21],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [2, 7, 12, 17, 22],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [3, 8, 13, 18, 23],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [9, 14, 19],
+            "offsets": [0, 1, 2],
+            "whole": false
+          }
+        ],
+        "counts": [1225, 6297, 6297, 6297, 1225, 1225, 6297, 6297, 6297, 1225],
+        "only": [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+      },
+      "records": "AgHKCQIDAQELAQIBBasIAAbJCQAKsgkAB6IDAAi1AgAJ1gEAAqMdAAP/LgAEoTAAAgnWAQMDCQIKCQICAgMAA9UBAATXAQAFLQAGfwAHLAAIRQAKDgACAgMEAwIDCAICAwY8AAcMAANJAASIAQAFIQAIHwACBwwFBAcEBgQQBgcEBwcLAAMrAAReAAUcAAYmAAoMAAQHBQgFFwYHBQUHCgADJgAETwAGJAAEBwYGAwsGBwYDBwkABRkAAwcHCAcCBwMCCAQCCQUCCgYCCwgCDAoCDQkB",
+      "words": "ALE EXILE EPOXY APART APLUS APRIL APNEA ANNIE REELS ARE EAR LONER YES"
+    }
+  ],
+  "result": {
+    "type": "result",
+    "requestId": "recorded",
+    "ending": "filled",
+    "squares": [
+      [1, "A"],
+      [2, "L"],
+      [3, "E"],
+      [5, "E"],
+      [6, "P"],
+      [7, "O"],
+      [8, "X"],
+      [9, "Y"],
+      [10, "A"],
+      [11, "N"],
+      [12, "N"],
+      [13, "I"],
+      [14, "E"],
+      [15, "R"],
+      [16, "E"],
+      [17, "E"],
+      [18, "L"],
+      [19, "S"],
+      [21, "A"],
+      [22, "R"],
+      [23, "E"]
+    ],
+    "filled": 10,
+    "entries": 10,
+    "trouble": null,
+    "hardest": [
+      { "dir": "down", "row": 1, "col": 0 },
+      { "dir": "across", "row": 2, "col": 0 },
+      { "dir": "across", "row": 3, "col": 0 },
+      { "dir": "across", "row": 4, "col": 1 },
+      { "dir": "down", "row": 0, "col": 2 }
+    ],
+    "ms": 9.288292000000013
+  }
+}
