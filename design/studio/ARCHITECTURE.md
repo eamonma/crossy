@@ -526,13 +526,13 @@ restored for 30 days. A browser with no room, or none at all, says so where the 
 
 A version is a named pointer to a snapshot. Kinds:
 
-| Kind      | Made when                                                                                                | Kept                                                                                   |
-| --------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| automatic | a save arrives and the last automatic one is over ten minutes old; it records the state before that save | thinned: all for a day, hourly for a week, daily for a month, weekly after, 50 at most |
-| named     | the maker names the current state                                                                        | until the maker deletes it                                                             |
-| clash     | two devices clashed                                                                                      | until the maker deletes it                                                             |
-| restore   | just before a restore, the state being left                                                              | as automatic                                                                           |
-| edition   | at each publish                                                                                          | for the edition's life                                                                 |
+| Kind      | Made when                                                                                                | Kept                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| automatic | a save arrives and the last automatic one is over ten minutes old; it records the state before that save | thinned: all for a day, hourly for a week, daily for a month, weekly after, 50 at most     |
+| named     | the maker names the current state                                                                        | until the maker deletes it                                                                 |
+| clash     | two devices clashed                                                                                      | until the maker deletes it; past 200 the oldest goes, since a save is never refused for it |
+| restore   | just before a restore, the state being left                                                              | as automatic                                                                               |
+| edition   | at each publish                                                                                          | for the edition's life                                                                     |
 
 - **Restore** writes a new revision whose content is the version's. It needs `If-Match`.
 - **Compare** is `diff` of two snapshots, shown on the grid and the clue list.
@@ -802,7 +802,7 @@ for publishing, so a space just typed is kept; lists are sorted and unique, no r
 ## 9. Tables and operations
 
 Seven tables, all written by the API alone (INV-7). The session role gets no grant on any of
-them. Row-level security is deny-all, as on every other table. Every migration is a pure
+them, and neither has `authenticated`. Row-level security is deny-all, as on every other table. Every migration is a pure
 addition. `puzzles` gains one nullable column, `retired_at`, written at publish and withdraw and
 left out of `GET /puzzles`.
 
@@ -810,27 +810,27 @@ left out of `GET /puzzles`.
 
 **`studio_puzzles`**: the working copy. One row per puzzle.
 
-| Column                     | Type                                         | Notes                                           |
-| -------------------------- | -------------------------------------------- | ----------------------------------------------- |
-| `puzzle_id`                | uuid, primary key                            | minted by the device                            |
-| `owner_id`                 | uuid not null, references `users`, no action |                                                 |
-| `revision`                 | integer not null, check >= 1                 | plus one on every accepted save                 |
-| `schema_version`           | integer not null                             |                                                 |
-| `document`                 | jsonb not null                               | the whole document                              |
-| `document_bytes`           | integer not null                             | size of the canonical JSON                      |
-| `digest`                   | text not null                                | sha256 of the canonical JSON; server-only       |
-| `title`                    | text                                         | list column, copied from the document           |
-| `preset`                   | text not null                                | list column                                     |
-| `rows`, `cols`             | smallint not null                            | list columns                                    |
-| `progress`                 | jsonb not null                               | `{squares, filled, entries, clued}`; no letters |
-| `mask`                     | text not null                                | the grid pattern, `#` and `.`                   |
-| `checkpoint_at`            | timestamptz                                  | when the last automatic version was taken       |
-| `created_at`, `updated_at` | timestamptz not null                         |                                                 |
-| `deleted_at`               | timestamptz                                  | set while in trash                              |
+| Column                     | Type                                         | Notes                                                                                            |
+| -------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `puzzle_id`                | uuid, primary key                            | minted by the device                                                                             |
+| `owner_id`                 | uuid not null, references `users`, no action |                                                                                                  |
+| `revision`                 | integer not null, check >= 1                 | plus one on every accepted save                                                                  |
+| `schema_version`           | integer not null                             |                                                                                                  |
+| `document`                 | json not null                                | the whole document; `jsonb` refuses a NUL or half a surrogate pair, and no query looks inside it |
+| `document_bytes`           | integer not null                             | size of the canonical JSON                                                                       |
+| `digest`                   | text not null                                | sha256 of the canonical JSON; server-only                                                        |
+| `title`                    | text not null                                | list column, copied from the document                                                            |
+| `preset`                   | text not null                                | list column                                                                                      |
+| `rows`, `cols`             | smallint not null                            | list columns                                                                                     |
+| `progress`                 | jsonb not null                               | `{squares, filled, entries, clued}`; no letters                                                  |
+| `picture`                  | text not null                                | one character a square: `#` a block, `_` a void, `o` with a letter, `.` without                  |
+| `checkpoint_at`            | timestamptz not null                         | when the last automatic version was taken, or the puzzle was made                                |
+| `created_at`, `updated_at` | timestamptz not null                         | the API's clock                                                                                  |
+| `deleted_at`               | timestamptz                                  | set while in trash                                                                               |
 
-Indexes: `(owner_id, updated_at desc, puzzle_id) where deleted_at is null` for the list;
-`(deleted_at) where deleted_at is not null` for the purge. Grants: select, insert, update,
-delete to `crossy_api`.
+Indexes: `(owner_id, updated_at, puzzle_id)` for the list, the trash, the count and an account's
+deletion; `(deleted_at) where deleted_at is not null` for the purge. Grants to `crossy_api`: select,
+insert, delete, and update by column, never the id, the owner or `created_at`.
 
 **`studio_snapshots`**: unchanging copies.
 
@@ -838,21 +838,23 @@ delete to `crossy_api`.
 | ---------------- | --------------------------------------------------- | ------------------------------------------------------------- |
 | `snapshot_id`    | uuid, primary key                                   |                                                               |
 | `puzzle_id`      | uuid not null, references `studio_puzzles`, cascade |                                                               |
-| `owner_id`       | uuid not null                                       | for owner-scoped reads and deletion                           |
+| `owner_id`       | uuid not null                                       | for owner-scoped reads                                        |
 | `schema_version` | integer not null                                    |                                                               |
-| `document`       | jsonb not null                                      |                                                               |
+| `document`       | json not null                                       |                                                               |
 | `digest`         | text not null                                       | `unique (puzzle_id, digest)`: the same content is stored once |
-| `revision`       | integer not null                                    | the revision it was, or 0 for a copy a device sent            |
-| `parent_id`      | uuid                                                | the snapshot it grew from                                     |
+| `progress`       | jsonb not null                                      | copied from the puzzle's row, for the list of versions        |
 | `created_at`     | timestamptz not null                                |                                                               |
 
-Grants: select, insert, delete. No update (INV-S8).
+Grants: select, insert, delete. No update (INV-S8). A snapshot goes when the last version that
+points at it does. A parent, to draw a tree from, is a column to add when something draws one.
 
-**`studio_versions`**: named pointers to snapshots.
+**`studio_versions`**: pointers to snapshots.
 `version_id` uuid primary key; `puzzle_id` uuid not null, cascade; `owner_id` uuid not null;
 `snapshot_id` uuid not null references `studio_snapshots`; `kind` text check in (`automatic`,
-`named`, `clash`, `restore`, `edition`); `name` text; `created_at`. Index
-`(puzzle_id, created_at desc)`.
+`named`, `clash`, `restore`), `edition` to follow with editions; `name` text, set exactly when the
+kind is `named`; `revision` integer not null, here and not on the snapshot, because the same content
+can be at several revisions; `created_at`. Indexes `(puzzle_id, created_at, version_id)` and
+`(snapshot_id)`. Grants: select, insert, delete, and update of `kind` and `name` alone.
 
 **`studio_editions`**: published copies.
 `edition_id` uuid primary key; `puzzle_id` uuid not null, no foreign key, because an edition
