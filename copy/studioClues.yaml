@@ -1,0 +1,610 @@
+# The Studio's clues and definitions, on web: the clue list, an entry's page, its warnings, review,
+# saved clues, and where definitions come from.
+# The words are design/studio/LANGUAGE.md's: an entry is in the grid, a word is in the word list, a
+# clue is a draft or final, and a clue whose answer has changed is kept, never removed.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# Read from other surfaces: an entry's name is solve.clueName and its short form solve.clueTag;
+# lists of names are common.list.
+surface: studioClues
+platforms: [web]
+banned:
+  slot: Say entry. A slot is the filler's word.
+  removes: No change to the grid removes a clue. Say it is kept and comes back with its answer.
+messages:
+  studioClues.title:
+    text: Clues
+    note: Title of the panel and the screen where clues are written.
+
+  # The clue list
+
+  studioClues.list.label:
+    text: Clue list
+    note: Spoken name of the list of every entry and its clue.
+  studioClues.list.toWrite:
+    text: "{count, plural, one {# entry needs a clue} other {# entries need clues}}"
+    args: { count: number }
+    note: Heading of the clue list. count is how many filled entries have no clue yet.
+  studioClues.list.allWritten:
+    text: Every entry has a clue
+    note: Heading of the clue list when no filled entry is missing a clue.
+  studioClues.list.nothingFilled:
+    text: No entries are filled yet. Fill an entry to write its clue.
+    note: Shown in place of the clue list's heading line when no entry in the grid has all its letters.
+  studioClues.list.final:
+    text: "{final} of {total} final"
+    args: { final: number, total: number }
+    note: Beside the heading. How many entries have a clue the maker is done with, of all entries.
+  studioClues.list.drafts:
+    text: "{count, plural, one {# draft} other {# drafts}}"
+    args: { count: number }
+    note: Part of the line under the heading. Clues still being written.
+  studioClues.list.warnings:
+    text: "{count, plural, one {# clue with warnings} other {# clues with warnings}}"
+    args: { count: number }
+    note: Part of the line under the heading. Clues that have at least one warning.
+  studioClues.list.notFilled:
+    text: "{count, plural, one {# entry not filled} other {# entries not filled}}"
+    args: { count: number }
+    note: Part of the line under the heading. Entries that still have empty squares, so they cannot have a clue.
+  studioClues.list.order:
+    text: Order of the clue list
+    note: Spoken name of the choice between the orders below.
+  studioClues.list.orders.number:
+    text: Number
+    note: Lists entries by number, across then down.
+  studioClues.list.orders.toWrite:
+    text: No clue
+    note: Lists entries with no clue first, then suggestions, warnings, drafts and final clues.
+  studioClues.list.orders.theme:
+    text: Theme
+    note: Lists theme entries first.
+  studioClues.list.group.theme:
+    text: Theme entries
+    note: Heading over the theme entries in the clue list.
+  studioClues.list.group.rest:
+    text: Other entries
+    note: Heading over the entries that are not theme entries.
+  studioClues.list.offer:
+    text: "{count, plural, one {You have a saved clue for # of these entries.} other {You have saved clues for # of these entries.}}"
+    args: { count: number }
+    note: Shown over the clue list when the maker has used an answer before. count is how many entries without a clue have a saved one. The button after it is studioClues.list.useSaved.
+  studioClues.list.useSaved:
+    text: Add as suggestions
+    note: Button after studioClues.list.offer. Adds each saved clue to its entry, for the maker to accept or change.
+
+  # The state of an entry's clue
+
+  studioClues.state.notFilled:
+    text: Not filled
+    note: The entry still has empty squares.
+  studioClues.state.noClue:
+    text: No clue
+    note: The entry is filled and has no clue.
+  studioClues.state.suggested:
+    text: Suggested
+    note: The clue came from the maker's saved clues or another source and the maker has not accepted it.
+  studioClues.state.warning:
+    text: Warning
+    note: The clue has at least one warning.
+  studioClues.state.draft:
+    text: Draft
+    note: The maker is still writing the clue.
+  studioClues.state.final:
+    text: Final
+    note: The maker is done with the clue.
+  studioClues.noClueYet:
+    text: No clue yet
+    note: Stands where a clue would, in lists.
+  studioClues.wasAnswer:
+    text: This entry was {answer}
+    args: { answer: string }
+    note: In the clue list, for an entry with no clue whose earlier answer had one. answer is the earlier answer in capitals.
+
+  # An entry's page
+
+  studioClues.entry.letters:
+    text: "{count, plural, one {# letter} other {# letters}}"
+    args: { count: number }
+    note: The length of an answer, beside its name.
+  studioClues.entry.position:
+    text: "{index} of {total}"
+    args: { index: number, total: number }
+    note: Where the entry is in the clue list, like 8 of 80.
+  studioClues.entry.themeEntry:
+    text: Theme entry
+    note: Mark beside an entry the puzzle is about.
+  studioClues.entry.revealer:
+    text: Revealer
+    note: Mark beside the entry that explains the theme.
+  studioClues.entry.none:
+    text: Select an entry to write its clue.
+    note: Shown on the clue page when the cursor is not on an entry.
+  studioClues.entry.notFilled:
+    text: "{entry} is not filled yet. Fill it, then write its clue."
+    args: { entry: string }
+    note: Shown in place of the clue field. entry is like 14 Across.
+  studioClues.entry.previous:
+    text: Previous entry
+    note: Button that goes to the entry before this one in the clue list.
+  studioClues.entry.next:
+    text: Next entry
+    note: Button that goes to the entry after this one in the clue list.
+  studioClues.entry.nextWithoutClue:
+    text: Next without a clue
+    note: Button that goes to the next entry in the list that needs a clue.
+  studioClues.entry.toWrite:
+    text: "{count, plural, one {# clue to write} other {# clues to write}}"
+    args: { count: number }
+    note: Beside the buttons at the foot of the page.
+  studioClues.entry.openList:
+    text: All clues
+    note: Button on a phone that opens the clue list.
+  studioClues.entry.readOnly:
+    text: This puzzle is open in another tab, so clues cannot be changed here.
+    note: Shown over the clue field when another tab is editing the puzzle.
+
+  # The clue field
+
+  studioClues.field.label:
+    text: Clue for {answer}
+    args: { answer: string }
+    note: Label of the clue field. answer is the entry's answer in capitals, or as written, like ice cream.
+  studioClues.field.placeholder:
+    text: Write a clue
+    note: Shown in the empty clue field.
+  studioClues.field.italic:
+    text: Italic
+    note: Button that makes the selected words italic, for the title of a book or film.
+  studioClues.field.draftOf:
+    text: Draft {index} of {total}
+    args: { index: number, total: number }
+    note: Beside the label when an entry has more than one draft.
+  studioClues.field.markFinal:
+    text: Mark as final
+    note: Button. The maker is done with this clue.
+  studioClues.field.changeToDraft:
+    text: Change to draft
+    note: Button on a final clue. The maker wants to work on it again.
+  studioClues.field.addDraft:
+    text: Add another draft
+    note: Button. Starts a second clue for the same answer and keeps the first.
+  studioClues.field.accept:
+    text: Accept clue
+    note: Button on a suggested clue. Accepting makes it the maker's own draft, which can then be final.
+  studioClues.field.suggested:
+    text: "{source, select, clueBook {This is one of your saved clues. Accept it to use it.} dictionary {This clue came from a dictionary. Accept it to use it.} imported {This clue came from an imported file. Accept it to use it.} other {This clue is a suggestion. Accept it to use it.}}"
+    args: { source: string }
+    note: Beside a clue the maker did not write and has not accepted. source is where it came from.
+  studioClues.field.clean:
+    text: "{lines, plural, one {No warnings. # line when printed.} other {No warnings. # lines when printed.}}"
+    args: { lines: number }
+    note: Beside a clue with no warnings. lines is how many lines it takes in a printed column.
+
+  studioClues.difficulty.label:
+    text: Difficulty
+    note: Label of the choice between easy, medium and hard for one clue.
+  studioClues.difficulty.easy:
+    text: Easy
+    note: A clue's difficulty.
+  studioClues.difficulty.medium:
+    text: Medium
+    note: A clue's difficulty.
+  studioClues.difficulty.hard:
+    text: Hard
+    note: A clue's difficulty.
+
+  studioClues.drafts.title:
+    text: Drafts
+    note: Heading over an entry's clues when it has more than one.
+  studioClues.drafts.empty:
+    text: New draft
+    note: Stands for a draft with no words yet.
+  studioClues.drafts.delete:
+    text: "Delete draft: {clue}"
+    args: { clue: string }
+    note: Spoken name of the button that deletes one draft. clue is its text.
+
+  studioClues.written.label:
+    text: Written as
+    note: Label of the field for an answer with its spaces, like ice cream for ICECREAM.
+  studioClues.written.hint:
+    text: Add spaces, hyphens and capitals, such as ice cream.
+    note: Under the field.
+  studioClues.written.wrong:
+    text: This does not spell {answer}. Use the same letters.
+    args: { answer: string }
+    note: Error under the field. answer is the entry's letters in capitals.
+  studioClues.written.guess:
+    text: Maybe “{form}”
+    args: { form: string }
+    note: A guess at how an answer is written, from splitting its letters. form is like lost power.
+  studioClues.written.useGuess:
+    text: Use this
+    note: Button after the guess that keeps it as the way the answer is written.
+  studioClues.note.label:
+    text: Private note
+    note: Label of a field for the maker's own note on an answer.
+  studioClues.note.hint:
+    text: Only you can see this.
+    note: Under the private note field.
+  studioClues.themeEntry.toggle:
+    text: Theme entry
+    note: Switch that marks the answer as one the puzzle is about.
+  studioClues.revealer.toggle:
+    text: Revealer
+    note: Switch that marks the answer as the one that explains the theme.
+  studioClues.revealer.addReferences:
+    text: "{count, plural, one {Refer to the theme entry} other {Refer to # theme entries}}"
+    args: { count: number }
+    note: Button on the revealer's page. Adds the names of the theme entries to the end of the clue, like 20-, 35- and 53-Across.
+
+  # A clue whose answer changed
+
+  studioClues.kept.was:
+    text: This entry was {answer}. Its clue is kept, and comes back if {answer} does.
+    args: { answer: string }
+    note: On an entry whose letters changed after it had a clue. answer is the earlier answer in capitals.
+  studioClues.kept.use:
+    text: Use its clue
+    note: Button after studioClues.kept.was. Copies the earlier answer's clue to this one, as a draft.
+  studioClues.kept.replaceOne:
+    text: "{answer} has a clue. The clue is kept, and comes back if {answer} does."
+    args: { answer: string }
+    note: Before a change that puts another word where answer is.
+  studioClues.kept.replaceMany:
+    text: "{count, plural, one {# clue is kept. It comes back with its answer.} other {# clues are kept. Each comes back with its answer.}}"
+    args: { count: number }
+    note: Before a change that replaces several entries. count is how many of them have clues.
+
+  # Crossing entries
+
+  studioClues.crossing.title:
+    text: Crossing entries
+    note: Heading over the entries that share a square with this one.
+  studioClues.crossing.shared:
+    text: Both clues use “{word}”
+    args: { word: string }
+    note: Under a crossing entry whose clue uses a word this clue also uses.
+
+  # Saved clues
+
+  studioClues.saved.title:
+    text: Saved clues
+    note: The maker's clues from this and earlier puzzles. Title of the list, and the button that opens it.
+  studioClues.saved.about:
+    text: Clues you mark as final are saved on this device. You see them again when you use the same answer.
+    note: Under the title.
+  studioClues.saved.forThis:
+    text: From your saved clues
+    note: Heading over saved clues for the answer on the page.
+  studioClues.saved.add:
+    text: Add as draft
+    note: Button beside a saved clue. Adds it to the entry.
+  studioClues.saved.search:
+    text: Search by answer
+    note: Label of the search field in the list of saved clues.
+  studioClues.saved.none:
+    text: No saved clues yet. Mark a clue as final to save it.
+    note: Shown in place of the list.
+  studioClues.saved.noMatch:
+    text: No saved clues for that answer.
+    note: Shown when the search finds nothing.
+  studioClues.saved.inGrid:
+    text: In this grid
+    note: Mark beside an answer that is in the open puzzle.
+  studioClues.saved.delete:
+    text: "Delete saved clue: {clue}"
+    args: { clue: string }
+    note: Spoken name of the button that deletes one saved clue.
+  studioClues.saved.from:
+    text: "{puzzle}, {date}"
+    args: { puzzle: string, date: string }
+    note: Where a saved clue is from. puzzle is a puzzle's title; date is the day it was saved.
+  studioClues.saved.full:
+    text: This device has no room for more saved clues. Clues saved now last until you close this page.
+    note: Shown over the saved clues.
+  studioClues.saved.unavailable:
+    text: This browser does not keep saved clues. They last until you close this page.
+    note: Shown over the saved clues, such as in a private window.
+
+  # Review
+
+  studioClues.review.title:
+    text: Review
+    note: The screen for reading every clue through before publishing.
+  studioClues.review.show:
+    text: Show
+    note: Spoken name of the choice between all clues, ones with warnings, and entries with no clue.
+  studioClues.review.all:
+    text: All ({count})
+    args: { count: number }
+    note: Shows every clue. count is how many.
+  studioClues.review.warnings:
+    text: Warnings ({count})
+    args: { count: number }
+    note: Shows only clues with warnings.
+  studioClues.review.noClue:
+    text: No clue ({count})
+    args: { count: number }
+    note: Shows only entries without a clue.
+  studioClues.review.answers:
+    text: Show answers and notes
+    note: Switch. Shows each answer, its difficulty and the maker's private note beside its clue.
+  studioClues.review.noWarnings:
+    text: No warnings.
+    note: Shown in a column when no clue in it has a warning.
+  studioClues.review.allClued:
+    text: Every entry has a clue.
+    note: Shown in a column when no entry in it is missing a clue.
+  studioClues.review.edit:
+    text: "{entry}. {clue}. Edit clue"
+    args: { entry: string, clue: string }
+    note: Spoken name of a clue in the review, which opens its page. entry is like 14 Across.
+
+  # Warnings
+
+  studioClues.warning.goTo:
+    text: Go to {entry}
+    args: { entry: string }
+    note: Button under a warning that names another entry.
+  studioClues.warning.ignore:
+    text: Ignore warning
+    note: Button under a warning.
+  studioClues.warning.title:
+    text: Warnings
+    note: Spoken name of the warnings beside a clue.
+  studioClues.warning.more:
+    text: "{count} more"
+    args: { count: number }
+    note: The end of a list of entries that is cut short, like 1 Across, 4 Down, 9 Down, and 2 more.
+  studioClues.warning.containsAnswer.answer:
+    text: The clue contains “{word}”, which is the answer.
+    args: { word: string }
+    note: Warning beside a clue.
+  studioClues.warning.containsAnswer.part:
+    text: The clue contains “{word}”, which is part of the answer.
+    args: { word: string }
+    note: Warning beside a clue.
+  studioClues.warning.containsAnswer.form:
+    text: The clue contains “{word}”, which is a form of the answer.
+    args: { word: string }
+    note: Warning beside a clue, such as stars in a clue for STAR.
+  studioClues.warning.containsAnswer.inside:
+    text: The clue contains “{word}”, which has the answer inside it.
+    args: { word: string }
+    note: Warning beside a clue.
+  studioClues.warning.containsAnswer.spelled:
+    text: The clue’s words spell out the answer.
+    note: Warning beside a clue whose letters, read across its words, hold the answer.
+  studioClues.warning.sameClue:
+    text: "{count, plural, one {{entries} has the same clue.} other {{entries} have the same clue.}}"
+    args: { entries: string, count: number }
+    note: Warning beside a clue. entries is a list like 14 Across and 3 Down.
+  studioClues.warning.repeatedWord:
+    text: "{count, plural, one {{entries} also uses “{word}” in its clue.} other {{entries} also use “{word}” in their clues.}}"
+    args: { entries: string, word: string, count: number }
+    note: Warning beside a clue. entries is a list like 14 Across and 3 Down.
+  studioClues.warning.repeatedWordCrossing:
+    text: "{entry} also uses “{word}” in its clue, and crosses this entry."
+    args: { entry: string, word: string }
+    note: Warning beside a clue.
+  studioClues.warning.namesAnswer:
+    text: The clue contains {answer}, the answer to {entry}.
+    args: { answer: string, entry: string }
+    note: Warning beside a clue. answer is in capitals.
+  studioClues.warning.namesPart:
+    text: The clue contains {word}, part of the answer to {entry}.
+    args: { word: string, entry: string }
+    note: Warning beside a clue. word is in capitals.
+  studioClues.warning.notPlural:
+    text: "{answer} is plural, but the clue may not be."
+    args: { answer: string }
+    note: Warning beside a clue.
+  studioClues.warning.notPast:
+    text: "{answer} is in the past tense, but the clue may not be."
+    args: { answer: string }
+    note: Warning beside a clue.
+  studioClues.warning.abbreviation:
+    text: "{answer} is a short form. Add a hint, such as “Abbr.” or “for short”."
+    args: { answer: string }
+    note: Warning beside a clue. Abbr. and for short are the usual hints and stay as they are.
+  studioClues.warning.long:
+    text: "{lines, plural, one {This clue is # line long when printed.} other {This clue is long. It takes # lines when printed.}}"
+    args: { lines: number }
+    note: Warning beside a clue.
+  studioClues.warning.referenceGone:
+    text: The clue refers to an entry that is no longer in the grid.
+    note: Warning beside a clue.
+  studioClues.warning.referenceSelf:
+    text: The clue refers to its own entry.
+    note: Warning beside a clue.
+  studioClues.warning.referenceChanged:
+    text: The clue refers to {entry}, which was {answer} when you wrote it.
+    args: { entry: string, answer: string }
+    note: Warning beside a clue. answer is the earlier answer in capitals.
+  studioClues.warning.referenceMissing:
+    text: The clue refers to {entry}, which is not in this grid.
+    args: { entry: string }
+    note: Warning beside a clue.
+  studioClues.warning.endsWithPeriod:
+    text: Clues do not usually end with a period.
+    note: Warning beside a clue.
+  studioClues.warning.startsLowerCase:
+    text: Clues usually start with a capital letter.
+    note: Warning beside a clue.
+  studioClues.warning.themeMark.missing:
+    text: The other theme clues end with a question mark, but this one does not.
+    note: Warning beside a theme entry's clue.
+  studioClues.warning.themeMark.only:
+    text: This is the only theme clue that ends with a question mark.
+    note: Warning beside a theme entry's clue.
+  studioClues.warning.copiesRun:
+    text: "{count} words in a row match the definition: “{words}”."
+    args: { count: number, words: string }
+    note: Warning beside a clue. words is the run they share.
+  studioClues.warning.copiesAll:
+    text: The clue uses only words from the definition.
+    note: Warning beside a clue.
+  studioClues.warning.copiesLicense:
+    text: Text reused from Wiktionary needs credit and the same license, CC BY-SA.
+    note: Second sentence after studioClues.warning.copiesRun or copiesAll when the definition is Wiktionary's.
+
+  # Definitions
+
+  studioClues.definition.title:
+    text: Definition
+    note: Heading over what an entry's answer means.
+  studioClues.definition.loading:
+    text: Loading definition…
+    inProgress: true
+    note: Stands where the definition will.
+  studioClues.definition.failed:
+    text: Definitions did not load.
+    note: Followed by the button studioClues.definition.retry.
+  studioClues.definition.retry:
+    text: Load definitions again
+    note: Button after studioClues.definition.failed.
+  studioClues.definition.none:
+    text: No definition found for {answer}.
+    args: { answer: string }
+    note: answer is the entry's letters in capitals, or how it is written in curly quotes.
+  studioClues.definition.sample:
+    text: Definitions cover {count} words for now.
+    args: { count: number }
+    note: After studioClues.definition.none while the Studio ships only some of the dictionary.
+  studioClues.definition.parts:
+    text: Look up its words
+    note: Spoken and shown before a button for each word of a phrase that has no definition of its own.
+  studioClues.definition.part:
+    text: Look up {word}
+    args: { word: string }
+    note: Spoken name of one of those buttons.
+  studioClues.definition.show:
+    text: Show definition
+    note: Button in place of the definition when it is not shown by default.
+  studioClues.definition.all:
+    text: "{count, plural, one {Show details} other {Show # definitions}}"
+    args: { count: number }
+    note: Button that opens every definition of the answer.
+  studioClues.definition.back:
+    text: Back to {answer}
+    args: { answer: string }
+    note: Button after looking up another word.
+  studioClues.definition.lookUp:
+    text: Look up another word
+    note: Label of a search field.
+  studioClues.definition.lookUpButton:
+    text: Look up
+    note: Button beside the field.
+  studioClues.definition.elsewhere:
+    text: Search other sites
+    note: Heading over links to Wiktionary and Wikipedia.
+  studioClues.definition.elsewhereNote:
+    text: Opens a new tab and sends that site this word.
+    note: Under the links, since the Studio itself sends the word nowhere.
+  studioClues.definition.setting:
+    text: Show the definition for every entry
+    note: Switch. When off, the maker asks for each definition.
+  studioClues.definition.kind.noun:
+    text: noun
+    note: A kind of word, beside a definition. Lower case, as dictionaries print it. So are the ten after it.
+  studioClues.definition.kind.verb:
+    text: verb
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.adjective:
+    text: adjective
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.adverb:
+    text: adverb
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.name:
+    text: name
+    note: A person, place or work, beside its description.
+  studioClues.definition.kind.phrase:
+    text: phrase
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.exclamation:
+    text: exclamation
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.number:
+    text: number
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.word:
+    text: word
+    note: A word whose kind the dictionary does not say, beside a definition.
+  studioClues.definition.kind.contraction:
+    text: contraction
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.affix:
+    text: prefix or suffix
+    note: A kind of word, beside a definition.
+  studioClues.definition.kind.symbol:
+    text: symbol
+    note: A kind of word, beside a definition.
+  studioClues.definition.form.plural:
+    text: plural of {word}
+    args: { word: string }
+    note: What an answer is a form of, before its definition. word is the headword, like toe. So are the eight after it.
+  studioClues.definition.form.verbS:
+    text: form of the verb {word}
+    args: { word: string }
+    note: What an answer is a form of, like walks for walk.
+  studioClues.definition.form.ing:
+    text: "-ing form of {word}"
+    args: { word: string }
+    note: What an answer is a form of, like walking for walk.
+  studioClues.definition.form.past:
+    text: past tense of {word}
+    args: { word: string }
+    note: What an answer is a form of, like rang for ring.
+  studioClues.definition.form.pastParticiple:
+    text: past participle of {word}
+    args: { word: string }
+    note: What an answer is a form of, like rung for ring.
+  studioClues.definition.form.comparative:
+    text: comparative of {word}
+    args: { word: string }
+    note: What an answer is a form of, like bigger for big.
+  studioClues.definition.form.superlative:
+    text: superlative of {word}
+    args: { word: string }
+    note: What an answer is a form of, like biggest for big.
+  studioClues.definition.form.spelling:
+    text: another spelling of {word}
+    args: { word: string }
+    note: What an answer is a form of.
+  studioClues.definition.form.other:
+    text: another form of {word}
+    args: { word: string }
+    note: What an answer is a form of.
+  studioClues.definition.form.either:
+    text: "{first}, or {second}"
+    args: { first: string, second: string }
+    note: Two forms of one answer, like plural of toe, or form of the verb toe.
+
+  # Where definitions come from
+
+  studioClues.sources.title:
+    text: Definition sources
+    note: Title of the credits for the dictionaries, and the button that opens them.
+  studioClues.sources.fetched:
+    text: Definitions load from this site in groups, by first letter. Your puzzle is not sent to a dictionary.
+    note: Under the title.
+  studioClues.sources.wordnet:
+    text: Open English WordNet Team, 2026, based on Princeton WordNet 3.1. Definitions selected and regrouped by entry.
+    note: Credit under the name Open English WordNet, required by its license.
+  studioClues.sources.wiktionary:
+    text: Wiktionary contributors, extracted by Wiktextract, October 2026. Definitions selected and regrouped by entry, and shared under the same license.
+    note: Credit under the name Wiktionary, required by its license.
+  studioClues.sources.wikidata:
+    text: Short descriptions of names.
+    note: Credit under the name Wikidata.
+  studioClues.sources.license:
+    text: "License: {name}"
+    args: { name: string }
+    note: Link to a license. name is like CC BY-SA 4.0.
+  studioClues.sources.full:
+    text: Read the full licenses
+    note: Link to a text file with every license in full.
