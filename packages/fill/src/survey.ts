@@ -12,7 +12,10 @@ import type { FillRequest, Survey, Trouble } from "./types";
 
 export const ALL_LETTERS = 0x3ffffff;
 
-type Asked = Pick<FillRequest, "pattern" | "rebus" | "minScore" | "excluded">;
+type Asked = Pick<
+  FillRequest,
+  "pattern" | "rebus" | "minScore" | "excluded" | "crude"
+>;
 
 /** The grid and its problem, before anything is carried out. */
 export function setUp(
@@ -23,6 +26,7 @@ export function setUp(
   const problem = Problem.of(grid.slots, lex, {
     minScore: req.minScore,
     excluded: req.excluded,
+    crude: req.crude ?? false,
   });
   return { grid, problem };
 }

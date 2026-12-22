@@ -20,6 +20,8 @@ export interface FillRequest {
   wordLists: readonly WordListRef[];
   minScore: number;
   excluded: readonly string[];
+  /** Allow the list's crude words. Left out: none is used or suggested. */
+  crude?: boolean;
   /** The revision of the maker's own word edits. */
   ownWords: number;
 }
@@ -75,6 +77,9 @@ export interface Candidate {
   /** With this word in, can the rest of the grid be filled? "notSure" means every entry still has
    * a word, which is not proof. */
   works: Fillable;
+  /** When it may work: the crossing entry it leaves with the fewest words, how many, and the word
+   * when there is one. Left out when every crossing entry is filled. */
+  leaves?: { entry: Place; words: number; only: string | null };
   /** When it does not work: the entry it leaves with no words, and why. */
   stuck?: Place;
   trouble?: Trouble;
@@ -153,6 +158,8 @@ export interface BuildRequest {
   wordLists: readonly WordListRef[];
   minScore: number;
   excluded: readonly string[];
+  /** Allow the list's crude words. Left out: none is used or suggested. */
+  crude?: boolean;
   ownWords: number;
   /** The most black squares allowed. By default three squares in ten, or two in ten when the grid is
    * more than 11 a side. */
@@ -184,6 +191,26 @@ export interface BuildResult extends BuildCounts {
   places: readonly Place[] | null;
   ms: number;
   trace?: BuildTraceChunk;
+}
+
+/** A look through the word list, with no grid. */
+export interface WordsRequest {
+  requestId: string;
+  /** Letters, with ? for any one letter and * for any number of them. */
+  pattern: string;
+  minScore: number;
+  excluded: readonly string[];
+  crude?: boolean;
+  /** The most words to give back. */
+  limit: number;
+}
+
+export interface FoundWords {
+  requestId: string;
+  /** How many match, however many are given. */
+  total: number;
+  /** Best score first, then shortest, then alphabetical. */
+  words: readonly { word: string; score: number }[];
 }
 
 /** Milliseconds, from any starting point. The filler never reads one itself. */

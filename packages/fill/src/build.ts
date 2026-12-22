@@ -369,6 +369,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     const P = Problem.of(grid.slots, this.lex, {
       minScore: req.minScore,
       excluded: req.excluded,
+      crude: req.crude ?? false,
       standing: this.theme,
     });
     const gaveUp = (reason: number, slot: number | undefined) => {

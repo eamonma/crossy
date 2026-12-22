@@ -11,6 +11,7 @@ export { CandidatesJob, type CandidatesRequest } from "./candidates";
 export { FixesJob, type FixesRequest } from "./fixes";
 export type { Direction, Place, Rebus, Symmetry } from "./grid";
 export { Lexicon } from "./lexicon";
+export { findWords, scoresOf } from "./lookup";
 export { survey } from "./survey";
 export {
   nextRecord,

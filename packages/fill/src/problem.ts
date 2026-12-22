@@ -30,6 +30,8 @@ export interface Failure {
 export interface ProblemOptions {
   minScore: number;
   excluded?: Iterable<string>;
+  /** Use crude words too. */
+  crude?: boolean;
   /**
    * Which entries that are already whole stand whatever their score and even when excluded.
    * "whole" (the default) is every one: the maker put them there.
@@ -98,6 +100,7 @@ export class Problem {
         return;
       }
       const d = t.all.slice();
+      if (!options.crude) t.crude.forEach((set, k) => (d[k]! &= ~set));
       // Words are best score first, so a minimum score keeps the front of the table.
       for (let id = t.n - 1; id >= 0 && t.scores[id]! < options.minScore; id--)
         d[id >>> 5]! &= ~(1 << (id & 31));
