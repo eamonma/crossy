@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS "studio_versions" (
 	"name" text,
 	"revision" integer NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "studio_versions_kind" CHECK ("studio_versions"."kind" IN ('automatic', 'named', 'clash', 'restore')),
+	CONSTRAINT "studio_versions_kind" CHECK ("studio_versions"."kind" IN ('automatic', 'named', 'clash', 'restore', 'edition')),
 	CONSTRAINT "studio_versions_name" CHECK (("studio_versions"."kind" = 'named') = ("studio_versions"."name" IS NOT NULL))
 );
 --> statement-breakpoint

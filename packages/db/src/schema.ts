@@ -861,7 +861,7 @@ export const studioVersions = pgTable(
     index("studio_versions_snapshot_id_idx").on(t.snapshotId),
     check(
       "studio_versions_kind",
-      sql`${t.kind} IN ('automatic', 'named', 'clash', 'restore')`,
+      sql`${t.kind} IN ('automatic', 'named', 'clash', 'restore', 'edition')`,
     ),
     check(
       "studio_versions_name",

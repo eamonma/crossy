@@ -1619,7 +1619,7 @@
       "checkConstraints": {
         "studio_versions_kind": {
           "name": "studio_versions_kind",
-          "value": "\"studio_versions\".\"kind\" IN ('automatic', 'named', 'clash', 'restore')"
+          "value": "\"studio_versions\".\"kind\" IN ('automatic', 'named', 'clash', 'restore', 'edition')"
         },
         "studio_versions_name": {
           "name": "studio_versions_name",

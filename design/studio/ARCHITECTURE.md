@@ -855,7 +855,7 @@ points at it does. A parent, to draw a tree from, is a column to add when someth
 **`studio_versions`**: pointers to snapshots.
 `version_id` uuid primary key; `puzzle_id` uuid not null, cascade; `owner_id` uuid not null;
 `snapshot_id` uuid not null references `studio_snapshots`; `kind` text check in (`automatic`,
-`named`, `clash`, `restore`), `edition` to follow with editions; `name` text, set exactly when the
+`named`, `clash`, `restore`, `edition`); `name` text, set exactly when the
 kind is `named`; `revision` integer not null, here and not on the snapshot, because the same content
 can be at several revisions; `created_at`. Indexes `(puzzle_id, created_at, version_id)` and
 `(snapshot_id)`. Grants: select, insert, delete, and update of `kind` and `name` alone.
