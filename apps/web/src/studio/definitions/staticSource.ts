@@ -1,12 +1,10 @@
 // Definitions from files on this site, one small file for each source and first letters
-// (public/definitions). A request says "T" and never "TAROT", and it goes nowhere else, so nobody
+// (definitionSet.ts says which). A request says "TA" and never "TAROT", and it goes nowhere else, so nobody
 // learns what is in a puzzle that is not published (INV-S11). One file per source keeps each
 // license with its own text.
+import { DEFINITION_FILES } from "./definitionSet";
 import { buildDefinition, type DefinitionParts } from "./meaning";
 import type { DefinitionCoverage, DefinitionSource } from "./types";
-
-/** The sample that ships today: 505 entries. The full set has the same layout. */
-export const DEFINITION_FILES = "/definitions/sample-1";
 
 type Shard = "o" | "w" | "n" | "r";
 const SHARDS: readonly Shard[] = ["o", "w", "n", "r"];
