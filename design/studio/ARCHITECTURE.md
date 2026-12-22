@@ -222,7 +222,8 @@ interface Clue {
 }
 type CluePart =
   | { t: string; s?: ("b" | "i" | "sub" | "sup")[] } // the runs PROTOCOL.md section 12 defines
-  | { ref: Place; was?: Letters }; // "17 Across", read with today's number
+  // "17-Across", read with today's number. `short` is the first half of "17- and 35-Across".
+  | { ref: Place; was?: Letters; short?: true };
 
 interface Meta {
   title: string;
@@ -635,7 +636,8 @@ because they wrote them, which is a matter for the room, not the types (section 
 
 The maker's own past clues, by answer letters: every clue published in an edition, and any the
 maker saves by hand. The API adds an edition's clues at publish; the browser adds others through
-its own route. Offered under R3. A reference to another entry inside a saved clue is flattened to
+its own route. Until publishing exists, the book is kept on the device and marking a clue as
+final saves it. Offered under R3. A reference to another entry inside a saved clue is flattened to
 text, since a number means nothing in the next puzzle.
 
 ### 6.3 Layouts and preferences
