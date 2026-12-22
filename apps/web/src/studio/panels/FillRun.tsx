@@ -24,6 +24,7 @@ import {
   fixText,
   troubleText,
 } from "../fill/wording";
+import { ReplayButton, SaidHere } from "../motion";
 import { fixCost } from "./fixCost";
 import { goToEntry, namer, nameOf } from "./useSelected";
 
@@ -110,6 +111,7 @@ function Working({ autofill }: Parts) {
       <Button variant="secondary" size="lg" onClick={autofill.stop}>
         {text.fill.stop}
       </Button>
+      <SaidHere autofill={autofill} />
     </Card>
   );
 }
@@ -161,6 +163,7 @@ function Ended({
             {goesOn && kind === "fill" ? text.fill.more : text.fill.again}
           </Button>
         )}
+        <ReplayButton autofill={autofill} />
         <Button variant="quietLink" onClick={onClose}>
           {text.dismiss}
         </Button>
