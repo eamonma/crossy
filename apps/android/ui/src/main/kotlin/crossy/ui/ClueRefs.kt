@@ -16,8 +16,8 @@
 // key set, so they union and paint the same tier.
 //
 // Normative twins: apps/web/src/ui/clueRefs.ts (+ clueRefs.test.ts, declared normative for ports)
-// and apps/ios/Sources/CrossyUI/ClueRefs.swift + ClueBook.swift. Same pattern strings, ported to
-// java.util.regex, which backs the `(?<![0-9])` lookbehinds. The key scheme is iOS's "18A"/"18D"
+// and apps/ios/Sources/CrossyUI/ClueRefs.swift + ClueBook.swift, all held to one set of cases
+// (vectors/salience/links.json, SalienceLinksTests). The key scheme is iOS's "18A"/"18D"
 // (Android's clue identity: axis is implied by which list a Clue sits in, so ClueRef carries an
 // isAcross Bool like the iOS twin, not a Direction string like web). Schemes may differ across
 // clients; behavior may not.
@@ -30,19 +30,34 @@ import crossy.protocol.Clue
  *  string; here the axis is a Bool to match Android's list-implies-axis clue model, as on iOS. */
 data class ClueRef(val number: Int, val isAcross: Boolean)
 
+// The patterns are spelled out so that the JVM (the unit tests), ICU (a phone) and the web's JavaScript
+// read them alike (vectors/salience/links.json). `\s` and `\b` are ASCII on one engine and Unicode on
+// another, and Kotlin's IGNORE_CASE folds letters outside ASCII (INV-1), so none of the three is used.
+
+// White space as JavaScript's `\s` has it, for the inside of a character class: a no-break space is one.
+private const val SPACE =
+    "\\t\\n\\u000B\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF"
+
+// The two edges of a word, letters, digits and underscore in ASCII.
+private const val WORD_STARTS = "(?<![A-Za-z0-9_])"
+private const val WORD_ENDS = "(?![A-Za-z0-9_])"
+
+// [word] in any ASCII case: "across" is [Aa][Cc][Rr][Oo][Ss][Ss].
+private fun anyCase(word: String): String = word.map { "[${it - 32}$it]" }.joinToString("")
+
 // One run: some numbers joined by list connectors (comma, "and", "&", hyphen, whitespace, in any
 // run), closed by a direction word. The connector before the direction word is a hyphen or spaces
-// ("17-Across", "17 Across"); requiring [\s-]+ there keeps "12down" glued prose out. The trailing
-// \b stops "Downtown" or "Rundown" from reading as a direction. Case-insensitive per the
-// direction-word requirement.
+// ("17-Across", "17 Across"); requiring one there keeps "12down" glued prose out. The trailing word
+// edge stops "Downtown" or "Rundown" from reading as a direction. Any case, per the direction-word
+// requirement.
 //
 // [0-9]{1,3} caps a number at three digits (clue numbers never run longer), and the (?<![0-9])
 // guard forbids a preceding digit, so a four-digit year ("in 1999") can never donate its last
 // three digits to a run. Together they reject years and enumerations that carry no direction.
 private val RUN =
     Regex(
-        "(?<![0-9])([0-9]{1,3}(?:(?:\\s*(?:,|&|-|and|\\s)\\s*)+(?<![0-9])[0-9]{1,3})*)[\\s-]+(across|down)\\b",
-        RegexOption.IGNORE_CASE,
+        "(?<![0-9])([0-9]{1,3}(?:(?:[$SPACE]*(?:,|&|-|${anyCase("and")}|[$SPACE])[$SPACE]*)+(?<![0-9])[0-9]{1,3})*)" +
+            "[$SPACE-]+(${anyCase("across")}|${anyCase("down")})$WORD_ENDS",
     )
 
 // The numbers inside a run, read left to right. Same three-digit cap and leading-digit guard as
@@ -52,20 +67,24 @@ private val NUMBER = Regex("(?<![0-9])[0-9]{1,3}")
 // A revealer naming the starred set. The noun is required: "starred" alone is ordinary prose
 // ("Starred in a movie"), and only the adjacent noun separates the convention from the verb. The
 // asymmetry is why this is biased hard toward precision: a missed revealer degrades to no
-// highlight, while a false one paints roughly a quarter of the grid. [\s-]+ is the same connector
-// idiom RUN uses, so a hyphenated "starred-clue" reads like "17-Across" does. Case-insensitive:
-// the revealer opens a sentence as often as not.
+// highlight, while a false one paints roughly a quarter of the grid. The connector is the one RUN
+// uses, so a hyphenated "starred-clue" reads like "17-Across" does. Any case: the revealer opens a
+// sentence as often as not.
 private val STARRED =
     Regex(
-        "\\b(?:starred|asterisked)[\\s-]+(?:clues?|answers?|entries|entry|squares?)\\b",
-        RegexOption.IGNORE_CASE,
+        "$WORD_STARTS(?:${anyCase("starred")}|${anyCase("asterisked")})[$SPACE-]+" +
+            "(?:${listOf("clue", "answer", "square").joinToString("|") { "${anyCase(it)}[Ss]?" }}|" +
+            "${anyCase("entries")}|${anyCase("entry")})$WORD_ENDS",
     )
 
 // The convention's mark: a literal `*` opening the clue, leading whitespace tolerated. PROTOCOL
 // section 12 law 11 carries the star through ingestion verbatim, so plain `text` is the whole
 // story here. Read `text`, never `runs`: the runs concatenate to `text` (law 1), so a star split
 // into its own styled run still shows up at the front of `text`.
-private val STARRED_MARK = Regex("^\\s*\\*")
+private val STARRED_MARK = Regex("^[$SPACE]*[*]")
+
+/** Every pattern here, for the test that holds them to parts the JVM and ICU read alike. */
+internal val CLUE_REF_PATTERNS: List<Regex> = listOf(RUN, NUMBER, STARRED, STARRED_MARK)
 
 /** The clue identity key, iOS's scheme: number then axis letter ("18A" / "18D"). The board tint
  *  looks a clue up by this key, so both the exists set and the reference set speak it. */
@@ -82,7 +101,7 @@ fun parseClueRefs(text: String?): List<ClueRef> {
     for (run in RUN.findAll(text)) {
         // Both groups are required by RUN, so a match always carries them.
         val numbers = run.groupValues[1]
-        val isAcross = run.groupValues[2].lowercase() == "across"
+        val isAcross = run.groupValues[2][0].let { it == 'A' || it == 'a' }
         for (num in NUMBER.findAll(numbers)) {
             refs.add(ClueRef(num.value.toInt(), isAcross))
         }
