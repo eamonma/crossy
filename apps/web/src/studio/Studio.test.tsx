@@ -381,6 +381,56 @@ describe("the frame", () => {
     expect(panel("grid").hidden).toBe(false);
   });
 
+  it("on a phone: a field under the grid gets the room over the system keyboard, and gives it back", async () => {
+    width = 390;
+    const view = Object.assign(new EventTarget(), {
+      height: 848,
+      scale: 1,
+      offsetTop: 0,
+    });
+    vi.stubGlobal("visualViewport", view);
+    const keyboard = (height: number): Promise<void> =>
+      doing(async () => {
+        view.height = 848 - height;
+        view.dispatchEvent(new Event("resize"));
+      });
+    await newPuzzle();
+    const editor = document.querySelector<HTMLElement>(".st-editor")!;
+    const typing = (): boolean => "typing" in editor.dataset;
+    const grid = (): number => parseFloat(panel("grid").style.height);
+    const whole = grid();
+    // The puzzle's title is at the top, over any keyboard: nothing makes way.
+    await doing(async () =>
+      document.querySelector<HTMLElement>(".st-title-field")!.focus(),
+    );
+    await keyboard(330);
+    expect(typing()).toBe(false);
+    await keyboard(0);
+
+    await press("Theme", '[role="tab"]');
+    const field = panel("themeEntries").querySelector("input")!;
+    await doing(async () => field.focus());
+    await keyboard(330);
+    expect(typing()).toBe(true);
+    expect(editor.style.getPropertyValue("--st-room")).toBe("518px");
+    expect(grid()).toBe(78);
+    expect(document.querySelector(".st-phone-tabs")).toBeNull();
+    // Put away with the field still in hand, as Android's back button does.
+    await keyboard(0);
+    expect(typing()).toBe(false);
+    expect(grid()).toBe(whole);
+    await find("Theme", '[role="tab"]');
+  });
+
+  it("on a phone: the clues have the room, with a strip of the grid over them", async () => {
+    width = 390;
+    await newPuzzle();
+    await press("Clues", '[role="tab"]');
+    expect(panel("grid").style.height).toBe("130px");
+    await press("Fill", '[role="tab"]');
+    expect(panel("grid").style.height).toBe("390px");
+  });
+
   it("on a phone: every tool has a tab, whatever layout the puzzle was last in", async () => {
     await newPuzzle();
     const tabs = (): (string | null)[] =>

@@ -32,6 +32,9 @@ export interface StudioBoardProps {
   readonly studio: StudioStore;
   readonly services: StudioServices;
   readonly form: "desktop" | "phone";
+  /** Only part of the grid shows, with squares this large, and the cursor's entry in the middle of
+   * it: a phone where clues are written. The whole grid when it is null or absent. */
+  readonly strip?: number | null;
   /** Right click, a long press, or the Menu key. Nothing opens when it is absent. */
   readonly onMenu?: (request: MenuRequest) => void;
   /** Errors, warnings and letter counts, by square. */

@@ -93,12 +93,14 @@ export function useBoardFollow(
   grid: Grid,
   cell: number,
   direction: Direction,
+  /** Off where the stage is scrolled some other way. */
+  on = true,
 ): void {
   const { cols, rows, blocks } = grid;
   useLayoutEffect(() => {
     const stage = stageRef.current;
     const fit = stage?.querySelector<HTMLElement>(".board-fit");
-    if (!stage || !fit || blocks.has(cell)) return;
+    if (!on || !stage || !fit || blocks.has(cell)) return;
     const overflows =
       stage.scrollHeight > stage.clientHeight + 1 ||
       stage.scrollWidth > stage.clientWidth + 1;
@@ -132,5 +134,5 @@ export function useBoardFollow(
     });
     if (left !== stage.scrollLeft || top !== stage.scrollTop)
       stage.scrollTo({ left, top });
-  }, [stageRef, cols, rows, blocks, cell, direction]);
+  }, [stageRef, cols, rows, blocks, cell, direction, on]);
 }

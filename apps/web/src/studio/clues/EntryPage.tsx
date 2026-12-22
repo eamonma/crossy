@@ -1,7 +1,7 @@
 // One entry: what its answer means, the clue in the field with its warnings beside it, its other
 // drafts, saved clues for the same answer, and what the maker notes about it.
-import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import {
   ArrowUpIcon,
@@ -45,6 +45,13 @@ const text = Copy.studioClues;
 const mac = (): boolean =>
   typeof navigator !== "undefined" && isMacPlatform(navigator.userAgent);
 
+/** A press on what acts on the clue in hand leaves the caret in it, so a phone's keyboard stays up
+ * from one clue to the next. */
+const keepField = (event: MouseEvent): void => {
+  if ((document.activeElement as HTMLElement | null)?.isContentEditable)
+    event.preventDefault();
+};
+
 /** A key beside the button it presses, on a device with a keyboard. */
 function Keys({ alt = false, name }: { alt?: boolean; name: string }) {
   const onMac = mac();
@@ -75,6 +82,11 @@ export function EntryPage({
   const desk = useClueDesk();
   const { entries, answers, current, act, groups, known, preferences } = desk;
   const field = useRef<ClueFieldHandle>(null);
+  const page = useRef<HTMLElement>(null);
+  // Another entry is read from its name down.
+  useLayoutEffect(() => {
+    page.current?.parentElement?.scrollTo?.({ top: 0 });
+  }, [current]);
   const entry = current === null ? null : entries[current]!;
 
   if (entry === null || current === null)
@@ -122,6 +134,7 @@ export function EntryPage({
 
   return (
     <article
+      ref={page}
       aria-label={entryName(entry)}
       className="sc-page"
       onKeyDown={onKeyDown}
@@ -311,7 +324,10 @@ function Write({
           )}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div
+        className="flex flex-wrap items-center gap-x-4 gap-y-3"
+        onMouseDown={keepField}
+      >
         {suggested ? (
           <Button
             size="lg"
@@ -638,7 +654,8 @@ export function EntrySteps({ list }: { list?: ReactNode }) {
   return (
     <nav
       aria-label={text.list.label}
-      className="flex items-center gap-2 border-t border-border bg-panel px-4 py-2"
+      onMouseDown={keepField}
+      className="sc-steps flex items-center gap-2 border-t border-border bg-panel px-4 py-2"
     >
       {list}
       <Button

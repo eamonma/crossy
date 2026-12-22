@@ -172,6 +172,22 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* A phone's system keyboard is up for a field under the grid: what is left over it, and no bars. */
+.st-editor[data-typing] {
+  bottom: auto;
+  height: var(--st-room);
+}
+.st-editor[data-typing],
+.st-editor[data-typing] > .st-work {
+  /* What slides into place comes from under the keyboard. */
+  overflow: visible;
+}
+.st-editor[data-typing] > :is(.st-bar, .st-banner) {
+  display: none;
+}
+.st-editor[data-typing] :is(input, textarea) {
+  scroll-margin-block: var(--spacing-3);
+}
 .st-bar {
   display: flex;
   flex: none;
