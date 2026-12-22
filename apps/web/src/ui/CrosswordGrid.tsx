@@ -14,10 +14,10 @@ import type { Selection } from "../input/actions";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
-import { ShadedCircle } from "./ShadedCircle";
+import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
-import { SquareValue } from "./SquareValue";
+import { SquareValue } from "../grid/parts/SquareValue";
 
 const CELL = 36;
 

@@ -12,7 +12,7 @@
 // differently) has no tries to play: the word rises out of the finished board holding its
 // finished answer, each square in its writer's wash, and a show of the same word again leaves it
 // standing.
-import { SquareValue } from "../../ui/SquareValue";
+import { SquareValue } from "../../grid/parts/SquareValue";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Clue, Puzzle } from "../../domain/types";

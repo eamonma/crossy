@@ -18,7 +18,7 @@ import { CrosswordGrid } from "../ui/CrosswordGrid";
 import type { PresenceEntry } from "../ui/CrosswordGrid";
 import { Keyboard } from "../ui/Keyboard";
 import { RebusLens } from "../ui/RebusLens";
-import { rebusFace, CELL } from "../ui/rebusFace";
+import { rebusFace, CELL } from "../grid/parts/rebusFace";
 import { lensPlacement } from "../ui/lensPlacement";
 import { cellClick, keyEffect } from "../input/actions";
 import type { Mutation, Selection } from "../input/actions";

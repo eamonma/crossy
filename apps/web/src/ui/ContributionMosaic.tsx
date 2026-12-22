@@ -43,7 +43,7 @@ import {
   WASH_ALPHA,
 } from "./mosaicReveal";
 import { isolationAlpha } from "./mosaicIsolation";
-import { SquareValue } from "./SquareValue";
+import { SquareValue } from "../grid/parts/SquareValue";
 
 const CELL = 36;
 

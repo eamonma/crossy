@@ -12,8 +12,8 @@
 //   a wrong letter    the letter inside a ring in the typist's colour, no wash
 // Right and wrong differ by fill against ring. Identity colours are the only chroma; nothing
 // borrows red. The board is excluded from session capture, as the solve board is (INV-6).
-import { paintRebus } from "../ui/rebusFace";
-import { SquareValue } from "../ui/SquareValue";
+import { paintRebus } from "../grid/parts/rebusFace";
+import { SquareValue } from "../grid/parts/SquareValue";
 import {
   forwardRef,
   memo,
@@ -24,7 +24,7 @@ import {
 } from "react";
 import type { Puzzle } from "../domain/types";
 import { WASH_ALPHA } from "../ui/mosaicReveal";
-import { ShadedCircle } from "../ui/ShadedCircle";
+import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { PlayLog } from "./playLog";
 import type { Keystroke } from "./wire";
 
