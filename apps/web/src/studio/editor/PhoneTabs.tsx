@@ -1,4 +1,6 @@
-// A phone's row of tabs under the grid: the letter keys, then the layout's panels.
+// A phone's row of tabs under the grid: the letter keys, then every panel. It is the same row
+// whatever layout a computer last used. It scrolls sideways, and the tab in use is kept in sight.
+import { useEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/studio";
 import type { PanelId } from "../contracts";
 import { panelTab } from "../panels";
@@ -18,8 +20,15 @@ export function PhoneTabs({
   onSelect: (tab: PhoneTab) => void;
 }) {
   const all: readonly PhoneTab[] = ["keyboard", ...tabs];
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    row.current
+      ?.querySelector(`[data-tab="${current}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [current]);
   return (
     <div
+      ref={row}
       role="tablist"
       aria-label={Copy.studio.editor.tools}
       className="st-phone-tabs"

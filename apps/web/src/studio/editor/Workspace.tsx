@@ -56,6 +56,7 @@ import type { PhoneTab } from "./PhoneTabs";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.panel;
+const TABS = phoneTabs(BOOK);
 /** The row of hidden panels while a layout is being edited. */
 const SHELF = 48;
 /** A press becomes a drag after this much travel. */
@@ -146,14 +147,7 @@ export function Workspace(props: WorkspaceProps) {
     [desk, layout, phone],
   );
 
-  // A panel shown from the command menu gets a tab for as long as it is looked at.
   const { phoneTab } = props;
-  const tabs = useMemo(() => {
-    const own = phoneTabs(state.layout, BOOK);
-    return phoneTab === "keyboard" || own.includes(phoneTab)
-      ? own
-      : [...own, phoneTab];
-  }, [state.layout, phoneTab]);
   const rects = useMemo<ReadonlyMap<PanelId, Rect>>(() => {
     if (solved !== null) return solved.rects;
     if (room === null) return new Map();
@@ -548,7 +542,7 @@ export function Workspace(props: WorkspaceProps) {
 
       {phone && room !== null && (
         <PhoneTabs
-          tabs={tabs}
+          tabs={TABS}
           current={phoneTab}
           top={rects.get("grid")!.h}
           onSelect={props.onPhoneTab}

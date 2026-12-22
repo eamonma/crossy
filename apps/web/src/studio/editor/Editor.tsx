@@ -211,7 +211,8 @@ export function Editor({
   const commands = useMemo<Command[]>(() => {
     // What decides whether an action can run now. Named so the list is made again when it moves.
     void [canUndo, canRedo, editable, tool, layout, phone];
-    return actions.map((action) => {
+    const here = actions.filter((one) => one.applies?.(context) !== false);
+    return here.map((action) => {
       const can = action.enabled(context);
       const key = action.keys?.[0];
       return {

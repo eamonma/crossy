@@ -715,9 +715,6 @@ messages:
   studio.actions.addBlackSquares:
     text: Add black squares
     note: Command that makes a click on the grid add or remove a black square.
-  studio.actions.needsRoom:
-    text: Not on a phone
-    note: Why a command that moves panels cannot run in a narrow window.
 
   # Statistics: the panel of counts
   studio.stats.words:

@@ -382,4 +382,36 @@ describe("the frame", () => {
     expect(panel("themeEntries").hidden).toBe(false);
     expect(panel("grid").hidden).toBe(false);
   });
+
+  it("on a phone: every tool has a tab, whatever layout the puzzle was last in", async () => {
+    await newPuzzle();
+    const tabs = (): (string | null)[] =>
+      [...document.querySelectorAll('.st-phone-tabs [role="tab"]')].map(
+        (tab) => tab.textContent,
+      );
+    const all = [
+      "Keyboard",
+      "Fill",
+      "Clues",
+      "Theme",
+      "To do",
+      "Warnings",
+      "Word list",
+      "Stats",
+    ];
+    for (const layout of ["Fill", "Review"]) {
+      width = 1440;
+      await reload();
+      await press(layout, '[role="radio"]');
+      width = 390;
+      await reload();
+      await find("Keyboard", '[role="tab"]');
+      expect(tabs()).toEqual(all);
+    }
+    // A layout does nothing on a phone, so no command offers one.
+    await press("Commands");
+    await find(/^Show Statistics/, "[cmdk-item]");
+    expect(named(/^Use the Fill layout/, "[cmdk-item]")).toBeUndefined();
+    expect(named(/^Edit layout/, "[cmdk-item]")).toBeUndefined();
+  });
 });

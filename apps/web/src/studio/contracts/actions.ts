@@ -48,6 +48,9 @@ export interface StudioAction {
   /** Other words people search for. */
   readonly keywords?: readonly string[];
   readonly keys?: readonly KeyBinding[];
+  /** False leaves it out of every list: it has nothing to do with what is there, as "Remove black
+   * square" has nothing to do with a letter. Absent: it always belongs. */
+  applies?(context: ActionContext): boolean;
   /** True, or a sentence saying why not. */
   enabled(context: ActionContext): true | string;
   /** On or off, for an action that is a switch. */
