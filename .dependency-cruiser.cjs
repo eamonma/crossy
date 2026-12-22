@@ -342,12 +342,28 @@ module.exports = {
     },
     {
       name: "studio-is-a-leaf",
-      comment:
-        "The screens people solve on never import the Studio, so a solver never loads it. The " +
-        "Studio may import the shared grid pieces.",
       severity: "error",
-      from: { path: "^apps/web/src/(ui|store|input|endgame|party|grid)/" },
+      comment:
+        "Nothing a solver's screen is built from imports the Studio (design/studio/ARCHITECTURE.md " +
+        "section 10). Only the router reaches it, behind a lazy import, and the dev-only labs.",
+      from: {
+        path: "^apps/web/src/",
+        pathNot: "^apps/web/src/(studio/|demo/|App\\.)",
+      },
       to: { path: "^apps/web/src/studio/" },
+    },
+    {
+      name: "studio-stand-ins-stay-in-tests",
+      severity: "error",
+      comment:
+        "The stand-ins in studio/contracts/fakes are for tests and labs. The one exception is " +
+        "studio/rules.ts, until the document's own package is in the workspace.",
+      from: {
+        path: "^apps/web/src/",
+        pathNot:
+          "(\\.test\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/rules\\.ts$|studio/.*Lab\\.tsx$))",
+      },
+      to: { path: "^apps/web/src/studio/contracts/fakes/" },
     },
     {
       name: "no-circular",
