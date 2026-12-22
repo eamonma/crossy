@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -190,6 +191,9 @@ fun RoomScreen(
     // persisted by the composition root beside the other device settings. Null (previews, tests, the
     // demo room) keeps it in memory for the room's life.
     rebusHint: RebusHintMemory? = null,
+    // Whether the board makes room for a clue that names another (design/solve/SALIENCE.md Y4), on by
+    // default. Off, the named entry keeps its resting tint and nothing steps back.
+    makesRoom: Boolean = true,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = currentGround()
@@ -1016,6 +1020,25 @@ fun RoomScreen(
             )
         }
     }
+    // The board makes room for a clue that names another (design/solve/SALIENCE.md): friends and
+    // stickers step back by half and the named entry comes forward, while you are on the clue. The
+    // squares a call is marking stay forward with it (Y6).
+    val called = remember(boardFlare) { boardFlare?.let { it.word + it.squares.keys }.orEmpty() }
+    val salience = key(puzzle) {
+        rememberBoardSalience(
+            SalienceFacts(
+                on = makesRoom,
+                live = render.status == GameStatus.ONGOING,
+                cell = selection.cell,
+                word = activeWord,
+                linked = crossReference,
+                friends = presence.size,
+                called = called,
+            ),
+            reduceMotion = reduceMotion,
+            clock = flareClock,
+        )
+    }
     // The way back lapses on its own clock (F12): recompose the line when it does.
     var backLapsed by remember(puzzle) { mutableIntStateOf(0) }
     LaunchedEffect(shownFlare?.wentAt) {
@@ -1456,6 +1479,7 @@ fun RoomScreen(
                             flare = boardFlare,
                             duck = duck,
                             flareFrame = { flareFrame.value },
+                            salience = salience,
                             modifier = Modifier.fillMaxWidth(),
                             onCamera = { gridCamera = it },
                             // A tap moves the cursor, writing an open rebus entry first (R13); a tap on the
@@ -1501,8 +1525,9 @@ fun RoomScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(geometry.cols.toFloat() / geometry.rows)
-                                // Stickers step back with the board while it ducks (FLARE.md F9).
-                                .graphicsLayer { alpha = BoardDuck.treatment(flareFrame.value.depth) },
+                                // Stickers step back with the board while it ducks (FLARE.md F9) and while it
+                                // makes room for a linked clue (SALIENCE.md Y6); the deeper wins (Y17).
+                                .graphicsLayer { alpha = minOf(BoardDuck.treatment(flareFrame.value.depth), salience.stickers) },
                         )
                         // The wake shares the grid's camera and dimensions with the stickers.
                         boardWake?.takeUnless { reduceMotion }?.let { wake ->
