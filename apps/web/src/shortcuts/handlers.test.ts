@@ -109,6 +109,14 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The Studio's commands (studio/actions/registry.ts): each lists its own key, and the Studio's command menu shows it.",
   },
+  "studio/menu/Toolbar.tsx": {
+    widget:
+      "The Studio's row of commands, a toolbar: arrows, Home and End move along it.",
+  },
+  "studio/menu/AreaBar.tsx": {
+    widget:
+      "The bar beside a selected area watches Shift, which stretches the area, to be out of its way. It takes no key.",
+  },
   "studio/editor/Workspace.tsx": {
     widget:
       "The Studio's panels: a line's arrows size them, M on a panel's name moves it, Delete closes it, Escape restores a maximized one, and a row of tabs has its arrows.",

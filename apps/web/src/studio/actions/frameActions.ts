@@ -5,6 +5,7 @@ import type { StudioAction } from "../contracts";
 import type { LayoutStore } from "../layout/layoutStore";
 import { PRESETS } from "../layout/presets";
 import { PANELS } from "../panels";
+import { words as controls } from "./words";
 import type { Timeline } from "./timeline";
 
 const words = Copy.studio.actions;
@@ -15,6 +16,8 @@ export function frameActions({
   roomy,
   rename,
   allPuzzles,
+  settings,
+  shortcuts,
 }: {
   timeline: Timeline;
   layouts: LayoutStore;
@@ -22,6 +25,9 @@ export function frameActions({
   roomy: () => boolean;
   rename: () => void;
   allPuzzles: () => void;
+  /** Open the box of puzzle settings, or the list of keys. */
+  settings: () => void;
+  shortcuts: () => void;
 }): StudioAction[] {
   return [
     {
@@ -99,6 +105,35 @@ export function frameActions({
       applies: roomy,
       enabled: ({ layout }) => layout.read().changed || words.unchanged,
       run: ({ layout }) => layout.reset(),
+    },
+    {
+      id: "layout.toolbar",
+      title: controls.toolbar,
+      group: "layout",
+      target: "layout",
+      applies: roomy,
+      enabled: () => true,
+      checked: ({ services }) => services.preferences.read().showToolbar,
+      run: ({ services: { preferences } }) =>
+        preferences.set({ showToolbar: !preferences.read().showToolbar }),
+    },
+    {
+      id: "puzzle.settings",
+      title: controls.settings,
+      group: "puzzle",
+      target: "grid",
+      keywords: ["size", "columns", "rows", "byline", "notes", "symmetry"],
+      enabled: ({ studio }) => studio.read().editable || words.readOnly,
+      run: settings,
+    },
+    {
+      id: "puzzle.shortcuts",
+      title: controls.shortcuts,
+      group: "puzzle",
+      target: "grid",
+      keys: [{ key: "/", mod: true }],
+      enabled: () => true,
+      run: shortcuts,
     },
     {
       id: "puzzle.rename",

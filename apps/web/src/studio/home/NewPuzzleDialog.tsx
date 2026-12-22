@@ -18,6 +18,7 @@ import {
   MAX_SIDE,
   MIN_SIDE,
   SIZES,
+  SYMMETRIES,
   needsSquare,
   readSide,
   tooLong,
@@ -25,15 +26,6 @@ import {
 import type { NamedSize, NewPuzzle } from "./newPuzzle";
 
 const words = Copy.studio.create;
-const SYMMETRIES = [
-  "rotational",
-  "leftRight",
-  "upDown",
-  "quarterTurn",
-  "diagonal",
-  "antiDiagonal",
-  "none",
-] as const satisfies readonly Symmetry[];
 const NAMED: readonly NamedSize[] = ["daily", "sunday", "mini"];
 
 export function NewPuzzleDialog({

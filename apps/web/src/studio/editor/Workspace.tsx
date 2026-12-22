@@ -28,6 +28,7 @@ import type {
   PanelProps,
   StudioAction,
   StudioBoardComponent,
+  StudioBoardProps,
 } from "../contracts";
 import {
   addPanel,
@@ -74,6 +75,10 @@ export interface WorkspaceProps {
   /** Say something to a screen reader. */
   say: (text: string) => void;
   onClosed: (panel: PanelId) => void;
+  /** What the grid also shows, and who opens its menu. */
+  board: Omit<StudioBoardProps, "studio" | "services" | "form">;
+  /** Drawn over the room. On a phone it starts `top` points down, under the tabs. */
+  over: (top: number) => ReactNode;
 }
 
 /** A line being dragged: what the desk shows until it is let go. */
@@ -85,10 +90,9 @@ interface Sizing {
 }
 
 /** The grid's own element, which is what hears its keys. */
-const focusGrid = (within: HTMLElement): void =>
-  within
-    .querySelector<HTMLElement>('[data-panel="grid"] [role="grid"]')
-    ?.focus({ preventScroll: true });
+export const GRID = '[data-panel="grid"] [role="grid"]';
+export const focusGrid = (within: ParentNode): void =>
+  within.querySelector<HTMLElement>(GRID)?.focus({ preventScroll: true });
 const lineKey = (line: Line): string =>
   line.kind === "column"
     ? `column-${line.after}`
@@ -524,7 +528,12 @@ export function Workspace(props: WorkspaceProps) {
         top={top}
         lifted={moving?.id === "grid"}
       >
-        <Board studio={studio} services={panelProps.services} form={form} />
+        <Board
+          studio={studio}
+          services={panelProps.services}
+          form={form}
+          {...props.board}
+        />
       </PanelRoot>
       {PANELS.map(({ id, Component }) => (
         <PanelRoot
@@ -559,6 +568,8 @@ export function Workspace(props: WorkspaceProps) {
           <StudioKeys studio={studio} />
         </div>
       )}
+
+      {room !== null && props.over((rects.get("grid")?.h ?? 0) + PHONE_TABS)}
 
       {solved?.lines.map((line) => {
         const range = line.live ? rangeOf(state.layout, solved, line) : null;
