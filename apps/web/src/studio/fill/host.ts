@@ -11,7 +11,7 @@ import {
   type Lexicon,
 } from "@crossy/fill";
 import type { Ask, FromWorker, ToWorker } from "./messages";
-import { FillError } from "./port";
+import { FillError } from "../contracts/fill";
 
 /** Short enough that a stop feels like one. */
 const SLICE_MS = 8;

@@ -2,7 +2,7 @@
 // first `ready` or the first question, which is when a puzzle opens.
 import type { BuildResult, FillResult, Survey } from "@crossy/fill";
 import type { Ask, FromWorker, ToWorker } from "./messages";
-import { FillError, type FillPort } from "./port";
+import { FillError, type FillPort } from "../contracts/fill";
 
 /** Enough of a Worker to run against, so tests can stand one in. */
 export interface WorkerLike {

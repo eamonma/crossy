@@ -2,12 +2,24 @@
 // kept on the device. They answer at once and answer nothing much, so a screen can be built and
 // tested without a word list.
 import type { DefinitionSource } from "../definitions";
-import type { FillPort, FillRequest } from "../fill";
+import type { FillPort, FillRequest, FillResult } from "../fill";
 import { DEFAULT_PREFERENCES } from "../preferences";
 import type { PreferenceStore, StudioPreferences } from "../preferences";
 import { publishNotAvailable } from "../publish";
 import type { LayoutControls, LayoutState } from "../layout";
 import type { StudioServices } from "../panel";
+
+const outOfTime = (requestId: string): FillResult => ({
+  type: "result",
+  requestId,
+  ending: "ranOutOfTime",
+  squares: [],
+  filled: 0,
+  entries: 0,
+  trouble: null,
+  hardest: [],
+  ms: 0,
+});
 
 /** Autofill that knows `words` and never proves anything. */
 export function fakeFill(words: readonly string[] = []): FillPort {
@@ -22,22 +34,31 @@ export function fakeFill(words: readonly string[] = []): FillPort {
         letters: Array.from({ length: squares(request) }, () => 0),
         fillable: "notSure",
         stuck: null,
+        trouble: null,
       }),
     async *candidates(request) {
       for (const word of words.slice(0, request.limit))
         yield { word, score: 50, works: "notSure" };
     },
-    async *autofill(request) {
+    async *autofill({ requestId }) {
+      yield outOfTime(requestId);
+    },
+    async *resume(requestId) {
+      yield outOfTime(requestId);
+    },
+    async *suggestFixes() {},
+    async *buildAround({ requestId }) {
       yield {
         type: "result",
-        requestId: request.requestId,
+        requestId,
         ending: "ranOutOfTime",
-        squares: [],
-        filled: 0,
-        entries: 0,
+        pattern: null,
+        places: null,
+        arrangements: 0,
+        patterns: 0,
+        ms: 0,
       };
     },
-    suggestFixes: () => Promise.resolve([]),
     cancel: () => {},
   };
 }

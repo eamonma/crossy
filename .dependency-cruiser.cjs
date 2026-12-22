@@ -93,9 +93,13 @@ module.exports = {
       name: "fill-only-in-the-studio",
       comment:
         "Only the Studio's autofill folder imports packages/fill, so a page a person solves on " +
-        "never loads the filler or its word list. The rest of the Studio asks through FillPort.",
+        "never loads the filler or its word list. The rest of the Studio asks through FillPort, " +
+        "whose types come from the package (contracts/fill.ts).",
       severity: "error",
-      from: { pathNot: "^(packages/fill/|apps/web/src/studio/fill/)" },
+      from: {
+        pathNot:
+          "^(packages/fill/|apps/web/src/studio/(fill/|contracts/fill\\.ts$))",
+      },
       to: { path: "^(packages/fill/|@crossy/fill(/|$))" },
     },
     {

@@ -8,7 +8,7 @@ import type {
   SuggestedFix,
   Trouble,
 } from "@crossy/fill";
-import type { FillErrorCode } from "./port";
+import type { FillErrorCode } from "../contracts/fill";
 
 /** "51 Down", from the numbers the grid has now. */
 export type NameEntry = (place: Place) => string;

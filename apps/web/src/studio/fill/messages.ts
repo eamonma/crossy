@@ -6,7 +6,7 @@ import type {
   FillRequest,
   FixesRequest,
 } from "@crossy/fill";
-import type { FillErrorCode } from "./port";
+import type { FillErrorCode } from "../contracts/fill";
 
 /** One question. Its answers carry the `call` back. */
 export type Ask =

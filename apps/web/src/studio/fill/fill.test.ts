@@ -16,7 +16,7 @@ import { createFillClient, type FillStatus, type WorkerLike } from "./client";
 import { createHost } from "./host";
 import { loadWordList } from "./loadWordList";
 import type { FromWorker, ToWorker } from "./messages";
-import { FillError } from "./port";
+import { FillError } from "../contracts/fill";
 
 const file = readFileSync(
   new URL(

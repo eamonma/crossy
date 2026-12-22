@@ -8,13 +8,24 @@ const notReady = (): Promise<never> =>
 export const fillNotReady: FillPort = {
   ready: notReady,
   survey: notReady,
-  suggestFixes: notReady,
   // eslint-disable-next-line require-yield
   async *candidates() {
     await notReady();
   },
   // eslint-disable-next-line require-yield
   async *autofill() {
+    await notReady();
+  },
+  // eslint-disable-next-line require-yield
+  async *resume() {
+    await notReady();
+  },
+  // eslint-disable-next-line require-yield
+  async *suggestFixes() {
+    await notReady();
+  },
+  // eslint-disable-next-line require-yield
+  async *buildAround() {
     await notReady();
   },
   cancel: () => {},
