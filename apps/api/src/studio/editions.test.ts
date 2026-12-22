@@ -143,7 +143,12 @@ describe("the whole way", () => {
     expect(before).toContain("A tpyo");
     expect(before).toContain('"Test"');
     expect(before).not.toContain("solution");
-    expect(before).not.toMatch(/ZQ|XJ|ZX|QJ|"[ZQXJ]"/);
+    // Everything but the invite code, whose random letters spell one of the answers now and then.
+    const { inviteCode } = JSON.parse(before) as { inviteCode: string };
+    expect(inviteCode).toMatch(/^[2-9A-HJ-NP-Z]{8}$/);
+    expect(before.replace(`"${inviteCode}"`, "")).not.toMatch(
+      /ZQ|XJ|ZX|QJ|"[ZQXJ]"/,
+    );
 
     const fixed = await correct(
       maker,
