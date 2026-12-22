@@ -2,6 +2,7 @@
 // commands. The vectors say what each command does; these say what no run of them can break.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { numberGrid } from "@crossy/engine";
 import type {
   ClueSource,
   Place,
@@ -12,6 +13,7 @@ import {
   canonical,
   ChangeDoesNotFit,
   check,
+  compile,
   createDocument,
   derive,
   diff,
@@ -19,6 +21,7 @@ import {
   merge,
   migrate,
   NO_HISTORY,
+  NotPublishable,
   patch,
   readHistory,
   record,
@@ -795,6 +798,247 @@ describe("the laws of a puzzle document", () => {
           status: "merged",
           document: { ...everywhere, meta: { mood: 1, title: "T" } },
         });
+      }),
+      RUNS,
+    );
+  });
+
+  // A puzzle ready to publish, still with whatever else the maker left in it.
+  const finished = document.map((d) => {
+    const all = d.grid.squares.map((_, i) => i);
+    const empty = all.filter((i) => {
+      const s = d.grid.squares[i]!;
+      return s.kind === "open" && s.fill === undefined;
+    });
+    const filled = runAll(d, [
+      ...all.flatMap((i) =>
+        (["barRight", "barBelow"] as const).map((side): Command => ({
+          type: "setBar",
+          square: i,
+          side,
+          on: false,
+        })),
+      ),
+      { type: "setGiven", squares: all, on: false },
+      { type: "accept", squares: all },
+      {
+        type: "fill",
+        squares: empty,
+        values: empty.map((i) => "ABC"[i % 3]!),
+      },
+      { type: "setMeta", meta: { title: " A title" } },
+    ]);
+    const { entries } = derive(filled);
+    return runAll(
+      filled,
+      check(filled).flatMap(({ code, entries: places = [] }) =>
+        places.flatMap(({ dir, row, col }, n): Command[] => {
+          const letters = entries.find(
+            (e) => e.dir === dir && e.row === row && e.col === col,
+          )!.letters!;
+          if (code === "ANSWER_FORM_GUESSED")
+            return [
+              { type: "setAnswer", letters, fields: { answer: letters } },
+            ];
+          const id = `${code}-${n}`;
+          return [
+            {
+              type: "addClue",
+              letters,
+              clue: { id, parts: [{ t: ` for  ${id} ` }], source: "maker" },
+            },
+            { type: "setFinalClue", letters, clueId: id },
+          ];
+        }),
+      ),
+    );
+  });
+
+  it("INV-S12: only accepted letters and accepted clues are published, on the grid a room numbers", () => {
+    fc.assert(
+      fc.property(finished, (d) => {
+        expect(check(d)).toEqual([]);
+        const { puzzle, features, title } = compile(d);
+        expect(title).toBe("A title");
+        const { rows, cols, squares: all } = d.grid;
+        expect(puzzle.solution).toEqual(
+          all.map((s) => (s.kind === "open" ? s.fill : null)),
+        );
+        expect(puzzle.blocks).toEqual(
+          all.flatMap((s, i) => (s.kind === "open" ? [] : [i])),
+        );
+        expect(features.rebus).toBe(
+          puzzle.solution.some((value) => (value?.length ?? 0) > 1),
+        );
+        // A room has no bars and no voids, and numbers the same entries.
+        const room = numberGrid({ rows, cols, blocks: new Set(puzzle.blocks) });
+        for (const dir of ["across", "down"] as const) {
+          expect(
+            puzzle.clues[dir].map((c) => [c.number, c.cellIndices]),
+          ).toEqual(room[dir].map((e) => [e.number, e.squares]));
+          for (const { text: clue, runs, cellIndices } of puzzle.clues[dir]) {
+            const word = cellIndices.map((i) => puzzle.solution[i]).join("");
+            expect(shownClue(d.answers[word]!)?.accepted).toBe(true);
+            // The run laws of PROTOCOL.md section 12.
+            expect(clue).toMatch(/^\S+( \S+)*$/);
+            if (runs === undefined) continue;
+            expect(runs.map(({ t }) => t).join("")).toBe(clue);
+            expect(runs.some(({ s }) => s !== undefined)).toBe(true);
+            runs.forEach(({ t, s }, i) => {
+              expect(t).not.toBe("");
+              expect(s).not.toEqual([]);
+              if (i > 0) expect(s).not.toEqual(runs[i - 1]!.s);
+            });
+          }
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S12: one suggested letter, or one clue not accepted, stops it", () => {
+    fc.assert(
+      fc.property(finished, fc.nat(), (d, n) => {
+        const { entries, slices } = derive(d);
+        fc.pre(entries.length > 0);
+        const { letters, squares: covered } = entries[n % entries.length]!;
+        const i = covered[n % covered.length]!;
+        const suggested = runAll(d, [
+          { type: "unlock", squares: [i] },
+          { type: "clear", squares: [i] },
+          {
+            type: "acceptAutofill",
+            squares: [i],
+            values: [slices.letters.get(i)!],
+            run: {
+              at: "",
+              engine: "",
+              seed: 1,
+              wordLists: [],
+              minScore: 0,
+              ownWords: 0,
+            },
+          },
+        ]);
+        const unaccepted = runAll(d, [
+          ...d.answers[letters!]!.clues.map(({ id }): Command => ({
+            type: "removeClue",
+            letters: letters!,
+            clueId: id,
+          })),
+          {
+            type: "addClue",
+            letters: letters!,
+            clue: { id: "s", parts: [{ t: "S" }], source: "suggested" },
+          },
+        ]);
+        for (const stopped of [suggested, unaccepted])
+          expect(() => compile(stopped)).toThrow(NotPublishable);
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S12: what is private changes nothing that is published, and is nowhere in it", () => {
+    const MARK = "PLANTED";
+    /** A field no version knows, in every object. */
+    const strange = <T>(value: T): T => {
+      if (Array.isArray(value)) return value.map(strange) as T;
+      if (value === null || typeof value !== "object") return value;
+      const fields = Object.entries(value).map(([k, v]) => [k, strange(v)]);
+      return { ...Object.fromEntries(fields), [MARK]: MARK } as T;
+    };
+    const planted = (d: StudioDocument): StudioDocument => {
+      const used = new Set(derive(d).entries.map((e) => e.letters));
+      const refs = [{ id: MARK, version: MARK }];
+      const answers = Object.entries(d.answers).map(([letters, own]) => {
+        const shown = used.has(letters) ? shownClue(own)?.id : undefined;
+        return [
+          letters,
+          {
+            ...own,
+            note: MARK,
+            explanation: MARK,
+            // With counts on, the maker's own count is printed.
+            ...(!d.rules.enumerations && { enumeration: MARK }),
+            clues: [
+              ...own.clues.map((clue) => ({
+                ...clue,
+                from: { name: MARK, version: MARK, at: MARK },
+                ignoredWarnings: [MARK],
+                parts:
+                  clue.id === shown
+                    ? clue.parts.map((part) =>
+                        "ref" in part ? { ...part, was: MARK } : part,
+                      )
+                    : [{ t: MARK }],
+              })),
+              {
+                id: `${MARK}-${letters}`,
+                parts: [{ t: MARK }],
+                source: "suggested",
+                accepted: false,
+              },
+            ],
+          },
+        ];
+      });
+      return {
+        ...d,
+        notes: MARK,
+        meta: {
+          ...d.meta,
+          editor: MARK,
+          copyright: MARK,
+          blurb: MARK,
+          date: MARK,
+        },
+        grid: {
+          ...d.grid,
+          squares: d.grid.squares.map((s) =>
+            s.kind === "open" && s.shade !== undefined
+              ? { ...s, shade: MARK }
+              : s,
+          ),
+        },
+        answers: {
+          ...(Object.fromEntries(answers) as StudioDocument["answers"]),
+          [MARK]: {
+            answer: MARK,
+            clues: [
+              {
+                id: MARK,
+                parts: [{ t: MARK }],
+                source: "maker",
+                accepted: true,
+              },
+            ],
+            final: MARK,
+            themeEntry: true,
+          },
+        },
+        autofill: {
+          ...d.autofill,
+          excluded: [MARK],
+          wordLists: refs,
+          runs: Object.fromEntries(
+            Object.entries(d.autofill.runs).map(([n, r]) => [
+              n,
+              { ...r, at: MARK, engine: MARK, wordLists: refs },
+            ]),
+          ),
+        },
+      };
+    };
+    fc.assert(
+      fc.property(finished, (d) => {
+        const private_ = planted(d);
+        expect(validate(private_)).toEqual([]);
+        for (const other of [private_, strange(private_)]) {
+          const out = compile(other);
+          expect(out).toStrictEqual(compile(d));
+          expect(JSON.stringify(out)).not.toContain(MARK);
+        }
       }),
       RUNS,
     );

@@ -1,0 +1,1526 @@
+[
+  {
+    "name": "across and down, each numbered as a room numbers them",
+    "given": {
+      "grid": ["ON", "PO"],
+      "answers": {
+        "ON": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Not off"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "PO": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Italian river"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "OP": {
+          "clues": [
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Surgery, briefly"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "NO": {
+          "clues": [
+            {
+              "id": "c4",
+              "parts": [
+                {
+                  "t": "Refusal"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Small",
+        "byline": "A. Maker"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 2,
+          "cols": 2,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Not off",
+                "cellIndices": [0, 1]
+              },
+              {
+                "number": 3,
+                "text": "Italian river",
+                "cellIndices": [2, 3]
+              }
+            ],
+            "down": [
+              {
+                "number": 1,
+                "text": "Surgery, briefly",
+                "cellIndices": [0, 2]
+              },
+              {
+                "number": 2,
+                "text": "Refusal",
+                "cellIndices": [1, 3]
+              }
+            ]
+          },
+          "solution": ["O", "N", "P", "O"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Small",
+        "author": "A. Maker"
+      }
+    }
+  },
+  {
+    "name": "black squares and voids are both black in a room, with no solution",
+    "given": {
+      "grid": ["CAT", "#__"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 2,
+          "cols": 3,
+          "blocks": [3, 4, 5],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T", null, null, null]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "a rebus is one square's solution",
+    "given": {
+      "grid": ["SWH"],
+      "squares": {
+        "2": {
+          "fill": "HEART"
+        }
+      },
+      "answers": {
+        "SWHEART": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Dear"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Dear",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["S", "W", "HEART"]
+        },
+        "features": {
+          "rebus": true,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "circles and shades, on one square too; a shade's name stays behind",
+    "given": {
+      "grid": ["CAT"],
+      "squares": {
+        "0": {
+          "circle": true
+        },
+        "1": {
+          "shade": "gray"
+        },
+        "2": {
+          "circle": true,
+          "shade": "#ff0000"
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [0, 2],
+          "shadedCircles": [1, 2],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": true,
+          "shadedCircles": true
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "clue-runs laws 1 to 5: a styled clue has runs, and a plain one has none",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Star of "
+                },
+                {
+                  "t": "Cats",
+                  "s": ["i"]
+                },
+                {
+                  "t": ", for one"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Star of Cats, for one",
+                "cellIndices": [0, 1, 2],
+                "runs": [
+                  {
+                    "t": "Star of "
+                  },
+                  {
+                    "t": "Cats",
+                    "s": ["i"]
+                  },
+                  {
+                    "t": ", for one"
+                  }
+                ]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "clue-runs laws 6 and 10: spaces are joined and trimmed, and take the style of the first",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "  Star\n\tof "
+                },
+                {
+                  "t": " \u00a0Cats ",
+                  "s": ["b", "i"]
+                },
+                {
+                  "t": " now "
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Star of Cats now",
+                "cellIndices": [0, 1, 2],
+                "runs": [
+                  {
+                    "t": "Star of "
+                  },
+                  {
+                    "t": "Cats ",
+                    "s": ["b", "i"]
+                  },
+                  {
+                    "t": "now"
+                  }
+                ]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "clue-runs laws 2 and 10: a styled space at the end goes, and the runs with it",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                },
+                {
+                  "t": " ",
+                  "s": ["i"]
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "clue-runs laws 8 and 11: what looks like markup is the maker's own text",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "*<i>Pet</i> &amp; 3 < 4"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "*<i>Pet</i> &amp; 3 < 4",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "a reference is read with today's number, and joins the text beside it",
+    "given": {
+      "grid": ["CAT", "###", "DOG"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "With "
+                },
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 2,
+                    "col": 0
+                  },
+                  "was": "DOG"
+                },
+                {
+                  "t": ", a "
+                },
+                {
+                  "t": "pet",
+                  "s": ["i"]
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "DOG": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "See "
+                },
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "short": true
+                },
+                {
+                  "t": "-Across"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 3,
+          "cols": 3,
+          "blocks": [3, 4, 5],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "With 2 Across, a pet",
+                "cellIndices": [0, 1, 2],
+                "runs": [
+                  {
+                    "t": "With 2 Across, a "
+                  },
+                  {
+                    "t": "pet",
+                    "s": ["i"]
+                  }
+                ]
+              },
+              {
+                "number": 2,
+                "text": "See 1-Across",
+                "cellIndices": [6, 7, 8]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T", null, null, null, "D", "O", "G"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "the final clue is published and the other candidates are not",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Mouser"
+                }
+              ],
+              "source": "clueBook",
+              "accepted": true,
+              "edited": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Purrer"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false
+            }
+          ],
+          "final": "c2"
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Mouser",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "with none final, the clue the entry shows is published: the first the maker accepted",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Purrer"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Mouser"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "INV-S12: nothing private is published, and neither is what waits outside the grid",
+    "given": {
+      "grid": ["CAT"],
+      "notes": "SECRET",
+      "squares": {
+        "0": {
+          "locked": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "dictionary",
+              "accepted": true,
+              "from": {
+                "name": "SECRET",
+                "version": "SECRET",
+                "at": "SECRET"
+              },
+              "difficulty": 3,
+              "ignoredWarnings": ["SECRET"]
+            }
+          ],
+          "answer": "cat",
+          "enumeration": "SECRET",
+          "themeEntry": true,
+          "note": "SECRET",
+          "explanation": "SECRET"
+        },
+        "SECRET": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "SECRET"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "themeEntry": true
+        }
+      },
+      "meta": {
+        "title": "Pets",
+        "byline": "",
+        "editor": "SECRET",
+        "copyright": "SECRET",
+        "blurb": "SECRET",
+        "date": "SECRET"
+      },
+      "autofill": {
+        "excluded": ["SECRET"],
+        "wordLists": [
+          {
+            "id": "SECRET",
+            "version": "SECRET"
+          }
+        ]
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "the title and byline are trimmed, and a blank byline is none",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "  Pets ",
+        "byline": "  "
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet",
+                "cellIndices": [0, 1, 2]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "counts: a comma for a space",
+    "given": {
+      "grid": ["ICECREAM"],
+      "answers": {
+        "ICECREAM": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Dessert"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "ice cream"
+        }
+      },
+      "rules": {
+        "enumerations": true
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 8,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Dessert (3,5)",
+                "cellIndices": [0, 1, 2, 3, 4, 5, 6, 7]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["I", "C", "E", "C", "R", "E", "A", "M"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "counts: a hyphen for a hyphen, and nothing for an apostrophe",
+    "given": {
+      "grid": ["SONINLAWS"],
+      "answers": {
+        "SONINLAWS": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Relation's"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "son-in-law's"
+        }
+      },
+      "rules": {
+        "enumerations": true
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 9,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Relation's (3-2-4)",
+                "cellIndices": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["S", "O", "N", "I", "N", "L", "A", "W", "S"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "counts: other marks do not count, and leave no empty word",
+    "given": {
+      "grid": ["ROCKROLL"],
+      "answers": {
+        "ROCKROLL": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Loud music"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "Rock & Roll!"
+        }
+      },
+      "rules": {
+        "enumerations": true
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 8,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Loud music (4,4)",
+                "cellIndices": [0, 1, 2, 3, 4, 5, 6, 7]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["R", "O", "C", "K", "R", "O", "L", "L"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "counts: the maker's own overrules, with or without its brackets",
+    "given": {
+      "grid": ["CAT", "###", "DOG"],
+      "rules": {
+        "enumerations": true
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "cat",
+          "enumeration": "abbr., 3"
+        },
+        "DOG": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Barker"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "enumeration": " (3) "
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 3,
+          "cols": 3,
+          "blocks": [3, 4, 5],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet (abbr., 3)",
+                "cellIndices": [0, 1, 2]
+              },
+              {
+                "number": 2,
+                "text": "Barker (3)",
+                "cellIndices": [6, 7, 8]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T", null, null, null, "D", "O", "G"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "counts: one the clue ends with already is not printed twice",
+    "given": {
+      "grid": ["ICECREAM"],
+      "answers": {
+        "ICECREAM": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Dessert (3,5) "
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "ice cream"
+        }
+      },
+      "rules": {
+        "enumerations": true
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 8,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Dessert (3,5)",
+                "cellIndices": [0, 1, 2, 3, 4, 5, 6, 7]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["I", "C", "E", "C", "R", "E", "A", "M"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "counts: plain after a styled clue",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Cats",
+                  "s": ["i"]
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "cat"
+        }
+      },
+      "rules": {
+        "enumerations": true
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "compiled": {
+        "puzzle": {
+          "rows": 1,
+          "cols": 3,
+          "blocks": [],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Cats (3)",
+                "cellIndices": [0, 1, 2],
+                "runs": [
+                  {
+                    "t": "Cats",
+                    "s": ["i"]
+                  },
+                  {
+                    "t": " (3)"
+                  }
+                ]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  },
+  {
+    "name": "INV-S12: a suggested letter stops it",
+    "given": {
+      "grid": ["CAT"],
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "errors": [
+        {
+          "code": "SUGGESTION_NOT_ACCEPTED",
+          "squares": [1]
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-S12: a clue that was not accepted stops it",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "errors": [
+        {
+          "code": "CLUE_NOT_ACCEPTED",
+          "entries": [
+            {
+              "dir": "across",
+              "row": 0,
+              "col": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "every error at once, and the warnings beside them",
+    "given": {
+      "grid": ["C.T"],
+      "rules": {
+        "maxWordCount": null,
+        "minEntryLength": 4
+      },
+      "squares": {
+        "0": {
+          "given": true
+        }
+      },
+      "meta": {}
+    },
+    "then": {
+      "errors": [
+        {
+          "code": "SQUARE_EMPTY",
+          "squares": [1]
+        },
+        {
+          "code": "TITLE_MISSING"
+        },
+        {
+          "code": "NOT_PLAYABLE_GIVEN",
+          "squares": [0]
+        }
+      ],
+      "warnings": [
+        {
+          "code": "ENTRY_TOO_SHORT",
+          "entries": [
+            {
+              "dir": "across",
+              "row": 0,
+              "col": 0
+            }
+          ],
+          "data": {
+            "min": 4
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a warning does not stop it",
+    "given": {
+      "grid": ["CAT", "###", "CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": {
+      "warnings": [
+        {
+          "code": "REPEATED_ANSWER",
+          "letters": ["CAT"],
+          "entries": [
+            {
+              "dir": "across",
+              "row": 0,
+              "col": 0
+            },
+            {
+              "dir": "across",
+              "row": 2,
+              "col": 0
+            }
+          ]
+        }
+      ],
+      "compiled": {
+        "puzzle": {
+          "rows": 3,
+          "cols": 3,
+          "blocks": [3, 4, 5],
+          "circles": [],
+          "clues": {
+            "across": [
+              {
+                "number": 1,
+                "text": "Pet",
+                "cellIndices": [0, 1, 2]
+              },
+              {
+                "number": 2,
+                "text": "Pet",
+                "cellIndices": [6, 7, 8]
+              }
+            ],
+            "down": []
+          },
+          "solution": ["C", "A", "T", null, null, null, "C", "A", "T"]
+        },
+        "features": {
+          "rebus": false,
+          "circles": false,
+          "shadedCircles": false
+        },
+        "title": "Pets",
+        "author": null
+      }
+    }
+  }
+]

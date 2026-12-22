@@ -7,7 +7,7 @@ import type {
 import { cut, LIMITS } from "./letters";
 
 const STYLES = ["b", "i", "sub", "sup"] as const;
-type TextPart = Extract<CluePart, { t: string }>;
+export type TextPart = Extract<CluePart, { t: string }>;
 
 const styleKey = (part: TextPart): string => (part.s ?? []).join();
 
@@ -52,17 +52,47 @@ export function shownClue(record: AnswerRecord): Clue | undefined {
   return written.find((clue) => clue.accepted) ?? written[0];
 }
 
-/** A clue as plain text. `numberAt` gives an entry's number today, or nothing if it has gone. */
-export function clueText(
+/** An entry's number today, or nothing if it has gone. */
+export type NumberOf = (place: Place) => number | undefined;
+
+/** A clue as styled text: each reference as the words a solver reads, with today's number. */
+export function withNumbers(
   parts: readonly CluePart[],
-  numberAt: (place: Place) => number | undefined,
-): string {
-  return parts
-    .map((part) => {
-      if ("t" in part) return part.t;
-      const number = String(numberAt(part.ref) ?? "?");
-      if (part.short) return number;
-      return `${number} ${part.ref.dir === "across" ? "Across" : "Down"}`;
-    })
+  numberOf: NumberOf,
+): TextPart[] {
+  return parts.map((part) => {
+    if ("t" in part) return part;
+    const number = String(numberOf(part.ref) ?? "?");
+    if (part.short) return { t: number };
+    return { t: `${number} ${part.ref.dir === "across" ? "Across" : "Down"}` };
+  });
+}
+
+/** A clue as plain text. */
+export const clueText = (
+  parts: readonly CluePart[],
+  numberOf: NumberOf,
+): string =>
+  withNumbers(parts, numberOf)
+    .map(({ t }) => t)
     .join("");
+
+/**
+ * An answer's count: "3,5" for ice cream, "2-4" for no-show. The maker's own, else worked out from
+ * the answer as written; none when nobody has written it down.
+ */
+export function countOf({
+  answer,
+  enumeration = "",
+}: Pick<AnswerRecord, "answer" | "enumeration">): string | undefined {
+  const own = enumeration.trim().replace(/^\((.*)\)$/, "$1");
+  if (own.trim() !== "") return own.trim();
+  return answer
+    ?.replace(/[‐-―]/g, "-")
+    .replace(/[^A-Za-z0-9\s-]/g, "")
+    .replace(/^[\s-]+|[\s-]+$/g, "")
+    .replace(/[A-Za-z0-9]+|[\s-]+/g, (run) => {
+      if (/^[A-Za-z0-9]/.test(run)) return String(run.length);
+      return /\s/.test(run) ? "," : "-";
+    });
 }

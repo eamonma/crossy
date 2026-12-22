@@ -116,7 +116,7 @@ module.exports = {
       },
       to: {
         pathNot:
-          "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol/studio)$)",
+          "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol(/studio)?)$)",
       },
     },
     {
