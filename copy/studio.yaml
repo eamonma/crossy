@@ -272,7 +272,7 @@ messages:
     text: This puzzle isn't in this browser.
     note: "Heading when the address names a puzzle that is not here: deleted, or made in another browser."
   studio.notFound.body:
-    text: It may have been deleted, or made in another browser or on another device.
+    text: The puzzle may have been deleted, or made in another browser or on another device.
     note: Under that heading.
   studio.notFound.action:
     text: Your puzzles
@@ -281,7 +281,7 @@ messages:
     text: This puzzle can't be opened right now.
     note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
   studio.unreachable.body:
-    text: It isn't on this device, and your account can't be reached. Check your connection, then try again.
+    text: The puzzle isn't on this device, and your account can't be reached. Check your connection, then try again.
     note: Under that heading.
   studio.unreachable.action:
     text: Try again
@@ -290,7 +290,7 @@ messages:
     text: This puzzle needs a newer version of Crossy.
     note: Heading when the puzzle was saved by a newer version of the page than this one.
   studio.newer.body:
-    text: Reload the page to open it.
+    text: Reload the page to open the puzzle.
     note: Under that heading.
   studio.newer.action:
     text: Reload
@@ -299,7 +299,7 @@ messages:
     text: This puzzle can't be read.
     note: Heading when what is saved is damaged and cannot be opened.
   studio.damaged.body:
-    text: What is saved for it is damaged. It is still in this browser, and nothing was changed.
+    text: The puzzle's saved data is damaged. That data is still in this browser, and nothing was changed.
     note: Under that heading.
   studio.damaged.action:
     text: Your puzzles
@@ -337,7 +337,7 @@ messages:
     text: This puzzle was deleted on another device. Your copy is still here.
     note: A line over the grid. The button beside it is Restore puzzle.
   studio.account.gone:
-    text: This puzzle is no longer in your account. It's saved on this device only.
+    text: This puzzle is no longer in your account, only on this device.
     note: A line over the grid. The button beside it is Save to your account.
   studio.account.signIn:
     text: Sign in again to save to your account. Your changes are saved on this device.
@@ -346,13 +346,13 @@ messages:
     text: Reload the page to keep saving to your account. Your changes are saved on this device.
     note: A line over the grid when the page is older than the account's copy. The button beside it is Reload.
   studio.account.tooLarge:
-    text: This puzzle is too large to save to your account. It's saved on this device only.
+    text: This puzzle is too large to save to your account, so the only copy is on this device.
     note: A line over the grid.
   studio.account.tooMany:
     text: Your account is full, so this puzzle is on this device only. Delete one you don't need, then try again.
     note: A line over the grid. The button beside it is Try again.
   studio.account.refused:
-    text: This puzzle can't be saved to your account. It's saved on this device only.
+    text: This puzzle can't be saved to your account, so the only copy is on this device.
     note: A line over the grid.
 
   # Panels: the tools beside the grid. tab is the short name where space is tight.
@@ -432,7 +432,7 @@ messages:
     text: "Not loaded"
     note: "Heading of a box that could not load what was asked for."
   studio.notLoaded.body:
-    text: "This part of the page did not load. Reload the page to get it."
+    text: "This part of the page did not load. Reload the page to try again."
     note: "In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened."
   studio.notLoaded.reload:
     text: "Reload"

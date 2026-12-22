@@ -210,11 +210,12 @@ The generator writes nothing while any rule fails. Each rule has a failing fixtu
 | `manifest`                                   | `manifest` is not `true` or marks an entry with args; a key an iOS Info.plist binds is unmarked or not iOS; a marked iOS entry no bundle binds |
 | `em-dash`                                    | a text holds an em dash, or a spaced en dash standing in for one (an unspaced range, `3–40`, is fine)                                          |
 | `exclamation`                                | a `!` follows a word, an arg or punctuation (a bare `!` that names a key, as web's reactions line does, is fine)                               |
+| `loose-it`                                   | a sentence opens with "It" or "It's"; name the thing                                                                                           |
 | `three-dots`                                 | a text holds `...`; write "…" and mark the entry                                                                                               |
 | `ellipsis`                                   | a "…" anywhere but the end of a text, on an entry with neither mark, or an entry with both                                                     |
 | `banned-term`                                | a text uses a term from its surface's `banned` list, or a banned term has no reason                                                            |
 
-The last five are the house rules. They read literal text only, base and every override, with
+The last six are the house rules. They read literal text only, base and every override, with
 the plural or select lifted so each branch is a whole sentence: never a note, a `why`, an arg
 name, ICU syntax or a branch key. Unchecked, because no mechanical test is reliable: sentence
 case (proper nouns and key names like Backspace defeat a heuristic), the solver's vocabulary
@@ -223,6 +224,12 @@ lives in overrides with their reasons. An unmarked "Saving…" fails `ellipsis`.
 progress label; whether a surface uses one is a design choice the lint does not make. Settings'
 house rule is stricter (a spinner on an unchanged label, never a progress label), and Settings
 keeps it by having no `inProgress` entry.
+
+**Name the thing.** "It", "its" and "them" stay only when what they stand for is named earlier in
+the same sentence and nothing else in the sentence could be meant. "Fill an entry to write its clue"
+is fine. "Type the code, or turn it on in Settings" is not: the camera was in the sentence before.
+Repeat the noun, or join the two sentences so no pronoun is needed. The lint catches only a sentence
+that opens with "It". The rest is for whoever writes and reviews.
 
 ## 6. Platforms, and what I tried
 
@@ -769,8 +776,8 @@ split at it so the name carries its colour dot (rich text, above). A word is `so
 time or a span is clock digits passed as a `string` (durations, above). A count is the message's
 one plural, with whole-sentence branches also where English never meets the singular. A tally or
 a sitting's ordinal is a `number` that selects nothing. In two messages the count selects and is
-not printed: "It was right again within 0:08." or "They were", after a sentence that counted the
-squares, so the pronoun agrees with it.
+not printed: "The square was right again within 0:08." or "The squares were", after a sentence
+that counted the squares, so the two agree.
 
 **Who a wrong-letter sentence names.** Never who typed the letter. It names who replaced or erased
 it when that was someone else, and when the typist fixed their own letter the server sends a

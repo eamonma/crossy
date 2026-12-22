@@ -41,16 +41,16 @@ messages:
     text: This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix.
     note: Autofill tried every possibility with this word list and minimum score. Suggested fixes are listed beside it.
   studioFill.ending.ranOutOfTime:
-    text: Autofill ran out of time. It filled {filled} of {entries} entries. Keep them, or try for longer.
+    text: Autofill ran out of time with {filled} of {entries} entries filled. Keep the new words, or try for longer.
     args: { filled: number, entries: number }
     note: The time limit passed before autofill finished. The grid might still be possible to fill, so this must not say it can't be. filled is the most entries it filled at once, and entries is how many there are.
   studioFill.ending.stopped:
-    text: Autofill stopped. It filled {filled} of {entries} entries. Keep them, or carry on.
+    text: Autofill stopped with {filled} of {entries} entries filled. Keep the new words, or carry on.
     args: { filled: number, entries: number }
     note: The person stopped autofill. It can go on from where it was.
 
   studioFill.trouble.noWords:
-    text: "{entry} can't be filled. No word matches {letters}. Change one of its letters."
+    text: "{entry} can't be filled. No word matches {letters}. Change a letter in {entry}."
     args: { entry: string, letters: string }
     note: entry is an entry's name, such as 51 Down. letters is its letters with ? for each blank, such as ??TL?N.
   studioFill.trouble.twoLetters:
@@ -62,7 +62,7 @@ messages:
     args: { entry: string, crossing: string }
     note: Each entry has words that fit, but none that put the same letter in the square they share. entry and crossing are entries' names, such as 51 Down.
   studioFill.trouble.repeated:
-    text: "{word} is the only word that fits {entry}, and {other} uses it already. Change a letter in one of them."
+    text: "{word} is the only word that fits {entry}, and {other} is already {word}. Change a letter in one of them."
     args: { word: string, entry: string, other: string }
     note: A grid may not hold the same word twice. word is in capitals. entry and other are entries' names, such as 51 Down.
 
@@ -109,7 +109,7 @@ messages:
     text: The grid is built and filled.
     note: After Build a grid worked. studioFill.ending.filledNext follows it while there are suggestions to accept.
   studioFill.build.stopped:
-    text: Building stopped. Your grid is as it was.
+    text: Building stopped. Your grid has not changed.
     note: The person stopped Build a grid before a grid was found.
   studioFill.build.cannotBeFilled:
     text: No grid of this size can hold these theme entries. Remove one, or try a larger grid.

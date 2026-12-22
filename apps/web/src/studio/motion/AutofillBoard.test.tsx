@@ -276,7 +276,7 @@ describe("a replay on the page", () => {
     expect(document.activeElement).toBe(button("Pause"));
     expect(spoken()).toBe("Replay");
     click(button("Next step"));
-    expect(spoken()).toMatch(/ is next\. /);
+    expect(spoken()).toMatch(/ is next, with /);
     expect(button("Play")).toBeDefined();
     click(button("End replay"));
     expect(document.activeElement).toBe(button("Replay"));

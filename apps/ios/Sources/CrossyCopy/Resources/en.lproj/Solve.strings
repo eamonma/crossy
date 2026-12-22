@@ -90,4 +90,4 @@
 "solve.pencil.name" = "Pencil";
 
 /* VoiceOver hint on the pencil key. */
-"solve.pencil.hint" = "Letters you type while it is on are guesses.";
+"solve.pencil.hint" = "Letters you type while the pencil is on are guesses.";

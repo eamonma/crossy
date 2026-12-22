@@ -289,7 +289,7 @@ messages:
     text: "Selection"
     note: "Spoken name of the bar of commands beside a selected area."
   studioControls.bar.hint:
-    text: "Tap a square to select as far as it."
+    text: "Tap a square to select up to that square."
     note: "On that bar on a phone, while each tap changes the area."
   studioControls.bar.done:
     text: "Done"
@@ -318,7 +318,7 @@ messages:
 
   # Said when a change did not go in
   studioControls.refused.letter:
-    text: "That square is locked. Unlock it to change it."
+    text: "That square is locked. Unlock the square to change it."
     note: "A short message after typing in a locked square, beside an Unlock button."
   studioControls.refused.cleared:
     text: "Those letters are locked. Unlock them to clear them."

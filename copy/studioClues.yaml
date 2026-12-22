@@ -78,7 +78,7 @@ messages:
     args: { count: number }
     note: Shown over the clue list when the maker has used an answer before. count is how many entries without a clue have a saved one. The button after it is studioClues.list.useSaved.
   studioClues.list.useSaved:
-    text: "{count, plural, one {Add it as a suggestion} other {Add them as suggestions}}"
+    text: "{count, plural, one {Add as a suggestion} other {Add as suggestions}}"
     args: { count: number }
     note: Button after studioClues.list.offer, with the same count. Adds each saved clue to its entry, for the maker to accept or change.
 
@@ -130,7 +130,7 @@ messages:
     text: Select an entry to write its clue.
     note: Shown on the clue page when the cursor is not on an entry.
   studioClues.entry.notFilled:
-    text: "{entry} is not filled yet. Fill it, then write its clue."
+    text: "{entry} is not filled yet. Fill {entry}, then write the clue."
     args: { entry: string }
     note: Shown in place of the clue field. entry is like 14 Across.
   studioClues.entry.previous:
@@ -182,7 +182,7 @@ messages:
     text: Accept clue
     note: Button on a suggested clue. Accepting makes it the maker's own draft, which can then be final.
   studioClues.field.suggested:
-    text: "{source, select, clueBook {This is one of your saved clues. Accept it to use it.} dictionary {This clue came from a dictionary. Accept it to use it.} imported {This clue came from an imported file. Accept it to use it.} other {This clue is a suggestion. Accept it to use it.}}"
+    text: "{source, select, clueBook {This is one of your saved clues. Accept the clue to use it.} dictionary {This clue came from a dictionary. Accept the clue to use it.} imported {This clue came from an imported file. Accept the clue to use it.} other {This clue is a suggestion. Accept the clue to use it.}}"
     args: { source: string }
     note: Beside a clue the maker did not write and has not accepted. source is where it came from.
   studioClues.field.clean:
@@ -255,18 +255,18 @@ messages:
   # A clue whose answer changed
 
   studioClues.kept.was:
-    text: This entry was {answer}. Its clue is kept, and comes back if {answer} does.
+    text: This entry was {answer}. The clue for {answer} is kept, and comes back if {answer} does.
     args: { answer: string }
     note: On an entry whose letters changed after it had a clue. answer is the earlier answer in capitals.
   studioClues.kept.use:
-    text: Use its clue
+    text: Use the earlier clue
     note: Button after studioClues.kept.was. Copies the earlier answer's clue to this one, as a draft.
   studioClues.kept.replaceOne:
     text: "{answer} has a clue. The clue is kept, and comes back if {answer} does."
     args: { answer: string }
     note: Before a change that puts another word where answer is.
   studioClues.kept.replaceMany:
-    text: "{count, plural, one {# clue is kept. It comes back with its answer.} other {# clues are kept. Each comes back with its answer.}}"
+    text: "{count, plural, one {# clue is kept, and comes back with its answer.} other {# clues are kept. Each comes back with its answer.}}"
     args: { count: number }
     note: Before a change that replaces several entries. count is how many of them have clues.
 
@@ -384,7 +384,7 @@ messages:
     args: { word: string }
     note: Warning beside a clue, such as stars in a clue for STAR.
   studioClues.warning.containsAnswer.inside:
-    text: The clue contains “{word}”, which has the answer inside it.
+    text: The clue contains “{word}”, and “{word}” contains the answer.
     args: { word: string }
     note: Warning beside a clue.
   studioClues.warning.containsAnswer.spelled:
@@ -423,7 +423,7 @@ messages:
     args: { answer: string }
     note: Warning beside a clue. Abbr. and for short are the usual hints and stay as they are.
   studioClues.warning.long:
-    text: "{lines, plural, one {This clue is # line long when printed.} other {This clue is long. It takes # lines when printed.}}"
+    text: "{lines, plural, one {This clue is # line long when printed.} other {This clue is long: # lines when printed.}}"
     args: { lines: number }
     note: Warning beside a clue.
   studioClues.warning.referenceGone:
@@ -433,7 +433,7 @@ messages:
     text: The clue refers to its own entry.
     note: Warning beside a clue.
   studioClues.warning.referenceChanged:
-    text: The clue refers to {entry}, which was {answer} when you wrote it.
+    text: The clue refers to {entry}, which was {answer} when you wrote the clue.
     args: { entry: string, answer: string }
     note: Warning beside a clue. answer is the earlier answer in capitals.
   studioClues.warning.referenceMissing:
@@ -487,7 +487,7 @@ messages:
     args: { count: number }
     note: After studioClues.definition.none while the Studio ships only some of the dictionary.
   studioClues.definition.parts:
-    text: Look up its words
+    text: Look up each word
     note: Spoken and shown before a button for each word of a phrase that has no definition of its own.
   studioClues.definition.part:
     text: Look up {word}

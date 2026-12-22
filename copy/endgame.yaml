@@ -23,7 +23,7 @@
 #   hour.
 # - count selects the plural and prints as digits. Every count is a plural with whole-sentence
 #   branches, also where English never meets the singular, so a translation has every category.
-#   In writtenOver.rightAgain and writtenOver.wrongFor it only selects, so It or They agrees
+#   In writtenOver.rightAgain and writtenOver.wrongFor it only selects, so square or squares agrees
 #   with the squares counted in the sentence before.
 # - sitting, approvals and electorate are numbers that print as digits and select nothing.
 #
@@ -103,35 +103,35 @@ messages:
     args: { clue: string, span: string }
     note: First sentence of a moment about a wrong letter that stayed in the grid. clue is the word it was in, like 21 Across. span is how long it stayed, as clock digits like 7:20. Never say who typed it.
   endgame.pick.wrongLetter.passedReplaced:
-    text: "{count, plural, one {# letter was typed in the words through it before {user} replaced it.} other {# letters were typed in the words through it before {user} replaced it.}}"
+    text: "{count, plural, one {# letter was typed in the words through that square before {user} replaced the wrong letter.} other {# letters were typed in the words through that square before {user} replaced the wrong letter.}}"
     args: { count: number, user: string }
-    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
+    note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
   endgame.pick.wrongLetter.passedErased:
-    text: "{count, plural, one {# letter was typed in the words through it before {user} erased it.} other {# letters were typed in the words through it before {user} erased it.}}"
+    text: "{count, plural, one {# letter was typed in the words through that square before {user} erased the wrong letter.} other {# letters were typed in the words through that square before {user} erased the wrong letter.}}"
     args: { count: number, user: string }
-    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it.
+    note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user erased it.
   endgame.pick.wrongLetter.replaced:
-    text: "{user} replaced it."
+    text: "{user} replaced the wrong letter."
     args: { user: string }
-    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it.
+    note: Follows A wrong letter stood in 21 Across for 7:20. user typed a different letter over it.
   endgame.pick.wrongLetter.erased:
-    text: "{user} erased it."
+    text: "{user} erased the wrong letter."
     args: { user: string }
-    note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it.
+    note: Follows A wrong letter stood in 21 Across for 7:20. user erased it.
   endgame.pick.wrongLetter.passedReplacedPlain:
-    text: "{count, plural, one {# letter was typed in the words through it before it was replaced.} other {# letters were typed in the words through it before it was replaced.}}"
+    text: "{count, plural, one {# letter was typed in the words through that square before the wrong letter was replaced.} other {# letters were typed in the words through that square before the wrong letter was replaced.}}"
     args: { count: number }
-    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
   endgame.pick.wrongLetter.passedErasedPlain:
-    text: "{count, plural, one {# letter was typed in the words through it before it was erased.} other {# letters were typed in the words through it before it was erased.}}"
+    text: "{count, plural, one {# letter was typed in the words through that square before the wrong letter was erased.} other {# letters were typed in the words through that square before the wrong letter was erased.}}"
     args: { count: number }
-    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
   endgame.pick.wrongLetter.replacedPlain:
-    text: It was replaced.
-    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter.
+    text: The wrong letter was replaced.
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody.
   endgame.pick.wrongLetter.erasedPlain:
-    text: It was erased.
-    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter.
+    text: The wrong letter was erased.
+    note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody.
   endgame.pick.wrongLetter.finished:
     text: "{count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}"
     args: { count: number, window: string }
@@ -148,13 +148,13 @@ messages:
     args: { user: string, count: number, owner: string }
     note: Like the sentence without an owner, when one person had solved every one of those squares. user changed the squares and owner had solved them. Keep owner as the subject of its own clause. A name never takes a possessive.
   endgame.pick.writtenOver.rightAgain:
-    text: "{count, plural, one {It was right again within {span}.} other {They were right again within {span}.}}"
+    text: "{count, plural, one {The square was right again within {span}.} other {The squares were right again within {span}.}}"
     args: { count: number, span: string }
-    note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
+    note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
   endgame.pick.writtenOver.wrongFor:
-    text: "{count, plural, one {It stayed wrong for {span}.} other {They stayed wrong for {span}.}}"
+    text: "{count, plural, one {The square stayed wrong for {span}.} other {The squares stayed wrong for {span}.}}"
     args: { count: number, span: string }
-    note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
+    note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
   endgame.pick.traded:
     text: "{count, plural, one {{first} and {second} wrote over each other # time in 1 square in {clue}.} other {{first} and {second} wrote over each other # times in 1 square in {clue}.}}"
     args: { first: string, second: string, count: number, clue: string }
@@ -190,11 +190,11 @@ messages:
     args: { count: number, span: string }
     note: Follows a sentence about a check of the puzzle. count is how many squares the check marked as wrong. span is how long until every one of them held its correct letter, as clock digits like 0:41. Never say who typed the wrong letters.
   endgame.pick.vote.failed:
-    text: It failed.
-    note: Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved.
+    text: The vote failed.
+    note: Last sentence of a moment about a check vote that did not get enough approvals. Follows a sentence like 1 of 3 approved.
   endgame.pick.vote.cancelled:
-    text: It was cancelled.
-    note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
+    text: The vote was cancelled.
+    note: Last sentence of a moment about a check vote that was called off before it closed. Follows a sentence like 1 of 2 approved.
 
   # The break between sittings. The key says sittingBreak because break is a reserved word in
   # Swift and Kotlin, and a key is an accessor path.
@@ -297,11 +297,11 @@ messages:
     args: { count: number }
     note: First line of a room check, and its whole beat. count is the squares it marked wrong.
   endgame.pick.check.rightLater:
-    text: "{count, plural, one {It was right {span} later.} other {All # were right {span} later.}}"
+    text: "{count, plural, one {The square was right {span} later.} other {All # were right {span} later.}}"
     args: { count: number, span: string }
     note: Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41.
   endgame.pick.check.calledIt:
-    text: "{user} called it."
+    text: "{user} called the check."
     args: { user: string }
     note: Last line of a room check that went to a vote. user proposed the check.
   endgame.pick.vote.down:
@@ -416,7 +416,7 @@ messages:
     note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin."
 
   endgame.title.saboteur.line:
-    text: "{count, plural, one {For wiping {amount} square we already had right. We got it back in {span}.} other {For wiping {amount} squares we already had right. We got them back in {span}.}}"
+    text: "{count, plural, one {For wiping {amount} square we already had right. Back in {span}.} other {For wiping {amount} squares we already had right. Back in {span}.}}"
     args: { count: number, amount: string, span: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
 
@@ -434,7 +434,7 @@ messages:
     note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person called a check the room agreed to, and it caught wrong squares. The catalogue alternate is The inspector."
 
   endgame.title.referee.line:
-    text: "{count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}"
+    text: "{count, plural, one {For calling a check {time}. The check caught {amount} wrong square.} other {For calling a check {time}. The check caught {amount} wrong squares.}}"
     args: { time: string, count: number, amount: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits)."
 
@@ -452,7 +452,7 @@ messages:
     note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with something wrong in it, and this person put all of it right. The catalogue alternate is The lost and found."
 
   endgame.title.bloodhound.line:
-    text: "{count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}"
+    text: "{count, plural, one {For finding the one wrong square in a full grid, in {span}.} other {For finding all {amount} wrong squares in a full grid, in {span}.}}"
     args: { count: number, amount: string, span: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
 
@@ -461,7 +461,7 @@ messages:
     note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word."
 
   endgame.title.closer.line:
-    text: "For getting the very last square, in {clue}. It held out for {span}."
+    text: "For getting the very last square, in {clue}. That square held out for {span}."
     args: { clue: string, span: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second."
 
@@ -561,7 +561,7 @@ messages:
     note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with squares wrong, and more than one person put them right. Names the whole room. The catalogue alternate is The needle in the haystack."
 
   endgame.title.hunt.line:
-    text: "{count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}"
+    text: "{count, plural, one {The grid was full and one square was wrong. We found the square in {span}.} other {The grid was full and {amount} squares were wrong. We found them all in {span}.}}"
     args: { count: number, amount: string, span: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second."
 
@@ -570,12 +570,12 @@ messages:
     note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel."
 
   endgame.title.secondWind.line:
-    text: "We came back {span} later and finished it."
+    text: "We came back {span} later and finished the puzzle."
     args: { span: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second."
 
   endgame.title.secondWind.lineSolo:
-    text: "You came back {span} later and finished it."
+    text: "You came back {span} later and finished the puzzle."
     args: { span: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second."
 
@@ -643,7 +643,7 @@ messages:
     note: "The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks."
 
   endgame.title.veto.line:
-    text: "A check was called {time}. We voted no and finished it anyway."
+    text: "A check was called {time}. We voted no and finished the puzzle anyway."
     args: { time: string }
     note: "The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in."
 
@@ -843,7 +843,7 @@ messages:
     text: Moments
     note: Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail.
   endgame.moments.replayKept:
-    text: The replay is for people who were in the room when it was solved.
+    text: The replay is for people who were in the room when the puzzle was solved.
     platforms: [ios]
     note: One quiet line at the foot of the list of moments, shown only to a person who joined the room after its puzzle was solved. They see the finished board in each solver's colour and the moments as a list, but no replay, which only the people in the room at the finish can play. It explains the missing replay; it never blames or names anyone.
 

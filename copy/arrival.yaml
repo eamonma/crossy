@@ -179,7 +179,7 @@ messages:
     platforms: [web, android]
     note: Button that goes back to the email step to type another address.
   arrival.code.error.verifyFailed:
-    text: That code didn't work. Check it and try again, or resend.
+    text: That code didn't work. Check the code and try again, or resend.
     platforms: [web, ios, android]
     note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
   arrival.code.error.expired:
@@ -222,7 +222,7 @@ messages:
     platforms: [web]
     note: Heading on the email link page when the link is missing part of its address.
   arrival.confirm.incomplete.body:
-    text: This sign-in link is missing part of its address. Open it again from your email, or start over.
+    text: This sign-in link is missing part of its address. Open the link again from your email, or start over.
     platforms: [web]
     note: Line under Link incomplete.
   arrival.confirm.failed:
@@ -241,7 +241,7 @@ messages:
     platforms: [web, ios, android]
     note: Title of the first-run prompt that asks for the name other players see.
   arrival.name.hint:
-    text: This is how you show up in a room. You can change it later.
+    text: Your name is how you show up in a room. You can change it later.
     platforms: [web, ios, android]
     note: Line under the title of the name prompt. A room is a shared game.
   arrival.name.submit:

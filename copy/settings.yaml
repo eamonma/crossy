@@ -292,15 +292,15 @@ messages:
     platforms: [web]
     note: Sentence in the diagram description. Keep S as is.
   settings.solving.route.endNextClue:
-    text: At the end it moves to the next clue, leaving the C blank.
+    text: At the end the cursor moves to the next clue, leaving the C blank.
     platforms: [web]
     note: Last sentence of the diagram description when Next clue is selected. Keep C as is.
   settings.solving.route.endStays:
-    text: At the end it stays on the last square.
+    text: At the end the cursor stays on the last square.
     platforms: [web]
     note: Last sentence of the diagram description when the word is full.
   settings.solving.route.endBackToBlank:
-    text: At the end it goes back to the blank C.
+    text: At the end the cursor goes back to the blank C.
     platforms: [web]
     note: Last sentence of the diagram description when Back to first blank is selected. Keep C as is.
 
@@ -359,7 +359,7 @@ messages:
     platforms: [ios, android]
     note: Prompt on a test pad before the person swipes.
   settings.solving.swipe.padDuring:
-    text: Lift to see if it counts.
+    text: Lift to see if the swipe counts.
     platforms: [ios, android]
     note: Prompt on the test pad while the finger is down.
   settings.solving.swipe.verdict.nextClue:
@@ -390,7 +390,7 @@ messages:
     platforms: [ios, android]
     note: Result of a test swipe that was too slanted to count. preset is Relaxed, Standard or Precise.
   settings.solving.swipe.footer:
-    text: How long and straight a swipe on the grid must be to move to the next clue or switch direction. A quick flick can count even when it's short.
+    text: How long and straight a swipe on the grid must be to move to the next clue or switch direction. Even a short, quick flick can count.
     platforms: [ios, android]
     note: Explanation under the swipe sensitivity section.
 
