@@ -1,0 +1,159 @@
+# A puzzle's kept versions in the Studio, on web: the list, the version on screen, and the line after a
+# clash.
+# The words are design/studio/LANGUAGE.md's. Entry shape and the house rules the lint enforces:
+# docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioVersions
+platforms: [web]
+banned:
+  edition: Say what you published, or the puzzle you published.
+  revision: Say version, or change.
+  cell: Say square.
+messages:
+  # Versions: the list the saved line opens
+  studioVersions.title:
+    text: "Versions"
+    note: "Heading of the list of kept copies of a puzzle."
+  studioVersions.close:
+    text: "Close versions"
+    note: "Spoken label of the button that closes the list."
+  studioVersions.nameLabel:
+    text: "Keep the puzzle as it is now"
+    note: "Label of the field that names the puzzle as it is now."
+  studioVersions.namePlaceholder:
+    text: "First corner"
+    note: "An example of a name in that empty field."
+  studioVersions.nameAction:
+    text: "Keep version"
+    note: "Button beside that field. It keeps the puzzle as it is now under that name."
+  studioVersions.named:
+    text: "Kept as {name}."
+    args: { name: string }
+    note: "After that. name is the name given."
+  studioVersions.now:
+    text: "Now"
+    note: "The first row of the list: the puzzle as it is, which is on screen until a version is chosen."
+  studioVersions.today:
+    text: "Today"
+    note: "Heading over the versions of today."
+  studioVersions.yesterday:
+    text: "Yesterday"
+    note: "Heading over the versions of yesterday."
+  studioVersions.why.automatic:
+    text: "Saved as you worked"
+    note: "Why a version was kept: by itself, every ten minutes or so."
+  studioVersions.why.named:
+    text: "Named by you"
+    note: "Why a version was kept. Its name is over this line."
+  studioVersions.why.clash:
+    text: "From another device"
+    note: "Why a version was kept: two devices changed the same part, and this is the copy that is not on screen."
+  studioVersions.why.restore:
+    text: "Before you used another version"
+    note: "Why a version was kept: what was there when another version was put in its place."
+  studioVersions.why.edition:
+    text: "Published"
+    note: "Why a version was kept: it is what was published."
+  studioVersions.progress:
+    text: "{filled} of {squares} squares filled, {clued} of {entries} clues"
+    args: { filled: number, squares: number, clued: number, entries: number }
+    note: "How far along a version is."
+  studioVersions.older:
+    text: "Show older versions"
+    note: "Button at the end of the list."
+  studioVersions.none:
+    text: "No versions yet. A version is kept every ten minutes or so while you work."
+    note: "In place of the list when there are none."
+  studioVersions.loading:
+    text: "Loading versions…"
+    inProgress: true
+    note: "Spoken while the list loads."
+  studioVersions.opening:
+    text: "Opening this version…"
+    inProgress: true
+    note: "While a chosen version loads."
+  studioVersions.unreadable:
+    text: "This version can't be opened here. Reload the page, then try again."
+    note: "When a version was made by a newer page than this one, or is damaged."
+
+  # The version on screen, against the puzzle now
+  studioVersions.same:
+    text: "This version is the same as your puzzle now."
+    note: "When nothing a person would see differs."
+  studioVersions.squares:
+    text: "{count, plural, one {# square is different now, and outlined in the grid.} other {# squares are different now, and outlined in the grid.}}"
+    args: { count: number }
+    note: "What differs from the puzzle now."
+  studioVersions.size:
+    text: "The grid is another size now."
+    note: "When the grid's size has changed since the version."
+  studioVersions.clues:
+    text: "{count, plural, one {# clue is different} other {# clues are different}} now:"
+    args: { count: number }
+    note: "Over the list of clues that differ."
+  studioVersions.then:
+    text: "Then: {text}"
+    args: { text: string }
+    note: "A clue or a title as it was in the version. text is it."
+  studioVersions.nowIs:
+    text: "Now: {text}"
+    args: { text: string }
+    note: "The same as it is now."
+  studioVersions.noClue:
+    text: "no clue"
+    note: "In place of a clue's text in those lines when there was none."
+  studioVersions.titleChanged:
+    text: "Title"
+    note: "Over the version's title and the title now."
+  studioVersions.bylineChanged:
+    text: "Byline"
+    note: "Over the version's byline and the byline now."
+  studioVersions.blank:
+    text: "none"
+    note: "In place of an empty title or byline in those lines."
+  studioVersions.use:
+    text: "Use this version"
+    note: "The one filled button. It puts the version in the place of the puzzle."
+  studioVersions.useHint:
+    text: "Your puzzle as it is now is kept as a version."
+    note: "Under that button."
+  studioVersions.using:
+    text: "Using this version…"
+    inProgress: true
+    note: "While that is done."
+  studioVersions.back:
+    text: "Back to your puzzle"
+    note: "Quiet button. It shows the puzzle as it is now again."
+
+  # The line over the grid when two devices clashed
+  studioVersions.clash.compare:
+    text: "Compare"
+    note: "Button that shows the other device's copy in the grid."
+  studioVersions.clash.use:
+    text: "Use that one"
+    note: "Button that puts the other device's copy in the place of what is on screen."
+
+  # Why something asked for did not happen
+  studioVersions.stopped.offline:
+    text: "You're offline. Connect to the internet, then try again."
+    note: "Under the list or the field."
+  studioVersions.stopped.signIn:
+    text: "Sign in again to see versions."
+    note: "When the account does not accept the person's sign-in."
+  studioVersions.stopped.noAccount:
+    text: "Versions are kept for puzzles in your account."
+    note: "When nobody is signed in, or another tab is editing the puzzle."
+  studioVersions.stopped.movedOn:
+    text: "This puzzle was just changed on another device. Look over the changes, then try again."
+    note: "When another device saved first."
+  studioVersions.stopped.clash:
+    text: "Another device's copy was just kept as a version. Look at that copy, then try again."
+    note: "When two devices changed the same part at that moment."
+  studioVersions.stopped.tooMany:
+    text: "This puzzle has 200 named versions, the most it can have."
+    note: "When a version can't be named."
+  studioVersions.stopped.none:
+    text: "That version isn't kept any more."
+    note: "When a version has gone since the list was loaded."
+  studioVersions.stopped.notSaved:
+    text: "This puzzle isn't in your account, so it has no versions there."
+    note: "When the puzzle is on this device only."

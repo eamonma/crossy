@@ -21,6 +21,7 @@ export function squareNames(
     const value = letters.get(square);
     const tried = value === undefined ? trying?.get(square) : undefined;
     const count = marks.counts.get(square);
+    const changed = marks.changed?.has(square) === true;
     return [
       structure.numbers.get(square)?.toString(),
       value === undefined ? words.square.blank : spelled(value),
@@ -35,11 +36,15 @@ export function squareNames(
       slices.themeSquares.has(square) && words.square.themeEntry,
       slices.circled.has(square) && words.square.circled,
       slices.shaded.has(square) && words.square.shaded,
+      changed && words.square.changed,
     ];
   };
   return Array.from({ length: shape.cols * shape.rows }, (_, square) => {
     if (pattern.voids?.has(square) === true) return words.square.outside;
-    if (pattern.blocks.has(square)) return words.square.blackSquare;
+    if (pattern.blocks.has(square))
+      return marks.changed?.has(square) === true
+        ? `${words.square.blackSquare}, ${words.square.changed}`
+        : words.square.blackSquare;
     return said(square).filter(Boolean).join(", ");
   });
 }

@@ -3846,6 +3846,12 @@ object Copy {
              * Note: Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it.
              */
             fun clue(label: String, clue: String): String = CopyRuntime.string(R.string.solve_speech_clue, label, clue)
+
+            /**
+             * {label}, named by your clue. {clue}
+             * Note: Spoken form of a clue in the clue list when the clue the person is on names it, as "See 17-Across" names 17 Across. Such a row is tinted; this says the same thing. label is the clue's spoken name, like "17 Across" (solve.clueName); clue is the clue's text, as the puzzle has it, with its own punctuation.
+             */
+            fun linkedClue(label: String, clue: String): String = CopyRuntime.string(R.string.solve_speech_linked_clue, label, clue)
         }
 
         object grid {

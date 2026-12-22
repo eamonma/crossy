@@ -54,6 +54,8 @@ others need nothing.
 | draft, final     | A clue you are still writing, a clue you are done with                            |         |                                               | inked, let stand        |              |         |
 | error, warning   | Must be fixed before publishing, can be ignored                                   |         | Crosshare splits them the same way            | flag, note, the check   |              |         |
 | step             | A stage of making a puzzle: Theme, Fill, Clues, Review. All four are open at once |         | mode, stage                                   | phase, mode, stage      | `StepId`     |         |
+| version          | A kept copy of the puzzle as it was, to look at or go back to                     |         |                                               | revision, snapshot      | `version`    |         |
+| room             | Where people solve a published puzzle together, as in the rest of Crossy          |         |                                               | game                    | `room`       |         |
 | title            | The puzzle's name                                                                 |         |                                               | name                    | `title`      |         |
 
 ### Actions
@@ -69,6 +71,8 @@ others need nothing.
 | exclude, allow | Stop autofill from using a word, or let it again   | 8       | reject (3), ban (1), blocklist (1)     | never use, rule out       |
 | review         | Read the puzzle through before publishing          |         | review clues (Crossword Compiler)      | proof, read through       |
 | publish        | Make the puzzle ready to solve and share           | 10      |                                        | finish, let it go         |
+| withdraw       | Take a published puzzle back: no new rooms on it   |         | unpublish                              | recall, retract           |
+| use            | Put a version in the place of the puzzle           |         | restore, revert                        | roll back                 |
 
 "Check puzzle" already means "are my letters right?" when solving, so the Studio never uses it
 for errors and warnings.

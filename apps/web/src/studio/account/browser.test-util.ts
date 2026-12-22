@@ -52,14 +52,15 @@ export function openBrowser(
     channel: mine,
   });
   const newTab = channel;
+  const sessions: SessionSource = source ?? {
+    read: () => session,
+    subscribe: signedIn.subscribe,
+  };
   const puzzles = createMakerPuzzles({
     device,
     portOf: (maker) => account.port(maker, carry),
     merge,
-    session: source ?? {
-      read: () => session,
-      subscribe: signedIn.subscribe,
-    },
+    session: sessions,
     moments: moments.subscribe,
     locks,
     now: Date.now,
@@ -70,6 +71,8 @@ export function openBrowser(
     device,
     locks,
     newTab,
+    session: sessions,
+    moments: moments.subscribe,
     online,
     tell: moments.tell,
     hold: () => (held = []) as readonly (() => void)[],

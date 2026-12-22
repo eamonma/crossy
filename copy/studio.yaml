@@ -240,19 +240,10 @@ messages:
     note: Beside the title when the last change could not be saved.
   studio.editor.publish:
     text: Publish puzzle
-    note: Button in the top bar. It says that publishing is not available yet.
+    note: Button in the top bar. It leads to Errors and warnings, where the puzzle is published.
   studio.editor.publishLeft:
     text: This puzzle isn't ready to publish. Errors and warnings lists what is left.
     note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
-  studio.editor.publishSoon.title:
-    text: Publishing isn't available yet.
-    note: Heading of the box that Publish puzzle opens for now.
-  studio.editor.publishSoon.body:
-    text: Your puzzle stays saved in this browser. Nothing was sent.
-    note: Under that heading.
-  studio.editor.publishSoon.close:
-    text: Close
-    note: Button that closes that box.
   studio.editor.tool.select:
     text: Type letters
     note: The way of using the grid in which a click selects a square and keys type letters. Beside Add black squares.

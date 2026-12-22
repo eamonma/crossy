@@ -13,6 +13,8 @@ export interface BoardMarks {
   readonly warnings: ReadonlySet<number>;
   /** How many letters still fit an empty square. A square with no count shows none. */
   readonly counts: ReadonlyMap<number, number>;
+  /** Squares of a version that are not so in the puzzle now. */
+  readonly changed?: ReadonlySet<number>;
 }
 
 /** Where a menu was asked for, and what for. */

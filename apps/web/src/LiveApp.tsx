@@ -83,6 +83,7 @@ import { isSoloElector } from "./ui/checkVote/voteView";
 import { GROUP_PAST, buildRoster, cluePresence } from "./ui/roster";
 import type { SolverEntry } from "./ui/roster";
 import { referencedCells, referencedKeys } from "./ui/clueRefs";
+import { useBoardSalience } from "./ui/useBoardSalience";
 import { Keyboard } from "./ui/Keyboard";
 import { useBoardFollow } from "./ui/boardFollow";
 import { SpectateBanner } from "./ui/SpectateBanner";
@@ -1382,6 +1383,23 @@ export function LiveGame({
       color: selfParticipant?.color ?? null,
     },
   });
+  // The board makes room for a clue that names another (design/solve/SALIENCE.md): friends and
+  // stickers step back by half and the named entry comes forward, while you are on the clue.
+  const own = useMemo(
+    () => ({ cell: selection.cell, cells: activeClue?.cells ?? [] }),
+    [selection.cell, activeClue],
+  );
+  const salience = useBoardSalience(
+    {
+      on: true,
+      live: store.status === "ongoing",
+      own,
+      linked: referencedCellSet,
+      friends: presence.size,
+      called: flare.called,
+    },
+    reduceMotion,
+  );
   const quiet = useRef(reduceMotion);
   quiet.current = reduceMotion;
   useEffect(() => {
@@ -1841,6 +1859,7 @@ export function LiveGame({
                         awaitingFirstSync ? " opacity-45" : ""
                       }`}
                       data-duck={flare.duckPhase}
+                      data-salience={salience?.stage}
                       data-testid="grid"
                       ref={gridRef}
                       tabIndex={0}
@@ -1860,6 +1879,7 @@ export function LiveGame({
                         xref={referencedCellSet}
                         flare={flare.gridFlare}
                         duck={flare.gridDuck}
+                        salience={salience}
                         rebus={rebus.entry}
                         onCellClick={onCellClick}
                         onCellHold={onCellHold}

@@ -80,7 +80,7 @@ export function listWith(
       row.account.saved === row.revision &&
       newer.revision > (row.account.revision ?? 0)
       ? [plain(newer)]
-      : [summary];
+      : [{ ...summary, ...(newer?.published && { published: true }) }];
   });
   const latest = (p: PuzzleSummary): number => p.deletedAt ?? p.savedAt;
   return [

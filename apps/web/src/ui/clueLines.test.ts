@@ -27,6 +27,20 @@ describe("clueRowLabel", () => {
     );
   });
 
+  it("Y20: a row your clue names says so, straight after its name (SALIENCE.md)", () => {
+    const clue = { number: 17, direction: "across" as const, text: "Ready?" };
+    expect(clueRowLabel(clue, true)).toBe(
+      Copy.solve.speech.linkedClue({
+        label: Copy.solve.clueName({ number: 17, direction: "across" }),
+        clue: "Ready?",
+      }),
+    );
+    expect(clueRowLabel(clue, true)).toBe(
+      "17 Across, named by your clue. Ready?",
+    );
+    expect(clueRowLabel(clue, false)).toBe(clueRowLabel(clue));
+  });
+
   it("keeps the clue's text as authored, punctuation and all", () => {
     const clue = { number: 1, direction: "down" as const, text: "Wow!" };
     expect(clueRowLabel(clue).endsWith("Wow!")).toBe(true);

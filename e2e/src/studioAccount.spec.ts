@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { SmokeHarness } from "./harness";
-import { PINNED } from "./settle";
+import { signedIn } from "./signedIn";
 
 const harness = new SmokeHarness();
 let browser: Browser;
@@ -27,64 +27,13 @@ test.afterEach(() => {
   expect(errors.splice(0)).toEqual([]);
 });
 
-/** A browser with storage of its own, signed in to the account. */
-async function device(): Promise<BrowserContext> {
-  const day = 24 * 60 * 60;
-  const session = {
-    access_token: maker.token,
-    refresh_token: "unused",
-    token_type: "bearer",
-    expires_in: day,
-    expires_at: Math.floor(Date.now() / 1000) + day,
-    user: {
-      id: maker.userId,
-      aud: "authenticated",
-      is_anonymous: false,
-      app_metadata: {},
-      user_metadata: {},
-    },
-  };
-  const context = await browser.newContext({
-    ...PINNED,
-    viewport: { width: 1440, height: 900 },
-    storageState: {
-      cookies: [],
-      origins: [
-        {
-          origin: harness.webUrl,
-          localStorage: [
-            { name: "sb-127-auth-token", value: JSON.stringify(session) },
-          ],
-        },
-      ],
-    },
-  });
-  context.setDefaultTimeout(15_000);
-  await context.route("**/config.json", (route) =>
-    route.fulfill({
-      json: {
-        supabaseUrl: harness.identityUrl,
-        supabasePublishableKey: "e2e",
-        apiBase: harness.apiUrl,
-        guestsEnabled: false,
-      },
-    }),
-  );
-  await context.route("**/auth/v1/logout*", (route) =>
-    route.fulfill({
-      status: 204,
-      headers: { "access-control-allow-origin": "*" },
-    }),
-  );
-  context.on("page", (page) =>
-    page.on("pageerror", (error) => errors.push(error.message)),
-  );
-  return context;
-}
+const device = (): Promise<BrowserContext> =>
+  signedIn(browser, harness, maker, errors);
 
 const SIDE = 5;
 const grid = (page: Page) => page.getByRole("grid");
-const letters = (page: Page) => page.locator('[data-layer="letters"]');
+const letters = (page: Page) =>
+  page.locator('[data-layer="letters"]').filter({ visible: true });
 const says = (page: Page, text: string) =>
   expect(page.getByText(text, { exact: true })).toBeVisible();
 
@@ -250,6 +199,12 @@ test("two devices that change the same entry: one stays, and the other is a vers
   );
   await comeBack(one);
   await expect(letters(one)).toHaveText("HAPPY");
+
+  // And back again, from the line itself. Then the copy it replaced is the version.
+  await two.getByRole("button", { name: "Use that one" }).click();
+  await expect(letters(two)).toHaveText("HOWDY");
+  await holds(id, HELLO.replace("HELLO", "HOWDY"));
+  await expect(two.getByText(/also changed on another device/)).toBeHidden();
   await one.close();
   await two.close();
 });
