@@ -14,7 +14,16 @@ import type {
   ScreensNotice,
   SeatWelcomeMessage,
 } from "./seat";
-import { toFill, type Fill, type StudioDocument } from "./studio";
+import {
+  toFill,
+  type Fill,
+  type PuzzleList,
+  type PuzzleOpened,
+  type PuzzleSaved,
+  type StudioDocument,
+  type StudioErrorBody,
+  type VersionList,
+} from "./studio";
 
 // --- Compile-time structural proof ---
 //
@@ -54,6 +63,13 @@ function structuralProof(): void {
   const screenList: IsFalse<ContainsAnswers<ScreenSeatList>> = true;
   const serverPuzzleControl: IsTrue<ContainsAnswers<ServerPuzzle>> = true;
   const studioControl: IsTrue<ContainsAnswers<StudioDocument>> = true;
+  // INV-S10: of the Studio's own answers (PROTOCOL.md section 12c), only one that carries a whole
+  // document holds letters. The lists and the errors hold none.
+  const studioOpenedControl: IsTrue<ContainsAnswers<PuzzleOpened>> = true;
+  const studioSaved: IsFalse<ContainsAnswers<PuzzleSaved>> = true;
+  const studioList: IsFalse<ContainsAnswers<PuzzleList>> = true;
+  const studioVersions: IsFalse<ContainsAnswers<VersionList>> = true;
+  const studioError: IsFalse<ContainsAnswers<StudioErrorBody>> = true;
   // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
   // @ts-expect-error a Fill is not a string
   const text: string = toFill("CAT");
@@ -70,6 +86,11 @@ function structuralProof(): void {
     screenList,
     serverPuzzleControl,
     studioControl,
+    studioOpenedControl,
+    studioSaved,
+    studioList,
+    studioVersions,
+    studioError,
     text,
     fill,
   ];
