@@ -1,0 +1,186 @@
+# Publishing a puzzle from the Studio, on web: the foot of Errors and warnings, rooms, withdrawing, and
+# deleting a puzzle that is published.
+# The words are design/studio/LANGUAGE.md's. Entry shape and the house rules the lint enforces:
+# docs/design/copy-catalog.md. After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioPublish
+platforms: [web]
+banned:
+  edition: Say what you published, or the puzzle you published.
+  revision: Say version, or change.
+  cell: Say square.
+messages:
+  # Publishing: the foot of Errors and warnings
+  studioPublish.publish.action:
+    text: "Publish puzzle"
+    note: "The one filled button when nothing is left to fix. It puts a copy of the puzzle where people can solve it."
+  studioPublish.publish.ready:
+    text: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing."
+    note: "Over that button."
+  studioPublish.publish.fix:
+    text: "{count, plural, one {# error to fix} other {# errors to fix}} before you can publish."
+    args: { count: number }
+    note: "In place of the button while there are errors. The list over it names them."
+  studioPublish.publish.saving:
+    text: "Saving your changes…"
+    inProgress: true
+    note: "After Publish puzzle is pressed, while the last changes are saved."
+  studioPublish.publish.sending:
+    text: "Publishing…"
+    inProgress: true
+    note: "While the puzzle is being published."
+  studioPublish.publish.offline:
+    text: "You're offline. This finishes by itself when you're back online."
+    note: "Under Publishing, when the server can't be reached."
+  studioPublish.publish.signInToFinish:
+    text: "Sign in again to finish publishing."
+    note: "Under Publishing, when the sign-in is no longer accepted."
+
+  # Why a puzzle can't be published from here, each with what to do
+  studioPublish.cannot.signedOut:
+    text: "Sign in to publish. Your puzzle stays on this device."
+    note: "For someone who is not signed in."
+  studioPublish.cannot.signIn:
+    text: "Sign in"
+    note: "Button beside that line."
+  studioPublish.cannot.notAllowed:
+    text: "Publishing isn't available for your account yet. Your puzzle stays on this device."
+    note: "For an account that can't publish."
+  studioPublish.cannot.here:
+    text: "Save this puzzle to your account, then publish it."
+    note: "For a puzzle on this device only. The button beside it is Save to your account."
+  studioPublish.cannot.deleted:
+    text: "This puzzle was deleted on another device. Restore it, then publish it."
+    note: "The button beside it is Restore puzzle."
+  studioPublish.cannot.offline:
+    text: "You're offline. Connect to the internet, then publish."
+    note: "When the puzzle can't be saved to the account."
+  studioPublish.cannot.signInAgain:
+    text: "Sign in again, then publish."
+    note: "When the account does not accept the person's sign-in."
+  studioPublish.cannot.newer:
+    text: "Reload the page, then publish."
+    note: "When the page is older than the account's copy. The button beside it is Reload."
+  studioPublish.cannot.refused:
+    text: "This puzzle can't be saved to your account, so it can't be published."
+    note: "When the account does not take the puzzle."
+  studioPublish.cannot.elsewhere:
+    text: "This puzzle is open in another tab. Edit it here to publish it."
+    note: "The button beside it is Edit here."
+
+  # Why a press of Publish came to nothing
+  studioPublish.stopped.clash:
+    text: "This puzzle was also changed on another device, so it isn't published. Choose the copy you want, then publish."
+    note: "Two devices changed the same part as Publish was pressed."
+  studioPublish.stopped.movedOn:
+    text: "The puzzle changed before it was published. Look it over, then publish."
+    note: "Someone typed on, or another device saved, just after Publish was pressed."
+  studioPublish.stopped.notReady:
+    text: "The copy in your account has errors, so it isn't published. Fix them, then publish."
+    note: "The server found errors in the saved puzzle."
+  studioPublish.stopped.tooOften:
+    text: "You've published many times in the last hour. Try again later."
+    note: "After 20 times in an hour."
+  studioPublish.stopped.noRoom:
+    text: "The room didn't start. Try again."
+    note: "After Start a room is pressed."
+
+  # Once it is published
+  studioPublish.published.title:
+    text: "Published {ago}"
+    args: { ago: string }
+    note: "Heading. ago is a relative time such as 2 hours ago."
+  studioPublish.published.body:
+    text: "People can solve it in a room. Start one, then send the link."
+    note: "Under that heading, before there is a room."
+  studioPublish.published.sendLink:
+    text: "Send this link to the people you want to solve it."
+    note: "Under that heading, once there is a room. The link is below."
+  studioPublish.published.changed:
+    text: "Changed since you published"
+    note: "Heading, when what people would solve is not what is on screen."
+  studioPublish.published.changedBody:
+    text: "New rooms still get the puzzle you published {ago}. Rooms already playing keep the one they started with."
+    args: { ago: string }
+    note: "Under that heading. ago is a relative time."
+  studioPublish.published.publishChanges:
+    text: "Publish the changes"
+    note: "The filled button when a published puzzle has changed."
+  studioPublish.published.fixChanges:
+    text: "{count, plural, one {# error to fix} other {# errors to fix}} before you can publish the changes."
+    args: { count: number }
+    note: "In place of that button while there are errors."
+  studioPublish.published.withdrawn:
+    text: "Withdrawn {ago}"
+    args: { ago: string }
+    note: "Heading for a puzzle that was published and taken back. ago is a relative time."
+  studioPublish.published.withdrawnBody:
+    text: "No new rooms can start on it. You can publish it again."
+    note: "Under that heading."
+
+  # Rooms
+  studioPublish.room.start:
+    text: "Start a room"
+    note: "Button. A room is where people solve the puzzle together."
+  studioPublish.room.starting:
+    text: "Starting a room…"
+    inProgress: true
+    note: "While a room starts."
+  studioPublish.room.looking:
+    text: "Looking for the room…"
+    inProgress: true
+    note: "After the answer to Start a room was lost."
+  studioPublish.room.link:
+    text: "Link to the room"
+    note: "Label of the field that holds the room's link."
+  studioPublish.room.copy:
+    text: "Copy link"
+    note: "Button that copies that link."
+  studioPublish.room.enter:
+    text: "Open the room"
+    note: "Link to the room."
+  studioPublish.room.another:
+    text: "Start another room"
+    note: "Quiet button beside a room that is open already."
+
+  # Withdrawing
+  studioPublish.withdraw.action:
+    text: "Withdraw…"
+    opensConfirmation: true
+    note: "Quiet button on a published puzzle. It opens a question."
+  studioPublish.withdraw.title:
+    text: "Withdraw this puzzle?"
+    note: "Heading of that question."
+  studioPublish.withdraw.body:
+    text: "No new rooms can start on it. Rooms already playing go on. Your puzzle stays here, and you can publish it again."
+    note: "Under that heading."
+  studioPublish.withdraw.confirm:
+    text: "Withdraw puzzle"
+    note: "Button that withdraws it."
+  studioPublish.withdraw.cancel:
+    text: "Cancel"
+    note: "Button that closes the question."
+  studioPublish.withdraw.working:
+    text: "Withdrawing…"
+    inProgress: true
+    note: "While it is withdrawn."
+
+  # Deleting a puzzle that is published
+  studioPublish.delete.title:
+    text: 'Delete "{title}"?'
+    args: { title: string }
+    note: "Heading of the question when a published puzzle is deleted. title is the puzzle's title."
+  studioPublish.delete.body:
+    text: "This puzzle is published. What you published stays: people can go on solving it, and start new rooms on it."
+    note: "Under that heading."
+  studioPublish.delete.withdraw:
+    text: "Withdraw it too, so no new rooms can start"
+    note: "Checkbox under that. Rooms already playing go on."
+  studioPublish.delete.confirm:
+    text: "Delete puzzle"
+    note: "Button that deletes it."
+  studioPublish.delete.cancel:
+    text: "Cancel"
+    note: "Button that closes the question."
+  studioPublish.delete.failed:
+    text: "It couldn't be withdrawn, so it isn't deleted. Check your connection, then try again."
+    note: "Shown in the question when withdrawing fails."

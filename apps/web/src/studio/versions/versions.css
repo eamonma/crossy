@@ -1,0 +1,184 @@
+/* The list of versions, in the place of the list beside the grid. */
+.sv-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.sv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
+}
+.sv-title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+.sv-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  align-items: stretch;
+  min-height: 0;
+  padding: 0 var(--spacing-4) var(--spacing-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sv-scroll > [data-slot="button"] {
+  align-self: flex-start;
+}
+.sv-list[data-form="phone"] {
+  height: auto;
+}
+.sv-list[data-form="phone"] > .sv-scroll {
+  overflow: visible;
+}
+.sv-list :is(ul, dl) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sv-line {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.sv-quiet {
+  color: var(--color-text-muted);
+}
+.sv-stopped {
+  padding: var(--spacing-3);
+  border-radius: var(--radius-4);
+  background: var(--color-red-3);
+}
+.sv-stopped[data-quiet] {
+  background: var(--color-fill-quiet);
+}
+
+.sv-naming {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+.sv-name {
+  display: flex;
+  gap: var(--spacing-2);
+}
+.sv-name input {
+  height: 2.25rem;
+}
+.sv-named:empty {
+  display: none;
+}
+
+.sv-day {
+  margin: 0 0 var(--spacing-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+.sv-rows {
+  margin-inline: calc(-1 * var(--spacing-2)) !important;
+}
+.sv-row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--spacing-2);
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sv-row:disabled {
+  cursor: default;
+}
+.sv-row:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sv-row:not(:disabled, [aria-current]):hover {
+    background: var(--color-fill-quiet);
+  }
+}
+.sv-row[aria-current] {
+  background: var(--color-fill-gold);
+}
+.sv-first {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.sv-name-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sv-time {
+  flex: none;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.sv-why {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.125rem;
+}
+
+.sv-chosen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+  padding: var(--spacing-3) var(--spacing-2) var(--spacing-4);
+}
+.sv-clues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+.sv-line + .sv-clues {
+  margin-top: var(--spacing-2);
+}
+.sv-clues dt {
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.sv-clues dd {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.sv-use {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+}
+
+/* A thumb's reach, where there is no pointer. */
+@media (pointer: coarse) {
+  .sv-row {
+    min-height: var(--grid-touch-target);
+    justify-content: center;
+  }
+}
+
+/* The puzzle's own board, while a version stands in its place. */
+.sv-behind {
+  display: contents;
+}
+.sv-behind[hidden] {
+  display: none;
+}
