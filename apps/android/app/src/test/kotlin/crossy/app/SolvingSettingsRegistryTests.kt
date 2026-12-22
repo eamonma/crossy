@@ -110,6 +110,7 @@ class SolvingSettingsRegistryTests {
                 "skipFinishedClues" to "nav.skipFinishedClues",
                 "backspaceIntoPreviousWord" to "nav.backspaceIntoPreviousWord",
                 "swipeSensitivity" to "input.swipeSensitivity",
+                "makeRoom" to "board.makeRoom",
                 "outlinedBoardMarks" to "board.outlinedMarks",
             ),
             SolvingSettingsRegistry.all.associate { it.id to it.storedKey },

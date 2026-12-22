@@ -175,6 +175,30 @@ describe("Settings, rendered text", () => {
     expect(out).toMatchSnapshot();
   });
 
+  it("Solving, the Board section with its switch on and off", () => {
+    const board = (stored: "1" | "0") => {
+      vi.stubGlobal("window", {
+        localStorage: {
+          getItem: (key: string) =>
+            key === "crossy:nav:make-room" ? stored : null,
+          setItem: () => {},
+        },
+        matchMedia: () => ({
+          matches: false,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }),
+      });
+      const all = staticText(
+        <NavPrefsProvider>
+          <SolvingSection />
+        </NavPrefsProvider>,
+      );
+      return all.slice(all.indexOf(Copy.settings.solving.board.title));
+    };
+    expect({ on: board("1"), off: board("0") }).toMatchSnapshot();
+  });
+
   it("the reaction picker, with and without Reset", () => {
     expect({
       withReset: staticText(

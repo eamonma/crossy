@@ -4979,15 +4979,15 @@ export const settings = {
          */
         title: "Make room for cross-references",
         /**
-         * When your clue names another clue, that word stands out and friends' cursors and reactions dim.
-         * Note: Explanation under the switch when it is on. A reaction is an emoji a friend throws onto the grid.
+         * When your clue names another clue, that word stands out and friends dim.
+         * Note: Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed.
          */
-        on: "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+        on: "When your clue names another clue, that word stands out and friends dim.",
         /**
-         * A word your clue names gets a light tint. Friends' cursors and reactions don't change.
+         * A word your clue names gets a light tint, and friends don't dim.
          * Note: Explanation under the switch when it is off.
          */
-        off: "A word your clue names gets a light tint. Friends’ cursors and reactions don’t change.",
+        off: "A word your clue names gets a light tint, and friends don’t dim.",
         /**
          * See 5-Down
          * Note: The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5.

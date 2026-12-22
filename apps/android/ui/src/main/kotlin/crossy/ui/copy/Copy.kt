@@ -3487,13 +3487,13 @@ object Copy {
                     val title: String get() = CopyRuntime.string(R.string.settings_solving_board_make_room_title)
 
                     /**
-                     * When your clue names another clue, that word stands out and friends' cursors and reactions dim.
-                     * Note: Explanation under the switch when it is on. A reaction is an emoji a friend throws onto the grid.
+                     * When your clue names another clue, that word stands out and friends dim.
+                     * Note: Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed.
                      */
                     val on: String get() = CopyRuntime.string(R.string.settings_solving_board_make_room_on)
 
                     /**
-                     * A word your clue names gets a light tint. Friends' cursors and reactions don't change.
+                     * A word your clue names gets a light tint, and friends don't dim.
                      * Note: Explanation under the switch when it is off.
                      */
                     val off: String get() = CopyRuntime.string(R.string.settings_solving_board_make_room_off)

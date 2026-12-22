@@ -105,6 +105,10 @@ class NavigationSettingsStore(private val backend: NavigationPrefsBackend) {
      *  cursors and words instead of tinting them. Off by default (owner ruling 2026-12-05). */
     val outlinedMarks: Boolean get() = solvingPrefs.outlinedMarks
 
+    /** On (the default everywhere): the board makes room for a clue that names another
+     *  (design/solve/SALIENCE.md Y4), handed to the room as plain data. */
+    val makesRoom: Boolean get() = solvingPrefs.makesRoom
+
     fun updateSkipFilledInWord(value: Boolean) = update(solvingPrefs.copy(skipFilledInWord = value))
     fun updateEndOfWordIsNextClue(value: Boolean) = update(solvingPrefs.copy(endOfWordIsNextClue = value))
     fun updateBackspaceIntoPreviousWord(value: Boolean) = update(solvingPrefs.copy(backspaceIntoPreviousWord = value))

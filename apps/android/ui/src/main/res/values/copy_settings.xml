@@ -159,10 +159,10 @@
     <string name="settings_solving_board_title">Board</string>
     <!-- Switch. A cross-reference is a clue that names another clue, such as See 5-Down. -->
     <string name="settings_solving_board_make_room_title">Make room for cross-references</string>
-    <!-- Explanation under the switch when it is on. A reaction is an emoji a friend throws onto the grid. -->
-    <string name="settings_solving_board_make_room_on">When your clue names another clue, that word stands out and friends\' cursors and reactions dim.</string>
+    <!-- Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed. -->
+    <string name="settings_solving_board_make_room_on">When your clue names another clue, that word stands out and friends dim.</string>
     <!-- Explanation under the switch when it is off. -->
-    <string name="settings_solving_board_make_room_off">A word your clue names gets a light tint. Friends\' cursors and reactions don\'t change.</string>
+    <string name="settings_solving_board_make_room_off">A word your clue names gets a light tint, and friends don\'t dim.</string>
     <!-- The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5. -->
     <string name="settings_solving_board_make_room_clue">See 5-Down</string>
     <!-- Switch. When on, cursors and the current word are drawn as outlines instead of tints. -->

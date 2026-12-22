@@ -8,8 +8,12 @@
 // third clue, then Backspace runs once on its empty first square. Skip finished clues decides
 // whether Next clue stops on HOPS; Backspace into previous word decides whether Backspace goes
 // back to the end of HOPS (clearing the S) or stays put.
-import { backspaceTarget, tabTarget, type Grid } from "@crossy/engine";
-import type { NavPrefs } from "../../input/prefs";
+import {
+  backspaceTarget,
+  tabTarget,
+  type Grid,
+  type NavigationPrefs,
+} from "@crossy/engine";
 
 /** The grid the diagram draws: its size, the full word, its squares, and where the cursor starts. */
 export const HOP_GRID = {
@@ -43,7 +47,7 @@ const LAST_ROW_START = HOP_GRID.cols * (HOP_GRID.rows - 1);
 /** A safety bound: one Next clue per clue in the cycle is more than the route ever takes. */
 const MAX_TABS = HOP_GRID.rows + HOP_GRID.cols;
 
-export function clueHop(prefs: NavPrefs): HopStep[] {
+export function clueHop(prefs: NavigationPrefs): HopStep[] {
   const filled = new Set<number>(HOP_GRID.full);
   const steps: HopStep[] = [];
   let cursor: number = HOP_GRID.start;

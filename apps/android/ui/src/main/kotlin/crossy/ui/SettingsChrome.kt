@@ -54,7 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import crossy.design.IdentityColor
 import crossy.ui.copy.Copy
 
 /** The ground the Settings pages draw on: the chosen theme in the device's mode (ID-3: light and dark
@@ -67,10 +66,6 @@ data class SettingsGround(val ground: GridGround) {
     /** The quiet ink for explanations and footers (the number token, the app's one secondary voice). */
     val explanation: Color get() = ground.tokens.number.toColor()
     val isDark: Boolean get() = ground.isDark
-
-    /** The cursor's color on the trace and the swipe pad: the person's own roster color in this
-     *  ground, as their cursor wears it in a room (people are the only color). */
-    fun accent(color: IdentityColor): Color = ground.rosterColor(color).toColor()
 }
 
 /** A Settings page: the canvas, a top bar (the root's trailing Done, or a pushed page's back arrow and

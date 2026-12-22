@@ -8,11 +8,12 @@
 //    clues, Backspace into previous word.
 // 3. Touch: the swipe test pad (SwipeTestPad, judged by SwipePadVerdict, the real classifier), then
 //    the Swipe sensitivity presets, each showing "Counts" or "Ignored" for the pad's last swipe.
-// 4. Board: Outline cursors and words. Android has no Increase Contrast signal across minSdk 29, so
-//    the switch is the whole truth here. The page footer closes this last section.
+// 4. Board: the picture of the board making room (MakeRoomPicture), then Make room for
+//    cross-references, then Outline cursors and words. Android has no Increase Contrast signal across
+//    minSdk 29, so that switch is the whole truth here. The page footer closes this last section.
 //
 // A switch is its title over the explanation that follows the value; a choice is a segmented control
-// with the selected option's explanation beneath. Motion, both demos: still until touched. Changing a
+// with the selected option's explanation beneath. Motion, the first two demos: still until touched. Changing a
 // setting whose registry entry names a demo plays that demo once, about 640 ms a step, then rests on
 // the finished diagram; Replay, above each diagram, replays. Nothing loops. When the system's
 // animator duration scale is 0 (Android's remove-animations setting) there is no playback and no
@@ -50,7 +51,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import crossy.design.RGBColor
 import crossy.store.BoardNavigation
 import kotlinx.coroutines.delay
 import crossy.ui.copy.Copy
@@ -106,10 +107,12 @@ private fun rememberDemoPlayback(steps: Int, reduceMotion: Boolean): DemoPlaybac
 internal fun SettingsSolvingPage(
     prefs: SolvingPrefs,
     onPrefsChange: (SolvingPrefs) -> Unit,
-    accent: Color,
+    /** The person's own colour, as their cursor wears it in a room. */
+    tint: RGBColor,
     g: SettingsGround,
     onBack: () -> Unit,
 ) {
+    val accent = tint.toColor()
     val reduceMotion = rememberReduceMotion()
     val trace = remember(prefs.skipFilledInWord, prefs.endOfWordIsNextClue) {
         SolvingTrace(
@@ -132,7 +135,7 @@ internal fun SettingsSolvingPage(
     fun play(demo: SolvingDemo?) = when (demo) {
         SolvingDemo.ROUTE -> route.play()
         SolvingDemo.CLUE_HOP -> hopPlay.play()
-        SolvingDemo.SWIPE_PAD, null -> Unit
+        SolvingDemo.SWIPE_PAD, SolvingDemo.MAKE_ROOM, null -> Unit
     }
 
     // The pad's last swipe, and whether a finger is down on it.
@@ -200,10 +203,16 @@ internal fun SettingsSolvingPage(
                             )
                         }
                     }
+                    SolvingDemo.MAKE_ROOM -> MakeRoomPicture(
+                        on = prefs.makesRoom,
+                        tint = tint,
+                        reduceMotion = reduceMotion,
+                        g = g,
+                    )
                     null -> Unit
                 }
                 SolvingSettingsRegistry.settingsIn(group).forEachIndexed { i, setting ->
-                    if (i > 0 || group.demo == SolvingDemo.ROUTE || group.demo == SolvingDemo.CLUE_HOP) SettingsDivider(g)
+                    if (i > 0 || (group.demo != null && group.demo != SolvingDemo.SWIPE_PAD)) SettingsDivider(g)
                     when (setting) {
                         is SwitchSetting -> {
                             val on = setting.read(prefs)

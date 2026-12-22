@@ -206,6 +206,19 @@ class NavigationSettingsStoreTests {
         assertEquals(BoardMarkStyle.TINT, NavigationSettingsStore(backend).boardMarkStyle)
     }
 
+    // Make room for cross-references (design/solve/SALIENCE.md Y4): on by default, per device, read by
+    // the room as plain data.
+    @Test
+    fun makesRoom_defaultsOn_andPersistsUnderItsKey_Y4() {
+        val backend = FakeBackend()
+        val store = NavigationSettingsStore(backend)
+        assertTrue(store.makesRoom)
+
+        store.update(store.solvingPrefs.copy(makesRoom = false))
+        assertEquals(mapOf("board.makeRoom" to false), backend.map)
+        assertFalse(NavigationSettingsStore(backend).makesRoom)
+    }
+
     // Skip finished clues (owner ruling 2026-12-19): on by default everywhere, stored under the iOS
     // key name, and carried to the room's navigation prefs so Tab, Next clue and the clue swipes read
     // it (skip-finished-clues.json).
