@@ -11,6 +11,9 @@ export type PanelId =
   | "wordList"
   | "themeEntries";
 
+/** What a phone has in front under the grid: the letter keys, or a panel. */
+export type PhoneTab = PanelId | "keyboard";
+
 export type PresetId =
   "theme" | "fill" | "fillAndTodo" | "allFillTools" | "clues" | "review";
 

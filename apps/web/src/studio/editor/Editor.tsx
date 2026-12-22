@@ -29,6 +29,7 @@ import type {
   ActionContext,
   LayoutControls,
   MenuRequest,
+  PhoneTab,
   StudioServices,
   StudioStore,
 } from "../contracts";
@@ -57,7 +58,6 @@ import { SettingsDialog } from "./SettingsDialog";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
-import type { PhoneTab } from "./PhoneTabs";
 import { useTyping } from "./useTyping";
 
 const PHONE = "(max-width: 767px)";

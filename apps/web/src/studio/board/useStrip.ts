@@ -3,7 +3,32 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 import type { Shape } from "../../grid/units";
 import { colOf, rowOf } from "../../grid/units";
-import { stripScroll } from "../layout/phoneRoom";
+
+/** How far down the grid the strip starts, in points: the entry in the middle, or the cursor where
+ * the entry is longer than the strip. `first`, `last` and `at` are rows. */
+export function stripScroll({
+  cell,
+  rows,
+  height,
+  first,
+  last,
+  at,
+}: {
+  cell: number;
+  rows: number;
+  height: number;
+  first: number;
+  last: number;
+  at: number;
+}): number {
+  const top = first * cell;
+  const end = (last + 1) * cell;
+  const middle =
+    end - top <= height
+      ? (top + end - height) / 2
+      : Math.min(end - height, Math.max(top, (at + 0.5) * cell - height / 2));
+  return Math.min(Math.max(0, middle), Math.max(0, cell * rows - height));
+}
 
 export function useStrip(
   stage: RefObject<HTMLElement | null>,

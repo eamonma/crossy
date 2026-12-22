@@ -26,6 +26,7 @@ import type {
   PanelDefinition,
   PanelId,
   PanelProps,
+  PhoneTab,
   StudioAction,
   StudioBoardComponent,
   StudioBoardProps,
@@ -54,7 +55,6 @@ import type { Moving } from "./MoveWithKeys";
 import { at, followPointer } from "./onDesk";
 import { PanelMenu } from "./PanelMenu";
 import { PhoneTabs } from "./PhoneTabs";
-import type { PhoneTab } from "./PhoneTabs";
 import { slide } from "./slide";
 import { ToolSwitch } from "./ToolSwitch";
 
