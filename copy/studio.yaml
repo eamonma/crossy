@@ -16,8 +16,754 @@ messages:
     text: Studio
     note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
 
-  # Your puzzles
-
+  # Your puzzles: the Studio's first page
   studio.list.title:
     text: Your puzzles
     note: The heading of the Studio's first page, which lists the puzzles the person is making.
+  studio.list.home:
+    text: Back to Crossy
+    note: Spoken label of the wordmark on the Studio's first page. It opens Crossy's home page, where people solve.
+  studio.list.kept:
+    text: Your puzzles are saved in this browser, on this device.
+    note: Line under the heading of the list of puzzles. Nothing is saved to an account yet, so another browser or device does not show them.
+  studio.list.empty:
+    text: No puzzles yet.
+    note: Shown in place of the list when the person has made no puzzle.
+  studio.list.emptyHint:
+    text: Choose a size and start with an empty grid, or with your theme entries.
+    note: Under the line that says there are no puzzles yet. The button beside it is New puzzle.
+  studio.list.loading:
+    text: Loading your puzzles…
+    inProgress: true
+    note: Spoken while the list of puzzles loads.
+  studio.list.new:
+    text: New puzzle
+    note: Button that opens a box to choose the size of a new puzzle.
+  studio.list.untitled:
+    text: Untitled
+    note: Shown in place of the title of a puzzle that has none.
+  studio.list.size:
+    text: "{cols} × {rows}"
+    args: { cols: number, rows: number }
+    note: A grid's size, columns by rows, such as 15 × 15.
+  studio.list.filled:
+    text: "{percent}% filled"
+    args: { percent: string }
+    note: How much of a grid has letters, beside its size. percent is a whole number from 0 to 100.
+  studio.list.saved:
+    text: "Saved {ago}"
+    args: { ago: string }
+    note: When a puzzle was last saved. ago is a relative time such as 2 hours ago.
+  studio.list.options:
+    text: "Options for {title}"
+    args: { title: string }
+    note: Spoken label of the button on each puzzle that opens its menu. title is the puzzle's title.
+  studio.list.rename:
+    text: Rename
+    note: Row in a puzzle's menu. It opens a box to change the title.
+  studio.list.duplicate:
+    text: Duplicate
+    note: Row in a puzzle's menu. It makes a copy of the puzzle.
+  studio.list.delete:
+    text: Delete
+    note: Row in a puzzle's menu. The puzzle moves to Recently deleted, where it stays for 30 days.
+  studio.list.deleted:
+    text: "{title} was deleted."
+    args: { title: string }
+    note: A short message after deleting a puzzle, beside an Undo button. title is the puzzle's title.
+  studio.list.copyTitle:
+    text: "{title} copy"
+    args: { title: string }
+    note: The title of a duplicated puzzle. title is the original's.
+  studio.list.failed:
+    text: Couldn't do that. Try again.
+    note: A short message when deleting, duplicating or renaming a puzzle fails.
+  studio.trash.title:
+    text: Recently deleted
+    note: Heading over the puzzles deleted in the last 30 days.
+  studio.trash.hint:
+    text: Deleted puzzles stay here for 30 days.
+    note: Under the Recently deleted heading.
+  studio.trash.show:
+    text: "{count, plural, one {Show # deleted puzzle} other {Show # deleted puzzles}}"
+    args: { count: number }
+    note: Button under the list of puzzles that opens Recently deleted.
+  studio.trash.hide:
+    text: Hide deleted puzzles
+    note: Button that closes Recently deleted.
+  studio.trash.restore:
+    text: Restore
+    note: Button on a deleted puzzle that puts it back in the list.
+  studio.trash.restoreNamed:
+    text: "Restore {title}"
+    args: { title: string }
+    note: Spoken label of the Restore button. title is the puzzle's title.
+  studio.trash.left:
+    text: "{days, plural, one {# day left} other {# days left}}"
+    args: { days: number }
+    note: How long a deleted puzzle can still be restored.
+
+  # When the browser will not keep puzzles
+  studio.storage.unavailable.title:
+    text: This browser isn't saving puzzles.
+    note: Heading when the browser has no storage for the page, or refuses it. Private windows do this.
+  studio.storage.unavailable.body:
+    text: Private windows and some privacy settings turn saving off. Open the Studio in a regular window.
+    note: Under that heading.
+  studio.storage.full:
+    text: This device is out of space, so the puzzle isn't saved. Free some space, then try again.
+    note: Shown when a save fails for want of space.
+  studio.storage.retry:
+    text: Try again
+    note: Button beside a message that something was not saved or not read.
+
+  # New puzzle: the box that makes one
+  studio.create.title:
+    text: New puzzle
+    note: Heading of the box that makes a new puzzle.
+  studio.create.description:
+    text: This makes an empty grid. You add the black squares.
+    note: Under the heading of the box that makes a new puzzle.
+  studio.create.size:
+    text: Size
+    note: Label over the choice of grid size.
+  studio.create.daily:
+    text: Daily
+    note: Name of the 15 by 15 size, the usual daily puzzle.
+  studio.create.sunday:
+    text: Sunday
+    note: Name of the 21 by 21 size, the usual Sunday puzzle.
+  studio.create.mini:
+    text: Mini
+    note: Name of the 5 by 5 size.
+  studio.create.custom:
+    text: Another size
+    note: Name of the choice that shows two fields, for columns and rows.
+  studio.create.cols:
+    text: Columns
+    note: Label of the field for how many squares wide the grid is.
+  studio.create.rows:
+    text: Rows
+    note: Label of the field for how many squares tall the grid is.
+  studio.create.sizeError:
+    text: "Use a number from {min} to {max}."
+    args: { min: number, max: number }
+    note: Error under the columns or rows field.
+  studio.create.symmetry:
+    text: Symmetry
+    note: Label over the choice of symmetry for the black squares.
+  studio.create.symmetryHint:
+    text: Adding a black square also adds its partners.
+    note: Under the symmetry choice.
+  studio.symmetry.rotational:
+    text: Half turn
+    note: A choice of symmetry. The black squares look the same when the grid is turned halfway round. The usual choice.
+  studio.symmetry.leftRight:
+    text: Left and right
+    note: A choice of symmetry. The left half mirrors the right.
+  studio.symmetry.upDown:
+    text: Top and bottom
+    note: A choice of symmetry. The top half mirrors the bottom.
+  studio.symmetry.quarterTurn:
+    text: Quarter turn
+    note: A choice of symmetry. The black squares look the same at every quarter turn. Square grids only.
+  studio.symmetry.diagonal:
+    text: Diagonal
+    note: A choice of symmetry. The black squares mirror across the diagonal from the top left. Square grids only.
+  studio.symmetry.antiDiagonal:
+    text: Other diagonal
+    note: A choice of symmetry. The black squares mirror across the diagonal from the top right. Square grids only.
+  studio.symmetry.none:
+    text: None
+    note: A choice of symmetry. Black squares go anywhere.
+  studio.create.theme:
+    text: Theme entries
+    note: Label of the field for the entries the puzzle is about. Optional.
+  studio.create.themeHint:
+    text: Optional. One on each line.
+    note: Under the theme entries field.
+  studio.create.themePlaceholder:
+    text: ice cream
+    note: "Example in the empty theme entries field: an answer as it is written, with its space."
+  studio.create.themeTooLong:
+    text: "{answer} has more letters than this grid is wide or tall."
+    args: { answer: string }
+    note: Warning under the theme entries field. The puzzle can still be made. answer is what the person typed.
+  studio.create.submit:
+    text: Create puzzle
+    note: Button that makes the puzzle and opens it.
+  studio.create.cancel:
+    text: Cancel
+    note: Button that closes the box without making a puzzle.
+  studio.rename.title:
+    text: Rename puzzle
+    note: Heading of the box that changes a puzzle's title.
+  studio.rename.label:
+    text: Title
+    note: Label of the field for a puzzle's title.
+  studio.rename.save:
+    text: Save
+    note: Button that keeps the new title.
+
+  # An open puzzle: the top bar and what it says
+  studio.editor.back:
+    text: Your puzzles
+    note: Spoken label of the arrow in the top bar. It goes back to the list of puzzles.
+  studio.editor.titleLabel:
+    text: Title
+    note: Spoken label of the title field in the top bar.
+  studio.editor.loading:
+    text: Opening the puzzle…
+    inProgress: true
+    note: Spoken while a puzzle opens.
+  studio.editor.progress:
+    text: "{filled} of {total} entries filled"
+    args: { filled: number, total: number }
+    note: Under the title in the top bar. total is how many entries the grid has.
+  studio.editor.saved:
+    text: Saved
+    note: Beside the title once the last change is saved on this device.
+  studio.editor.saving:
+    text: Saving…
+    inProgress: true
+    note: Beside the title while a change is being saved.
+  studio.editor.notSaved:
+    text: Not saved
+    note: Beside the title when the last change could not be saved.
+  studio.editor.publish:
+    text: Publish puzzle
+    note: Button in the top bar. It says that publishing is not available yet.
+  studio.editor.publishSoon.title:
+    text: Publishing isn't available yet.
+    note: Heading of the box that Publish puzzle opens for now.
+  studio.editor.publishSoon.body:
+    text: Your puzzle stays saved in this browser. Nothing was sent.
+    note: Under that heading.
+  studio.editor.publishSoon.close:
+    text: Close
+    note: Button that closes that box.
+  studio.editor.tool.select:
+    text: Type letters
+    note: The way of using the grid in which a click selects a square and keys type letters. Beside Add black squares.
+  studio.editor.tool.blackSquares:
+    text: Add black squares
+    note: The way of using the grid in which a click adds or removes a black square.
+  studio.editor.tool.label:
+    text: What a click on the grid does
+    note: Spoken label of the switch between Type letters and Add black squares.
+  studio.editor.keyboard:
+    text: Keyboard
+    note: The name of a tab on a phone, beside the panels. It shows the letter keys.
+  studio.editor.tools:
+    text: Tools
+    note: Spoken label of the row of tabs under the grid on a phone.
+  studio.notFound.title:
+    text: This puzzle isn't in this browser.
+    note: "Heading when the address names a puzzle that is not here: deleted, or made in another browser."
+  studio.notFound.body:
+    text: It may have been deleted, or made in another browser or on another device.
+    note: Under that heading.
+  studio.notFound.action:
+    text: Your puzzles
+    note: Button that goes to the list of puzzles.
+  studio.newer.title:
+    text: This puzzle needs a newer version of Crossy.
+    note: Heading when the puzzle was saved by a newer version of the page than this one.
+  studio.newer.body:
+    text: Reload the page to open it.
+    note: Under that heading.
+  studio.newer.action:
+    text: Reload
+    note: Button that reloads the page.
+  studio.damaged.title:
+    text: This puzzle can't be read.
+    note: Heading when what is saved is damaged and cannot be opened.
+  studio.damaged.body:
+    text: What is saved for it is damaged. It is still in this browser, and nothing was changed.
+    note: Under that heading.
+  studio.damaged.action:
+    text: Your puzzles
+    note: Button that goes to the list of puzzles.
+  studio.elsewhere.body:
+    text: This puzzle is open in another tab.
+    note: A line over the grid when another tab is editing the puzzle, so this one only shows it.
+  studio.elsewhere.action:
+    text: Edit here
+    note: Button beside that line. The other tab stops editing and this one starts.
+  studio.kept.body:
+    text: Another tab changed this puzzle too. Your version is saved as a separate puzzle.
+    note: A line over the grid when two tabs saved the same puzzle.
+  studio.kept.action:
+    text: Open your version
+    note: Button beside that line.
+  studio.kept.dismiss:
+    text: Dismiss
+    note: Button that puts that line away.
+  studio.gone.body:
+    text: This puzzle was deleted in another tab.
+    note: A line over the grid when the open puzzle was deleted elsewhere.
+  studio.gone.action:
+    text: Restore puzzle
+    note: Button beside that line. It brings the puzzle back with what is on screen.
+
+  # Panels: the tools beside the grid. tab is the short name where space is tight.
+  studio.panels.grid.title:
+    text: Grid
+    note: The name of a panel.
+  studio.panels.grid.tab:
+    text: Grid
+    note: The name of the Grid panel on a tab.
+  studio.panels.grid.about:
+    text: The grid.
+    note: What the Grid panel holds, in one line.
+  studio.panels.fill.title:
+    text: Fill
+    note: The name of a panel.
+  studio.panels.fill.tab:
+    text: Fill
+    note: The name of the Fill panel on a tab.
+  studio.panels.fill.about:
+    text: Words that fit the selected entry.
+    note: What the Fill panel holds, in one line.
+  studio.panels.todo.title:
+    text: To do
+    note: The name of a panel.
+  studio.panels.todo.tab:
+    text: To do
+    note: The name of the To do panel on a tab.
+  studio.panels.todo.about:
+    text: Entries to fill or clue, hardest to fill first.
+    note: What the To do panel holds, in one line.
+  studio.panels.statistics.title:
+    text: Statistics
+    note: The name of a panel.
+  studio.panels.statistics.tab:
+    text: Stats
+    note: The name of the Statistics panel on a tab.
+  studio.panels.statistics.about:
+    text: Word count, lengths and letters.
+    note: What the Statistics panel holds, in one line.
+  studio.panels.clues.title:
+    text: Clues
+    note: The name of a panel.
+  studio.panels.clues.tab:
+    text: Clues
+    note: The name of the Clues panel on a tab.
+  studio.panels.clues.about:
+    text: All the clues, in order.
+    note: What the Clues panel holds, in one line.
+  studio.panels.problems.title:
+    text: Errors and warnings
+    note: The name of a panel.
+  studio.panels.problems.tab:
+    text: Warnings
+    note: The name of the Errors and warnings panel on a tab.
+  studio.panels.problems.about:
+    text: What to fix before you publish.
+    note: What the Errors and warnings panel holds, in one line.
+  studio.panels.wordList.title:
+    text: Word list
+    note: The name of a panel.
+  studio.panels.wordList.tab:
+    text: Word list
+    note: The name of the Word list panel on a tab.
+  studio.panels.wordList.about:
+    text: Search for words by length and letters.
+    note: What the Word list panel holds, in one line.
+  studio.panels.themeEntries.title:
+    text: Theme entries
+    note: The name of a panel.
+  studio.panels.themeEntries.tab:
+    text: Theme
+    note: The name of the Theme entries panel on a tab.
+  studio.panels.themeEntries.about:
+    text: The entries your puzzle is about.
+    note: What the Theme entries panel holds, in one line.
+  studio.panels.notBuilt:
+    text: This panel isn't ready yet.
+    note: Shown in a panel that is still being made.
+
+  # Layouts: which panels show, and where
+  studio.layouts.theme.name:
+    text: Theme
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.theme.about:
+    text: Start here for a first puzzle or a gift. Add your theme entries, then build a grid around them.
+    note: What the Theme layout is for.
+  studio.layouts.fill.name:
+    text: Fill
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.fill.about:
+    text: Fill the grid one entry at a time.
+    note: What the Fill layout is for.
+  studio.layouts.fillAndTodo.name:
+    text: Fill and to do
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.fillAndTodo.about:
+    text: Fill the grid with a list of what's left.
+    note: What the Fill and to do layout is for.
+  studio.layouts.allFillTools.name:
+    text: All fill tools
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.allFillTools.about:
+    text: Fill the grid with the to-do list, word list and statistics open.
+    note: What the All fill tools layout is for.
+  studio.layouts.clues.name:
+    text: Clues
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.clues.about:
+    text: Write the clues with the grid beside them.
+    note: What the Clues layout is for.
+  studio.layouts.review.name:
+    text: Review
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.review.about:
+    text: Fix errors and warnings before you publish.
+    note: What the Review layout is for.
+  studio.layout.title:
+    text: Layouts
+    note: Heading of the box that lists the layouts, and the spoken label of the row of them in the top bar.
+  studio.layout.description:
+    text: Switch at any time. Your puzzle stays the same.
+    note: Under the Layouts heading.
+  studio.layout.all:
+    text: All layouts
+    note: Spoken label of the button that opens the list of layouts.
+  studio.layout.edit:
+    text: Edit layout
+    note: Button that shows the name of every panel, so they can be moved, closed and added.
+  studio.layout.editing:
+    text: "Editing layout: {name}"
+    args: { name: string }
+    note: Heading in the top bar while a layout is being edited. name is the layout's.
+  studio.layout.editingHint:
+    text: Changes to this layout are saved as you make them.
+    note: Under that heading.
+  studio.layout.done:
+    text: Done
+    note: Button that stops editing a layout.
+  studio.layout.reset:
+    text: Reset layout
+    note: Button that puts a changed layout back as it came. Undo brings the change back.
+  studio.layout.saveAs:
+    text: Save as new layout
+    note: Button that keeps the present arrangement under a name.
+  studio.layout.nameLabel:
+    text: Name
+    note: Label of the field for a new layout's name.
+  studio.layout.nameTaken:
+    text: "There is already a layout called {name}."
+    args: { name: string }
+    note: Error under the name field.
+  studio.layout.save:
+    text: Save layout
+    note: Button that keeps the new layout.
+  studio.layout.deleteNamed:
+    text: "Delete {name}"
+    args: { name: string }
+    note: Button that deletes a layout the person saved. name is the layout's.
+  studio.layout.forNew:
+    text: Layout for new puzzles
+    note: Label of the choice of layout a new puzzle opens in.
+  studio.layout.hidden:
+    text: Hidden panels
+    note: Label beside the panels that are not in this layout. Pressing one adds it.
+  studio.layout.noneHidden:
+    text: Every panel is in this layout.
+    note: Shown when there are no hidden panels.
+  studio.layout.dragHint:
+    text: Drag a panel by its name to move it. Drag a line between panels to resize.
+    note: Beside the hidden panels while a layout is being edited.
+  studio.layout.current:
+    text: "{name}, changed"
+    args: { name: string }
+    note: Spoken after the name of a layout the person has changed.
+
+  # Moving and sizing panels
+  studio.panel.menu:
+    text: "Options for the {panel} panel"
+    args: { panel: string }
+    note: Spoken label of a panel's menu button. panel is its name.
+  studio.panel.handle:
+    text: "{panel} panel"
+    args: { panel: string }
+    note: Spoken label of the handle at the top of a panel. It opens the panel's menu, and can be dragged.
+  studio.panel.tabs:
+    text: Panels in this part of the layout
+    note: Spoken label of a row of tabs.
+  studio.panel.move:
+    text: Move panel
+    note: Row in a panel's menu.
+  studio.panel.maximize:
+    text: Maximize panel
+    note: Row in a panel's menu. The panel takes all the room.
+  studio.panel.restore:
+    text: Restore panels
+    note: Row in a maximized panel's menu, and a button. The other panels come back.
+  studio.panel.collapse:
+    text: Collapse panel
+    note: Row in a panel's menu. The panel folds to its name.
+  studio.panel.expand:
+    text: "Expand {panels}"
+    args: { panels: string }
+    note: Spoken label of a collapsed panel or column. panels names what is in it.
+  studio.panel.tooNarrow:
+    text: The window is too narrow to show this column.
+    note: Tip on a column that is folded for want of room.
+  studio.panel.close:
+    text: Close panel
+    note: Row in a panel's menu.
+  studio.panel.add:
+    text: Add panel
+    note: Heading in a panel's menu over the panels that are not in the layout.
+  studio.panel.addNamed:
+    text: "Add {panel}"
+    args: { panel: string }
+    note: Row that adds a panel to the layout. panel is its name.
+  studio.panel.resetSize:
+    text: Reset panel size
+    note: Row in a panel's menu, shown once the panel has been resized.
+  studio.panel.wider:
+    text: Make wider
+    note: Row in a panel's menu.
+  studio.panel.narrower:
+    text: Make narrower
+    note: Row in a panel's menu.
+  studio.panel.taller:
+    text: Make taller
+    note: Row in a panel's menu.
+  studio.panel.shorter:
+    text: Make shorter
+    note: Row in a panel's menu.
+  studio.panel.widthOf:
+    text: "Width of {panel}"
+    args: { panel: string }
+    note: Spoken label of the line between two columns, which resizes them. panel names one of them.
+  studio.panel.heightOf:
+    text: "Height of {panel}"
+    args: { panel: string }
+    note: Spoken label of the line under a panel, which resizes it.
+  studio.panel.size.usual:
+    text: Default size
+    note: Label by the pointer when a dragged line lands on the layout's own size.
+  studio.panel.size.equal:
+    text: Equal sizes
+    note: Label by the pointer when a dragged line makes two panels the same size.
+  studio.panel.size.gridFull:
+    text: Grid at full size
+    note: Label by the pointer when a dragged line gives the grid as much room as it can use.
+  studio.panel.size.collapse:
+    text: Release to collapse
+    note: Label by the pointer when letting go would fold the column to its name.
+  studio.move.title:
+    text: "Move {panel}"
+    args: { panel: string }
+    note: Heading of the strip shown while a panel is being moved with the keyboard.
+  studio.move.position:
+    text: "{place}, {n} of {total}"
+    args: { place: string, n: number, total: number }
+    note: Where the panel would land, and which of the possible places it is.
+  studio.move.previous:
+    text: Previous place
+    note: Spoken label of an arrow button.
+  studio.move.next:
+    text: Next place
+    note: Spoken label of an arrow button.
+  studio.move.here:
+    text: Move here
+    note: Button that puts the panel in the place shown.
+  studio.move.cancel:
+    text: Cancel
+    note: Button that leaves the panel where it was.
+  studio.move.nowhere:
+    text: This panel can't be moved anywhere else in this layout.
+    note: Said when there is no other place with room for a panel.
+  studio.move.tabWith:
+    text: "Tab with {panel}"
+    args: { panel: string }
+    note: "Where a panel would land: behind the same tabs as another."
+  studio.move.above:
+    text: "Above {panel}"
+    args: { panel: string }
+    note: Where a panel would land.
+  studio.move.below:
+    text: "Below {panel}"
+    args: { panel: string }
+    note: Where a panel would land.
+  studio.move.leftOf:
+    text: "Left of {panel}"
+    args: { panel: string }
+    note: "Where a panel would land: a new column."
+  studio.move.rightOf:
+    text: "Right of {panel}"
+    args: { panel: string }
+    note: "Where a panel would land: a new column."
+  studio.move.farLeft:
+    text: New column on the far left
+    note: Where a panel would land.
+  studio.move.farRight:
+    text: New column on the far right
+    note: Where a panel would land.
+  studio.move.theGrid:
+    text: the grid
+    note: The Grid panel in the middle of a sentence, such as Left of the grid.
+  studio.said.moved:
+    text: "{panel} moved. {place}."
+    args: { panel: string, place: string }
+    note: Spoken after a panel is moved. place is such as Below Fill.
+  studio.said.canceled:
+    text: Move canceled.
+    note: Spoken after a move is called off.
+  studio.said.closed:
+    text: "{panel} panel closed."
+    args: { panel: string }
+    note: A short message after closing a panel, beside an Undo button.
+  studio.said.added:
+    text: "{panel} panel added."
+    args: { panel: string }
+    note: Spoken after adding a panel.
+  studio.said.collapsed:
+    text: "{panel} panel collapsed."
+    args: { panel: string }
+    note: Spoken after collapsing a panel.
+  studio.said.maximized:
+    text: "{panel} panel maximized. Press Escape to restore the other panels."
+    args: { panel: string }
+    note: Spoken after maximizing a panel.
+  studio.said.restored:
+    text: Panels restored.
+    note: Spoken after a maximized panel goes back.
+  studio.said.reset:
+    text: Layout reset.
+    note: A short message after Reset layout, beside an Undo button.
+
+  # Commands: rows in the command menu, and what each says when it cannot run
+  studio.actions.group.history:
+    text: Undo and redo
+    note: Heading over the undo and redo commands.
+  studio.actions.group.fill:
+    text: Fill
+    note: Heading over the commands that put letters in or take them out.
+  studio.actions.group.blackSquares:
+    text: Black squares
+    note: Heading over the commands that add and remove black squares.
+  studio.actions.group.locks:
+    text: Locked entries
+    note: Heading over the commands that lock and unlock entries.
+  studio.actions.group.clues:
+    text: Clues
+    note: Heading over the commands about clues.
+  studio.actions.group.words:
+    text: Word list
+    note: Heading over the commands about the words autofill may use.
+  studio.actions.group.marks:
+    text: Circles and shading
+    note: Heading over the commands that mark squares.
+  studio.actions.group.select:
+    text: Select
+    note: Heading over the commands that select part of the grid.
+  studio.actions.group.layout:
+    text: Layouts and panels
+    note: Heading over the commands that change the layout.
+  studio.actions.group.puzzle:
+    text: Puzzle
+    note: Heading over the commands about the whole puzzle.
+  studio.actions.undo:
+    text: Undo
+    note: Command, and the spoken label of a button.
+  studio.actions.redo:
+    text: Redo
+    note: Command, and the spoken label of a button.
+  studio.actions.nothingToUndo:
+    text: Nothing to undo
+    note: Why Undo cannot run.
+  studio.actions.nothingToRedo:
+    text: Nothing to redo
+    note: Why Redo cannot run.
+  studio.actions.readOnly:
+    text: Open in another tab
+    note: "Why a command that changes the puzzle cannot run: another tab is editing it."
+  studio.actions.useLayout:
+    text: "Use the {name} layout"
+    args: { name: string }
+    note: Command that switches to a layout.
+  studio.actions.showPanel:
+    text: "Show {panel}"
+    args: { panel: string }
+    note: Command that brings a panel on screen.
+  studio.actions.nextPanel:
+    text: Go to the next panel
+    note: Command that moves the keyboard from the grid to a panel, and from one panel to the next.
+  studio.actions.previousPanel:
+    text: Go to the previous panel
+    note: Command that moves the keyboard back a panel.
+  studio.actions.unchanged:
+    text: This layout is not changed
+    note: Why Reset layout cannot run.
+  studio.actions.rename:
+    text: Rename puzzle
+    note: Command that moves to the title field.
+  studio.actions.allPuzzles:
+    text: Go to your puzzles
+    note: Command that goes back to the list of puzzles.
+  studio.actions.commands:
+    text: Commands
+    note: Spoken label of the button that opens the command menu.
+  studio.actions.typeLetters:
+    text: Type letters
+    note: Command that makes a click on the grid select a square.
+  studio.actions.addBlackSquares:
+    text: Add black squares
+    note: Command that makes a click on the grid add or remove a black square.
+  studio.actions.needsRoom:
+    text: Not on a phone
+    note: Why a command that moves panels cannot run in a narrow window.
+
+  # Statistics: the panel of counts
+  studio.stats.words:
+    text: Word count
+    note: "A count: how many entries the grid has."
+  studio.stats.blackSquares:
+    text: Black squares
+    note: A count.
+  studio.stats.filled:
+    text: Entries filled
+    note: A count, such as 46 of 78.
+  studio.stats.clued:
+    text: Entries with a clue
+    note: A count, such as 12 of 78.
+  studio.stats.unchecked:
+    text: Unchecked squares
+    note: "A count: squares that are in only one entry."
+  studio.stats.ofTotal:
+    text: "{count} of {total}"
+    args: { count: number, total: number }
+    note: A count out of a total.
+  studio.stats.average:
+    text: Average length
+    note: The average number of squares in an entry.
+  studio.stats.overLimit:
+    text: "More than the {max} this puzzle allows."
+    args: { max: number }
+    note: Under the word count when the grid has too many entries for its kind.
+  studio.stats.lengths:
+    text: Entries by length
+    note: Heading over a chart with one bar for each entry length.
+  studio.stats.lengthRow:
+    text: "{count, plural, one {# entry of {length} letters} other {# entries of {length} letters}}"
+    args: { count: number, length: string }
+    note: One row of that chart, as it is spoken.
+  studio.stats.letters:
+    text: Letters used
+    note: Heading over the count of each letter in the grid.
+  studio.stats.letterRow:
+    text: "{letter}, {count} in the grid"
+    args: { letter: string, count: number }
+    note: One letter and its count, as it is spoken.
+  studio.stats.missing:
+    text: "Not used yet: {letters}"
+    args: { letters: string }
+    note: Under the letter counts. letters is such as J Q X.
+  studio.stats.noLetters:
+    text: No letters in the grid yet.
+    note: Shown in place of the letter counts.

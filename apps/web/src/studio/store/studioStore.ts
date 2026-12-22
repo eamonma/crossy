@@ -1,20 +1,23 @@
 // The open puzzle, outside React: the document, what is worked out from it, undo and redo. It does
 // no saving of its own. `saveLoop.ts` watches it and reports back through `setSave`.
+import {
+  NO_HISTORY,
+  apply,
+  derive,
+  diff,
+  patch,
+  readHistory,
+  record,
+  stepBack,
+  stepForward,
+} from "@crossy/studio";
+import type { History } from "@crossy/studio";
 import type {
-  DocumentRules,
   SaveState,
   StudioDocument,
   StudioState,
   StudioStore,
 } from "../contracts";
-import {
-  NO_HISTORY,
-  readHistory,
-  record,
-  stepBack,
-  stepForward,
-} from "./history";
-import type { History } from "./history";
 import { createListeners } from "./listeners";
 import { createSessionStore } from "./sessionStore";
 
@@ -37,11 +40,11 @@ export interface OwnedStudioStore extends StudioStore {
 
 export function createStudioStore(
   puzzle: OpenPuzzle,
-  { rules, now }: { rules: DocumentRules; now: () => number },
+  now: () => number,
 ): OwnedStudioStore {
   const listeners = createListeners();
   let history = readHistory(puzzle.history);
-  const view = rules.derive(puzzle.document);
+  const view = derive(puzzle.document);
   let state: StudioState = {
     id: puzzle.id,
     document: puzzle.document,
@@ -67,7 +70,7 @@ export function createStudioStore(
       session.set({ cursor: 0, area: null, trying: null });
     put({
       document,
-      view: rules.derive(document, state.view),
+      view: derive(document, state.view),
       canUndo: next.undo.length > 0,
       canRedo: next.redo.length > 0,
     });
@@ -81,7 +84,7 @@ export function createStudioStore(
     if (taken === null) return;
     let document: StudioDocument;
     try {
-      document = rules.patch(state.document, taken.step.changes, back);
+      document = patch(state.document, taken.step.changes, back);
     } catch {
       // The steps are not for this document. Forgetting them loses less than guessing.
       putDocument(state.document, NO_HISTORY);
@@ -96,8 +99,8 @@ export function createStudioStore(
     session,
     run(command, options) {
       if (!state.editable) return;
-      const document = rules.apply(state.document, command);
-      const changes = rules.diff(state.document, document);
+      const document = apply(state.document, command);
+      const changes = diff(state.document, document);
       if (changes.length === 0) return;
       const join = options?.join;
       putDocument(

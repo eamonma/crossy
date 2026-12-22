@@ -1,0 +1,118 @@
+// The commands the frame itself owns: undo and redo, the way a click works, and the layouts.
+// Panels and tools add theirs through the same registry.
+import { Copy } from "@crossy/copy/studio";
+import type { StudioAction } from "../contracts";
+import type { LayoutStore } from "../layout/layoutStore";
+import { PRESETS } from "../layout/presets";
+import { PANELS } from "../panels";
+import type { Timeline } from "./timeline";
+
+const words = Copy.studio.actions;
+
+export function baseActions({
+  timeline,
+  layouts,
+  roomy,
+  rename,
+  allPuzzles,
+}: {
+  timeline: Timeline;
+  layouts: LayoutStore;
+  /** There is room to move panels: not a phone. */
+  roomy: () => boolean;
+  rename: () => void;
+  allPuzzles: () => void;
+}): StudioAction[] {
+  const needsRoom = (): true | string => roomy() || words.needsRoom;
+  return [
+    {
+      id: "history.undo",
+      title: words.undo,
+      group: "history",
+      target: "grid",
+      keys: [{ key: "z", mod: true }],
+      enabled: () => timeline.canUndo() || words.nothingToUndo,
+      run: () => timeline.undo(),
+    },
+    {
+      id: "history.redo",
+      title: words.redo,
+      group: "history",
+      target: "grid",
+      keys: [
+        { key: "z", mod: true, shift: true },
+        { key: "y", mod: true },
+      ],
+      enabled: () => timeline.canRedo() || words.nothingToRedo,
+      run: () => timeline.redo(),
+    },
+    {
+      id: "tool.select",
+      title: words.typeLetters,
+      group: "blackSquares",
+      target: "grid",
+      enabled: () => true,
+      checked: ({ studio }) => studio.session.read().tool === "select",
+      run: ({ studio }) => studio.session.set({ tool: "select" }),
+    },
+    {
+      id: "tool.blackSquares",
+      title: words.addBlackSquares,
+      group: "blackSquares",
+      target: "grid",
+      enabled: ({ studio }) => studio.read().editable || words.readOnly,
+      checked: ({ studio }) => studio.session.read().tool === "blackSquares",
+      run: ({ studio }) => studio.session.set({ tool: "blackSquares" }),
+    },
+    ...PRESETS.map(({ id, name }): StudioAction => ({
+      id: `layout.use.${id}`,
+      title: words.useLayout({ name }),
+      group: "layout",
+      target: "layout",
+      enabled: () => true,
+      checked: ({ layout }) => layout.read().current === id,
+      run: ({ layout }) => layout.select(id),
+    })),
+    ...PANELS.map(({ id, title }): StudioAction => ({
+      id: `layout.show.${id}`,
+      title: words.showPanel({ panel: title }),
+      group: "layout",
+      target: "layout",
+      enabled: () => true,
+      run: ({ layout }) => layout.show(id),
+    })),
+    {
+      id: "layout.edit",
+      title: Copy.studio.layout.edit,
+      group: "layout",
+      target: "layout",
+      enabled: needsRoom,
+      checked: () => layouts.read().editing,
+      run: () => layouts.edit(!layouts.read().editing),
+    },
+    {
+      id: "layout.reset",
+      title: Copy.studio.layout.reset,
+      group: "layout",
+      target: "layout",
+      enabled: ({ layout }) => layout.read().changed || words.unchanged,
+      run: ({ layout }) => layout.reset(),
+    },
+    {
+      id: "puzzle.rename",
+      title: words.rename,
+      group: "puzzle",
+      target: "grid",
+      enabled: ({ studio }) => studio.read().editable || words.readOnly,
+      run: rename,
+    },
+    {
+      id: "puzzle.all",
+      title: words.allPuzzles,
+      group: "puzzle",
+      target: "grid",
+      enabled: () => true,
+      run: allPuzzles,
+    },
+  ];
+}

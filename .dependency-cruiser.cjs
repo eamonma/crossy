@@ -367,12 +367,11 @@ module.exports = {
       name: "studio-stand-ins-stay-in-tests",
       severity: "error",
       comment:
-        "The stand-ins in studio/contracts/fakes are for tests and labs. The one exception is " +
-        "studio/rules.ts, until the document's own package is in the workspace.",
+        "The stand-ins in studio/contracts/fakes are for tests and labs, never for a visitor.",
       from: {
         path: "^apps/web/src/",
         pathNot:
-          "(\\.test\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/rules\\.ts$|studio/.*Lab\\.tsx$))",
+          "(\\.test(-util)?\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/.*Lab\\.tsx$))",
       },
       to: { path: "^apps/web/src/studio/contracts/fakes/" },
     },

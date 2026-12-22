@@ -10,7 +10,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
 import { HOLD_MS, IDLE, step } from "./gestures";
@@ -41,20 +40,6 @@ export function useGrid(): GridContextValue {
   const grid = useContext(GridContext);
   if (grid === null) throw new Error("A grid layer must be inside a GridHost.");
   return grid;
-}
-
-/** Render this component again when the source, or what `select` makes of it, changes. */
-export function useGridSource<T>(source: Source<T>): T;
-export function useGridSource<T, U>(
-  source: Source<T>,
-  select: (value: T) => U,
-): U;
-export function useGridSource<T>(
-  source: Source<T>,
-  select: (value: T) => unknown = (value) => value,
-): unknown {
-  const read = () => select(source.read());
-  return useSyncExternalStore(source.subscribe, read, read);
 }
 
 export interface GridHostProps<Intent> {

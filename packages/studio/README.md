@@ -11,6 +11,15 @@ The design is `design/studio/ARCHITECTURE.md`; `vectors/studio/` pins the behavi
 - **`derive(document, previous?)`**: entries, numbers, crossings, the clue each entry shows, and
   the slices the grid draws. Give it the last view and everything that did not change keeps its
   identity.
+- **`apply(document, command)`**: every edit. The same document comes back when nothing changed.
+- **`diff(before, after)`** and **`patch(document, changes, back?)`**: an edit as addresses with a
+  value on each side, put in or taken back out. `patch` throws `ChangeDoesNotFit` if the document
+  has moved on.
+- **`record`, `stepBack`, `stepForward`, `readHistory`**: undo and redo as plain data to store.
+- **`check(document, view?)`** and **`warnings(document, view?)`**: what stops publishing, and what
+  can be ignored. Codes with facts; the words are the copy catalog's.
+- **`migrate(json)`**: a saved puzzle in today's shape. Throws `SchemaTooNew` or
+  `DocumentUnreadable`.
 - **`validate(value)`**: whether a JSON value is a sound document (checks D1 to D10). Every
   command keeps them, so a break is a damaged file or a bug.
 

@@ -7,7 +7,6 @@ import { expect } from "vitest";
 import {
   fromFill,
   toFill,
-  type OpenSquare,
   type Square,
   type StudioDocument,
 } from "@crossy/protocol/studio";
@@ -78,13 +77,6 @@ export function drawing(document: StudioDocument): string[] {
   return Array.from({ length: rows }, (_, r) =>
     all.slice(r * cols, (r + 1) * cols),
   );
-}
-
-/** An open square of a document, for a test that knows it is one. */
-export function openSquare(document: StudioDocument, i: number): OpenSquare {
-  const square = document.grid.squares[i];
-  if (square?.kind !== "open") throw new Error(`square ${i} is not open`);
-  return square;
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
