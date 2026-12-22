@@ -43,7 +43,7 @@ import { boardInput } from "./input";
 import type { StudioIntent } from "./intents";
 import { Losing, Ring, SymmetryPreview } from "./layers";
 import { NO_MARKS } from "./marks";
-import type { BoardMarks } from "./marks";
+import type { BoardMarks } from "../contracts";
 import { entryLine, squareNames } from "./names";
 import { words } from "./words";
 
@@ -117,6 +117,7 @@ export function StudioBoard({
       squares: intent.squares,
       ...(intent.about !== undefined && { about: intent.about }),
       ...(intent.touch !== undefined && { touch: intent.touch }),
+      ...(intent.at === null && intent.touch !== true && { byKey: true }),
       ...(intent.at ?? middleOf(stage.current, studio.session.read().cursor)),
     });
   };

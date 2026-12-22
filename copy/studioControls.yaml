@@ -37,7 +37,7 @@ messages:
     text: "Autofill around this entry"
     note: "Command. Autofill fills this entry and the entries that cross it."
   studioControls.why:
-    text: "Show why it can't be filled"
+    text: "Show why the grid can't be filled"
     note: "Command, there only while the grid can't be filled. It goes to the entry at fault and opens the Fill panel, which says why."
   studioControls.exclude:
     text: "Exclude {word}"
@@ -445,6 +445,15 @@ messages:
   studioControls.keys.alt:
     text: "Alt"
     note: "The Alt key on a keycap."
+  studioControls.keys.home:
+    text: "Home"
+    note: "The Home key on a keycap."
+  studioControls.keys.end:
+    text: "End"
+    note: "The End key on a keycap."
+  studioControls.keys.period:
+    text: "Period"
+    note: "The full stop key on a keycap and in menus, where the sign alone is too small to see."
   studioControls.keys.menuKey:
     text: "Menu"
     note: "The Menu key on a keycap."

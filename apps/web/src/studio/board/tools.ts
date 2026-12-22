@@ -34,6 +34,7 @@ export function studioTools(read: () => ToolContext): StudioTools {
   ): StudioIntent[] => {
     const { session, slices } = read();
     const { area } = session;
+    if (slices.pattern.voids?.has(square) === true) return [];
     const touch = at === null && ({ touch: true } as const);
     if (
       area !== null &&

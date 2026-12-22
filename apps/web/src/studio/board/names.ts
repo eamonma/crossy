@@ -2,7 +2,7 @@
 // draws in colour or in a corner is said here, a mark that lost its corner included.
 import type { EntryView, GridSlices } from "../contracts";
 import { lockedSquares } from "./locks";
-import type { BoardMarks } from "./marks";
+import type { BoardMarks } from "../contracts";
 import { entryName, words } from "./words";
 
 /** "HEART" as "H E A R T": a rebus is not a word to pronounce. */

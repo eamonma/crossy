@@ -201,7 +201,7 @@ export function Editor({
       if (e.defaultPrevented || isField(e.target)) return;
       if (document.querySelector('[role="dialog"], [role="menu"]') !== null)
         return;
-      const action = actionForKey(registry.list(), e, mac);
+      const action = actionForKey(registry.list(), e, mac, context);
       if (action === undefined) return;
       e.preventDefault();
       if (action.enabled(context) === true) action.run(context);

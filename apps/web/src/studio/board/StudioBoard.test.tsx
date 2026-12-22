@@ -10,7 +10,7 @@ import { createSource } from "../../grid/source";
 import { fakeServices } from "../contracts/fakes";
 import type { StudioStore } from "../contracts";
 import { NO_MARKS } from "./marks";
-import type { BoardMarks } from "./marks";
+import type { BoardMarks } from "../contracts";
 import { looks, openPuzzle } from "./openPuzzle.test-util";
 import { StudioBoard } from "./StudioBoard";
 
@@ -258,7 +258,12 @@ describe("StudioBoard: the menu", () => {
     const onMenu = vi.fn();
     mount(openPuzzle(ROWS, { cursor: 6 }), { onMenu });
     key("F10", { shiftKey: true });
-    expect(onMenu).toHaveBeenCalledWith({ squares: [6], x: 25, y: 15 });
+    expect(onMenu).toHaveBeenCalledWith({
+      squares: [6],
+      x: 25,
+      y: 15,
+      byKey: true,
+    });
   });
 });
 

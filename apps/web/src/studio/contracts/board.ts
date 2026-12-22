@@ -2,11 +2,18 @@
 // itself to the box, draws, and turns gestures and keys into commands and session changes.
 import type { ComponentType } from "react";
 import type { Source } from "../../grid/source";
-import type { BoardMarks } from "../board/marks";
 import type { StudioServices } from "./panel";
 import type { StudioStore } from "./store";
 
-export type { BoardMarks };
+/** What the rest of the Studio has found out about the grid's squares. The board draws it. */
+export interface BoardMarks {
+  /** Squares in something that must be fixed. */
+  readonly errors: ReadonlySet<number>;
+  /** Squares in something the maker may want to look at. */
+  readonly warnings: ReadonlySet<number>;
+  /** How many letters still fit an empty square. A square with no count shows none. */
+  readonly counts: ReadonlyMap<number, number>;
+}
 
 /** Where a menu was asked for, and what for. */
 export interface MenuRequest {
@@ -17,6 +24,8 @@ export interface MenuRequest {
   readonly about?: "number";
   /** A finger was held: the menu puts first what a hold means in solving. */
   readonly touch?: true;
+  /** A key asked, so the first command is ready for Enter. */
+  readonly byKey?: true;
 }
 
 export interface StudioBoardProps {

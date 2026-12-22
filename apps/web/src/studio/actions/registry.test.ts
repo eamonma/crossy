@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { StudioAction } from "../contracts";
+import {
+  drawn,
+  fakeLayout,
+  fakeServices,
+  fakeStudio,
+} from "../contracts/fakes";
+import type { ActionContext, StudioAction } from "../contracts";
 import { actionForKey, createActionRegistry } from "./registry";
 
 const action = (
@@ -15,6 +21,11 @@ const action = (
   run: () => {},
   ...more,
 });
+const context: ActionContext = {
+  studio: fakeStudio(drawn(["..."])),
+  services: fakeServices(),
+  layout: fakeLayout,
+};
 const press = (key: string, held: object = {}) => ({
   key,
   metaKey: false,
@@ -51,14 +62,39 @@ describe("the action registry", () => {
       keys: [{ key: "z", mod: true, shift: true }],
     });
     const list = [undo, redo];
-    expect(actionForKey(list, press("z", { metaKey: true }), true)).toBe(undo);
-    expect(actionForKey(list, press("z", { ctrlKey: true }), false)).toBe(undo);
+    expect(
+      actionForKey(list, press("z", { metaKey: true }), true, context),
+    ).toBe(undo);
+    expect(
+      actionForKey(list, press("z", { ctrlKey: true }), false, context),
+    ).toBe(undo);
     // Shift changes the letter the browser reports.
     const shifted = press("Z", { metaKey: true, shiftKey: true });
-    expect(actionForKey(list, shifted, true)).toBe(redo);
-    expect(actionForKey(list, press("z"), true)).toBeUndefined();
+    expect(actionForKey(list, shifted, true, context)).toBe(redo);
+    expect(actionForKey(list, press("z"), true, context)).toBeUndefined();
     expect(
-      actionForKey(list, press("z", { ctrlKey: true }), true),
+      actionForKey(list, press("z", { ctrlKey: true }), true, context),
     ).toBeUndefined();
+  });
+
+  it("gives a shared key to the action that applies, and reads a sign with Shift or without", () => {
+    let black = false;
+    const add = action("add", "blackSquares", {
+      keys: [{ key: "." }],
+      applies: () => !black,
+    });
+    const remove = action("remove", "blackSquares", {
+      keys: [{ key: "." }],
+      applies: () => black,
+    });
+    const hardest = action("hardest", "fill", { keys: [{ key: "!" }] });
+    const list = [add, remove, hardest];
+    expect(actionForKey(list, press("."), true, context)).toBe(add);
+    black = true;
+    expect(actionForKey(list, press("."), true, context)).toBe(remove);
+    for (const shiftKey of [true, false])
+      expect(actionForKey(list, press("!", { shiftKey }), true, context)).toBe(
+        hardest,
+      );
   });
 });

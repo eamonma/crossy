@@ -233,10 +233,10 @@ export const studio = {
      */
     symmetry: "Symmetry",
     /**
-     * Adding a black square also adds its partners.
+     * Adding a black square also adds its matching squares.
      * Note: Under the symmetry choice.
      */
-    symmetryHint: "Adding a black square also adds its partners.",
+    symmetryHint: "Adding a black square also adds its matching squares.",
     /**
      * Theme entries
      * Note: Label of the field for the entries the puzzle is about. Optional.
@@ -2301,10 +2301,10 @@ export const studioControls = {
    */
   around: "Autofill around this entry",
   /**
-   * Show why it can't be filled
+   * Show why the grid can't be filled
    * Note: Command, there only while the grid can't be filled. It goes to the entry at fault and opens the Fill panel, which says why.
    */
-  why: "Show why it can’t be filled",
+  why: "Show why the grid can’t be filled",
   /**
    * Exclude {word}
    * Note: Command. Autofill stops using this word in this puzzle.
@@ -3023,6 +3023,21 @@ export const studioControls = {
      * Note: The Alt key on a keycap.
      */
     alt: "Alt",
+    /**
+     * Home
+     * Note: The Home key on a keycap.
+     */
+    home: "Home",
+    /**
+     * End
+     * Note: The End key on a keycap.
+     */
+    end: "End",
+    /**
+     * Period
+     * Note: The full stop key on a keycap and in menus, where the sign alone is too small to see.
+     */
+    period: "Period",
     /**
      * Menu
      * Note: The Menu key on a keycap.
