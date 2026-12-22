@@ -265,6 +265,11 @@ export function StudioBoard({
               <Ring square={composing.cell} paint="var(--color-focus-ring)" />
             )}
             <Frame pattern={pattern} />
+            {/* Over the frame, which would hide it along the grid's edge. */}
+            <Outline
+              squares={marks.wrong ?? null}
+              paint="var(--color-danger-border)"
+            />
           </GridHost>
         </AccessGrid>
         {over !== undefined && (

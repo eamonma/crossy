@@ -107,7 +107,7 @@ function defaultWidth(layout: Layout, index: number, desk: Desk): number {
     const beside = clamp(0.305 * windowWidth, 352, 440);
     // The app's sidebar takes its icons' width from the window. The grid keeps the column it has
     // without them, as far as it can use one so wide, and this gives the difference.
-    const taken = windowWidth - desk.width;
+    const taken = Math.max(0, windowWidth - desk.width);
     const short = desk.height - (desk.width - list - beside);
     return Math.max(352, beside - clamp(short, 0, taken));
   }

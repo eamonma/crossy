@@ -1,5 +1,5 @@
 // What each step has left, and which one comes first. A count is one number for one list a maker can
-// open, so nothing is counted twice, and nothing that stops publishing is counted nowhere.
+// open, and Review's is all that stops the puzzle being published.
 import { describe, expect, it } from "vitest";
 import { derive } from "@crossy/studio";
 import type { StudioDocument } from "../contracts";
@@ -26,15 +26,9 @@ const puzzle = (
     meta: { ...document.meta, title },
   };
 };
-const left = (document: StudioDocument, clues = 0): StepsLeft => {
+const left = (document: StudioDocument): StepsLeft => {
   const view = derive(document);
-  return stepsLeft(document, view, { ...findingsOf(document, view), clues });
-};
-/** The same once the maker has ignored every warning. */
-const errorsLeft = (document: StudioDocument): StepsLeft => {
-  const view = derive(document);
-  const { errors } = findingsOf(document, view);
-  return stepsLeft(document, view, { errors, warnings: [], clues: 0 });
+  return stepsLeft(document, view, findingsOf(document, view));
 };
 /** CAT over ORE over WED: six entries, every one with a clue. */
 const WORDS = ["CAT", "ORE", "WED", "COW", "ARE", "TED"];
@@ -42,7 +36,7 @@ const DONE = Object.fromEntries(WORDS.map((word) => [word, clued(word)]));
 const SQUARE = ["CAT", "ORE", "WED"];
 
 describe("what a step has left", () => {
-  it("is the whole job on a new puzzle: its theme entries, every entry twice, and a title", () => {
+  it("is the whole job on a new puzzle: its theme entries, every entry twice, and all that is in the way", () => {
     const answers = {
       LIGHTHOUSE: answer({ themeEntry: true }),
       SEAGLASS: answer({ themeEntry: true }),
@@ -53,7 +47,8 @@ describe("what a step has left", () => {
       theme: 3,
       fill: 30,
       clues: 30,
-      review: 1,
+      // Its empty squares and its title. No entry is filled, so none is short of a clue yet.
+      review: 2,
     });
   });
 
@@ -98,45 +93,34 @@ describe("what a step has left", () => {
     expect(left(puzzle(["CAT", "O..", "WED"], DONE)).clues).toBe(3);
   });
 
-  it("Review: what no other step counts", () => {
+  it("Review: everything that stops publishing, once each, as its panel lists them", () => {
     expect(left(puzzle(SQUARE, DONE, "")).review).toBe(1);
-    // A clue brought in and not accepted is there, and its errors stop publishing.
+    // Empty squares, entries with no clue, and the title: what the other steps count is here too.
+    expect(left(puzzle(["CAT", "O..", "WED"], {}, "")).review).toBe(3);
+    // A clue brought in and not accepted.
     const suggested = { ...DONE, CAT: clued("CAT", false) };
     expect(left(puzzle(SQUARE, suggested))).toMatchObject({
       clues: 0,
       review: 1,
     });
-    // A theme entry that has to be in the grid is a warning too. Theme has it.
+  });
+
+  it("Review: no warning is in the way, so none is counted", () => {
     const waiting = {
       ...DONE,
       MOUSE: answer({ themeEntry: true, required: true }),
     };
-    expect(left(puzzle(SQUARE, waiting))).toMatchObject({
-      theme: 1,
-      review: 0,
-    });
+    const document = puzzle(SQUARE, waiting);
+    expect(findingsOf(document, derive(document)).warnings).toHaveLength(1);
+    expect(left(document)).toMatchObject({ theme: 1, review: 0 });
   });
 
   it("Review: an empty square in no entry, which no list of entries can show", () => {
     const rows = ["CAT##", "ORE##", "WED#."];
-    expect(errorsLeft(puzzle(rows, DONE))).toMatchObject({
-      fill: 0,
-      review: 1,
-    });
+    expect(left(puzzle(rows, DONE))).toMatchObject({ fill: 0, review: 1 });
   });
 
-  it("Review: clues with warnings are one thing, however many there are", () => {
-    // They are one row in Errors and warnings, and Clues has what is still to be written.
-    expect(left(puzzle(SQUARE, DONE), 4)).toEqual({
-      theme: null,
-      fill: 0,
-      clues: 0,
-      review: 1,
-    });
-    expect(left(puzzle(SQUARE, DONE, ""), 1).review).toBe(2);
-  });
-
-  it("is never nothing in every step while an error would stop publishing", () => {
+  it("Review is never nothing while an error would stop publishing", () => {
     for (const rows of [
       SQUARE,
       ["CAT", "O..", "WED"],
@@ -148,9 +132,7 @@ describe("what a step has left", () => {
         for (const title of ["", "Pets"]) {
           const document = puzzle(rows, answers, title);
           const { errors } = findingsOf(document, derive(document));
-          const all = Object.values(errorsLeft(document) as object);
-          if (errors.length > 0)
-            expect(Math.max(...(all as number[]))).toBeGreaterThan(0);
+          expect(left(document).review).toBe(errors.length);
         }
   });
 });

@@ -35,6 +35,22 @@ export function findingsOf(document: StudioDocument, view: PuzzleView) {
   return found;
 }
 
+/** Everything an error is about has to be put right, or is only not done yet. Both stop the puzzle
+ * being published, and a new puzzle has plenty of the second with nothing wrong in it. */
+const KIND: Readonly<Record<Problem["code"], "wrong" | "unfinished">> = {
+  SQUARE_EMPTY: "unfinished",
+  SUGGESTION_NOT_ACCEPTED: "unfinished",
+  CLUE_MISSING: "unfinished",
+  CLUE_NOT_ACCEPTED: "unfinished",
+  ANSWER_FORM_GUESSED: "unfinished",
+  TITLE_MISSING: "unfinished",
+  CLUE_REFERENCE_MISSING: "wrong",
+  NOT_PLAYABLE_BARS: "wrong",
+  NOT_PLAYABLE_GIVEN: "wrong",
+  OVERSIZE_GRID: "wrong",
+};
+export const isWrong = ({ code }: Problem): boolean => KIND[code] === "wrong";
+
 /** A warning by what it says. A count that moves is another warning: it is about other squares. */
 export const nameOfWarning = (warning: Warning): string =>
   JSON.stringify([
@@ -96,8 +112,34 @@ export function errorLine({ code, squares, entries, data }: Problem): string {
       return text.error.oversizeGrid({
         cols: number(data?.cols),
         rows: number(data?.rows),
-        max: number(data?.max),
       });
+  }
+}
+
+/** What to do about an error. */
+export function adviceFor({ code, squares, entries, data }: Problem): string {
+  const count = squares?.length ?? entries?.length ?? 0;
+  switch (code) {
+    case "SQUARE_EMPTY":
+      return text.fix.squareEmpty({ count });
+    case "SUGGESTION_NOT_ACCEPTED":
+      return text.fix.suggestionNotAccepted({ count });
+    case "CLUE_MISSING":
+      return text.fix.clueMissing({ count });
+    case "CLUE_NOT_ACCEPTED":
+      return text.fix.clueNotAccepted({ count });
+    case "CLUE_REFERENCE_MISSING":
+      return text.fix.clueReferenceMissing({ count });
+    case "ANSWER_FORM_GUESSED":
+      return text.fix.answerFormGuessed;
+    case "TITLE_MISSING":
+      return text.fix.titleMissing;
+    case "NOT_PLAYABLE_BARS":
+      return text.fix.notPlayableBars;
+    case "NOT_PLAYABLE_GIVEN":
+      return text.fix.notPlayableGiven;
+    case "OVERSIZE_GRID":
+      return text.fix.oversizeGrid({ max: number(data?.max) });
   }
 }
 

@@ -37,16 +37,11 @@ import {
 import { isMacPlatform } from "../../shortcuts/chords";
 import { keyHint } from "../actions/rows";
 import { useStudio } from "../contracts";
-import type {
-  SaveState,
-  StudioServices,
-  StudioStore,
-  SyncNotice,
-} from "../contracts";
+import type { SaveState, StudioStore, SyncNotice } from "../contracts";
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { MORE_LAYOUTS, PRESETS, STEPS, keyOfStep } from "../layout/presets";
-import { useFindings } from "../panels/findings";
+import { findingsOf } from "../panels/findings";
 import { stepsLeft } from "./steps";
 import type { StepsLeft } from "./steps";
 import { ToolSwitch } from "./ToolSwitch";
@@ -58,7 +53,6 @@ const canHover = (): boolean => !window.matchMedia("(hover: none)").matches;
 export interface TopBarProps {
   studio: StudioStore;
   account: SyncNotice | null;
-  services: Pick<StudioServices, "ignored" | "definitions">;
   /** The row of commands under the bar is showing, and has the switch for what a click does. */
   toolbar: boolean;
   layouts: LayoutStore;
@@ -80,21 +74,19 @@ export interface TopBarProps {
 }
 
 /** What each step has left, as the puzzle stands, and whether an error stops it being published. */
-function useLeft({
-  studio,
-  services,
-}: Pick<TopBarProps, "studio" | "services">): {
+function useLeft({ studio }: Pick<TopBarProps, "studio">): {
   left: StepsLeft;
   errors: boolean;
 } {
   const document = useStudio(studio, (s) => s.document);
   const view = useStudio(studio, (s) => s.view);
-  const findings = useFindings(studio, services);
-  const left = useMemo(
-    () => stepsLeft(document, view, findings),
-    [document, view, findings],
-  );
-  return { left, errors: findings.errors.length > 0 };
+  return useMemo(() => {
+    const findings = findingsOf(document, view);
+    return {
+      left: stepsLeft(document, view, findings),
+      errors: findings.errors.length > 0,
+    };
+  }, [document, view]);
 }
 
 export function TopBar(props: TopBarProps) {

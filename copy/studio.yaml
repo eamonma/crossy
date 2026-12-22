@@ -405,8 +405,8 @@ messages:
     text: Errors and warnings
     note: The name of a panel.
   studio.panels.problems.tab:
-    text: Warnings
-    note: The name of the Errors and warnings panel on a tab.
+    text: Review
+    note: The name of the Errors and warnings panel on a tab. It is the list of the Review step.
   studio.panels.problems.about:
     text: What to fix before you publish.
     note: What the Errors and warnings panel holds, in one line.

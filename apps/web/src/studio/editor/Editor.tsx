@@ -128,9 +128,7 @@ export function Editor({
   /** What the puzzle needs first, as it opens. */
   const [first] = useState(() => {
     const { document, view } = store.read();
-    // Review is the last there is, so what the clue checks will find there does not matter yet.
-    const findings = { ...findingsOf(document, view), clues: 0 };
-    return firstStep(stepsLeft(document, view, findings));
+    return firstStep(stepsLeft(document, view, findingsOf(document, view)));
   });
   // A phone has the letter keys in front, unless theme entries are waiting for a grid.
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(
@@ -381,14 +379,25 @@ export function Editor({
     if (result.status === "notAvailable") setDialog("publish");
   };
   // ---- the grid's menu, its marks, and the bar beside an area
+  const [reviewing] = useState(() => createSource(false));
+  useEffect(
+    () =>
+      reviewing.set(
+        phone ? phoneTab === "problems" : layout.current === "review",
+      ),
+    [reviewing, phone, phoneTab, layout.current],
+  );
   const boardProps = useMemo(
     () => ({
       onMenu: setAsked,
-      marks: boardMarks(studio, autofill),
+      marks: boardMarks(studio, autofill, {
+        open: reviewing,
+        ignored: services.ignored,
+      }),
       onShowFill: () => controls.show("fill"),
       losing,
     }),
-    [studio, autofill, controls, losing],
+    [studio, autofill, services, reviewing, controls, losing],
   );
   const giveGrid = useCallback(() => focusGrid(document), []);
   const openCommands = (from: HTMLElement | null): void =>
@@ -411,7 +420,6 @@ export function Editor({
       <TopBar
         studio={studio}
         account={account}
-        services={services}
         toolbar={showToolbar}
         layouts={{
           ...layouts,

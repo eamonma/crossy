@@ -13,12 +13,15 @@ export function studioClaims(
     notes,
     loneLocks,
   }: Pick<GridSlices, "structure" | "notes" | "loneLocks">,
-  { errors, warnings, counts }: BoardMarks,
+  { errors, warnings, counts, wrong, unfinished }: BoardMarks,
 ): readonly Claim<StudioGlyph>[] {
   const claims: Claim<StudioGlyph>[] = [];
   for (const [square, number] of structure.numbers)
     claims.push({ square, kind: "number", text: String(number) });
   for (const square of errors) claims.push({ square, kind: "error" });
+  for (const square of wrong ?? []) claims.push({ square, kind: "wrong" });
+  for (const square of unfinished ?? [])
+    claims.push({ square, kind: "unfinished" });
   for (const square of warnings) claims.push({ square, kind: "warning" });
   for (const [square, count] of counts)
     if (count < PLENTY)
