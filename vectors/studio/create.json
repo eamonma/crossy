@@ -1,0 +1,227 @@
+[
+  {
+    "name": "a 15 by 15 has 78 entries at most",
+    "when": {
+      "rows": 15,
+      "cols": 15,
+      "preset": "american"
+    },
+    "then": {
+      "rules": {
+        "preset": "american",
+        "symmetry": "rotational",
+        "minEntryLength": 3,
+        "uncheckedAllowed": false,
+        "connected": true,
+        "maxWordCount": 78,
+        "enumerations": false
+      },
+      "grid": {
+        "rows": 15,
+        "cols": 15
+      },
+      "meta": {
+        "title": "",
+        "byline": ""
+      },
+      "autofill": {
+        "wordLists": [],
+        "minScore": 50,
+        "excluded": [],
+        "runs": {}
+      },
+      "schemaVersion": 1,
+      "type": "crossword",
+      "answers": {}
+    }
+  },
+  {
+    "name": "a 21 by 21 has 140 at most",
+    "when": {
+      "rows": 21,
+      "cols": 21,
+      "preset": "american"
+    },
+    "then": {
+      "rules": {
+        "preset": "american",
+        "symmetry": "rotational",
+        "minEntryLength": 3,
+        "uncheckedAllowed": false,
+        "connected": true,
+        "maxWordCount": 140,
+        "enumerations": false
+      }
+    }
+  },
+  {
+    "name": "another size has no limit",
+    "when": {
+      "rows": 11,
+      "cols": 9,
+      "preset": "american"
+    },
+    "then": {
+      "rules": {
+        "preset": "american",
+        "symmetry": "rotational",
+        "minEntryLength": 3,
+        "uncheckedAllowed": false,
+        "connected": true,
+        "maxWordCount": null,
+        "enumerations": false
+      },
+      "grid": {
+        "rows": 11,
+        "cols": 9
+      }
+    }
+  },
+  {
+    "name": "a themeless 15 by 15 has 72 at most",
+    "when": {
+      "rows": 15,
+      "cols": 15,
+      "preset": "themeless"
+    },
+    "then": {
+      "rules": {
+        "preset": "themeless",
+        "symmetry": "rotational",
+        "minEntryLength": 3,
+        "uncheckedAllowed": false,
+        "connected": true,
+        "maxWordCount": 72,
+        "enumerations": false
+      }
+    }
+  },
+  {
+    "name": "a mini has no symmetry and takes two-square entries",
+    "when": {
+      "rows": 5,
+      "cols": 5,
+      "preset": "mini"
+    },
+    "then": {
+      "rules": {
+        "preset": "mini",
+        "symmetry": "none",
+        "minEntryLength": 2,
+        "uncheckedAllowed": false,
+        "connected": true,
+        "maxWordCount": null,
+        "enumerations": false
+      }
+    }
+  },
+  {
+    "name": "a British grid leaves squares unchecked and prints counts",
+    "when": {
+      "rows": 15,
+      "cols": 15,
+      "preset": "britishBlocked"
+    },
+    "then": {
+      "rules": {
+        "preset": "britishBlocked",
+        "symmetry": "rotational",
+        "minEntryLength": 3,
+        "uncheckedAllowed": true,
+        "connected": true,
+        "maxWordCount": null,
+        "enumerations": true
+      }
+    }
+  },
+  {
+    "name": "a barred grid does too",
+    "when": {
+      "rows": 12,
+      "cols": 12,
+      "preset": "britishBarred"
+    },
+    "then": {
+      "rules": {
+        "preset": "britishBarred",
+        "symmetry": "rotational",
+        "minEntryLength": 3,
+        "uncheckedAllowed": true,
+        "connected": true,
+        "maxWordCount": null,
+        "enumerations": true
+      }
+    }
+  },
+  {
+    "name": "the maker's symmetry replaces the preset's",
+    "when": {
+      "rows": 15,
+      "cols": 15,
+      "preset": "american",
+      "symmetry": "leftRight"
+    },
+    "then": {
+      "rules": {
+        "preset": "american",
+        "symmetry": "leftRight",
+        "minEntryLength": 3,
+        "uncheckedAllowed": false,
+        "connected": true,
+        "maxWordCount": 78,
+        "enumerations": false
+      }
+    }
+  },
+  {
+    "name": "theme entries are kept by their letters, and as written when that is not the same",
+    "when": {
+      "rows": 15,
+      "cols": 15,
+      "preset": "american",
+      "title": "Dessert",
+      "byline": "Ada",
+      "themeEntries": ["ice cream", "SUNDAE", "sherbet", "!"]
+    },
+    "then": {
+      "rules": {
+        "maxWordCount": 78
+      },
+      "meta": {
+        "title": "Dessert",
+        "byline": "Ada"
+      },
+      "answers": {
+        "ICECREAM": {
+          "clues": [],
+          "themeEntry": true,
+          "answer": "ice cream"
+        },
+        "SUNDAE": {
+          "clues": [],
+          "themeEntry": true
+        },
+        "SHERBET": {
+          "clues": [],
+          "themeEntry": true,
+          "answer": "sherbet"
+        }
+      }
+    }
+  },
+  {
+    "name": "a size outside 1 to 50 is brought inside",
+    "when": {
+      "rows": 0,
+      "cols": 80,
+      "preset": "custom"
+    },
+    "then": {
+      "rules": {},
+      "grid": {
+        "rows": 1,
+        "cols": 50
+      }
+    }
+  }
+]

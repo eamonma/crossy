@@ -1,0 +1,738 @@
+[
+  {
+    "name": "INV-S3: entries across then down, by number, with their letters and the entries they cross",
+    "given": {
+      "grid": ["AB#", "C#D", "EFG"]
+    },
+    "then": {
+      "entries": [
+        {
+          "number": 1,
+          "dir": "across",
+          "row": 0,
+          "col": 0,
+          "letters": "AB",
+          "pattern": "AB",
+          "squares": [0, 1],
+          "crossings": [2]
+        },
+        {
+          "number": 3,
+          "dir": "across",
+          "row": 2,
+          "col": 0,
+          "letters": "EFG",
+          "pattern": "EFG",
+          "squares": [6, 7, 8],
+          "crossings": [2, 3]
+        },
+        {
+          "number": 1,
+          "dir": "down",
+          "row": 0,
+          "col": 0,
+          "letters": "ACE",
+          "pattern": "ACE",
+          "squares": [0, 3, 6],
+          "crossings": [0, 1]
+        },
+        {
+          "number": 2,
+          "dir": "down",
+          "row": 1,
+          "col": 2,
+          "letters": "DG",
+          "pattern": "DG",
+          "squares": [5, 8],
+          "crossings": [1]
+        }
+      ],
+      "slices": {
+        "numbers": {
+          "0": 1,
+          "5": 2,
+          "6": 3
+        }
+      },
+      "numbers": {
+        "wordCount": 4,
+        "blackSquares": 2,
+        "openSquares": 7,
+        "filledSquares": 7,
+        "filledEntries": 4,
+        "cluedEntries": 0,
+        "suggestedSquares": 0,
+        "uncheckedSquares": 4
+      }
+    }
+  },
+  {
+    "name": "an entry that is not filled has no letters, and shows a ? for each blank",
+    "given": {
+      "grid": ["T.N"]
+    },
+    "then": {
+      "entries": [
+        {
+          "letters": null,
+          "pattern": "T?N",
+          "clue": null
+        }
+      ],
+      "numbers": {
+        "filledSquares": 2,
+        "filledEntries": 0
+      }
+    }
+  },
+  {
+    "name": "a rebus counts every letter in the square",
+    "given": {
+      "grid": ["H.S"],
+      "squares": {
+        "1": {
+          "fill": "EART"
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "letters": "HEARTS",
+          "pattern": "HEARTS"
+        }
+      ],
+      "slices": {
+        "letters": {
+          "0": "H",
+          "1": "EART",
+          "2": "S"
+        }
+      }
+    }
+  },
+  {
+    "name": "INV-S3: a bar and a square outside the grid both end an entry",
+    "given": {
+      "grid": ["AB_D", "EFGH"],
+      "squares": {
+        "4": {
+          "barRight": true
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "letters": "AB",
+          "number": 1
+        },
+        {
+          "letters": "FGH",
+          "number": 4
+        },
+        {
+          "letters": "AE",
+          "number": 1
+        },
+        {
+          "letters": "BF",
+          "number": 2
+        },
+        {
+          "letters": "DH",
+          "number": 3
+        }
+      ],
+      "slices": {
+        "pattern": {
+          "cols": 4,
+          "rows": 2
+        }
+      }
+    }
+  },
+  {
+    "name": "INV-S1: an entry shows the final clue of the record that has its exact letters",
+    "given": {
+      "grid": ["TEN", "O#O", "NET"],
+      "answers": {
+        "TEN": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Two fives"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Dollar bill"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c2"
+        },
+        "NET": {
+          "clues": [
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Court divider"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "letters": "TEN",
+          "clue": {
+            "id": "c2",
+            "text": "Dollar bill",
+            "state": "final",
+            "accepted": true
+          }
+        },
+        {
+          "letters": "NET",
+          "clue": {
+            "id": "c3",
+            "text": "Court divider",
+            "state": "draft",
+            "accepted": true
+          }
+        },
+        {
+          "letters": "TON",
+          "clue": null
+        },
+        {
+          "letters": "NOT",
+          "clue": null
+        }
+      ],
+      "numbers": {
+        "cluedEntries": 2
+      },
+      "notInGrid": []
+    }
+  },
+  {
+    "name": "with no final clue, an accepted clue shows before one that is not, and a blank one never does",
+    "given": {
+      "grid": ["TEN"],
+      "answers": {
+        "TEN": {
+          "clues": [
+            {
+              "id": "c0",
+              "parts": [],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Decade"
+                }
+              ],
+              "source": "dictionary",
+              "accepted": false
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Two fives"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "clue": {
+            "id": "c2",
+            "state": "draft",
+            "accepted": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a clue from elsewhere shows as not accepted",
+    "given": {
+      "grid": ["TEN"],
+      "answers": {
+        "TEN": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Decade"
+                }
+              ],
+              "source": "dictionary",
+              "accepted": false
+            }
+          ]
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "clue": {
+            "text": "Decade",
+            "state": "draft",
+            "accepted": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "INV-S1: an entry one letter away shows nothing and is offered what was written there",
+    "given": {
+      "grid": ["TED"],
+      "answers": {
+        "TEN": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Two fives"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "lastEntry": {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        },
+        "TOP": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Spinner"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "lastEntry": {
+            "dir": "down",
+            "row": 0,
+            "col": 0
+          }
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "letters": "TED",
+          "clue": null,
+          "offers": ["TEN"]
+        }
+      ],
+      "notInGrid": ["TEN", "TOP"]
+    }
+  },
+  {
+    "name": "an entry that is not filled is offered them too",
+    "given": {
+      "grid": ["T.N"],
+      "answers": {
+        "TEN": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Two fives"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "lastEntry": {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "offers": ["TEN"]
+        }
+      ]
+    }
+  },
+  {
+    "name": "an entry with its own record is offered nothing",
+    "given": {
+      "grid": ["TED"],
+      "answers": {
+        "TED": {
+          "clues": [],
+          "themeEntry": true
+        },
+        "TEN": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Two fives"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "lastEntry": {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "offers": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "a clue names another entry by today's number, and a ? when there is none",
+    "given": {
+      "grid": ["TEN", "O#O", "NET"],
+      "answers": {
+        "TEN": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "With "
+                },
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 2,
+                    "col": 0
+                  }
+                },
+                {
+                  "t": ", a game"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "TON": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "See "
+                },
+                {
+                  "ref": {
+                    "dir": "down",
+                    "row": 1,
+                    "col": 1
+                  }
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "clue": {
+            "text": "With 3 Across, a game"
+          }
+        },
+        {},
+        {
+          "letters": "TON",
+          "clue": {
+            "text": "See ? Down"
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "theme entries, the revealer, notes and locks, by square",
+    "given": {
+      "grid": ["TEN", "O#O", "NET"],
+      "squares": {
+        "0": {
+          "locked": true
+        },
+        "1": {
+          "locked": true
+        },
+        "2": {
+          "locked": true
+        },
+        "3": {
+          "locked": true
+        }
+      },
+      "answers": {
+        "TEN": {
+          "clues": [],
+          "themeEntry": true,
+          "note": "keep"
+        },
+        "TON": {
+          "clues": [],
+          "revealer": true
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "letters": "TEN",
+          "locked": true,
+          "themeEntry": true,
+          "revealer": false
+        },
+        {
+          "letters": "NET",
+          "locked": false
+        },
+        {
+          "letters": "TON",
+          "locked": false,
+          "revealer": true
+        },
+        {
+          "letters": "NOT"
+        }
+      ],
+      "slices": {
+        "themeSquares": [0, 1, 2, 3, 6],
+        "notes": [0],
+        "lockedEntries": [
+          {
+            "number": 1,
+            "direction": "across",
+            "squares": [0, 1, 2]
+          }
+        ],
+        "loneLocks": [3]
+      }
+    }
+  },
+  {
+    "name": "marks and standings, by square",
+    "given": {
+      "grid": ["ABC", "..."],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "circle": true
+        },
+        "1": {
+          "given": true,
+          "shade": "gray"
+        },
+        "4": {
+          "circle": true
+        }
+      }
+    },
+    "then": {
+      "slices": {
+        "suggested": [0],
+        "given": [1],
+        "circled": [0, 4],
+        "shaded": [1],
+        "letters": {
+          "0": "A",
+          "1": "B",
+          "2": "C"
+        }
+      },
+      "numbers": {
+        "suggestedSquares": 1
+      }
+    }
+  },
+  {
+    "name": "partners under a half turn",
+    "given": {
+      "grid": ["...", "..."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [[5], [4], [3], [2], [1], [0]]
+      }
+    }
+  },
+  {
+    "name": "partners under a quarter turn: three each",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "rules": {
+        "symmetry": "quarterTurn"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [
+          [2, 6, 8],
+          [3, 5, 7],
+          [0, 6, 8],
+          [1, 5, 7],
+          [],
+          [1, 3, 7],
+          [0, 2, 8],
+          [1, 3, 5],
+          [0, 2, 6]
+        ]
+      }
+    }
+  },
+  {
+    "name": "a quarter turn needs a square grid: any other uses a half turn",
+    "given": {
+      "grid": ["...", "..."],
+      "rules": {
+        "symmetry": "quarterTurn"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [[5], [4], [3], [2], [1], [0]]
+      }
+    }
+  },
+  {
+    "name": "partners left to right, and none on the middle column",
+    "given": {
+      "grid": ["...", "..."],
+      "rules": {
+        "symmetry": "leftRight"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [[2], [], [0], [5], [], [3]]
+      }
+    }
+  },
+  {
+    "name": "partners top to bottom",
+    "given": {
+      "grid": ["...", "..."],
+      "rules": {
+        "symmetry": "upDown"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [[3], [4], [5], [0], [1], [2]]
+      }
+    }
+  },
+  {
+    "name": "partners across the diagonal",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "rules": {
+        "symmetry": "diagonal"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [[], [3], [6], [1], [], [7], [2], [5], []]
+      }
+    }
+  },
+  {
+    "name": "partners across the other diagonal",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "rules": {
+        "symmetry": "antiDiagonal"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [[8], [5], [], [7], [], [1], [], [3], [0]]
+      }
+    }
+  },
+  {
+    "name": "a diagonal needs a square grid",
+    "given": {
+      "grid": ["...", "..."],
+      "rules": {
+        "symmetry": "diagonal"
+      }
+    },
+    "then": {
+      "slices": {
+        "partners": [[], [], [], [], [], []]
+      }
+    }
+  }
+]
