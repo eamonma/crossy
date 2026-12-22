@@ -11,7 +11,8 @@ import { identityColor } from "./identityRoster";
 import { Fragment, useEffect, useState } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
-import { cx, CapsLabel, Divider, PageTitle } from "./primitives";
+import { cx, CapsLabel } from "./primitives";
+import { PageFrame, PanelShell } from "./PagePanel";
 import { Silhouette } from "./Silhouette";
 import { lostKind } from "./arrivals/arrivals";
 import { LostPlinth } from "./arrivals/LostPlinth";
@@ -45,7 +46,6 @@ import {
 } from "./homeData";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 export type HomeSurface = "games" | "puzzles";
@@ -78,68 +78,31 @@ export function Home({
   onCreate: () => void;
 }) {
   return (
-    <div className="h-full min-w-0 p-4 md:p-3 md:pl-0">
-      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border bg-panel shadow-sm">
-        {/* The sidebar toggle, anchored in the panel's top-left so a collapse never slides it
-            out from under the cursor. Desktop only; the phone header owns the sheet trigger. */}
-        <div className="hidden shrink-0 px-3 pt-2 md:block">
-          <SidebarTrigger className="text-text-subtle hover:text-text" />
-        </div>
-        <div className="min-h-0 flex-1">
-          {surface === "games" ? (
-            <GamesPanel
-              apiBase={apiBase}
-              bearer={bearer}
-              state={games}
-              reload={reloadGames}
-              session={session}
-              onOpen={onOpenGame}
-              onCreate={onCreate}
-            />
-          ) : (
-            <PuzzlesPanel
-              playIntent={playIntent}
-              apiBase={apiBase}
-              bearer={bearer}
-              onNewGame={onStartGame}
-              onCreate={onCreate}
-            />
-          )}
-        </div>
-      </div>
-    </div>
+    <PageFrame>
+      {surface === "games" ? (
+        <GamesPanel
+          apiBase={apiBase}
+          bearer={bearer}
+          state={games}
+          reload={reloadGames}
+          session={session}
+          onOpen={onOpenGame}
+          onCreate={onCreate}
+        />
+      ) : (
+        <PuzzlesPanel
+          playIntent={playIntent}
+          apiBase={apiBase}
+          bearer={bearer}
+          onNewGame={onStartGame}
+          onCreate={onCreate}
+        />
+      )}
+    </PageFrame>
   );
 }
 
 /* ---- Panel scaffolding ---- */
-
-function PanelShell({
-  title,
-  subtitle,
-  action,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="h-full overflow-y-auto pb-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 md:pt-2">
-        <div className="min-w-0">
-          <PageTitle>{title}</PageTitle>
-          {subtitle !== undefined && (
-            <p className="mt-1 text-ui text-text-muted">{subtitle}</p>
-          )}
-        </div>
-        {action}
-      </div>
-      <Divider className="mt-3" />
-      {children}
-    </div>
-  );
-}
 
 /** The shelf under a panel's header: the loaded lists and their loading state share it. */
 const SHELF = "flex flex-col gap-8 px-4 pt-4";

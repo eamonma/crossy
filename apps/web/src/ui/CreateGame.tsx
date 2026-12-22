@@ -151,7 +151,7 @@ export function CreateGame({
       <main className="relative h-full overflow-y-auto px-4 py-6 flex items-center justify-center">
         {/* The sidebar toggle, anchored top-left like the other in-shell surfaces. */}
         <div className="absolute left-3 top-3 hidden md:block">
-          <SidebarTrigger className="text-text-subtle hover:text-text" />
+          <SidebarTrigger />
         </div>
         <div className="w-full max-w-[28rem] pb-9">{card}</div>
       </main>

@@ -285,7 +285,7 @@ function SidebarTrigger({
       size="icon-sm"
       // The 24px rail toggle keeps its compact look but carries a 44px hit box (hit-target,
       // styles.css) so a thumb catches it without the button visibly inflating.
-      className={cn("hit-target", className)}
+      className={cn("hit-target text-text-subtle hover:text-text", className)}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
