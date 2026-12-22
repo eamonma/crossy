@@ -1391,7 +1391,7 @@ export function LiveGame({
   );
   const salience = useBoardSalience(
     {
-      on: true,
+      on: navPrefs.makeRoom,
       live: store.status === "ongoing",
       own,
       linked: referencedCellSet,

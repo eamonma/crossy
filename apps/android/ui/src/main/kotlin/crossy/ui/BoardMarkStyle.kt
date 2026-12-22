@@ -51,6 +51,11 @@ enum class BoardMarkStyle {
      *  speaks the selection's color, quieter than the word you are on. */
     val crossReferenceAlpha: Float get() = 0.07f
 
+    /** The same mark while the board makes room for it (design/solve/SALIENCE.md Y7), the same in both:
+     *  stronger than your word and weaker than your square, so the entry your clue names leads the
+     *  friends who stepped back and your cursor still leads everything (SaliencePaintTests). */
+    val linkedAlpha: Float get() = 0.20f
+
     // Rims
 
     /**
@@ -63,15 +68,15 @@ enum class BoardMarkStyle {
     fun rims(frame: BoardRimFrame, scale: Float): List<BoardRim> {
         if (this != OUTLINED) return emptyList()
         val rims = mutableListOf<BoardRim>()
-        fun add(cells: Set<Int>, color: RGBColor, dp: Float, inset: Float = 0f) {
+        fun add(layer: BoardLayer, cells: Set<Int>, color: RGBColor, dp: Float, inset: Float = 0f) {
             val width = BoardPaint.units(dp, scale)
             val rect = GridOutline.rect(cells, frame.rows, frame.cols, width, inset) ?: return
-            rims += BoardRim(rect, color, width)
+            rims += BoardRim(rect, color, width, layer, cells)
         }
         for (word in frame.teammateWords) {
-            if (word.cells.size > 1) add(word.cells, word.rim, BoardPaint.TEAMMATE_WORD_RIM_DP)
+            if (word.cells.size > 1) add(BoardLayer.FRIEND_WORD_OUTLINE, word.cells, word.rim, BoardPaint.TEAMMATE_WORD_RIM_DP)
         }
-        if (frame.activeWord.size > 1) add(frame.activeWord, frame.cursorRim, BoardPaint.WORD_RIM_DP)
+        if (frame.activeWord.size > 1) add(BoardLayer.OWN_OUTLINE, frame.activeWord, frame.cursorRim, BoardPaint.WORD_RIM_DP)
         // One ring per square, the first friend by userId (the presence order); one sharing your square
         // nests inside your rim so both read.
         val ringed = HashSet<Int>()
@@ -79,13 +84,14 @@ enum class BoardMarkStyle {
         for (word in frame.teammateWords) {
             if (!ringed.add(word.cursor)) continue
             add(
+                BoardLayer.FRIEND_RING,
                 setOf(word.cursor),
                 word.rim,
                 BoardPaint.TEAMMATE_RIM_DP,
                 inset = if (word.cursor == frame.selection) cursorWidth else 0f,
             )
         }
-        frame.selection?.let { add(setOf(it), frame.cursorRim, BoardPaint.CURSOR_RIM_DP) }
+        frame.selection?.let { add(BoardLayer.OWN_OUTLINE, setOf(it), frame.cursorRim, BoardPaint.CURSOR_RIM_DP) }
         return rims
     }
 
@@ -114,8 +120,15 @@ object BoardPaint {
         minOf(dp / maxOf(scale, Float.MIN_VALUE), GridModule.UNIT / 8f)
 }
 
-/** One stroke on the board: a rect in module units, its color, its width in module units. */
-data class BoardRim(val rect: ModuleRect, val color: RGBColor, val width: Float)
+/** One stroke on the board: a rect in module units, its color, its width in module units, the layer it
+ *  is and the squares it goes round (design/solve/SALIENCE.md Y1, Y6). */
+data class BoardRim(
+    val rect: ModuleRect,
+    val color: RGBColor,
+    val width: Float,
+    val layer: BoardLayer,
+    val cells: Set<Int>,
+)
 
 /** A rect in module units (left/top/right/bottom), JVM-pure so the rim geometry pins headlessly. */
 data class ModuleRect(val left: Float, val top: Float, val right: Float, val bottom: Float)

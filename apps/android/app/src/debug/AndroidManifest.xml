@@ -27,6 +27,11 @@
             android:name=".RebusLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The salience bench (SalienceLabActivity): a busy room on a clue that names another. -->
+        <activity
+            android:name=".SalienceLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The wire bench (WireLabActivity): the room's recovery paths over scripted frames. -->
         <activity
             android:name=".WireLabActivity"

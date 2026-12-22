@@ -178,6 +178,10 @@ fun CrossyGrid(
     // The flare's and the duck's strength this frame, read only inside the draw so their motion
     // redraws the board without recomposing it.
     flareFrame: () -> FlareFrame = { FlareFrame.REST },
+    // The board making room for a clue that names another (design/solve/SALIENCE.md; rememberBoardSalience):
+    // friends outside the forward squares give up half their strength and [crossReference] deepens. At
+    // rest every pass draws as it always has.
+    salience: BoardSalience = BoardSalience.REST,
     // An open rebus entry's square (design/solve/REBUS.md R7): it wears a ring in [ringColor], the
     // colour its lens is ringed in, so the eye ties the two. The values the room passes already show
     // the entry's letters there, in its mode.
@@ -223,6 +227,11 @@ fun CrossyGrid(
                 teammateWords = TeammateWord.from(presence, geometry::wordCells, ground),
             )
         }
+    }
+
+    // A pencil letter's colour on a linked square that has come forward (SALIENCE.md Y11.4).
+    val linkedPencil = remember(ground, cursorTint, markStyle) {
+        SaliencePaint.linkedPencil(ground, cursorTint, markStyle).toColor()
     }
 
     // The camera state: null until the user zooms, so the board draws at the fit-to-width rest exactly
@@ -548,6 +557,15 @@ fun CrossyGrid(
         fun calledSquare(c: Int): FlareSquare? =
             if (flareOpacity <= 0f || c == viewerSquare) null else flare?.squares?.get(c)
         fun washed(c: Int): Boolean = flareOpacity > 0f && flare != null && c in flare.word && c != viewerSquare
+        // The board making room (SALIENCE.md): how far back it is, and a layer's strength on a square.
+        // Where a call's duck is down too, the deeper of the two wins (Y17).
+        val forward = salience.forward
+        val salienceLevel = salience.level
+        fun strength(layer: BoardLayer, c: Int): Float {
+            val underDuck = if (ducked(c)) duckedTreatment else 1f
+            return if (forward == null) underDuck else minOf(underDuck, forward.strength(layer, c, salienceLevel))
+        }
+        val linkedAlpha = SaliencePaint.linkedAlpha(markStyle, salienceLevel)
 
         // Pass 1: cell backgrounds by the §10 precedence, over the visible window only (a zoomed 25x25
         // costs what is on screen, not 625 cells). Blocks paint recessed; playable cells paint paper,
@@ -562,18 +580,21 @@ fun CrossyGrid(
                 val origin = Offset(offX + col * cellPx, offY + row * cellPx)
                 val cellSize = Size(cellPx, cellPx)
                 if (c in geometry.blocks) {
-                    drawRect(board.block.toColor(), origin, cellSize)
+                    paint(BoardLayer.BLACK_SQUARE) { drawRect(board.block.toColor(), origin, cellSize) }
                     continue
                 }
                 val isDucked = ducked(c)
                 val inWash = washed(c)
-                drawRect(if (isDucked) duckedPaper else board.cell.toColor(), origin, cellSize)
-                val coat = (if (isDucked) duckedTreatment else 1f) * (if (inWash) 1f - flareOpacity else 1f)
+                paint(BoardLayer.PLAIN_SQUARE) { drawRect(if (isDucked) duckedPaper else board.cell.toColor(), origin, cellSize) }
+                val underWash = if (inWash) 1f - flareOpacity else 1f
+                val coat = (if (isDucked) duckedTreatment else 1f) * underWash
                 when {
                     // The settled Analysis loupe drops the plain selection tint (current cell + active
                     // word): the glass is the selection now (iOS nils the frame's selection). The check,
                     // cross-reference, and teammate washes still stand, exactly as the iOS frame keeps them.
-                    !showsWordLoupe && c == selection?.cell -> drawRect(tint.copy(alpha = markStyle.cursorAlpha), origin, cellSize)
+                    !showsWordLoupe && c == selection?.cell -> paint(BoardLayer.OWN_SQUARE) {
+                        drawRect(tint.copy(alpha = markStyle.cursorAlpha), origin, cellSize)
+                    }
                     // The room check coat (PROTOCOL.md §10, D27): a flat opaque token fill replacing the
                     // paper outright, above the cross-reference wash and below the current-cell fill,
                     // identical for every member (CellFill.CHECK). The caller already suppressed any
@@ -584,25 +605,36 @@ fun CrossyGrid(
                         val coatAlpha = washAlpha * coat
                         if (coatAlpha > 0f) {
                             if (coatScale >= 0.999f) {
-                                drawRect(board.check.toColor().copy(alpha = coatAlpha), origin, cellSize)
+                                paint(BoardLayer.WRONG_MARK) { drawRect(board.check.toColor().copy(alpha = coatAlpha), origin, cellSize) }
                             } else {
                                 val inset = (1f - coatScale) * cellPx / 2f
-                                drawRect(
-                                    board.check.toColor().copy(alpha = coatAlpha),
-                                    Offset(origin.x + inset, origin.y + inset),
-                                    Size(cellPx * coatScale, cellPx * coatScale),
-                                )
+                                paint(BoardLayer.CHECK_REVEAL) {
+                                    drawRect(
+                                        board.check.toColor().copy(alpha = coatAlpha),
+                                        Offset(origin.x + inset, origin.y + inset),
+                                        Size(cellPx * coatScale, cellPx * coatScale),
+                                    )
+                                }
                             }
                         }
                     }
-                    c in crossReference -> drawRect(tint.copy(alpha = markStyle.crossReferenceAlpha * coat), origin, cellSize)
-                    !showsWordLoupe && c in activeWord -> drawRect(tint.copy(alpha = markStyle.wordAlpha * coat), origin, cellSize)
-                    presence.containsKey(c) -> if (markStyle.teammateAlpha > 0f) {
-                        drawRect(presence.getValue(c).first().color.toColor().copy(alpha = markStyle.teammateAlpha * coat), origin, cellSize)
+                    c in crossReference -> paint(BoardLayer.LINKED) {
+                        drawRect(tint.copy(alpha = linkedAlpha * coat), origin, cellSize)
+                    }
+                    !showsWordLoupe && c in activeWord -> paint(BoardLayer.OWN_WORD) {
+                        drawRect(tint.copy(alpha = markStyle.wordAlpha * coat), origin, cellSize)
+                    }
+                    presence.containsKey(c) -> if (markStyle.teammateAlpha > 0f) paint(BoardLayer.FRIEND_COAT) {
+                        val alpha = markStyle.teammateAlpha * strength(BoardLayer.FRIEND_COAT, c) * underWash
+                        drawRect(presence.getValue(c).first().color.toColor().copy(alpha = alpha), origin, cellSize)
                     }
                 }
-                if (inWash) drawRect(flare!!.wash.toColor().copy(alpha = FlarePaint.WASH_ALPHA * flareOpacity), origin, cellSize)
-                calledSquare(c)?.let { drawRect(it.solid.fill.toColor().copy(alpha = flareOpacity), origin, cellSize) }
+                if (inWash) paint(BoardLayer.CALLED_WORD) {
+                    drawRect(flare!!.wash.toColor().copy(alpha = FlarePaint.WASH_ALPHA * flareOpacity), origin, cellSize)
+                }
+                calledSquare(c)?.let {
+                    paint(BoardLayer.CALLED_SQUARE) { drawRect(it.solid.fill.toColor().copy(alpha = flareOpacity), origin, cellSize) }
+                }
             }
         }
 
@@ -657,7 +689,7 @@ fun CrossyGrid(
                     val lx0 = x0 + overscanPx
                     val ly0 = y0 + overscanPx
                     if (lx0 > layerW || ly0 > layerH || lx0 + (x1 - x0) < 0f || ly0 + (y1 - y0) < 0f) continue
-                    drawRect(color.toColor(), Offset(lx0, ly0), Size(x1 - x0, y1 - y0))
+                    paint(BoardLayer.OWNER_COLOUR) { drawRect(color.toColor(), Offset(lx0, ly0), Size(x1 - x0, y1 - y0)) }
                 }
             }
             if (Build.VERSION.SDK_INT >= 31) {
@@ -675,17 +707,19 @@ fun CrossyGrid(
             // Clip to the board bounds: the overscan feeds the blur, never the paint.
             clipRect(offX, offY, offX + cols * cellPx, offY + rows * cellPx) {
                 translate(-overscanPx, -overscanPx) {
-                    drawLayer(mosaicBlurLayer)
+                    paint(BoardLayer.OWNER_COLOUR) { drawLayer(mosaicBlurLayer) }
                 }
             }
             // Blocks re-stamp crisp above the field: color flows BEHIND the block grid.
             for (c in geometry.blocks) {
                 if (!onScreen(c)) continue
-                drawRect(
-                    board.block.toColor(),
-                    Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx),
-                    Size(cellPx, cellPx),
-                )
+                paint(BoardLayer.BLACK_SQUARE) {
+                    drawRect(
+                        board.block.toColor(),
+                        Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx),
+                        Size(cellPx, cellPx),
+                    )
+                }
             }
         }
 
@@ -693,9 +727,13 @@ fun CrossyGrid(
         // drawn across the whole board through the transform (a few dozen lines, clipped to the view).
         val hairline = maxOf(GridModule.HAIRLINE * s, 1f)
         val lineColor = board.gridLine.toColor()
-        for (i in 0..cols) drawLine(lineColor, Offset(offX + i * cellPx, offY), Offset(offX + i * cellPx, offY + rows * cellPx), hairline)
-        for (j in 0..rows) drawLine(lineColor, Offset(offX, offY + j * cellPx), Offset(offX + cols * cellPx, offY + j * cellPx), hairline)
-        drawRect(lineColor, Offset(offX, offY), Size(cols * cellPx, rows * cellPx), style = Stroke(GridModule.FRAME_STROKE * s))
+        paint(BoardLayer.LINES) {
+            for (i in 0..cols) drawLine(lineColor, Offset(offX + i * cellPx, offY), Offset(offX + i * cellPx, offY + rows * cellPx), hairline)
+            for (j in 0..rows) drawLine(lineColor, Offset(offX, offY + j * cellPx), Offset(offX + cols * cellPx, offY + j * cellPx), hairline)
+        }
+        paint(BoardLayer.FRAME) {
+            drawRect(lineColor, Offset(offX, offY), Size(cols * cellPx, rows * cellPx), style = Stroke(GridModule.FRAME_STROKE * s))
+        }
 
         // Pass 2b: the mark style's rims (outlined only; BoardMarkStyle.rims decides, this only paints),
         // over the lattice they replace and under every glyph and puck. Each rect lands inside its run
@@ -703,16 +741,23 @@ fun CrossyGrid(
         // module unit).
         rimFrame?.let { rf ->
             for (rim in markStyle.rims(rf, cam.scale)) {
-                // A rim steps back with the square at its centre (F9).
+                // Under a call's duck a rim steps back with the square at its centre (F9); for a linked
+                // clue a friend's word hairline does unless every square under it is forward, and no other
+                // rim does (SALIENCE.md Y1, Y6). The deeper wins.
                 val rimCol = ((rim.rect.left + rim.rect.right) / 2f / GridModule.UNIT).toInt().coerceIn(0, cols - 1)
                 val rimRow = ((rim.rect.top + rim.rect.bottom) / 2f / GridModule.UNIT).toInt().coerceIn(0, rows - 1)
-                val rimAlpha = if (ducked(rimRow * cols + rimCol)) duckedTreatment else 1f
-                drawRect(
-                    rim.color.toColor().copy(alpha = rimAlpha),
-                    Offset(offX + rim.rect.left * s, offY + rim.rect.top * s),
-                    Size((rim.rect.right - rim.rect.left) * s, (rim.rect.bottom - rim.rect.top) * s),
-                    style = Stroke(rim.width * s),
+                val rimAlpha = minOf(
+                    if (ducked(rimRow * cols + rimCol)) duckedTreatment else 1f,
+                    forward?.strength(rim.layer, rim.cells, salienceLevel) ?: 1f,
                 )
+                paint(rim.layer) {
+                    drawRect(
+                        rim.color.toColor().copy(alpha = rimAlpha),
+                        Offset(offX + rim.rect.left * s, offY + rim.rect.top * s),
+                        Size((rim.rect.right - rim.rect.left) * s, (rim.rect.bottom - rim.rect.top) * s),
+                        style = Stroke(rim.width * s),
+                    )
+                }
             }
         }
 
@@ -721,23 +766,29 @@ fun CrossyGrid(
         if (ringedCell != null && ringColor != null && ringedCell !in geometry.blocks && onScreen(ringedCell)) {
             val stroke = 2f * density
             val inset = stroke / 2f + hairline / 2f
-            drawRoundRect(
-                ringColor.toColor(),
-                topLeft = Offset(offX + (ringedCell % cols) * cellPx + inset, offY + (ringedCell / cols) * cellPx + inset),
-                size = Size(cellPx - 2 * inset, cellPx - 2 * inset),
-                cornerRadius = CornerRadius(1.5f * density),
-                style = Stroke(stroke),
-            )
+            paint(BoardLayer.REBUS_RING) {
+                drawRoundRect(
+                    ringColor.toColor(),
+                    topLeft = Offset(offX + (ringedCell % cols) * cellPx + inset, offY + (ringedCell / cols) * cellPx + inset),
+                    size = Size(cellPx - 2 * inset, cellPx - 2 * inset),
+                    cornerRadius = CornerRadius(1.5f * density),
+                    style = Stroke(stroke),
+                )
+            }
         }
 
         // Pass 3: circles (inset rings) and shaded circles (a soft ink wash).
         for (c in geometry.shadedCircles) {
             if (c in geometry.blocks || !onScreen(c)) continue
-            drawCircle(tokens.ink.toColor().copy(alpha = GridModule.SHADE_ALPHA), GridModule.CIRCLE_RADIUS * s, cellCenter(c, cols, cellPx, offX, offY))
+            paint(BoardLayer.SHADING) {
+                drawCircle(tokens.ink.toColor().copy(alpha = GridModule.SHADE_ALPHA), GridModule.CIRCLE_RADIUS * s, cellCenter(c, cols, cellPx, offX, offY))
+            }
         }
         for (c in geometry.circles) {
             if (c in geometry.blocks || !onScreen(c)) continue
-            drawCircle(board.number.toColor(), GridModule.CIRCLE_RADIUS * s, cellCenter(c, cols, cellPx, offX, offY), style = Stroke(maxOf(GridModule.CIRCLE_STROKE * s, 1f)))
+            paint(BoardLayer.CIRCLE) {
+                drawCircle(board.number.toColor(), GridModule.CIRCLE_RADIUS * s, cellCenter(c, cols, cellPx, offX, offY), style = Stroke(maxOf(GridModule.CIRCLE_STROKE * s, 1f)))
+            }
         }
 
         // Pass 4: clue numbers, top-left (+2,+10).
@@ -752,7 +803,7 @@ fun CrossyGrid(
                 number.toString(),
                 TextStyle(color = numberColor, fontSize = (GridModule.NUMBER_FONT_SIZE * s).toSp()),
             )
-            drawText(layout, topLeft = Offset(x + GridModule.NUMBER_LEADING * s, y + 1f))
+            paint(BoardLayer.NUMBER) { drawText(layout, topLeft = Offset(x + GridModule.NUMBER_LEADING * s, y + 1f)) }
         }
 
         // Pass 4b: pencil mode's underline on the current square (D33), graphite, under the glyph.
@@ -761,12 +812,14 @@ fun CrossyGrid(
             val x = offX + (underlined % cols) * cellPx
             val y = offY + (underlined / cols) * cellPx
             val thickness = PencilMark.UNDERLINE_THICKNESS * s
-            drawRoundRect(
-                ground.graphite.toColor(),
-                topLeft = Offset(x + PencilMark.UNDERLINE_INSET * s, y + PencilMark.UNDERLINE_TOP * s),
-                size = Size((GridModule.UNIT - 2 * PencilMark.UNDERLINE_INSET) * s, thickness),
-                cornerRadius = CornerRadius(thickness / 2f, thickness / 2f),
-            )
+            paint(BoardLayer.PENCIL_UNDERLINE) {
+                drawRoundRect(
+                    ground.graphite.toColor(),
+                    topLeft = Offset(x + PencilMark.UNDERLINE_INSET * s, y + PencilMark.UNDERLINE_TOP * s),
+                    size = Size((GridModule.UNIT - 2 * PencilMark.UNDERLINE_INSET) * s, thickness),
+                    cornerRadius = CornerRadius(thickness / 2f, thickness / 2f),
+                )
+            }
         }
 
         // Pass 5: entry glyphs on the type ladder (RebusFace, R20 to R22), weight per ground. Ink by
@@ -776,20 +829,27 @@ fun CrossyGrid(
         val pencilWeight = FontWeight(ground.pencilGlyphWeight)
         val inkColor = tokens.ink.toColor()
         val graphiteColor = ground.graphite.toColor()
+        // On a linked square whose ground has deepened, pencil deepens with it so it keeps 4.5:1
+        // (SALIENCE.md Y11.4). A square that paints another ground keeps its graphite.
+        val linkedPencilColor = lerp(graphiteColor, linkedPencil, salienceLevel)
+        fun comesForward(c: Int): Boolean =
+            forward != null && c in crossReference && c != viewerSquare && c !in checkedWrong
         for ((c, value) in values) {
             if (c in geometry.blocks || value.isEmpty() || !onScreen(c)) continue
             val isPencil = c in pencil
             // On a called square the letter takes the square's mark (F8), which clears 4.5:1 on it.
-            val plain = if (isPencil) graphiteColor else inkColor
+            val plain = if (!isPencil) inkColor else if (comesForward(c)) linkedPencilColor else graphiteColor
             val glyphColor = calledSquare(c)?.let { lerp(plain, it.solid.mark.toColor(), flareOpacity) } ?: plain
-            drawSquareValue(
-                value,
-                left = offX + (c % cols) * cellPx,
-                top = offY + (c / cols) * cellPx,
-                unit = s,
-                narrow = presence.containsKey(c),
-                measure = squareValueMeasure(measurer, glyphColor, if (isPencil) pencilWeight else glyphWeight),
-            )
+            paint(if (isPencil) BoardLayer.PENCIL_LETTER else BoardLayer.LETTER) {
+                drawSquareValue(
+                    value,
+                    left = offX + (c % cols) * cellPx,
+                    top = offY + (c / cols) * cellPx,
+                    unit = s,
+                    narrow = presence.containsKey(c),
+                    measure = squareValueMeasure(measurer, glyphColor, if (isPencil) pencilWeight else glyphWeight),
+                )
+            }
         }
 
         // Pass 5b: each caller's initial on their square (F8), as their puck shows it: centred and large
@@ -804,30 +864,41 @@ fun CrossyGrid(
                     TextStyle(color = markColor, fontSize = (GridModule.GLYPH_FONT_SIZE * 0.78f * s).toSp(), fontWeight = FontWeight.Bold),
                 )
                 val center = cellCenter(c, cols, cellPx, offX, offY)
-                drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+                paint(BoardLayer.CALLED_SQUARE) {
+                    drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+                }
             } else {
                 val center = Offset(origin.x + GridModule.AVATAR_CENTER_X * s, origin.y + GridModule.AVATAR_CENTER_Y * s)
                 val layout = measurer.measure(
                     square.initial,
                     TextStyle(color = markColor, fontSize = (GridModule.AVATAR_INITIAL_FONT_SIZE * 1.15f * s).toSp(), fontWeight = FontWeight.Bold),
                 )
-                drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+                paint(BoardLayer.CALLED_SQUARE) {
+                    drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
+                }
             }
         }
 
         // Pass 6: teammate presence, the bottom-right stack (Wave 2.1d). A ducked square's marks step
-        // back with it (F9); a called square says who is there by itself, so no puck rides it (F8).
+        // back with it (F9), and any outside the forward squares do for a linked clue (SALIENCE.md Y6);
+        // a called square says who is there by itself, so no puck rides it (F8).
         for ((c, marks) in presence) {
             if (c in geometry.blocks || !onScreen(c)) continue
-            val markAlpha = (if (ducked(c)) duckedTreatment else 1f) * (if (calledSquare(c) != null) 1f - flareOpacity else 1f)
-            if (markAlpha <= 0f) continue
+            val underCall = if (calledSquare(c) != null) 1f - flareOpacity else 1f
+            if (underCall <= 0f) continue
             val origin = Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx)
             if (marks.size == 1) {
                 val mark = marks.first()
-                drawDirectionArrow(origin, s, mark, markAlpha)
-                drawPuck(origin, s, mark.color.toColor(), mark.initial, measurer, markAlpha)
+                paint(BoardLayer.FRIEND_ARROW) {
+                    drawDirectionArrow(origin, s, mark, strength(BoardLayer.FRIEND_ARROW, c) * underCall)
+                }
+                paint(BoardLayer.FRIEND_PUCK) {
+                    drawPuck(origin, s, mark.color.toColor(), mark.initial, measurer, strength(BoardLayer.FRIEND_PUCK, c) * underCall)
+                }
             } else {
-                drawCountBadge(origin, s, marks.first().color.toColor(), marks.size, measurer, markAlpha)
+                paint(BoardLayer.FRIEND_COUNT) {
+                    drawCountBadge(origin, s, marks.first().color.toColor(), marks.size, measurer, strength(BoardLayer.FRIEND_COUNT, c) * underCall)
+                }
             }
         }
 
@@ -863,18 +934,20 @@ fun CrossyGrid(
                     // The bloom's crisp field, one clock with the glyph (the melt's letting-go side).
                     GridMosaic.WASH_ALPHA * glyph.toFloat()
                 }
-                if (alpha > 0f) drawRect(tinted.copy(alpha = alpha), origin, Size(cellPx, cellPx))
+                if (alpha > 0f) paint(BoardLayer.OWNER_COLOUR) { drawRect(tinted.copy(alpha = alpha), origin, Size(cellPx, cellPx)) }
                 if (glyph <= 0.0) continue
                 val value = values[c]
                 if (value.isNullOrEmpty()) continue
-                drawSquareValue(
-                    value,
-                    left = origin.x,
-                    top = origin.y,
-                    unit = s,
-                    narrow = presence.containsKey(c),
-                    measure = squareValueMeasure(measurer, tinted.copy(alpha = glyph.toFloat()), glyphWeightMosaic),
-                )
+                paint(BoardLayer.OWNER_COLOUR) {
+                    drawSquareValue(
+                        value,
+                        left = origin.x,
+                        top = origin.y,
+                        unit = s,
+                        narrow = presence.containsKey(c),
+                        measure = squareValueMeasure(measurer, tinted.copy(alpha = glyph.toFloat()), glyphWeightMosaic),
+                    )
+                }
             }
         }
 
@@ -885,10 +958,15 @@ fun CrossyGrid(
             if (c in geometry.blocks || !onScreen(c)) continue
             val opacity = flashes.opacity(c, now, reduceMotion) ?: continue
             val origin = Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx)
-            drawRect(flash.color.toColor().copy(alpha = opacity.toFloat()), origin, Size(cellPx, cellPx))
+            paint(BoardLayer.CONFLICT_FLASH) { drawRect(flash.color.toColor().copy(alpha = opacity.toFloat()), origin, Size(cellPx, cellPx)) }
         }
     }
 }
+
+/** Names the layer a mark belongs to (BoardLayer; SALIENCE.md Y1). Every paint call of the board sits in
+ *  one, and BoardLayerTests fails on any that does not. */
+@Suppress("UNUSED_PARAMETER")
+private inline fun paint(layer: BoardLayer, draw: () -> Unit) = draw()
 
 /** The leading/trailing strip width the camera drag never claims, so the system's back gesture can
  *  (the edge-pop gutter; iOS popGutterWidth). Sized to the system's own edge-gesture band. */

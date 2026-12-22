@@ -2,7 +2,8 @@
 // come forward. It is a state of the board, not of any one feature. A request names the squares that
 // stay forward and how long they hold; one duck runs at a time, and a newer request replaces the one
 // running. The viewer's own word and square always stay forward, so nobody loses their place. The
-// flare is the first caller; a clue that names another clue could be the next.
+// flare is its only caller; a clue that names another clue makes the board step back by a rule of its
+// own, for as long as the clue is open (Salience.kt).
 //
 // What steps back is the board's treatments (other cursors, highlights, stickers, square grounds),
 // never a letter: the grid multiplies its coats by [treatment] and sinks the squares toward the
@@ -61,9 +62,9 @@ data class BoardDuck(
         /** A treatment's strength at [depth]: 1 at rest, a trace at full depth. */
         fun treatment(depth: Float): Float = 1f - TREATMENT_DIP * depth.coerceIn(0f, 1f)
 
-        private fun easeOut(x: Double): Float = (1.0 - (1.0 - x) * (1.0 - x)).toFloat()
+        internal fun easeOut(x: Double): Float = (1.0 - (1.0 - x) * (1.0 - x)).toFloat()
 
-        private fun easeInOut(x: Double): Float =
+        internal fun easeInOut(x: Double): Float =
             (if (x < 0.5) 2 * x * x else 1 - (-2 * x + 2) * (-2 * x + 2) / 2).toFloat()
     }
 }

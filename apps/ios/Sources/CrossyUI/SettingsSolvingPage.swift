@@ -10,7 +10,8 @@
 //    classifier), then the three Swipe sensitivity presets, each showing "Counts" or
 //    "Ignored" for the pad's last swipe so the person picks the preset that matches their
 //    hand.
-// 4. Board: Outline cursors and words. When iOS Increase Contrast holds the board
+// 4. Board: the picture of the board making room (MakeRoomPictureView), then Make room for
+//    cross-references and Outline cursors and words. When iOS Increase Contrast holds the board
 //    outlined, the switch reads on, is disabled, and its explanation says why. The page's
 //    scope footer closes this last section.
 //
@@ -19,7 +20,8 @@
 //
 // Motion: still until touched. At rest each demo is the finished diagram. Changing a
 // setting whose registry entry names a demo plays that demo once, about 640 ms a step,
-// then rests. Replay, above each diagram, replays. Nothing loops. Under Reduce Motion there
+// then rests. Replay, above each diagram, replays. Nothing loops. The Board picture keeps its
+// own clock: its switch moves it at once, and its Replay is an icon in the corner. Under Reduce Motion there
 // is no playback and no Replay; the finished diagram is the whole design.
 //
 // AD-2: the page reads and writes NavigationSettingsStore (this layer's plain values)
@@ -65,7 +67,7 @@ struct SettingsSolvingPage: View {
                         demoRow(demo)
                             .settingsRow(g)
                             .listRowInsets(
-                                demo == .swipePad
+                                demo == .swipePad || demo == .makeRoom
                                     ? EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
                                     : EdgeInsets(top: 8, leading: 12, bottom: 12, trailing: 12))
                     }
@@ -201,6 +203,10 @@ struct SettingsSolvingPage: View {
             }
         case .swipePad:
             swipePad
+        case .makeRoom:
+            MakeRoomPictureView(
+                isOn: prefs.makesRoom, accentColor: g.ground.rosterColor(accent),
+                markStyle: boardMarks, g: g)
         }
     }
 
@@ -250,7 +256,7 @@ struct SettingsSolvingPage: View {
         switch demo {
         case .route: return trace.steps.count
         case .clueHop: return hop.steps.count
-        case .swipePad: return 0
+        case .swipePad, .makeRoom: return 0
         }
     }
 

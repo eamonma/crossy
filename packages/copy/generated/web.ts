@@ -4966,6 +4966,45 @@ export const settings = {
        */
       backspaceStays: "Backspace on its empty first square stays put.",
     },
+    board: {
+      /**
+       * Board
+       * Note: Section title for how the grid marks cursors and words.
+       */
+      title: "Board",
+      makeRoom: {
+        /**
+         * Make room for cross-references
+         * Note: Switch. A cross-reference is a clue that names another clue, such as See 5-Down.
+         */
+        title: "Make room for cross-references",
+        /**
+         * When your clue names another clue, that word stands out and friends dim.
+         * Note: Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed.
+         */
+        on: "When your clue names another clue, that word stands out and friends dim.",
+        /**
+         * A word your clue names gets a light tint, and friends don't dim.
+         * Note: Explanation under the switch when it is off.
+         */
+        off: "A word your clue names gets a light tint, and friends don’t dim.",
+        /**
+         * See 5-Down
+         * Note: The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5.
+         */
+        clue: "See 5-Down",
+        /**
+         * An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.
+         * Note: Spoken description of the picture when the switch is on.
+         */
+        pictureOn: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, is lit, and your friends are faint.",
+        /**
+         * An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.
+         * Note: Spoken description of the picture when the switch is off.
+         */
+        pictureOff: "An empty grid with three friends on it. Your clue says: See 5 Down. That word, a column, has a light tint, and your friends are at full strength.",
+      },
+    },
   },
   appearance: {
     /**

@@ -23,6 +23,10 @@ public struct FlareMarks: Equatable, Sendable {
     /// The callers' squares, oldest first, the viewer's cursor square excepted.
     public let squares: [Square]
 
+    /// Every square the call is marking, which a clue's step back keeps forward
+    /// (design/solve/SALIENCE.md Y6).
+    public var squaresMarked: Set<Int> { wash.union(squares.map(\.cell)) }
+
     public static func make(_ showing: FlareShowing?, viewerCell: Int?) -> FlareMarks? {
         guard let showing, let newest = showing.newest else { return nil }
         var wash = Set(showing.word.cells)

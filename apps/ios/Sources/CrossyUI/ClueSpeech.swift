@@ -180,6 +180,19 @@ public enum ClueSpeech {
             clue: clue)
     }
 
+    /// The same for a row of the live list, which says when your clue names it: what the row's
+    /// tint shows (solve.speech.linkedClue; design/solve/SALIENCE.md Y20).
+    public static func listRow(_ row: ClueBrowserList.Row) -> String {
+        let clue = row.clue
+        guard row.isReferenced else {
+            return listRow(number: clue.number, isAcross: clue.isAcross, clue: clue.text)
+        }
+        return Copy.solve.speech.linkedClue(
+            label: Copy.solve.clueName(
+                number: clue.number, direction: CopyDirection(isAcross: clue.isAcross).rawValue),
+            clue: clue.text)
+    }
+
     // MARK: Helpers
 
     /// A clue as a sentence: its own closing punctuation kept, a full stop otherwise.

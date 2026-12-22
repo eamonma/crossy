@@ -116,6 +116,10 @@ public struct SolveScreen: View {
     /// with Increase Contrast into the board's mark style here (`markStyle`); false, the
     /// tint default, for callers that pass none.
     private let prefersOutlinedMarks: Bool
+    /// Whether the board makes room when your clue names another (design/solve/SALIENCE.md Y4):
+    /// the Solving page's switch (NavigationSettingsStore.makesRoom), threaded like the marks.
+    /// A call to the room makes the board step back either way.
+    private let makesRoom: Bool
     /// The room's quiet line (RoomNotice), which the composition root stands under the bar:
     /// the call's own "Called the room to 12 Across" and its hold hint say themselves there
     /// (design/solve/FLARE.md F3, F5). A rig with no notice passes nothing.
@@ -271,9 +275,11 @@ public struct SolveScreen: View {
         reactionSets: ReactionSetStore? = nil,
         swipeTuning: SwipeTuning = .standard,
         prefersOutlinedMarks: Bool = false,
+        makesRoom: Bool = true,
         onNotice: @escaping (RoomNotice) -> Void = { _ in }
     ) {
         self.prefersOutlinedMarks = prefersOutlinedMarks
+        self.makesRoom = makesRoom
         self.onNotice = onNotice
         self.store = store
         self.puzzle = puzzle
@@ -925,6 +931,7 @@ public struct SolveScreen: View {
             flare: flareBoard,
             duck: duck,
             stickerDim: stickerDim,
+            makesRoom: makesRoom,
             // The rebus entry (design/solve/REBUS.md): the lens beside its square, and a
             // hold on a square to open one there (R2), for a seat that may compose (R4).
             rebusLens: lens,

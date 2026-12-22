@@ -114,6 +114,7 @@ final class SolvingSettingsRegistryTests: XCTestCase {
                 "skipFinishedClues": "nav.skipFinishedClues",
                 "backspaceIntoPreviousWord": "nav.backspaceIntoPreviousWord",
                 "swipeSensitivity": "input.swipeSensitivity",
+                "makeRoom": "board.makeRoom",
                 "outlinedBoardMarks": "board.outlinedMarks",
             ])
     }

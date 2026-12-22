@@ -69,6 +69,11 @@
 //                           resting); -demoFlareLead <ms> sets the lead (default 1600),
 //                           -demoFlareKeep has each caller call again every 4 s, and
 //                           -demoDuckHold <s> holds the board's step back (slow stills)
+//    -demoSalience <mode>   a busy room of four, your clue naming others
+//                           (design/solve/SALIENCE.md; needs -demoBoard): plain (it names
+//                           nothing), one, three, starred, or walk (one, then a plain
+//                           clue, on a loop); -board.makeRoom NO turns the rule off,
+//                           which is the board as it was
 //    -demoPencil [on|off]   a board mixing pencil and ink (D33): you ink DA and
 //                           pencil SH on 1-Across, Bee pencils N and D after her
 //                           SOU; pencil mode is left on (default) or off.
@@ -171,7 +176,8 @@ final class DemoRoom {
         puzzleAuthor = stress ? "Wilhelmina Geraldine Fitzwilliam" : "Wren Ellery"
         puzzleDate = "July 8, 2026"
         puzzle = fixture.puzzle
-        clues = fixture.clues
+        clues = DemoFixture.namingClues(
+            fixture.clues, mode: DemoFixture.requestedSalience(arguments))
         transport = LoopbackTransport(welcome: fixture.welcome)
         selection = SelectionModel(store: store, puzzle: puzzle)
         // Seed the players pill before the first frame, exactly as RealRoom seeds from
@@ -205,7 +211,7 @@ final class DemoRoom {
         // with 🔥 in the cycle as the receive-any proof (PROTOCOL.md §9: outside the
         // v1 send set, rendered anyway) and one quick repeat as the coalesce proof.
         // A child task, so the one-shot scripts below still run.
-        Task { await reactionLoop() }
+        if DemoFixture.requestedSalience(arguments) == nil { Task { await reactionLoop() } }
 
         if let index = arguments.firstIndex(of: "-i2cWord"),
             arguments.indices.contains(index + 1),
@@ -257,6 +263,10 @@ final class DemoRoom {
             // composes with -demoBoard and -stress.
             let mode = arguments.indices.contains(index + 1) ? arguments[index + 1] : "call"
             Task { await flareScript(mode: mode) }
+        }
+
+        if let mode = DemoFixture.requestedSalience(arguments) {
+            Task { await salienceScript(mode: mode) }
         }
 
         if let index = arguments.firstIndex(of: "-demoEndgameScript"),
@@ -885,9 +895,11 @@ extension DemoRoom {
 
     /// A late-game board for the flare's busy still: most open squares filled by the room,
     /// friends' cursors scattered, a few stickers landing.
-    private func busyBoard() async {
+    /// `joined` adds people to the room; `cursors` places them, scattered when nil.
+    private func busyBoard(joined: [Participant] = [], cursors placed: [Cursor]? = nil) async {
         try? await Task.sleep(for: .milliseconds(200))
-        let people = store.participants.map(\.userId).filter { $0 != "you" }
+        let participants = store.participants + joined
+        let people = participants.map(\.userId).filter { $0 != "you" }
         guard !people.isEmpty else { return }
         let playable = (0..<puzzle.cellCount).filter { !puzzle.blocks.contains($0) }
         // One snapshot at the room's own seq, so the loopback's echoes stay in order: the
@@ -899,7 +911,7 @@ extension DemoRoom {
             else { return Cell(v: nil, by: nil) }
             return Cell(v: value, by: people[(cell / 3) % people.count])
         }
-        let cursors = people.prefix(6).enumerated().map { index, userId in
+        let cursors = placed ?? people.prefix(6).enumerated().map { index, userId in
             Cursor(
                 userId: userId, cell: playable[(index * 37 + 11) % playable.count],
                 direction: index % 2 == 0 ? .across : .down)
@@ -910,14 +922,59 @@ extension DemoRoom {
                     board: Board(
                         seq: store.seq, status: .ongoing, firstFillAt: store.firstFillAt,
                         completedAt: nil, abandonedAt: nil, cells: cells,
-                        participants: store.participants, cursors: cursors,
+                        participants: participants, cursors: cursors,
                         recentCommandIds: [], stats: nil))))
+        await busyStickers()
+    }
+
+    private func busyStickers() async {
+        let people = store.participants.map(\.userId).filter { $0 != "you" }
+        let playable = (0..<puzzle.cellCount).filter { !puzzle.blocks.contains($0) }
+        guard !people.isEmpty else { return }
         for (index, emoji) in ["🔥", "🤔", "🐐"].enumerated() {
             await transport.deliver(
                 .reaction(
                     ReactionMessage(
                         userId: people[index % people.count], emoji: emoji,
                         cell: playable[(index * 53 + 29) % playable.count])))
+        }
+    }
+
+    /// The board making room (-demoSalience): four people late in a solve, one friend in the
+    /// entry your clue names, two elsewhere, and stickers kept standing. Your clue names one
+    /// entry, three, the starred ones or none; `walk` leaves for a plain clue and comes back.
+    private func salienceScript(mode: String) async {
+        let named = clues.referencedIds(for: DemoFixture.namingClue(in: clues))
+        let entries = clues.across + clues.down
+        let seat = (entries.first { named.contains($0.id) } ?? clues.across[1]).cells
+        let kit = Participant(
+            userId: "kit", displayName: "Kit", avatarUrl: nil, color: "#C2498D", role: .solver,
+            connected: true)
+        let ada = clues.down[clues.down.count / 2].cells
+        let bee = clues.across[clues.across.count * 3 / 5].cells
+        await busyBoard(
+            joined: [kit],
+            cursors: [
+                Cursor(userId: "bee", cell: bee[bee.count - 1], direction: .across),
+                Cursor(userId: "ada", cell: ada[1], direction: .down),
+                Cursor(userId: "kit", cell: seat[2], direction: .down),
+            ])
+        selection.jump(to: ClueBrowserList.jumpTarget(DemoFixture.namingClue(in: clues)))
+        if mode == "walk" {
+            Task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(2))
+                    selection.jump(to: ClueBrowserList.jumpTarget(clues.across[0]))
+                    try? await Task.sleep(for: .seconds(2))
+                    selection.jump(
+                        to: ClueBrowserList.jumpTarget(DemoFixture.namingClue(in: clues)))
+                }
+            }
+        }
+        // The same stickers again before they leave, so a still finds them at rest.
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(4))
+            await busyStickers()
         }
     }
 
@@ -1188,6 +1245,43 @@ extension DemoFixture {
         default:
             return nil
         }
+    }
+
+    /// The `-demoSalience` mode, on a synthetic board only.
+    static func requestedSalience(_ arguments: [String]) -> String? {
+        guard requestedBoardSize(arguments) != nil,
+            let index = arguments.firstIndex(of: "-demoSalience"),
+            arguments.indices.contains(index + 1)
+        else { return nil }
+        return arguments[index + 1]
+    }
+
+    /// The clue `-demoSalience` stands you on.
+    static func namingClue(in clues: ClueBook) -> ClueEntry { clues.across[clues.across.count / 2] }
+
+    /// The same clues with that one naming others: one entry, three, or the starred ones.
+    static func namingClues(_ clues: ClueBook, mode: String?) -> ClueBook {
+        guard let mode else { return clues }
+        let long = clues.across.filter { $0.cells.count > 4 && $0 != namingClue(in: clues) }
+        let picked = [long.count / 4, long.count / 2 + 1, long.count - 2].map { long[$0] }
+        let across = picked.map { "\($0.number)" }
+        let text: String
+        switch mode {
+        case "one", "walk": text = "See \(across[0])-Across"
+        case "three":
+            text = "With \(across[0])-, \(across[1])- and \(across[2])-Across, a day at the lake"
+        case "starred": text = "What the answers to the starred clues have in common"
+        default: text = "Harbor sight at dawn"
+        }
+        let starred = Set(mode == "starred" ? picked.map(\.id) + [clues.down[2].id] : [])
+        func told(_ clue: ClueEntry) -> ClueEntry {
+            ClueEntry(
+                number: clue.number,
+                text: clue == namingClue(in: clues)
+                    ? text : (starred.contains(clue.id) ? "*" : "") + clue.text,
+                cells: clue.cells, isAcross: clue.isAcross)
+        }
+        return ClueBook(across: clues.across.map(told), down: clues.down.map(told))
     }
 
     /// The one-word, two-line and 150-character clues every synthetic board leads

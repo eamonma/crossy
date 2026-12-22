@@ -41,7 +41,7 @@ interface Manifest {
 }
 
 const CLIENTS: readonly Client[] = ["web", "ios", "android"];
-const DEMOS = ["route", "clueHop", "swipePad"];
+const DEMOS = ["route", "clueHop", "swipePad", "makeRoom"];
 
 const manifest = JSON.parse(
   readFileSync(join(REPO_ROOT, "vectors/settings/solving.json"), "utf8"),

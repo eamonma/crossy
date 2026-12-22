@@ -689,7 +689,8 @@ struct ArrivalRootView: View {
                         opening: opening,
                         navigationPrefs: { typingPrefs.navigationPrefs },
                         swipeTuning: { typingPrefs.swipeTuning },
-                        outlinedMarks: { typingPrefs.outlinedBoardMarks }),
+                        outlinedMarks: { typingPrefs.outlinedBoardMarks },
+                        makesRoom: { typingPrefs.makesRoom }),
                     // The model's shared personal-set store (D25): the fan is born
                     // wearing the synced five and follows a Settings edit live.
                     reactionSets: model.reactionSets,

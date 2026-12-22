@@ -30,6 +30,7 @@ public final class NavigationSettingsStore {
         static let spaceSwitchesDirection = "nav.spaceSwitchesDirection"
         static let skipFinishedClues = "nav.skipFinishedClues"
         static let swipeSensitivity = "input.swipeSensitivity"
+        static let makesRoom = "board.makeRoom"
         static let outlinedBoardMarks = "board.outlinedMarks"
     }
 
@@ -83,7 +84,15 @@ public final class NavigationSettingsStore {
         didSet { defaults.set(swipeSensitivity.rawValue, forKey: Key.swipeSensitivity) }
     }
 
-    /// The Solving page's Board switch, Outline cursors and words: off (the default)
+    /// On (the default everywhere): while your clue names another clue, friends' marks and the
+    /// stickers step back and that word comes forward (design/solve/SALIENCE.md Y4). The
+    /// Solving page's Make room for cross-references switch writes it, and an open room's
+    /// board follows on its next render.
+    public var makesRoom: Bool {
+        didSet { defaults.set(makesRoom, forKey: Key.makesRoom) }
+    }
+
+    /// The Solving page's other Board switch, Outline cursors and words: off (the default)
     /// draws the board's tint marks, on draws the outlined ones (owner ruling
     /// 2026-12-05). The room resolves it with iOS Increase Contrast through
     /// BoardMarkStyle.effective, so this stores only what the person chose. It lives here,
@@ -114,6 +123,9 @@ public final class NavigationSettingsStore {
         self.swipeSensitivity =
             (defaults.string(forKey: Key.swipeSensitivity)).flatMap(SwipeSensitivity.init)
             ?? .standard
+        // `bool` reads a launch line's `-board.makeRoom NO` too.
+        self.makesRoom =
+            defaults.object(forKey: Key.makesRoom) == nil || defaults.bool(forKey: Key.makesRoom)
         self.outlinedBoardMarks = defaults.bool(forKey: Key.outlinedBoardMarks)
     }
 
