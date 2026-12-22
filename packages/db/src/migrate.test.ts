@@ -1255,6 +1255,90 @@ describe("the Studio's tables: a maker's letters, the API's alone (0020; INV-S8,
   });
 });
 
+describe("studio_editions and puzzles.retired_at (0021; INV-7, INV-S8, INV-S10; design/studio/ARCHITECTURE.md section 9)", () => {
+  const edition = {
+    puzzleId: randomUUID(),
+    key: randomUUID(),
+  };
+  const insert = `insert into studio_editions
+      (owner_id, puzzle_id, number, catalog_puzzle_id, change, revision, idempotency_key, published_at)
+    values ($1, $2, $3, $4, $5, 1, $6, now())`;
+  const values = (number: number, key = randomUUID(), change = "first") => [
+    seed.userId,
+    edition.puzzleId,
+    number,
+    seed.puzzleId,
+    change,
+    key,
+  ];
+
+  it("INV-S10: gives the session and a browser's own role nothing", async () => {
+    for (const role of ["crossy_session", "authenticated"]) {
+      const { rows } = await pool.query<{ held: boolean }>(
+        `select bool_or(has_any_column_privilege($1, 'public.studio_editions', privilege)) as held
+           from unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) as privilege`,
+        [role],
+      );
+      expect(rows[0]?.held, role).toBe(false);
+    }
+    const { rows } = await pool.query<{ relrowsecurity: boolean }>(
+      "select relrowsecurity from pg_class where oid = 'studio_editions'::regclass",
+    );
+    expect(rows[0]?.relrowsecurity).toBe(true);
+  });
+
+  it("INV-S8: lets the api role add an edition and withdraw it, and change nothing else", async () => {
+    await asRole("crossy_api", async (c) => {
+      await c.query(insert, values(1, edition.key));
+      await c.query(
+        "update studio_editions set withdrawn_at = now() where puzzle_id = $1",
+        [edition.puzzleId],
+      );
+    });
+    for (const column of ["number", "catalog_puzzle_id", "change", "revision"])
+      await expect(
+        asRole("crossy_api", (c) =>
+          c.query(`update studio_editions set ${column} = ${column}`),
+        ),
+        column,
+      ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("numbers one puzzle's editions once each, spends a key once, and lets two share a puzzle", async () => {
+    await expect(pool.query(insert, values(1))).rejects.toThrow(
+      /studio_editions_owner_id_puzzle_id_number_pk/,
+    );
+    await expect(pool.query(insert, values(2, edition.key))).rejects.toThrow(
+      /studio_editions_owner_id_idempotency_key_key/,
+    );
+    await expect(
+      pool.query(insert, values(2, randomUUID(), "title")),
+    ).rejects.toThrow(/studio_editions_change/);
+    await pool.query(insert, values(2, randomUUID(), "none"));
+  });
+
+  it("holds the library's puzzle while an edition points at it, and lets the api role retire it", async () => {
+    await expect(
+      pool.query("delete from puzzles where puzzle_id = $1", [seed.puzzleId]),
+    ).rejects.toThrow(/violates foreign key/);
+    const { rows } = await pool.query<{ retired_at: Date | null }>(
+      "select retired_at from puzzles where puzzle_id = $1",
+      [seed.puzzleId],
+    );
+    expect(rows[0]?.retired_at).toBeNull();
+    await asRole("crossy_api", async (c) => {
+      for (const at of ["now()", "null"])
+        await c.query(
+          `update puzzles set retired_at = ${at} where puzzle_id = $1`,
+          [seed.puzzleId],
+        );
+      await c.query("delete from studio_editions where owner_id = $1", [
+        seed.userId,
+      ]);
+    });
+  });
+});
+
 describe("deny-all RLS tripwire (DESIGN.md §7)", () => {
   it("enables row-level security with zero policies on every table (§7)", async () => {
     const { rows } = await pool.query<{

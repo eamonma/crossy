@@ -134,6 +134,10 @@ export const puzzles = pgTable(
     // dedup is forward-only. INV-6: the digest is solution-derived, a solution oracle, so it is
     // server-only, never selected into a client payload (the GET /puzzles column list omits it).
     contentDigest: text("content_digest"),
+    // Set while the puzzle is out of its maker's library: an edition from the Studio that was
+    // withdrawn or replaced (PROTOCOL.md §12c). `GET /puzzles` leaves it out and no new game starts
+    // on it; games in play hold their own snapshot. Never set on a puzzle the maker uploaded.
+    retiredAt: timestamp("retired_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -866,6 +870,50 @@ export const studioVersions = pgTable(
     check(
       "studio_versions_name",
       sql`(${t.kind} = 'named') = (${t.name} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * `studio_editions` (writer: API). A published copy of a Studio puzzle: which puzzle in the library
+ * it is, and what it changed. It never changes but to be withdrawn, the one column the API may
+ * update.
+ *
+ * `puzzle_id` has no foreign key, because an edition outlives the puzzle it came from. The document
+ * behind an edition is the `edition` version of the same puzzle and revision.
+ */
+export const studioEditions = pgTable(
+  "studio_editions",
+  {
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    puzzleId: uuid("puzzle_id").notNull(),
+    // 1, 2, 3 in one puzzle.
+    number: integer("number").notNull(),
+    // Not unique: editions with the same content share a puzzle.
+    catalogPuzzleId: uuid("catalog_puzzle_id")
+      .notNull()
+      .references(() => puzzles.puzzleId, { onDelete: "restrict" }),
+    change: text("change").notNull(),
+    revision: integer("revision").notNull(),
+    // The device's key for the request that made it, so a repeated request finds it.
+    idempotencyKey: uuid("idempotency_key").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.puzzleId, t.number] }),
+    unique("studio_editions_owner_id_idempotency_key_key").on(
+      t.ownerId,
+      t.idempotencyKey,
+    ),
+    // Whether any puzzle's latest edition is still this one in the library.
+    index("studio_editions_catalog_puzzle_id_idx").on(t.catalogPuzzleId),
+    check("studio_editions_number_positive", sql`${t.number} >= 1`),
+    check(
+      "studio_editions_change",
+      sql`${t.change} IN ('first', 'none', 'clues', 'grid')`,
     ),
   ],
 );
