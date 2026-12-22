@@ -235,7 +235,7 @@ function Rooms({
         </Button>
       );
     case "open": {
-      const href = online.roomHref(room.room);
+      const href = online.inviteHref(room.room);
       return (
         <div className="sp-room">
           <Input
@@ -246,7 +246,11 @@ function Rooms({
           />
           <CopyButton resolve={() => href} label={words.room.copy} />
           <Button asChild variant="quietLink">
-            <a href={href} target="_blank" rel="noreferrer">
+            <a
+              href={online.roomHref(room.room)}
+              target="_blank"
+              rel="noreferrer"
+            >
               {words.room.enter}
             </a>
           </Button>

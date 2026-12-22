@@ -7,7 +7,6 @@ import { DEFAULT_PREFERENCES } from "../preferences";
 import type { PreferenceStore, StudioPreferences } from "../preferences";
 import { createIgnoredWarnings } from "../../storage/ignoredWarnings";
 import { createOwnWords } from "../../storage/ownWords";
-import { publishNotAvailable } from "../publish";
 import type { LayoutControls, LayoutState } from "../layout";
 import type { StudioServices } from "../panel";
 import { fakeAutofill } from "./autofill";
@@ -106,7 +105,6 @@ export function fakeServices(
     ignored: createIgnoredWarnings(null),
     autofill: fakeAutofill(),
     definitions: fakeDefinitions,
-    publish: publishNotAvailable,
     preferences: fakePreferences(),
     ...over,
   };
@@ -123,6 +121,7 @@ export const fakeLayout: LayoutControls = {
   subscribe: () => () => {},
   select: () => {},
   show: () => {},
+  front: () => {},
   close: () => {},
   maximize: () => {},
   reset: () => {},

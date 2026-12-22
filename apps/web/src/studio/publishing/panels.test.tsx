@@ -142,7 +142,7 @@ describe("the foot of Errors and warnings", () => {
         document.querySelector<HTMLInputElement>(
           `[aria-label="${publish.room.link}"]`,
         )?.value,
-      ).toBe("https://crossy.party/game/g1?code=CODE1");
+      ).toBe("https://crossy.ing/CODE1");
     });
     expect(filled()).toEqual([]);
   });

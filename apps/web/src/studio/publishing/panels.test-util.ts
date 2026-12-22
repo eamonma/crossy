@@ -1,5 +1,6 @@
 // For tests and the lab: an open puzzle in an account, with publishing and versions beside it, over
 // the stand-ins for the server.
+import { inviteHref } from "./inviteHref";
 import { openOnline } from "../account/openOnline";
 import { ME, openBrowser } from "../account/browser.test-util";
 import {
@@ -37,8 +38,8 @@ export async function openPanels(
     {
       saveToAccount: () => void here.puzzles.saveToAccount(id),
       signInHref: "/",
-      roomHref: ({ gameId, code }) =>
-        `https://crossy.party/game/${gameId}?code=${code}`,
+      inviteHref,
+      roomHref: ({ gameId }) => `/game/${gameId}`,
     },
   );
   const props: PanelProps = {

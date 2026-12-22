@@ -18,10 +18,6 @@ export function withVersions(
     );
     return (
       <>
-        {/* Kept as it is and out of the way, so autofill's drawing and the zoom are not lost. */}
-        <div className="sv-behind" hidden={document !== null}>
-          <Board {...props} />
-        </div>
         {document !== null && (
           <VersionBoard
             document={document}
@@ -31,6 +27,11 @@ export function withVersions(
             strip={props.strip ?? null}
           />
         )}
+        {/* Kept as it is and out of the way, so autofill's drawing and the zoom are not lost. It
+            comes second, so whoever looks for the grid on screen finds the one that shows. */}
+        <div className="sv-behind" hidden={document !== null}>
+          <Board {...props} />
+        </div>
       </>
     );
   };

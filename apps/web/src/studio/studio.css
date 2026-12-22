@@ -245,6 +245,33 @@
 .st-title-facts [data-failed] {
   color: var(--color-danger-text);
 }
+/* The saved line when it opens a list. The finger's target is taller than the words, and does not
+   reach the title over them. */
+.st-saved {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.st-saved::after {
+  content: "";
+  position: absolute;
+  inset: 0 -8px -12px;
+}
+.st-saved[aria-expanded="true"] {
+  color: var(--color-text);
+}
+.st-saved:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
 .st-bar-group {
   display: flex;
   flex: none;
@@ -294,14 +321,39 @@
   width: 22px;
   height: 16px;
 }
-/* The bar gives up words before it gives up tools. */
-@media (max-width: 84rem) {
-  .st-segment-name {
-    display: none;
-  }
+/* A step: its name, then how much it has left. */
+.st-step {
+  gap: 6px;
+  padding: 0 var(--spacing-3);
 }
-@media (max-width: 64rem) {
-  .st-segment[data-layout]:not([aria-checked="true"]) {
+.st-step-left {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+.st-step-done {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-success-text);
+}
+.st-more-layouts {
+  gap: var(--spacing-1);
+  height: 36px;
+  padding: 0 var(--spacing-3);
+  border-radius: var(--radius-5);
+}
+.st-more-layouts[data-current],
+.st-more-layouts[data-state="open"] {
+  background: var(--color-fill-quiet);
+  color: var(--color-text);
+}
+/* The bar gives up the counts, then the menu's name, before it gives up a step. */
+@media (max-width: 60rem) {
+  .st-step {
+    padding: 0 var(--spacing-2);
+  }
+  .st-step-left,
+  .st-step-done {
     display: none;
   }
 }
@@ -318,6 +370,10 @@
   background: var(--color-fill-gold);
   font-size: var(--text-ui);
   line-height: 1.25rem;
+}
+/* Three buttons leave the words no room beside them on a phone, so they go under them. */
+.st-banner:has(> button + button + button) {
+  flex-wrap: wrap;
 }
 .st-banner[data-tone="problem"] {
   background: var(--color-red-3);

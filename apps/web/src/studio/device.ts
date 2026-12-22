@@ -17,7 +17,6 @@ import { createMakerPuzzles } from "./account/makerPuzzles";
 import type { MakerPuzzles } from "./account/makerPuzzles";
 import { pageMoments } from "./account/moments";
 import { createSessionSource } from "./account/session";
-import { publishNotAvailable } from "./contracts";
 import { createPressStore } from "./publishing/pressStore";
 import { createDeviceRepository } from "./storage/deviceRepository";
 import { createIgnoredWarnings } from "./storage/ignoredWarnings";
@@ -84,7 +83,6 @@ export function createStudioDevice(server?: StudioServer): StudioDevice {
     services: {
       fill: openFill(),
       definitions: createStaticDefinitionSource(),
-      publish: publishNotAvailable,
       preferences: createPreferenceStore(storage),
       ownWords: createOwnWords(storage),
       ignored: createIgnoredWarnings(storage),

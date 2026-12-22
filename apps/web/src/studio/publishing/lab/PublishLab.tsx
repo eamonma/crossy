@@ -24,6 +24,7 @@ import type {
 import { CLUES, ROWS, TITLE } from "../../clues/lab/sample";
 import { VersionList } from "../../versions/VersionList";
 import { withVersions } from "../../versions/WithVersions";
+import { inviteHref } from "../inviteHref";
 import { ReviewFoot } from "../ReviewFoot";
 import { openPanels } from "../panels.test-util";
 import { printOf } from "../print";
@@ -83,7 +84,7 @@ interface Shown {
 }
 const ROOM: PublishingState["room"] = {
   step: "open",
-  room: { gameId: "7b0c0f3e-6d1b-4a57-9a51-2f1f7d5a9c11", code: "KESTREL" },
+  room: { gameId: "7b0c0f3e-6d1b-4a57-9a51-2f1f7d5a9c11", code: "7KQ4MXRA" },
 };
 const published = (print: string | null): Partial<PublishingState> => ({
   editions: [EDITION],
@@ -181,8 +182,8 @@ function Case({
       editHere: nothing,
       restore: nothing,
       signInHref: "/",
-      roomHref: ({ gameId, code }) =>
-        `https://crossy.party/game/${gameId}?code=${code}`,
+      inviteHref,
+      roomHref: ({ gameId }) => `/game/${gameId}`,
       now: Date.now,
     };
     return {

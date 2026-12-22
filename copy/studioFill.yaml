@@ -33,7 +33,7 @@ messages:
     note: Autofill finished and every square has a letter. count is how many squares it put letters in.
   studioFill.ending.filledNext:
     text: Accept the words you want to keep.
-    note: Follows the line that says how many squares autofill filled. The words are suggestions until they are accepted.
+    note: Follows the line that says autofill filled the grid, or that a grid was built, until no suggestion is left to accept.
   studioFill.ending.nothingToFill:
     text: There are no empty squares to fill.
     note: Autofill was started on a grid or area that is already filled.
@@ -106,8 +106,8 @@ messages:
     inProgress: true
     note: Shown while the Studio looks for places for the theme entries, black squares and every other word.
   studioFill.build.filled:
-    text: The grid is built and filled. Accept the words you want to keep.
-    note: After Build a grid worked. Every word but the theme entries is a suggestion.
+    text: The grid is built and filled.
+    note: After Build a grid worked. studioFill.ending.filledNext follows it while there are suggestions to accept.
   studioFill.build.stopped:
     text: Building stopped. Your grid is as it was.
     note: The person stopped Build a grid before a grid was found.

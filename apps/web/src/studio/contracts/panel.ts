@@ -13,7 +13,6 @@ import type {
   OwnWordsStore,
   PreferenceStore,
 } from "./preferences";
-import type { PublishPort } from "./publish";
 import type { StudioStore } from "./store";
 
 /** What the Studio's screens reach beside the puzzle itself. */
@@ -29,7 +28,6 @@ export interface DeviceServices {
   /** The filler itself. A screen asks `autofill`, never this. */
   readonly fill: FillPort;
   readonly definitions: DefinitionSource;
-  readonly publish: PublishPort;
   readonly preferences: PreferenceStore;
   readonly ownWords: OwnWordsStore;
   readonly ignored: IgnoredWarnings;
@@ -41,6 +39,8 @@ export interface PanelProps {
   readonly layout: LayoutControls;
   /** `phone`: one tab under the grid, with no moving or sizing. */
   readonly form: "desktop" | "phone";
+  /** What the frame puts at the foot of this panel (./slots). */
+  readonly Foot?: ComponentType<PanelProps>;
 }
 
 /** Width and height in points. */

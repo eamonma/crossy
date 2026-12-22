@@ -1,7 +1,15 @@
 // A person's layouts, kept on this device and apart from any puzzle (INV-S13). A preset never
 // changes: the first move or size in one keeps the result as their version of it, for every
 // puzzle, without asking. Reset layout puts the preset back, and Undo takes either back.
-import type { LayoutControls, LayoutState, PanelId } from "../contracts";
+//
+// The four steps share one set of sizes (./sizes), kept beside a person's versions of them. The tab
+// in front in a step is not kept: a step opens with its own in front.
+import type {
+  LayoutControls,
+  LayoutState,
+  PanelId,
+  StepId,
+} from "../contracts";
 import { createListeners } from "../store/listeners";
 import {
   addPanel,
@@ -14,10 +22,13 @@ import {
   shapeOf,
 } from "./format";
 import type { Layout, PanelBook } from "./format";
-import { FIRST_LAYOUT, PRESETS, asShipped, presetById } from "./presets";
+import { RETIRED, broughtToSteps, isRecord } from "./earlier";
+import { PRESETS, asShipped, isStep, presetById } from "./presets";
+import { readSizes, sizesAfter, withSizes } from "./sizes";
+import type { StepSizes } from "./sizes";
 
 export const LAYOUTS_KEY = "crossy-studio-layouts";
-const STEPS = 50;
+const UNDO_STEPS = 50;
 /** Steps with the same key this close together are one: holding an arrow on a line. */
 const JOIN_WITHIN_MS = 1000;
 
@@ -29,21 +40,27 @@ export interface SavedLayout {
 /** What is stored, version 1. */
 interface Stored {
   v: 1;
-  /** A person's version of a preset, by preset. Absent means as it shipped. */
+  /** A person's version of a preset, by preset. Absent means as it shipped. A step's has no sizes
+   * of its own. */
   yours: Record<string, Layout>;
+  /** What the steps share. Absent in a value from before they did (./earlier). */
+  sizes: StepSizes;
   saved: SavedLayout[];
-  /** The layout a new puzzle opens in. */
-  home: string;
+  /** The layout a person chose for new puzzles. Null: the first step with something left. */
+  home: string | null;
   /** The layout each puzzle was last used in. */
   perPuzzle: Record<string, string>;
 }
 /** What Undo puts back. */
-type Undoable = Pick<Stored, "yours" | "saved"> & { current: string };
+type Undoable = Pick<Stored, "yours" | "sizes" | "saved"> & {
+  current: string;
+};
 
 export interface DeskState extends LayoutState {
   readonly layout: Layout;
   readonly saved: readonly SavedLayout[];
-  readonly home: string;
+  /** The layout chosen for new puzzles, if one was. */
+  readonly home: string | null;
   /** Every panel shows its name, to be moved, closed and added. */
   readonly editing: boolean;
   /** When the last change that can be undone, or redone, was made. */
@@ -55,21 +72,21 @@ export interface LayoutStore extends LayoutControls {
   read(): DeskState;
   /** Take a changed layout. Null, from a change that is not allowed, does nothing. */
   change(next: Layout | null, options?: { join?: string }): boolean;
-  /** Bring a panel in front. Kept, but not something to undo. */
-  front(panel: PanelId): void;
   edit(editing: boolean): void;
   /** Keep the present arrangement under a name. False when the name is taken. */
   saveAs(name: string): boolean;
   removeSaved(id: string): void;
-  setHome(id: string): void;
+  setHome(id: string | null): void;
   undo(): void;
   redo(): void;
-  /** The layout as it ships, or as another preset's, for a picture of it. */
+  /** A layout as it opens. */
   layoutFor(id: string): Layout;
 }
 
 export interface LayoutStoreDeps {
   puzzleId: string;
+  /** The step a puzzle opens on when nobody has chosen a layout for it. */
+  first: StepId;
   panels: PanelBook;
   /** Null when the browser refuses it. The layout then lasts until the page closes. */
   storage: Pick<Storage, "getItem" | "setItem"> | null;
@@ -77,11 +94,29 @@ export interface LayoutStoreDeps {
   newId: () => string;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** Every preset as it opens, by id. */
 type Shipped = ReadonlyMap<string, Layout>;
+
+/** A person's version of a preset, or nothing when it is as it ships. */
+function theirs(
+  id: string,
+  layout: Layout,
+  shipped: Layout,
+): Layout | undefined {
+  if (!isStep(id)) return sameLayout(layout, shipped) ? undefined : layout;
+  const bare = withSizes(layout, id, shipped, {});
+  return shapeOf(bare) === shapeOf(shipped) ? undefined : bare;
+}
+/** Put a tab in front, opening nothing. */
+function putInFront(layout: Layout, panels: readonly PanelId[]): Layout {
+  const next = structuredClone(layout);
+  for (const { cells } of next.cols)
+    for (const cell of cells)
+      cell.on = panels.findLast((id) => cell.tabs.includes(id)) ?? cell.on;
+  return next;
+}
+const inFront = (layout: Layout): PanelId[] =>
+  layout.cols.flatMap(({ cells }) => cells.map(({ on }) => on));
 
 function readStored(
   raw: string | null,
@@ -94,34 +129,44 @@ function readStored(
   } catch {
     // Damaged: start again from the presets.
   }
-  const stored = isRecord(json) && json["v"] === 1 ? json : {};
+  const stored = broughtToSteps(isRecord(json) && json["v"] === 1 ? json : {});
   const yours: Record<string, Layout> = {};
   if (isRecord(stored["yours"]))
-    for (const [id, layout] of shipped)
-      if (stored["yours"][id] !== undefined)
-        yours[id] = readLayout(stored["yours"][id], layout, panels);
+    for (const [id, layout] of shipped) {
+      const raw = stored["yours"][id];
+      const read =
+        raw === undefined
+          ? undefined
+          : theirs(id, readLayout(raw, layout, panels), layout);
+      if (read !== undefined) yours[id] = read;
+    }
   const saved: SavedLayout[] = [];
   if (Array.isArray(stored["saved"]))
     for (const one of stored["saved"] as unknown[]) {
       if (!isRecord(one)) continue;
       const { id, name, layout } = one;
       if (typeof id !== "string" || typeof name !== "string") continue;
-      const from = isRecord(layout) ? String(layout["from"]) : "";
-      const fallback = shipped.get(from) ?? shipped.get("fill")!;
+      const was = isRecord(layout) ? String(layout["from"]) : "";
+      const from = presetById(was)?.id ?? RETIRED[was] ?? "fill";
       saved.push({
         id,
         name,
-        layout: readLayout(layout, fallback, panels),
+        layout: {
+          ...readLayout(layout, shipped.get(from)!, panels),
+          from,
+        },
       });
     }
   const known = (id: unknown): id is string =>
     typeof id === "string" &&
     (presetById(id) !== undefined || saved.some((one) => one.id === id));
+  const { home } = stored;
   return {
     v: 1,
     yours,
+    sizes: readSizes(stored["sizes"]),
     saved,
-    home: known(stored["home"]) ? stored["home"] : FIRST_LAYOUT,
+    home: known(home) ? home : null,
     perPuzzle: isRecord(stored["perPuzzle"])
       ? Object.fromEntries(
           Object.entries(stored["perPuzzle"]).filter(
@@ -134,6 +179,7 @@ function readStored(
 
 export function createLayoutStore({
   puzzleId,
+  first,
   panels,
   storage,
   now,
@@ -156,27 +202,35 @@ export function createLayoutStore({
   };
 
   let stored = load();
-  let current = stored.perPuzzle[puzzleId] ?? stored.home;
+  let current = stored.perPuzzle[puzzleId] ?? stored.home ?? first;
+  /** The tabs brought forward in the step on screen, over the ones it opens with. */
+  let fronts: readonly PanelId[] = [];
   let editing = false;
   let maximized: PanelId | null = null;
   type Step = { was: Undoable; is: Undoable; at: number; join?: string };
   let undoSteps: Step[] = [];
   let redoSteps: Step[] = [];
 
-  const layoutFor = (id: string): Layout =>
-    stored.saved.find((one) => one.id === id)?.layout ??
-    stored.yours[id] ??
-    shipped.get(id) ??
-    shipped.get(FIRST_LAYOUT)!;
+  const layoutFor = (id: string): Layout => {
+    const own = stored.saved.find((one) => one.id === id)?.layout;
+    if (own !== undefined) return own;
+    const asIs = shipped.get(id) ?? shipped.get(first)!;
+    const layout = stored.yours[id] ?? asIs;
+    if (!isStep(id)) return layout;
+    return putInFront(withSizes(layout, id, asIs, stored.sizes), inFront(asIs));
+  };
+  const isChanged = (): boolean =>
+    stored.yours[current] !== undefined ||
+    (isStep(current) && Object.keys(stored.sizes).length > 0);
   const build = (): DeskState => {
-    const layout = layoutFor(current);
+    const layout = putInFront(layoutFor(current), fronts);
     if (maximized !== null && placeOf(layout, maximized) === null)
       maximized = null;
     return {
       current,
       layout,
       panels: panelsIn(layout),
-      changed: stored.yours[current] !== undefined,
+      changed: isChanged(),
       maximized,
       saved: stored.saved,
       home: stored.home,
@@ -187,6 +241,11 @@ export function createLayoutStore({
   };
   let state = build();
 
+  /** Open another layout. A step opens with its own tabs in front. */
+  function goTo(id: string): void {
+    if (id !== current) fronts = [];
+    current = id;
+  }
   /** Keep it, and tell everyone. Another tab may have kept something since: only what this change
    * is about is written over. */
   function put(change: (latest: Stored) => Partial<Stored>): void {
@@ -207,6 +266,7 @@ export function createLayoutStore({
   }
   const undoable = (): Undoable => ({
     yours: stored.yours,
+    sizes: stored.sizes,
     saved: stored.saved,
     current,
   });
@@ -227,14 +287,16 @@ export function createLayoutStore({
         at,
         ...(join !== undefined && { join }),
       },
-    ].slice(-STEPS);
+    ].slice(-UNDO_STEPS);
     redoSteps = [];
     tell();
   }
 
   /** This layout, changed: a person's version of a preset, or their own saved one. */
   function keep(layout: Layout): void {
+    const was = state.layout;
     const own = stored.saved.some((one) => one.id === current);
+    if (isStep(current)) fronts = inFront(layout);
     put((latest) => {
       if (own)
         return {
@@ -242,12 +304,30 @@ export function createLayoutStore({
             one.id === current ? { ...one, layout } : one,
           ),
         };
-      const yours = { ...latest.yours, [current]: layout };
+      const asIs = shipped.get(current)!;
+      const yours = { ...latest.yours };
       // Moved back by hand to how it shipped is not changed.
-      if (sameLayout(layout, shipped.get(current)!)) delete yours[current];
-      return { yours };
+      const version = theirs(current, layout, asIs);
+      if (version === undefined) delete yours[current];
+      else yours[current] = version;
+      return {
+        yours,
+        ...(isStep(current) && {
+          sizes: sizesAfter(was, layout, current, asIs, latest.sizes),
+        }),
+      };
     });
   }
+  /** What putting a preset back leaves. A step's sizes go back in all four, which share them. */
+  const without = (
+    id: string,
+    { yours, sizes }: Stored,
+  ): Pick<Stored, "yours" | "sizes"> => ({
+    yours: Object.fromEntries(
+      Object.entries(yours).filter(([preset]) => preset !== id),
+    ),
+    sizes: isStep(id) ? {} : sizes,
+  });
 
   function change(next: Layout | null, options?: { join?: string }): boolean {
     if (next === null || sameLayout(next, state.layout)) return false;
@@ -256,9 +336,9 @@ export function createLayoutStore({
     else step(() => keep(next), options?.join);
     return true;
   }
-  function restore(to: Undoable): void {
-    current = to.current;
-    put(() => ({ yours: to.yours, saved: to.saved }));
+  function restore({ current: to, ...kept }: Undoable): void {
+    goTo(to);
+    put(() => kept);
   }
 
   return {
@@ -286,8 +366,9 @@ export function createLayoutStore({
     },
     select(id) {
       maximized = null;
+      fronts = [];
       if (id === current) return tell();
-      current = id;
+      goTo(id);
       put(() => ({}));
     },
     edit(on) {
@@ -296,14 +377,7 @@ export function createLayoutStore({
       tell();
     },
     reset() {
-      if (stored.yours[current] === undefined) return;
-      step(() =>
-        put((latest) => {
-          const yours = { ...latest.yours };
-          delete yours[current];
-          return { yours };
-        }),
-      );
+      if (isChanged()) step(() => put((latest) => without(current, latest)));
     },
     saveAs(name) {
       const taken = [...PRESETS, ...stored.saved].some(
@@ -313,19 +387,12 @@ export function createLayoutStore({
       const { layout } = state;
       step(() => {
         const from = current;
-        current = newId();
-        put((latest) => {
+        goTo(newId());
+        put((latest) => ({
           // The preset it grew from goes back to how it shipped.
-          const yours = { ...latest.yours };
-          delete yours[from];
-          return {
-            yours,
-            saved: [
-              ...latest.saved,
-              { id: current, name: name.trim(), layout },
-            ],
-          };
-        });
+          ...without(from, latest),
+          saved: [...latest.saved, { id: current, name: name.trim(), layout }],
+        }));
       });
       return true;
     },
@@ -333,10 +400,10 @@ export function createLayoutStore({
       const gone = stored.saved.find((one) => one.id === id);
       if (gone === undefined) return;
       step(() => {
-        if (current === id) current = gone.layout.from;
+        if (current === id) goTo(gone.layout.from);
         put((latest) => ({
           saved: latest.saved.filter((one) => one.id !== id),
-          home: latest.home === id ? FIRST_LAYOUT : latest.home,
+          home: latest.home === id ? null : latest.home,
         }));
       });
     },

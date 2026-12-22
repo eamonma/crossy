@@ -139,6 +139,9 @@ messages:
   studioVersions.stopped.signIn:
     text: "Sign in again to see versions."
     note: "When the account does not accept the person's sign-in."
+  studioVersions.stopped.noAccount:
+    text: "Versions are kept for puzzles in your account."
+    note: "When nobody is signed in, or another tab is editing the puzzle."
   studioVersions.stopped.movedOn:
     text: "This puzzle was just changed on another device. Look it over, then try again."
     note: "When another device saved first."

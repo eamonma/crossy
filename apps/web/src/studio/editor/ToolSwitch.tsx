@@ -5,7 +5,15 @@ import type { StudioStore, Tool } from "../contracts";
 
 const words = Copy.studio.editor;
 
-export function ToolSwitch({ studio }: { studio: StudioStore }) {
+export function ToolSwitch({
+  studio,
+  inToolbar = null,
+}: {
+  studio: StudioStore;
+  /** In a toolbar the arrows go from button to button, and choose nothing: whether Tab stops here
+   * is the toolbar's to say. */
+  inToolbar?: { readonly stop: boolean } | null;
+}) {
   const tool = useSession(studio.session, (s) => s.tool);
   const set = (next: Tool): void => studio.session.set({ tool: next });
   const tools: readonly Tool[] = ["select", "blackSquares"];
@@ -15,6 +23,7 @@ export function ToolSwitch({ studio }: { studio: StudioStore }) {
       aria-label={words.tool.label}
       className="st-segments"
       onKeyDown={(e) => {
+        if (inToolbar !== null) return;
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         e.preventDefault();
         const next = tool === "select" ? "blackSquares" : "select";
@@ -32,7 +41,7 @@ export function ToolSwitch({ studio }: { studio: StudioStore }) {
           data-tool={one}
           className="st-segment"
           aria-checked={tool === one}
-          tabIndex={tool === one ? 0 : -1}
+          tabIndex={tool === one && inToolbar?.stop !== false ? 0 : -1}
           onClick={() => set(one)}
         >
           {words.tool[one]}

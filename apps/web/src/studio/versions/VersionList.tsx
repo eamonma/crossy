@@ -21,6 +21,7 @@ import type {
   ChosenVersion,
   PanelProps,
   PuzzleOnline,
+  SavedListProps,
   StudioStore,
   Version,
   VersionStop,
@@ -38,7 +39,7 @@ export function VersionList({
   services,
   form,
   onClose,
-}: PanelProps & { onClose: () => void }) {
+}: SavedListProps) {
   const { online } = services;
   return online === undefined ? null : (
     <List studio={studio} online={online} form={form} onClose={onClose} />
@@ -404,8 +405,9 @@ function Stopped({
       case "offline":
         return stopped.offline;
       case "signIn":
-      case "noAccount":
         return stopped.signIn;
+      case "noAccount":
+        return stopped.noAccount;
       case "movedOn":
         return stopped.movedOn;
       case "clash":

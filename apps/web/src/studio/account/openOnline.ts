@@ -5,7 +5,6 @@ import type {
   Moment,
   PublishingPort,
   PuzzleOnline,
-  Room,
   SessionSource,
   VersionsPort,
 } from "../contracts";
@@ -30,11 +29,10 @@ export interface OnlineDeps {
 export function openOnline(
   puzzle: OpenedPuzzle,
   { session, moments, presses, newKey, now, after, ...ports }: OnlineDeps,
-  ways: {
-    readonly saveToAccount: () => void;
-    readonly signInHref: string;
-    readonly roomHref: (room: Room) => string;
-  },
+  ways: Pick<
+    PuzzleOnline,
+    "saveToAccount" | "signInHref" | "inviteHref" | "roomHref"
+  >,
 ): PuzzleOnline & { close(): void } {
   const { id } = puzzle.store.read();
   /** Why this page sends the puzzle to no account at all. */

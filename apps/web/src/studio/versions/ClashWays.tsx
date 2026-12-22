@@ -2,17 +2,24 @@
 import { useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
-import type { PuzzleOnline } from "../contracts";
+import type { ClashWaysProps, Versions } from "../contracts";
 
 const words = Copy.studioVersions.clash;
 
-export function ClashWays({
-  online: { versions },
-  onCompare,
+export function ClashWays({ services, openSavedList }: ClashWaysProps) {
+  const { online } = services;
+  return online === undefined ? null : (
+    <Ways versions={online.versions} openSavedList={openSavedList} />
+  );
+}
+
+function Ways({
+  versions,
+  openSavedList,
 }: {
-  online: PuzzleOnline;
-  /** Open the list of versions: the other copy is the one it will show. */
-  onCompare: () => void;
+  versions: Versions;
+  /** The other copy is the one the list will show. */
+  openSavedList: () => void;
 }) {
   const { busy } = useSyncExternalStore(versions.subscribe, versions.read);
   return (
@@ -21,7 +28,7 @@ export function ClashWays({
         variant="secondary"
         disabled={busy !== null}
         onClick={() => {
-          onCompare();
+          openSavedList();
           void versions.chooseClash();
         }}
       >

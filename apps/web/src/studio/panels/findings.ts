@@ -5,12 +5,13 @@ import { check, warnings as warningsOf } from "@crossy/studio";
 import { Copy } from "@crossy/copy/studio";
 import { joinList } from "../../ui/listJoin";
 import { entryIn } from "../autofill";
+import { useCluesWithWarnings } from "../clues/clueWarnings";
 import { useStudio } from "../contracts";
 import type {
-  IgnoredWarnings,
   Problem,
   PuzzleView,
   StudioDocument,
+  StudioServices,
   StudioStore,
   Warning,
 } from "../contracts";
@@ -44,11 +45,13 @@ export const nameOfWarning = (warning: Warning): string =>
     warning.data,
   ]);
 
-/** Errors, warnings, and the warnings the maker chose not to see. */
+/** Errors, warnings, the warnings the maker chose not to see, and how many clues have warnings. Those
+ * are listed and ignored where the clues are. */
 export function useFindings(
   studio: StudioStore,
-  ignored: IgnoredWarnings,
-): Findings & { readonly ignored: readonly Warning[] } {
+  { ignored, definitions }: Pick<StudioServices, "ignored" | "definitions">,
+): Findings & { readonly ignored: readonly Warning[]; readonly clues: number } {
+  const clues = useCluesWithWarnings(studio, definitions);
   const document = useStudio(studio, (s) => s.document);
   const view = useStudio(studio, (s) => s.view);
   const id = useStudio(studio, (s) => s.id);
@@ -61,8 +64,9 @@ export function useFindings(
       errors,
       warnings: warnings.filter((w) => !isIgnored(w)),
       ignored: warnings.filter(isIgnored),
+      clues,
     };
-  }, [document, view, names]);
+  }, [document, view, names, clues]);
 }
 
 const number = (value: unknown): number => Number(value ?? 0);

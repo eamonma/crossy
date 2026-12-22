@@ -15,7 +15,9 @@ export interface PuzzleOnline {
   editHere(): void;
   restore(): void;
   readonly signInHref: string;
-  /** The address that lets another person into a room. */
+  /** The address that lets another person into a room, as its own share button gives it. */
+  inviteHref(room: Room): string;
+  /** The room itself, for its host. */
   roomHref(room: Room): string;
   now(): number;
 }

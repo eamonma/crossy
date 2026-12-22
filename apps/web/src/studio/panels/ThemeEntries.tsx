@@ -1,6 +1,6 @@
 // Theme entries: what the puzzle is about. Write them down, find each a place, or have a whole grid
 // built around them.
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { lettersOf } from "@crossy/studio";
@@ -17,6 +17,7 @@ import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { plain } from "../written";
 import { AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
+import { noGridYet, themeEntriesOf } from "./theme";
 import { placesFor } from "./themePlaces";
 import type { ThemePlace } from "./themePlaces";
 import { goToEntry, nameOf } from "./useSelected";
@@ -25,13 +26,15 @@ import "./panels.css";
 const text = Copy.studioWords.theme;
 
 export function ThemeEntries(props: PanelProps) {
-  const { studio, services, form } = props;
-  const answers = useStudio(studio, (s) => s.document.answers);
+  const { studio, services, form, layout } = props;
+  // What autofill says is said once: in the Fill panel when the layout has it, or under the grid.
+  const fillBeside = useSyncExternalStore(layout.subscribe, () =>
+    layout.read().panels.includes("fill"),
+  );
+  const document = useStudio(studio, (s) => s.document);
   const editable = useStudio(studio, (s) => s.editable);
   const view = useStudio(studio, (s) => s.view);
-  const theme = Object.keys(answers).filter(
-    (letters) => answers[letters]!.themeEntry || answers[letters]!.revealer,
-  );
+  const theme = themeEntriesOf(document);
   return (
     <div className="sw-panel" data-form={form}>
       <div className="sw-top">
@@ -42,7 +45,9 @@ export function ThemeEntries(props: PanelProps) {
           <p className="m-0 text-ui text-text-muted">{text.intro}</p>
         )}
         <AddEntry {...props} known={theme} />
-        <FillRun studio={studio} autofill={services.autofill} only="build" />
+        {!(form === "desktop" && fillBeside) && (
+          <FillRun studio={studio} autofill={services.autofill} only="build" />
+        )}
       </div>
       <div className="sw-scroll">
         <ul className="flex flex-col gap-3" aria-label={text.list}>
@@ -344,10 +349,7 @@ function Build({ studio, services }: PanelProps) {
   const { autofill } = services;
   const document = useStudio(studio, (s) => s.document);
   const editable = useStudio(studio, (s) => s.editable);
-  const { blackSquares, openSquares, filledSquares } = useStudio(
-    studio,
-    (s) => s.view.numbers,
-  );
+  const fresh = noGridYet(useStudio(studio, (s) => s.view.numbers));
   const run = useSource(autofill.run);
   const ready = useSource(autofill.survey, (s) => s.status === "ready");
   const busy =
@@ -355,9 +357,6 @@ function Build({ studio, services }: PanelProps) {
   // Asked again for each version of the document, which is what the answer depends on.
   void document;
   const why = autofill.cannotBuild();
-  // Fewer than one black square in twenty is a grid nobody has made yet.
-  const fresh =
-    blackSquares * 20 < openSquares + blackSquares && filledSquares === 0;
   return (
     <div className="sw-foot">
       <Button

@@ -1,7 +1,10 @@
-// The layouts as they ship (design/studio/LANGUAGE.md, "Panels and layouts"), named for the step
-// they serve. A preset never changes: a person's version of one is kept beside it.
+// The layouts as they ship (design/studio/LANGUAGE.md, "Panels and layouts"). Four are the steps of
+// making a puzzle, in the order people work, and share one frame: a list of where to go next on the
+// left, the grid in the middle, the selected entry on the right. So the grid is in the same place in
+// every step, and a step changes only the list and the tab in front. The others show more panels
+// at once. A preset never changes: a person's version of one is kept beside it.
 import { Copy } from "@crossy/copy/studio";
-import type { PanelId, PresetId } from "../contracts";
+import type { KeyBinding, PanelId, PresetId, StepId } from "../contracts";
 import { LAYOUT_VERSION, collapsePanel, panelsIn } from "./format";
 import type { Layout, LayoutColumn, PanelBook } from "./format";
 
@@ -10,43 +13,68 @@ export interface Preset {
   readonly name: string;
   /** What it is for. */
   readonly about: string;
-  /** The number key that opens it. */
-  readonly key: string;
   readonly layout: Layout;
 }
+export interface Step extends Preset {
+  readonly id: StepId;
+  /** The number key that opens it, with Option or Alt. */
+  readonly key: string;
+}
+/** A plain number is a letter to the grid, so a step takes Option or Alt with it. Option changes
+ * what the key types, so it is known by its place. */
+export const keyOfStep = ({ key }: Step): KeyBinding => ({
+  key,
+  alt: true,
+  code: `Digit${key}`,
+});
 
 const column = (...panels: PanelId[]): LayoutColumn => ({
   w: null,
   cells: panels.map((id) => ({ h: null, tabs: [id], on: id })),
 });
 const main = (id: PanelId): LayoutColumn => ({ ...column(id), main: true });
-function preset(id: PresetId, key: string, ...cols: LayoutColumn[]): Preset {
-  const { name, about } = Copy.studio.layouts[id];
-  return {
-    id,
-    name,
-    about,
-    key,
-    layout: { v: LAYOUT_VERSION, from: id, cols },
-  };
-}
+/** The selected entry: its words and its clue, one in front. */
+const entry = (on: "fill" | "clues"): LayoutColumn => ({
+  w: null,
+  cells: [{ h: null, tabs: ["fill", "clues"], on }],
+});
+const preset = <Id extends PresetId>(id: Id, ...cols: LayoutColumn[]) => ({
+  id,
+  name: Copy.studio.layouts[id].name,
+  about: Copy.studio.layouts[id].about,
+  layout: { v: LAYOUT_VERSION, from: id, cols } satisfies Layout,
+});
 
-export const PRESETS: readonly Preset[] = [
-  preset("theme", "1", column("themeEntries"), main("grid")),
-  preset("fill", "2", main("grid"), column("fill")),
-  preset("fillAndTodo", "3", column("todo"), main("grid"), column("fill")),
+/** The steps, in the order people work. */
+export const STEPS: readonly Step[] = [
+  {
+    key: "1",
+    ...preset("theme", column("themeEntries"), main("grid"), entry("fill")),
+  },
+  { key: "2", ...preset("fill", column("todo"), main("grid"), entry("fill")) },
+  {
+    key: "3",
+    ...preset("clues", column("todo"), main("grid"), entry("clues")),
+  },
+  {
+    key: "4",
+    ...preset("review", column("problems"), main("grid"), entry("clues")),
+  },
+];
+/** The ones that show more panels at once. */
+export const MORE_LAYOUTS: readonly Preset[] = [
   preset(
     "allFillTools",
-    "4",
     column("todo", "wordList"),
     main("grid"),
     column("fill", "statistics"),
   ),
-  preset("clues", "5", column("grid", "fill"), main("clues")),
-  preset("review", "6", main("grid"), column("problems", "fill")),
+  preset("allClueTools", column("grid", "fill"), main("clues")),
 ];
-export const FIRST_LAYOUT: PresetId = "theme";
+export const PRESETS: readonly Preset[] = [...STEPS, ...MORE_LAYOUTS];
 
+export const isStep = (id: string): id is StepId =>
+  STEPS.some((step) => step.id === id);
 export const presetById = (id: string): Preset | undefined =>
   PRESETS.find((p) => p.id === id);
 
@@ -56,14 +84,14 @@ export const asShipped = ({ layout }: Preset, panels: PanelBook): Layout =>
     .filter((id) => panels.get(id)?.notReady === true)
     .reduce((next, id) => collapsePanel(next, id) ?? next, layout);
 
-/** Where each panel's tab stands on a phone: filling and clues first, then what is looked at now and
+/** Where each panel's tab stands on a phone: the order of work, then what is looked at now and
  * then. */
 const PHONE_ORDER: Readonly<Record<PanelId, number>> = {
   grid: 0,
-  fill: 1,
-  clues: 2,
-  themeEntries: 3,
-  todo: 4,
+  themeEntries: 1,
+  fill: 2,
+  todo: 3,
+  clues: 4,
   problems: 5,
   wordList: 6,
   statistics: 7,

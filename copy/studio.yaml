@@ -225,10 +225,6 @@ messages:
     text: Opening the puzzle…
     inProgress: true
     note: Spoken while a puzzle opens.
-  studio.editor.progress:
-    text: "{filled} of {total} entries filled"
-    args: { filled: number, total: number }
-    note: Under the title in the top bar. total is how many entries the grid has.
   studio.editor.saved:
     text: Saved
     note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.
@@ -244,16 +240,10 @@ messages:
     note: Beside the title when the last change could not be saved.
   studio.editor.publish:
     text: Publish puzzle
-    note: Button in the top bar. It says that publishing is not available yet.
-  studio.editor.publishSoon.title:
-    text: Publishing isn't available yet.
-    note: Heading of the box that Publish puzzle opens for now.
-  studio.editor.publishSoon.body:
-    text: Your puzzle stays saved in this browser. Nothing was sent.
-    note: Under that heading.
-  studio.editor.publishSoon.close:
-    text: Close
-    note: Button that closes that box.
+    note: Button in the top bar. It leads to Errors and warnings, where the puzzle is published.
+  studio.editor.publishLeft:
+    text: This puzzle isn't ready to publish. Errors and warnings lists what is left.
+    note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
   studio.editor.tool.select:
     text: Type letters
     note: The way of using the grid in which a click selects a square and keys type letters. Beside Add black squares.
@@ -453,14 +443,8 @@ messages:
     text: Fill
     note: "The name of a layout: a set of panels for one step of making a puzzle."
   studio.layouts.fill.about:
-    text: Fill the grid one entry at a time.
+    text: Fill the grid, with a list of what's left.
     note: What the Fill layout is for.
-  studio.layouts.fillAndTodo.name:
-    text: Fill and to do
-    note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.fillAndTodo.about:
-    text: Fill the grid with a list of what's left.
-    note: What the Fill and to do layout is for.
   studio.layouts.allFillTools.name:
     text: All fill tools
     note: "The name of a layout: a set of panels for one step of making a puzzle."
@@ -471,23 +455,62 @@ messages:
     text: Clues
     note: "The name of a layout: a set of panels for one step of making a puzzle."
   studio.layouts.clues.about:
-    text: Write the clues with the grid beside them.
+    text: Write the clues one entry at a time, with the grid at full size.
     note: What the Clues layout is for.
+  studio.layouts.allClueTools.name:
+    text: All clue tools
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.allClueTools.about:
+    text: Write the clues with the list of clues and the words that fit open.
+    note: What the All clue tools layout is for.
   studio.layouts.review.name:
     text: Review
     note: "The name of a layout: a set of panels for one step of making a puzzle."
   studio.layouts.review.about:
-    text: Fix errors and warnings before you publish.
+    text: Fix errors and warnings, then publish.
     note: What the Review layout is for.
   studio.layout.title:
     text: Layouts
-    note: Heading of the box that lists the layouts, and the spoken label of the row of them in the top bar.
+    note: Heading of the box that lists the layouts.
   studio.layout.description:
     text: Switch at any time. Your puzzle stays the same.
     note: Under the Layouts heading.
   studio.layout.all:
     text: All layouts
-    note: Spoken label of the button that opens the list of layouts.
+    note: Last row of the Layouts menu. It opens the box that lists every layout with what it is for.
+  studio.layout.steps:
+    text: Steps
+    note: "Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review."
+  studio.layout.more:
+    text: Layouts
+    note: Button at the end of the row of steps. It opens the other layouts and the person's own.
+  studio.layout.moreAbout:
+    text: More layouts, and your own
+    note: Tip of that button.
+  studio.layout.left:
+    text: "{name}, {count} left"
+    args: { name: string, count: number }
+    note: "Spoken label of a step that has things left to do. name is the step's: Fill. count is how many."
+  studio.layout.nothingLeft:
+    text: "{name}, nothing left"
+    args: { name: string }
+    note: Spoken label of a step with nothing left to do.
+  studio.layout.earlier:
+    text: "Earlier {name}"
+    args: { name: string }
+    note: "Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill, Clues or Review."
+  studio.layout.fillAndTodo:
+    text: Fill and to do
+    note: The same, for a layout the Studio no longer has.
+  studio.layout.firstStep:
+    text: The first step with something left
+    note: "In the choice of layout for new puzzles, the first of the list: no fixed layout, but the step the puzzle needs first."
+  studio.layout.yours:
+    text: Your layouts
+    note: Heading over the layouts a person saved, in the Layouts menu.
+  studio.layout.tools:
+    text: More tools open
+    note: Heading over the layouts that show more panels at once, in the Layouts menu.
   studio.layout.edit:
     text: Edit layout
     note: Button that shows the name of every panel, so they can be moved, closed and added.
@@ -536,7 +559,7 @@ messages:
   studio.layout.current:
     text: "{name}, changed"
     args: { name: string }
-    note: Spoken after the name of a layout the person has changed.
+    note: "Spoken label of the step or layout in use when the person has changed its panels. name can hold what is left too: Fill, 71 left."
 
   # Moving and sizing panels
   studio.panel.menu:

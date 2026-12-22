@@ -99,7 +99,15 @@ export function useDefinitions(
   letters: readonly string[],
 ): { readonly known: KnownDefinitions; readonly store: DefinitionStore } {
   const store = useMemo(() => createDefinitionStore(source), [source]);
+  return { known: useKnownDefinitions(store, letters), store };
+}
+/** The same, from a store that others ask too. The letters are asked for when the list changes. */
+export function useKnownDefinitions(
+  store: DefinitionStore,
+  letters: readonly string[],
+): KnownDefinitions {
   const known = useSyncExternalStore(store.subscribe, store.read, store.read);
-  useEffect(() => store.want(letters), [store, letters]);
-  return { known, store };
+  const key = letters.join(" ");
+  useEffect(() => store.want(key === "" ? [] : key.split(" ")), [store, key]);
+  return known;
 }

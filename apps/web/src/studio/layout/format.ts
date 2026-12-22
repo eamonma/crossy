@@ -84,7 +84,7 @@ export const shapeOf = (layout: Layout): string =>
     ]),
   );
 
-const share = (value: unknown): Share =>
+export const readShare = (value: unknown): Share =>
   typeof value === "number" && Number.isFinite(value)
     ? Math.min(0.85, Math.max(0.06, value))
     : null;
@@ -193,14 +193,14 @@ export function readLayout(
       if (tabs.length === 0) continue;
       const on = resolve(k.on);
       cells.push({
-        h: share(k.h),
+        h: readShare(k.h),
         tabs,
         on: on !== null && tabs.includes(on) ? on : tabs[0]!,
         ...(k.shut && { shut: true }),
       });
     }
     cols.push({
-      w: share(c.w),
+      w: readShare(c.w),
       cells,
       ...(c.main && { main: true }),
       ...(c.shut && { shut: true }),
@@ -402,7 +402,7 @@ export function sizeColumn(
 ): Layout | null {
   if (layout.cols[index] === undefined || layout.cols[index].main) return null;
   const next = structuredClone(layout);
-  next.cols[index]!.w = share(width);
+  next.cols[index]!.w = readShare(width);
   return next;
 }
 /** New heights for a column's cells, by cell. Undefined leaves one as it is. */
@@ -414,7 +414,7 @@ export function sizeCells(
   const next = structuredClone(layout);
   next.cols[index]!.cells.forEach((cell, i) => {
     const height = heights[i];
-    if (height !== undefined) cell.h = share(height);
+    if (height !== undefined) cell.h = readShare(height);
   });
   return next;
 }

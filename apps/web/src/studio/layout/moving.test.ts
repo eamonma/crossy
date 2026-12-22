@@ -15,11 +15,11 @@ const desk: Desk = {
   gridSize: 15,
   panels: BOOK,
 };
-const TODO = presetById("fillAndTodo")!.layout;
-const solved = solve(TODO, desk);
+const FILL = presetById("fill")!.layout;
+const solved = solve(FILL, desk);
 const say = (x: number, y: number): string | null => {
-  const places = placesFor(TODO, "todo", desk);
-  const place = placeAt(TODO, solved, places, "todo", { x, y });
+  const places = placesFor(FILL, "todo", desk);
+  const place = placeAt(FILL, solved, places, "todo", { x, y });
   return place === null ? null : placeInWords(place.target, (id) => id);
 };
 
@@ -60,7 +60,7 @@ describe("moving a panel", () => {
   });
 
   it("starts from the nearest place with the keys", () => {
-    const places = placesFor(TODO, "todo", desk);
+    const places = placesFor(FILL, "todo", desk);
     const near = places[nearest(places, solved.rects.get("todo")!)]!;
     expect(near.rect.x).toBeLessThan(700);
     expect(nearest(places, null)).toBe(0);
