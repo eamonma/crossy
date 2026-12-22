@@ -694,13 +694,55 @@ describe("the laws of a puzzle document", () => {
     );
   });
 
+  /**
+   * What a side's commands did, as commands that do the same on the other side's grid. A merge sees
+   * documents, so a command that did nothing on its own device is not an edit (taking out a black
+   * square that was not there), and a black square's partners are the ones it had there.
+   */
+  const stepsTaken = (base: StudioDocument, list: readonly Command[]) => {
+    const steps: Command[] = [];
+    let current = base;
+    const one = (c: Command): void => {
+      const { squares: was } = current.grid;
+      const next = apply(current, c);
+      if (next === current) return;
+      current = next;
+      if (c.type !== "addBlock" && c.type !== "removeBlock") {
+        steps.push(c);
+        return;
+      }
+      const changed = next.grid.squares.flatMap((s, i) =>
+        s.kind === was[i]!.kind ? [] : [i],
+      );
+      steps.push({ type: c.type, squares: changed, alone: true });
+    };
+    for (const c of list)
+      if (!("squares" in c) || c.type === "acceptAutofill") one(c);
+      else
+        c.squares.forEach((i, n) =>
+          one({
+            ...c,
+            squares: [i],
+            ...("values" in c && { values: [c.values[n] ?? ""] }),
+          }),
+        );
+    return steps;
+  };
+
   it("INV-S7: a merge equals doing both sides' edits one after the other, when their order does not matter", () => {
     let compared = 0;
     fc.assert(
       fc.property(sides, ({ base, mine, theirs, one, two }) => {
+        // The same autofill on both sides is one run in a merge, and two when it is done twice.
+        const autofills = (list: readonly Command[]) =>
+          list.some(({ type }) => type === "acceptAutofill");
+        if (autofills(one) && autofills(two)) return;
         const result = merge(base, mine, theirs);
         if (result.status === "clash") return;
-        const [then, before] = [runAll(mine, two), runAll(theirs, one)];
+        const [then, before] = [
+          runAll(mine, stepsTaken(base, two)),
+          runAll(theirs, stepsTaken(base, one)),
+        ];
         if (canonical(then) !== canonical(before)) return;
         compared++;
         expect(canonical(result.document)).toBe(canonical(then));
