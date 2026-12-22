@@ -60,10 +60,14 @@ const heading = (): string | null | undefined =>
   host.querySelector("h1")?.textContent;
 const openStudio = async (identity: Identity): Promise<void> => {
   await open("/studio", identity);
-  await vi.waitFor(async () => {
-    await act(async () => {});
-    expect(heading()).toBe("Your puzzles");
-  });
+  // The Studio's code loads here, which alone takes most of a second.
+  await vi.waitFor(
+    async () => {
+      await act(async () => {});
+      expect(heading()).toBe("Your puzzles");
+    },
+    { timeout: 15_000 },
+  );
 };
 
 describe("/studio", () => {
