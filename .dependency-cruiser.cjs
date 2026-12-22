@@ -244,6 +244,18 @@ module.exports = {
       },
     },
     {
+      name: "studio-is-a-leaf",
+      severity: "error",
+      comment:
+        "Nothing a solver's screen is built from imports the Studio (design/studio/ARCHITECTURE.md " +
+        "section 10). Only the router reaches it, behind a lazy import, and the dev-only labs.",
+      from: {
+        path: "^apps/web/src/",
+        pathNot: "^apps/web/src/(studio/|demo/|App\\.)",
+      },
+      to: { path: "^apps/web/src/studio/" },
+    },
+    {
       name: "no-circular",
       severity: "error",
       from: {},

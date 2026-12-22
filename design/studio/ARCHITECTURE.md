@@ -424,7 +424,7 @@ command and one undo step. Commands use the glossary's verbs:
 `fill`, `clear`, `accept`, `lock`, `unlock`, `addBlock`, `removeBlock`, `setVoid`, `setBar`,
 `setCircle`, `setShade`, `setGiven`, `resize`, `acceptAutofill`, `addClue`, `editClue`,
 `acceptClue`, `setFinalClue`, `removeClue`, `setAnswer`, `addThemeEntry`, `removeThemeEntry`,
-`exclude`, `allow`, `setRule`, `setMeta`.
+`exclude`, `allow`, `setAutofill` (minimum score, word lists), `setRule`, `setMeta`, `setNotes`.
 
 `diff(before, after)` gives the changes at these addresses:
 

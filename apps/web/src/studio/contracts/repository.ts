@@ -1,0 +1,67 @@
+// Where puzzles are kept. The version in use keeps them on this device; one that keeps them on a
+// server would answer the same calls. Every save names the revision it started from (INV-S6).
+import type { StudioDocument } from "./document";
+import type { SaveFailure } from "./store";
+
+export interface PuzzleSummary {
+  readonly id: string;
+  /** Empty when the maker has not named it. */
+  readonly title: string;
+  readonly rows: number;
+  readonly cols: number;
+  /** Black squares, for the small picture. */
+  readonly blocks: readonly number[];
+  /** Squares with a letter, for the same picture, and how many could have one. */
+  readonly filled: readonly number[];
+  readonly openSquares: number;
+  readonly createdAt: number;
+  readonly savedAt: number;
+  /** When it was deleted. It can be restored for 30 days after. */
+  readonly deletedAt?: number;
+}
+
+export interface StoredPuzzle {
+  readonly id: string;
+  readonly document: StudioDocument;
+  /** The save counter. */
+  readonly revision: number;
+  readonly savedAt: number;
+  /** Undo and redo, as the store wrote them. A device keeps them; a server need not. */
+  readonly history?: unknown;
+}
+
+export type SaveResult =
+  | { readonly status: "saved"; readonly revision: number; readonly at: number }
+  /** Another save landed first. Nothing was written; `current` is what is there. */
+  | { readonly status: "changedElsewhere"; readonly current: StoredPuzzle }
+  | { readonly status: "failed"; readonly reason: SaveFailure };
+
+/** Thrown by any call but `save` when the storage itself will not answer. */
+export class StorageFailed extends Error {
+  override readonly name = "StorageFailed";
+  constructor(readonly reason: "full" | "unavailable") {
+    super(`puzzle storage ${reason}`);
+  }
+}
+
+export interface PuzzleRepository {
+  /** Newest first, without deleted ones. */
+  list(): Promise<PuzzleSummary[]>;
+  /** Deleted in the last 30 days, most recent first. */
+  listDeleted(): Promise<PuzzleSummary[]>;
+  /** Null when there is no such puzzle, or it is deleted. */
+  open(id: string): Promise<StoredPuzzle | null>;
+  /** The document may be mid-edit; it is stored whole. */
+  save(
+    id: string,
+    document: StudioDocument,
+    baseRevision: number,
+    history?: unknown,
+  ): Promise<SaveResult>;
+  /** The new puzzle's id. */
+  create(document: StudioDocument): Promise<string>;
+  remove(id: string): Promise<void>;
+  restore(id: string): Promise<void>;
+  /** Called when a puzzle is created, saved, deleted or restored, here or in another tab. */
+  subscribe(listener: () => void): () => void;
+}

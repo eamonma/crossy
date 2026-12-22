@@ -1,0 +1,97 @@
+// Every change a puzzle can take (ARCHITECTURE.md, section 4.1). One command is one undo step.
+// Commands are plain data, and ids and times arrive on them, so applying one is pure. Squares are
+// indexes, row by row. These types belong to `@crossy/studio`; this file becomes a re-export.
+import type {
+  AnswerRecord,
+  AutofillRun,
+  AutofillSettings,
+  Clue,
+  CluePart,
+  Letters,
+  Meta,
+  Place,
+  Rules,
+} from "./document";
+
+type Squares = { readonly squares: readonly number[] };
+
+/** Changes to the grid. None of them can change an answer or a clue (INV-S2). */
+export type GridCommand =
+  /** Letters the maker put in: one value a square, more than one letter for a rebus. */
+  | ({ type: "fill"; values: readonly string[] } & Squares)
+  | ({ type: "clear" } & Squares)
+  /** Keep suggested letters. */
+  | ({ type: "accept" } & Squares)
+  | ({ type: "lock" | "unlock" } & Squares)
+  /** Black squares, with their partners under the puzzle's symmetry. */
+  | ({ type: "addBlock" | "removeBlock" } & Squares)
+  | ({ type: "setVoid" | "setCircle" | "setGiven"; on: boolean } & Squares)
+  | ({ type: "setShade"; shade: string | null } & Squares)
+  | {
+      type: "setBar";
+      square: number;
+      side: "barRight" | "barBelow";
+      on: boolean;
+    }
+  | { type: "resize"; rows: number; cols: number }
+  /** Take what autofill found. The letters arrive as suggestions and the run is recorded. */
+  | ({
+      type: "acceptAutofill";
+      values: readonly string[];
+      run: AutofillRun;
+    } & Squares);
+
+/** Changes to answers and their clues, by the answer's letters. */
+export type AnswerCommand =
+  | {
+      type: "addClue";
+      letters: Letters;
+      clue: Pick<Clue, "id" | "parts" | "source" | "from">;
+      /** The entry the maker was on, so the clue can be offered there later. */
+      at?: Place;
+    }
+  | {
+      type: "editClue";
+      letters: Letters;
+      clueId: string;
+      parts?: readonly CluePart[];
+      difficulty?: 1 | 2 | 3 | null;
+      ignoredWarnings?: readonly string[];
+      at?: Place;
+    }
+  | { type: "acceptClue"; letters: Letters; clueId: string }
+  /** The clue must be accepted. Null: back to a draft. */
+  | { type: "setFinalClue"; letters: Letters; clueId: string | null }
+  | { type: "removeClue"; letters: Letters; clueId: string }
+  /** What the maker says about an answer. Null takes a field out. */
+  | {
+      type: "setAnswer";
+      letters: Letters;
+      fields: {
+        [
+          K in
+            | "answer"
+            | "enumeration"
+            | "explanation"
+            | "note"
+            | "required"
+            | "revealer"
+        ]?: NonNullable<AnswerRecord[K]> | null;
+      };
+    }
+  /** The answer as written; the letters follow from it. */
+  | { type: "addThemeEntry"; answer: string; required?: boolean }
+  | { type: "removeThemeEntry"; letters: Letters };
+
+/** Changes to the puzzle's settings. */
+export type PuzzleCommand =
+  | { type: "exclude" | "allow"; word: string }
+  | {
+      type: "setAutofill";
+      settings: Partial<Pick<AutofillSettings, "minScore" | "wordLists">>;
+    }
+  | { type: "setRule"; rules: Partial<Rules> }
+  | { type: "setMeta"; meta: Partial<Meta> }
+  | { type: "setNotes"; notes: string };
+
+export type Command = GridCommand | AnswerCommand | PuzzleCommand;
