@@ -47,7 +47,7 @@ export interface MakerPuzzles extends PuzzleRepository {
 const still = (status: "here" | "gone"): RunningSync => {
   const nothing = (): void => {};
   return {
-    read: () => ({ status: { status }, clashes: 0 }),
+    read: () => ({ status: { status }, clashes: 0, there: false, held: null }),
     subscribe: () => nothing,
     look: nothing,
     now: nothing,

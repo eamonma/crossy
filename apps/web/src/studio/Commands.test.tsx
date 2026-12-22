@@ -71,6 +71,8 @@ async function open(rows: readonly string[]): Promise<void> {
       subscribe: () => () => {},
     },
     editHere: () => {},
+    look: () => {},
+    hold: () => {},
     save: () => Promise.resolve(),
     leaving: () => {},
     restore: () => Promise.resolve(),
