@@ -1,5 +1,5 @@
 // A definition's codes in words. The definitions themselves are the dictionaries' own text.
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { formOf } from "./meaning";
 import type { Definition, WordForm, WordKind } from "./types";
 

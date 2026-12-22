@@ -1,5 +1,6 @@
 // The clue warnings in words. checks.ts finds them.
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
+import { Copy as Shared } from "@crossy/copy/web";
 import { joinList } from "../../ui/listJoin";
 import type { ClueWarning } from "./checks";
 import type { EntryView } from "./model";
@@ -8,10 +9,10 @@ const text = Copy.studioClues.warning;
 
 /** "14 Across". */
 export const entryName = (entry: Pick<EntryView, "number" | "dir">): string =>
-  Copy.solve.clueName({ number: entry.number, direction: entry.dir });
+  Shared.solve.clueName({ number: entry.number, direction: entry.dir });
 /** "14A". */
 export const entryTag = (entry: Pick<EntryView, "number" | "dir">): string =>
-  Copy.solve.clueTag({ number: entry.number, direction: entry.dir });
+  Shared.solve.clueTag({ number: entry.number, direction: entry.dir });
 
 /** Entries named before the list is cut short. */
 const NAMED = 3;
