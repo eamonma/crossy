@@ -40,7 +40,7 @@ import { createLayoutStore } from "../layout/layoutStore";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
-import { StudioBoard } from "../board";
+import { AutofillBoard, motionActions } from "../motion";
 import { BOOK, panelTitle } from "../panels";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
@@ -190,6 +190,7 @@ export function Editor({
         allPuzzles: () => latestBack.current(),
       }),
     );
+    made.add(motionActions());
     return made;
   });
   const actions = useSyncExternalStore(registry.subscribe, registry.list);
@@ -289,7 +290,7 @@ export function Editor({
       />
       <Workspace
         layouts={layouts}
-        Board={StudioBoard}
+        Board={AutofillBoard}
         panelProps={panelProps}
         registry={registry}
         form={form}
