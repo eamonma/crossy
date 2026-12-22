@@ -30,6 +30,7 @@ import {
   useSurvey,
 } from "./useSelected";
 import "./panels.css";
+import { Figures } from "../Figures";
 
 const text = Copy.studioWords;
 
@@ -216,8 +217,8 @@ function Score({ score }: { score: number }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="tabular-nums">
-          {text.fill.score({ score })}
+        <span tabIndex={0}>
+          <Figures>{text.fill.score({ score })}</Figures>
         </span>
       </TooltipTrigger>
       <TooltipContent>{text.fill.scoreTip}</TooltipContent>

@@ -1,6 +1,7 @@
-// The Studio's board with autofill's animation over it and its bar beneath. It takes the board's own
-// props, so the frame mounts it where it would mount the board.
+// The Studio's board with autofill's animation over it and its bar beneath, or on a phone under the
+// tabs. It takes the board's own props, so the frame mounts it where it would mount the board.
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useSource } from "../../grid/source";
 import { StudioBoard } from "../board";
 import type { StudioBoardProps } from "../contracts";
@@ -18,7 +19,7 @@ const PASSES = new Set(["Shift", "Control", "Alt", "Meta", "Tab", "CapsLock"]);
 export function AutofillBoard(
   props: Omit<StudioBoardProps, "searching" | "over">,
 ) {
-  const { studio, services, form } = props;
+  const { studio, services, form, messageIn } = props;
   const { autofill: session, preferences } = services;
   const conductor = useMemo(
     () => conductorOf({ studio, session, preferences }),
@@ -35,6 +36,15 @@ export function AutofillBoard(
   useSkipping(watched, conductor, session);
   useQuietPanels(root, playing && showing.show === "replay");
   useRoomForBar(root);
+  const bar = (
+    <AutofillBar
+      studio={studio}
+      session={session}
+      conductor={conductor}
+      onShowFill={props.onShowFill}
+      under={messageIn === undefined ? "grid" : "tabs"}
+    />
+  );
 
   return (
     <div
@@ -62,12 +72,9 @@ export function AutofillBoard(
         open={explaining}
         onOpenChange={conductor.explaining.set}
       />
-      <AutofillBar
-        studio={studio}
-        session={session}
-        conductor={conductor}
-        onShowFill={props.onShowFill}
-      />
+      {messageIn === undefined
+        ? bar
+        : messageIn !== null && createPortal(bar, messageIn)}
     </div>
   );
 }

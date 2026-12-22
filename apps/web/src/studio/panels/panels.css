@@ -179,7 +179,6 @@
   color: var(--color-text-muted);
   font-family: var(--font-mono);
   font-size: var(--text-caption);
-  font-variant-numeric: tabular-nums;
 }
 .sw-word-means {
   grid-column: 1 / -1;

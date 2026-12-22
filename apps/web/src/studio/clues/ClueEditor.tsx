@@ -305,7 +305,7 @@ export function CluesPanel({ studio, services, form }: PanelProps) {
   deviceBook ??= createClueBook();
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex border-b border-border px-4 py-2">
+      <div className="sc-views flex border-b border-border px-4 py-2">
         <Segmented
           ariaLabel={text.title}
           value={view}

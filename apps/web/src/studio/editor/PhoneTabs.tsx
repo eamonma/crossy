@@ -2,11 +2,9 @@
 // whatever layout a computer last used. It scrolls sideways, and the tab in use is kept in sight.
 import { useEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/studio";
-import type { PanelId } from "../contracts";
+import type { PanelId, PhoneTab } from "../contracts";
+import { PHONE_TABS } from "../layout/phoneRoom";
 import { panelTab } from "../panels";
-
-export type PhoneTab = PanelId | "keyboard";
-export const PHONE_TABS = 48;
 
 export function PhoneTabs({
   tabs,

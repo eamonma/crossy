@@ -44,6 +44,7 @@ import type { StudioIntent } from "./intents";
 import { Losing, Ring, SymmetryPreview } from "./layers";
 import { NO_MARKS } from "./marks";
 import type { BoardMarks } from "../contracts";
+import { useStrip } from "./useStrip";
 import { entryLine, squareNames } from "./names";
 import { words } from "./words";
 
@@ -59,6 +60,7 @@ export function StudioBoard({
   searching,
   losing,
   over,
+  strip = null,
 }: StudioBoardProps) {
   const slices = useStudio(studio, (s) => s.view.slices);
   const entries = useStudio(studio, (s) => s.view.entries);
@@ -109,7 +111,8 @@ export function StudioBoard({
   const line = useAnnouncement(entry, session);
 
   const stage = useRef<HTMLDivElement>(null);
-  useBoardFollow(stage, pattern, cursor, direction);
+  useBoardFollow(stage, pattern, cursor, direction, strip === null);
+  useStrip(stage, strip, shape, cursor, entry?.squares, still);
 
   const perform = (intent: StudioIntent) => {
     input.send(intent);
@@ -173,7 +176,10 @@ export function StudioBoard({
       <div
         className="board-fit relative m-auto shrink-0"
         style={{
-          width: `max(min(100cqw, 100cqh * ${shape.cols / shape.rows}, ${shape.cols * LARGEST}px), ${shape.cols} * var(--cell-floor))`,
+          width:
+            strip !== null
+              ? shape.cols * strip
+              : `max(min(100cqw, 100cqh * ${shape.cols / shape.rows}, ${shape.cols * LARGEST}px), ${shape.cols} * var(--cell-floor))`,
         }}
       >
         <AccessGrid

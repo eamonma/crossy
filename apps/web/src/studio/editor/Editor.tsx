@@ -29,6 +29,7 @@ import type {
   ActionContext,
   LayoutControls,
   MenuRequest,
+  PhoneTab,
   StudioServices,
   StudioStore,
 } from "../contracts";
@@ -57,7 +58,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
-import type { PhoneTab } from "./PhoneTabs";
+import { useTyping } from "./useTyping";
 
 const PHONE = "(max-width: 767px)";
 const watchPhone = (tell: () => void): (() => void) => {
@@ -94,6 +95,8 @@ export function Editor({
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("keyboard");
+  const main = useRef<HTMLElement>(null);
+  const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [dialog, setDialog] = useState<
     "layouts" | "publish" | "settings" | "shortcuts" | null
@@ -316,7 +319,7 @@ export function Editor({
   );
   const close = (): void => setDialog(null);
   return (
-    <main className="st-editor">
+    <main ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
         studio={studio}
         layouts={{ ...layouts, reset: controls.reset }}
@@ -356,6 +359,7 @@ export function Editor({
         form={form}
         phoneTab={phoneTab}
         onPhoneTab={setPhoneTab}
+        typing={typing}
         say={setSaid}
         board={boardProps}
         over={(top) =>

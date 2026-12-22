@@ -276,6 +276,44 @@
   display: none;
 }
 
+/* The same in the Studio's own page, where the grid is a strip above this. What is left over the
+   system keyboard holds the entry, its answer, one line of what it means, the clue and the
+   buttons. */
+.st-editor[data-typing] {
+  & .sc-views,
+  & .sc-card + .sc-card {
+    display: none;
+  }
+  & .sc-page {
+    gap: 0.375rem;
+    padding-block: 0.375rem 1rem;
+  }
+  & .sc-steps {
+    padding-block: 0.25rem;
+  }
+  & .sc-answer > span {
+    flex-basis: 1.75rem;
+  }
+  & .sc-card {
+    flex: 1;
+  }
+  & .sc-definition-card {
+    padding-block: 0.25rem;
+    & > :first-child {
+      display: none;
+    }
+    & > * {
+      -webkit-line-clamp: 1;
+    }
+  }
+  & .sc-field {
+    min-height: 4.25rem;
+    padding-block: 0.5rem;
+    /* What stands over it comes with it. */
+    scroll-margin-top: 7.75rem;
+  }
+}
+
 /* Keys are drawn where there is a keyboard to press them on. */
 .sc-keys {
   display: none;

@@ -26,6 +26,7 @@ import type {
   PanelDefinition,
   PanelId,
   PanelProps,
+  PhoneTab,
   StudioAction,
   StudioBoardComponent,
   StudioBoardProps,
@@ -43,6 +44,7 @@ import type { LayoutStore } from "../layout/layoutStore";
 import { placeInWords } from "../layout/moveWords";
 import { nearest, placeAt, placesFor } from "../layout/moving";
 import type { Place } from "../layout/moving";
+import { phoneRoom } from "../layout/phoneRoom";
 import { phoneTabs } from "../layout/presets";
 import { dragLine, rangeOf, solve } from "../layout/solve";
 import type { Desk, Landed, Line, Rect } from "../layout/solve";
@@ -52,8 +54,8 @@ import { MoveWithKeys } from "./MoveWithKeys";
 import type { Moving } from "./MoveWithKeys";
 import { at, followPointer } from "./onDesk";
 import { PanelMenu } from "./PanelMenu";
-import { PHONE_TABS, PhoneTabs } from "./PhoneTabs";
-import type { PhoneTab } from "./PhoneTabs";
+import { PhoneTabs } from "./PhoneTabs";
+import { slide } from "./slide";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.panel;
@@ -70,6 +72,8 @@ export interface WorkspaceProps {
   form: "desktop" | "phone";
   phoneTab: PhoneTab;
   onPhoneTab: (tab: PhoneTab) => void;
+  /** A phone's system keyboard is up for a field under the grid. */
+  typing: boolean;
   /** Where commands about the room are added. */
   registry: ActionRegistry;
   /** Say something to a screen reader. */
@@ -127,6 +131,7 @@ export function Workspace(props: WorkspaceProps) {
   const [ref, room] = useSize();
   const [moving, setMoving] = useState<Moving | null>(null);
   const [sizing, setSizing] = useState<Sizing | null>(null);
+  const [message, setMessage] = useState<HTMLElement | null>(null);
   const phone = form === "phone";
   const editing = state.editing && !phone;
   const top = editing && state.maximized === null ? SHELF : 0;
@@ -151,21 +156,41 @@ export function Workspace(props: WorkspaceProps) {
     [desk, layout, phone],
   );
 
-  const { phoneTab } = props;
+  const { phoneTab, typing } = props;
+  const held = useMemo(
+    () =>
+      room === null || !phone
+        ? null
+        : phoneRoom({ ...room, shape, tab: phoneTab, typing }),
+    [room, phone, shape, phoneTab, typing],
+  );
   const rects = useMemo<ReadonlyMap<PanelId, Rect>>(() => {
     if (solved !== null) return solved.rects;
-    if (room === null) return new Map();
-    // A phone: the whole grid across the top, then the tabs, then the one in front.
+    if (room === null || held === null) return new Map();
+    // A phone: the grid across the top, then the tabs, then the one in front.
     const { width: w, height } = room;
-    const tall = Math.min((w * shape.rows) / shape.cols, 0.58 * height);
-    const below = tall + PHONE_TABS;
+    const { grid, below: y } = held;
     const found = new Map<PanelId, Rect>([
-      ["grid", { x: 0, y: 0, w, h: tall }],
+      ["grid", { x: 0, y: 0, w, h: grid }],
     ]);
     if (phoneTab !== "keyboard")
-      found.set(phoneTab, { x: 0, y: below, w, h: height - below });
+      found.set(phoneTab, { x: 0, y, w, h: height - y });
     return found;
-  }, [solved, room, shape, phoneTab]);
+  }, [solved, room, held, phoneTab]);
+
+  // Another tab can give the grid more or less of the room: the tabs slide to their new place. The
+  // system keyboard's own coming and going is useTyping's.
+  const was = useRef({ grid: 0, tab: phoneTab });
+  const gridHeight = held?.grid ?? 0;
+  useLayoutEffect(() => {
+    const { grid, tab } = was.current;
+    was.current = { grid: gridHeight, tab: phoneTab };
+    if (tab === phoneTab || grid === 0 || gridHeight === 0) return;
+    const under = ref.current?.querySelectorAll(
+      '.st-phone-tabs, .st-phone-keys, .st-panel:not([data-panel="grid"], [hidden])',
+    );
+    under?.forEach((part) => slide(part, grid - gridHeight));
+  }, [ref, gridHeight, phoneTab]);
 
   /** Focus a panel's name once the change that moved it is on the page. */
   const wantsFocus = useRef<PanelId | null>(null);
@@ -532,6 +557,8 @@ export function Workspace(props: WorkspaceProps) {
           studio={studio}
           services={panelProps.services}
           form={form}
+          strip={held?.strip ?? null}
+          {...(phone && { messageIn: message })}
           {...props.board}
         />
       </PanelRoot>
@@ -549,19 +576,16 @@ export function Workspace(props: WorkspaceProps) {
         </PanelRoot>
       ))}
 
-      {phone && room !== null && (
+      {held !== null && !typing && (
         <PhoneTabs
           tabs={TABS}
           current={phoneTab}
-          top={rects.get("grid")!.h}
+          top={held.grid}
           onSelect={props.onPhoneTab}
         />
       )}
-      {phone && room !== null && phoneTab === "keyboard" && (
-        <div
-          className="st-phone-keys"
-          style={{ top: rects.get("grid")!.h + PHONE_TABS }}
-        >
+      {held !== null && phoneTab === "keyboard" && (
+        <div className="st-phone-keys" style={{ top: held.below }}>
           <div className="st-phone-tools">
             <ToolSwitch studio={studio} />
           </div>
@@ -569,7 +593,15 @@ export function Workspace(props: WorkspaceProps) {
         </div>
       )}
 
-      {room !== null && props.over((rects.get("grid")?.h ?? 0) + PHONE_TABS)}
+      {held !== null && (
+        <div
+          ref={setMessage}
+          className="st-phone-message"
+          style={{ top: held.below }}
+        />
+      )}
+
+      {room !== null && props.over(held?.below ?? 0)}
 
       {solved?.lines.map((line) => {
         const range = line.live ? rangeOf(state.layout, solved, line) : null;

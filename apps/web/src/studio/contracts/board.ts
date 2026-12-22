@@ -32,6 +32,9 @@ export interface StudioBoardProps {
   readonly studio: StudioStore;
   readonly services: StudioServices;
   readonly form: "desktop" | "phone";
+  /** Only part of the grid shows, with squares this large, and the cursor's entry in the middle of
+   * it: a phone where clues are written. The whole grid when it is null or absent. */
+  readonly strip?: number | null;
   /** Right click, a long press, or the Menu key. Nothing opens when it is absent. */
   readonly onMenu?: (request: MenuRequest) => void;
   /** Errors, warnings and letter counts, by square. */
@@ -45,5 +48,8 @@ export interface StudioBoardProps {
   readonly over?: ReactNode;
   /** Bring the Fill panel up. The bar under the grid offers it where a run ended with fixes to try. */
   readonly onShowFill?: () => void;
+  /** Where the board says what autofill is doing, when that is not under the grid: on a phone, in
+   * the place under the tabs, so the grid never moves for it. Null until the page has it. */
+  readonly messageIn?: HTMLElement | null;
 }
 export type StudioBoardComponent = ComponentType<StudioBoardProps>;

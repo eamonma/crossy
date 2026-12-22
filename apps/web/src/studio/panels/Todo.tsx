@@ -109,12 +109,14 @@ function Row({
         {entry.pattern}
       </span>
       {words !== null && (
-        <span className="ml-auto text-caption text-text-muted tabular-nums">
+        <span className="ml-auto text-caption text-text-muted">
           {words === 0 ? (
             text.noWords
           ) : (
             <>
-              <span aria-hidden>{words.toLocaleString("en-US")}</span>
+              <span className="tabular-nums" aria-hidden>
+                {words.toLocaleString("en-US")}
+              </span>
               <span className="sr-only">{text.wordsFit({ count: words })}</span>
             </>
           )}
