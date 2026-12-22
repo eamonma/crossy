@@ -76,6 +76,10 @@ describe("autofill", () => {
     expect(panel.looks()).not.toContain("...");
     await panel.press("Accept word");
     expect(panel.studio.read().view.numbers.suggestedSquares).toBe(6);
+    expect(panel.text()).toContain("Accept the words you want to keep.");
+    await panel.press("Accept all suggestions");
+    expect(panel.text()).toContain("Autofill filled 9 squares.");
+    expect(panel.text()).not.toContain("Accept the words");
   });
 
   test("a result that is waiting to be drawn is not given away", async () => {

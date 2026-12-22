@@ -164,6 +164,15 @@ describe("the first search on the page", () => {
     expect(spoken()).toBe(
       "Autofill filled 3 squares. Accept the words you want to keep.",
     );
+    // Some of them accepted, then all: it still says how many it filled.
+    const accept = (squares: number[]) =>
+      act(() => studio.run({ type: "accept", squares }));
+    accept([LETTERS[0]![0]]);
+    expect(spoken()).toBe(
+      "Autofill filled 3 squares. Accept the words you want to keep.",
+    );
+    accept(LETTERS.map(([q]) => q));
+    expect(spoken()).toBe("Autofill filled 3 squares.");
   });
 
   it("is skipped by any key, which does nothing else", () => {

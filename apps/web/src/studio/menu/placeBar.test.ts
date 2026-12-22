@@ -66,13 +66,26 @@ describe("where the bar beside an area stands", () => {
       expect(meets(at, boxOf(grid, shape, [letter]))).toBe(false);
   });
 
-  it("prefers bare room beside the grid to squares, and squares nearby to a panel far off", () => {
+  it("never covers a panel beside the grid, wherever the area is", () => {
+    // As in the steps: a list, the grid with a little air, the selected entry.
+    const panels = [
+      { x: 0, y: 0, w: 176, h: 700 },
+      { x: 824, y: 0, w: 176, h: 700 },
+    ];
+    for (let left = 0; left < 10; left += 1)
+      for (let top = 0; top < 10; top += 1)
+        for (const errors of [[], squares(0, 0, 10, 10)]) {
+          const at = place(squares(left, top, 1, 1), { panels, errors })!;
+          for (const panel of panels) expect(meets(at, panel)).toBe(false);
+        }
+    // With no other place its commands go to the toolbar.
+    expect(place(squares(0, 0, 10, 10), { panels })).toBeNull();
+  });
+
+  it("prefers bare room beside the grid to squares", () => {
     const wide = { ...room, w: 1400 };
     const at = place(squares(8, 4, 2, 2), { room: wide })!;
     expect(meets(at, grid)).toBe(false);
-    const panel = { x: 800, y: 0, w: 600, h: 700 };
-    const kept = place(squares(1, 4, 2, 2), { room: wide, panels: [panel] })!;
-    expect(meets(kept, panel)).toBe(false);
   });
 
   it("stands beside a whole grid, and has no place when there is no room", () => {

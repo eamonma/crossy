@@ -1,16 +1,27 @@
 // The bar over an open puzzle. While a layout is being edited it says so instead, with the ways to
 // finish: Reset layout, Save as new layout and Done.
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import {
   ArrowLeftIcon,
+  CheckIcon,
+  ChevronDownIcon,
   DotsHorizontalIcon,
-  MixerHorizontalIcon,
   ResetIcon,
   UpdateIcon,
 } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -23,11 +34,21 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { isMacPlatform } from "../../shortcuts/chords";
+import { keyHint } from "../actions/rows";
 import { useStudio } from "../contracts";
-import type { SaveState, StudioStore, SyncNotice } from "../contracts";
-import { LayoutPicture } from "../layout/LayoutPicture";
+import type {
+  SaveState,
+  StudioServices,
+  StudioStore,
+  SyncNotice,
+} from "../contracts";
+import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
-import { PRESETS } from "../layout/presets";
+import { MORE_LAYOUTS, PRESETS, STEPS, keyOfStep } from "../layout/presets";
+import { useFindings } from "../panels/findings";
+import { stepsLeft } from "./steps";
+import type { StepsLeft } from "./steps";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.editor;
@@ -37,6 +58,9 @@ const canHover = (): boolean => !window.matchMedia("(hover: none)").matches;
 export interface TopBarProps {
   studio: StudioStore;
   account: SyncNotice | null;
+  services: Pick<StudioServices, "ignored" | "definitions">;
+  /** The row of commands under the bar is showing, and has the switch for what a click does. */
+  toolbar: boolean;
   layouts: LayoutStore;
   layout: DeskState;
   form: "desktop" | "phone";
@@ -47,12 +71,35 @@ export interface TopBarProps {
   onRedo: () => void;
   onBack: () => void;
   onLayouts: () => void;
+  /** The saved line opens and closes a list. Null: there is none. */
+  savedList: { readonly open: boolean; readonly toggle: () => void } | null;
   onCommands: (from: HTMLElement) => void;
   onPublish: () => void;
+  /** Review is open and publishes from its own foot, so the filled button is there. */
+  publishInReview: boolean;
+}
+
+/** What each step has left, as the puzzle stands, and whether an error stops it being published. */
+function useLeft({
+  studio,
+  services,
+}: Pick<TopBarProps, "studio" | "services">): {
+  left: StepsLeft;
+  errors: boolean;
+} {
+  const document = useStudio(studio, (s) => s.document);
+  const view = useStudio(studio, (s) => s.view);
+  const findings = useFindings(studio, services);
+  const left = useMemo(
+    () => stepsLeft(document, view, findings),
+    [document, view, findings],
+  );
+  return { left, errors: findings.errors.length > 0 };
 }
 
 export function TopBar(props: TopBarProps) {
   const { form, layout } = props;
+  const { left, errors } = useLeft(props);
   if (layout.editing && form === "desktop") return <EditingBar {...props} />;
   const undo = (
     <IconButton
@@ -72,12 +119,13 @@ export function TopBar(props: TopBarProps) {
         studio={props.studio}
         account={props.account}
         field={props.title}
+        list={props.savedList}
       />
       {form === "phone" ? (
         undo
       ) : (
         <>
-          <LayoutRow {...props} />
+          <StepRow {...props} left={left} />
           <div className="st-bar-group">
             {undo}
             <IconButton
@@ -88,8 +136,15 @@ export function TopBar(props: TopBarProps) {
               <ResetIcon className="-scale-x-100" />
             </IconButton>
           </div>
-          <ToolSwitch studio={props.studio} />
-          <Button variant="secondary" size="lg" onClick={props.onPublish}>
+          {!props.toolbar && <ToolSwitch studio={props.studio} />}
+          <Button
+            variant={
+              // A warning never makes publishing wait.
+              errors || props.publishInReview ? "secondary" : "default"
+            }
+            size="lg"
+            onClick={props.onPublish}
+          >
             {words.publish}
           </Button>
         </>
@@ -141,15 +196,17 @@ function PuzzleTitle({
   studio,
   account,
   field,
+  list,
 }: {
   studio: StudioStore;
   account: SyncNotice | null;
   field: RefObject<HTMLInputElement | null>;
+  list: TopBarProps["savedList"];
 }) {
   const title = useStudio(studio, (s) => s.document.meta.title);
   const editable = useStudio(studio, (s) => s.editable);
-  const numbers = useStudio(studio, (s) => s.view.numbers);
   const save = useStudio(studio, (s) => s.save);
+  const failed = save.status === "failed" || undefined;
   return (
     <div className="st-title">
       <input
@@ -172,47 +229,75 @@ function PuzzleTitle({
         }}
       />
       <span className="st-title-facts">
-        <span className="truncate">
-          {words.progress({
-            filled: numbers.filledEntries,
-            total: numbers.wordCount,
-          })}
-        </span>
-        {editable && (
-          <span data-failed={save.status === "failed" || undefined}>
-            {saveWords(save, account)}
-          </span>
-        )}
+        {(editable || list?.open === true) &&
+          (list === null ? (
+            <span data-failed={failed}>{saveWords(save, account)}</span>
+          ) : (
+            <button
+              type="button"
+              className="st-saved"
+              data-failed={failed}
+              aria-expanded={list.open}
+              onClick={list.toggle}
+            >
+              {saveWords(save, account)}
+              <ChevronDownIcon aria-hidden />
+            </button>
+          ))}
       </span>
     </div>
   );
 }
 
-function LayoutRow({ layouts, layout, onLayouts }: TopBarProps) {
+/**
+ * The steps of making a puzzle, by name and in the order of work, each with how much it has left.
+ * A step is a layout: the same frame with another list beside the grid. The layouts that are not
+ * steps are in the menu after them.
+ */
+function StepRow({
+  layouts,
+  layout,
+  onLayouts,
+  left,
+}: TopBarProps & { left: StepsLeft }) {
   const copy = Copy.studio.layout;
   const row = useRef<HTMLDivElement>(null);
-  const all = [...PRESETS, ...layout.saved];
+  const mac = useMemo(() => isMacPlatform(navigator.userAgent), []);
+  const other = [...MORE_LAYOUTS, ...layout.saved].find(
+    ({ id }) => id === layout.current,
+  );
+  const said = (name: string, count: number | null): string =>
+    count === null
+      ? name
+      : count === 0
+        ? copy.nothingLeft({ name })
+        : copy.left({ name, count });
   return (
     <div className="st-bar-group">
       <div
         ref={row}
         role="radiogroup"
-        aria-label={copy.title}
+        aria-label={copy.steps}
         className="st-segments"
         onKeyDown={(e) => {
           const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
           if (by === undefined) return;
           e.preventDefault();
-          const i = all.findIndex((one) => one.id === layout.current);
-          const next = all[(i + by + all.length) % all.length]!;
+          // With none of them chosen, the keys start from either end.
+          const i = STEPS.findIndex((one) => one.id === layout.current);
+          const from = i < 0 && by < 0 ? 0 : i;
+          const next = STEPS[(from + by + STEPS.length) % STEPS.length]!;
           layouts.select(next.id);
           row.current
             ?.querySelector<HTMLElement>(`[data-layout="${next.id}"]`)
             ?.focus();
         }}
       >
-        {all.map(({ id, name }) => {
+        {STEPS.map((step, index) => {
+          const { id, name, about } = step;
+          const key = keyHint(keyOfStep(step), mac);
           const current = id === layout.current;
+          const count = left[id];
           return (
             <Tooltip key={id}>
               <TooltipTrigger asChild>
@@ -220,32 +305,93 @@ function LayoutRow({ layouts, layout, onLayouts }: TopBarProps) {
                   type="button"
                   role="radio"
                   data-layout={id}
-                  className="st-segment"
+                  className="st-segment st-step"
                   aria-checked={current}
                   aria-label={
-                    current && layout.changed ? copy.current({ name }) : name
+                    current && layout.changed
+                      ? copy.current({ name: said(name, count) })
+                      : said(name, count)
                   }
-                  tabIndex={current ? 0 : -1}
+                  tabIndex={
+                    current || (other !== undefined && index === 0) ? 0 : -1
+                  }
                   onClick={() => layouts.select(id)}
                 >
-                  <LayoutPicture layout={layouts.layoutFor(id)} />
-                  {current && <span className="st-segment-name">{name}</span>}
+                  {name}
+                  {count !== null &&
+                    (count === 0 ? (
+                      <CheckIcon className="st-step-done" aria-hidden />
+                    ) : (
+                      <span className="st-step-left" aria-hidden>
+                        <Figures>{count.toLocaleString("en-US")}</Figures>
+                      </span>
+                    ))}
                 </button>
               </TooltipTrigger>
-              <TooltipContent
-                side="bottom"
-                sideOffset={6}
-                hidden={current || !canHover()}
-              >
-                {name}
+              <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
+                <span className="st-tip">
+                  {about}
+                  {key !== null && <kbd>{key}</kbd>}
+                </span>
               </TooltipContent>
             </Tooltip>
           );
         })}
       </div>
-      <IconButton label={copy.all} onClick={onLayouts}>
-        <MixerHorizontalIcon />
-      </IconButton>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="st-segment st-more-layouts"
+                data-current={other !== undefined || undefined}
+              >
+                {other?.name ?? copy.more}
+                <ChevronDownIcon aria-hidden />
+              </button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
+            {copy.moreAbout}
+          </TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="start" className="min-w-56">
+          <DropdownMenuRadioGroup
+            value={layout.current}
+            onValueChange={(id) => layouts.select(id)}
+          >
+            <DropdownMenuLabel>{copy.tools}</DropdownMenuLabel>
+            {MORE_LAYOUTS.map(({ id, name }) => (
+              <DropdownMenuRadioItem key={id} value={id}>
+                {name}
+              </DropdownMenuRadioItem>
+            ))}
+            {layout.saved.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{copy.yours}</DropdownMenuLabel>
+                {layout.saved.map(({ id, name }) => (
+                  <DropdownMenuRadioItem key={id} value={id}>
+                    {name}
+                  </DropdownMenuRadioItem>
+                ))}
+              </>
+            )}
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => layouts.edit(true)}>
+            {copy.edit}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={!layout.changed}
+            onSelect={() => layouts.reset()}
+          >
+            {copy.reset}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onLayouts}>{copy.all}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {layout.changed && (
         <IconButton label={copy.reset} onClick={() => layouts.reset()}>
           <UpdateIcon />

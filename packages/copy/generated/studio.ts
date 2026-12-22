@@ -354,11 +354,6 @@ export const studio = {
      */
     loading: "Opening the puzzle…",
     /**
-     * {filled} of {total} entries filled
-     * Note: Under the title in the top bar. total is how many entries the grid has.
-     */
-    progress: (args: { filled: number; total: number }): string => integer.format(args.filled) + " of " + integer.format(args.total) + " entries filled",
-    /**
      * Saved
      * Note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.
      */
@@ -383,6 +378,11 @@ export const studio = {
      * Note: Button in the top bar. It says that publishing is not available yet.
      */
     publish: "Publish puzzle",
+    /**
+     * This puzzle isn't ready to publish. Errors and warnings lists what is left.
+     * Note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
+     */
+    publishLeft: "This puzzle isn’t ready to publish. Errors and warnings lists what is left.",
     publishSoon: {
       /**
        * Publishing isn't available yet.
@@ -764,22 +764,10 @@ export const studio = {
        */
       name: "Fill",
       /**
-       * Fill the grid one entry at a time.
+       * Fill the grid, with a list of what's left.
        * Note: What the Fill layout is for.
        */
-      about: "Fill the grid one entry at a time.",
-    },
-    fillAndTodo: {
-      /**
-       * Fill and to do
-       * Note: The name of a layout: a set of panels for one step of making a puzzle.
-       */
-      name: "Fill and to do",
-      /**
-       * Fill the grid with a list of what's left.
-       * Note: What the Fill and to do layout is for.
-       */
-      about: "Fill the grid with a list of what’s left.",
+      about: "Fill the grid, with a list of what’s left.",
     },
     allFillTools: {
       /**
@@ -800,10 +788,22 @@ export const studio = {
        */
       name: "Clues",
       /**
-       * Write the clues with the grid beside them.
+       * Write the clues one entry at a time, with the grid at full size.
        * Note: What the Clues layout is for.
        */
-      about: "Write the clues with the grid beside them.",
+      about: "Write the clues one entry at a time, with the grid at full size.",
+    },
+    allClueTools: {
+      /**
+       * All clue tools
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "All clue tools",
+      /**
+       * Write the clues with the list of clues and the words that fit open.
+       * Note: What the All clue tools layout is for.
+       */
+      about: "Write the clues with the list of clues and the words that fit open.",
     },
     review: {
       /**
@@ -812,16 +812,16 @@ export const studio = {
        */
       name: "Review",
       /**
-       * Fix errors and warnings before you publish.
+       * Fix errors and warnings, then publish.
        * Note: What the Review layout is for.
        */
-      about: "Fix errors and warnings before you publish.",
+      about: "Fix errors and warnings, then publish.",
     },
   },
   layout: {
     /**
      * Layouts
-     * Note: Heading of the box that lists the layouts, and the spoken label of the row of them in the top bar.
+     * Note: Heading of the box that lists the layouts.
      */
     title: "Layouts",
     /**
@@ -831,9 +831,59 @@ export const studio = {
     description: "Switch at any time. Your puzzle stays the same.",
     /**
      * All layouts
-     * Note: Spoken label of the button that opens the list of layouts.
+     * Note: Last row of the Layouts menu. It opens the box that lists every layout with what it is for.
      */
     all: "All layouts",
+    /**
+     * Steps
+     * Note: Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review.
+     */
+    steps: "Steps",
+    /**
+     * Layouts
+     * Note: Button at the end of the row of steps. It opens the other layouts and the person's own.
+     */
+    more: "Layouts",
+    /**
+     * More layouts, and your own
+     * Note: Tip of that button.
+     */
+    moreAbout: "More layouts, and your own",
+    /**
+     * {name}, {count} left
+     * Note: Spoken label of a step that has things left to do. name is the step's: Fill. count is how many.
+     */
+    left: (args: { name: string; count: number }): string => args.name + ", " + integer.format(args.count) + " left",
+    /**
+     * {name}, nothing left
+     * Note: Spoken label of a step with nothing left to do.
+     */
+    nothingLeft: (args: { name: string }): string => args.name + ", nothing left",
+    /**
+     * Earlier {name}
+     * Note: Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill, Clues or Review.
+     */
+    earlier: (args: { name: string }): string => "Earlier " + args.name,
+    /**
+     * Fill and to do
+     * Note: The same, for a layout the Studio no longer has.
+     */
+    fillAndTodo: "Fill and to do",
+    /**
+     * The first step with something left
+     * Note: In the choice of layout for new puzzles, the first of the list: no fixed layout, but the step the puzzle needs first.
+     */
+    firstStep: "The first step with something left",
+    /**
+     * Your layouts
+     * Note: Heading over the layouts a person saved, in the Layouts menu.
+     */
+    yours: "Your layouts",
+    /**
+     * More tools open
+     * Note: Heading over the layouts that show more panels at once, in the Layouts menu.
+     */
+    tools: "More tools open",
     /**
      * Edit layout
      * Note: Button that shows the name of every panel, so they can be moved, closed and added.
@@ -906,7 +956,7 @@ export const studio = {
     dragHint: "Drag a panel by its name to move it. Drag a line between panels to resize.",
     /**
      * {name}, changed
-     * Note: Spoken after the name of a layout the person has changed.
+     * Note: Spoken label of the step or layout in use when the person has changed its panels. name can hold what is left too: Fill, 71 left.
      */
     current: (args: { name: string }): string => args.name + ", changed",
   },
@@ -2885,6 +2935,16 @@ export const studioControls = {
      * Note: Heading in the toolbar over commands for the whole grid.
      */
     grid: "Grid",
+    /**
+     * More
+     * Note: Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens.
+     */
+    more: "More",
+    /**
+     * Every command for this. A right click on the grid opens the same menu.
+     * Note: Tip of that button.
+     */
+    moreAbout: "Every command for this. A right click on the grid opens the same menu.",
   },
   refused: {
     /**
@@ -3190,7 +3250,7 @@ export const studioFill = {
     },
     /**
      * Accept the words you want to keep.
-     * Note: Follows the line that says how many squares autofill filled. The words are suggestions until they are accepted.
+     * Note: Follows the line that says autofill filled the grid, or that a grid was built, until no suggestion is left to accept.
      */
     filledNext: "Accept the words you want to keep.",
     /**
@@ -3311,10 +3371,10 @@ export const studioFill = {
      */
     progress: "Building a grid around your theme entries…",
     /**
-     * The grid is built and filled. Accept the words you want to keep.
-     * Note: After Build a grid worked. Every word but the theme entries is a suggestion.
+     * The grid is built and filled.
+     * Note: After Build a grid worked. studioFill.ending.filledNext follows it while there are suggestions to accept.
      */
-    filled: "The grid is built and filled. Accept the words you want to keep.",
+    filled: "The grid is built and filled.",
     /**
      * Building stopped. Your grid is as it was.
      * Note: The person stopped Build a grid before a grid was found.
@@ -3809,34 +3869,12 @@ export const studioWords = {
      */
     goTo: (args: { entry: string }): string => "Go to " + args.entry,
   },
-  /**
-   * Undo
-   * Note: Button after something was done. Takes it back.
-   */
-  undo: "Undo",
-  /**
-   * Close
-   * Note: Button that takes away a message. Nothing else changes.
-   */
-  dismiss: "Close",
-  list: {
-    /**
-     * {percent}% loaded
-     * Note: How much of the word list has come.
-     */
-    loaded: (args: { percent: number }): string => integer.format(args.percent) + "% loaded",
-    /**
-     * You can type while it loads.
-     * Note: Under Loading the word list….
-     */
-    loadingHint: "You can type while it loads.",
-    /**
-     * Try again
-     * Note: Button after the word list did not load.
-     */
-    retry: "Try again",
-  },
   fill: {
+    /**
+     * No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.
+     * Note: In the Fill panel beside a new puzzle that has theme entries and an empty grid, in place of the list of words. Build a grid is the button in the Theme entries panel.
+     */
+    notYet: "No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.",
     /**
      * Stop autofill
      * Note: Button while autofill works. What it has so far is kept.
@@ -4176,6 +4214,33 @@ export const studioWords = {
       done: "Done",
     },
   },
+  /**
+   * Undo
+   * Note: Button after something was done. Takes it back.
+   */
+  undo: "Undo",
+  /**
+   * Close
+   * Note: Button that takes away a message. Nothing else changes.
+   */
+  dismiss: "Close",
+  list: {
+    /**
+     * {percent}% loaded
+     * Note: How much of the word list has come.
+     */
+    loaded: (args: { percent: number }): string => integer.format(args.percent) + "% loaded",
+    /**
+     * You can type while it loads.
+     * Note: Under Loading the word list….
+     */
+    loadingHint: "You can type while it loads.",
+    /**
+     * Try again
+     * Note: Button after the word list did not load.
+     */
+    retry: "Try again",
+  },
   todo: {
     /**
      * {count, plural, one {# left} other {# left}}
@@ -4324,6 +4389,112 @@ export const studioWords = {
      * Note: Button beside an ignored warning.
      */
     unignore: "Stop ignoring",
+    warning: {
+      /**
+       * {count, plural, one {# clue has warnings.} other {# clues have warnings.}}
+       * Note: A warning. count is how many clues the clue checks have something to say about. Show, beside it, lists them.
+       */
+      clues: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " clue has warnings.";
+          default:
+            return integer.format(args.count) + " clues have warnings.";
+        }
+      },
+      /**
+       * {count, plural, one {# black square has no partner on the other side of the grid.} other {# black squares have no partner on the other side of the grid.}}
+       * Note: A warning. The puzzle asks for symmetry.
+       */
+      notSymmetric: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " black square has no partner on the other side of the grid.";
+          default:
+            return integer.format(args.count) + " black squares have no partner on the other side of the grid.";
+        }
+      },
+      /**
+       * The grid has {count} entries. This kind of puzzle has {max} at most.
+       * Note: A warning.
+       */
+      tooManyWords: (args: { count: number; max: number }): string => "The grid has " + integer.format(args.count) + " entries. This kind of puzzle has " + integer.format(args.max) + " at most.",
+      /**
+       * {count, plural, one {# entry has fewer than {min} letters.} other {# entries have fewer than {min} letters.}}
+       * Note: A warning.
+       */
+      entryTooShort: (args: { count: number; min: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " entry has fewer than " + integer.format(args.min) + " letters.";
+          default:
+            return integer.format(args.count) + " entries have fewer than " + integer.format(args.min) + " letters.";
+        }
+      },
+      /**
+       * {count, plural, one {# square is in only one entry.} other {# squares are in only one entry.}}
+       * Note: A warning.
+       */
+      squareUnchecked: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " square is in only one entry.";
+          default:
+            return integer.format(args.count) + " squares are in only one entry.";
+        }
+      },
+      /**
+       * {count, plural, one {Black squares cut # square off from the rest of the grid.} other {Black squares cut # squares off from the rest of the grid.}}
+       * Note: A warning.
+       */
+      notConnected: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Black squares cut " + integer.format(args.count) + " square off from the rest of the grid.";
+          default:
+            return "Black squares cut " + integer.format(args.count) + " squares off from the rest of the grid.";
+        }
+      },
+      /**
+       * {answer} is in the grid {count} times.
+       * Note: A warning. count is 2 or more.
+       */
+      repeatedAnswer: (args: { answer: string; count: number }): string => args.answer + " is in the grid " + integer.format(args.count) + " times.",
+      /**
+       * {word} is in more than one answer: {answers}.
+       * Note: A warning. answers is a list such as HOTDOG and DOGHOUSE.
+       */
+      repeatedWord: (args: { word: string; answers: string }): string => args.word + " is in more than one answer: " + args.answers + ".",
+      /**
+       * {word} may be in more than one answer: {answers}.
+       * Note: A warning, when it is not certain where the spaces in an answer go.
+       */
+      repeatedWordGuessed: (args: { word: string; answers: string }): string => args.word + " may be in more than one answer: " + args.answers + ".",
+      /**
+       * {count, plural, one {A required theme entry is not in the grid: {answers}.} other {# required theme entries are not in the grid: {answers}.}}
+       * Note: A warning.
+       */
+      themeEntryNotInGrid: (args: { count: number; answers: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "A required theme entry is not in the grid: " + args.answers + ".";
+          default:
+            return integer.format(args.count) + " required theme entries are not in the grid: " + args.answers + ".";
+        }
+      },
+      /**
+       * {count, plural, one {# clue mentions an entry whose answer has changed.} other {# clues mention entries whose answers have changed.}}
+       * Note: A warning.
+       */
+      referenceChanged: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " clue mentions an entry whose answer has changed.";
+          default:
+            return integer.format(args.count) + " clues mention entries whose answers have changed.";
+        }
+      },
+    },
     error: {
       /**
        * {count, plural, one {# square is empty.} other {# squares are empty.}}
@@ -4431,100 +4602,6 @@ export const studioWords = {
        * Note: An error.
        */
       oversizeGrid: (args: { cols: number; rows: number; max: number }): string => "The grid is " + integer.format(args.cols) + " by " + integer.format(args.rows) + ". The largest that can be played is " + integer.format(args.max) + " by " + integer.format(args.max) + ".",
-    },
-    warning: {
-      /**
-       * {count, plural, one {# black square has no partner on the other side of the grid.} other {# black squares have no partner on the other side of the grid.}}
-       * Note: A warning. The puzzle asks for symmetry.
-       */
-      notSymmetric: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " black square has no partner on the other side of the grid.";
-          default:
-            return integer.format(args.count) + " black squares have no partner on the other side of the grid.";
-        }
-      },
-      /**
-       * The grid has {count} entries. This kind of puzzle has {max} at most.
-       * Note: A warning.
-       */
-      tooManyWords: (args: { count: number; max: number }): string => "The grid has " + integer.format(args.count) + " entries. This kind of puzzle has " + integer.format(args.max) + " at most.",
-      /**
-       * {count, plural, one {# entry has fewer than {min} letters.} other {# entries have fewer than {min} letters.}}
-       * Note: A warning.
-       */
-      entryTooShort: (args: { count: number; min: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " entry has fewer than " + integer.format(args.min) + " letters.";
-          default:
-            return integer.format(args.count) + " entries have fewer than " + integer.format(args.min) + " letters.";
-        }
-      },
-      /**
-       * {count, plural, one {# square is in only one entry.} other {# squares are in only one entry.}}
-       * Note: A warning.
-       */
-      squareUnchecked: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " square is in only one entry.";
-          default:
-            return integer.format(args.count) + " squares are in only one entry.";
-        }
-      },
-      /**
-       * {count, plural, one {Black squares cut # square off from the rest of the grid.} other {Black squares cut # squares off from the rest of the grid.}}
-       * Note: A warning.
-       */
-      notConnected: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "Black squares cut " + integer.format(args.count) + " square off from the rest of the grid.";
-          default:
-            return "Black squares cut " + integer.format(args.count) + " squares off from the rest of the grid.";
-        }
-      },
-      /**
-       * {answer} is in the grid {count} times.
-       * Note: A warning. count is 2 or more.
-       */
-      repeatedAnswer: (args: { answer: string; count: number }): string => args.answer + " is in the grid " + integer.format(args.count) + " times.",
-      /**
-       * {word} is in more than one answer: {answers}.
-       * Note: A warning. answers is a list such as HOTDOG and DOGHOUSE.
-       */
-      repeatedWord: (args: { word: string; answers: string }): string => args.word + " is in more than one answer: " + args.answers + ".",
-      /**
-       * {word} may be in more than one answer: {answers}.
-       * Note: A warning, when it is not certain where the spaces in an answer go.
-       */
-      repeatedWordGuessed: (args: { word: string; answers: string }): string => args.word + " may be in more than one answer: " + args.answers + ".",
-      /**
-       * {count, plural, one {A required theme entry is not in the grid: {answers}.} other {# required theme entries are not in the grid: {answers}.}}
-       * Note: A warning.
-       */
-      themeEntryNotInGrid: (args: { count: number; answers: string }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "A required theme entry is not in the grid: " + args.answers + ".";
-          default:
-            return integer.format(args.count) + " required theme entries are not in the grid: " + args.answers + ".";
-        }
-      },
-      /**
-       * {count, plural, one {# clue mentions an entry whose answer has changed.} other {# clues mention entries whose answers have changed.}}
-       * Note: A warning.
-       */
-      referenceChanged: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " clue mentions an entry whose answer has changed.";
-          default:
-            return integer.format(args.count) + " clues mention entries whose answers have changed.";
-        }
-      },
     },
   },
   wordList: {
@@ -4660,10 +4737,10 @@ export const studioWords = {
      */
     field: "Theme entry",
     /**
-     * Type a word or phrase
+     * Word or phrase
      * Note: Inside the field when it is empty.
      */
-    placeholder: "Type a word or phrase",
+    placeholder: "Word or phrase",
     /**
      * Add
      * Note: Button beside the field.

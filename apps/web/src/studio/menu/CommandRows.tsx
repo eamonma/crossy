@@ -7,7 +7,7 @@ import { useCommands } from "../../commands/CommandMenuProvider";
 import type { Command } from "../../commands/types";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { GROUP_ORDER } from "../actions/registry";
-import { keyText, rowOf, useActionsNow } from "../actions/rows";
+import { keyHint, rowOf, useActionsNow } from "../actions/rows";
 import type { ActionContext, StudioAction } from "../contracts";
 
 export function CommandRows({
@@ -27,6 +27,7 @@ export function CommandRows({
       .filter((action) => action.applies?.(context) !== false)
       .map((action): Command => {
         const row = rowOf(action, context, actions);
+        const key = keyHint(row.key, mac);
         return {
           id: row.id,
           label: row.title,
@@ -36,7 +37,7 @@ export function CommandRows({
             rank: GROUP_ORDER.indexOf(action.group),
           },
           ...(action.keywords !== undefined && { keywords: action.keywords }),
-          ...(row.key !== undefined && { shortcut: keyText(row.key, mac) }),
+          ...(key !== null && { shortcut: key }),
           ...(row.checked === true && { checked: true }),
           ...(row.reason !== null && { disabled: true, hint: row.reason }),
           // A row has room for "Removes 17 letters" and not for a sentence.

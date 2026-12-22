@@ -38,6 +38,8 @@ export interface PanelProps {
   readonly layout: LayoutControls;
   /** `phone`: one tab under the grid, with no moving or sizing. */
   readonly form: "desktop" | "phone";
+  /** What the frame puts at the foot of this panel (./slots). */
+  readonly Foot?: ComponentType<PanelProps>;
 }
 
 /** Width and height in points. */

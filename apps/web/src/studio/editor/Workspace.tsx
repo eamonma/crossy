@@ -22,6 +22,7 @@ import { StudioKeys } from "../board";
 import { useStudio } from "../contracts";
 import type {
   ActionRegistry,
+  FrameSlots,
   KeyBinding,
   PanelDefinition,
   PanelId,
@@ -47,6 +48,7 @@ import type { Place } from "../layout/moving";
 import { phoneRoom } from "../layout/phoneRoom";
 import { phoneTabs } from "../layout/presets";
 import { dragLine, rangeOf, solve } from "../layout/solve";
+import { standInFor } from "../layout/standIn";
 import type { Desk, Landed, Line, Rect } from "../layout/solve";
 import { BOOK, PANELS, panelTitle } from "../panels";
 import { CellChrome } from "./CellChrome";
@@ -68,7 +70,11 @@ const DRAG_AFTER = 6;
 export interface WorkspaceProps {
   layouts: LayoutStore;
   Board: StudioBoardComponent;
-  panelProps: Omit<PanelProps, "form">;
+  panelProps: Omit<PanelProps, "form" | "Foot">;
+  slots: FrameSlots;
+  /** The saved line's list is open, in the place of the list beside the grid. */
+  savedList: boolean;
+  onSavedListClose: () => void;
   form: "desktop" | "phone";
   phoneTab: PhoneTab;
   onPhoneTab: (tab: PhoneTab) => void;
@@ -97,6 +103,8 @@ interface Sizing {
 export const GRID = '[data-panel="grid"] [role="grid"]';
 export const focusGrid = (within: ParentNode): void =>
   within.querySelector<HTMLElement>(GRID)?.focus({ preventScroll: true });
+const focusFirst = (element: HTMLElement | null): void =>
+  element?.focus({ preventScroll: true });
 const lineKey = (line: Line): string =>
   line.kind === "column"
     ? `column-${line.after}`
@@ -164,14 +172,29 @@ export function Workspace(props: WorkspaceProps) {
         : phoneRoom({ ...room, shape, tab: phoneTab, typing }),
     [room, phone, shape, phoneTab, typing],
   );
+  const { SavedList, ReviewFoot } = props.slots;
+  const listed = props.savedList && SavedList !== undefined;
+  const standIn = useMemo(
+    () => (listed && solved !== null ? standInFor(solved) : null),
+    [listed, solved],
+  );
+  const savedAt = standIn?.rect ?? (listed ? held?.front : undefined);
   const rects = useMemo<ReadonlyMap<PanelId, Rect>>(() => {
-    if (solved !== null) return solved.rects;
+    if (solved !== null) {
+      if (standIn === null) return solved.rects;
+      const behind = new Set(
+        solved.cells
+          .filter(({ column }) => column === standIn.column)
+          .map(({ on }) => on),
+      );
+      return new Map([...solved.rects].filter(([id]) => !behind.has(id)));
+    }
     if (room === null || held === null) return new Map();
     // A phone: the grid, then the tabs, then the one in front.
     const found = new Map<PanelId, Rect>([["grid", held.grid]]);
-    if (phoneTab !== "keyboard") found.set(phoneTab, held.front);
+    if (phoneTab !== "keyboard" && !listed) found.set(phoneTab, held.front);
     return found;
-  }, [solved, room, held, phoneTab]);
+  }, [solved, standIn, listed, room, held, phoneTab]);
 
   // Another tab can give the grid more or less of the room: the tabs slide to their new place. The
   // system keyboard's own coming and going is useTyping's.
@@ -530,6 +553,9 @@ export function Workspace(props: WorkspaceProps) {
     layouts.change(bringToFront(state.layout, id));
   };
   const place = moving?.place ?? null;
+  const onDesk = solved?.cells.filter(
+    ({ column }) => standIn === null || column !== standIn.column,
+  );
   return (
     <div
       ref={ref}
@@ -566,7 +592,12 @@ export function Workspace(props: WorkspaceProps) {
           lifted={moving?.id === id}
         >
           {shown.current.has(id) && (
-            <PanelBody Component={Component} {...panelProps} form={form} />
+            <PanelBody
+              Component={Component}
+              {...panelProps}
+              form={form}
+              {...(id === "problems" && ReviewFoot && { Foot: ReviewFoot })}
+            />
           )}
         </PanelRoot>
       ))}
@@ -579,7 +610,27 @@ export function Workspace(props: WorkspaceProps) {
           onSelect={props.onPhoneTab}
         />
       )}
-      {held !== null && phoneTab === "keyboard" && (
+      {SavedList !== undefined && savedAt !== undefined && (
+        <div
+          className="st-panel st-saved-list"
+          tabIndex={-1}
+          // It opens from a press on the saved line, so the keyboard goes along.
+          ref={focusFirst}
+          style={at(savedAt, phone ? 0 : top)}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape" || e.defaultPrevented) return;
+            e.preventDefault();
+            props.onSavedListClose();
+          }}
+        >
+          <SavedList
+            {...panelProps}
+            form={form}
+            onClose={props.onSavedListClose}
+          />
+        </div>
+      )}
+      {held !== null && phoneTab === "keyboard" && !listed && (
         <div className="st-phone-keys" style={at(held.front)}>
           <div className="st-phone-tools">
             <ToolSwitch studio={studio} />
@@ -641,14 +692,14 @@ export function Workspace(props: WorkspaceProps) {
           />
         );
       })}
-      {solved?.cells.map((cell) => (
+      {onDesk?.map((cell) => (
         <CellChrome
           key={`${cell.column}-${cell.cell}-${cell.tabs[0]}`}
           cell={cell}
           top={top}
-          tight={solved.columns[cell.column]!.tight}
+          tight={solved!.columns[cell.column]!.tight}
           rightSide={
-            cell.column > solved.columns.findIndex((column) => column.main)
+            cell.column > solved!.columns.findIndex((column) => column.main)
           }
           handle={handle}
           menuFor={menuFor}

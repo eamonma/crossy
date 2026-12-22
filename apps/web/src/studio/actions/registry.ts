@@ -62,7 +62,8 @@ export const titleOf = (
 type Press = Pick<
   KeyboardEvent,
   "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey"
->;
+> &
+  Partial<Pick<KeyboardEvent, "code">>;
 /** ASCII only (INV-1). */
 const lower = (key: string): string =>
   /^[A-Z]$/.test(key) ? String.fromCharCode(key.charCodeAt(0) + 32) : key;
@@ -78,7 +79,9 @@ export function matchesKey(
   // A sign such as ! is typed with Shift on some keyboards and without it on others.
   const sign = /^[!-/:-@[-`{-~]$/.test(binding.key);
   return (
-    lower(press.key) === lower(binding.key) &&
+    (binding.code !== undefined
+      ? press.code === binding.code
+      : lower(press.key) === lower(binding.key)) &&
     mod === (binding.mod === true) &&
     !other &&
     (sign || press.shiftKey === (binding.shift === true)) &&

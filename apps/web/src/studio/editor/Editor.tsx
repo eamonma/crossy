@@ -27,6 +27,7 @@ import type { Step } from "@crossy/studio";
 import { usePreferences, useSession, useStudio } from "../contracts";
 import type {
   ActionContext,
+  FrameSlots,
   LayoutControls,
   MenuRequest,
   PhoneTab,
@@ -42,6 +43,7 @@ import { AutofillBoard, motionActions } from "../motion";
 import { boardInput } from "../board";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
+import { findingsOf } from "../panels/findings";
 import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
@@ -51,10 +53,14 @@ import { gridActions } from "../actions/gridActions";
 import { refusal } from "../actions/refusal";
 import { actionForKey, createActionRegistry } from "../actions/registry";
 import { createTimeline } from "../actions/timeline";
+import { whereIs } from "../actions/where";
 import { whereChanged } from "../actions/whereChanged";
 import { words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
+import { readClues, writeClue } from "../clues/view";
 import { boardMarks } from "./boardMarks";
+import { SLOTS } from "./slots";
+import { firstStep, stepsLeft } from "./steps";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
 import { useTyping } from "./useTyping";
@@ -90,16 +96,25 @@ const isField = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   target.closest('input, textarea, select, [contenteditable="true"]') !== null;
 
+/** Review is one thing: in its step the clues open to be read through, and in the Clues step to be
+ * written. Either can be had in the other. */
+function showCluesFor(layout: string, studio: StudioStore): void {
+  if (layout === "review") readClues(studio, "all");
+  else if (layout === "clues") writeClue(studio);
+}
+
 export function Editor({
   puzzle,
   device,
   params,
   navigate,
+  slots = SLOTS,
 }: {
   puzzle: OpenedPuzzle;
   device: StudioDevice;
   params: URLSearchParams;
   navigate: Navigate;
+  slots?: FrameSlots;
 }) {
   const { store } = puzzle;
   const { account } = useSyncExternalStore(
@@ -109,7 +124,17 @@ export function Editor({
   useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
-  const [phoneTab, setPhoneTab] = useState<PhoneTab>("keyboard");
+  /** What the puzzle needs first, as it opens. */
+  const [first] = useState(() => {
+    const { document, view } = store.read();
+    // Review is the last there is, so what the clue checks will find there does not matter yet.
+    const findings = { ...findingsOf(document, view), clues: 0 };
+    return firstStep(stepsLeft(document, view, findings));
+  });
+  // A phone has the letter keys in front, unless theme entries are waiting for a grid.
+  const [phoneTab, setPhoneTab] = useState<PhoneTab>(
+    first === "theme" ? "themeEntries" : "keyboard",
+  );
   const main = useRef<HTMLElement>(null);
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
@@ -131,6 +156,7 @@ export function Editor({
   const [layouts] = useState(() =>
     createLayoutStore({
       puzzleId: store.read().id,
+      first,
       panels: BOOK,
       storage: device.storage,
       now: device.now,
@@ -138,6 +164,18 @@ export function Editor({
     }),
   );
   const layout = useSyncExternalStore(layouts.subscribe, layouts.read);
+
+  // The saved line's list goes when anything else is asked for its place.
+  const [savedList, setSavedList] = useState(false);
+  useEffect(() => setSavedList(false), [layout.current, phoneTab]);
+  useEffect(() => {
+    if (layout.editing) setSavedList(false);
+  }, [layout.editing]);
+  const openSavedList = useCallback((): void => {
+    if (layouts.read().editing) layouts.edit(false);
+    layouts.maximize(null);
+    setSavedList(true);
+  }, [layouts]);
 
   /** Take a step back or forward, and the cursor to what it changed. */
   const followed = (step: Step | undefined, take: () => void): void => {
@@ -201,7 +239,14 @@ export function Editor({
   const controls = useMemo<LayoutControls>(
     () => ({
       ...layouts,
+      select(id) {
+        // Pressed again, a step is as it opens: its list, its tab and its view of the clues.
+        setSavedList(false);
+        layouts.select(id);
+        if (!isPhone()) showCluesFor(id, studio);
+      },
       show(panel, focus) {
+        setSavedList(false);
         if (isPhone()) setPhoneTab(panel);
         else layouts.show(panel);
         requestAnimationFrame(() => {
@@ -221,8 +266,21 @@ export function Editor({
         setNotice({ text: Copy.studio.said.reset, undo: timeline.undo });
       },
     }),
-    [layouts, timeline],
+    [layouts, timeline, studio],
   );
+  useEffect(() => {
+    // A phone has no steps.
+    if (phone) return;
+    let at: string | null = null;
+    // At once, so whoever opens a step can go on to ask for something else in it.
+    const follow = (): void => {
+      const { current } = layouts.read();
+      if (current !== at) showCluesFor(current, studio);
+      at = current;
+    };
+    follow();
+    return layouts.subscribe(follow);
+  }, [phone, layouts, studio]);
   const autofill = useAutofill(store, device);
   const services = useMemo<StudioServices>(
     () => ({ ...device.services, autofill }),
@@ -271,7 +329,7 @@ export function Editor({
       if (document.querySelector('[role="dialog"], [role="menu"]') !== null)
         return;
       // A plain key is for the grid. On a button or in a panel it has a meaning of its own there.
-      const chord = e.metaKey || e.ctrlKey || /^F\d+$/.test(e.key);
+      const chord = e.metaKey || e.ctrlKey || e.altKey || /^F\d+$/.test(e.key);
       if (!chord && !isGrid(e.target)) return;
       const action = actionForKey(registry.list(), e, mac, context);
       if (action === undefined) return;
@@ -305,6 +363,17 @@ export function Editor({
   }, [puzzle, store]);
 
   const publish = async (): Promise<void> => {
+    const { document, view } = store.read();
+    const { errors } = findingsOf(document, view);
+    // Publishing is where Review ends: this leads there, and what is at its foot does it.
+    if (errors.length > 0 || slots.ReviewFoot !== undefined) {
+      if (!isPhone()) layouts.select("review");
+      // Even in Review the list may be folded away or closed.
+      controls.show("problems");
+      if (errors.length > 0)
+        setNotice({ text: Copy.studio.editor.publishLeft });
+      return;
+    }
     const result = await services.publish.publish(store.read().document);
     if (result.status === "notAvailable") setDialog("publish");
   };
@@ -339,7 +408,13 @@ export function Editor({
       <TopBar
         studio={studio}
         account={account}
-        layouts={{ ...layouts, reset: controls.reset }}
+        services={services}
+        toolbar={showToolbar}
+        layouts={{
+          ...layouts,
+          select: controls.select,
+          reset: controls.reset,
+        }}
         layout={layout}
         form={form}
         title={titleField}
@@ -349,14 +424,37 @@ export function Editor({
         onRedo={timeline.redo}
         onBack={goBack}
         onLayouts={() => setDialog("layouts")}
+        savedList={
+          slots.SavedList === undefined
+            ? null
+            : {
+                open: savedList,
+                toggle: () =>
+                  savedList ? setSavedList(false) : openSavedList(),
+              }
+        }
         onCommands={menu.openMenu}
         onPublish={() => void publish()}
+        publishInReview={
+          slots.ReviewFoot !== undefined && layout.current === "review"
+        }
       />
       {!phone && !layout.editing && (showToolbar || (hasArea && !placed)) && (
         <Toolbar
           context={context}
           actions={actions}
           losing={losing}
+          areaBar={placed}
+          onMore={(from) => {
+            const { square, area } = whereIs(context);
+            const { left, bottom } = from.getBoundingClientRect();
+            setAsked({
+              squares: area ?? [square],
+              x: left,
+              y: bottom + 4,
+              byKey: true,
+            });
+          }}
           onHide={() => {
             services.preferences.set({ showToolbar: false });
             giveGrid();
@@ -366,6 +464,15 @@ export function Editor({
       )}
       <Banners
         puzzle={puzzle}
+        clashWays={
+          slots.ClashWays && (
+            <slots.ClashWays
+              {...panelProps}
+              form={form}
+              openSavedList={openSavedList}
+            />
+          )
+        }
         onOpenCopy={(id) => navigate(studioHref(params, id))}
         onSaveToAccount={() =>
           void device.account?.saveToAccount(store.read().id).catch(() => {})
@@ -375,6 +482,12 @@ export function Editor({
         layouts={layouts}
         Board={AutofillBoard}
         panelProps={panelProps}
+        slots={slots}
+        savedList={savedList}
+        onSavedListClose={() => {
+          setSavedList(false);
+          document.querySelector<HTMLElement>(".st-saved")?.focus();
+        }}
         registry={registry}
         form={form}
         phoneTab={phoneTab}

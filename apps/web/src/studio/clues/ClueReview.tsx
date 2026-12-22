@@ -12,24 +12,29 @@ import { plainText } from "./clueText";
 import { countsText } from "./ClueList";
 import { ClueLine, Difficulty, StateMark } from "./marks";
 import type { Dir } from "./model";
+import { useSource } from "../../grid/source";
+import type { MutableSource } from "../../grid/source";
 import { useClueDesk } from "./useClueDesk";
+import type { ClueFilter } from "./view";
 import { entryName, warningText } from "./warningText";
 import "./clues.css";
 
 const text = Copy.studioClues;
-type Filter = "all" | "warnings" | "noClue";
 
 export function ClueReview({
   title,
+  filters,
   onEdit,
 }: {
   /** The puzzle's name. */
   title: string;
+  /** Which clues are listed. */
+  filters: MutableSource<ClueFilter>;
   /** Open an entry's page, which is now the one in hand. */
   onEdit: () => void;
 }) {
   const { entries, warnings, states, counts, act } = useClueDesk();
-  const [filter, setFilter] = useState<Filter>("all");
+  const filter = useSource(filters);
   const [answersShown, setAnswersShown] = useState(false);
   const switchId = useId();
   const withWarnings = warnings.filter((list) => list.length > 0).length;
@@ -91,7 +96,7 @@ export function ClueReview({
             .join(" · ")}
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Segmented<Filter>
+          <Segmented<ClueFilter>
             ariaLabel={text.review.show}
             value={filter}
             options={[
@@ -102,7 +107,7 @@ export function ClueReview({
               },
               { value: "noClue", label: text.review.noClue({ count: noClue }) },
             ]}
-            onChange={setFilter}
+            onChange={filters.set}
           />
           <Label htmlFor={switchId}>
             <Switch

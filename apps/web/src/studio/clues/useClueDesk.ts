@@ -20,7 +20,7 @@ import {
   type StudioStore,
 } from "../contracts";
 import {
-  useDefinitions,
+  useKnownDefinitions,
   type KnownDefinitions,
 } from "../definitions/definitionStore";
 import {
@@ -31,7 +31,8 @@ import {
   shownClue,
   type ClueState,
 } from "./answers";
-import { checkClues, warningId, type ClueWarning } from "./checks";
+import { warningId, type ClueWarning } from "./checks";
+import { clueChecks } from "./clueWarnings";
 import {
   offersFrom,
   type ClueBook,
@@ -66,7 +67,7 @@ import {
   type ClueOrder,
   type EntryGroup,
 } from "./order";
-import { createPrintedLines } from "./printedLines";
+import type { ClueView } from "./view";
 
 export interface ClueDesk {
   readonly entries: readonly EntryView[];
@@ -155,6 +156,7 @@ export function useClueDeskState(
   studio: StudioStore,
   services: Pick<StudioServices, "definitions" | "preferences">,
   clueBook: ClueBook,
+  view: ClueView,
 ): ClueDesk {
   const entries = useStudio(studio, (s) => s.view.entries);
   const answers: Answers = useStudio(studio, (s) => s.document.answers);
@@ -169,7 +171,6 @@ export function useClueDeskState(
   const [order, setOrder] = useState<ClueOrder>("number");
   /** By letters: the clue the maker put in the field, or that they are starting another. */
   const [chosen, setChosen] = useState<Readonly<Record<Letters, string>>>({});
-  const [printedLines] = useState(createPrintedLines);
 
   const current = entryAtCursor(entries, session);
   const entry = current === null ? null : entries[current]!;
@@ -190,26 +191,24 @@ export function useClueDeskState(
     }
     return [...letters];
   }, [entries, answers, current, entry]);
-  const wantedKey = wanted.join(" ");
-  const { known, store: definitions } = useDefinitions(
-    services.definitions,
-    useMemo(() => (wantedKey === "" ? [] : wantedKey.split(" ")), [wantedKey]),
-  );
+  const checks = clueChecks(studio, services.definitions);
+  const { definitions, printedLines } = checks;
+  const known = useKnownDefinitions(definitions, wanted);
 
   const editingLetters = entry?.letters ?? null;
   const editingId = clue?.id ?? null;
   const warnings = useMemo(
     () =>
-      checkClues({
+      checks.find(
         entries,
         answers,
-        definitionOf: known.ready,
-        printedLines,
-        ...(editingLetters !== null && editingId !== null
-          ? { editing: { letters: editingLetters, clueId: editingId } }
-          : {}),
-      }),
-    [entries, answers, known, printedLines, editingLetters, editingId],
+        known,
+        // Read through, every clue is the one that will be printed.
+        view === "write" && editingLetters !== null && editingId !== null
+          ? { letters: editingLetters, clueId: editingId }
+          : undefined,
+      ),
+    [checks, entries, answers, known, view, editingLetters, editingId],
   );
   const states = useMemo(
     () => statesOf(entries, answers, (i) => warnings[i]?.length ?? 0),

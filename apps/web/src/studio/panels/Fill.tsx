@@ -1,5 +1,5 @@
 // The Fill panel: the selected entry, the words that fit it, and autofill for the rest.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import { DefinitionLine, useDefinitions } from "../definitions";
 import { AutofillOptions, AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
 import { FillWords } from "./FillWords";
+import { noGridYet, themeEntriesOf } from "./theme";
 import {
   goToEntry,
   nameOf,
@@ -50,13 +51,21 @@ export function Fill(props: PanelProps) {
       run.status === "working" || (run.status === "ended" && !run.placed),
   );
   const filled = entry?.letters ?? null;
-  const listed = filled === null || others === filled;
+  // A new puzzle with theme entries has no grid to fill yet, and every word fits an empty row.
+  const waiting = useStudio(
+    studio,
+    ({ document, view: { notInGrid, numbers } }) =>
+      numbers.blackSquares === 0 &&
+      numbers.filledSquares === 0 &&
+      themeEntriesOf(document).some((letters) => notInGrid.includes(letters)),
+  );
+  const listed = !waiting && (filled === null || others === filled);
   const place =
     entry === undefined ? "" : `${entry.dir} ${entry.row} ${entry.col}`;
   return (
     <div ref={ref} className="sw-panel" data-form={props.form}>
       <div className="sw-top">
-        {entry === undefined ? (
+        {entry === undefined || waiting ? (
           <h2 className="m-0 text-body font-semibold">
             {Copy.studio.panels.fill.title}
           </h2>
@@ -79,8 +88,12 @@ export function Fill(props: PanelProps) {
           </>
         )}
         <FillRun {...{ studio, autofill }} />
-        {entry === undefined && (
-          <p className="m-0 text-ui text-text-muted">{text.entry.none}</p>
+        {waiting ? (
+          <p className="m-0 text-ui text-text-muted">{text.fill.notYet}</p>
+        ) : (
+          entry === undefined && (
+            <p className="m-0 text-ui text-text-muted">{text.entry.none}</p>
+          )
         )}
         {entry !== undefined && filled !== null && (
           <FilledEntry
@@ -230,11 +243,16 @@ function Score({ score }: { score: number }) {
 function Foot({
   studio,
   services,
+  layout,
   form,
   entry,
   busy,
 }: PanelProps & { entry: EntryView | undefined; busy: boolean }) {
   const { autofill } = services;
+  const step = useSyncExternalStore(
+    layout.subscribe,
+    () => layout.read().current,
+  );
   const [options, setOptions] = useState(false);
   const view = useStudio(studio, (s) => s.view);
   const editable = useStudio(studio, (s) => s.editable);
@@ -249,6 +267,14 @@ function Foot({
           (square) => !view.slices.letters.has(square),
         );
   const full = openSquares > 0 && filledSquares === openSquares && !busy;
+  // One filled button on screen: the step's own. Where the clues lead it is theirs, and beside Theme
+  // entries it is Build a grid until there is one.
+  const others =
+    step === "clues" ||
+    step === "review" ||
+    step === "allClueTools" ||
+    (step === "theme" && noGridYet(view.numbers));
+  const lead = form === "desktop" && others ? "secondary" : "default";
   const act = {
     fill: {
       name: full ? text.fill.autofillAgain : text.fill.autofill,
@@ -332,7 +358,7 @@ function Foot({
         </>
       ) : (
         <>
-          <Act {...act.fill} variant="default" />
+          <Act {...act.fill} variant={lead} />
           {act.around !== false && <Act {...act.around} variant="secondary" />}
           {act.hardest !== false && (
             <span className="ml-auto">
