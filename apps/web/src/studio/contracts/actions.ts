@@ -29,12 +29,12 @@ export interface KeyBinding {
   readonly alt?: true;
 }
 
+/** An action reads where the maker is from the session: the cursor's square, its entry, the selected
+ * area. A menu moves the cursor before it opens, so the two always agree. */
 export interface ActionContext {
   readonly studio: StudioStore;
   readonly services: StudioServices;
   readonly layout: LayoutControls;
-  /** What a menu was opened on. Absent: the cursor's square, its entry, and the selected area. */
-  readonly squares?: readonly number[];
 }
 
 export interface StudioAction {
@@ -43,10 +43,15 @@ export interface StudioAction {
   /** A verb and an object: "Lock entry". A function when the name depends on where you are:
    * "Unlock entry" on a locked one. */
   readonly title: string | ((context: ActionContext) => string);
+  /** The title where the place already says what it acts on, as on the bar beside a selected area:
+   * "Lock". */
+  readonly short?: string | ((context: ActionContext) => string);
   readonly group: ActionGroup;
   readonly target: ActionTarget;
   /** Other words people search for. */
   readonly keywords?: readonly string[];
+  /** Two actions may share a key when only one of them applies at a time: "." adds a black square
+   * or removes one. The first that applies has it. */
   readonly keys?: readonly KeyBinding[];
   /** False leaves it out of every list: it has nothing to do with what is there, as "Remove black
    * square" has nothing to do with a letter. Absent: it always belongs. */
@@ -57,6 +62,8 @@ export interface StudioAction {
   checked?(context: ActionContext): boolean;
   /** What it would remove, in words; null when nothing. */
   preview?(context: ActionContext): string | null;
+  /** The squares whose letters it would take out. The grid fades them while it is pointed at. */
+  loses?(context: ActionContext): readonly number[];
   run(context: ActionContext): void;
 }
 

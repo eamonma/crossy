@@ -41,20 +41,11 @@ import { copied, pasted } from "./clipboard";
 import { studioGlyphs } from "./glyphs";
 import { boardInput } from "./input";
 import type { StudioIntent } from "./intents";
-import { Ring, SymmetryPreview } from "./layers";
+import { Losing, Ring, SymmetryPreview } from "./layers";
 import { NO_MARKS } from "./marks";
-import type { BoardMarks } from "./marks";
+import type { BoardMarks } from "../contracts";
 import { entryLine, squareNames } from "./names";
 import { words } from "./words";
-
-/** What the board also draws once something works it out. */
-export interface StudioBoardExtras {
-  /** Errors, warnings and letter counts, by square (marks.ts). */
-  readonly marks?: Source<BoardMarks>;
-  /** The letters autofill is trying now; empty when it is not at work. They are written straight to
-   * the page, many times a second, and are never in the puzzle. */
-  readonly searching?: Source<ReadonlyMap<number, string>>;
-}
 
 const noMarks: Source<BoardMarks> = createSource(NO_MARKS);
 
@@ -66,7 +57,8 @@ export function StudioBoard({
   onMenu,
   marks: marksSource = noMarks,
   searching,
-}: StudioBoardProps & StudioBoardExtras) {
+  losing,
+}: StudioBoardProps) {
   const slices = useStudio(studio, (s) => s.view.slices);
   const entries = useStudio(studio, (s) => s.view.entries);
   const editable = useStudio(studio, (s) => s.editable);
@@ -123,6 +115,9 @@ export function StudioBoard({
     if (intent.type !== "openMenu") return;
     onMenu?.({
       squares: intent.squares,
+      ...(intent.about !== undefined && { about: intent.about }),
+      ...(intent.touch !== undefined && { touch: intent.touch }),
+      ...(intent.at === null && intent.touch !== true && { byKey: true }),
       ...(intent.at ?? middleOf(stage.current, studio.session.read().cursor)),
     });
   };
@@ -236,6 +231,7 @@ export function StudioBoard({
             <Named layer="letters">
               <Letters letters={letters} gray={slices.suggested} />
             </Named>
+            {losing !== undefined && <Losing squares={losing} />}
             <Named layer="trying">
               <Over
                 letters={tried}

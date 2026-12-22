@@ -1,6 +1,6 @@
 // Lines between the bar and the grid, for as long as they are true: another tab is editing, the
 // puzzle is not being saved, it was deleted, or two tabs saved it.
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "../contracts";
@@ -19,11 +19,12 @@ export function Banners({
     puzzle.notice.read,
   );
   const save = useStudio(puzzle.store, (state) => state.save);
+  const elsewhere = useLasting(notice.elsewhere);
   const [seenCopy, setSeenCopy] = useState<string | null>(null);
   const failed = save.status === "failed" ? save.reason : null;
   return (
     <div role="status">
-      {notice.elsewhere && (
+      {elsewhere && (
         <Banner
           text={copy.elsewhere.body}
           action={copy.elsewhere.action}
@@ -60,6 +61,18 @@ export function Banners({
       )}
     </div>
   );
+}
+
+/** True once something has been true for a moment. A puzzle has to ask before it may be edited, and
+ * the answer takes a frame or two: a line for that long would only make the grid jump. */
+function useLasting(now: boolean): boolean {
+  const [lasting, setLasting] = useState(false);
+  useEffect(() => {
+    if (!now) return setLasting(false);
+    const timer = setTimeout(() => setLasting(true), 400);
+    return () => clearTimeout(timer);
+  }, [now]);
+  return now && lasting;
 }
 
 function Banner({

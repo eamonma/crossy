@@ -1,7 +1,8 @@
 // The grid in words, for a screen reader (design/studio/GRID.md section 11). Everything the board
 // draws in colour or in a corner is said here, a mark that lost its corner included.
 import type { EntryView, GridSlices } from "../contracts";
-import type { BoardMarks } from "./marks";
+import { lockedSquares } from "./locks";
+import type { BoardMarks } from "../contracts";
 import { entryName, words } from "./words";
 
 /** "HEART" as "H E A R T": a rebus is not a word to pronounce. */
@@ -14,10 +15,7 @@ export function squareNames(
   trying: ReadonlyMap<number, string> | null,
 ): readonly string[] {
   const { shape, pattern, structure, letters } = slices;
-  const locked = new Set([
-    ...slices.loneLocks,
-    ...slices.lockedEntries.flatMap(({ squares }) => squares),
-  ]);
+  const locked = lockedSquares(slices);
   /** Each feature's words, in the order they matter. */
   const said = (square: number): (string | false | undefined)[] => {
     const value = letters.get(square);

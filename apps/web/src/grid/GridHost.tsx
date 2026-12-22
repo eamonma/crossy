@@ -193,7 +193,7 @@ function listen(
       // Safari and Firefox send a plain MouseEvent here, which does not say what pressed.
       const said = (e as Partial<PointerEvent>).pointerType;
       const kind = said ? kindOf(said) : lastKind;
-      feed({ type: "menu", kind, ...point(e) }, e);
+      feed({ type: "menu", kind, shift: e.shiftKey, ...point(e) }, e);
     });
   if (wants.drag)
     // Once a finger's press has rested, moving it is a drag: the page must not scroll under it.

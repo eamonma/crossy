@@ -9,7 +9,13 @@ import { boardInput } from "./input";
 import type { StudioIntent } from "./intents";
 import { looks, openPuzzle } from "./openPuzzle.test-util";
 
-const hit = (square: number): Hit => ({ square, col: 0, row: 0, u: 0, v: 0 });
+const hit = (square: number, u = 18, v = 18): Hit => ({
+  square,
+  col: 0,
+  row: 0,
+  u,
+  v,
+});
 
 /** Feed gestures to the active tool. Returns the menus asked for. */
 function point(studio: StudioStore, ...gestures: Gesture[]) {
@@ -190,6 +196,20 @@ describe("the menu", () => {
     ).toEqual([[1, 2, 5, 6]]);
   });
 
+  it("on a clue number is for its entry; elsewhere in the square, or with no number, it is not", () => {
+    const studio = openPuzzle(GRID);
+    const about = (square: number, u: number, v: number) => {
+      const input = boardInput(studio);
+      const [asked] = input.tools.select
+        .on({ type: "menu", hit: hit(square, u, v), x: 0, y: 0 })
+        .filter((intent) => intent.type === "openMenu");
+      return asked;
+    };
+    expect(about(2, 5, 5)).toMatchObject({ squares: [2], about: "number" });
+    expect(about(2, 18, 18)).not.toHaveProperty("about");
+    expect(about(7, 5, 5)).not.toHaveProperty("about");
+  });
+
   it("a finger held elsewhere shows the square it has, then opens its menu", () => {
     const studio = openPuzzle(GRID);
     point(studio, { type: "armed", hit: hit(7) });
@@ -197,6 +217,22 @@ describe("the menu", () => {
     expect(point(studio, { type: "hold", hit: hit(7) })).toEqual([[7]]);
     expect(area(studio)).toBeUndefined();
     expect(studio.session.read().cursor).toBe(7);
+  });
+});
+
+describe("Select squares, where there is no Shift key", () => {
+  it("a tap stretches the area from its first square, until it is let go of", () => {
+    const studio = openPuzzle(GRID);
+    boardInput(studio).send({ type: "beginArea" });
+    expect(area(studio)).toEqual([0]);
+    point(studio, tap(5));
+    expect(area(studio)).toEqual([0, 1, 4, 5]);
+    point(studio, tap(6));
+    expect(area(studio)).toEqual([0, 1, 2, 4, 5, 6]);
+    studio.session.set({ area: null });
+    point(studio, tap(6));
+    expect(area(studio)).toBeUndefined();
+    expect(studio.session.read().cursor).toBe(6);
   });
 });
 
@@ -326,7 +362,42 @@ describe("keys: black squares", () => {
   });
 });
 
+describe("keys: a black square a lock keeps out", () => {
+  it("does not go in, and the cursor stays to be told why", () => {
+    const studio = openPuzzle(
+      ["...", "...", "..Z"],
+      {},
+      { symmetry: "rotational" },
+    );
+    studio.run({ type: "lock", squares: [8] });
+    press(studio, ".");
+    expect(looks(studio)).toEqual(["...", "...", "..Z"]);
+    expect(where(studio)).toBe("0 across");
+  });
+});
+
 describe("keys: an area", () => {
+  it(". makes it black squares, and takes them out of one that is all black squares", () => {
+    const studio = openPuzzle(["....", "....", "...."]);
+    press(studio, "Shift+ArrowRight", ".");
+    expect(looks(studio)).toEqual(["##..", "....", "...."]);
+    expect(area(studio)).toEqual([0, 1]);
+    press(studio, ".");
+    expect(looks(studio)).toEqual(["....", "....", "...."]);
+  });
+
+  it("Shift or Alt with Backspace or Delete are commands, not the grid's", () => {
+    const studio = openPuzzle(GRID);
+    for (const held of ["Shift", "Alt"])
+      for (const key of ["Backspace", "Delete"]) {
+        expect(press(studio, `${held}+${key}`)).toBeNull();
+        press(studio, "Shift+ArrowRight");
+        expect(press(studio, `${held}+${key}`)).toBeNull();
+        press(studio, "Escape");
+      }
+    expect(looks(studio)).toEqual(GRID);
+  });
+
   it("Shift and the arrows grow it from the cursor, over black squares, to the edge", () => {
     const studio = openPuzzle(GRID, at(4));
     press(studio, "Shift+ArrowRight", "Shift+ArrowUp");

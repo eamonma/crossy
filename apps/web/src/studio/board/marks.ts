@@ -1,15 +1,6 @@
 // What the rest of the Studio has found out about the grid's squares: errors, warnings, and how many
 // letters still fit each empty one. The board draws these and works none of them out.
-import type { GridSlices, Survey } from "../contracts";
-
-export interface BoardMarks {
-  /** Squares in something that must be fixed. */
-  readonly errors: ReadonlySet<number>;
-  /** Squares in something the maker may want to look at. */
-  readonly warnings: ReadonlySet<number>;
-  /** How many letters still fit an empty square. A square with no count shows none. */
-  readonly counts: ReadonlyMap<number, number>;
-}
+import type { BoardMarks, GridSlices, Survey } from "../contracts";
 
 export const NO_MARKS: BoardMarks = {
   errors: new Set(),

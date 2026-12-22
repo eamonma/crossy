@@ -105,6 +105,8 @@ export interface ClueActions {
   useDraft(clueId: string): void;
   startDraft(): void;
   removeDraft(clueId: string): void;
+  /** Put a draft one place up or down among the answer's clues. */
+  moveDraft(clueId: string, by: 1 | -1): void;
   accept(): void;
   /** Only an accepted clue with words can be final (INV-S12). Saves it to the clue book. */
   markFinal(): boolean;
@@ -377,6 +379,17 @@ export function useClueDeskState(
         typing.current = null;
         studio.run({ type: "removeClue", letters: at.letters, clueId });
         if (at.clue?.id === clueId) choose(at.letters, null);
+      },
+      moveDraft(clueId, by) {
+        const at = here();
+        const from = at?.record?.clues.findIndex((c) => c.id === clueId) ?? -1;
+        if (at === null || from < 0) return;
+        // The one in the field stays in it, whichever becomes first.
+        const inField = at.clue?.id;
+        actions.leave();
+        const to = Math.max(0, from + by);
+        studio.run({ type: "moveClue", letters: at.letters, clueId, to });
+        if (inField !== undefined) choose(at.letters, inField);
       },
       accept() {
         const at = here();

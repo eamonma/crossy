@@ -1,0 +1,463 @@
+# The Studio's commands, on web: what a menu, the bar beside a selected area, the toolbar, the
+# command menu and the shortcuts list call each one, and why one cannot run. Also puzzle settings.
+# Use the words constructors use, and no others: design/studio/LANGUAGE.md.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# Read from other surfaces: an entry's name is solve.clueName.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioControls
+platforms: [web]
+banned:
+  slot: Say entry. A slot is a word inside autofill's code.
+  cell: Say square.
+  board: Say grid.
+messages:
+  # Commands about an entry
+  studioControls.words:
+    text: "Show words that fit"
+    note: "Command. It opens the Fill panel on the entry the cursor is in."
+  studioControls.accept:
+    text: "Accept word"
+    note: "Command. It keeps a word autofill suggested, so its letters are the maker's."
+  studioControls.writeClue:
+    text: "Write clue"
+    note: "Command. It opens the Clues panel with the keyboard in the clue field."
+  studioControls.lockEntry:
+    text: "Lock entry"
+    note: "Command. Autofill and fixes then leave the entry's letters alone."
+  studioControls.unlockEntry:
+    text: "Unlock entry"
+    note: "Command, in place of Lock entry when the entry is locked."
+  studioControls.clearEntry:
+    text: "Clear entry"
+    note: "Command. It takes out the entry's letters."
+  studioControls.clearEntryKeep:
+    text: "Clear entry, keep crossing entries"
+    note: "Command. It takes out the entry's letters except those a filled crossing entry uses."
+  studioControls.around:
+    text: "Autofill around this entry"
+    note: "Command. Autofill fills this entry and the entries that cross it."
+  studioControls.why:
+    text: "Show why the grid can't be filled"
+    note: "Command, there only while the grid can't be filled. It goes to the entry at fault and opens the Fill panel, which says why."
+  studioControls.exclude:
+    text: "Exclude {word}"
+    args: { word: string }
+    note: "Command. Autofill stops using this word in this puzzle."
+  studioControls.excludeAlways:
+    text: "Always exclude {word}"
+    args: { word: string }
+    note: "Command, under Exclude. Autofill stops using this word in every puzzle on this device."
+  studioControls.allow:
+    text: "Allow {word}"
+    args: { word: string }
+    note: "Command, in place of Exclude for a word that is excluded. Autofill may use it again."
+  studioControls.lookUp:
+    text: "Look up {word}"
+    args: { word: string }
+    note: "Command. It shows the word's definition."
+  studioControls.switchTo:
+    text: "Switch to {entry}"
+    args: { entry: string }
+    note: "Command that turns the cursor to the entry crossing this one. entry is its name, such as 45 Down."
+  studioControls.switchEntry:
+    text: "Switch to the crossing entry"
+    note: "The same command where no entry can be named, as in the list of shortcuts."
+  studioControls.nextUnfilled:
+    text: "Go to next unfilled entry"
+    note: "Command. The cursor goes to the next entry that has an empty square."
+  studioControls.hardest:
+    text: "Go to hardest entry"
+    note: "Command. The cursor goes to the unfilled entry with the fewest words that fit."
+  studioControls.rebus:
+    text: "Enter rebus"
+    note: "Command. The next letters typed all go in one square."
+
+  # Commands about a square
+  studioControls.addBlack:
+    text: "Add black square"
+    note: "Command. Its matching square turns black too when symmetry is on."
+  studioControls.removeBlack:
+    text: "Remove black square"
+    note: "Command. Its matching square is removed too when symmetry is on."
+  studioControls.removeBlackOnly:
+    text: "Remove this black square only"
+    note: "Command. The matching black square stays."
+  studioControls.circle:
+    text: "{count, plural, one {Add circle} other {Add circles}}"
+    args: { count: number }
+    note: "Command. count is how many squares it acts on."
+  studioControls.uncircle:
+    text: "{count, plural, one {Remove circle} other {Remove circles}}"
+    args: { count: number }
+    note: "Command. count is how many squares it acts on."
+  studioControls.shade:
+    text: "{count, plural, one {Shade square} other {Shade squares}}"
+    args: { count: number }
+    note: "Command. count is how many squares it acts on."
+  studioControls.unshade:
+    text: "Remove shading"
+    note: "Command, in place of Shade square when every square is shaded."
+
+  # Commands about a selected area
+  studioControls.clearArea:
+    text: "Clear selection"
+    note: "Command. It takes out every letter in the area except locked ones."
+  studioControls.clearAreaKeep:
+    text: "Clear selection, keep crossing entries"
+    note: "Command. It takes out the area's letters except those a filled entry reaching outside the area uses."
+  studioControls.clearAreaSuggestions:
+    text: "Clear suggestions in selection"
+    note: "Command. It takes out only the letters autofill put in."
+  studioControls.autofillArea:
+    text: "Autofill selection"
+    note: "Command. Autofill fills the area and leaves the rest of the grid alone."
+  studioControls.lockArea:
+    text: "Lock selection"
+    note: "Command. Autofill and fixes then leave the area's letters alone."
+  studioControls.unlockArea:
+    text: "Unlock selection"
+    note: "Command, in place of Lock selection when every letter there is locked."
+  studioControls.addBlacks:
+    text: "Add black squares to selection"
+    note: "Command. Every square in the area turns black, and its matching square too when symmetry is on."
+  studioControls.removeBlacks:
+    text: "Remove black squares from selection"
+    note: "Command. Every black square in the area is removed, and its matching square too when symmetry is on."
+  studioControls.selectAll:
+    text: "Select all squares"
+    note: "Command."
+  studioControls.selectEntry:
+    text: "Select entry"
+    note: "Command. It selects the squares of the entry the cursor is in."
+  studioControls.selectSquares:
+    text: "Select squares"
+    note: "Command on a phone. Each tap after it makes the selected area larger or smaller."
+  studioControls.deselect:
+    text: "Deselect"
+    note: "Command that lets go of the selected area."
+  studioControls.short.clear:
+    text: "Clear"
+    note: "Clear selection, on the bar beside the area it acts on. Also Clear entry, in the toolbar's Entry group."
+  studioControls.short.clearKeep:
+    text: "Clear, keep crossings"
+    note: "Clear selection and keep crossing entries, on the bar beside the area."
+  studioControls.short.clearSuggestions:
+    text: "Clear suggestions"
+    note: "Clear suggestions in selection, on the bar beside the area."
+  studioControls.short.autofill:
+    text: "Autofill"
+    note: "Autofill selection, on the bar beside the area."
+  studioControls.short.lock:
+    text: "Lock"
+    note: "Lock selection, on the bar beside the area."
+  studioControls.short.unlock:
+    text: "Unlock"
+    note: "Unlock selection, on the bar beside the area."
+  studioControls.short.addBlacks:
+    text: "Add black squares"
+    note: "Add black squares to selection, on the bar beside the area."
+  studioControls.short.removeBlacks:
+    text: "Remove black squares"
+    note: "Remove black squares from selection, on the bar beside the area."
+
+  # Commands about the whole grid
+  studioControls.autofillGrid:
+    text: "Autofill grid"
+    note: "Command. Autofill fills every empty square."
+  studioControls.stopAutofill:
+    text: "Stop autofill"
+    note: "Command, in place of Autofill grid while autofill works. What it found so far stays as suggestions."
+  studioControls.tryLonger:
+    text: "Try autofill for longer"
+    note: "Command, there after autofill ran out of time or was stopped. It goes on from where it was."
+  studioControls.build:
+    text: "Build a grid"
+    note: "Command. Autofill places the theme entries, chooses the black squares and fills the rest."
+  studioControls.acceptAll:
+    text: "Accept all suggestions"
+    note: "Command. Every letter autofill put in becomes the maker's."
+  studioControls.clearAll:
+    text: "Clear all suggestions"
+    note: "Command. It takes out every letter autofill put in that was not accepted."
+  studioControls.symmetryOff:
+    text: "Turn symmetry off"
+    note: "Command. Black squares then go in one at a time."
+  studioControls.symmetryOn:
+    text: "Turn symmetry on"
+    note: "Command. Each black square then takes its matching square with it, halfway round the grid."
+  studioControls.short.symmetry:
+    text: "Symmetry"
+    note: "The symmetry switch in the toolbar. It is pressed while symmetry is on."
+  studioControls.toolbar:
+    text: "Show toolbar"
+    note: "Command, checked while the row of commands is under the top bar."
+  studioControls.hideToolbar:
+    text: "Hide toolbar"
+    note: "Spoken label of the button at the end of the toolbar. The Commands button brings it back."
+  studioControls.settings:
+    text: "Puzzle settings"
+    note: "Command, and the heading of the box it opens."
+  studioControls.shortcuts:
+    text: "Keyboard shortcuts"
+    note: "Command, and the heading of the box it opens."
+  studioControls.all:
+    text: "All commands"
+    note: "Last row of every menu, and a button at the end of the toolbar. It opens the command menu."
+
+  # Why a command cannot run
+  studioControls.not.letters:
+    text: "No letters to clear"
+    note: "Why a command that clears cannot run."
+  studioControls.not.crossed:
+    text: "Crossing entries use every letter"
+    note: "Why Clear entry, keep crossing entries cannot run."
+  studioControls.not.lockLetters:
+    text: "No letters to lock"
+    note: "Why Lock cannot run: the squares are empty."
+  studioControls.not.filled:
+    text: "This entry isn't filled"
+    note: "Why Write clue or Look up cannot run."
+  studioControls.not.gridFilled:
+    text: "Every entry is filled"
+    note: "Why Go to next unfilled entry or Autofill grid cannot run."
+  studioControls.not.areaFilled:
+    text: "Nothing to fill there"
+    note: "Why Autofill cannot run on an area or round an entry: each square has a letter the maker put in or accepted."
+  studioControls.not.suggestions:
+    text: "No suggestions in the grid"
+    note: "Why Accept all suggestions cannot run."
+  studioControls.not.locked:
+    text: "{count, plural, one {A locked letter is in the way} other {# locked letters are in the way}}"
+    args: { count: number }
+    note: "Why a black square can't go in."
+  studioControls.not.loading:
+    text: "The word list is still loading"
+    note: "Why an autofill command cannot run yet."
+  studioControls.not.failed:
+    text: "The word list didn't load"
+    note: "Why an autofill command cannot run."
+  studioControls.not.lettersOnly:
+    text: "Autofill can't change a grid like this one"
+    note: "Why Build a grid cannot run: it is not square, or has a symmetry or bars that autofill cannot build with."
+  studioControls.not.themeTooLong:
+    text: "A theme entry doesn't fit"
+    note: "Why Build a grid cannot run: a theme entry has more letters than the grid is wide, or fewer than three."
+
+  # What a command would take out, said before it runs
+  studioControls.letters:
+    text: "{count, plural, one {# letter} other {# letters}}"
+    args: { count: number }
+    note: "How many letters are in the selected area, on the bar beside it."
+  studioControls.suggested:
+    text: "{count} suggested"
+    args: { count: number }
+    note: "Added after how many letters are selected, when autofill put some of them in."
+  studioControls.lockedStay:
+    text: "{count, plural, one {# locked letter stays.} other {# locked letters stay.}}"
+    args: { count: number }
+    note: "Added on that bar when clearing leaves locked letters."
+  studioControls.takesFrom.one:
+    text: "Clearing also takes letters from {first}."
+    args: { first: string }
+    note: "On the bar beside a selected area and under Clear entry: a filled entry that reaches outside it would lose a letter. first is that entry's answer."
+  studioControls.takesFrom.two:
+    text: "Clearing also takes letters from {first} and {second}."
+    args: { first: string, second: string }
+    note: "The same, for two entries."
+  studioControls.takesFrom.many:
+    text: "{count, plural, one {Clearing also takes letters from {first}, {second} and # more.} other {Clearing also takes letters from {first}, {second} and # more.}}"
+    args: { first: string, second: string, count: number }
+    note: "The same, for three entries or more. count is how many are not named."
+  studioControls.removesLetters:
+    text: "{count, plural, one {Removes # letter} other {Removes # letters}}"
+    args: { count: number }
+    note: "Beside a command that adds black squares over letters."
+
+  # The menu on the grid, and the bar beside a selected area
+  studioControls.menu.label:
+    text: "Commands for {what}"
+    args: { what: string }
+    note: "Spoken name of the menu. what is an entry's name, black square, or a count of squares."
+  studioControls.menu.black:
+    text: "Black square"
+    note: "Heading of the menu on a black square."
+  studioControls.menu.squares:
+    text: "{count, plural, one {# square selected} other {# squares selected}}"
+    args: { count: number }
+    note: "Heading of the menu on a selected area, and of its bar on a phone."
+  studioControls.bar.label:
+    text: "Selection"
+    note: "Spoken name of the bar of commands beside a selected area."
+  studioControls.bar.hint:
+    text: "Tap a square to select as far as it."
+    note: "On that bar on a phone, while each tap changes the area."
+  studioControls.bar.done:
+    text: "Done"
+    note: "Button on that bar on a phone. It lets go of the area."
+  studioControls.tools.label:
+    text: "Commands"
+    note: "Spoken name of the row of commands under the top bar."
+  studioControls.tools.square:
+    text: "Square"
+    note: "Heading in the toolbar over commands for the cursor's square."
+  studioControls.tools.entry:
+    text: "Entry"
+    note: "Heading in the toolbar over commands for the cursor's entry."
+  studioControls.tools.selection:
+    text: "Selection"
+    note: "Heading in the toolbar over commands for the selected area."
+  studioControls.tools.grid:
+    text: "Grid"
+    note: "Heading in the toolbar over commands for the whole grid."
+
+  # Said when a change did not go in
+  studioControls.refused.letter:
+    text: "That square is locked. Unlock it to change it."
+    note: "A short message after typing in a locked square, beside an Unlock button."
+  studioControls.refused.cleared:
+    text: "Those letters are locked. Unlock them to clear them."
+    note: "A short message when clearing did nothing because every letter is locked, beside an Unlock button."
+  studioControls.refused.black:
+    text: "That square is locked, so it can't be a black square."
+    note: "A short message when a black square did not go in, beside an Unlock button."
+  studioControls.refused.partner:
+    text: "The matching square is locked, so no black square went in."
+    note: "A short message when a black square did not go in because its matching square is locked, beside an Unlock button."
+  studioControls.refused.partnerIn:
+    text: "The matching square in {entry} is locked, so no black square went in."
+    args: { entry: string }
+    note: "The same, naming the entry that square is in, such as 51 Across."
+  studioControls.refused.some:
+    text: "{count, plural, one {# square didn't change, because it or its matching square is locked.} other {# squares didn't change, because they or their matching squares are locked.}}"
+    args: { count: number }
+    note: "A short message when some of several black squares did not go in."
+  studioControls.refused.unlock:
+    text: "Unlock"
+    note: "Button beside those messages. It unlocks the letters that are in the way."
+
+  # Puzzle settings
+  studioControls.setup.about:
+    text: "Changes apply when you save them. Undo brings the old ones back."
+    note: "Under the heading of the settings box."
+  studioControls.setup.title:
+    text: "Title"
+    note: "Label of the field for the puzzle's title."
+  studioControls.setup.byline:
+    text: "Byline"
+    note: "Label of the field for who made the puzzle."
+  studioControls.setup.bylineHint:
+    text: "Your name as solvers will see it."
+    note: "Under the byline field."
+  studioControls.setup.size:
+    text: "Size"
+    note: "Heading over the fields for columns and rows."
+  studioControls.setup.sizeHint:
+    text: "Squares are added or cut at the right and the bottom."
+    note: "Under the size fields."
+  studioControls.setup.cuts:
+    text: "{count, plural, one {This size cuts off # letter.} other {This size cuts off # letters.}}"
+    args: { count: number }
+    note: "Warning under the size fields when a smaller grid would lose letters."
+  studioControls.setup.cutsLocked:
+    text: "{count, plural, one {# is locked.} other {# are locked.}}"
+    args: { count: number }
+    note: "Added to that warning: how many of those letters are locked."
+  studioControls.setup.cutsBlacks:
+    text: "{count, plural, one {# black square goes too.} other {# black squares go too.}}"
+    args: { count: number }
+    note: "Added to that warning."
+  studioControls.setup.lopsided:
+    text: "The black squares in this grid don't match this symmetry. None of them will move."
+    note: "Under the symmetry choice when the grid's black squares do not follow it."
+  studioControls.setup.notes:
+    text: "Notes"
+    note: "Label of the field for the maker's own notes."
+  studioControls.setup.notesHint:
+    text: "Only you see these. They are never published."
+    note: "Under the notes field."
+  studioControls.setup.save:
+    text: "Save"
+    note: "Button that keeps the changes."
+  studioControls.setup.saveAndCut:
+    text: "Save and cut"
+    note: "The same button when the new size cuts off letters."
+  studioControls.setup.cancel:
+    text: "Cancel"
+    note: "Button that closes the box and changes nothing."
+
+  # The list of keyboard shortcuts
+  studioControls.keys.about:
+    text: "Press these while the grid has the keyboard. Those with a modifier work anywhere outside a field."
+    note: "Under the heading of the shortcuts box."
+  studioControls.keys.grid:
+    text: "In the grid"
+    note: "Heading over the keys that type and move."
+  studioControls.keys.type:
+    text: "Type a letter and move on"
+    note: "A shortcut."
+  studioControls.keys.move:
+    text: "Move one square, or turn"
+    note: "A shortcut: the arrow keys."
+  studioControls.keys.nextEntry:
+    text: "Go to the next entry"
+    note: "A shortcut: Tab."
+  studioControls.keys.previousEntry:
+    text: "Go to the previous entry"
+    note: "A shortcut: Shift and Tab."
+  studioControls.keys.ends:
+    text: "Go to the first or last square of the entry"
+    note: "A shortcut: Home and End."
+  studioControls.keys.clearSquare:
+    text: "Clear the square, or the selected area"
+    note: "A shortcut: Backspace and Delete."
+  studioControls.keys.extend:
+    text: "Make the selected area larger or smaller"
+    note: "A shortcut: Shift and an arrow."
+  studioControls.keys.menu:
+    text: "Open the menu for the square"
+    note: "A shortcut: the Menu key, or Shift and F10."
+  studioControls.keys.commandMenu:
+    text: "Find a command"
+    note: "A shortcut that opens the command menu."
+  studioControls.keys.pointer:
+    text: "With a mouse"
+    note: "Heading over what a mouse does in the grid."
+  studioControls.keys.drag:
+    text: "Drag"
+    note: "A way to use the mouse, on the right of the row Select an area."
+  studioControls.keys.dragDoes:
+    text: "Select an area"
+    note: "What dragging in the grid does."
+  studioControls.keys.shiftClick:
+    text: "Shift and click"
+    note: "A way to use the mouse."
+  studioControls.keys.shiftClickDoes:
+    text: "Select from the cursor to that square"
+    note: "What Shift and a click does."
+  studioControls.keys.rightClick:
+    text: "Right click"
+    note: "A way to use the mouse."
+  studioControls.keys.rightClickDoes:
+    text: "Open the menu for a square, a clue number or the selected area"
+    note: "What a right click does."
+  studioControls.keys.shiftRightClick:
+    text: "Shift and right click"
+    note: "A way to use the mouse."
+  studioControls.keys.shiftRightClickDoes:
+    text: "Open the browser's own menu"
+    note: "What Shift and a right click does."
+  studioControls.keys.alt:
+    text: "Alt"
+    note: "The Alt key on a keycap."
+  studioControls.keys.home:
+    text: "Home"
+    note: "The Home key on a keycap."
+  studioControls.keys.end:
+    text: "End"
+    note: "The End key on a keycap."
+  studioControls.keys.period:
+    text: "Period"
+    note: "The full stop key on a keycap and in menus, where the sign alone is too small to see."
+  studioControls.keys.menuKey:
+    text: "Menu"
+    note: "The Menu key on a keycap."

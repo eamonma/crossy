@@ -103,6 +103,9 @@ repo's, never anything else on those ports.
   `StudioAction` in the registry.
 - `src/studio/autofill/` - the one session that asks the filler anything about the open puzzle. A
   panel or a command reaches it as `services.autofill`, never the filler itself.
+- `src/studio/actions/` and `src/studio/menu/` - every command, written once with its name, its keys
+  and why it cannot run, and the places that show them: the menu on the grid, the bar beside a
+  selected area, the toolbar, the command menu and the list of shortcuts.
 - `src/studio/board/` - the Studio's grid, built on those layers. See it alone at
   `?demo=studio-grid` in development.
 - `src/ui/`, `src/domain/` - the SVG grid (DESIGN section 10 constants), fake board

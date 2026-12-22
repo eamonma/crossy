@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createSource, useSource } from "../grid/source";
 import { boardInput, StudioBoard, StudioKeys } from "../studio/board";
-import type { BoardMarks } from "../studio/board";
+import type { BoardMarks } from "../studio/contracts";
 import { useSession, useStudio } from "../studio/contracts";
 import type {
   GridCommand,
