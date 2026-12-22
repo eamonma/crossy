@@ -1,0 +1,23 @@
+{
+  "name": "@crossy/fill",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./words/*": "./words/*"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "words": "tsx scripts/build-word-list.ts",
+    "words:exclude": "tsx scripts/exclusions.ts",
+    "measure": "tsx scripts/measure.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}
