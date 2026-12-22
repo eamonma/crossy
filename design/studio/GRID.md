@@ -1007,7 +1007,7 @@ step, which is optional.
 
 | Step | What moves                                                                                                                   | Risk to solving                                                             |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 1    | `numberGrid` lands in the engine with vectors. `computeLayout` and the API's ingest call it                                  | None to drawing. The puzzle digest must not move; a test holds it           |
+| 1    | `numberGrid` lands in the engine with vectors. `computeLayout` calls it; the API's ingest follows with the service work      | None to drawing. The puzzle digest must not move; a test holds it           |
 | 2    | The pure grid maths lands. The ten copies of `36`, the stage's `cellAt` and the overlays' cell-to-box maths call it          | Output identical; a serialised-SVG test of `CrosswordGrid` before and after |
 | 3    | The corner rule and placements land. `CrosswordGrid`, the stage and the bloom read the places of the marks they draw from it | Output identical, same test                                                 |
 | 4    | The pointer model and the host land, with no board using them                                                                | None                                                                        |
@@ -1040,8 +1040,9 @@ Each is small, has its test written first, and leaves solving unchanged.
 1. **One numbering, pinned by vectors.** A `vectors/v1/numbering/` family first: a plain 5 by
    5, a non-square grid, an unchecked square, a one-square run (no number), a two-square run
    (numbered), all black, none black. Then `numberGrid` and `areaOf` in `packages/engine`;
-   `computeLayout` and the API's ingest become callers. The three vector runners need the
-   family bound or skipped. The digest test must not move.
+   `computeLayout` becomes a caller. The API's ingest keeps its own copy until the service work
+   starts; then it calls `numberGrid` too, and the digest test must not move. The engine runs the
+   vectors; the phones check their shape and skip execution, since neither works out a number.
 2. **The grid's units and paths.** `apps/web/src/grid/units.ts` and `paths.ts` with unit
    tests (`squareAt` at every edge and outside; `outlinePath` of an L-shaped set), and the
    `grid-maths-is-pure` and `grid-knows-no-board` rules. The copies of `36` and the stage's
