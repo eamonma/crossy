@@ -43,6 +43,10 @@ const HANDLERS: Record<string, Entry> = {
   "components/ui/sidebar.tsx": {
     catalog: [{ scope: "anywhere", keys: ["b"] }],
   },
+  "ui/OverPuzzle.tsx": {
+    widget:
+      "Escape closes the sidebar where it has opened over a puzzle in the Studio, as it closes a dialog.",
+  },
   "shortcuts/ShortcutsDialog.tsx": {
     catalog: [{ scope: "anywhere", keys: ["/"] }],
   },

@@ -105,6 +105,16 @@ describe("the sidebar over an open puzzle", () => {
     }
   });
 
+  // A name with nothing drawn would still be the topmost layer, and the next Escape would be its.
+  it("opens no name over a row that shows its own", async () => {
+    await show(PUZZLE);
+    $('[role="grid"]').focus();
+    await toggle();
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+    await toggle();
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+  });
+
   it("closes on Escape, and on a press on the puzzle", async () => {
     await show(PUZZLE);
     $('[role="grid"]').focus();
