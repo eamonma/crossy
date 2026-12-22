@@ -86,6 +86,9 @@ public struct CrossyGridView: View {
     /// The board stepping back (F9): the duck's state, read per frame for its level. The
     /// viewer's own word and square always stay forward.
     private let duck: BoardDuck
+    /// Whether the board makes room when your clue names another (design/solve/SALIENCE.md Y4):
+    /// friends' marks and the stickers step back by half and the named entry comes forward.
+    private let makesRoom: Bool
     /// How far the stickers step back with the duck: 0 at rest. The room animates it (the
     /// sticker layer is its own view, never redrawn per frame).
     private let stickerDim: Double
@@ -110,6 +113,11 @@ public struct CrossyGridView: View {
     /// pinch is live; set by whichever of magnify/drag fires first.
     @State private var pinchStartCentroid: CGPoint?
     @State private var flashes = FlashBook()
+    /// The board making room (SALIENCE.md): its clock and the entries last linked. Held by
+    /// reference, so keeping the entries never renders the board; the tick does, when the clock
+    /// is told something new and at each of its edges.
+    @State private var salience = SalienceBox()
+    @State private var salienceTick = 0
     /// The camera-follow animator (I2c): Canvas draws through context transforms,
     /// which SwiftUI cannot animate, so the follow pan interpolates by hand.
     @State private var followTask: Task<Void, Never>?
@@ -154,6 +162,7 @@ public struct CrossyGridView: View {
         flare: FlareBoard? = nil,
         duck: BoardDuck = BoardDuck(),
         stickerDim: Double = 0,
+        makesRoom: Bool = true,
         rebusLens: RebusLensInput? = nil,
         onHoldSquare: ((Int) -> Void)? = nil,
         onSwipe: ((SwipeIntent) -> Void)? = nil,
@@ -164,6 +173,7 @@ public struct CrossyGridView: View {
         self.flare = flare
         self.duck = duck
         self.stickerDim = stickerDim
+        self.makesRoom = makesRoom
         self.markStyle = markStyle
         self.pencilOn = pencilOn
         self.store = store
@@ -190,6 +200,7 @@ public struct CrossyGridView: View {
     public var body: some View {
         GeometryReader { proxy in
             let viewport = proxy.size
+            let quiet = reduceMotion || simulatesReduceMotion
             let camera = (self.camera
                 ?? GridCamera.initial(
                     viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
@@ -243,6 +254,25 @@ public struct CrossyGridView: View {
             let renderedAt = Date().timeIntervalSinceReferenceDate
             let flareMoving =
                 duck.isRunning(at: renderedAt) || (flare?.isFading(at: renderedAt) ?? false)
+            // A clue that names another (SALIENCE.md): the same bargain. The timeline runs only
+            // through the clock's two legs, and the task below wakes the board at their edges.
+            let facts = SalienceFacts(
+                isOn: makesRoom, isLive: store.status == .ongoing, cell: selection?.cell,
+                word: frame.activeWord, linked: crossReference,
+                hasFriends: !frame.presence.isEmpty, called: flare?.marks.squaresMarked ?? [])
+            let _ = salienceTick
+            let forward = salience.state.salience(facts, at: renderedAt, reduceMotion: quiet)
+            let salienceMoving =
+                forward != nil && salience.state.clock.isMoving(at: renderedAt, reduceMotion: quiet)
+            /// The board's salience at an instant of the timeline, never before this render: a
+            /// paused timeline keeps the date it stopped at.
+            let standing: (TimeInterval) -> SalienceFrame? = { [clock = salience.state.clock] now in
+                forward.map {
+                    SalienceFrame(
+                        salience: $0,
+                        level: clock.level(at: max(now, renderedAt), reduceMotion: quiet))
+                }
+            }
             let ownForward: Set<Int> =
                 selection.map {
                     puzzle.wordCells(through: $0.cell, isAcross: $0.isAcross).union([$0.cell])
@@ -260,7 +290,7 @@ public struct CrossyGridView: View {
                 .animation(
                     minimumInterval: nil,
                     paused: flashes.isEmpty && (mosaic?.settled ?? true) && wash == nil
-                        && !flareMoving)
+                        && !flareMoving && !salienceMoving)
             ) { timeline in
                 let now = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, size in
@@ -269,7 +299,7 @@ public struct CrossyGridView: View {
                         flashes: flashes, mosaic: mosaic, wash: wash, now: now,
                         markStyle: markStyle, photos: photos,
                         flare: flare, duck: duck, ownForward: ownForward,
-                        context: &context, viewport: size)
+                        salience: standing(now), context: &context, viewport: size)
                 }
             }
             // Fetch each teammate's photo once; the cache dedupes and remembers misses.
@@ -284,19 +314,11 @@ public struct CrossyGridView: View {
             // the grid keeps every touch.
             .overlay {
                 if let reactions {
-                    ReactionStickerLayer(
-                        reactions: reactions, puzzle: puzzle, camera: camera,
-                        reduceMotion: reduceMotion || simulatesReduceMotion)
-                    // The stickers step back with the board (FLARE.md F9), on the duck's
-                    // own legs: quickly down, gently back.
-                    .opacity(1 - stickerDim)
-                    .animation(
-                        .easeInOut(
-                            duration: stickerDim > 0
-                                ? BoardDuck.Shape.standard.down : BoardDuck.Shape.standard.back),
-                        value: stickerDim)
+                    stickerLayer(
+                        reactions, camera: camera, standing: standing, moving: salienceMoving)
                 }
                 if let wake = finishWake?.shown, let startedAt = finishWake?.startedAt {
+                    // layer: crosstopher
                     FinishWakeLayer(
                         wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: camera,
                         ground: ground)
@@ -437,6 +459,14 @@ public struct CrossyGridView: View {
                 followCamera(from: camera, to: target)
             }
             .onAppear { wireFlashSink() }
+            // Told only when the clue's entries or the answer change, and rendered again only
+            // when the clock is, so a cursor move renders the board once, as it always has.
+            .onChange(of: SalienceTold(facts), initial: true) { _, _ in
+                let was = salience.state.clock
+                salience.state.tell(facts, at: Date().timeIntervalSinceReferenceDate)
+                if salience.state.clock != was { salienceTick &+= 1 }
+            }
+            .task(id: salience.state.clock) { await runSalienceClock() }
             .onDisappear {
                 followTask?.cancel()
                 holdTask?.cancel()
@@ -476,6 +506,7 @@ public struct CrossyGridView: View {
             // The rebus lens (design/solve/REBUS.md R6): above every touch surface of the
             // board, so a tap on it keeps the entry (R18) and never reaches the grid.
             .overlay {
+                // layer: rebusLens
                 RebusLensLayer(
                     input: rebusLens, puzzle: puzzle, camera: camera,
                     isAcross: selection?.isAcross ?? true, viewport: viewport,
@@ -485,6 +516,31 @@ public struct CrossyGridView: View {
         }
         .accessibilityLabel(
             Text(verbatim: Copy.solve.grid.name(cols: puzzle.cols, rows: puzzle.rows)))
+    }
+
+    /// The stickers, which step back as one layer. The clue's own step back (SALIENCE.md Y6) reads
+    /// the board's clock, so only the layer's opacity changes per frame and no sticker is redrawn.
+    private func stickerLayer(
+        _ reactions: ReactionModel, camera: GridCamera,
+        standing: @escaping (TimeInterval) -> SalienceFrame?, moving: Bool
+    ) -> some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !moving)) { timeline in
+            // layer: sticker
+            ReactionStickerLayer(
+                reactions: reactions, puzzle: puzzle, camera: camera,
+                reduceMotion: reduceMotion || simulatesReduceMotion)
+            // The stickers step back with the board (FLARE.md F9), on the duck's
+            // own legs: quickly down, gently back.
+            .modifier(
+                StickersStepBack(
+                    call: stickerDim,
+                    clue: standing(timeline.date.timeIntervalSinceReferenceDate)?.stickers ?? 0))
+            .animation(
+                .easeInOut(
+                    duration: stickerDim > 0
+                        ? BoardDuck.Shape.standard.down : BoardDuck.Shape.standard.back),
+                value: stickerDim)
+        }
     }
 
     /// The leading strip the camera's drag never claims, so the system's
@@ -561,6 +617,36 @@ public struct CrossyGridView: View {
         }
     }
 
+    @MainActor
+    private final class SalienceBox {
+        var state = SalienceState()
+    }
+
+    /// The part of the facts the clock keeps: a change in anything else is only painted.
+    private struct SalienceTold: Equatable {
+        let ask: SalienceAsk
+        let linked: Set<Int>
+
+        init(_ facts: SalienceFacts) {
+            ask = facts.ask
+            linked = facts.linked
+        }
+    }
+
+    /// Sleep to the clock's next edge (the wait's end, a leg's end) and render the board there.
+    private func runSalienceClock() async {
+        let quiet = reduceMotion || simulatesReduceMotion
+        while !Task.isCancelled,
+            let next = salience.state.clock.nextChange(
+                after: Date().timeIntervalSinceReferenceDate, reduceMotion: quiet)
+        {
+            try? await Task.sleep(
+                for: .seconds(max(0, next - Date().timeIntervalSinceReferenceDate) + 0.001))
+            guard !Task.isCancelled else { return }
+            salienceTick &+= 1
+        }
+    }
+
     /// The store detects the conflict trigger; the view animates the ~300 ms flash
     /// in the writer's color (PROTOCOL.md §8, D02). Recording is ID-1 gated inside
     /// FlashBook. The sweep task retires the entry after the envelope so the
@@ -586,13 +672,16 @@ public struct CrossyGridView: View {
 // MARK: - The draw pass
 
 extension CrossyGridView {
+    /// Every paint call names its layer above it (`// layer:`), and BoardLayerTests holds each
+    /// name to a tier (BoardLayer; design/solve/SALIENCE.md Y1).
+    ///
     /// Everything below draws from plain values. `nonisolated`: the Canvas renderer
     /// closure is not actor-isolated, and the snapshot means it needs nothing that is.
     private nonisolated static func draw(
         frame: GridFrame, camera: GridCamera, ground: GridGround,
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
         markStyle: BoardMarkStyle, photos: [String: Image],
-        flare: FlareBoard?, duck: BoardDuck, ownForward: Set<Int>,
+        flare: FlareBoard?, duck: BoardDuck, ownForward: Set<Int>, salience: SalienceFrame?,
         context: inout GraphicsContext, viewport: CGSize
     ) {
         let puzzle = frame.puzzle
@@ -606,7 +695,7 @@ extension CrossyGridView {
         let dimming: (Int) -> Double =
             duck.current == nil
             ? { _ in 0 } : { duck.dimming(cell: $0, alsoForward: ownForward, at: now) }
-        drawFills(frame, visible, board, markStyle, wash, now, dimming, &context)
+        drawFills(frame, visible, board, markStyle, wash, now, dimming, salience, &context)
         // The settled record's blurred color field lives UNDER everything that
         // must stay crisp: blocks (redrawn inside the field pass), hairlines,
         // numbers, letters, and the closing frame all draw after it.
@@ -623,13 +712,14 @@ extension CrossyGridView {
         // glyph and puck. Friends' rims step back with the board (F9); yours stand.
         drawRims(
             frame, markStyle, scale: camera.scale,
-            friendsOpacity: 1 - duck.level(at: now) * BoardDuck.depth, &context)
+            friendsDim: duck.level(at: now) * BoardDuck.depth, salience, &context)
         drawPencilUnderline(frame, ground.board, scale: camera.scale, &context)
         // The composing square wears a ring in the cursor's colour, the lens's own, so the eye
         // ties the two (design/solve/REBUS.md R6, R7). Under the letters, so a long line's ends
         // are never cut by it.
         if let cell = frame.composing {
             let inset = GridModule.composingRingStroke / 2 + 0.5
+            // layer: rebusRing
             context.stroke(
                 Path(
                     roundedRect: GridModule.cellRect(cell, cols: puzzle.cols)
@@ -638,7 +728,8 @@ extension CrossyGridView {
                 with: .color(Color(rgb: frame.cursorRim)),
                 lineWidth: GridModule.composingRingStroke)
         }
-        drawCellContent(frame, visible, ground, photos, flare, now, dimming, &context)
+        drawCellContent(
+            frame, visible, ground, photos, flare, now, dimming, salience, markStyle, &context)
         // The callers' squares (F8): solid over everything a square holds, their own letter
         // and number redrawn on it so nothing they hold is lost.
         if let flare {
@@ -651,6 +742,7 @@ extension CrossyGridView {
 
         // The closing frame: a quiet 2-unit rule over the hairlines (web parity).
         let size = GridCamera.boardSize(rows: puzzle.rows, cols: puzzle.cols)
+        // layer: frame
         context.stroke(
             Path(CGRect(origin: .zero, size: size).insetBy(
                 dx: GridModule.frameStroke / 2, dy: GridModule.frameStroke / 2)),
@@ -665,8 +757,11 @@ extension CrossyGridView {
     private nonisolated static func drawFills(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
         _ board: BoardTokens, _ style: BoardMarkStyle, _ wash: CheckWash?,
-        _ now: TimeInterval, _ dimming: (Int) -> Double, _ context: inout GraphicsContext
+        _ now: TimeInterval, _ dimming: (Int) -> Double, _ salience: SalienceFrame?,
+        _ context: inout GraphicsContext
     ) {
+        // A linked entry comes forward while the board makes room for it (SALIENCE.md Y7).
+        let linkedAlpha = SaliencePaint.linkedAlpha(style, level: salience?.level ?? 0)
         for row in visible.rows {
             for col in visible.cols {
                 let cell = row * frame.puzzle.cols + col
@@ -676,6 +771,7 @@ extension CrossyGridView {
                 let dim = dimming(cell)
                 func coat(_ alpha: Double) -> Double { BoardDuck.ducked(alpha, by: dim) }
                 let base = fill == .block ? board.block : board.cell
+                // layer: blackSquare, plainSquare
                 context.fill(Path(rect), with: .color(Color(rgb: base)))
                 switch fill {
                 case .check:
@@ -685,29 +781,36 @@ extension CrossyGridView {
                     // every member. During a live wash the coat reveals in ascending
                     // cell order (Wave 15.5, U6); no wash draws it at full.
                     let reveal = wash?.reveal(cell: cell, now: now) ?? 1
+                    // layer: wrongMark, checkReveal
                     context.fill(
                         Path(rect), with: .color(Color(rgb: board.check).opacity(coat(reveal))))
                 case .current:
+                    // layer: ownSquare
                     context.fill(
                         Path(rect),
                         with: .color(
                             Color(rgb: frame.cursorTint).opacity(coat(style.cursorAlpha))))
                 case .crossReference:
+                    // layer: linked
                     context.fill(
                         Path(rect),
                         with: .color(
-                            Color(rgb: frame.cursorTint).opacity(
-                                coat(style.crossReferenceAlpha))))
+                            Color(rgb: frame.cursorTint).opacity(coat(linkedAlpha))))
                 case .activeWord:
+                    // layer: ownWord
                     context.fill(
                         Path(rect),
                         with: .color(Color(rgb: frame.cursorTint).opacity(coat(style.wordAlpha))))
                 case .teammate:
                     if style.teammateAlpha > 0, let mark = frame.presence[cell]?.first {
+                        // Where a call and the clue both act, the deeper wins (SALIENCE.md Y17).
+                        let friendDim = max(dim, salience?.yield(.friendCoat, at: cell) ?? 0)
+                        // layer: friendCoat
                         context.fill(
                             Path(rect),
                             with: .color(
-                                Color(rgb: mark.color).opacity(coat(style.teammateAlpha))))
+                                Color(rgb: mark.color).opacity(
+                                    BoardDuck.ducked(style.teammateAlpha, by: friendDim))))
                     }
                 case .block, .base:
                     break
@@ -736,6 +839,7 @@ extension CrossyGridView {
             lines.move(to: CGPoint(x: leading, y: CGFloat(row) * unit))
             lines.addLine(to: CGPoint(x: trailing, y: CGFloat(row) * unit))
         }
+        // layer: lines
         context.stroke(
             lines, with: .color(Color(rgb: board.gridLine)), lineWidth: GridModule.hairline)
     }
@@ -743,14 +847,19 @@ extension CrossyGridView {
     /// The style's rims, one rect each: none for tint, the outlined grammar's handful
     /// of strokes otherwise (BoardMarkStyle.rims decides; this only paints).
     private nonisolated static func drawRims(
-        _ frame: GridFrame, _ style: BoardMarkStyle, scale: CGFloat, friendsOpacity: Double,
-        _ context: inout GraphicsContext
+        _ frame: GridFrame, _ style: BoardMarkStyle, scale: CGFloat, friendsDim: Double,
+        _ salience: SalienceFrame?, _ context: inout GraphicsContext
     ) {
         for rim in style.rims(frame, scale: scale) {
             let yours = rim.color == frame.cursorRim
+            // A call dims every friend's rim alike. A clue steps back only a word's hairline,
+            // and only when it runs past the forward squares (SALIENCE.md Y6).
+            let dim = max(
+                yours ? 0 : friendsDim, salience?.yield(rim.layer, covering: rim.cells) ?? 0)
+            // layer: friendWordOutline, ownOutline, friendRing
             context.stroke(
                 Path(rim.rect),
-                with: .color(Color(rgb: rim.color).opacity(yours ? 1 : friendsOpacity)),
+                with: .color(Color(rgb: rim.color).opacity(1 - dim)),
                 lineWidth: rim.width)
         }
     }
@@ -764,6 +873,7 @@ extension CrossyGridView {
     ) {
         guard frame.pencilOn, let cell = frame.selection?.cell else { return }
         let rect = GridModule.cellRect(cell, cols: frame.puzzle.cols)
+        // layer: pencilUnderline
         context.fill(
             Path(PencilUnderline.rect(in: rect, scale: scale)),
             with: .color(Color(rgb: board.graphite)))
@@ -773,7 +883,8 @@ extension CrossyGridView {
     private nonisolated static func drawCellContent(
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
         _ ground: GridGround, _ photos: [String: Image], _ flare: FlareBoard?,
-        _ now: TimeInterval, _ dimming: (Int) -> Double, _ context: inout GraphicsContext
+        _ now: TimeInterval, _ dimming: (Int) -> Double, _ salience: SalienceFrame?,
+        _ style: BoardMarkStyle, _ context: inout GraphicsContext
     ) {
         let puzzle = frame.puzzle
         let tokens = ground.tokens
@@ -786,6 +897,20 @@ extension CrossyGridView {
             let wash = board.cell.mixed(
                 toward: ground.rosterColor(flare.marks.washColor), amount: FlarePaint.washAlpha)
             return FlarePaint.pencil(onWash: wash, ground: ground)
+        }
+        // The same on a linked square while its tint is deeper than at rest (SALIENCE.md Y11),
+        // with a call's wash over it or without.
+        let linkedPencil = salience.map { salience in
+            let alpha = SaliencePaint.linkedAlpha(style, level: salience.level)
+            let washed =
+                flareShown ? flare.map { ground.rosterColor($0.marks.washColor) } : nil
+            return (
+                plain: SaliencePaint.pencil(tint: frame.cursorTint, alpha: alpha, ground: ground),
+                called: washed.map {
+                    SaliencePaint.pencil(
+                        tint: frame.cursorTint, alpha: alpha, wash: $0, ground: ground)
+                }
+            )
         }
         let calledSquares: Set<Int> =
             flareShown ? Set(flare?.marks.squares.map(\.cell) ?? []) : []
@@ -800,10 +925,12 @@ extension CrossyGridView {
                 // Circles as inset rings; shaded circles as a soft achromatic wash
                 // (people are the only color, apps/ios/DESIGN.md §3).
                 if puzzle.shadedCircles.contains(cell) {
+                    // layer: shading
                     context.fill(
                         Path(ellipseIn: circleRect(origin)),
                         with: .color(Color(rgb: board.number).opacity(GridModule.shadeAlpha)))
                 } else if puzzle.circles.contains(cell) {
+                    // layer: circle
                     context.stroke(
                         Path(ellipseIn: circleRect(origin)),
                         with: .color(Color(rgb: board.number)),
@@ -812,6 +939,7 @@ extension CrossyGridView {
 
                 // Clue number, top-left.
                 if let number = puzzle.numbers[cell] {
+                    // layer: number
                     context.draw(
                         Text(verbatim: "\(number)")
                             .font(.system(size: GridModule.numberFontSize, weight: .semibold))
@@ -831,9 +959,14 @@ extension CrossyGridView {
                 // graphite, one step lighter. No tint, italic or box.
                 if let value = frame.values[cell] {
                     let isPencil = frame.pencil.contains(cell)
+                    let washed = flareShown && flare?.marks.wash.contains(cell) == true
+                    let linked =
+                        isPencil && linkedPencil != nil && frame.fill(cell) == .crossReference
                     let pencilInk =
-                        (flare?.marks.wash.contains(cell) == true ? washPencil : nil)
-                        ?? board.graphite
+                        linked
+                        ? (washed ? linkedPencil?.called : linkedPencil?.plain) ?? board.graphite
+                        : (washed ? washPencil : nil) ?? board.graphite
+                    // layer: letter, pencilLetter
                     context.drawSquareValue(
                         value, side: GridModule.unit,
                         centre: SquareText.boardCentre(origin: origin),
@@ -847,7 +980,10 @@ extension CrossyGridView {
                 // A friend's puck steps back with the board (F9). A caller's own square
                 // carries their mark instead (drawFlareSquares).
                 guard !calledSquares.contains(cell) else { continue }
-                let dim = dimming(cell)
+                // Where a call and the clue both act, the deeper wins (SALIENCE.md Y17).
+                let dim =
+                    marks.isEmpty
+                    ? 0 : max(dimming(cell), salience?.yield(.friendPuck, at: cell) ?? 0)
                 if dim > 0 {
                     var ducked = context
                     ducked.opacity = 1 - dim
@@ -874,6 +1010,7 @@ extension CrossyGridView {
             guard visible.rows.contains(cell / puzzle.cols),
                 visible.cols.contains(cell % puzzle.cols)
             else { continue }
+            // layer: calledWord
             context.fill(Path(GridModule.cellRect(cell, cols: puzzle.cols)), with: .color(color))
         }
     }
@@ -895,10 +1032,12 @@ extension CrossyGridView {
             let solid = FlarePaint.solid(ground.rosterColor(square.identity), on: ground)
             let glyph = Color(rgb: FlarePaint.glyph(on: solid, ground: ground))
             let origin = GridModule.cellOrigin(square.cell, cols: puzzle.cols)
+            // layer: calledSquare
             layer.fill(
                 Path(GridModule.cellRect(square.cell, cols: puzzle.cols)),
                 with: .color(Color(rgb: solid)))
             if let number = puzzle.numbers[square.cell] {
+                // layer: calledSquare
                 layer.draw(
                     Text(verbatim: "\(number)")
                         .font(.system(size: GridModule.numberFontSize, weight: .semibold))
@@ -913,12 +1052,14 @@ extension CrossyGridView {
             }
             if let value = frame.values[square.cell] {
                 let isPencil = frame.pencil.contains(square.cell)
+                // layer: calledSquare
                 layer.drawSquareValue(
                     value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
                     singleShift: GridModule.glyphShift(marks: 1, photo: false), narrow: true,
                     weight: Font.Weight(
                         cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
                     color: glyph)
+                // layer: calledSquare
                 layer.draw(
                     Text(verbatim: square.initial)
                         .font(.system(size: GridModule.avatarInitialFontSize, weight: .bold))
@@ -928,6 +1069,7 @@ extension CrossyGridView {
                         y: origin.y + GridModule.avatarCenter.y),
                     anchor: .center)
             } else {
+                // layer: calledSquare
                 layer.draw(
                     Text(verbatim: square.initial)
                         .font(.system(size: GridModule.glyphFontSize * 0.72, weight: .bold))
@@ -950,12 +1092,14 @@ extension CrossyGridView {
         _ context: inout GraphicsContext
     ) {
         if marks.count == 1, let mark = marks.first, let photo {
+            // layer: friendArrow
             context.fill(
                 arrowPath(isAcross: mark.isAcross, at: origin),
                 with: .color(Color(rgb: mark.color)))
             let center = CGPoint(
                 x: origin.x + GridModule.photoCenter.x,
                 y: origin.y + GridModule.photoCenter.y)
+            // layer: friendPuck
             context.fill(
                 Path(ellipseIn: rect(center: center, radius: GridModule.photoRadius)),
                 with: .color(Color(rgb: mark.color)))
@@ -964,15 +1108,18 @@ extension CrossyGridView {
                 in: rect(center: center, radius: GridModule.photoRadius - GridModule.photoRing),
                 &context)
         } else if marks.count == 1, let mark = marks.first {
+            // layer: friendArrow
             context.fill(
                 arrowPath(isAcross: mark.isAcross, at: origin),
                 with: .color(Color(rgb: mark.color)))
             let center = CGPoint(
                 x: origin.x + GridModule.avatarCenter.x,
                 y: origin.y + GridModule.avatarCenter.y)
+            // layer: friendPuck
             context.fill(
                 Path(ellipseIn: rect(center: center, radius: GridModule.avatarRadius)),
                 with: .color(Color(rgb: mark.color)))
+            // layer: friendPuck
             context.draw(
                 Text(verbatim: mark.initial)
                     .font(.system(size: GridModule.avatarInitialFontSize, weight: .bold))
@@ -982,9 +1129,11 @@ extension CrossyGridView {
             let center = CGPoint(
                 x: origin.x + GridModule.badgeCenter.x,
                 y: origin.y + GridModule.badgeCenter.y)
+            // layer: friendCount
             context.fill(
                 Path(ellipseIn: rect(center: center, radius: GridModule.badgeRadius)),
                 with: .color(Color(rgb: board.number)))
+            // layer: friendCount
             context.draw(
                 Text(verbatim: "\(marks.count)")
                     .font(.system(size: GridModule.badgeCountFontSize, weight: .bold))
@@ -1005,6 +1154,7 @@ extension CrossyGridView {
         guard size.width > 0, size.height > 0 else { return }
         let scale = max(square.width / size.width, square.height / size.height)
         let drawn = CGSize(width: size.width * scale, height: size.height * scale)
+        // layer: friendPhoto
         layer.draw(
             resolved,
             in: CGRect(
@@ -1065,6 +1215,7 @@ extension CrossyGridView {
             field.addFilter(.blur(radius: GridMosaic.fieldBlurRadius))
             field.drawLayer { layer in
                 for (cell, color) in mosaic.colors {
+                    // layer: ownerColour
                     layer.fill(
                         Path(
                             GridMosaic.fieldRect(
@@ -1078,6 +1229,7 @@ extension CrossyGridView {
                 for col in visible.cols {
                     let cell = row * puzzle.cols + col
                     guard puzzle.blocks.contains(cell) else { continue }
+                    // layer: blackSquare
                     context.fill(
                         Path(GridModule.cellRect(cell, cols: puzzle.cols)),
                         with: .color(Color(rgb: board.block)))
@@ -1108,12 +1260,14 @@ extension CrossyGridView {
             for col in visible.cols {
                 let cell = row * puzzle.cols + col
                 guard let color = mosaic.colors[cell] else { continue }
+                // layer: ownerColour
                 context.fill(
                     Path(GridModule.cellRect(cell, cols: puzzle.cols)),
                     with: .color(Color(rgb: color).opacity(GridMosaic.washAlpha * intensity)))
                 guard let value = frame.values[cell] else { continue }
                 let origin = GridModule.cellOrigin(cell, cols: puzzle.cols)
                 let marks = frame.presence[cell] ?? []
+                // layer: ownerColour
                 context.drawSquareValue(
                     value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
                     singleShift: GridModule.glyphShift(
@@ -1139,6 +1293,7 @@ extension CrossyGridView {
                 let opacity = flashes.opacity(cell: cell, at: now),
                 let flash = flashes.flashes[cell]
             else { continue }
+            // layer: conflictFlash
             context.fill(
                 Path(GridModule.cellRect(cell, cols: puzzle.cols)),
                 with: .color(Color(rgb: flash.color).opacity(opacity)))
@@ -1175,6 +1330,22 @@ extension CrossyGridView {
         }
         path.closeSubpath()
         return path
+    }
+}
+
+/// The stickers' step back: a call's (FLARE.md F9), animated by its own legs, or the clue's
+/// (SALIENCE.md Y6), read off the board's clock. The deeper wins (Y17).
+private struct StickersStepBack: ViewModifier, Animatable {
+    var call: Double
+    let clue: Double
+
+    nonisolated var animatableData: Double {
+        get { call }
+        set { call = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.opacity(1 - max(call, clue))
     }
 }
 

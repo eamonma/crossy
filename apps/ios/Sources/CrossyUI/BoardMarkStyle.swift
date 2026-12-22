@@ -61,7 +61,8 @@ public enum BoardMarkStyle: String, CaseIterable, Sendable, Equatable {
     }
 
     /// The cross-reference mark, the same in both: it exists only relative to your
-    /// selection, so it speaks the selection's color, quieter than the word you are on.
+    /// selection, so it speaks the selection's color, quieter than the word you are on. It
+    /// comes forward while the board makes room for it (SaliencePaint.linkedAlpha).
     public var crossReferenceAlpha: Double { 0.07 }
 
     // MARK: Rims
@@ -77,20 +78,22 @@ public enum BoardMarkStyle: String, CaseIterable, Sendable, Equatable {
         let (rows, cols) = (frame.puzzle.rows, frame.puzzle.cols)
         var rims: [BoardRim] = []
         func add(
-            _ cells: Set<Int>, _ color: RGBColor, points: CGFloat, inset: CGFloat = 0
+            _ layer: BoardLayer, _ cells: Set<Int>, _ color: RGBColor, points: CGFloat,
+            inset: CGFloat = 0
         ) {
             let width = BoardPaint.units(points: points, scale: scale)
             guard
                 let rect = GridOutline.rect(
                     around: cells, rows: rows, cols: cols, lineWidth: width, inset: inset)
             else { return }
-            rims.append(BoardRim(rect: rect, color: color, width: width))
+            rims.append(BoardRim(layer: layer, cells: cells, rect: rect, color: color, width: width))
         }
         for word in frame.teammateWords where word.cells.count > 1 {
-            add(word.cells, word.rim, points: BoardPaint.teammateWordRimPoints)
+            add(
+                .friendWordOutline, word.cells, word.rim, points: BoardPaint.teammateWordRimPoints)
         }
         if frame.activeWord.count > 1 {
-            add(frame.activeWord, frame.cursorRim, points: BoardPaint.wordRimPoints)
+            add(.ownOutline, frame.activeWord, frame.cursorRim, points: BoardPaint.wordRimPoints)
         }
         // One ring per square, the first friend by userId (the presence order); one
         // sharing your square nests inside your rim so both read.
@@ -98,11 +101,12 @@ public enum BoardMarkStyle: String, CaseIterable, Sendable, Equatable {
         let cursorWidth = BoardPaint.units(points: BoardPaint.cursorRimPoints, scale: scale)
         for word in frame.teammateWords where ringed.insert(word.cursor).inserted {
             add(
-                [word.cursor], word.rim, points: BoardPaint.teammateRimPoints,
+                .friendRing, [word.cursor], word.rim, points: BoardPaint.teammateRimPoints,
                 inset: word.cursor == frame.selection?.cell ? cursorWidth : 0)
         }
         if let selection = frame.selection {
-            add([selection.cell], frame.cursorRim, points: BoardPaint.cursorRimPoints)
+            add(
+                .ownOutline, [selection.cell], frame.cursorRim, points: BoardPaint.cursorRimPoints)
         }
         return rims
     }
@@ -135,9 +139,11 @@ public enum OutlineHold: Equatable, Sendable {
     }
 }
 
-/// One stroke on the board: a rect in module units, its color, its width in module
-/// units.
+/// One stroke on the board: whose it is, the squares it goes round, a rect in module units,
+/// its color, its width in module units.
 public struct BoardRim: Equatable, Sendable {
+    public let layer: BoardLayer
+    public let cells: Set<Int>
     public let rect: CGRect
     public let color: RGBColor
     public let width: CGFloat
