@@ -1,0 +1,81 @@
+// Every panel the Studio has, in the order they are offered. A panel still being made is a named
+// empty place: give it its `Component` here and nothing else changes.
+import { Copy } from "@crossy/copy/studio";
+import type { PanelDefinition, PanelId } from "../contracts";
+import { panelBook } from "../layout/format";
+import type { PanelBook } from "../layout/format";
+import { notBuilt } from "./NotBuilt";
+import { Statistics } from "./Statistics";
+
+type Rest = Omit<
+  PanelDefinition,
+  "id" | "title" | "tab" | "about" | "Component"
+> &
+  Partial<Pick<PanelDefinition, "Component">>;
+const define = (id: PanelId, rest: Rest): PanelDefinition => ({
+  id,
+  ...Copy.studio.panels[id],
+  Component: notBuilt(id),
+  ...rest,
+});
+
+export const PANELS: readonly PanelDefinition[] = [
+  define("fill", {
+    minSize: [300, 240],
+    idealSize: "wide",
+    side: "right",
+    phone: "tab",
+  }),
+  define("todo", {
+    minSize: [168, 160],
+    idealSize: "narrow",
+    side: "left",
+    phone: "tab",
+  }),
+  define("statistics", {
+    minSize: [220, 180],
+    idealSize: "narrow",
+    side: "right",
+    phone: "tab",
+    Component: Statistics,
+  }),
+  define("clues", {
+    minSize: [360, 240],
+    idealSize: "wide",
+    side: "right",
+    phone: "tab",
+  }),
+  define("problems", {
+    minSize: [260, 200],
+    idealSize: "narrow",
+    side: "right",
+    phone: "tab",
+  }),
+  define("wordList", {
+    minSize: [184, 200],
+    idealSize: "narrow",
+    side: "left",
+    phone: "tab",
+  }),
+  define("themeEntries", {
+    minSize: [280, 240],
+    idealSize: "wide",
+    side: "left",
+    phone: "tab",
+  }),
+];
+
+/** The grid is placed like a panel and is not one: it can't be closed, and the frame draws it. */
+export const BOOK: PanelBook = panelBook([
+  {
+    id: "grid",
+    minSize: [300, 300],
+    idealSize: "wide",
+    side: "right",
+    phone: "none",
+  },
+  ...PANELS,
+]);
+
+export const panelTitle = (id: PanelId): string => Copy.studio.panels[id].title;
+export const panelTab = (id: PanelId): string => Copy.studio.panels[id].tab;

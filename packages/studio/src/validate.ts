@@ -1,7 +1,13 @@
 // Whether a JSON value is a sound document: the checks D1 to D10 of ARCHITECTURE.md, section 8.
 // Every command keeps them (INV-S4), so a break means a damaged file or a bug, never something a
 // maker did. What a maker still has to do before publishing is `check`.
-import type { Letters } from "@crossy/protocol/studio";
+import type {
+  AutofillRun,
+  Clue,
+  Letters,
+  Place,
+  WordListRef,
+} from "@crossy/protocol/studio";
 import { normalParts } from "./clue";
 import { same } from "./canonical";
 import { FILL_PATTERN, isLetters, lettersOf, LIMITS } from "./letters";
@@ -54,21 +60,21 @@ const isOneOf =
     values.includes(value);
 const isTrue = isOneOf(true);
 
-export const isPlace = (value: unknown): boolean =>
+export const isPlace = (value: unknown): value is Place =>
   isObject(value) &&
   isOneOf("across", "down")(value.dir) &&
   isWhole(value.row, 0, LIMITS.side - 1) &&
   isWhole(value.col, 0, LIMITS.side - 1);
 
-const isWordLists = (value: unknown): boolean =>
+export const isWordLists = (value: unknown): value is WordListRef[] =>
   Array.isArray(value) &&
   value.length <= LIMITS.wordLists &&
   value.every((ref) => isObject(ref) && isLine(ref.id) && isLine(ref.version));
 
-const isScore = (value: unknown): boolean =>
+export const isScore = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
-const isRun = (value: unknown): boolean =>
+export const isRun = (value: unknown): value is AutofillRun =>
   isObject(value) &&
   isLine(value.at) &&
   isLine(value.engine) &&
@@ -162,6 +168,9 @@ function clueRule(clue: unknown): DocumentRule | null {
     return "D8";
   return same(parts, normalParts(parts)) ? null : "D8";
 }
+
+export const isClue = (value: unknown): value is Clue =>
+  clueRule(value) === null;
 
 /** A record with nothing the maker said in it. Where they last worked on it does not count. */
 export const isEmptyRecord = (record: object): boolean =>

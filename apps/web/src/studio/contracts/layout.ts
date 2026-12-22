@@ -1,0 +1,37 @@
+// What a panel or an action may ask of the layout. The layout is a person's, not the puzzle's.
+
+/** Saved layouts name panels by these: never rename one without a `was`, never reuse one. */
+export type PanelId =
+  | "grid"
+  | "fill"
+  | "todo"
+  | "statistics"
+  | "clues"
+  | "problems"
+  | "wordList"
+  | "themeEntries";
+
+export type PresetId =
+  "theme" | "fill" | "fillAndTodo" | "allFillTools" | "clues" | "review";
+
+export interface LayoutState {
+  /** A preset, or the id of a layout the person saved. */
+  readonly current: string;
+  /** Every panel in the layout, on screen or not. */
+  readonly panels: readonly PanelId[];
+  /** The layout is not as it shipped, so Reset layout has something to do. */
+  readonly changed: boolean;
+  readonly maximized: PanelId | null;
+}
+
+export interface LayoutControls {
+  read(): LayoutState;
+  subscribe(listener: () => void): () => void;
+  /** Open one of the layouts. */
+  select(id: string): void;
+  /** Bring a panel on screen, adding it if it is not in the layout, and move focus to it. */
+  show(panel: PanelId): void;
+  close(panel: PanelId): void;
+  maximize(panel: PanelId | null): void;
+  reset(): void;
+}

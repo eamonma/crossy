@@ -1,0 +1,497 @@
+// The laws of design/studio/ARCHITECTURE.md, section 8, attacked with random puzzles and random
+// commands. The vectors say what each command does; these say what no run of them can break.
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import type {
+  ClueSource,
+  Place,
+  StudioDocument,
+} from "@crossy/protocol/studio";
+import {
+  apply,
+  canonical,
+  ChangeDoesNotFit,
+  check,
+  createDocument,
+  derive,
+  diff,
+  lettersOf,
+  migrate,
+  NO_HISTORY,
+  patch,
+  readHistory,
+  record,
+  shownClue,
+  stepBack,
+  stepForward,
+  validate,
+  warnings,
+} from "./index";
+import type { Command, GridCommand } from "./index";
+import { plainView } from "./testing";
+
+const SIDE = 5;
+const RUNS = { numRuns: 300 };
+
+// Small alphabets, so clues, letters and entries meet often. Squares reach past the grid.
+const square = fc.integer({ min: -1, max: SIDE * SIDE });
+const squares = fc.uniqueArray(square, { minLength: 1, maxLength: 6 });
+const values = fc.array(fc.constantFrom("A", "b", "C", "AB", "", "é"), {
+  minLength: 6,
+  maxLength: 6,
+});
+const word = fc.stringOf(fc.constantFrom("A", "B", "C"), {
+  minLength: 1,
+  maxLength: 5,
+});
+const written = fc.oneof(
+  word,
+  fc.constantFrom("a b", "A-B c", "ab's c", "the irs", "theirs"),
+);
+const clueId = fc.constantFrom("c1", "c2", "c3", "c4", "bad id");
+const source: fc.Arbitrary<ClueSource> = fc.constantFrom(
+  "maker",
+  "clueBook",
+  "dictionary",
+  "suggested",
+  "import",
+);
+const place: fc.Arbitrary<Place> = fc.record({
+  dir: fc.constantFrom("across" as const, "down" as const),
+  row: fc.integer({ min: 0, max: 6 }),
+  col: fc.integer({ min: 0, max: 6 }),
+});
+const text = fc.fullUnicodeString({ maxLength: 8 });
+const parts = fc.array(
+  fc.oneof(
+    { weight: 3, arbitrary: fc.record({ t: text }) },
+    {
+      weight: 2,
+      arbitrary: fc.record({
+        t: text,
+        s: fc.array(
+          fc.constantFrom("i" as const, "b" as const, "sup" as const),
+        ),
+      }),
+    },
+    { weight: 1, arbitrary: fc.record({ ref: place, was: fc.constant("AB") }) },
+  ),
+  { maxLength: 4 },
+);
+const on = fc.boolean();
+const is = fc.constant;
+const run = is({
+  at: "2026-12-21T00:00:00Z",
+  engine: "test 1",
+  seed: 1,
+  wordLists: [],
+  minScore: 50,
+  ownWords: 0,
+});
+
+const pick = <T>(...choices: [number, fc.Arbitrary<T>][]): fc.Arbitrary<T> =>
+  fc.oneof(...choices.map(([weight, arbitrary]) => ({ weight, arbitrary })));
+
+const gridCommand: fc.Arbitrary<GridCommand> = pick<GridCommand>(
+  [6, fc.record({ type: is("fill" as const), squares, values })],
+  [3, fc.record({ type: is("acceptAutofill" as const), squares, values, run })],
+  [2, fc.record({ type: is("clear" as const), squares })],
+  [
+    2,
+    fc.record({
+      type: fc.constantFrom(
+        "accept" as const,
+        "lock" as const,
+        "unlock" as const,
+      ),
+      squares,
+    }),
+  ],
+  [
+    3,
+    fc.record({
+      type: fc.constantFrom("addBlock" as const, "removeBlock" as const),
+      squares: fc.uniqueArray(square, { minLength: 1, maxLength: 2 }),
+    }),
+  ],
+  [
+    2,
+    fc.record({
+      type: fc.constantFrom(
+        "setVoid" as const,
+        "setCircle" as const,
+        "setGiven" as const,
+      ),
+      squares: fc.uniqueArray(square, { minLength: 1, maxLength: 2 }),
+      on,
+    }),
+  ],
+  [
+    1,
+    fc.record({
+      type: is("setShade" as const),
+      squares,
+      shade: fc.constantFrom("gray", "", null),
+    }),
+  ],
+  [
+    2,
+    fc.record({
+      type: is("setBar" as const),
+      square,
+      side: fc.constantFrom("barRight" as const, "barBelow" as const),
+      on,
+    }),
+  ],
+  [
+    1,
+    fc.record({
+      type: is("resize" as const),
+      rows: fc.integer({ min: 0, max: 7 }),
+      cols: fc.integer({ min: 0, max: 7 }),
+    }),
+  ],
+);
+
+const otherCommand: fc.Arbitrary<Command> = pick<Command>(
+  [
+    6,
+    fc.record({
+      type: is("addClue" as const),
+      letters: word,
+      clue: fc.record({ id: clueId, parts, source }),
+      at: place,
+    }),
+  ],
+  [
+    3,
+    fc.record(
+      {
+        type: is("editClue" as const),
+        letters: word,
+        clueId,
+        parts,
+        difficulty: fc.constantFrom(1 as const, 3 as const, null),
+        ignoredWarnings: fc.array(is("LONG"), { maxLength: 1 }),
+        at: place,
+      },
+      { requiredKeys: ["type", "letters", "clueId"] },
+    ),
+  ],
+  [2, fc.record({ type: is("acceptClue" as const), letters: word, clueId })],
+  [
+    3,
+    fc.record({
+      type: is("setFinalClue" as const),
+      letters: word,
+      clueId: fc.option(clueId, { nil: null }),
+    }),
+  ],
+  [2, fc.record({ type: is("removeClue" as const), letters: word, clueId })],
+  [
+    2,
+    written.chain((answer) =>
+      fc.record({
+        type: is("setAnswer" as const),
+        letters: fc.oneof(is(lettersOf(answer)), word),
+        fields: fc.record(
+          {
+            answer: fc.option(is(answer)),
+            note: fc.option(text),
+            revealer: fc.constantFrom(true as const, null),
+            required: fc.option(on),
+          },
+          { requiredKeys: [] },
+        ),
+        at: place,
+      }),
+    ),
+  ],
+  [
+    1,
+    fc.record({
+      type: fc.constantFrom(
+        "removeAnswer" as const,
+        "removeThemeEntry" as const,
+      ),
+      letters: word,
+    }),
+  ],
+  [2, fc.record({ type: is("addThemeEntry" as const), answer: written })],
+  [
+    2,
+    fc.record({
+      type: fc.constantFrom("exclude" as const, "allow" as const),
+      word: written,
+    }),
+  ],
+  [
+    1,
+    fc.record({
+      type: is("setRule" as const),
+      rules: fc.record(
+        {
+          symmetry: fc.constantFrom(
+            "none" as const,
+            "rotational" as const,
+            "quarterTurn" as const,
+            "leftRight" as const,
+            "upDown" as const,
+            "diagonal" as const,
+            "antiDiagonal" as const,
+          ),
+          minEntryLength: fc.integer({ min: -1, max: 4 }),
+          enumerations: on,
+        },
+        { requiredKeys: [] },
+      ),
+    }),
+  ],
+  [
+    1,
+    fc.record({
+      type: is("setMeta" as const),
+      meta: fc.record({ title: text, editor: text }, { requiredKeys: [] }),
+    }),
+  ],
+  [1, fc.record({ type: is("setNotes" as const), notes: text })],
+  [
+    1,
+    fc.record({
+      type: is("setAutofill" as const),
+      settings: fc.record({ minScore: fc.integer({ min: 0, max: 100 }) }),
+    }),
+  ],
+);
+const command = pick<Command>([6, gridCommand], [5, otherCommand]);
+const commands = fc.array(command, { maxLength: 40 });
+
+const runAll = (document: StudioDocument, list: readonly Command[]) =>
+  list.reduce(apply, document);
+const start = createDocument({
+  rows: SIDE,
+  cols: SIDE,
+  preset: "american",
+  themeEntries: ["a b"],
+});
+const document = commands.map((list) => runAll(start, list));
+
+const reload = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+describe("the laws of a puzzle document", () => {
+  it("INV-S4: every command leaves a sound document and does not touch the one it was given", () => {
+    fc.assert(
+      fc.property(document, command, (before, c) => {
+        const frozen = canonical(before);
+        const after = apply(before, c);
+        expect(validate(after)).toEqual([]);
+        expect(canonical(before)).toBe(frozen);
+        // Deterministic, and the same object when nothing changed.
+        expect(canonical(apply(reload(before), c))).toBe(canonical(after));
+        expect(after === before).toBe(canonical(after) === frozen);
+      }),
+      { numRuns: 2000 },
+    );
+  });
+
+  it("INV-S2: no grid command touches an answer or a clue", () => {
+    fc.assert(
+      fc.property(document, gridCommand, (before, c) => {
+        expect(apply(before, c).answers).toBe(before.answers);
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S1: an entry shows a clue only from the record with its exact letters", () => {
+    fc.assert(
+      fc.property(document, (d) => {
+        for (const entry of derive(d).entries) {
+          const own =
+            entry.letters === null ? undefined : d.answers[entry.letters];
+          expect(entry.clue?.id).toBe(own && shownClue(own)?.id);
+          if (own !== undefined) expect(entry.offers).toEqual([]);
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S1: change a letter and the clue steps aside and is offered; change it back and it returns", () => {
+    fc.assert(
+      fc.property(document, fc.nat(), (d, n) => {
+        const { entries } = derive(d);
+        fc.pre(entries.length > 0);
+        const entry = entries[n % entries.length]!;
+        const covered = entry.squares;
+        const letters = "Q".repeat(covered.length);
+        const at = { dir: entry.dir, row: entry.row, col: entry.col };
+        const [first] = covered;
+        const sameEntry = (doc: StudioDocument) =>
+          derive(doc).entries.find(
+            (e) => e.dir === at.dir && e.row === at.row && e.col === at.col,
+          )!;
+        const clued = runAll(d, [
+          { type: "unlock", squares: covered },
+          { type: "fill", squares: covered, values: [...letters] },
+          {
+            type: "addClue",
+            letters,
+            clue: { id: "probe", parts: [{ t: "probe" }], source: "maker" },
+            at,
+          },
+          { type: "setFinalClue", letters, clueId: "probe" },
+        ]);
+        const changed = apply(clued, {
+          type: "fill",
+          squares: [first!],
+          values: ["Z"],
+        });
+        expect(changed.answers).toBe(clued.answers);
+        expect(sameEntry(changed).clue).toBeNull();
+        expect(sameEntry(changed).offers).toContain(letters);
+        const back = apply(changed, {
+          type: "fill",
+          squares: [first!],
+          values: ["Q"],
+        });
+        expect(sameEntry(back).clue).toMatchObject({
+          id: "probe",
+          state: "final",
+        });
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S3: a view kept up to date equals one worked out from nothing", () => {
+    fc.assert(
+      fc.property(document, commands, (d, list) => {
+        let current = d;
+        let view = derive(d);
+        for (const c of list) {
+          current = apply(current, c);
+          view = derive(current, view);
+        }
+        expect(plainView(view)).toEqual(plainView(derive(current)));
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S5: the changes between any two documents carry one to the other and back", () => {
+    fc.assert(
+      fc.property(document, document, (a, b) => {
+        const changes = reload(diff(a, b));
+        expect(canonical(patch(a, changes))).toBe(canonical(b));
+        expect(canonical(patch(b, changes, true))).toBe(canonical(a));
+        expect(patch(a, [])).toBe(a);
+        if (changes.length > 0)
+          expect(() => patch(b, changes)).toThrow(ChangeDoesNotFit);
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S5: undo and redo return the same bytes, including after a reload", () => {
+    fc.assert(
+      fc.property(document, commands, fc.nat(), (d0, list, n) => {
+        let history = NO_HISTORY;
+        let current = d0;
+        const states = [d0];
+        list.forEach((c, at) => {
+          const next = apply(current, c);
+          history = record(history, { changes: diff(current, next), at });
+          if (next !== current) states.push(next);
+          current = next;
+        });
+        expect(history.undo).toHaveLength(states.length - 1);
+        history = readHistory(reload(history));
+        current = migrate(reload(current));
+
+        const steps = n % states.length;
+        for (let i = 0; i < steps; i++) {
+          const move = stepBack(history)!;
+          current = patch(current, move.step.changes, true);
+          history = move.history;
+          expect(validate(current)).toEqual([]);
+        }
+        expect(canonical(current)).toBe(
+          canonical(states[states.length - 1 - steps]),
+        );
+        for (let i = 0; i < steps; i++) {
+          const move = stepForward(history)!;
+          current = patch(current, move.step.changes);
+          history = move.history;
+        }
+        expect(canonical(current)).toBe(canonical(states.at(-1)));
+        expect(stepForward(history)).toBeNull();
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S9, INV-S15: a field this version does not know survives opening, edits and undo", () => {
+    const strange = {
+      ...start,
+      future: { a: [1] },
+      meta: { ...start.meta, mood: "blue" },
+      grid: { ...start.grid, wrap: true },
+      answers: {
+        ...start.answers,
+        ZZ: {
+          clues: [
+            { id: "z", parts: [], source: "maker", accepted: true, tone: 2 },
+          ],
+          era: 9,
+        },
+      },
+    };
+    const kept = (d: unknown): void =>
+      expect(d).toMatchObject({
+        future: { a: [1] },
+        meta: { mood: "blue" },
+        grid: { wrap: true },
+        answers: { ZZ: { era: 9, clues: [{ tone: 2 }] } },
+      });
+    fc.assert(
+      fc.property(commands, (list) => {
+        const opened = migrate(reload(strange));
+        const after = runAll(opened, list);
+        kept(after);
+        const undone = patch(after, diff(opened, after), true);
+        kept(undone);
+        expect(canonical(undone)).toBe(canonical(strange));
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S14: a written answer always spells the letters it is kept under", () => {
+    fc.assert(
+      fc.property(document, (d) => {
+        for (const [letters, { answer }] of Object.entries(d.answers))
+          if (answer !== undefined) expect(lettersOf(answer)).toBe(letters);
+      }),
+      RUNS,
+    );
+  });
+
+  it("INV-S12: check names every suggested letter and every clue that is not accepted", () => {
+    fc.assert(
+      fc.property(document, (d) => {
+        const view = derive(d);
+        const problems = check(d, view);
+        const of = (code: string) => problems.find((p) => p.code === code);
+        expect(of("SUGGESTION_NOT_ACCEPTED")?.squares ?? []).toEqual([
+          ...view.slices.suggested,
+        ]);
+        expect(of("CLUE_NOT_ACCEPTED")?.entries?.length ?? 0).toBe(
+          view.entries.filter((e) => e.clue?.accepted === false).length,
+        );
+        expect(() => warnings(d, view)).not.toThrow();
+      }),
+      RUNS,
+    );
+  });
+});

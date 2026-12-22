@@ -3,7 +3,7 @@
 // adapter's contract (token and host pass-through, replay off, autocapture and pageviews
 // on, best-effort calls) without a vendor or a socket.
 import { describe, expect, it, vi } from "vitest";
-import { createPosthogAnalytics } from "./posthogAdapter";
+import { createPosthogAnalytics, withoutPuzzleAddress } from "./posthogAdapter";
 import type { PosthogAnalyticsDeps } from "./posthogAdapter";
 
 type FakeClient = {
@@ -65,6 +65,38 @@ describe("posthog analytics adapter", () => {
       Record<string, unknown>,
     ];
     expect(config["disable_session_recording"]).toBe(true);
+  });
+
+  it("INV-S11: an event never carries a Studio puzzle's address", () => {
+    const client = makeClient();
+    createPosthogAnalytics({ token: "phc_test", client: asDep(client) });
+    const [, config] = client.init.mock.calls[0] as [
+      string,
+      Record<string, unknown>,
+    ];
+    expect(config["before_send"]).toBe(withoutPuzzleAddress);
+    const at = new Date(0);
+    const event = {
+      event: "$pageview",
+      timestamp: at,
+      properties: {
+        $current_url: "https://crossy.party/studio/5f0c?api=x",
+        $prev_pageview_pathname: "/studio/5f0c",
+        $referrer: "https://crossy.party/game/77",
+        nested: [{ href: "/studio/5f0c/x" }, null, 4],
+      },
+    };
+    expect(withoutPuzzleAddress(event)).toEqual({
+      event: "$pageview",
+      timestamp: at,
+      properties: {
+        $current_url: "https://crossy.party/studio?api=x",
+        $prev_pageview_pathname: "/studio",
+        $referrer: "https://crossy.party/game/77",
+        nested: [{ href: "/studio/x" }, null, 4],
+      },
+    });
+    expect(withoutPuzzleAddress(null)).toBeNull();
   });
 
   it("keeps autocapture on and pageviews riding history changes (SPA routing)", () => {

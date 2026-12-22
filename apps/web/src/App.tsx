@@ -23,7 +23,6 @@ import {
   useDelayedFlag,
   RECONNECT_OVERLAY_GRACE_MS,
 } from "./hooks/useDelayedFlag";
-import { useFeature } from "./hooks/useFeature";
 import type { Clue } from "./domain/types";
 import { createFakeSession, SELF_USER_ID } from "./demo/fakeSession";
 import type { FakeSession } from "./demo/fakeSession";
@@ -81,9 +80,14 @@ const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
 const FlareLab = lazy(() => import("./demo/FlareLab"));
 // The rebus entry's composing directions on the real board, behind `?demo=rebus`.
 const RebusLab = lazy(() => import("./demo/RebusLab"));
+// The Studio's grid on its own, behind `?demo=studio-grid`. Development only: a production build
+// drops the branch and the chunk with it.
+const StudioGridLab = import.meta.env.DEV
+  ? lazy(() => import("./demo/StudioGridLab"))
+  : null;
 
-// The Studio, for accounts with the studio feature. Loaded only when they open it, so nobody else
-// downloads it (ANALYTICS.md, "Feature flags").
+// The Studio, for making crosswords, at `/studio`. Nothing links to it, and it loads only when
+// opened, so the solving product never downloads it.
 const Studio = lazy(() => import("./studio/Studio"));
 
 type Theme = "light" | "dark";
@@ -167,8 +171,6 @@ function Router({
     [loc.pathname, params],
   );
 
-  const studio = useFeature(identity, "studio");
-
   // A signed-in session (or the `?token=` dogfood override) gets the sidebar shell; everyone
   // else keeps the landing hero and the standalone gates exactly as before.
   const signedIn =
@@ -182,7 +184,10 @@ function Router({
   const routeEpoch =
     route.kind === "game" ? `game:${route.gameId}` : route.kind;
   const [games, reloadGames] = useResource<GameSummary[]>(
-    signedIn ? () => fetchGames(apiBase, bearer) : null,
+    // The Studio has a page of its own with no rooms on it.
+    signedIn && route.kind !== "studio"
+      ? () => fetchGames(apiBase, bearer)
+      : null,
     [apiBase, bearer, routeEpoch, signedIn],
   );
 
@@ -236,6 +241,14 @@ function Router({
     );
   }
 
+  if (route.kind === "studio-grid-lab" && StudioGridLab !== null) {
+    return (
+      <Suspense fallback={null}>
+        <StudioGridLab params={params} />
+      </Suspense>
+    );
+  }
+
   if (route.kind === "crosstopher-lab") {
     return (
       <Suspense fallback={null}>
@@ -255,6 +268,16 @@ function Router({
         params={params}
         navigate={navigate}
       />
+    );
+  }
+
+  // The Studio owns the whole window, and looks the same signed in, signed out or as a guest: it
+  // keeps everything on this device and asks no server for anything.
+  if (route.kind === "studio") {
+    return (
+      <Suspense fallback={null}>
+        <Studio puzzleId={route.puzzleId} params={params} navigate={navigate} />
+      </Suspense>
     );
   }
 
@@ -333,15 +356,6 @@ function Router({
         navigate={navigate}
         params={params}
       />,
-    );
-  }
-
-  // Without the feature `/studio` falls through to what any unknown address shows.
-  if (route.kind === "studio" && studio) {
-    return shell(
-      <Suspense fallback={null}>
-        <Studio />
-      </Suspense>,
     );
   }
 

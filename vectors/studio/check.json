@@ -1,0 +1,412 @@
+[
+  {
+    "name": "a finished puzzle has no errors",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a new puzzle: its empty squares and its title, and not a clue for each empty entry",
+    "given": {
+      "grid": ["C..", "#.."]
+    },
+    "then": [
+      {
+        "code": "SQUARE_EMPTY",
+        "squares": [1, 2, 4, 5]
+      },
+      {
+        "code": "TITLE_MISSING"
+      }
+    ]
+  },
+  {
+    "name": "INV-S12: a suggested letter is not published",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "squares": {
+        "1": {
+          "suggested": true
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "SUGGESTION_NOT_ACCEPTED",
+        "squares": [1]
+      }
+    ]
+  },
+  {
+    "name": "a filled entry with no clue, or a blank one",
+    "given": {
+      "grid": ["CAT", "#.#", "DOG"],
+      "squares": {
+        "4": {
+          "fill": "X"
+        }
+      },
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "DOG": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": " "
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "AXO": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Joke"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "CLUE_MISSING",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          },
+          {
+            "dir": "across",
+            "row": 2,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a final clue with no text, whatever else was written",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "CLUE_MISSING",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "INV-S12: a clue that is not accepted is not published",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Feline"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false
+            }
+          ]
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "CLUE_NOT_ACCEPTED",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a clue that names an entry which has gone",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "See "
+                },
+                {
+                  "ref": {
+                    "dir": "down",
+                    "row": 0,
+                    "col": 1
+                  }
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "CLUE_REFERENCE_MISSING",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "counts are on and nobody wrote the answer down",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "rules": {
+        "enumerations": true
+      }
+    },
+    "then": [
+      {
+        "code": "ANSWER_FORM_GUESSED",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "counts are on, with the answer as written or a count",
+    "given": {
+      "grid": ["CAT", "###", "DOG"],
+      "meta": {
+        "title": "Pets"
+      },
+      "rules": {
+        "enumerations": true
+      },
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "cat"
+        },
+        "DOG": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "enumeration": "3"
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "bars and given letters cannot be played in a room yet",
+    "given": {
+      "grid": ["CAT"],
+      "meta": {
+        "title": "Pets"
+      },
+      "answers": {
+        "CA": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "State"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      },
+      "squares": {
+        "0": {
+          "given": true
+        },
+        "1": {
+          "barRight": true
+        }
+      }
+    },
+    "then": [
+      {
+        "code": "NOT_PLAYABLE_BARS",
+        "squares": [1]
+      },
+      {
+        "code": "NOT_PLAYABLE_GIVEN",
+        "squares": [0]
+      }
+    ]
+  },
+  {
+    "name": "a room plays up to 25 by 25",
+    "given": {
+      "grid": ["##########################"],
+      "meta": {
+        "title": "Wide"
+      }
+    },
+    "then": [
+      {
+        "code": "OVERSIZE_GRID",
+        "data": {
+          "rows": 1,
+          "cols": 26,
+          "max": 25
+        }
+      }
+    ]
+  }
+]

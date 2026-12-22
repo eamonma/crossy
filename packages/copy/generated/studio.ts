@@ -6,9 +6,1260 @@ const integer = /* @__PURE__ */ new Intl.NumberFormat("en");
 export const studio = {
   /**
    * Studio
-   * Note: The page's title. The Studio is the part of Crossy for making crosswords.
+   * Note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
    */
   title: "Studio",
+  list: {
+    /**
+     * Your puzzles
+     * Note: The heading of the Studio's first page, which lists the puzzles the person is making.
+     */
+    title: "Your puzzles",
+    /**
+     * Back to Crossy
+     * Note: Spoken label of the wordmark on the Studio's first page. It opens Crossy's home page, where people solve.
+     */
+    home: "Back to Crossy",
+    /**
+     * Your puzzles are saved in this browser, on this device.
+     * Note: Line under the heading of the list of puzzles. Nothing is saved to an account yet, so another browser or device does not show them.
+     */
+    kept: "Your puzzles are saved in this browser, on this device.",
+    /**
+     * No puzzles yet.
+     * Note: Shown in place of the list when the person has made no puzzle.
+     */
+    empty: "No puzzles yet.",
+    /**
+     * Choose a size and start with an empty grid, or with your theme entries.
+     * Note: Under the line that says there are no puzzles yet. The button beside it is New puzzle.
+     */
+    emptyHint: "Choose a size and start with an empty grid, or with your theme entries.",
+    /**
+     * Loading your puzzles…
+     * Note: Spoken while the list of puzzles loads.
+     */
+    loading: "Loading your puzzles…",
+    /**
+     * New puzzle
+     * Note: Button that opens a box to choose the size of a new puzzle.
+     */
+    new: "New puzzle",
+    /**
+     * Untitled
+     * Note: Shown in place of the title of a puzzle that has none.
+     */
+    untitled: "Untitled",
+    /**
+     * {cols} × {rows}
+     * Note: A grid's size, columns by rows, such as 15 × 15.
+     */
+    size: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows),
+    /**
+     * {percent}% filled
+     * Note: How much of a grid has letters, beside its size. percent is a whole number from 0 to 100.
+     */
+    filled: (args: { percent: string }): string => args.percent + "% filled",
+    /**
+     * Saved {ago}
+     * Note: When a puzzle was last saved. ago is a relative time such as 2 hours ago.
+     */
+    saved: (args: { ago: string }): string => "Saved " + args.ago,
+    /**
+     * Options for {title}
+     * Note: Spoken label of the button on each puzzle that opens its menu. title is the puzzle's title.
+     */
+    options: (args: { title: string }): string => "Options for " + args.title,
+    /**
+     * Rename
+     * Note: Row in a puzzle's menu. It opens a box to change the title.
+     */
+    rename: "Rename",
+    /**
+     * Duplicate
+     * Note: Row in a puzzle's menu. It makes a copy of the puzzle.
+     */
+    duplicate: "Duplicate",
+    /**
+     * Delete
+     * Note: Row in a puzzle's menu. The puzzle moves to Recently deleted, where it stays for 30 days.
+     */
+    delete: "Delete",
+    /**
+     * {title} was deleted.
+     * Note: A short message after deleting a puzzle, beside an Undo button. title is the puzzle's title.
+     */
+    deleted: (args: { title: string }): string => args.title + " was deleted.",
+    /**
+     * {title} copy
+     * Note: The title of a duplicated puzzle. title is the original's.
+     */
+    copyTitle: (args: { title: string }): string => args.title + " copy",
+    /**
+     * Couldn't do that. Try again.
+     * Note: A short message when deleting, duplicating or renaming a puzzle fails.
+     */
+    failed: "Couldn’t do that. Try again.",
+  },
+  trash: {
+    /**
+     * Recently deleted
+     * Note: Heading over the puzzles deleted in the last 30 days.
+     */
+    title: "Recently deleted",
+    /**
+     * Deleted puzzles stay here for 30 days.
+     * Note: Under the Recently deleted heading.
+     */
+    hint: "Deleted puzzles stay here for 30 days.",
+    /**
+     * {count, plural, one {Show # deleted puzzle} other {Show # deleted puzzles}}
+     * Note: Button under the list of puzzles that opens Recently deleted.
+     */
+    show: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Show " + integer.format(args.count) + " deleted puzzle";
+        default:
+          return "Show " + integer.format(args.count) + " deleted puzzles";
+      }
+    },
+    /**
+     * Hide deleted puzzles
+     * Note: Button that closes Recently deleted.
+     */
+    hide: "Hide deleted puzzles",
+    /**
+     * Restore
+     * Note: Button on a deleted puzzle that puts it back in the list.
+     */
+    restore: "Restore",
+    /**
+     * Restore {title}
+     * Note: Spoken label of the Restore button. title is the puzzle's title.
+     */
+    restoreNamed: (args: { title: string }): string => "Restore " + args.title,
+    /**
+     * {days, plural, one {# day left} other {# days left}}
+     * Note: How long a deleted puzzle can still be restored.
+     */
+    left: (args: { days: number }): string => {
+      switch (plural.select(args.days)) {
+        case "one":
+          return integer.format(args.days) + " day left";
+        default:
+          return integer.format(args.days) + " days left";
+      }
+    },
+  },
+  storage: {
+    unavailable: {
+      /**
+       * This browser isn't saving puzzles.
+       * Note: Heading when the browser has no storage for the page, or refuses it. Private windows do this.
+       */
+      title: "This browser isn’t saving puzzles.",
+      /**
+       * Private windows and some privacy settings turn saving off. Open the Studio in a regular window.
+       * Note: Under that heading.
+       */
+      body: "Private windows and some privacy settings turn saving off. Open the Studio in a regular window.",
+    },
+    /**
+     * This device is out of space, so the puzzle isn't saved. Free some space, then try again.
+     * Note: Shown when a save fails for want of space.
+     */
+    full: "This device is out of space, so the puzzle isn’t saved. Free some space, then try again.",
+    /**
+     * Try again
+     * Note: Button beside a message that something was not saved or not read.
+     */
+    retry: "Try again",
+  },
+  create: {
+    /**
+     * New puzzle
+     * Note: Heading of the box that makes a new puzzle.
+     */
+    title: "New puzzle",
+    /**
+     * This makes an empty grid. You add the black squares.
+     * Note: Under the heading of the box that makes a new puzzle.
+     */
+    description: "This makes an empty grid. You add the black squares.",
+    /**
+     * Size
+     * Note: Label over the choice of grid size.
+     */
+    size: "Size",
+    /**
+     * Daily
+     * Note: Name of the 15 by 15 size, the usual daily puzzle.
+     */
+    daily: "Daily",
+    /**
+     * Sunday
+     * Note: Name of the 21 by 21 size, the usual Sunday puzzle.
+     */
+    sunday: "Sunday",
+    /**
+     * Mini
+     * Note: Name of the 5 by 5 size.
+     */
+    mini: "Mini",
+    /**
+     * Another size
+     * Note: Name of the choice that shows two fields, for columns and rows.
+     */
+    custom: "Another size",
+    /**
+     * Columns
+     * Note: Label of the field for how many squares wide the grid is.
+     */
+    cols: "Columns",
+    /**
+     * Rows
+     * Note: Label of the field for how many squares tall the grid is.
+     */
+    rows: "Rows",
+    /**
+     * Use a number from {min} to {max}.
+     * Note: Error under the columns or rows field.
+     */
+    sizeError: (args: { min: number; max: number }): string => "Use a number from " + integer.format(args.min) + " to " + integer.format(args.max) + ".",
+    /**
+     * Symmetry
+     * Note: Label over the choice of symmetry for the black squares.
+     */
+    symmetry: "Symmetry",
+    /**
+     * Adding a black square also adds its partners.
+     * Note: Under the symmetry choice.
+     */
+    symmetryHint: "Adding a black square also adds its partners.",
+    /**
+     * Theme entries
+     * Note: Label of the field for the entries the puzzle is about. Optional.
+     */
+    theme: "Theme entries",
+    /**
+     * Optional. One on each line.
+     * Note: Under the theme entries field.
+     */
+    themeHint: "Optional. One on each line.",
+    /**
+     * ice cream
+     * Note: Example in the empty theme entries field: an answer as it is written, with its space.
+     */
+    themePlaceholder: "ice cream",
+    /**
+     * {answer} has more letters than this grid is wide or tall.
+     * Note: Warning under the theme entries field. The puzzle can still be made. answer is what the person typed.
+     */
+    themeTooLong: (args: { answer: string }): string => args.answer + " has more letters than this grid is wide or tall.",
+    /**
+     * Create puzzle
+     * Note: Button that makes the puzzle and opens it.
+     */
+    submit: "Create puzzle",
+    /**
+     * Cancel
+     * Note: Button that closes the box without making a puzzle.
+     */
+    cancel: "Cancel",
+  },
+  symmetry: {
+    /**
+     * Half turn
+     * Note: A choice of symmetry. The black squares look the same when the grid is turned halfway round. The usual choice.
+     */
+    rotational: "Half turn",
+    /**
+     * Left and right
+     * Note: A choice of symmetry. The left half mirrors the right.
+     */
+    leftRight: "Left and right",
+    /**
+     * Top and bottom
+     * Note: A choice of symmetry. The top half mirrors the bottom.
+     */
+    upDown: "Top and bottom",
+    /**
+     * Quarter turn
+     * Note: A choice of symmetry. The black squares look the same at every quarter turn. Square grids only.
+     */
+    quarterTurn: "Quarter turn",
+    /**
+     * Diagonal
+     * Note: A choice of symmetry. The black squares mirror across the diagonal from the top left. Square grids only.
+     */
+    diagonal: "Diagonal",
+    /**
+     * Other diagonal
+     * Note: A choice of symmetry. The black squares mirror across the diagonal from the top right. Square grids only.
+     */
+    antiDiagonal: "Other diagonal",
+    /**
+     * None
+     * Note: A choice of symmetry. Black squares go anywhere.
+     */
+    none: "None",
+  },
+  rename: {
+    /**
+     * Rename puzzle
+     * Note: Heading of the box that changes a puzzle's title.
+     */
+    title: "Rename puzzle",
+    /**
+     * Title
+     * Note: Label of the field for a puzzle's title.
+     */
+    label: "Title",
+    /**
+     * Save
+     * Note: Button that keeps the new title.
+     */
+    save: "Save",
+  },
+  editor: {
+    /**
+     * Your puzzles
+     * Note: Spoken label of the arrow in the top bar. It goes back to the list of puzzles.
+     */
+    back: "Your puzzles",
+    /**
+     * Title
+     * Note: Spoken label of the title field in the top bar.
+     */
+    titleLabel: "Title",
+    /**
+     * Opening the puzzle…
+     * Note: Spoken while a puzzle opens.
+     */
+    loading: "Opening the puzzle…",
+    /**
+     * {filled} of {total} entries filled
+     * Note: Under the title in the top bar. total is how many entries the grid has.
+     */
+    progress: (args: { filled: number; total: number }): string => integer.format(args.filled) + " of " + integer.format(args.total) + " entries filled",
+    /**
+     * Saved
+     * Note: Beside the title once the last change is saved on this device.
+     */
+    saved: "Saved",
+    /**
+     * Saving…
+     * Note: Beside the title while a change is being saved.
+     */
+    saving: "Saving…",
+    /**
+     * Not saved
+     * Note: Beside the title when the last change could not be saved.
+     */
+    notSaved: "Not saved",
+    /**
+     * Publish puzzle
+     * Note: Button in the top bar. It says that publishing is not available yet.
+     */
+    publish: "Publish puzzle",
+    publishSoon: {
+      /**
+       * Publishing isn't available yet.
+       * Note: Heading of the box that Publish puzzle opens for now.
+       */
+      title: "Publishing isn’t available yet.",
+      /**
+       * Your puzzle stays saved in this browser. Nothing was sent.
+       * Note: Under that heading.
+       */
+      body: "Your puzzle stays saved in this browser. Nothing was sent.",
+      /**
+       * Close
+       * Note: Button that closes that box.
+       */
+      close: "Close",
+    },
+    tool: {
+      /**
+       * Type letters
+       * Note: The way of using the grid in which a click selects a square and keys type letters. Beside Add black squares.
+       */
+      select: "Type letters",
+      /**
+       * Add black squares
+       * Note: The way of using the grid in which a click adds or removes a black square.
+       */
+      blackSquares: "Add black squares",
+      /**
+       * What a click on the grid does
+       * Note: Spoken label of the switch between Type letters and Add black squares.
+       */
+      label: "What a click on the grid does",
+    },
+    /**
+     * Keyboard
+     * Note: The name of a tab on a phone, beside the panels. It shows the letter keys.
+     */
+    keyboard: "Keyboard",
+    /**
+     * Tools
+     * Note: Spoken label of the row of tabs under the grid on a phone.
+     */
+    tools: "Tools",
+  },
+  notFound: {
+    /**
+     * This puzzle isn't in this browser.
+     * Note: Heading when the address names a puzzle that is not here: deleted, or made in another browser.
+     */
+    title: "This puzzle isn’t in this browser.",
+    /**
+     * It may have been deleted, or made in another browser or on another device.
+     * Note: Under that heading.
+     */
+    body: "It may have been deleted, or made in another browser or on another device.",
+    /**
+     * Your puzzles
+     * Note: Button that goes to the list of puzzles.
+     */
+    action: "Your puzzles",
+  },
+  newer: {
+    /**
+     * This puzzle needs a newer version of Crossy.
+     * Note: Heading when the puzzle was saved by a newer version of the page than this one.
+     */
+    title: "This puzzle needs a newer version of Crossy.",
+    /**
+     * Reload the page to open it.
+     * Note: Under that heading.
+     */
+    body: "Reload the page to open it.",
+    /**
+     * Reload
+     * Note: Button that reloads the page.
+     */
+    action: "Reload",
+  },
+  damaged: {
+    /**
+     * This puzzle can't be read.
+     * Note: Heading when what is saved is damaged and cannot be opened.
+     */
+    title: "This puzzle can’t be read.",
+    /**
+     * What is saved for it is damaged. It is still in this browser, and nothing was changed.
+     * Note: Under that heading.
+     */
+    body: "What is saved for it is damaged. It is still in this browser, and nothing was changed.",
+    /**
+     * Your puzzles
+     * Note: Button that goes to the list of puzzles.
+     */
+    action: "Your puzzles",
+  },
+  elsewhere: {
+    /**
+     * This puzzle is open in another tab.
+     * Note: A line over the grid when another tab is editing the puzzle, so this one only shows it.
+     */
+    body: "This puzzle is open in another tab.",
+    /**
+     * Edit here
+     * Note: Button beside that line. The other tab stops editing and this one starts.
+     */
+    action: "Edit here",
+  },
+  kept: {
+    /**
+     * Another tab changed this puzzle too. Your version is saved as a separate puzzle.
+     * Note: A line over the grid when two tabs saved the same puzzle.
+     */
+    body: "Another tab changed this puzzle too. Your version is saved as a separate puzzle.",
+    /**
+     * Open your version
+     * Note: Button beside that line.
+     */
+    action: "Open your version",
+    /**
+     * Dismiss
+     * Note: Button that puts that line away.
+     */
+    dismiss: "Dismiss",
+  },
+  gone: {
+    /**
+     * This puzzle was deleted in another tab.
+     * Note: A line over the grid when the open puzzle was deleted elsewhere.
+     */
+    body: "This puzzle was deleted in another tab.",
+    /**
+     * Restore puzzle
+     * Note: Button beside that line. It brings the puzzle back with what is on screen.
+     */
+    action: "Restore puzzle",
+  },
+  panels: {
+    grid: {
+      /**
+       * Grid
+       * Note: The name of a panel.
+       */
+      title: "Grid",
+      /**
+       * Grid
+       * Note: The name of the Grid panel on a tab.
+       */
+      tab: "Grid",
+      /**
+       * The grid.
+       * Note: What the Grid panel holds, in one line.
+       */
+      about: "The grid.",
+    },
+    fill: {
+      /**
+       * Fill
+       * Note: The name of a panel.
+       */
+      title: "Fill",
+      /**
+       * Fill
+       * Note: The name of the Fill panel on a tab.
+       */
+      tab: "Fill",
+      /**
+       * Words that fit the selected entry.
+       * Note: What the Fill panel holds, in one line.
+       */
+      about: "Words that fit the selected entry.",
+    },
+    todo: {
+      /**
+       * To do
+       * Note: The name of a panel.
+       */
+      title: "To do",
+      /**
+       * To do
+       * Note: The name of the To do panel on a tab.
+       */
+      tab: "To do",
+      /**
+       * Entries to fill or clue, hardest to fill first.
+       * Note: What the To do panel holds, in one line.
+       */
+      about: "Entries to fill or clue, hardest to fill first.",
+    },
+    statistics: {
+      /**
+       * Statistics
+       * Note: The name of a panel.
+       */
+      title: "Statistics",
+      /**
+       * Stats
+       * Note: The name of the Statistics panel on a tab.
+       */
+      tab: "Stats",
+      /**
+       * Word count, lengths and letters.
+       * Note: What the Statistics panel holds, in one line.
+       */
+      about: "Word count, lengths and letters.",
+    },
+    clues: {
+      /**
+       * Clues
+       * Note: The name of a panel.
+       */
+      title: "Clues",
+      /**
+       * Clues
+       * Note: The name of the Clues panel on a tab.
+       */
+      tab: "Clues",
+      /**
+       * All the clues, in order.
+       * Note: What the Clues panel holds, in one line.
+       */
+      about: "All the clues, in order.",
+    },
+    problems: {
+      /**
+       * Errors and warnings
+       * Note: The name of a panel.
+       */
+      title: "Errors and warnings",
+      /**
+       * Warnings
+       * Note: The name of the Errors and warnings panel on a tab.
+       */
+      tab: "Warnings",
+      /**
+       * What to fix before you publish.
+       * Note: What the Errors and warnings panel holds, in one line.
+       */
+      about: "What to fix before you publish.",
+    },
+    wordList: {
+      /**
+       * Word list
+       * Note: The name of a panel.
+       */
+      title: "Word list",
+      /**
+       * Word list
+       * Note: The name of the Word list panel on a tab.
+       */
+      tab: "Word list",
+      /**
+       * Search for words by length and letters.
+       * Note: What the Word list panel holds, in one line.
+       */
+      about: "Search for words by length and letters.",
+    },
+    themeEntries: {
+      /**
+       * Theme entries
+       * Note: The name of a panel.
+       */
+      title: "Theme entries",
+      /**
+       * Theme
+       * Note: The name of the Theme entries panel on a tab.
+       */
+      tab: "Theme",
+      /**
+       * The entries your puzzle is about.
+       * Note: What the Theme entries panel holds, in one line.
+       */
+      about: "The entries your puzzle is about.",
+    },
+    /**
+     * This panel isn't ready yet.
+     * Note: Shown in a panel that is still being made.
+     */
+    notBuilt: "This panel isn’t ready yet.",
+  },
+  layouts: {
+    theme: {
+      /**
+       * Theme
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "Theme",
+      /**
+       * Start here for a first puzzle or a gift. Add your theme entries, then build a grid around them.
+       * Note: What the Theme layout is for.
+       */
+      about: "Start here for a first puzzle or a gift. Add your theme entries, then build a grid around them.",
+    },
+    fill: {
+      /**
+       * Fill
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "Fill",
+      /**
+       * Fill the grid one entry at a time.
+       * Note: What the Fill layout is for.
+       */
+      about: "Fill the grid one entry at a time.",
+    },
+    fillAndTodo: {
+      /**
+       * Fill and to do
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "Fill and to do",
+      /**
+       * Fill the grid with a list of what's left.
+       * Note: What the Fill and to do layout is for.
+       */
+      about: "Fill the grid with a list of what’s left.",
+    },
+    allFillTools: {
+      /**
+       * All fill tools
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "All fill tools",
+      /**
+       * Fill the grid with the to-do list, word list and statistics open.
+       * Note: What the All fill tools layout is for.
+       */
+      about: "Fill the grid with the to-do list, word list and statistics open.",
+    },
+    clues: {
+      /**
+       * Clues
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "Clues",
+      /**
+       * Write the clues with the grid beside them.
+       * Note: What the Clues layout is for.
+       */
+      about: "Write the clues with the grid beside them.",
+    },
+    review: {
+      /**
+       * Review
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "Review",
+      /**
+       * Fix errors and warnings before you publish.
+       * Note: What the Review layout is for.
+       */
+      about: "Fix errors and warnings before you publish.",
+    },
+  },
+  layout: {
+    /**
+     * Layouts
+     * Note: Heading of the box that lists the layouts, and the spoken label of the row of them in the top bar.
+     */
+    title: "Layouts",
+    /**
+     * Switch at any time. Your puzzle stays the same.
+     * Note: Under the Layouts heading.
+     */
+    description: "Switch at any time. Your puzzle stays the same.",
+    /**
+     * All layouts
+     * Note: Spoken label of the button that opens the list of layouts.
+     */
+    all: "All layouts",
+    /**
+     * Edit layout
+     * Note: Button that shows the name of every panel, so they can be moved, closed and added.
+     */
+    edit: "Edit layout",
+    /**
+     * Editing layout: {name}
+     * Note: Heading in the top bar while a layout is being edited. name is the layout's.
+     */
+    editing: (args: { name: string }): string => "Editing layout: " + args.name,
+    /**
+     * Changes to this layout are saved as you make them.
+     * Note: Under that heading.
+     */
+    editingHint: "Changes to this layout are saved as you make them.",
+    /**
+     * Done
+     * Note: Button that stops editing a layout.
+     */
+    done: "Done",
+    /**
+     * Reset layout
+     * Note: Button that puts a changed layout back as it came. Undo brings the change back.
+     */
+    reset: "Reset layout",
+    /**
+     * Save as new layout
+     * Note: Button that keeps the present arrangement under a name.
+     */
+    saveAs: "Save as new layout",
+    /**
+     * Name
+     * Note: Label of the field for a new layout's name.
+     */
+    nameLabel: "Name",
+    /**
+     * There is already a layout called {name}.
+     * Note: Error under the name field.
+     */
+    nameTaken: (args: { name: string }): string => "There is already a layout called " + args.name + ".",
+    /**
+     * Save layout
+     * Note: Button that keeps the new layout.
+     */
+    save: "Save layout",
+    /**
+     * Delete {name}
+     * Note: Button that deletes a layout the person saved. name is the layout's.
+     */
+    deleteNamed: (args: { name: string }): string => "Delete " + args.name,
+    /**
+     * Layout for new puzzles
+     * Note: Label of the choice of layout a new puzzle opens in.
+     */
+    forNew: "Layout for new puzzles",
+    /**
+     * Hidden panels
+     * Note: Label beside the panels that are not in this layout. Pressing one adds it.
+     */
+    hidden: "Hidden panels",
+    /**
+     * Every panel is in this layout.
+     * Note: Shown when there are no hidden panels.
+     */
+    noneHidden: "Every panel is in this layout.",
+    /**
+     * Drag a panel by its name to move it. Drag a line between panels to resize.
+     * Note: Beside the hidden panels while a layout is being edited.
+     */
+    dragHint: "Drag a panel by its name to move it. Drag a line between panels to resize.",
+    /**
+     * {name}, changed
+     * Note: Spoken after the name of a layout the person has changed.
+     */
+    current: (args: { name: string }): string => args.name + ", changed",
+  },
+  panel: {
+    /**
+     * Options for the {panel} panel
+     * Note: Spoken label of a panel's menu button. panel is its name.
+     */
+    menu: (args: { panel: string }): string => "Options for the " + args.panel + " panel",
+    /**
+     * {panel} panel
+     * Note: Spoken label of the handle at the top of a panel. It opens the panel's menu, and can be dragged.
+     */
+    handle: (args: { panel: string }): string => args.panel + " panel",
+    /**
+     * Panels in this part of the layout
+     * Note: Spoken label of a row of tabs.
+     */
+    tabs: "Panels in this part of the layout",
+    /**
+     * Move panel
+     * Note: Row in a panel's menu.
+     */
+    move: "Move panel",
+    /**
+     * Maximize panel
+     * Note: Row in a panel's menu. The panel takes all the room.
+     */
+    maximize: "Maximize panel",
+    /**
+     * Restore panels
+     * Note: Row in a maximized panel's menu, and a button. The other panels come back.
+     */
+    restore: "Restore panels",
+    /**
+     * Collapse panel
+     * Note: Row in a panel's menu. The panel folds to its name.
+     */
+    collapse: "Collapse panel",
+    /**
+     * Expand {panels}
+     * Note: Spoken label of a collapsed panel or column. panels names what is in it.
+     */
+    expand: (args: { panels: string }): string => "Expand " + args.panels,
+    /**
+     * The window is too narrow to show this column.
+     * Note: Tip on a column that is folded for want of room.
+     */
+    tooNarrow: "The window is too narrow to show this column.",
+    /**
+     * Close panel
+     * Note: Row in a panel's menu.
+     */
+    close: "Close panel",
+    /**
+     * Add panel
+     * Note: Heading in a panel's menu over the panels that are not in the layout.
+     */
+    add: "Add panel",
+    /**
+     * Add {panel}
+     * Note: Row that adds a panel to the layout. panel is its name.
+     */
+    addNamed: (args: { panel: string }): string => "Add " + args.panel,
+    /**
+     * Reset panel size
+     * Note: Row in a panel's menu, shown once the panel has been resized.
+     */
+    resetSize: "Reset panel size",
+    /**
+     * Make wider
+     * Note: Row in a panel's menu.
+     */
+    wider: "Make wider",
+    /**
+     * Make narrower
+     * Note: Row in a panel's menu.
+     */
+    narrower: "Make narrower",
+    /**
+     * Make taller
+     * Note: Row in a panel's menu.
+     */
+    taller: "Make taller",
+    /**
+     * Make shorter
+     * Note: Row in a panel's menu.
+     */
+    shorter: "Make shorter",
+    /**
+     * Width of {panel}
+     * Note: Spoken label of the line between two columns, which resizes them. panel names one of them.
+     */
+    widthOf: (args: { panel: string }): string => "Width of " + args.panel,
+    /**
+     * Height of {panel}
+     * Note: Spoken label of the line under a panel, which resizes it.
+     */
+    heightOf: (args: { panel: string }): string => "Height of " + args.panel,
+    size: {
+      /**
+       * Default size
+       * Note: Label by the pointer when a dragged line lands on the layout's own size.
+       */
+      usual: "Default size",
+      /**
+       * Equal sizes
+       * Note: Label by the pointer when a dragged line makes two panels the same size.
+       */
+      equal: "Equal sizes",
+      /**
+       * Grid at full size
+       * Note: Label by the pointer when a dragged line gives the grid as much room as it can use.
+       */
+      gridFull: "Grid at full size",
+      /**
+       * Release to collapse
+       * Note: Label by the pointer when letting go would fold the column to its name.
+       */
+      collapse: "Release to collapse",
+    },
+  },
+  move: {
+    /**
+     * Move {panel}
+     * Note: Heading of the strip shown while a panel is being moved with the keyboard.
+     */
+    title: (args: { panel: string }): string => "Move " + args.panel,
+    /**
+     * {place}, {n} of {total}
+     * Note: Where the panel would land, and which of the possible places it is.
+     */
+    position: (args: { place: string; n: number; total: number }): string => args.place + ", " + integer.format(args.n) + " of " + integer.format(args.total),
+    /**
+     * Previous place
+     * Note: Spoken label of an arrow button.
+     */
+    previous: "Previous place",
+    /**
+     * Next place
+     * Note: Spoken label of an arrow button.
+     */
+    next: "Next place",
+    /**
+     * Move here
+     * Note: Button that puts the panel in the place shown.
+     */
+    here: "Move here",
+    /**
+     * Cancel
+     * Note: Button that leaves the panel where it was.
+     */
+    cancel: "Cancel",
+    /**
+     * This panel can't be moved anywhere else in this layout.
+     * Note: Said when there is no other place with room for a panel.
+     */
+    nowhere: "This panel can’t be moved anywhere else in this layout.",
+    /**
+     * Tab with {panel}
+     * Note: Where a panel would land: behind the same tabs as another.
+     */
+    tabWith: (args: { panel: string }): string => "Tab with " + args.panel,
+    /**
+     * Above {panel}
+     * Note: Where a panel would land.
+     */
+    above: (args: { panel: string }): string => "Above " + args.panel,
+    /**
+     * Below {panel}
+     * Note: Where a panel would land.
+     */
+    below: (args: { panel: string }): string => "Below " + args.panel,
+    /**
+     * Left of {panel}
+     * Note: Where a panel would land: a new column.
+     */
+    leftOf: (args: { panel: string }): string => "Left of " + args.panel,
+    /**
+     * Right of {panel}
+     * Note: Where a panel would land: a new column.
+     */
+    rightOf: (args: { panel: string }): string => "Right of " + args.panel,
+    /**
+     * New column on the far left
+     * Note: Where a panel would land.
+     */
+    farLeft: "New column on the far left",
+    /**
+     * New column on the far right
+     * Note: Where a panel would land.
+     */
+    farRight: "New column on the far right",
+    /**
+     * the grid
+     * Note: The Grid panel in the middle of a sentence, such as Left of the grid.
+     */
+    theGrid: "the grid",
+  },
+  said: {
+    /**
+     * {panel} moved. {place}.
+     * Note: Spoken after a panel is moved. place is such as Below Fill.
+     */
+    moved: (args: { panel: string; place: string }): string => args.panel + " moved. " + args.place + ".",
+    /**
+     * Move canceled.
+     * Note: Spoken after a move is called off.
+     */
+    canceled: "Move canceled.",
+    /**
+     * {panel} panel closed.
+     * Note: A short message after closing a panel, beside an Undo button.
+     */
+    closed: (args: { panel: string }): string => args.panel + " panel closed.",
+    /**
+     * {panel} panel added.
+     * Note: Spoken after adding a panel.
+     */
+    added: (args: { panel: string }): string => args.panel + " panel added.",
+    /**
+     * {panel} panel collapsed.
+     * Note: Spoken after collapsing a panel.
+     */
+    collapsed: (args: { panel: string }): string => args.panel + " panel collapsed.",
+    /**
+     * {panel} panel maximized. Press Escape to restore the other panels.
+     * Note: Spoken after maximizing a panel.
+     */
+    maximized: (args: { panel: string }): string => args.panel + " panel maximized. Press Escape to restore the other panels.",
+    /**
+     * Panels restored.
+     * Note: Spoken after a maximized panel goes back.
+     */
+    restored: "Panels restored.",
+    /**
+     * Layout reset.
+     * Note: A short message after Reset layout, beside an Undo button.
+     */
+    reset: "Layout reset.",
+  },
+  actions: {
+    group: {
+      /**
+       * Undo and redo
+       * Note: Heading over the undo and redo commands.
+       */
+      history: "Undo and redo",
+      /**
+       * Fill
+       * Note: Heading over the commands that put letters in or take them out.
+       */
+      fill: "Fill",
+      /**
+       * Black squares
+       * Note: Heading over the commands that add and remove black squares.
+       */
+      blackSquares: "Black squares",
+      /**
+       * Locked entries
+       * Note: Heading over the commands that lock and unlock entries.
+       */
+      locks: "Locked entries",
+      /**
+       * Clues
+       * Note: Heading over the commands about clues.
+       */
+      clues: "Clues",
+      /**
+       * Word list
+       * Note: Heading over the commands about the words autofill may use.
+       */
+      words: "Word list",
+      /**
+       * Circles and shading
+       * Note: Heading over the commands that mark squares.
+       */
+      marks: "Circles and shading",
+      /**
+       * Select
+       * Note: Heading over the commands that select part of the grid.
+       */
+      select: "Select",
+      /**
+       * Layouts and panels
+       * Note: Heading over the commands that change the layout.
+       */
+      layout: "Layouts and panels",
+      /**
+       * Puzzle
+       * Note: Heading over the commands about the whole puzzle.
+       */
+      puzzle: "Puzzle",
+    },
+    /**
+     * Undo
+     * Note: Command, and the spoken label of a button.
+     */
+    undo: "Undo",
+    /**
+     * Redo
+     * Note: Command, and the spoken label of a button.
+     */
+    redo: "Redo",
+    /**
+     * Nothing to undo
+     * Note: Why Undo cannot run.
+     */
+    nothingToUndo: "Nothing to undo",
+    /**
+     * Nothing to redo
+     * Note: Why Redo cannot run.
+     */
+    nothingToRedo: "Nothing to redo",
+    /**
+     * Open in another tab
+     * Note: Why a command that changes the puzzle cannot run: another tab is editing it.
+     */
+    readOnly: "Open in another tab",
+    /**
+     * Use the {name} layout
+     * Note: Command that switches to a layout.
+     */
+    useLayout: (args: { name: string }): string => "Use the " + args.name + " layout",
+    /**
+     * Show {panel}
+     * Note: Command that brings a panel on screen.
+     */
+    showPanel: (args: { panel: string }): string => "Show " + args.panel,
+    /**
+     * Go to the next panel
+     * Note: Command that moves the keyboard from the grid to a panel, and from one panel to the next.
+     */
+    nextPanel: "Go to the next panel",
+    /**
+     * Go to the previous panel
+     * Note: Command that moves the keyboard back a panel.
+     */
+    previousPanel: "Go to the previous panel",
+    /**
+     * This layout is not changed
+     * Note: Why Reset layout cannot run.
+     */
+    unchanged: "This layout is not changed",
+    /**
+     * Rename puzzle
+     * Note: Command that moves to the title field.
+     */
+    rename: "Rename puzzle",
+    /**
+     * Go to your puzzles
+     * Note: Command that goes back to the list of puzzles.
+     */
+    allPuzzles: "Go to your puzzles",
+    /**
+     * Commands
+     * Note: Spoken label of the button that opens the command menu.
+     */
+    commands: "Commands",
+    /**
+     * Type letters
+     * Note: Command that makes a click on the grid select a square.
+     */
+    typeLetters: "Type letters",
+    /**
+     * Add black squares
+     * Note: Command that makes a click on the grid add or remove a black square.
+     */
+    addBlackSquares: "Add black squares",
+    /**
+     * Not on a phone
+     * Note: Why a command that moves panels cannot run in a narrow window.
+     */
+    needsRoom: "Not on a phone",
+  },
+  stats: {
+    /**
+     * Word count
+     * Note: A count: how many entries the grid has.
+     */
+    words: "Word count",
+    /**
+     * Black squares
+     * Note: A count.
+     */
+    blackSquares: "Black squares",
+    /**
+     * Entries filled
+     * Note: A count, such as 46 of 78.
+     */
+    filled: "Entries filled",
+    /**
+     * Entries with a clue
+     * Note: A count, such as 12 of 78.
+     */
+    clued: "Entries with a clue",
+    /**
+     * Unchecked squares
+     * Note: A count: squares that are in only one entry.
+     */
+    unchecked: "Unchecked squares",
+    /**
+     * {count} of {total}
+     * Note: A count out of a total.
+     */
+    ofTotal: (args: { count: number; total: number }): string => integer.format(args.count) + " of " + integer.format(args.total),
+    /**
+     * Average length
+     * Note: The average number of squares in an entry.
+     */
+    average: "Average length",
+    /**
+     * More than the {max} this puzzle allows.
+     * Note: Under the word count when the grid has too many entries for its kind.
+     */
+    overLimit: (args: { max: number }): string => "More than the " + integer.format(args.max) + " this puzzle allows.",
+    /**
+     * Entries by length
+     * Note: Heading over a chart with one bar for each entry length.
+     */
+    lengths: "Entries by length",
+    /**
+     * {count, plural, one {# entry of {length} letters} other {# entries of {length} letters}}
+     * Note: One row of that chart, as it is spoken.
+     */
+    lengthRow: (args: { count: number; length: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " entry of " + args.length + " letters";
+        default:
+          return integer.format(args.count) + " entries of " + args.length + " letters";
+      }
+    },
+    /**
+     * Letters used
+     * Note: Heading over the count of each letter in the grid.
+     */
+    letters: "Letters used",
+    /**
+     * {letter}, {count} in the grid
+     * Note: One letter and its count, as it is spoken.
+     */
+    letterRow: (args: { letter: string; count: number }): string => args.letter + ", " + integer.format(args.count) + " in the grid",
+    /**
+     * Not used yet: {letters}
+     * Note: Under the letter counts. letters is such as J Q X.
+     */
+    missing: (args: { letters: string }): string => "Not used yet: " + args.letters,
+    /**
+     * No letters in the grid yet.
+     * Note: Shown in place of the letter counts.
+     */
+    noLetters: "No letters in the grid yet.",
+  },
 } as const;
 
 export const studioFill = {
@@ -189,7 +1440,116 @@ export const studioFill = {
   },
 } as const;
 
+export const studioGrid = {
+  /**
+   * {cols} by {rows} grid
+   * Note: Spoken name of the grid being made. cols is its width in squares, rows its height.
+   */
+  name: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " by " + integer.format(args.rows) + " grid",
+  /**
+   * Press F6 to leave the grid.
+   * Note: Spoken after the grid's name when the keyboard comes into it. Tab moves between entries there, so F6 is the way to the panels.
+   */
+  leave: "Press F6 to leave the grid.",
+  square: {
+    /**
+     * black square
+     * Note: Spoken name of a square with no letter.
+     */
+    blackSquare: "black square",
+    /**
+     * not part of the grid
+     * Note: Spoken name of a place inside the grid's rectangle that the grid leaves out.
+     */
+    outside: "not part of the grid",
+    /**
+     * blank
+     * Note: Spoken for a square that has no letter yet, where a filled square says its letter.
+     */
+    blank: "blank",
+    /**
+     * suggested
+     * Note: Spoken after a letter that autofill put in and the maker has not accepted.
+     */
+    suggested: "suggested",
+    /**
+     * trying {letter}
+     * Note: Spoken for an empty square while a word is being tried in its entry. letter is what the word would put there.
+     */
+    trying: (args: { letter: string }): string => "trying " + args.letter,
+    /**
+     * error
+     * Note: Spoken for a square in something that must be fixed. The Errors and warnings panel says what.
+     */
+    error: "error",
+    /**
+     * warning
+     * Note: Spoken for a square with a warning. The Errors and warnings panel says what.
+     */
+    warning: "warning",
+    /**
+     * {count, plural, one {# letter fits} other {# letters fit}}
+     * Note: Spoken for an empty square. count is how many different letters still fit there with its crossing entries.
+     */
+    lettersFit: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " letter fits";
+        default:
+          return integer.format(args.count) + " letters fit";
+      }
+    },
+    /**
+     * has a note
+     * Note: Spoken for the first square of an entry the maker wrote a private note about.
+     */
+    note: "has a note",
+    /**
+     * locked
+     * Note: Spoken for a square whose letter autofill and fixes leave alone.
+     */
+    locked: "locked",
+    /**
+     * shown to solvers
+     * Note: Spoken for a square whose letter solvers see from the start.
+     */
+    given: "shown to solvers",
+    /**
+     * theme entry
+     * Note: Spoken for a square in an entry the puzzle is about.
+     */
+    themeEntry: "theme entry",
+    /**
+     * circled
+     * Note: Spoken for a square with a circle in it.
+     */
+    circled: "circled",
+    /**
+     * shaded
+     * Note: Spoken for a square with a shaded background.
+     */
+    shaded: "shaded",
+  },
+  /**
+   * {label}, {length} letters, {pattern}
+   * Note: Announced when the cursor enters an entry. label is the entry's name, "14 Across" (solve.clueName); length is its squares, two or more; pattern is its letters with a ? for each blank, spaced out so it is read letter by letter. The entry's clue follows it when it has one.
+   */
+  entry: (args: { label: string; length: number; pattern: string }): string => args.label + ", " + integer.format(args.length) + " letters, " + args.pattern,
+  /**
+   * {count, plural, one {# square selected} other {# squares selected}}
+   * Note: Announced when the selected area changes. count is the squares in it, black squares included.
+   */
+  area: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return integer.format(args.count) + " square selected";
+      default:
+        return integer.format(args.count) + " squares selected";
+    }
+  },
+} as const;
+
 /** Every studio string, in English. */
-export const Copy = { studio, studioFill } as const;
+export const Copy = { studio, studioFill, studioGrid } as const;
 
 export type CopyTable = typeof Copy;

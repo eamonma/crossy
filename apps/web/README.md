@@ -93,6 +93,11 @@ repo's, never anything else on those ports.
   cursor move through the engine ops (`getNextCell`, `wordBounds`, `tabTarget`,
   `typingAdvance`, `backspaceTarget`).
 - `src/demo/` - the fake session driving the store on the demo boards.
+- `src/grid/` - what every crossword board shares: the 36-unit square, path and hit-test
+  maths, the corner rule, one pointer model, and a host with layers for a board built from
+  them (`design/studio/GRID.md`). It imports the engine and no screen.
+- `src/studio/board/` - the Studio's grid, built on those layers. See it alone at
+  `?demo=studio-grid` in development.
 - `src/ui/`, `src/domain/` - the SVG grid (DESIGN section 10 constants), fake board
   fixtures, and derived numbering.
 

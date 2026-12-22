@@ -212,6 +212,20 @@ board:
     # open, word and check coats (src/tokenContrast.test.ts); the cursor coat is exempt.
     letter-pencil: ["#797876", "#959aa1"]
     circle: [sand-8, sand-9]
+    # The Studio's board, and no other: nothing a solver's screen draws reads these. One look
+    # for every palette; src/studio/board/boardPaint.test.ts holds the floors in each. A theme
+    # entry is green because the board's warm step is the cursor's alone.
+    cell-theme: ["#d6efdd", "#2f4b43"] # a square of a theme entry
+    cell-shaded: [sand-4, "#434a55"] # a square the maker shaded
+    cell-area: ["#e6defe", "#4a4279"] # a selected area
+    cell-error: red-4 # an entry that must be fixed
+    area-edge: ["#6e56cf", "#a897f8"]
+    letter-preview: ["#8d8c88", "#7f858f"] # a letter that is not in the grid: a word being tried
+    lock: sand-11 # the rail along a locked entry
+    note: [gold-10, gold-11]
+    error-ink: red-11 # the cross on an error
+    warning: ["#a86f00", "#ffc53d"] # the dot on a warning
+    warning-ink: ["#8f5200", "#ffd27a"] # a count low enough to be a warning
     presence-avatar-fg: ["#ffffff", indigo-12]
     presence-badge: [indigo-9, indigo-11]
     # Room silhouettes (ui/Silhouette.tsx, the home and library cards): the puzzle's
@@ -751,6 +765,11 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 - `--letter-pencil`: a pencil letter and pencil mode's underline on the current square
   (D33). Graphite, never a tint on the square.
 - `--presence-avatar-fg`, `--presence-badge`: a teammate's marker.
+- The Studio's board alone: `--cell-theme`, `--cell-shaded`, `--cell-area` and
+  `--cell-error` are grounds, `--area-edge` the selected area's outline, `--letter-preview` a
+  letter that is shown but not in the grid (a suggestion that is in it takes
+  `--letter-pencil`), and `--lock`, `--note`, `--error-ink`, `--warning` and `--warning-ink`
+  its marks. Every one also has a shape and words, so no colour is the only sign.
 - `--silhouette-*`: the room cards' miniature of the puzzle, in its own tones so it
   reads on a card in dark mode.
 - `--grid-touch-target` (44px): the minimum tap target for keys.

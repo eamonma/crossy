@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// `/studio` is behind the studio feature (ANALYTICS.md, "Feature flags"): for anyone without it the
-// address shows what an unknown one shows, home or the landing, and the Studio's code is never
-// loaded.
+// `/studio` opens by its address for anyone and is linked from nowhere (ANALYTICS.md, "The
+// Studio"). Its code loads only there, so the solving product never carries it.
+import { existsSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -33,15 +33,14 @@ const CONFIG = {
   guestsEnabled: true,
 };
 
-let root: Root;
 let host: HTMLElement;
-
+let root: Root;
+const fetched = vi.fn(() =>
+  Promise.resolve(new Response("[]", { status: 200 })),
+);
 beforeEach(() => {
-  window.history.replaceState({}, "", "/studio");
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() => Promise.resolve(new Response("[]", { status: 200 }))),
-  );
+  fetched.mockClear();
+  vi.stubGlobal("fetch", fetched);
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -51,54 +50,72 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function open(identity: Identity): Promise<void> {
+async function open(path: string, identity: Identity): Promise<void> {
+  window.history.replaceState({}, "", path);
   await act(async () => {
     root.render(<App config={CONFIG} identity={identity} />);
   });
 }
 const heading = (): string | null | undefined =>
   host.querySelector("h1")?.textContent;
+const openStudio = async (identity: Identity): Promise<void> => {
+  await open("/studio", identity);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(heading()).toBe("Your puzzles");
+  });
+};
 
 describe("/studio", () => {
-  // These run before the one that loads the Studio: a module loads once per file.
-  it("shows home to an account without the feature, and loads none of its code", async () => {
-    await open(createMockIdentity({ initialSession: ACCOUNT }));
-    expect(heading()).toBeTruthy();
-    expect(heading()).not.toBe("Studio");
-    expect(loaded).not.toHaveBeenCalled();
+  it("has no folder of static files at its address, which the server would open instead", () => {
+    expect(existsSync("public/privacy.html")).toBe(true);
+    expect(existsSync("public/studio")).toBe(false);
   });
 
-  it("shows home to a guest, even one carrying the feature", async () => {
-    await open(
-      createMockIdentity({
-        initialSession: { ...ACCOUNT, isAnonymous: true, features: ["studio"] },
-      }),
+  // This runs before the ones that load the Studio: a module loads once per file.
+  it.each([
+    ["signed in", { initialSession: ACCOUNT }],
+    [
+      "signed in with the feature on",
+      { initialSession: { ...ACCOUNT, features: ["studio" as const] } },
+    ],
+    ["signed out", {}],
+  ])(
+    "elsewhere there is no link to it and none of its code: %s",
+    async (_who, options) => {
+      await open("/", createMockIdentity(options));
+      expect(heading()).toBeTruthy();
+      expect(host.querySelector('a[href*="studio"]')).toBeNull();
+      expect(host.textContent).not.toContain("Studio");
+      expect(loaded).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["an account without the feature", { initialSession: ACCOUNT }],
+    ["a guest", { initialSession: { ...ACCOUNT, isAnonymous: true } }],
+    ["someone signed out", {}],
+  ])("opens for %s, and asks no server for rooms", async (_who, options) => {
+    await openStudio(createMockIdentity(options));
+    const urls = (fetched.mock.calls as unknown[][]).map(([url]) =>
+      String(url),
     );
-    expect(heading()).not.toBe("Studio");
-    expect(loaded).not.toHaveBeenCalled();
+    expect(urls.filter((url) => url.includes("/games"))).toEqual([]);
   });
 
-  it("shows the landing to someone signed out", async () => {
-    await open(createMockIdentity());
-    expect(heading()).not.toBe("Studio");
-    expect(loaded).not.toHaveBeenCalled();
-  });
-
-  it("is off until GET /me answers, then opens for an account with the feature", async () => {
-    const identity = createMockIdentity({
-      initialSession: ACCOUNT,
-      features: ["studio"],
+  it("INV-S11: is kept out of search engines and analytics while it is open, and only then", async () => {
+    const robots = () =>
+      document.head
+        .querySelector('meta[name="robots"]')
+        ?.getAttribute("content");
+    await openStudio(createMockIdentity());
+    expect(robots()).toBe("noindex");
+    expect(document.body.classList.contains("ph-no-capture")).toBe(true);
+    await act(async () => {
+      window.history.replaceState({}, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
     });
-    let answer = (): void => {};
-    const load = identity.loadProfile.bind(identity);
-    identity.loadProfile = () =>
-      new Promise((resolve) => (answer = () => resolve(load())));
-    await open(identity);
-    expect(heading()).not.toBe("Studio");
-    await act(async () => answer());
-    await vi.waitFor(async () => {
-      await act(async () => {});
-      expect(heading()).toBe("Studio");
-    });
+    expect(robots()).toBeUndefined();
+    expect(document.body.classList.contains("ph-no-capture")).toBe(false);
   });
 });

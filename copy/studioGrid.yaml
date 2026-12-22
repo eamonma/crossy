@@ -1,0 +1,78 @@
+# The Studio's grid, on web: what a screen reader hears for the grid, its squares and the cursor's
+# entry. Everything the grid draws in colour or as a mark in a corner has its words here.
+# Use the words constructors use, and no others: design/studio/LANGUAGE.md.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# Read from another surface: an entry's name is solve.clueName.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioGrid
+platforms: [web]
+banned:
+  slot: Say entry. A slot is a word inside autofill's code.
+  cell: Say square.
+  board: Say grid.
+messages:
+  studioGrid.name:
+    text: "{cols} by {rows} grid"
+    args: { cols: number, rows: number }
+    note: Spoken name of the grid being made. cols is its width in squares, rows its height.
+
+  studioGrid.leave:
+    text: Press F6 to leave the grid.
+    note: Spoken after the grid's name when the keyboard comes into it. Tab moves between entries there, so F6 is the way to the panels.
+
+  # A square's name is its parts joined by commas, "14, A, suggested". Each part starts in lower case
+  # because it is read in the middle of a list.
+  studioGrid.square.blackSquare:
+    text: black square
+    note: Spoken name of a square with no letter.
+  studioGrid.square.outside:
+    text: not part of the grid
+    note: Spoken name of a place inside the grid's rectangle that the grid leaves out.
+  studioGrid.square.blank:
+    text: blank
+    note: Spoken for a square that has no letter yet, where a filled square says its letter.
+  studioGrid.square.suggested:
+    text: suggested
+    note: Spoken after a letter that autofill put in and the maker has not accepted.
+  studioGrid.square.trying:
+    text: trying {letter}
+    args: { letter: string }
+    note: Spoken for an empty square while a word is being tried in its entry. letter is what the word would put there.
+  studioGrid.square.error:
+    text: error
+    note: Spoken for a square in something that must be fixed. The Errors and warnings panel says what.
+  studioGrid.square.warning:
+    text: warning
+    note: Spoken for a square with a warning. The Errors and warnings panel says what.
+  studioGrid.square.lettersFit:
+    text: "{count, plural, one {# letter fits} other {# letters fit}}"
+    args: { count: number }
+    note: Spoken for an empty square. count is how many different letters still fit there with its crossing entries.
+  studioGrid.square.note:
+    text: has a note
+    note: Spoken for the first square of an entry the maker wrote a private note about.
+  studioGrid.square.locked:
+    text: locked
+    note: Spoken for a square whose letter autofill and fixes leave alone.
+  studioGrid.square.given:
+    text: shown to solvers
+    note: Spoken for a square whose letter solvers see from the start.
+  studioGrid.square.themeEntry:
+    text: theme entry
+    note: Spoken for a square in an entry the puzzle is about.
+  studioGrid.square.circled:
+    text: circled
+    note: Spoken for a square with a circle in it.
+  studioGrid.square.shaded:
+    text: shaded
+    note: Spoken for a square with a shaded background.
+
+  # Announced as the cursor moves.
+  studioGrid.entry:
+    text: "{label}, {length} letters, {pattern}"
+    args: { label: string, length: number, pattern: string }
+    note: Announced when the cursor enters an entry. label is the entry's name, "14 Across" (solve.clueName); length is its squares, two or more; pattern is its letters with a ? for each blank, spaced out so it is read letter by letter. The entry's clue follows it when it has one.
+  studioGrid.area:
+    text: "{count, plural, one {# square selected} other {# squares selected}}"
+    args: { count: number }
+    note: Announced when the selected area changes. count is the squares in it, black squares included.

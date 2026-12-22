@@ -139,6 +139,8 @@ describe("border-strong is reserved for control boundaries", () => {
     "styles.css": 1, // .field: the input's inset outline
     "ui/Home.tsx": 1, // the room card's hover border
     "reactions/Keycap.tsx": 1, // the keycap outline
+    // The Studio: a puzzle card's hover border, the lines that resize panels, a hidden panel's chip.
+    "studio/studio.css": 4,
   };
   const root = fileURLToPath(new URL(".", import.meta.url));
 

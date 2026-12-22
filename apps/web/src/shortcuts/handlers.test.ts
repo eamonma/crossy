@@ -90,6 +90,25 @@ const HANDLERS: Record<string, Entry> = {
   "ui/checkVote/HoldButton.tsx": {
     widget: "A hold-to-confirm button: Enter and Space hold, Escape lets go.",
   },
+  "studio/board/StudioBoard.tsx": {
+    widget:
+      "The Studio's grid (studio/board/keys.ts). This list is what a solver sees, and nothing here may name the Studio, so the Studio lists its own keys.",
+  },
+  "studio/editor/Editor.tsx": {
+    widget:
+      "The Studio's commands (studio/editor/registry.ts): each lists its own key, and the Studio's command menu shows it.",
+  },
+  "studio/editor/Workspace.tsx": {
+    widget:
+      "The Studio's panels: a line's arrows size them, M moves one, Delete closes it, Escape restores a maximized one, and a row of tabs has its arrows.",
+  },
+  "studio/editor/TopBar.tsx": {
+    widget:
+      "The Studio's bar: the layouts are a radio group, and the title field has Enter and Escape.",
+  },
+  "studio/editor/ToolSwitch.tsx": {
+    widget: "Type letters or Add black squares, a radio group.",
+  },
   "party/tv/Footlights.tsx": {
     widget:
       "The party screen's row of controls, a toolbar: any key raises it, Left and Right move the lit key, Enter presses it, Escape puts the row (or its question) away.",
