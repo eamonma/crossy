@@ -131,7 +131,7 @@ messages:
     platforms: [web]
     note: Line under the heading when the link carries an invite and a guest can watch. The sign-in buttons follow it, then Watch as a guest; a guest can watch but not solve.
   join.invite.bodyWithoutCode:
-    text: This link opens a room, but there is no invite in the link. Sign in to open the room if you've already joined. If you haven't, ask your friends for the invite link.
+    text: This link has no invite in it. If you've already joined the room, sign in. If not, ask your friends for the invite link.
     platforms: [web]
     note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
   join.invite.getApp:

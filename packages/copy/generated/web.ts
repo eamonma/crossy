@@ -2970,10 +2970,10 @@ export const join = {
      */
     bodyGuest: "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
     /**
-     * This link opens a room, but there is no invite in the link. Sign in to open the room if you've already joined. If you haven't, ask your friends for the invite link.
+     * This link has no invite in it. If you've already joined the room, sign in. If not, ask your friends for the invite link.
      * Note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
      */
-    bodyWithoutCode: "This link opens a room, but there is no invite in the link. Sign in to open the room if you’ve already joined. If you haven’t, ask your friends for the invite link.",
+    bodyWithoutCode: "This link has no invite in it. If you’ve already joined the room, sign in. If not, ask your friends for the invite link.",
     /**
      * Get the Crossy app
      * Note: Main button on the invite page on an iPhone or iPad. It opens the page for installing the app. Crossy is the app's name.
