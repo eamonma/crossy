@@ -271,12 +271,17 @@ function Router({
     );
   }
 
-  // The Studio owns the whole window, and looks the same signed in, signed out or as a guest: it
-  // keeps everything on this device and asks no server for anything.
+  // The Studio owns the whole window and opens for anyone. It keeps puzzles on this device, and in
+  // the account of a maker who is signed in.
   if (route.kind === "studio") {
     return (
       <Suspense fallback={null}>
-        <Studio puzzleId={route.puzzleId} params={params} navigate={navigate} />
+        <Studio
+          puzzleId={route.puzzleId}
+          params={params}
+          navigate={navigate}
+          server={{ identity, apiBase }}
+        />
       </Suspense>
     );
   }

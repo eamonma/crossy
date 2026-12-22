@@ -2,9 +2,9 @@
 // mounts one of these for `/studio/<id>` and closes it on the way out.
 import { DocumentUnreadable, SchemaTooNew, migrate } from "@crossy/studio";
 import type { MakerPuzzles } from "../account/makerPuzzles";
-import type { RunningSync, SyncNotice, WorkingCopy } from "../account/runSync";
+import type { RunningSync, WorkingCopy } from "../account/runSync";
 import { AccountUnreachable, StorageFailed } from "../contracts";
-import type { PuzzleRepository, StoredPuzzle } from "../contracts";
+import type { PuzzleRepository, StoredPuzzle, SyncNotice } from "../contracts";
 import type { TabChannel } from "../storage/changes";
 import { createEditLock } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
@@ -61,6 +61,9 @@ export interface OpenDeps {
   /** Absent: puzzles stay on this device. */
   account?: Pick<MakerPuzzles, "follow" | "onSession">;
 }
+
+/** Not in the account. It is, once the maker saves it there. */
+const OUTSIDE = new Set<string | undefined>(["here", "gone"]);
 
 export async function openPuzzle(
   id: string,
@@ -185,6 +188,8 @@ export async function openPuzzle(
     if (mine !== turn) return started?.stop();
     starting = false;
     if (started === null) return;
+    const [was, is] = [sync, started].map((s) => s?.read().status.status);
+    if (was === is && OUTSIDE.has(is)) return;
     sync?.stop();
     sync = started;
     const tell = (): void => say({ account: started.read() });
@@ -221,7 +226,7 @@ export async function openPuzzle(
     // It may have been given to the account just now, for the first time or again.
     else if (
       !starting &&
-      (sync === null || notice.account?.status.status === "gone")
+      (sync === null || OUTSIDE.has(sync.read().status.status))
     )
       void follow();
   });
@@ -235,6 +240,7 @@ export async function openPuzzle(
       editHere: () => lock.take(),
       save: () => {
         loop.retry();
+        sync?.now();
         return loop.flush();
       },
       leaving() {

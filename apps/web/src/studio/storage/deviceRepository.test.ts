@@ -245,12 +245,17 @@ describe("what this device remembers of the account", () => {
     await puzzles.give(id, "me");
     expect(await puzzles.record(id)).toEqual({
       owner: "me",
+      gone: false,
       record: { base: null, sent: null },
     });
     expect(await puzzles.keep(id, 1, record, true)).toBe(true);
     await puzzles.save(id, DOG, 1);
     const later = tab();
-    expect(await later.record(id)).toEqual({ owner: "me", record });
+    expect(await later.record(id)).toEqual({
+      owner: "me",
+      gone: false,
+      record,
+    });
     expect((await later.rows())[0]).toMatchObject({
       revision: 2,
       account: { owner: "me", revision: 7, saved: 1, deleted: false },
@@ -274,7 +279,11 @@ describe("what this device remembers of the account", () => {
     await puzzles.give(id, "me");
     await puzzles.keep(id, 1, record, false);
     await puzzles.give(id, "someone else");
-    expect(await puzzles.record(id)).toEqual({ owner: "me", record });
+    expect(await puzzles.record(id)).toEqual({
+      owner: "me",
+      gone: false,
+      record,
+    });
   });
 
   it("puts a puzzle from the account here, and never over one that is here", async () => {
@@ -311,7 +320,11 @@ describe("what this device remembers of the account", () => {
     await puzzles.accountDeleted("a", false, {});
     expect(await puzzles.open("a")).not.toBeNull();
     await puzzles.forgetAccount("a");
-    expect(await puzzles.record("a")).toBeNull();
+    expect(await puzzles.record("a")).toEqual({
+      owner: "me",
+      gone: true,
+      record: { base: null, sent: null },
+    });
     expect((await puzzles.open("a"))!.document).toEqual(CAT);
     // It is still its maker's. They may save it to their account again, from the start.
     expect((await puzzles.rows())[0]!.account).toMatchObject({
@@ -319,10 +332,11 @@ describe("what this device remembers of the account", () => {
       gone: true,
     });
     await puzzles.give("a", "someone else");
-    expect(await puzzles.record("a")).toBeNull();
+    expect((await puzzles.record("a"))!.gone).toBe(true);
     await puzzles.give("a", "me");
     expect(await puzzles.record("a")).toEqual({
       owner: "me",
+      gone: false,
       record: { base: null, sent: null },
     });
   });

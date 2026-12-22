@@ -5,6 +5,7 @@
 // The failure never claims "Nothing changed": the API commits the tombstone before the vendor
 // call, so a failure can leave a partial deletion that a retry completes.
 import { useState } from "react";
+import { deletingAccounts } from "../../identity";
 import type { IdentitySession } from "../../identity";
 import { Divider } from "../primitives";
 import { deleteAccount, type Bearer } from "../homeData";
@@ -53,16 +54,23 @@ export function AccountSection({
         }
       />
       <Divider />
-      <DeleteRow apiBase={apiBase} bearer={bearer} onDeleted={onDeleted} />
+      <DeleteRow
+        userId={session.userId}
+        apiBase={apiBase}
+        bearer={bearer}
+        onDeleted={onDeleted}
+      />
     </Section>
   );
 }
 
 function DeleteRow({
+  userId,
   apiBase,
   bearer,
   onDeleted,
 }: {
+  userId: string;
   apiBase: string;
   bearer: Bearer;
   onDeleted: () => Promise<void>;
@@ -74,7 +82,11 @@ function DeleteRow({
   async function confirmDelete(): Promise<void> {
     setBusy(true);
     setError(null);
+    // Whatever sends this account's data by itself stops before the request goes.
+    deletingAccounts.mark(userId);
     const result = await deleteAccount(apiBase, bearer);
+    if (!result.ok && result.reason === "unauthorized")
+      deletingAccounts.unmark(userId);
     if (result.ok) {
       await onDeleted();
       return;

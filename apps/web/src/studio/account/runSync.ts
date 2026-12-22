@@ -6,8 +6,8 @@ import type {
   AccountStorage,
   Merge,
   StudioDocument,
+  SyncNotice,
   SyncRecord,
-  SyncStatus,
 } from "../contracts";
 import { createListeners } from "../store/listeners";
 import { allSaved, dueAt, recordOf, start, statusOf, step } from "./sync";
@@ -23,11 +23,6 @@ export interface WorkingCopy {
   store(): Promise<number | null>;
 }
 
-export interface SyncNotice {
-  readonly status: SyncStatus;
-  /** Clashes since the puzzle was opened. The other copy of each is kept as a version. */
-  readonly clashes: number;
-}
 export interface RunningSync {
   read(): SyncNotice;
   subscribe(listener: () => void): () => void;

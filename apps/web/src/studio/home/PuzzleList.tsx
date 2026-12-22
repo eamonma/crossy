@@ -1,6 +1,6 @@
-// Your puzzles: everything being made in this browser, newest first, with what was deleted in the
+// Your puzzles: everything being made in this browser and in the maker's account, newest first, with what was deleted in the
 // last 30 days a press away.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { DotsHorizontalIcon, PlusIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,8 @@ import { homeHref, studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { relativeTime } from "../../ui/homeData";
 import { Divider, Logo, PageTitle } from "../../ui/primitives";
-import { StorageFailed } from "../contracts";
+import type { MakerPuzzles } from "../account/makerPuzzles";
+import { AccountUnreachable, StorageFailed } from "../contracts";
 import type { PuzzleRepository, PuzzleSummary } from "../contracts";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
@@ -67,20 +68,29 @@ const titleOf = (puzzle: PuzzleSummary): string =>
 const reasonOf = (error: unknown): string =>
   error instanceof StorageFailed && error.reason === "full"
     ? Copy.studio.storage.full
-    : words.failed;
+    : error instanceof AccountUnreachable
+      ? words.unreachable
+      : words.failed;
+const never = (): (() => void) => () => {};
 
 export function PuzzleList({
   repository,
+  account,
   params,
   navigate,
   now,
 }: {
   repository: PuzzleRepository;
+  account?: MakerPuzzles | undefined;
   params: URLSearchParams;
   navigate: Navigate;
   now: () => number;
 }) {
   const [shelf, load] = useShelf(repository);
+  const inAccount = useSyncExternalStore(
+    account?.onSession ?? never,
+    () => account?.isKeeping() ?? false,
+  );
   const [making, setMaking] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<PuzzleSummary | null>(null);
@@ -159,7 +169,9 @@ export function PuzzleList({
       <header className="mt-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <PageTitle>{words.title}</PageTitle>
-          <p className="mt-1 mb-0 text-ui text-text-muted">{words.kept}</p>
+          <p className="mt-1 mb-0 text-ui text-text-muted">
+            {inAccount ? words.keptInAccount : words.kept}
+          </p>
         </div>
         {shelf.state === "ready" && !empty && newButton}
       </header>
@@ -202,6 +214,11 @@ export function PuzzleList({
               onRename={() => setRenaming(puzzle)}
               onDuplicate={() => void attempt(() => duplicate(puzzle))}
               onDelete={() => void remove(puzzle)}
+              onSaveToAccount={
+                puzzle.canSaveToAccount && account !== undefined
+                  ? () => void attempt(() => account.saveToAccount(puzzle.id))
+                  : undefined
+              }
             />
           ))}
         </ul>
@@ -301,6 +318,7 @@ function PuzzleCard({
   onRename,
   onDuplicate,
   onDelete,
+  onSaveToAccount,
 }: {
   puzzle: PuzzleSummary;
   now: number;
@@ -309,6 +327,7 @@ function PuzzleCard({
   onRename: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onSaveToAccount: (() => void) | undefined;
 }) {
   const title = titleOf(puzzle);
   const percent = Math.floor(
@@ -343,6 +362,11 @@ function PuzzleCard({
               ),
             })}
           </span>
+          {puzzle.goneFromAccount && (
+            <span className="block text-caption text-text-muted">
+              {words.goneFromAccount}
+            </span>
+          )}
         </a>
         <div className="st-card-menu">
           <DropdownMenu>
@@ -362,6 +386,11 @@ function PuzzleCard({
               <DropdownMenuItem onSelect={onDuplicate}>
                 {words.duplicate}
               </DropdownMenuItem>
+              {onSaveToAccount !== undefined && (
+                <DropdownMenuItem onSelect={onSaveToAccount}>
+                  {Copy.studio.account.save}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={onDelete}>
                 {words.delete}

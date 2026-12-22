@@ -509,7 +509,7 @@ device: the account may have been deleted from another device, or the puzzle pur
 Syncing stops, the copy stays on the device for the same maker and nobody else, and the page says
 so. Saving it to the account again is the maker's choice. One case is accepted: a first save that
 landed, was never answered, and whose account was then deleted elsewhere is sent again, since the
-device cannot tell it from one that never arrived. When an account is deleted on this device, syncing stops before the request is sent.
+device cannot tell it from one that never arrived. When an account is deleted on this device, syncing stops before the request is sent, and starts again for that account only after a fresh sign-in or an answer that the request was never accepted.
 
 **With no base** (a create that landed unheard, then a save from another device) there is nothing to
 merge from, so it is a clash.
@@ -530,8 +530,15 @@ puzzle at a time; the other shows it read-only with "Edit here". The tab that le
 first. A tab that does not answer in 1.5 seconds loses the lock, and if it saves too, the copy that
 lost is kept as a puzzle of its own.
 
-**Today.** Everything is on the device: steps 2 to 6 are built and wait for the API. A deleted puzzle can be
-restored for 30 days. A browser with no room, or none at all, says so where the maker is looking.
+**Whose puzzle it is.** A puzzle made signed in belongs to that account, and only a maker signed in
+to it sees the puzzle in that browser. With the `studio` feature it is saved to the account by
+itself. A puzzle made signed out is nobody's, and stays on the device until a maker presses "Save to
+your account". Signing out deletes nothing. Whether anything is sent is decided in one place,
+`apps/web/src/studio/account/session.ts`.
+
+**What the maker reads.** "Saved" means the account has it, for a maker whose puzzles go there.
+Work that is on this device only says so. A deleted puzzle can be restored for 30 days. A browser
+with no room, or none at all, says so where the maker is looking.
 
 **Noticing a change made elsewhere.** A conditional `GET` when the tab regains focus and every
 30 seconds while open. There is no push channel.

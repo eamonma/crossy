@@ -40,6 +40,19 @@ export function PuzzlePage({
       close();
     };
   }, [puzzleId, device, tries]);
+  // Whoever is here now may not be the one whose puzzle this is.
+  useEffect(
+    () =>
+      device.account?.onSession(() => {
+        void device.repository.open(puzzleId).then(
+          (stored) => {
+            if (stored === null) setTries((n) => n + 1);
+          },
+          () => {},
+        );
+      }),
+    [puzzleId, device],
+  );
 
   if (result === null)
     return <div role="status" aria-label={Copy.studio.editor.loading} />;

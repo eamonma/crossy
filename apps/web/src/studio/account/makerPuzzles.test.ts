@@ -239,7 +239,7 @@ describe("an account that is deleted", () => {
         canSaveToAccount: true,
         goneFromAccount: true,
       });
-      expect(await device.record(id)).toBeNull();
+      expect((await device.record(id))!.gone).toBe(true);
     }
     await puzzles.saveToAccount(edited);
     await vi.waitFor(() => expect(inAccount(edited)).toBe("DOG"));

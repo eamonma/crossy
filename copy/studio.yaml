@@ -25,7 +25,16 @@ messages:
     note: Spoken label of the wordmark on the Studio's first page. It opens Crossy's home page, where people solve.
   studio.list.kept:
     text: Your puzzles are saved in this browser, on this device.
-    note: Line under the heading of the list of puzzles. Nothing is saved to an account yet, so another browser or device does not show them.
+    note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
+  studio.list.keptInAccount:
+    text: New puzzles are saved to your account.
+    note: The same line for someone signed in whose new puzzles go to their account. A puzzle made before, or signed out, may still be on this device only.
+  studio.list.goneFromAccount:
+    text: No longer in your account
+    note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
+  studio.list.unreachable:
+    text: Your account can't be reached. Check your connection, then try again.
+    note: Shown when deleting, restoring or copying a puzzle that is only in the account fails.
   studio.list.empty:
     text: No puzzles yet.
     note: Shown in place of the list when the person has made no puzzle.
@@ -222,11 +231,14 @@ messages:
     note: Under the title in the top bar. total is how many entries the grid has.
   studio.editor.saved:
     text: Saved
-    note: Beside the title once the last change is saved on this device.
+    note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.
   studio.editor.saving:
     text: Saving…
     inProgress: true
     note: Beside the title while a change is being saved.
+  studio.editor.savedHere:
+    text: Saved on this device
+    note: Beside the title, in place of Saved, when the change is on this device and not in the person's account.
   studio.editor.notSaved:
     text: Not saved
     note: Beside the title when the last change could not be saved.
@@ -314,6 +326,35 @@ messages:
   studio.gone.action:
     text: Restore puzzle
     note: Button beside that line. It brings the puzzle back with what is on screen.
+
+  # The account: lines over the grid about the copy the person's account keeps
+  studio.account.save:
+    text: Save to your account
+    note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
+  studio.account.clash:
+    text: This puzzle was also changed on another device. That copy is saved as a version.
+    note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.
+  studio.account.deleted:
+    text: This puzzle was deleted on another device. Your copy is still here.
+    note: A line over the grid. The button beside it is Restore puzzle.
+  studio.account.gone:
+    text: This puzzle is no longer in your account. It's saved on this device only.
+    note: A line over the grid. The button beside it is Save to your account.
+  studio.account.signIn:
+    text: Sign in again to save to your account. Your changes are saved on this device.
+    note: A line over the grid when the account does not accept the person's sign-in.
+  studio.account.newer:
+    text: Reload the page to keep saving to your account. Your changes are saved on this device.
+    note: A line over the grid when the page is older than the account's copy. The button beside it is Reload.
+  studio.account.tooLarge:
+    text: This puzzle is too large to save to your account. It's saved on this device only.
+    note: A line over the grid.
+  studio.account.tooMany:
+    text: Your account has no room for another puzzle, so this one is saved on this device only. Delete one you don't need, then try again.
+    note: A line over the grid. The button beside it is Try again.
+  studio.account.refused:
+    text: This puzzle can't be saved to your account. It's saved on this device only.
+    note: A line over the grid.
 
   # Panels: the tools beside the grid. tab is the short name where space is tight.
   studio.panels.grid.title:

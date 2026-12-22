@@ -1,7 +1,9 @@
 // An open puzzle and the account: what a page shows and sends, from the store down to the account.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawing, drawn } from "../contracts/fakes";
-import type { Command } from "../contracts";
+import type { Command, SessionSource } from "../contracts";
+import { createMockIdentity } from "../../identity";
+import { createDeletingAccounts } from "../../identity/deletingAccount";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { ME, NOBODY, openBrowser } from "./browser.test-util";
 import type { Browser } from "./browser.test-util";
@@ -11,6 +13,7 @@ import {
   createMemoryAccount,
 } from "./memoryAccount.test-util";
 import type { MemoryAccount } from "./memoryAccount.test-util";
+import { createSessionSource } from "./session";
 
 let account: MemoryAccount;
 let open: { close(): void }[] = [];
@@ -25,8 +28,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const browser = (session = ME, merge = alwaysClash): Browser => {
-  const made = openBrowser(account, session, merge);
+const browser = (
+  session = ME,
+  merge = alwaysClash,
+  source?: SessionSource,
+): Browser => {
+  const made = openBrowser(account, session, merge, source);
   open.unshift(made.puzzles);
   return made;
 };
@@ -197,5 +204,70 @@ describe("an open puzzle that is in the account", () => {
     await pass(20_000);
     expect(there(id)).toBe("C..");
     expect(puzzle.notice.read().account).toBeNull();
+  });
+
+  it("says a puzzle is only here, to a maker whose others go to the account", async () => {
+    const here = browser(NOBODY);
+    const id = await here.puzzles.create(drawn(["..."]));
+    here.signIn(ME);
+    const puzzle = await page(here, id);
+    await until(() => expect(status(puzzle)).toBe("here"));
+    puzzle.store.run(letter(0, "C"));
+    await pass(5000);
+    expect(status(puzzle)).toBe("here");
+  });
+});
+
+describe("when a deletion of the account fails", () => {
+  function deviceOf() {
+    const identity = createMockIdentity({ features: ["studio"] });
+    const deleting = createDeletingAccounts(null);
+    deleting.clearOnSignIn(identity);
+    const session = createSessionSource({
+      identity,
+      deleting,
+      storage: null,
+      moments: () => () => {},
+    });
+    return { identity, deleting, here: browser(NOBODY, alwaysClash, session) };
+  }
+
+  it("never says saved while nothing is sent, and sends it all after a fresh sign-in", async () => {
+    const { identity, deleting, here } = deviceOf();
+    await identity.signInWithProvider("discord");
+    const maker = identity.getSession()!.userId;
+    await pass(50);
+    const id = await here.puzzles.create(drawn(["..."]));
+    const puzzle = await page(here, id);
+    await editable(puzzle);
+    await until(() => expect(status(puzzle)).toBe("saved"));
+
+    // The mark goes up, the request fails, and the maker types on.
+    deleting.mark(maker);
+    await until(() => expect(status(puzzle)).toBe("notSignedIn"));
+    const said = new Set<string | undefined>();
+    puzzle.notice.subscribe(() => said.add(status(puzzle)));
+    puzzle.store.run(letter(0, "C"));
+    here.tell("online");
+    here.tell("look");
+    await pass(60_000);
+    expect(status(puzzle)).toBe("notSignedIn");
+    expect(said).not.toContain("saved");
+    expect(there(id)).toBe("...");
+    expect(await here.titles()).toEqual([id]);
+
+    await identity.signOut();
+    await identity.signInWithProvider("discord");
+    await until(() => expect(there(id)).toBe("C.."));
+    await until(() => expect(status(puzzle)).toBe("saved"));
+  });
+
+  it("does not stop another account in the same browser", async () => {
+    const { identity, deleting, here } = deviceOf();
+    deleting.mark("someone-else");
+    await identity.signInWithProvider("discord");
+    await pass(50);
+    const id = await here.puzzles.create(drawn(["CAT"]));
+    await until(() => expect(there(id)).toBe("CAT"));
   });
 });

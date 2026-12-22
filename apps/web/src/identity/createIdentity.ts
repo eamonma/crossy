@@ -2,6 +2,7 @@
 // URL and a publishable key; otherwise (Vite dev with nothing set, the e2e static client, a
 // misconfigured deploy) the mock adapter runs so the app shell never depends on a live vendor.
 import type { AppConfig } from "../config/config";
+import { deletingAccounts } from "./deletingAccount";
 import { createMockIdentity } from "./mockAdapter";
 import { createSupabaseIdentity } from "./supabaseAdapter";
 import type { Identity } from "./types";
@@ -12,6 +13,13 @@ export function shouldUseSupabase(config: AppConfig): boolean {
 }
 
 export function createIdentity(config: AppConfig): Identity {
+  const identity = adapterFor(config);
+  // Before anyone else listens, so a fresh sign-in finds its account unmarked.
+  deletingAccounts.clearOnSignIn(identity);
+  return identity;
+}
+
+function adapterFor(config: AppConfig): Identity {
   if (shouldUseSupabase(config)) {
     return createSupabaseIdentity({
       supabaseUrl: config.supabaseUrl,

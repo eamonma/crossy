@@ -322,10 +322,11 @@ export function createDeviceRepository({
             { record: SyncRecord } | undefined
           >,
         ]);
-        return row?.account === undefined || row.account.gone === true
+        return row?.account === undefined
           ? null
           : {
               owner: row.account.owner,
+              gone: row.account.gone === true,
               record: remembered?.record ?? NOTHING_YET,
             };
       }),

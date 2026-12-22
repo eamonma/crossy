@@ -30,8 +30,9 @@ const LIST_AGAIN_MS = 30_000;
 const SETTLE_MS = 2_000;
 
 export interface MakerPuzzles extends PuzzleRepository {
-  /** Keep the open puzzle in step with the account, while this tab may edit it. Null: this puzzle
-   * is not in the account of whoever is signed in. */
+  /** Keep the open puzzle in step with the account, while this tab may edit it. One that is not in
+   * the account of a maker who keeps puzzles there says so, and nothing is sent. Null: whoever is
+   * here keeps puzzles on this device. */
   follow(id: string, copy: WorkingCopy): Promise<RunningSync | null>;
   /** Someone signed in or out, or may do more or less than before. */
   onSession(listener: () => void): () => void;
@@ -41,6 +42,20 @@ export interface MakerPuzzles extends PuzzleRepository {
   saveToAccount(id: string): Promise<void>;
   close(): void;
 }
+
+/** A puzzle with nothing to send, and where it stands. */
+const still = (status: "here" | "gone"): RunningSync => {
+  const nothing = (): void => {};
+  return {
+    read: () => ({ status: { status }, clashes: 0 }),
+    subscribe: () => nothing,
+    look: nothing,
+    now: nothing,
+    restore: nothing,
+    rest: () => Promise.resolve(),
+    stop: nothing,
+  };
+};
 
 export function createMakerPuzzles({
   device,
@@ -236,7 +251,8 @@ export function createMakerPuzzles({
     if (who.account === null) return null;
     const port = whileSignedIn(who.account);
     const known = await device.record(id);
-    if (known === null || known.owner !== who.account) return null;
+    if (known === null || known.gone || known.owner !== who.account)
+      return null;
     const { base, sent } = known.record;
     if (base === null && sent === null && !who.mayStart) return null;
     return runSync({
@@ -292,7 +308,12 @@ export function createMakerPuzzles({
     }),
     moments((moment) => {
       for (const sync of following)
-        if (moment === "online") sync.now();
+        if (
+          moment === "online" ||
+          // A sign-in may work now that did not before.
+          (moment === "look" && sync.read().status.status === "notSignedIn")
+        )
+          sync.now();
         else sync.look();
       goRound(moment !== "tick");
     }),
@@ -344,7 +365,12 @@ export function createMakerPuzzles({
 
     async follow(id, copy) {
       const sync = await start(id, copy);
-      if (sync === null) return null;
+      if (sync === null) {
+        const known = await device.record(id);
+        if (known === null)
+          return allInAccount(session.read()) ? still("here") : null;
+        return known.gone ? still("gone") : null;
+      }
       following.add(sync);
       sync.look();
       return {

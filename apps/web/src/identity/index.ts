@@ -19,3 +19,5 @@ export type {
 } from "./types";
 export { createIdentity, shouldUseSupabase } from "./createIdentity";
 export { createMockIdentity } from "./mockAdapter";
+export { deletingAccounts } from "./deletingAccount";
+export type { DeletingAccounts } from "./deletingAccount";

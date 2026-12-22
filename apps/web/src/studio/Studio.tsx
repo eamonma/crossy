@@ -6,7 +6,7 @@ import { Copy as SiteCopy } from "@crossy/copy/web";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Navigate } from "../nav";
 import { studioDevice } from "./device";
-import type { StudioDevice } from "./device";
+import type { StudioDevice, StudioServer } from "./device";
 import { PuzzleList } from "./home/PuzzleList";
 import { PuzzlePage } from "./editor/PuzzlePage";
 import "./studio.css";
@@ -36,6 +36,8 @@ export interface StudioProps {
   puzzleId: string | undefined;
   params: URLSearchParams;
   navigate: Navigate;
+  /** Where a maker's account is kept. */
+  server?: StudioServer;
   /** The browser, for tests. */
   device?: StudioDevice;
 }
@@ -44,7 +46,8 @@ export default function Studio({
   puzzleId,
   params,
   navigate,
-  device = studioDevice(),
+  server,
+  device = studioDevice(server),
 }: StudioProps) {
   usePrivatePage();
   return (
@@ -53,6 +56,7 @@ export default function Studio({
         {puzzleId === undefined ? (
           <PuzzleList
             repository={device.repository}
+            account={device.account}
             params={params}
             navigate={navigate}
             now={device.now}

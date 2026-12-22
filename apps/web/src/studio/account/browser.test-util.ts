@@ -6,6 +6,7 @@ import type {
   MakerSession,
   Merge,
   Moment,
+  SessionSource,
 } from "../contracts";
 import { createDeviceRepository } from "../storage/deviceRepository";
 import { fakeLocks, tabRow } from "../storage/testTabs";
@@ -26,6 +27,8 @@ export function openBrowser(
   account: MemoryAccount,
   first: MakerSession = ME,
   merge: Merge = alwaysClash,
+  /** Who is signed in, when `signIn` is not to say. */
+  source?: SessionSource,
 ) {
   const indexedDB = new IDBFactory();
   const channel = tabRow();
@@ -48,11 +51,12 @@ export function openBrowser(
     newId: () => `p${++ids}`,
     channel: mine,
   });
+  const newTab = channel;
   const puzzles = createMakerPuzzles({
     device,
     portOf: (maker) => account.port(maker, carry),
     merge,
-    session: {
+    session: source ?? {
       read: () => session,
       subscribe: signedIn.subscribe,
     },
@@ -65,6 +69,7 @@ export function openBrowser(
     puzzles,
     device,
     locks,
+    newTab,
     online,
     tell: moments.tell,
     hold: () => (held = []) as readonly (() => void)[],

@@ -95,6 +95,8 @@ export interface SyncRecord {
 
 /** Where the open puzzle stands with the account. */
 export type SyncStatus =
+  /** Never put in the account, though this maker's new puzzles go there. */
+  | { readonly status: "here" }
   | { readonly status: "saved" }
   | { readonly status: "saving" }
   /** There are changes the account does not have. They are on the device, and go by themselves. */
@@ -107,6 +109,12 @@ export type SyncStatus =
   | { readonly status: "gone" }
   | { readonly status: "tooNew" }
   | { readonly status: "refused"; readonly reason: Refusal };
+
+export interface SyncNotice {
+  readonly status: SyncStatus;
+  /** Clashes since the puzzle was opened. The other copy of each is kept as a version. */
+  readonly clashes: number;
+}
 
 /** What the device's list keeps beside each puzzle that belongs to an account. */
 export interface AccountMark {
@@ -131,10 +139,12 @@ export type DevicePuzzle = PuzzleSummary & {
 export interface AccountStorage {
   /** Every puzzle on the device, whoever's it is, deleted ones too. */
   rows(): Promise<DevicePuzzle[]>;
-  /** Null when the puzzle is in no account: never put there, or gone from it. */
-  record(
-    id: string,
-  ): Promise<{ readonly owner: string; readonly record: SyncRecord } | null>;
+  /** Whose the puzzle is and what is remembered. Null when it is nobody's. */
+  record(id: string): Promise<{
+    readonly owner: string;
+    readonly gone: boolean;
+    readonly record: SyncRecord;
+  } | null>;
   /** The puzzle belongs to this account from now on, and goes there. One that belongs to another
    * stays with it. */
   give(id: string, owner: string): Promise<void>;
