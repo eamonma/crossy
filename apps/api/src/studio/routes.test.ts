@@ -571,12 +571,17 @@ describe("the rates", () => {
     const app = h.makeApp();
     const { id } = await h.create(maker, puzzle());
     const remove = () => h.call(maker, "DELETE", `/puzzles/${id}`, { app });
-    for (let i = 0; i < 60; i += 1) expect((await remove()).status).toBe(204);
+    const statuses = async (times: number, call: () => Promise<Response>) => {
+      const all = await Promise.all(Array.from({ length: times }, call));
+      return [...new Set(all.map(({ status }) => status))];
+    };
+    expect(await statuses(60, remove)).toEqual([204]);
     const limited = await remove();
     expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
     await expectError(limited, 429, "RATE_LIMITED");
-    const read = () => h.call(maker, "GET", "/puzzles?limit=1", { app });
-    for (let i = 0; i < 600; i += 1) expect((await read()).status).toBe(200);
+    // An id that is no id is counted like any read, and asks the database for no puzzle.
+    const read = () => h.call(maker, "GET", "/puzzles/none", { app });
+    expect(await statuses(600, read)).toEqual([404]);
     await expectError(await read(), 429, "RATE_LIMITED");
     // Another maker is not held to it, and a minute later neither is this one.
     const other = await h.maker();
