@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { MutableSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
-import { keyText, rowOf, useActionsNow } from "../actions/rows";
+import { keyHint, rowOf, useActionsNow } from "../actions/rows";
 import { whereIs } from "../actions/where";
 import { words } from "../actions/words";
 import type { ActionContext, StudioAction } from "../contracts";
@@ -48,6 +48,7 @@ export function Toolbar({
 }) {
   useActionsNow(context);
   const mac = useMemo(() => isMacPlatform(navigator.userAgent), []);
+  const allKey = keyHint({ key: "k", mod: true }, mac);
   const { area, is } = whereIs(context);
   const { title, pattern } = menuName(context);
   const ids =
@@ -164,9 +165,7 @@ export function Toolbar({
         onClick={(e) => onAll(e.currentTarget)}
       >
         {words.all}
-        <kbd className="st-tools-key">
-          {keyText({ key: "k", mod: true }, mac)}
-        </kbd>
+        {allKey !== null && <kbd className="st-tools-key">{allKey}</kbd>}
       </Button>
       <Button
         variant="ghost"

@@ -39,6 +39,8 @@ async function act(work: () => Promise<unknown>): Promise<void> {
 let host: HTMLElement;
 let root: Root;
 let width: number;
+/** A finger and no keyboard. */
+let touch: boolean;
 let store: ReturnType<typeof fakeStudio>;
 let preferences: PreferenceStore;
 
@@ -53,8 +55,11 @@ beforeEach(() => {
       configurable: true,
       get: size,
     });
+  touch = false;
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("max-width: 767px") && width < 768,
+    matches:
+      (query.includes("max-width: 767px") && width < 768) ||
+      (query === "(pointer: coarse)" && touch),
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
@@ -157,6 +162,27 @@ describe("the menu on the grid", () => {
     expect(document.querySelector('[role="menu"]')).toBeNull();
     // The grid has the keyboard again, so typing goes on.
     await vi.waitFor(() => expect(document.activeElement).toBe(grid()));
+  });
+
+  it("shows a command's key only where there is a keyboard to press it on", async () => {
+    await open(["CAT", "..."]);
+    for (const finger of [false, true]) {
+      touch = finger;
+      await key("F10", { shiftKey: true });
+      const menu = document.querySelector('[role="menu"]')!;
+      expect(menu.textContent?.includes("Ctrl+K")).toBe(!finger);
+      await press(/^All commands/, '[role="menuitem"]');
+      await vi.waitFor(() =>
+        expect(named(/^Autofill grid/, "[cmdk-item]")).toBeDefined(),
+      );
+      const row = named(/^Autofill grid/, "[cmdk-item]")!;
+      expect(row.textContent?.includes("Ctrl+")).toBe(!finger);
+      await key("Escape");
+      await vi.waitFor(() =>
+        expect(document.querySelector("[cmdk-item]")).toBeNull(),
+      );
+      await act(async () => grid().focus());
+    }
   });
 
   it("stays open on the crossing entry when it switches to it", async () => {

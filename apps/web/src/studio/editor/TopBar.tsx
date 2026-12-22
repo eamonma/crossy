@@ -35,7 +35,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { isMacPlatform } from "../../shortcuts/chords";
-import { keyText } from "../actions/rows";
+import { keyHint } from "../actions/rows";
 import { useStudio } from "../contracts";
 import type {
   SaveState,
@@ -295,6 +295,7 @@ function StepRow({
       >
         {STEPS.map((step, index) => {
           const { id, name, about } = step;
+          const key = keyHint(keyOfStep(step), mac);
           const current = id === layout.current;
           const count = left[id];
           return (
@@ -330,7 +331,7 @@ function StepRow({
               <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
                 <span className="st-tip">
                   {about}
-                  <kbd>{keyText(keyOfStep(step), mac)}</kbd>
+                  {key !== null && <kbd>{key}</kbd>}
                 </span>
               </TooltipContent>
             </Tooltip>

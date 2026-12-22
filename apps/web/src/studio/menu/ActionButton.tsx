@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { MutableSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
-import { keyText } from "../actions/rows";
+import { keyHint } from "../actions/rows";
 import type { ActionRow } from "../actions/rows";
 import type { ActionContext } from "../contracts";
 
@@ -33,6 +33,7 @@ export function ActionButton({
   const id = useId();
   const mac = useMemo(() => isMacPlatform(navigator.userAgent), []);
   const { action, reason, preview } = row;
+  const key = keyHint(row.key, mac);
   const point = (): void => {
     if (reason === null && action.loses !== undefined)
       losing.set(new Set(action.loses(context)));
@@ -73,7 +74,7 @@ export function ActionButton({
       <TooltipContent side={tip} sideOffset={6}>
         <span className="st-tip">
           {row.title}
-          {row.key !== undefined && <kbd>{keyText(row.key, mac)}</kbd>}
+          {key !== null && <kbd>{key}</kbd>}
           {note !== null && <span className="st-tip-note">{note}</span>}
         </span>
       </TooltipContent>

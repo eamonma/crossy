@@ -22,10 +22,15 @@ import {
 } from "@/components/ui/sheet";
 import type { MutableSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
-import { keyText, rowOf, useActionsNow } from "../actions/rows";
+import { keyHint, rowOf, useActionsNow } from "../actions/rows";
 import type { ActionRow } from "../actions/rows";
 import { words } from "../actions/words";
-import type { ActionContext, MenuRequest, StudioAction } from "../contracts";
+import type {
+  ActionContext,
+  KeyBinding,
+  MenuRequest,
+  StudioAction,
+} from "../contracts";
 import { menuFor, menuName } from "./menus";
 
 const NONE: ReadonlySet<number> = new Set();
@@ -42,6 +47,12 @@ export interface GridMenuProps {
   /** Give the grid the keyboard back. */
   focusGrid: () => void;
   onAll: () => void;
+}
+
+const ALL: KeyBinding = { key: "k", mod: true };
+function Hint({ of, mac }: { of: KeyBinding | undefined; mac: boolean }) {
+  const key = keyHint(of, mac);
+  return key && <DropdownMenuShortcut>{key}</DropdownMenuShortcut>;
 }
 
 export function GridMenu(props: GridMenuProps) {
@@ -201,11 +212,7 @@ function PointerMenu({
                     )}
                   </span>
                   {row.checked === true && <CheckIcon aria-hidden />}
-                  {row.key !== undefined && (
-                    <DropdownMenuShortcut>
-                      {keyText(row.key, mac)}
-                    </DropdownMenuShortcut>
-                  )}
+                  <Hint of={row.key} mac={mac} />
                 </DropdownMenuItem>
               ))}
             </Part>
@@ -213,9 +220,7 @@ function PointerMenu({
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onAll}>
             <span className="st-menu-text">{words.all}</span>
-            <DropdownMenuShortcut>
-              {keyText({ key: "k", mod: true }, mac)}
-            </DropdownMenuShortcut>
+            <Hint of={ALL} mac={mac} />
           </DropdownMenuItem>
         </div>
       </DropdownMenuContent>

@@ -79,6 +79,15 @@ export function capsOf(key: KeyBinding, mac: boolean): string[] {
 /** A key on one line: ⇧⌘L on a Mac, Ctrl+Shift+L elsewhere. */
 export const keyText = (key: KeyBinding, mac: boolean): string =>
   capsOf(key, mac).join(mac ? "" : "+");
+/** The same beside a command, as a hint. Null where there is a finger and no keyboard to press it
+ * on. */
+export const keyHint = (
+  key: KeyBinding | undefined,
+  mac: boolean,
+): string | null =>
+  key === undefined || window.matchMedia("(pointer: coarse)").matches
+    ? null
+    : keyText(key, mac);
 
 /** Render again whenever something an action reads has changed. */
 export function useActionsNow({
