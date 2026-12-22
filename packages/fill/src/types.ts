@@ -154,7 +154,8 @@ export interface BuildRequest {
   minScore: number;
   excluded: readonly string[];
   ownWords: number;
-  /** The most black squares allowed. Three in ten by default. */
+  /** The most black squares allowed. By default three squares in ten, or two in ten when the grid is
+   * more than 11 a side. */
   maxBlackSquares?: number;
 }
 

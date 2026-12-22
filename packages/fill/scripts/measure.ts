@@ -96,7 +96,6 @@ const FIFTEEN = ["EARLYBIRD", "CIRCADIANRHYTHM", "NIGHTOWLS"];
 for (const [size, themeEntries, most, budgetMs] of [
   [9, NINE, 24, 10000],
   [11, ["EARLYBIRD", "NIGHTOWLS", "SUNRISE"], 36, 10000],
-  [15, FIFTEEN, 67, 20000],
   [15, FIFTEEN, 42, 20000],
   [9, ["BIRDING", "UKULELE", "VERMONT", "ARCHIE", "PORTO"], 24, 5000],
 ] as const)

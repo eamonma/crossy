@@ -76,6 +76,33 @@ describe("buildAround", () => {
     expect(squares.filter((v) => v === "#").length).toBeLessThanOrEqual(24);
   });
 
+  test("a 15 by 15 is found from more than one start, and looks like one", () => {
+    const themeEntries = ["EARLYBIRD", "CIRCADIANRHYTHM", "NIGHTOWLS"];
+    for (const seed of [1, 2, 3]) {
+      const { result } = run(lexicon, {
+        size: 15,
+        themeEntries,
+        budgetMs: 20_000,
+        seed,
+      });
+      expect(result.ending).toBe("filled");
+      const { slots, squares } = readGrid(result.pattern!);
+      const words = slots.map((s) => s.letters);
+      for (const w of themeEntries) expect(words).toContain(w);
+      expect(squares.filter((v) => v === "#").length).toBeLessThanOrEqual(45);
+    }
+  });
+
+  test("a theme entry longer than the grid is found out at once", () => {
+    const { result } = run(lexicon, {
+      size: 13,
+      themeEntries: ["CIRCADIANRHYTHM"],
+      budgetMs: 1e6,
+    });
+    expect(result.ending).toBe("cannotBeFilled");
+    expect(result.arrangements).toBe(0);
+  });
+
   test("an excluded word is not used, though a theme entry may be one", () => {
     const first = run(lexicon, { themeEntries: ["ONION"], size: 5 }).result;
     const used = readGrid(first.pattern!)
