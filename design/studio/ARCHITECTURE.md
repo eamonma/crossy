@@ -493,10 +493,22 @@ is unanswered.
    - **Overlapping edits clash.** The working copy is saved as the new revision and theirs is
      kept as a version, in one transaction. The maker sees one line: "This puzzle was also
      changed on another device. That copy is saved as a version." with Compare and Use that one.
-5. A response that never arrives is safe. A write whose body equals the stored document is
-   answered `200` (RFC 9110 section 13.1.1 allows this for a change already applied). If the
-   maker typed on, the device sees that the server holds exactly what it sent, takes that as its
-   base and saves the rest.
+5. A response that never arrives is safe. The device writes down what it sends before sending it,
+   and sends exactly that again until it is answered, even after a reload and even if the maker
+   typed on. A write whose body equals the stored document is answered `200` (RFC 9110 section
+   13.1.1 allows this for a change already applied). The device takes that as its base and saves
+   the rest.
+6. The base is written down only after the working copy beside it. A base that is ahead of its
+   working copy would read as the maker having deleted the difference. An older one costs a
+   needless merge at worst.
+
+**A puzzle the account no longer has** (`404`, after it was there) is never created again by the
+device: the account may have been deleted from another device. Syncing stops, the copy on the device
+stays as a puzzle in no account, and the page says so. Saving it to an account again is the maker's
+choice. When an account is deleted on this device, syncing stops before the request is sent.
+
+**With no base** (a create that landed unheard, then a save from another device) there is nothing to
+merge from, so it is a clash.
 
 **What counts as overlapping.** Changes both sides made identically are set aside. Then the two
 sides clash if they changed the same address, if one resized the grid and the other changed any
@@ -514,7 +526,7 @@ puzzle at a time; the other shows it read-only with "Edit here". The tab that le
 first. A tab that does not answer in 1.5 seconds loses the lock, and if it saves too, the copy that
 lost is kept as a puzzle of its own.
 
-**Today.** Everything is on the device: steps 2 to 5 wait for the API. A deleted puzzle can be
+**Today.** Everything is on the device: steps 2 to 6 are built and wait for the API. A deleted puzzle can be
 restored for 30 days. A browser with no room, or none at all, says so where the maker is looking.
 
 **Noticing a change made elsewhere.** A conditional `GET` when the tab regains focus and every

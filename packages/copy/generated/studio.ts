@@ -425,6 +425,23 @@ export const studio = {
      */
     action: "Your puzzles",
   },
+  unreachable: {
+    /**
+     * This puzzle can't be opened right now.
+     * Note: Heading when the puzzle is in the person's account and not on this device, and the account can't be reached.
+     */
+    title: "This puzzle can’t be opened right now.",
+    /**
+     * It's in your account, not on this device. Check your connection, then try again.
+     * Note: Under that heading.
+     */
+    body: "It’s in your account, not on this device. Check your connection, then try again.",
+    /**
+     * Try again
+     * Note: Button that opens the puzzle again.
+     */
+    action: "Try again",
+  },
   newer: {
     /**
      * This puzzle needs a newer version of Crossy.

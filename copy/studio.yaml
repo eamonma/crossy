@@ -266,6 +266,15 @@ messages:
   studio.notFound.action:
     text: Your puzzles
     note: Button that goes to the list of puzzles.
+  studio.unreachable.title:
+    text: This puzzle can't be opened right now.
+    note: Heading when the puzzle is in the person's account and not on this device, and the account can't be reached.
+  studio.unreachable.body:
+    text: It's in your account, not on this device. Check your connection, then try again.
+    note: Under that heading.
+  studio.unreachable.action:
+    text: Try again
+    note: Button that opens the puzzle again.
   studio.newer.title:
     text: This puzzle needs a newer version of Crossy.
     note: Heading when the puzzle was saved by a newer version of the page than this one.

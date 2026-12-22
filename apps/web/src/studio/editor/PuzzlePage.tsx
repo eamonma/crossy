@@ -43,7 +43,7 @@ export function PuzzlePage({
 
   if (result === null)
     return <div role="status" aria-label={Copy.studio.editor.loading} />;
-  const { damaged, notFound, newer, storage } = Copy.studio;
+  const { damaged, notFound, newer, storage, unreachable } = Copy.studio;
   switch (result.status) {
     case "open":
       return (
@@ -64,6 +64,8 @@ export function PuzzlePage({
       return (
         <Stopped {...damaged} onAction={() => navigate(studioHref(params))} />
       );
+    case "unreachable":
+      return <Stopped {...unreachable} onAction={() => setTries(tries + 1)} />;
     case "failed":
       return (
         <Stopped

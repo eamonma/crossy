@@ -18,6 +18,8 @@ export interface PuzzleSummary {
   readonly savedAt: number;
   /** When it was deleted. It can be restored for 30 days after. */
   readonly deletedAt?: number;
+  /** On this device only, and the maker can save it to their account. */
+  readonly canSaveToAccount?: true;
 }
 
 export interface StoredPuzzle {
@@ -42,6 +44,11 @@ export class StorageFailed extends Error {
   constructor(readonly reason: "full" | "unavailable") {
     super(`puzzle storage ${reason}`);
   }
+}
+
+/** Thrown when a puzzle is in the account and not on this device, and the account cannot be asked. */
+export class AccountUnreachable extends Error {
+  override readonly name = "AccountUnreachable";
 }
 
 export interface PuzzleRepository {

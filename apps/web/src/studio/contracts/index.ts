@@ -10,6 +10,7 @@ export type * from "./panel";
 export type * from "./actions";
 export type * from "./board";
 export type * from "./store";
+export type * from "./account";
 export * from "./repository";
 export * from "./publish";
 export * from "./preferences";

@@ -1,7 +1,9 @@
 // One puzzle, open in this tab: its store, its saving and its turn to edit, tied together. React
 // mounts one of these for `/studio/<id>` and closes it on the way out.
 import { DocumentUnreadable, SchemaTooNew, migrate } from "@crossy/studio";
-import { StorageFailed } from "../contracts";
+import type { MakerPuzzles } from "../account/makerPuzzles";
+import type { RunningSync, SyncNotice, WorkingCopy } from "../account/runSync";
+import { AccountUnreachable, StorageFailed } from "../contracts";
 import type { PuzzleRepository, StoredPuzzle } from "../contracts";
 import type { TabChannel } from "../storage/changes";
 import { createEditLock } from "../storage/editLock";
@@ -18,6 +20,9 @@ export interface PuzzleNotice {
   readonly elsewhere: boolean;
   /** Two tabs saved. This tab's version was kept as a puzzle of its own, by this id. */
   readonly copyId: string | null;
+  /** Where it stands with the maker's account. Null: it is on this device only, or another tab is
+   * editing it. */
+  readonly account: SyncNotice | null;
 }
 
 export interface OpenedPuzzle {
@@ -32,7 +37,7 @@ export interface OpenedPuzzle {
   save(): Promise<void>;
   /** The page may be about to go: write down what is not saved, at once, and try to save it. */
   leaving(): void;
-  /** The puzzle was deleted in another tab: bring it back, with what is here. */
+  /** The puzzle was deleted in another tab or on another device: bring it back, with what is here. */
   restore(): Promise<void>;
   close(): void;
 }
@@ -43,6 +48,8 @@ export type OpenResult =
   | { readonly status: "madeByNewer" }
   /** It is there and cannot be read. It is left as it is, never deleted or written over. */
   | { readonly status: "damaged" }
+  /** It is not on this device, and the account cannot be asked. */
+  | { readonly status: "unreachable" }
   | { readonly status: "failed"; readonly reason: "full" | "unavailable" };
 
 export interface OpenDeps {
@@ -51,13 +58,15 @@ export interface OpenDeps {
   locks: Locks | null;
   now: () => number;
   unsaved: UnsavedStore;
+  /** Absent: puzzles stay on this device. */
+  account?: Pick<MakerPuzzles, "follow" | "onSession">;
 }
 
 export async function openPuzzle(
   id: string,
   deps: OpenDeps,
 ): Promise<OpenResult> {
-  const { repository, channel, locks, now, unsaved } = deps;
+  const { repository, channel, locks, now, unsaved, account } = deps;
   /** A saved copy in today's shape. */
   const current = (stored: StoredPuzzle): StoredPuzzle => ({
     ...stored,
@@ -72,6 +81,7 @@ export async function openPuzzle(
   } catch (error) {
     if (error instanceof SchemaTooNew) return { status: "madeByNewer" };
     if (error instanceof DocumentUnreadable) return { status: "damaged" };
+    if (error instanceof AccountUnreachable) return { status: "unreachable" };
     if (error instanceof StorageFailed)
       return { status: "failed", reason: error.reason };
     throw error;
@@ -79,7 +89,7 @@ export async function openPuzzle(
 
   const store = createStudioStore({ ...stored, editable: false }, now);
   const told = createListeners();
-  let notice: PuzzleNotice = { elsewhere: false, copyId: null };
+  let notice: PuzzleNotice = { elsewhere: false, copyId: null, account: null };
   let shown = stored.revision;
   let closed = false;
   const say = (change: Partial<PuzzleNotice>): void => {
@@ -100,7 +110,9 @@ export async function openPuzzle(
           if (closed) return;
           say({ copyId });
           adopt(theirs);
-          if (lock.state() === "here") store.setEditable(true);
+          if (lock.state() !== "here") return;
+          store.setEditable(true);
+          refollow();
         },
         (error: unknown) => {
           // No room for the copy either. Keep it on screen and say why it is not saved.
@@ -139,6 +151,47 @@ export async function openPuzzle(
     if (!store.read().editable && !loop.dirty()) adopt(latest);
   }
 
+  // ---- the account's copy, while this tab is the one that edits
+  const copy: WorkingCopy = {
+    read: () => store.read().document,
+    subscribe: store.subscribe,
+    show: (document) => store.replace(document),
+    async store() {
+      await loop.flush();
+      return loop.dirty() ? null : loop.revisions()[0]!;
+    },
+  };
+  let sync: RunningSync | null = null;
+  /** Counts the times syncing started or stopped, so that a late start knows it is late. */
+  let turn = 0;
+  let starting = false;
+  function unfollow(): void {
+    turn += 1;
+    sync?.stop();
+    sync = null;
+    if (notice.account !== null) say({ account: null });
+  }
+  /** Start from what the device remembers now, whatever this page knew before. */
+  function refollow(): void {
+    unfollow();
+    starting = false;
+    void follow();
+  }
+  async function follow(): Promise<void> {
+    if (account === undefined || closed || lock.state() !== "here") return;
+    const mine = turn;
+    starting = true;
+    const started = await account.follow(id, copy).catch(() => null);
+    if (mine !== turn) return started?.stop();
+    starting = false;
+    if (started === null) return;
+    sync?.stop();
+    sync = started;
+    const tell = (): void => say({ account: started.read() });
+    started.subscribe(tell);
+    tell();
+  }
+
   const lock = createEditLock({
     id,
     locks,
@@ -147,6 +200,7 @@ export async function openPuzzle(
     changed(state) {
       if (state !== "here") {
         store.setEditable(false);
+        unfollow();
         say({ elsewhere: true });
         // What this tab saved is what it now shows.
         void refresh();
@@ -158,12 +212,20 @@ export async function openPuzzle(
         store.setEditable(true);
         say({ elsewhere: false });
         takeUp();
+        refollow();
       });
     },
   });
   const stopListening = repository.subscribe(() => {
     if (!store.read().editable) void refresh();
+    // It may have been given to the account just now, for the first time or again.
+    else if (
+      !starting &&
+      (sync === null || notice.account?.status.status === "gone")
+    )
+      void follow();
   });
+  const stopSession = account?.onSession(refollow);
 
   return {
     status: "open",
@@ -185,11 +247,15 @@ export async function openPuzzle(
       async restore() {
         await repository.restore(id);
         loop.retry();
+        sync?.restore();
       },
       close() {
         if (closed) return;
         closed = true;
         stopListening();
+        stopSession?.();
+        // What is not sent yet goes from the list of puzzles, once the lock is free.
+        unfollow();
         // The last change may be a moment old. Keep the lock until it is saved.
         void loop.flush().finally(() => {
           loop.stop();
