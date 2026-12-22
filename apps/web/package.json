@@ -17,6 +17,7 @@
   "dependencies": {
     "@crossy/copy": "workspace:*",
     "@crossy/engine": "workspace:*",
+    "@crossy/fill": "workspace:*",
     "@crossy/party": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "@crossy/share-card": "workspace:*",

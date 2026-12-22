@@ -5,10 +5,20 @@
 // every arrangement and every pattern in turn, which finds a grid or proves there is none within
 // the black square limit. It stops at 80% of the time, because with few entries it can spend
 // it all on one wide arrangement. Then random restarts with what is left.
+//
+// A grid over 11 a side is never gone through in full. It gets a moment to find out that the
+// entries can't be placed at all, and the rest of the time goes to random patterns.
 import { BuildRecorder, GaveUp, LONGEST_FILL, type Placed } from "./buildTrace";
 import { placeOf, readGrid, type Place } from "./grid";
 import { isWord, wordAt, type Lexicon } from "./lexicon";
-import { Arrangement, Board, complete, WordChecks } from "./pattern";
+import {
+  Arrangement,
+  Board,
+  complete,
+  SMALL_WEIGHTS,
+  WordChecks,
+  type PlaceWeights,
+} from "./pattern";
 import { Problem } from "./problem";
 import { mulberry } from "./random";
 import { Search } from "./search";
@@ -26,8 +36,50 @@ const QUICK_SHARE = 0.1;
 const EVERY_SHARE = 0.8;
 
 const EVERY_FILL_MS = 100;
+const BIG_PROOF_MS = 200;
 /** Patterns whose fill ran out of time, kept to try again for longer. */
 const MOST_DEFERRED = 500;
+
+/** How a random pass spends its time. */
+interface Pace {
+  /** Arrangements tried before starting afresh. The next differs from the last by one entry. */
+  arrangements: number;
+  /** States looked at per pattern, before trying another. */
+  nodes: number;
+  /** Patterns begun round one arrangement, and finished ones tried from each. */
+  patterns: number;
+  fills: number;
+  /** The time one fill gets, and the most it grows to. */
+  fillMs: number;
+  mostFillMs: number;
+  weights: PlaceWeights;
+  /** Black squares aimed for, as a share of the grid. */
+  share: readonly [number, number];
+}
+const SMALL: Pace = {
+  arrangements: 8,
+  nodes: 1500,
+  patterns: 2,
+  fills: 3,
+  fillMs: 60,
+  mostFillMs: 2000,
+  weights: SMALL_WEIGHTS,
+  share: [0.12, 0.3],
+};
+// A big grid has too many patterns to try them all, and one that went wrong early is not worth
+// finishing: begin many, leave each one soon, and lay entries of one length where symmetry pairs
+// them, as makers do.
+const BIG: Pace = {
+  arrangements: 1,
+  nodes: 200,
+  patterns: 2,
+  fills: 1,
+  fillMs: 120,
+  mostFillMs: 1000,
+  weights: { cross: 2, beside: 2, mirror: 6 },
+  share: [0.18, 0.22],
+};
+const BIGGEST_SMALL = 11;
 
 type Widest = readonly [number, number] | undefined;
 const NO_OPEN_AREAS: Widest[] = [[3, 5]];
@@ -83,7 +135,8 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     this.board = new Board(
       size,
       req.symmetry === "rotational",
-      req.maxBlackSquares ?? Math.floor(size * size * 0.3),
+      req.maxBlackSquares ??
+        Math.floor(size * size * (size > BIGGEST_SMALL ? 0.2 : 0.3)),
     );
     this.lex = lex.withWords(themeEntries, req.minScore);
     this.checks = new WordChecks(this.board, this.lex);
@@ -103,6 +156,16 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   private *build(): Generator<void, BuildResult["ending"]> {
     const from = this.time();
     const deadline = from + this.req.budgetMs;
+    if (this.board.n > BIGGEST_SMALL) {
+      // Entries that can't be placed at all are found out at once.
+      const proof = yield* this.every(
+        from + Math.min(BIG_PROOF_MS, QUICK_SHARE * (deadline - from)),
+      );
+      if (proof !== "ranOutOfTime") return proof;
+      return (yield* this.random(deadline, NO_OPEN_AREAS, BIG))
+        ? "filled"
+        : "ranOutOfTime";
+    }
     const quick = Math.min(QUICK_MS, QUICK_SHARE * (deadline - from));
     if (yield* this.random(from + quick, NO_OPEN_AREAS)) return "filled";
     const all = yield* this.every(from + EVERY_SHARE * (deadline - from));
@@ -112,12 +175,16 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   }
 
   /** Random arrangements, a few patterns round each, until `until`. */
-  private *random(until: number, modes: Widest[]): Generator<void, boolean> {
+  private *random(
+    until: number,
+    modes: Widest[],
+    pace: Pace = SMALL,
+  ): Generator<void, boolean> {
     const { board, rand, req } = this;
     const N = board.squares;
     const left = () => until - this.time();
     const expired = () => this.time() > until;
-    let slice = 60;
+    let slice = pace.fillMs;
     let fills = 0;
     let arrangementsLeft = 0;
     try {
@@ -126,11 +193,12 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         const { placed, letter } = arrangement;
         const widest = modes[this.restarts++ % modes.length];
         this.recorder?.restart();
-        arrangementsLeft = 8;
+        arrangementsLeft = pace.arrangements;
         const kept = this.watch(placed);
         const ok = yield* arrangement.search(req.themeEntries, rand, {
           nodes: 3000,
           jitter: 3,
+          weights: pace.weights,
           expired,
           pause: this.pause,
           enough: () => arrangementsLeft <= 0,
@@ -142,14 +210,15 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
             if (left() <= 0) throw new OutOfTime();
             this.arrangements++;
             arrangementsLeft--;
-            for (let t = 0; t < 2; t++) {
-              const target = Math.round(N * (0.12 + rand() * (0.3 - 0.12)));
-              let fillsLeft = 3;
+            for (let t = 0; t < pace.patterns; t++) {
+              const [low, high] = pace.share;
+              const target = Math.round(N * (low + rand() * (high - low)));
+              let fillsLeft = pace.fills;
               this.leftUnsettled = false;
               const made = yield* complete(arrangement, rand, {
                 checks: this.checks,
                 target,
-                nodes: 1500,
+                nodes: pace.nodes,
                 ...(widest && { widest }),
                 enough: () => fillsLeft <= 0,
                 expired,
@@ -170,7 +239,8 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
                     ms,
                     seed,
                   );
-                  if (fills % 10 === 0) slice = Math.min(slice * 2, 2000);
+                  if (fills % 10 === 0)
+                    slice = Math.min(slice * 2, pace.mostFillMs);
                   return ended === "filled";
                 }.bind(this),
               });
@@ -210,6 +280,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       yield* arrangement.search(req.themeEntries, middle, {
         nodes: Infinity,
         jitter: 0,
+        weights: SMALL_WEIGHTS,
         firstAcross: true,
         expired: () => this.time() > Infinity,
         pause: this.pause,

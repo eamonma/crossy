@@ -88,11 +88,14 @@ function createBoardInput(studio: StudioStore): BoardInput {
     writes(rebusLeave(open.entry, false)).forEach(send);
   };
 
+  /** The maker has done something in the grid. Until then the cursor stands where the puzzle put it,
+   * so a first press on that square only arrives there. After, a press on the cursor turns it. */
+  let begun = false;
   const place = (square: number) => {
     const { pattern, structure } = slices();
     if (pattern.voids?.has(square) === true) return;
     const { cursor, direction, area } = session.read();
-    const turns = square === cursor && area === null;
+    const turns = begun && square === cursor && area === null;
     const wanted = turns ? otherWay(direction) : direction;
     session.set({
       cursor: square,
@@ -102,10 +105,14 @@ function createBoardInput(studio: StudioStore): BoardInput {
   };
 
   const send = (intent: StudioIntent): void => {
+    if (intent.type === "placeCursor") {
+      leaveRebus();
+      place(intent.square);
+      begun = true;
+      return;
+    }
+    begun = true;
     switch (intent.type) {
-      case "placeCursor":
-        leaveRebus();
-        return place(intent.square);
       case "move": {
         leaveRebus();
         const change: Partial<SessionState> = { cursor: intent.to, area: null };

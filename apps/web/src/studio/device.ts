@@ -9,7 +9,8 @@ import type { TabChannel } from "./storage/changes";
 import type { Locks } from "./storage/editLock";
 import { createUnsavedStore } from "./storage/unsaved";
 import type { UnsavedStore } from "./storage/unsaved";
-import { definitionsNotReady, fillNotReady } from "./notReady";
+import { createStaticDefinitionSource } from "./definitions";
+import { openFill } from "./fill";
 
 export interface StudioDevice {
   repository: PuzzleRepository;
@@ -46,8 +47,8 @@ export function createStudioDevice(): StudioDevice {
       ...(keepStorage !== undefined && { keepStorage }),
     }),
     services: {
-      fill: fillNotReady,
-      definitions: definitionsNotReady,
+      fill: openFill(),
+      definitions: createStaticDefinitionSource(),
       publish: publishNotAvailable,
       preferences: createPreferenceStore(storage),
     },

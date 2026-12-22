@@ -75,6 +75,17 @@ const HANDLERS: Record<string, Entry> = {
   "endgame/EndgameBar.tsx": {
     widget: "The Story scrubber, a slider: its arrows step it.",
   },
+  "studio/clues/ClueField.tsx": {
+    widget:
+      "The Studio's clue field: italic, and the puzzle's own undo and redo in place of the browser's.",
+  },
+  "studio/clues/ClueList.tsx": {
+    widget: "The Studio's clue list: arrows move between entries.",
+  },
+  "studio/clues/EntryPage.tsx": {
+    widget:
+      "An entry's page in the Studio: Enter moves on, and its own chords mark a clue final, start a draft and show the definition, drawn beside their buttons.",
+  },
   "ui/MomentumRibbon.tsx": {
     widget: "The replay scrubber, a slider: arrows, Home and End seek.",
   },
@@ -100,7 +111,18 @@ const HANDLERS: Record<string, Entry> = {
   },
   "studio/editor/Workspace.tsx": {
     widget:
-      "The Studio's panels: a line's arrows size them, M moves one, Delete closes it, Escape restores a maximized one, and a row of tabs has its arrows.",
+      "The Studio's panels: a line's arrows size them, M on a panel's name moves it, Delete closes it, Escape restores a maximized one, and a row of tabs has its arrows.",
+  },
+  "studio/editor/PhoneTabs.tsx": {
+    widget:
+      "The Studio's tabs on a phone, a tab list: arrows move between tabs.",
+  },
+  "studio/editor/MoveWithKeys.tsx": {
+    widget:
+      "Moving a panel without dragging: arrows step through the places, Escape leaves it where it was.",
+  },
+  "studio/editor/onDesk.ts": {
+    widget: "A panel or a line being dragged: Escape calls it off.",
   },
   "studio/editor/TopBar.tsx": {
     widget:

@@ -50,6 +50,17 @@ describe("a person's layouts", () => {
     expect(presetById("fill")!.layout.cols[1]!.w).toBeNull();
   });
 
+  it("open with a panel still being made collapsed, so the grid has the room", () => {
+    const panels = new Map(BOOK);
+    panels.set("fill", { ...BOOK.get("fill")!, notReady: true });
+    const layouts = open({ panels });
+    layouts.select("fill");
+    expect(layouts.read()).toMatchObject({ changed: false });
+    expect(layouts.read().layout.cols[1]!.shut).toBe(true);
+    layouts.show("fill");
+    expect(layouts.read().layout.cols[1]!.shut).toBeUndefined();
+  });
+
   it("reset to how they shipped, and Undo brings the change back", () => {
     const layouts = open();
     layouts.select("fill");

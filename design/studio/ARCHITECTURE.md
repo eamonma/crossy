@@ -356,7 +356,9 @@ Where the written form comes from, in order:
 - **Repeats.** The repeated-word warning compares the words of written answers, so HOT DOG and
   HOT TUB are caught as well as two identical entries. A repeat that rests on a guess is worded
   as a maybe.
-- **Looking up a definition.** The written form is what is looked up.
+- **Looking up a definition.** Definitions are files on this site, keyed by an answer's letters and
+  named by its first letters, so a request never names the word (INV-S11). They carry the written
+  form too, which is the fourth source: after a word list's, before a guess.
 - **Import and export.** ipuz carries `answer` and `enumeration` per clue; .jpz a word's
   `solution="Big Ben"` and a clue's `format`; .xd the letters only; .puz nothing.
 
@@ -461,7 +463,12 @@ notes                        and any other part of the document, whole
 - **Form.** A step stores its changes. Undo applies them backward and checks each `before`
   first, so it cannot corrupt a document that moved under it.
 - **Reload.** The history is kept on the device with the working copy and survives a reload or
-  a phone dropping the tab. It is capped by size (2 MB, oldest first).
+  a phone dropping the tab. It is capped by size (2 MB, oldest first). It is written after a
+  pause of 1.5 seconds and on leaving, not with every letter: a full history took 82 ms of the
+  page's time on a slowed phone profile, against under 1 ms for the document. It is always written
+  in one transaction with its document, so it is never ahead of it.
+- **One key for both.** Layouts keep undo steps of their own, outside the puzzle (INV-S13), and
+  the Undo key takes back whichever change came last.
 - **Other devices.** When changes from another device are merged in, the history is cleared.
   Versions still hold everything. Undo of only one's own changes is left for when two people
   edit at once (section 14).
@@ -473,7 +480,9 @@ The device keeps three things for each puzzle: the **base** (the last document t
 confirmed, and its revision), the **working copy**, and the **document in flight** while a save
 is unanswered.
 
-1. Every command updates the working copy and writes it to the device's storage at once.
+1. Every command updates the working copy and writes it to the device's storage at once, then at
+   most every 300 ms while changes keep coming. What is still unsaved as a page closes is written
+   to storage that does not wait, and taken up when the puzzle next opens.
 2. After two seconds of quiet, or ten seconds of typing, the device sends
    `PUT /studio/puzzles/{id}` with the whole working copy and `If-Match: "r{base revision}"`.
 3. `200`: the sent document becomes the base.
@@ -500,7 +509,12 @@ to the grid never clash with each other, since they live at different addresses.
 mints its id. On reconnecting, steps 2 to 4 run.
 
 **Two tabs on one device** share one working copy. A lock in the browser lets one tab edit a
-puzzle at a time; the other shows it read-only with "Edit here".
+puzzle at a time; the other shows it read-only with "Edit here". The tab that lets go saves
+first. A tab that does not answer in 1.5 seconds loses the lock, and if it saves too, the copy that
+lost is kept as a puzzle of its own.
+
+**Today.** Everything is on the device: steps 2 to 5 wait for the API. A deleted puzzle can be
+restored for 30 days. A browser with no room, or none at all, says so where the maker is looking.
 
 **Noticing a change made elsewhere.** A conditional `GET` when the tab regains focus and every
 30 seconds while open. There is no push channel.
@@ -656,14 +670,16 @@ because they wrote them, which is a matter for the room, not the types (section 
 
 The maker's own past clues, by answer letters: every clue published in an edition, and any the
 maker saves by hand. The API adds an edition's clues at publish; the browser adds others through
-its own route. Offered under R3. A reference to another entry inside a saved clue is flattened to
+its own route. Until publishing exists, the book is kept on the device and marking a clue as
+final saves it. Offered under R3. A reference to another entry inside a saved clue is flattened to
 text, since a number means nothing in the next puzzle.
 
 ### 6.3 Layouts and preferences
 
 Saved layouts and Studio preferences are per person: one row, saved whole with a revision. Which
 layout a puzzle was last opened in, the selection, zoom and panel sizes are kept on the device.
-None of it is in the document, in a snapshot or in an edition (INV-S13).
+None of it is in the document, in a snapshot or in an edition (INV-S13). Until there is an
+account to keep them with, layouts and preferences are on the device too.
 
 ### 6.4 Import and export
 

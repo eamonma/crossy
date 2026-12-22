@@ -96,6 +96,11 @@ repo's, never anything else on those ports.
 - `src/grid/` - what every crossword board shares: the 36-unit square, path and hit-test
   maths, the corner rule, one pointer model, and a host with layers for a board built from
   them (`design/studio/GRID.md`). It imports the engine and no screen.
+- `src/studio/` - the Studio (`/studio`), for making crosswords, as a chunk of its own that no
+  solving screen imports. `contracts/` holds the types its folders share, `store/` the open
+  puzzle, `storage/` what is kept on the device, `layout/` where panels go, `editor/` the frame,
+  `home/` the list of puzzles. A panel is one entry in `panels/index.ts`; a command is one
+  `StudioAction` in the registry.
 - `src/studio/board/` - the Studio's grid, built on those layers. See it alone at
   `?demo=studio-grid` in development.
 - `src/ui/`, `src/domain/` - the SVG grid (DESIGN section 10 constants), fake board

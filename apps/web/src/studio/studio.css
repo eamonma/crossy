@@ -15,6 +15,13 @@
   transform: translateY(-50%);
 }
 
+/* The Studio's menus are drawn on the body, which wears this class while the Studio is open. */
+@media (pointer: coarse) {
+  .st-open [data-slot="dropdown-menu-item"] {
+    min-height: var(--grid-touch-target);
+  }
+}
+
 /* ---- Your puzzles ---- */
 .st-home {
   min-height: 100dvh;
@@ -131,10 +138,24 @@
   border: 1px dashed var(--color-border-dashed);
 }
 .st-select {
+  position: relative;
+  display: block;
+}
+.st-select > select {
+  width: 100%;
   min-height: var(--spacing-7);
-  padding: 0 var(--spacing-2);
-  border-right: var(--spacing-2) solid transparent;
+  padding: 0 var(--spacing-6) 0 var(--spacing-2);
+  appearance: none;
   font-size: var(--text-body);
+  text-overflow: ellipsis;
+}
+.st-select > svg {
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-2);
+  color: var(--color-text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 .st-textarea {
   padding: var(--spacing-2);
@@ -729,7 +750,20 @@
   gap: var(--spacing-1);
   padding: 0 var(--spacing-2);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  /* A shade at an edge with more tabs past it: the row's own ground, which scrolls, covers it at
+     the ends. */
+  background:
+    linear-gradient(to right, var(--color-background) 40%, transparent) left /
+      40px 100% no-repeat local,
+    linear-gradient(to left, var(--color-background) 40%, transparent) right /
+      40px 100% no-repeat local,
+    linear-gradient(to right, var(--color-sand-6), transparent) left / 16px 100%
+      no-repeat scroll,
+    linear-gradient(to left, var(--color-sand-6), transparent) right / 16px 100%
+      no-repeat scroll,
+    var(--color-background);
 }
 .st-phone-tabs .st-tab {
   flex: none;
@@ -793,8 +827,8 @@
 .st-stats {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-5);
-  padding: var(--spacing-5) var(--spacing-4);
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
 }
 .st-figures {
   display: grid;
@@ -849,7 +883,7 @@
   font-size: var(--text-ui);
   font-weight: var(--font-weight-medium);
 }
-.st-letters-none {
+.st-letters > .st-letters-none {
   background: transparent;
   color: var(--color-text-muted);
 }

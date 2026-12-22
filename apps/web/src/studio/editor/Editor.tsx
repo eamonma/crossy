@@ -54,7 +54,7 @@ import {
 import { createTimeline } from "./timeline";
 import { TopBar } from "./TopBar";
 import { Workspace } from "./Workspace";
-import type { PhoneTab } from "./Workspace";
+import type { PhoneTab } from "./PhoneTabs";
 
 const PHONE = "(max-width: 767px)";
 const watchPhone = (tell: () => void): (() => void) => {
@@ -211,7 +211,8 @@ export function Editor({
   const commands = useMemo<Command[]>(() => {
     // What decides whether an action can run now. Named so the list is made again when it moves.
     void [canUndo, canRedo, editable, tool, layout, phone];
-    return actions.map((action) => {
+    const here = actions.filter((one) => one.applies?.(context) !== false);
+    return here.map((action) => {
       const can = action.enabled(context);
       const key = action.keys?.[0];
       return {

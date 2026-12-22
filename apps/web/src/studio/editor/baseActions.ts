@@ -18,12 +18,11 @@ export function baseActions({
 }: {
   timeline: Timeline;
   layouts: LayoutStore;
-  /** There is room to move panels: not a phone. */
+  /** There is room to move panels: not a phone, where a layout does nothing. */
   roomy: () => boolean;
   rename: () => void;
   allPuzzles: () => void;
 }): StudioAction[] {
-  const needsRoom = (): true | string => roomy() || words.needsRoom;
   return [
     {
       id: "history.undo",
@@ -69,6 +68,7 @@ export function baseActions({
       title: words.useLayout({ name }),
       group: "layout",
       target: "layout",
+      applies: roomy,
       enabled: () => true,
       checked: ({ layout }) => layout.read().current === id,
       run: ({ layout }) => layout.select(id),
@@ -86,7 +86,8 @@ export function baseActions({
       title: Copy.studio.layout.edit,
       group: "layout",
       target: "layout",
-      enabled: needsRoom,
+      applies: roomy,
+      enabled: () => true,
       checked: () => layouts.read().editing,
       run: () => layouts.edit(!layouts.read().editing),
     },
@@ -95,6 +96,7 @@ export function baseActions({
       title: Copy.studio.layout.reset,
       group: "layout",
       target: "layout",
+      applies: roomy,
       enabled: ({ layout }) => layout.read().changed || words.unchanged,
       run: ({ layout }) => layout.reset(),
     },

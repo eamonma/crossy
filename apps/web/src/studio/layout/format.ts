@@ -7,7 +7,7 @@
 //
 // Reading is forgiving (`readLayout`): a renamed panel is followed, one that no longer exists is
 // dropped, an empty cell or column closes up, and the grid is always put back. Nothing here is
-// about a phone, where panels cannot be moved: its tabs follow from the layout (`phoneTabs`).
+// about a phone, where panels cannot be moved and every one has a tab (`phoneTabs`).
 import type { PanelDefinition, PanelId } from "../contracts";
 
 export const LAYOUT_VERSION = 1;
@@ -44,7 +44,10 @@ export interface Layout {
 export type PanelFacts = Pick<
   PanelDefinition,
   "id" | "was" | "minSize" | "idealSize" | "side" | "phone"
->;
+> & {
+  /** Still being made. A layout ships with it collapsed, so the grid has its room. */
+  readonly notReady?: boolean;
+};
 export type PanelBook = ReadonlyMap<PanelId, PanelFacts>;
 export const panelBook = (panels: readonly PanelFacts[]): PanelBook =>
   new Map(panels.map((panel) => [panel.id, panel]));

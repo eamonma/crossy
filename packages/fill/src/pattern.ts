@@ -461,6 +461,7 @@ export interface ArrangeOptions {
   /** How many placements to look at. */
   nodes: number;
   jitter: number;
+  weights: PlaceWeights;
   /** A transposed grid is as good, so the first entry may be taken across only. */
   firstAcross?: boolean;
   check: (s: Int8Array, changed: Set<number>) => boolean;
@@ -474,8 +475,16 @@ export interface ArrangeOptions {
   kept?: (s: Int8Array) => void;
 }
 
-const CROSS_WEIGHT = 4;
-const BESIDE_WEIGHT = 2;
+/** What makes one place better than another. */
+export interface PlaceWeights {
+  /** For each letter shared with an entry already down. */
+  cross: number;
+  /** Against each letter that lies beside an entry running the same way. */
+  beside: number;
+  /** For lying exactly where symmetry puts an entry already down, so the two share black squares. */
+  mirror: number;
+}
+export const SMALL_WEIGHTS: PlaceWeights = { cross: 4, beside: 2, mirror: 0 };
 
 export class Arrangement {
   /** 1 to 26 where a theme entry has a letter. */
@@ -583,6 +592,20 @@ export class Arrangement {
     return k;
   }
 
+  private mirrors(squares: number[], dir: Direction): boolean {
+    const { board } = this;
+    const first = board.partner(squares[squares.length - 1]!);
+    return (
+      board.symmetric &&
+      this.placed.some(
+        (p) =>
+          p.dir === dir &&
+          p.square === first &&
+          p.squares.length === squares.length,
+      )
+    );
+  }
+
   /** Squares this arrangement settles, or null when no pattern can hold it. */
   state(): Int8Array | null {
     const { board } = this;
@@ -673,10 +696,12 @@ export class Arrangement {
             const squares = self.squaresOf(word.length, dir, r, c)!;
             let shared = 0;
             for (const i of squares) if (self.letter[i]) shared++;
-            const v =
-              CROSS_WEIGHT * shared -
-              BESIDE_WEIGHT * self.beside(squares, dir) +
+            const w = options.weights;
+            let v =
+              w.cross * shared -
+              w.beside * self.beside(squares, dir) +
               options.jitter * rand();
+            if (w.mirror && self.mirrors(squares, dir)) v += w.mirror;
             places.push([v, dir, r, c]);
           }
       places.sort((a, b) => b[0] - a[0]);

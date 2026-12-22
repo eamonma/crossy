@@ -1,14 +1,18 @@
 // A small picture of a layout, drawn from the layout itself, so a changed one shows its true shape.
 // The grid is the dark block.
+import type { PanelId } from "../contracts";
 import { BOOK } from "../panels";
 import type { Layout, LayoutColumn } from "./format";
 
 const [WIDTH, HEIGHT, GAP] = [20, 14, 1];
 
 export function LayoutPicture({ layout }: { layout: Layout }) {
+  // One still being made is drawn where it will be, so the layouts look like themselves.
+  const shut = (tabs: readonly PanelId[]): boolean =>
+    !tabs.some((tab) => BOOK.get(tab)?.notReady);
   const weight = (column: LayoutColumn): number => {
     if (column.main) return 0;
-    if (column.shut) return 1.4;
+    if (column.shut && column.cells.some((cell) => shut(cell.tabs))) return 1.4;
     if (column.w !== null) return Math.max(2.5, column.w * 26);
     const wide = column.cells.some((cell) =>
       cell.tabs.some((tab) => BOOK.get(tab)?.idealSize === "wide"),
@@ -22,7 +26,7 @@ export function LayoutPicture({ layout }: { layout: Layout }) {
   let x = 1;
   const blocks = layout.cols.flatMap((column, i) => {
     const w = column.main ? main : weight(column) * scale;
-    const cells = column.cells.filter((cell) => !cell.shut);
+    const cells = column.cells.filter((cell) => !cell.shut || !shut(cell.tabs));
     const room = HEIGHT - GAP * (cells.length - 1);
     let y = 1;
     const drawn = cells.map((cell, j) => {
