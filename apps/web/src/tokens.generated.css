@@ -208,6 +208,8 @@
   --cell-xref: var(--color-amber-3);
   --cell-teammate: var(--color-gold-5);
   --teammate-coat: 0;
+  --linked-lamp: 0.7;
+  --linked-pencil: 0.15;
   --stroke: var(--color-sand-6);
   --board-frame: var(--color-sand-a6);
   --clue-number: var(--color-sand-11);
@@ -308,6 +310,8 @@
   --cell-word: #3a475a;
   --cell-teammate: var(--cell-default);
   --teammate-coat: 0.24;
+  --linked-lamp: 0.5;
+  --linked-pencil: 0.45;
   --stroke: var(--color-sand-7);
   --board-frame: var(--color-sand-7);
   --letter-pencil: #959aa1;

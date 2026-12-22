@@ -5,10 +5,14 @@ import { Copy } from "@crossy/copy/web";
 import type { Clue } from "../domain/types";
 import { MISSING_CLUE } from "./ClueText";
 
+/** `linked` for a row your own clue names, which the tint says to everyone else
+ * (design/solve/SALIENCE.md Y20). */
 export function clueRowLabel(
   clue: Pick<Clue, "number" | "direction" | "text">,
+  linked = false,
 ): string {
-  return Copy.solve.speech.clue({
+  const { clue: plain, linkedClue } = Copy.solve.speech;
+  return (linked ? linkedClue : plain)({
     label: Copy.solve.clueName({
       number: clue.number,
       direction: clue.direction,
