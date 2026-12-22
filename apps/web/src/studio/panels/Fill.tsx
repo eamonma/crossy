@@ -225,7 +225,7 @@ function Score({ score }: { score: number }) {
   );
 }
 
-const SCORES = ["50", "60", "70", "80"] as const;
+const SCORES = ["50", "60", "80"] as const;
 
 /** What fills the rest: the whole grid, the part round this entry, and the hardest place to go. */
 function Foot({

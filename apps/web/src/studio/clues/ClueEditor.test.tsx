@@ -307,6 +307,22 @@ describe("the list and the review", () => {
     expect(text()).toContain("Clue for TOES");
   });
 
+  it("never say every entry has a clue while some are not filled", async () => {
+    studio = fakeStudio(drawn(["ST#", "...", "..."]));
+    studio.run({
+      type: "addClue",
+      letters: "ST",
+      clue: {
+        id: "c1",
+        parts: [{ t: "Good person, for short" }],
+        source: "maker",
+      },
+    });
+    await open();
+    expect(text()).toContain("Every filled entry has a clue");
+    expect(text()).not.toContain("Every entry has a clue");
+  });
+
   it("filter to entries with no clue", async () => {
     await open();
     await type("Lead in the cast");

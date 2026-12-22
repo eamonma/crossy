@@ -336,6 +336,16 @@ test("scores are looked up for the words in the grid and the theme entries, once
   expect(asked).toEqual([["CAT", "SUN"], ["MOON"]]);
 });
 
+test("a survey of a change that has not been made leaves the puzzle as it is", async () => {
+  const it = setUp(["AB.", "...", "..."]);
+  await it.session.surveyWith({
+    letters: new Map([[2, "C"]]),
+    without: [0],
+  });
+  expect(it.surveys.map(({ pattern }) => pattern[0])).toContain(".BC");
+  expect(it.grid()[0]).toBe("AB.");
+});
+
 describe("a fill", () => {
   test("shows the letters it holds while it works, and puts none of them in the puzzle", async () => {
     const it = setUp();
@@ -508,6 +518,7 @@ describe("a run being drawn", () => {
     ["another tab takes over", (it) => it.studio.setEditable(false)],
     ["the page may be going", (it) => it.session.placeNow()],
     ["another run starts", (it) => it.session.start()],
+    ["the maker presses Stop", (it) => it.session.stop()],
   ] as [string, (it: Awaited<ReturnType<typeof waiting>>) => void][])(
     "goes in when %s",
     async (_, act) => {
