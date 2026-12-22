@@ -507,7 +507,7 @@ messages:
   studio.layout.earlier:
     text: "Earlier {name}"
     args: { name: string }
-    note: "Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill or Review."
+    note: "Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill, Clues or Review."
   studio.layout.fillAndTodo:
     text: Fill and to do
     note: The same, for a layout the Studio no longer has.

@@ -861,7 +861,7 @@ export const studio = {
     nothingLeft: (args: { name: string }): string => args.name + ", nothing left",
     /**
      * Earlier {name}
-     * Note: Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill or Review.
+     * Note: Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill, Clues or Review.
      */
     earlier: (args: { name: string }): string => "Earlier " + args.name,
     /**

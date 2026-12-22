@@ -30,19 +30,41 @@ const { yours } = BEFORE_STEPS;
 const looks = (layout: { cols: unknown }): unknown => layout.cols;
 
 describe("layouts from before the steps", () => {
-  it("a changed Theme, Fill or Review is kept under its name, and its puzzles open in it", () => {
-    for (const [puzzle, name, was] of [
-      ["in-theme", "Earlier Theme", yours.theme],
-      ["in-fill", "Earlier Fill", yours.fill],
-      ["in-review", "Earlier Review", yours.review],
+  it("every puzzle opens on the step of its layout's name, changed or not", () => {
+    for (const [puzzle, step] of [
+      ["in-theme", "theme"],
+      ["in-fill", "fill"],
+      ["in-todo", "fill"],
+      ["in-clues", "clues"],
+      ["in-review", "review"],
+    ] as const)
+      for (const was of [BEFORE_STEPS, { ...BEFORE_STEPS, yours: {} }]) {
+        put(was);
+        const state = open(puzzle).read();
+        expect(state.current, puzzle).toBe(step);
+        expect(panelsIn(state.layout)).toEqual(
+          panelsIn(presetById(step)!.layout),
+        );
+      }
+  });
+
+  it("a changed Theme, Fill, Clues or Review is kept as it was, with the person's own", () => {
+    const layouts = open("in-theme");
+    for (const [name, was] of [
+      ["Earlier Theme", yours.theme],
+      ["Earlier Fill", yours.fill],
+      ["Earlier Clues", yours.clues],
+      ["Earlier Review", yours.review],
     ] as const) {
-      const state = open(puzzle).read();
-      expect(looks(state.layout), name).toEqual(looks(was));
-      expect(state.saved.find(({ id }) => id === state.current)?.name).toBe(
-        name,
-      );
-      expect(state.changed).toBe(false);
+      const kept = layouts.read().saved.find((one) => one.name === name)!;
+      layouts.select(kept.id);
+      expect(looks(layouts.read().layout), name).toEqual(looks(was));
+      expect(layouts.read().changed).toBe(false);
     }
+    // The wide layout for clues is a preset of its own again.
+    expect(layouts.layoutFor("allClueTools")).toEqual(
+      presetById("allClueTools")!.layout,
+    );
   });
 
   it("Fill and to do with other widths is the Fill step with those widths, and so is every step", () => {
@@ -61,15 +83,10 @@ describe("layouts from before the steps", () => {
     const [todo, grid, fill] = yours.fillAndTodo.cols;
     const moved = { ...yours.fillAndTodo, cols: [grid, fill, todo] };
     put({ ...BEFORE_STEPS, yours: { fillAndTodo: moved } });
-    const { layout, saved, current } = open("in-todo").read();
-    expect(looks(layout)).toEqual(looks(moved));
-    expect(saved.find(({ id }) => id === current)?.name).toBe("Fill and to do");
-  });
-
-  it("the wide layout for clues is All clue tools now, with the person's changes", () => {
-    const { current, layout, changed } = open("in-clues").read();
-    expect([current, changed]).toEqual(["allClueTools", true]);
-    expect(looks(layout)).toEqual(looks(yours.clues));
+    const { saved, current } = open("in-todo").read();
+    expect(current).toBe("fill");
+    const old = saved.find(({ name }) => name === "Fill and to do")!;
+    expect(looks(old.layout)).toEqual(looks(moved));
   });
 
   it("All fill tools, and a layout saved under a name, are as they were", () => {
@@ -86,42 +103,32 @@ describe("layouts from before the steps", () => {
     expect(saved.read().current).toBe("fill");
   });
 
-  it("a layout nobody changed is the step of its name, or the one that took its place", () => {
-    put({ ...BEFORE_STEPS, yours: {} });
-    for (const [puzzle, step] of [
-      ["in-theme", "theme"],
-      ["in-todo", "fill"],
-      ["in-clues", "clues"],
-      ["in-review", "review"],
-    ] as const)
-      expect(open(puzzle).read()).toMatchObject({
-        current: step,
-        layout: presetById(step)!.layout,
-        changed: false,
-      });
-  });
-
   it("a new puzzle opens on its first step, unless another layout was chosen for new puzzles", () => {
     // Theme is what every browser kept, chosen or not.
     expect(open("new").read().current).toBe("clues");
     put({ ...BEFORE_STEPS, home: "allFillTools" });
     expect(open("new").read().current).toBe("allFillTools");
     put({ ...BEFORE_STEPS, home: "review" });
-    expect(open("new").read().current).toBe("earlier-review");
+    expect(open("new").read().current).toBe("review");
+    put({ ...BEFORE_STEPS, home: "mine-1" });
+    expect(open("new").read().current).toBe("mine-1");
   });
 
   it("nothing more happens the next time, and every panel is still somewhere", () => {
     const before = open("in-theme").read();
-    open("in-theme").select("review");
-    const again = open("in-review").read();
+    open("in-theme").select("earlier-review");
+    const again = open("in-theme").read();
     expect(again.saved).toEqual(before.saved);
     expect(again.current).toBe("earlier-review");
-    open("in-review").removeSaved("earlier-review");
-    expect(
-      open("in-review")
-        .read()
-        .saved.map(({ id }) => id),
-    ).toEqual(["mine-1", "earlier-theme", "earlier-fill"]);
+    open("in-theme").removeSaved("earlier-review");
+    const { saved, current } = open("in-theme").read();
+    expect(current).toBe("review");
+    expect(saved.map(({ id }) => id)).toEqual([
+      "mine-1",
+      "earlier-theme",
+      "earlier-fill",
+      "earlier-clues",
+    ]);
     for (const { layout } of again.saved)
       expect(panelsIn(layout)).toContain("grid");
   });

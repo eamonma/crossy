@@ -2,11 +2,10 @@
 // Theme, Fill, Fill and to do, All fill tools, Clues and Review, and a person's version of one was
 // kept under its name. The steps are other layouts under some of those names, so:
 //
-// - a changed Theme, Fill, Fill and to do or Review becomes one of the person's own layouts, and a
-//   puzzle last used in it opens in it;
+// - a puzzle last used in one opens on the step of its name, and Fill and to do is Fill;
+// - a person's version of one is kept with the layouts they saved, as it was;
 // - but Fill and to do had the Fill step's columns, so one with only other widths is those widths;
-// - Clues, the wide one, is All clue tools now, and All fill tools has not changed;
-// - one nobody changed is the step of its name, and Fill and to do is Fill.
+// - All fill tools has not changed, and a layout they saved stays its puzzles' layout.
 //
 // Pure, and on the stored value as it is: reading it makes it safe.
 import { Copy } from "@crossy/copy/studio";
@@ -26,6 +25,7 @@ const NAMES = {
   theme: words.earlier({ name: layouts.theme.name }),
   fill: words.earlier({ name: layouts.fill.name }),
   fillAndTodo: words.fillAndTodo,
+  clues: words.earlier({ name: layouts.clues.name }),
   review: words.earlier({ name: layouts.review.name }),
 } as const;
 
@@ -53,8 +53,6 @@ export function broughtToSteps(stored: Stored): Stored {
   const saved = Array.isArray(stored["saved"]) ? [...stored["saved"]] : [];
   const yours: Record<string, unknown> = {};
   let sizes: Stored = {};
-  /** Where the puzzles last used in a layout go. */
-  const now: Record<string, string> = { ...RETIRED };
 
   for (const [id, name] of Object.entries(NAMES)) {
     if (was[id] === undefined) continue;
@@ -63,18 +61,14 @@ export function broughtToSteps(stored: Stored): Stored {
       sizes = widths;
       continue;
     }
-    now[id] = `earlier-${id}`;
-    if (!saved.some((one) => isRecord(one) && one["id"] === now[id]))
-      saved.push({ id: now[id], name, layout: was[id] });
+    const kept = `earlier-${id}`;
+    if (!saved.some((one) => isRecord(one) && one["id"] === kept))
+      saved.push({ id: kept, name, layout: was[id] });
   }
   if (was["allFillTools"] !== undefined)
     yours["allFillTools"] = was["allFillTools"];
-  if (was["clues"] !== undefined) {
-    yours["allClueTools"] = was["clues"];
-    now["clues"] = "allClueTools";
-  }
   const goes = (id: unknown): unknown =>
-    typeof id === "string" ? (now[id] ?? id) : id;
+    typeof id === "string" ? (RETIRED[id] ?? id) : id;
   return {
     v: 1,
     yours,
