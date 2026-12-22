@@ -3,7 +3,7 @@
 // other surface shows for that person.
 import type { Direction } from "@crossy/engine";
 import type { PresenceEntry } from "./CrosswordGrid";
-import { identityColor } from "./identityRoster";
+import { IDENTITY_ROSTER, identityColor } from "./identityRoster";
 
 interface Person {
   readonly userId: string;
@@ -17,19 +17,19 @@ interface At {
   readonly direction: Direction;
 }
 
-/** For someone the participant list does not have (yet). */
-const UNKNOWN = "#3e63dd";
+/** For someone the participant list does not have (yet): the roster's grey, as in a check vote. */
+const UNKNOWN = IDENTITY_ROSTER.find(({ name }) => name === "slate")!;
 
 /** The colour of one person's marks on the board. */
-export const boardColor = (
+export function boardColor(
   participants: readonly Person[],
   userId: string,
   isDark: boolean,
-): string =>
-  identityColor(
-    participants.find((p) => p.userId === userId)?.color ?? UNKNOWN,
-    isDark,
-  );
+): string {
+  const person = participants.find((p) => p.userId === userId);
+  if (person === undefined) return isDark ? UNKNOWN.dark : UNKNOWN.light;
+  return identityColor(person.color, isDark);
+}
 
 export function boardPresence(
   cursors: Iterable<At>,
