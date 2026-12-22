@@ -6,7 +6,7 @@ import type {
   Place,
   StudioDocument,
 } from "@crossy/protocol/studio";
-import { shownClue } from "./clue";
+import { countOf, shownClue } from "./clue";
 import { derive, numberAt } from "./derive";
 import type { EntryView, PuzzleView } from "./derive";
 import { lettersOf } from "./letters";
@@ -115,7 +115,7 @@ export function check(
   if (document.rules.enumerations)
     forEntries("ANSWER_FORM_GUESSED", (entry) => {
       const record = recordOf(document, entry);
-      return record?.answer === undefined && record?.enumeration === undefined;
+      return record === undefined || countOf(record) === undefined;
     });
   if (document.meta.title.trim() === "")
     problems.push({ code: "TITLE_MISSING" });

@@ -20,6 +20,9 @@ The design is `design/studio/ARCHITECTURE.md`; `vectors/studio/` pins the behavi
 - **`record`, `stepBack`, `stepForward`, `readHistory`**: undo and redo as plain data to store.
 - **`check(document, view?)`** and **`warnings(document, view?)`**: what stops publishing, and what
   can be ignored. Codes with facts; the words are the copy catalog's.
+- **`publishProblems(document, view?)`**: `check` and `warnings` together, for publishing.
+- **`compile(document, view?)`**: the puzzle as a room plays it, with its solution, for the server
+  only. The one place a maker's letters become a solution. Throws `NotPublishable` on an error.
 - **`migrate(json)`**: a saved puzzle in today's shape. Throws `SchemaTooNew` or
   `DocumentUnreadable`.
 - **`validate(value)`**: whether a JSON value is a sound document (checks D1 to D10). Every
@@ -27,6 +30,7 @@ The design is `design/studio/ARCHITECTURE.md`; `vectors/studio/` pins the behavi
 
 ## Purity
 
-`src` imports `@crossy/engine` and `@crossy/protocol/studio` and nothing else. Ids and times arrive
+`src` imports `@crossy/engine` and `@crossy/protocol/studio` and nothing else, apart from the types
+of the puzzle people solve, which `publish.ts` takes from `@crossy/protocol`. Ids and times arrive
 as data. The `studio-is-pure` rule in `.dependency-cruiser.cjs` enforces it. `testing.ts` is for
 tests and is not exported.

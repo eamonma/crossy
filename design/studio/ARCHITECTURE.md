@@ -606,16 +606,26 @@ transaction the API:
    | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID` | a room cannot play it yet                                |
 
    Ingestion's `REBUS_TOO_LONG` and `UNSOLVABLE_CELL` cannot arise: check D3 keeps such letters
-   out of a document.
+   out of a document. Its `DEGENERATE_GRID` can, for a grid of black squares only; step 4 catches
+   it.
 
    Rule breaks from the preset are warnings: `NOT_SYMMETRIC`, `TOO_MANY_WORDS`,
    `ENTRY_TOO_SHORT`, `SQUARE_UNCHECKED` and `NOT_CONNECTED`. So are `REPEATED_ANSWER`,
    `REPEATED_WORD`, `THEME_ENTRY_NOT_IN_GRID` (one the maker marked required) and
    `REFERENCE_CHANGED` (a clue names an entry whose answer is another now).
 
-3. Compiles to a `ServerPuzzle` plus title and byline. This function is the only place a `Fill`
-   becomes a `Solution`. It reads a fixed list of fields; private notes, clue sources and
-   candidates that are not final cannot reach it.
+3. Compiles to what an accepted upload hands to the puzzle library: a `ServerPuzzle`, its
+   features, and the title and byline. `compile` is the only place a `Fill` becomes a `Solution`,
+   and it throws when step 2 finds an error. It reads a fixed list of fields; private notes, clue
+   sources and candidates no entry shows cannot reach the result.
+   - The clue published is the one the entry shows: the final one, else the first the maker
+     accepted. An entry does not need a final clue.
+   - A clue's text and runs follow the run laws of PROTOCOL.md section 12. A reference becomes
+     today's number in the text.
+   - With counts on, the count goes at the end of the clue, unless the clue ends with it already.
+     A space in the written answer is a comma, a hyphen a hyphen, and other marks count for nothing.
+   - A shaded square is one of `shadedCircles`. Its colour stays in the Studio, and so do the
+     editor, copyright, note to solvers and date: a room has no place for them yet.
 4. Runs the catalog's own domain checks and digest, the same code ingestion runs.
 5. Inserts the snapshot, the `puzzles` row (or finds the maker's identical one, by the existing
    per-account digest), the edition and an edition version. Marks the previous edition's
@@ -804,12 +814,12 @@ tried to break it (section 13).
 | INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                      | vectors `studio/commands`; spike P1                                  |
 | INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                              | property; spike P5                                                   |
 | INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                     | model test of the save path; spike P7                                |
-| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals replaying both when replay has one answer                        | property; vectors `studio/merge`; spike P6a to P6d                   |
+| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals doing both sides' edits in turn when their order does not matter | property; vectors `studio/merge`; spike P6a to P6d                   |
 | INV-S8  | Snapshots and editions are never updated                                                                                                     | grants: insert, select, delete only; integration test                |
 | INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document | fixture vectors `studio/migrate`; spike P8                           |
 | INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                           | type golden; boundary rules; grants; owner-scope integration test    |
 | INV-S11 | Nothing of a puzzle that is not published reaches logs or analytics                                                                          | log and event allow-list tests                                       |
-| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | publish vectors; spike P10                                           |
+| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | property; vectors `studio/publish`; spike P10                        |
 | INV-S13 | Layout and preferences are never in a document, a snapshot or an edition                                                                     | the document's type has no such field; publishing reads a fixed list |
 | INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                                  |
 | INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                   |
