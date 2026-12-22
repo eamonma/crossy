@@ -10,8 +10,8 @@ import type { GlyphDef } from "../corners";
 import { GridHost } from "../GridHost";
 import { PLACE } from "../corners";
 import { createSource } from "../source";
-import { numberGrid } from "../structure";
-import type { Pattern } from "../structure";
+import { numberGrid } from "@crossy/engine";
+import type { Pattern } from "@crossy/engine";
 import {
   Bars,
   Blocks,

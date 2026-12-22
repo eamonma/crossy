@@ -1,11 +1,11 @@
 // Edges and rings: hairlines, bars, rails, an area's edge, circles and the frame. An edge crosses
 // squares, so it is drawn for the whole grid at once.
 import { memo, useMemo } from "react";
+import type { Pattern } from "@crossy/engine";
 import { useGrid } from "../GridHost";
 import { ShadedCircle } from "../parts/ShadedCircle";
 import { barsPath, outlinePath, railsPath, rulesPath } from "../paths";
 import type { Run } from "../paths";
-import type { Pattern } from "../structure";
 import { UNIT, xOf, yOf } from "../units";
 
 /** The hairlines between squares. */

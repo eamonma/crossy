@@ -2,10 +2,9 @@
 // precedence, so a black square goes after every wash. Each is one node or one a paint, whatever the
 // grid's size, and renders again only when the slice it takes is replaced.
 import { memo, useMemo } from "react";
-import type { Direction } from "@crossy/engine";
+import type { Direction, Pattern, Structure } from "@crossy/engine";
 import { useGrid } from "../GridHost";
 import { runRect, squaresPath } from "../paths";
-import type { Pattern, Structure } from "../structure";
 import { UNIT, xOf, yOf } from "../units";
 
 /** The ground of every square. A void is not part of the grid and stays bare. */
