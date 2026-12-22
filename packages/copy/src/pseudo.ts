@@ -2,10 +2,11 @@
 // shipped. Every message becomes accented, about a third longer, and bracketed, with its args and
 // ICU syntax untouched, so text that is not from the catalog stays plain English, text that
 // cannot grow truncates visibly, and text cut at either end loses a bracket. `pnpm copy:gen
-// --pseudo` writes the web table to packages/copy/generated/pseudo/web.ts (gitignored), and
-// `pnpm --filter @crossy/web dev:pseudo` serves the web app with it in place of @crossy/copy/web.
+// --pseudo` writes the web's two tables to packages/copy/generated/pseudo/ (gitignored), and
+// `pnpm --filter @crossy/web dev:pseudo` serves the web app with them in place of @crossy/copy/web
+// and @crossy/copy/studio.
 import type { Catalog, Message, Override, Variant } from "./catalog";
-import { emitTypeScript } from "./emit/typescript";
+import { emitTable } from "./generate";
 import { parseMessage, shapeOf, type Part } from "./message";
 
 const ACCENTS: Record<string, string> = {
@@ -156,9 +157,14 @@ export function pseudoCatalog(catalog: Catalog): Catalog {
   };
 }
 
-export const PSEUDO_WEB_PATH = "packages/copy/generated/pseudo/web.ts";
+/** The tables the web app reads. */
+export const PSEUDO_TABLES = ["web", "studio"] as const;
+export type PseudoTable = (typeof PSEUDO_TABLES)[number];
 
-/** The web table in the pseudo-locale: the same exports as @crossy/copy/web. */
-export function pseudoWebTable(catalog: Catalog): string {
-  return emitTypeScript(pseudoCatalog(catalog), "web");
+export const pseudoPath = (table: PseudoTable): string =>
+  `packages/copy/generated/pseudo/${table}.ts`;
+
+/** A web table in the pseudo-locale: the same exports as @crossy/copy/web or /studio. */
+export function pseudoTable(catalog: Catalog, table: PseudoTable): string {
+  return emitTable(pseudoCatalog(catalog), table);
 }

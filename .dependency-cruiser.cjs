@@ -119,6 +119,22 @@ module.exports = {
       to: { pathNot: "^packages/copy/generated" },
     },
     {
+      name: "studio-copy-stays-in-the-studio",
+      comment:
+        "The Studio's words are a table of their own so that someone who only solves never " +
+        "downloads them (docs/design/copy-catalog.md §6). One import from the rest of the web " +
+        "app would put the whole table in its bundle.",
+      severity: "error",
+      from: {
+        path: "^apps/",
+        pathNot: "^apps/web/src/(studio/|copyCatalog\\.test\\.ts$)",
+      },
+      // The bare specifier is how a workspace import reads here.
+      to: {
+        path: "^(packages/copy/generated/studio\\.ts|@crossy/copy/studio)$",
+      },
+    },
+    {
       name: "no-package-imports-app",
       comment: "Inner rings never import outward (DESIGN.md §4).",
       severity: "error",
