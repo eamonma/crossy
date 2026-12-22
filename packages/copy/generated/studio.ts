@@ -2259,6 +2259,778 @@ export const studioClues = {
   },
 } as const;
 
+export const studioControls = {
+  /**
+   * Show words that fit
+   * Note: Command. It opens the Fill panel on the entry the cursor is in.
+   */
+  words: "Show words that fit",
+  /**
+   * Accept word
+   * Note: Command. It keeps a word autofill suggested, so its letters are the maker's.
+   */
+  accept: "Accept word",
+  /**
+   * Write clue
+   * Note: Command. It opens the Clues panel with the keyboard in the clue field.
+   */
+  writeClue: "Write clue",
+  /**
+   * Lock entry
+   * Note: Command. Autofill and fixes then leave the entry's letters alone.
+   */
+  lockEntry: "Lock entry",
+  /**
+   * Unlock entry
+   * Note: Command, in place of Lock entry when the entry is locked.
+   */
+  unlockEntry: "Unlock entry",
+  /**
+   * Clear entry
+   * Note: Command. It takes out the entry's letters.
+   */
+  clearEntry: "Clear entry",
+  /**
+   * Clear entry, keep crossing entries
+   * Note: Command. It takes out the entry's letters except those a filled crossing entry uses.
+   */
+  clearEntryKeep: "Clear entry, keep crossing entries",
+  /**
+   * Autofill around this entry
+   * Note: Command. Autofill fills this entry and the entries that cross it.
+   */
+  around: "Autofill around this entry",
+  /**
+   * Show why it can't be filled
+   * Note: Command, there only while the grid can't be filled. It goes to the entry at fault and opens the Fill panel, which says why.
+   */
+  why: "Show why it can’t be filled",
+  /**
+   * Exclude {word}
+   * Note: Command. Autofill stops using this word in this puzzle.
+   */
+  exclude: (args: { word: string }): string => "Exclude " + args.word,
+  /**
+   * Allow {word}
+   * Note: Command, in place of Exclude for a word that is excluded. Autofill may use it again.
+   */
+  allow: (args: { word: string }): string => "Allow " + args.word,
+  /**
+   * Look up {word}
+   * Note: Command. It shows the word's definition.
+   */
+  lookUp: (args: { word: string }): string => "Look up " + args.word,
+  /**
+   * Switch to {entry}
+   * Note: Command that turns the cursor to the entry crossing this one. entry is its name, such as 45 Down.
+   */
+  switchTo: (args: { entry: string }): string => "Switch to " + args.entry,
+  /**
+   * Switch to the crossing entry
+   * Note: The same command where no entry can be named, as in the list of shortcuts.
+   */
+  switchEntry: "Switch to the crossing entry",
+  /**
+   * Go to next unfilled entry
+   * Note: Command. The cursor goes to the next entry that has an empty square.
+   */
+  nextUnfilled: "Go to next unfilled entry",
+  /**
+   * Go to hardest entry
+   * Note: Command. The cursor goes to the unfilled entry with the fewest words that fit.
+   */
+  hardest: "Go to hardest entry",
+  /**
+   * Enter rebus
+   * Note: Command. The next letters typed all go in one square.
+   */
+  rebus: "Enter rebus",
+  /**
+   * Add black square
+   * Note: Command. Its matching square turns black too when symmetry is on.
+   */
+  addBlack: "Add black square",
+  /**
+   * Remove black square
+   * Note: Command. Its matching square is removed too when symmetry is on.
+   */
+  removeBlack: "Remove black square",
+  /**
+   * Remove this black square only
+   * Note: Command. The matching black square stays.
+   */
+  removeBlackOnly: "Remove this black square only",
+  /**
+   * {count, plural, one {Add circle} other {Add circles}}
+   * Note: Command. count is how many squares it acts on.
+   */
+  circle: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Add circle";
+      default:
+        return "Add circles";
+    }
+  },
+  /**
+   * {count, plural, one {Remove circle} other {Remove circles}}
+   * Note: Command. count is how many squares it acts on.
+   */
+  uncircle: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Remove circle";
+      default:
+        return "Remove circles";
+    }
+  },
+  /**
+   * {count, plural, one {Shade square} other {Shade squares}}
+   * Note: Command. count is how many squares it acts on.
+   */
+  shade: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Shade square";
+      default:
+        return "Shade squares";
+    }
+  },
+  /**
+   * Remove shading
+   * Note: Command, in place of Shade square when every square is shaded.
+   */
+  unshade: "Remove shading",
+  /**
+   * Clear selection
+   * Note: Command. It takes out every letter in the area except locked ones.
+   */
+  clearArea: "Clear selection",
+  /**
+   * Clear selection, keep crossing entries
+   * Note: Command. It takes out the area's letters except those a filled entry reaching outside the area uses.
+   */
+  clearAreaKeep: "Clear selection, keep crossing entries",
+  /**
+   * Clear suggestions in selection
+   * Note: Command. It takes out only the letters autofill put in.
+   */
+  clearAreaSuggestions: "Clear suggestions in selection",
+  /**
+   * Autofill selection
+   * Note: Command. Autofill fills the area and leaves the rest of the grid alone.
+   */
+  autofillArea: "Autofill selection",
+  /**
+   * Lock selection
+   * Note: Command. Autofill and fixes then leave the area's letters alone.
+   */
+  lockArea: "Lock selection",
+  /**
+   * Unlock selection
+   * Note: Command, in place of Lock selection when every letter there is locked.
+   */
+  unlockArea: "Unlock selection",
+  /**
+   * Add black squares to selection
+   * Note: Command. Every square in the area turns black, and its matching square too when symmetry is on.
+   */
+  addBlacks: "Add black squares to selection",
+  /**
+   * Remove black squares from selection
+   * Note: Command. Every black square in the area is removed, and its matching square too when symmetry is on.
+   */
+  removeBlacks: "Remove black squares from selection",
+  /**
+   * Select all squares
+   * Note: Command.
+   */
+  selectAll: "Select all squares",
+  /**
+   * Select entry
+   * Note: Command. It selects the squares of the entry the cursor is in.
+   */
+  selectEntry: "Select entry",
+  /**
+   * Select squares
+   * Note: Command on a phone. Each tap after it makes the selected area larger or smaller.
+   */
+  selectSquares: "Select squares",
+  /**
+   * Deselect
+   * Note: Command that lets go of the selected area.
+   */
+  deselect: "Deselect",
+  short: {
+    /**
+     * Clear
+     * Note: Clear selection, on the bar beside the area it acts on. Also Clear entry, in the toolbar's Entry group.
+     */
+    clear: "Clear",
+    /**
+     * Clear, keep crossings
+     * Note: Clear selection and keep crossing entries, on the bar beside the area.
+     */
+    clearKeep: "Clear, keep crossings",
+    /**
+     * Clear suggestions
+     * Note: Clear suggestions in selection, on the bar beside the area.
+     */
+    clearSuggestions: "Clear suggestions",
+    /**
+     * Autofill
+     * Note: Autofill selection, on the bar beside the area.
+     */
+    autofill: "Autofill",
+    /**
+     * Lock
+     * Note: Lock selection, on the bar beside the area.
+     */
+    lock: "Lock",
+    /**
+     * Unlock
+     * Note: Unlock selection, on the bar beside the area.
+     */
+    unlock: "Unlock",
+    /**
+     * Add black squares
+     * Note: Add black squares to selection, on the bar beside the area.
+     */
+    addBlacks: "Add black squares",
+    /**
+     * Remove black squares
+     * Note: Remove black squares from selection, on the bar beside the area.
+     */
+    removeBlacks: "Remove black squares",
+    /**
+     * Symmetry
+     * Note: The symmetry switch in the toolbar. It is pressed while symmetry is on.
+     */
+    symmetry: "Symmetry",
+  },
+  /**
+   * Autofill grid
+   * Note: Command. Autofill fills every empty square.
+   */
+  autofillGrid: "Autofill grid",
+  /**
+   * Stop autofill
+   * Note: Command, in place of Autofill grid while autofill works. What it found so far stays as suggestions.
+   */
+  stopAutofill: "Stop autofill",
+  /**
+   * Try autofill for longer
+   * Note: Command, there after autofill ran out of time or was stopped. It goes on from where it was.
+   */
+  tryLonger: "Try autofill for longer",
+  /**
+   * Build a grid
+   * Note: Command. Autofill places the theme entries, chooses the black squares and fills the rest.
+   */
+  build: "Build a grid",
+  /**
+   * Accept all suggestions
+   * Note: Command. Every letter autofill put in becomes the maker's.
+   */
+  acceptAll: "Accept all suggestions",
+  /**
+   * Clear all suggestions
+   * Note: Command. It takes out every letter autofill put in that was not accepted.
+   */
+  clearAll: "Clear all suggestions",
+  /**
+   * Turn symmetry off
+   * Note: Command. Black squares then go in one at a time.
+   */
+  symmetryOff: "Turn symmetry off",
+  /**
+   * Turn symmetry on
+   * Note: Command. Each black square then takes its matching square with it, halfway round the grid.
+   */
+  symmetryOn: "Turn symmetry on",
+  /**
+   * Show toolbar
+   * Note: Command, checked while the row of commands is under the top bar.
+   */
+  toolbar: "Show toolbar",
+  /**
+   * Hide toolbar
+   * Note: Spoken label of the button at the end of the toolbar. The Commands button brings it back.
+   */
+  hideToolbar: "Hide toolbar",
+  /**
+   * Puzzle settings
+   * Note: Command, and the heading of the box it opens.
+   */
+  settings: "Puzzle settings",
+  /**
+   * Keyboard shortcuts
+   * Note: Command, and the heading of the box it opens.
+   */
+  shortcuts: "Keyboard shortcuts",
+  /**
+   * All commands
+   * Note: Last row of every menu, and a button at the end of the toolbar. It opens the command menu.
+   */
+  all: "All commands",
+  not: {
+    /**
+     * No letters to clear
+     * Note: Why a command that clears cannot run.
+     */
+    letters: "No letters to clear",
+    /**
+     * Crossing entries use every letter
+     * Note: Why Clear entry, keep crossing entries cannot run.
+     */
+    crossed: "Crossing entries use every letter",
+    /**
+     * No letters to lock
+     * Note: Why Lock cannot run: the squares are empty.
+     */
+    lockLetters: "No letters to lock",
+    /**
+     * This entry isn't filled
+     * Note: Why Write clue or Look up cannot run.
+     */
+    filled: "This entry isn’t filled",
+    /**
+     * Every entry is filled
+     * Note: Why Go to next unfilled entry or Autofill grid cannot run.
+     */
+    gridFilled: "Every entry is filled",
+    /**
+     * Nothing to fill there
+     * Note: Why Autofill cannot run on an area or round an entry: each square has a letter the maker put in or accepted.
+     */
+    areaFilled: "Nothing to fill there",
+    /**
+     * No suggestions in the grid
+     * Note: Why Accept all suggestions cannot run.
+     */
+    suggestions: "No suggestions in the grid",
+    /**
+     * {count, plural, one {A locked letter is in the way} other {# locked letters are in the way}}
+     * Note: Why a black square can't go in.
+     */
+    locked: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "A locked letter is in the way";
+        default:
+          return integer.format(args.count) + " locked letters are in the way";
+      }
+    },
+    /**
+     * The word list is still loading
+     * Note: Why an autofill command cannot run yet.
+     */
+    loading: "The word list is still loading",
+    /**
+     * The word list didn't load
+     * Note: Why an autofill command cannot run.
+     */
+    failed: "The word list didn’t load",
+    /**
+     * Autofill can't change a grid like this one
+     * Note: Why Build a grid cannot run: it is not square, or has a symmetry or bars that autofill cannot build with.
+     */
+    lettersOnly: "Autofill can’t change a grid like this one",
+    /**
+     * A theme entry doesn't fit
+     * Note: Why Build a grid cannot run: a theme entry has more letters than the grid is wide, or fewer than three.
+     */
+    themeTooLong: "A theme entry doesn’t fit",
+  },
+  /**
+   * {count, plural, one {# letter} other {# letters}}
+   * Note: How many letters are in the selected area, on the bar beside it.
+   */
+  letters: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return integer.format(args.count) + " letter";
+      default:
+        return integer.format(args.count) + " letters";
+    }
+  },
+  /**
+   * {count} suggested
+   * Note: Added after how many letters are selected, when autofill put some of them in.
+   */
+  suggested: (args: { count: number }): string => integer.format(args.count) + " suggested",
+  /**
+   * {count, plural, one {# locked letter stays.} other {# locked letters stay.}}
+   * Note: Added on that bar when clearing leaves locked letters.
+   */
+  lockedStay: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return integer.format(args.count) + " locked letter stays.";
+      default:
+        return integer.format(args.count) + " locked letters stay.";
+    }
+  },
+  takesFrom: {
+    /**
+     * Clearing also takes letters from {first}.
+     * Note: On the bar beside a selected area and under Clear entry: a filled entry that reaches outside it would lose a letter. first is that entry's answer.
+     */
+    one: (args: { first: string }): string => "Clearing also takes letters from " + args.first + ".",
+    /**
+     * Clearing also takes letters from {first} and {second}.
+     * Note: The same, for two entries.
+     */
+    two: (args: { first: string; second: string }): string => "Clearing also takes letters from " + args.first + " and " + args.second + ".",
+    /**
+     * {count, plural, one {Clearing also takes letters from {first}, {second} and # more.} other {Clearing also takes letters from {first}, {second} and # more.}}
+     * Note: The same, for three entries or more. count is how many are not named.
+     */
+    many: (args: { first: string; second: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Clearing also takes letters from " + args.first + ", " + args.second + " and " + integer.format(args.count) + " more.";
+        default:
+          return "Clearing also takes letters from " + args.first + ", " + args.second + " and " + integer.format(args.count) + " more.";
+      }
+    },
+  },
+  /**
+   * {count, plural, one {Removes # letter} other {Removes # letters}}
+   * Note: Beside a command that adds black squares over letters.
+   */
+  removesLetters: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return "Removes " + integer.format(args.count) + " letter";
+      default:
+        return "Removes " + integer.format(args.count) + " letters";
+    }
+  },
+  menu: {
+    /**
+     * Commands for {what}
+     * Note: Spoken name of the menu. what is an entry's name, black square, or a count of squares.
+     */
+    label: (args: { what: string }): string => "Commands for " + args.what,
+    /**
+     * Black square
+     * Note: Heading of the menu on a black square.
+     */
+    black: "Black square",
+    /**
+     * {count, plural, one {# square selected} other {# squares selected}}
+     * Note: Heading of the menu on a selected area, and of its bar on a phone.
+     */
+    squares: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " square selected";
+        default:
+          return integer.format(args.count) + " squares selected";
+      }
+    },
+  },
+  bar: {
+    /**
+     * Selection
+     * Note: Spoken name of the bar of commands beside a selected area.
+     */
+    label: "Selection",
+    /**
+     * Tap a square to select as far as it.
+     * Note: On that bar on a phone, while each tap changes the area.
+     */
+    hint: "Tap a square to select as far as it.",
+    /**
+     * Done
+     * Note: Button on that bar on a phone. It lets go of the area.
+     */
+    done: "Done",
+  },
+  tools: {
+    /**
+     * Commands
+     * Note: Spoken name of the row of commands under the top bar.
+     */
+    label: "Commands",
+    /**
+     * Square
+     * Note: Heading in the toolbar over commands for the cursor's square.
+     */
+    square: "Square",
+    /**
+     * Entry
+     * Note: Heading in the toolbar over commands for the cursor's entry.
+     */
+    entry: "Entry",
+    /**
+     * Selection
+     * Note: Heading in the toolbar over commands for the selected area.
+     */
+    selection: "Selection",
+    /**
+     * Grid
+     * Note: Heading in the toolbar over commands for the whole grid.
+     */
+    grid: "Grid",
+  },
+  refused: {
+    /**
+     * That square is locked. Unlock it to change it.
+     * Note: A short message after typing in a locked square, beside an Unlock button.
+     */
+    letter: "That square is locked. Unlock it to change it.",
+    /**
+     * Those letters are locked. Unlock them to clear them.
+     * Note: A short message when clearing did nothing because every letter is locked, beside an Unlock button.
+     */
+    cleared: "Those letters are locked. Unlock them to clear them.",
+    /**
+     * That square is locked, so it can't be a black square.
+     * Note: A short message when a black square did not go in, beside an Unlock button.
+     */
+    black: "That square is locked, so it can’t be a black square.",
+    /**
+     * The matching square is locked, so no black square went in.
+     * Note: A short message when a black square did not go in because its matching square is locked, beside an Unlock button.
+     */
+    partner: "The matching square is locked, so no black square went in.",
+    /**
+     * The matching square in {entry} is locked, so no black square went in.
+     * Note: The same, naming the entry that square is in, such as 51 Across.
+     */
+    partnerIn: (args: { entry: string }): string => "The matching square in " + args.entry + " is locked, so no black square went in.",
+    /**
+     * {count, plural, one {# square didn't change, because it or its matching square is locked.} other {# squares didn't change, because they or their matching squares are locked.}}
+     * Note: A short message when some of several black squares did not go in.
+     */
+    some: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " square didn’t change, because it or its matching square is locked.";
+        default:
+          return integer.format(args.count) + " squares didn’t change, because they or their matching squares are locked.";
+      }
+    },
+    /**
+     * Unlock
+     * Note: Button beside those messages. It unlocks the letters that are in the way.
+     */
+    unlock: "Unlock",
+  },
+  setup: {
+    /**
+     * Changes apply when you save them. Undo brings the old ones back.
+     * Note: Under the heading of the settings box.
+     */
+    about: "Changes apply when you save them. Undo brings the old ones back.",
+    /**
+     * Title
+     * Note: Label of the field for the puzzle's title.
+     */
+    title: "Title",
+    /**
+     * Byline
+     * Note: Label of the field for who made the puzzle.
+     */
+    byline: "Byline",
+    /**
+     * Your name as solvers will see it.
+     * Note: Under the byline field.
+     */
+    bylineHint: "Your name as solvers will see it.",
+    /**
+     * Size
+     * Note: Heading over the fields for columns and rows.
+     */
+    size: "Size",
+    /**
+     * Squares are added or cut at the right and the bottom.
+     * Note: Under the size fields.
+     */
+    sizeHint: "Squares are added or cut at the right and the bottom.",
+    /**
+     * {count, plural, one {This size cuts off # letter.} other {This size cuts off # letters.}}
+     * Note: Warning under the size fields when a smaller grid would lose letters.
+     */
+    cuts: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "This size cuts off " + integer.format(args.count) + " letter.";
+        default:
+          return "This size cuts off " + integer.format(args.count) + " letters.";
+      }
+    },
+    /**
+     * {count, plural, one {# is locked.} other {# are locked.}}
+     * Note: Added to that warning: how many of those letters are locked.
+     */
+    cutsLocked: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " is locked.";
+        default:
+          return integer.format(args.count) + " are locked.";
+      }
+    },
+    /**
+     * {count, plural, one {# black square goes too.} other {# black squares go too.}}
+     * Note: Added to that warning.
+     */
+    cutsBlacks: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " black square goes too.";
+        default:
+          return integer.format(args.count) + " black squares go too.";
+      }
+    },
+    /**
+     * The black squares in this grid don't match this symmetry. None of them will move.
+     * Note: Under the symmetry choice when the grid's black squares do not follow it.
+     */
+    lopsided: "The black squares in this grid don’t match this symmetry. None of them will move.",
+    /**
+     * Notes
+     * Note: Label of the field for the maker's own notes.
+     */
+    notes: "Notes",
+    /**
+     * Only you see these. They are never published.
+     * Note: Under the notes field.
+     */
+    notesHint: "Only you see these. They are never published.",
+    /**
+     * Save
+     * Note: Button that keeps the changes.
+     */
+    save: "Save",
+    /**
+     * Save and cut
+     * Note: The same button when the new size cuts off letters.
+     */
+    saveAndCut: "Save and cut",
+    /**
+     * Cancel
+     * Note: Button that closes the box and changes nothing.
+     */
+    cancel: "Cancel",
+  },
+  keys: {
+    /**
+     * Press these while the grid has the keyboard. Those with a modifier work anywhere outside a field.
+     * Note: Under the heading of the shortcuts box.
+     */
+    about: "Press these while the grid has the keyboard. Those with a modifier work anywhere outside a field.",
+    /**
+     * In the grid
+     * Note: Heading over the keys that type and move.
+     */
+    grid: "In the grid",
+    /**
+     * Type a letter and move on
+     * Note: A shortcut.
+     */
+    type: "Type a letter and move on",
+    /**
+     * Move one square, or turn
+     * Note: A shortcut: the arrow keys.
+     */
+    move: "Move one square, or turn",
+    /**
+     * Go to the next entry
+     * Note: A shortcut: Tab.
+     */
+    nextEntry: "Go to the next entry",
+    /**
+     * Go to the previous entry
+     * Note: A shortcut: Shift and Tab.
+     */
+    previousEntry: "Go to the previous entry",
+    /**
+     * Go to the first or last square of the entry
+     * Note: A shortcut: Home and End.
+     */
+    ends: "Go to the first or last square of the entry",
+    /**
+     * Clear the square, or the selected area
+     * Note: A shortcut: Backspace and Delete.
+     */
+    clearSquare: "Clear the square, or the selected area",
+    /**
+     * Make the selected area larger or smaller
+     * Note: A shortcut: Shift and an arrow.
+     */
+    extend: "Make the selected area larger or smaller",
+    /**
+     * Open the menu for the square
+     * Note: A shortcut: the Menu key, or Shift and F10.
+     */
+    menu: "Open the menu for the square",
+    /**
+     * Find a command
+     * Note: A shortcut that opens the command menu.
+     */
+    commandMenu: "Find a command",
+    /**
+     * With a mouse
+     * Note: Heading over what a mouse does in the grid.
+     */
+    pointer: "With a mouse",
+    /**
+     * Drag
+     * Note: A way to use the mouse, on the right of the row Select an area.
+     */
+    drag: "Drag",
+    /**
+     * Select an area
+     * Note: What dragging in the grid does.
+     */
+    dragDoes: "Select an area",
+    /**
+     * Shift and click
+     * Note: A way to use the mouse.
+     */
+    shiftClick: "Shift and click",
+    /**
+     * Select from the cursor to that square
+     * Note: What Shift and a click does.
+     */
+    shiftClickDoes: "Select from the cursor to that square",
+    /**
+     * Right click
+     * Note: A way to use the mouse.
+     */
+    rightClick: "Right click",
+    /**
+     * Open the menu for a square, a clue number or the selected area
+     * Note: What a right click does.
+     */
+    rightClickDoes: "Open the menu for a square, a clue number or the selected area",
+    /**
+     * Shift and right click
+     * Note: A way to use the mouse.
+     */
+    shiftRightClick: "Shift and right click",
+    /**
+     * Open the browser's own menu
+     * Note: What Shift and a right click does.
+     */
+    shiftRightClickDoes: "Open the browser’s own menu",
+    /**
+     * Alt
+     * Note: The Alt key on a keycap.
+     */
+    alt: "Alt",
+    /**
+     * Menu
+     * Note: The Menu key on a keycap.
+     */
+    menuKey: "Menu",
+  },
+} as const;
+
 export const studioFill = {
   /**
    * Loading the word list…
@@ -2547,6 +3319,6 @@ export const studioGrid = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { studio, studioClues, studioFill, studioGrid } as const;
+export const Copy = { studio, studioClues, studioControls, studioFill, studioGrid } as const;
 
 export type CopyTable = typeof Copy;
