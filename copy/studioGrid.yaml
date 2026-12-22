@@ -66,6 +66,9 @@ messages:
   studioGrid.square.shaded:
     text: shaded
     note: Spoken for a square with a shaded background.
+  studioGrid.square.changed:
+    text: different now
+    note: Spoken for a square of an older version of the puzzle that is not so in the puzzle now.
 
   # Announced as the cursor moves.
   studioGrid.entry:

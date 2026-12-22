@@ -219,6 +219,7 @@ export function StudioBoard({
             </Named>
             <Tint squares={squares} paint="var(--cell-area)" />
             <Tint squares={marks.errors} paint="var(--cell-error)" />
+            <Tint squares={marks.changed ?? null} paint="var(--cell-area)" />
             <Named layer="cursor">
               <CursorSquare square={cursor} paint="var(--cell-current)" />
             </Named>
@@ -256,7 +257,11 @@ export function StudioBoard({
                 />
               </Named>
             )}
-            <Outline squares={squares} paint="var(--area-edge)" />
+            {/* A line as well as a ground: a black square hides its ground. */}
+            <Outline
+              squares={marks.changed ?? squares}
+              paint="var(--area-edge)"
+            />
             {/* A black square covers the cursor's ground, so there the cursor is a ring. */}
             {pattern.blocks.has(cursor) && (
               <Ring square={cursor} paint="var(--cell-current)" />

@@ -1,15 +1,23 @@
 // What the Studio uses of this browser: storage, tabs, locks, the clock. Made once, the first time
 // the Studio opens, and handed down, so nothing below reads a global.
 import { merge } from "@crossy/studio";
-import type { PuzzleRepository, DeviceServices } from "./contracts";
+import type {
+  DeviceRepository,
+  DeviceServices,
+  PuzzleRepository,
+} from "./contracts";
 import { deletingAccounts } from "../identity";
 import type { Identity } from "../identity";
 import { httpAccount } from "./account/httpAccount";
+import { httpPublishing } from "./account/httpPublishing";
+import { httpVersions } from "./account/httpVersions";
+import type { OnlineDeps } from "./account/openOnline";
+import { whoeverIsHere } from "./account/whoever";
 import { createMakerPuzzles } from "./account/makerPuzzles";
 import type { MakerPuzzles } from "./account/makerPuzzles";
 import { pageMoments } from "./account/moments";
 import { createSessionSource } from "./account/session";
-import { publishNotAvailable } from "./contracts";
+import { createPressStore } from "./publishing/pressStore";
 import { createDeviceRepository } from "./storage/deviceRepository";
 import { createIgnoredWarnings } from "./storage/ignoredWarnings";
 import { createOwnWords } from "./storage/ownWords";
@@ -32,6 +40,8 @@ export interface StudioDevice {
   repository: PuzzleRepository;
   /** The same puzzles, as their account sees them. */
   account?: MakerPuzzles;
+  /** Publishing and versions, for the page of an open puzzle. */
+  online?: OnlineDeps;
   services: DeviceServices;
   channel: TabChannel;
   locks: Locks | null;
@@ -64,37 +74,15 @@ export function createStudioDevice(server?: StudioServer): StudioDevice {
     channel,
     ...(keepStorage !== undefined && { keepStorage }),
   });
-  const account =
+  const online =
     server &&
-    createMakerPuzzles({
-      device: repository,
-      portOf: (maker) =>
-        httpAccount(maker, {
-          apiBase: server.apiBase,
-          bearer: {
-            getToken: () => server.identity.getAccessToken(),
-            refresh: () => server.identity.refreshAccessToken(),
-          },
-          signedIn: () => server.identity.getSession()?.userId ?? null,
-        }),
-      merge,
-      session: createSessionSource({
-        identity: server.identity,
-        deleting: deletingAccounts,
-        storage,
-        moments: pageMoments,
-      }),
-      moments: pageMoments,
-      locks,
-      now,
-    });
+    accountsAt(server, { device: repository, storage, locks, now, newId });
   return {
-    repository: account ?? repository,
-    ...(account !== undefined && { account }),
+    repository,
+    ...online,
     services: {
       fill: openFill(),
       definitions: createStaticDefinitionSource(),
-      publish: publishNotAvailable,
       preferences: createPreferenceStore(storage),
       ownWords: createOwnWords(storage),
       ignored: createIgnoredWarnings(storage),
@@ -105,6 +93,60 @@ export function createStudioDevice(server?: StudioServer): StudioDevice {
     unsaved: createUnsavedStore(storage),
     now,
     newId,
+  };
+}
+
+/** What is added where there are accounts: the same puzzles, kept in one, and what can be done with
+ * them there. */
+function accountsAt(
+  { identity, apiBase }: StudioServer,
+  {
+    device,
+    storage,
+    locks,
+    now,
+    newId,
+  }: Pick<StudioDevice, "storage" | "locks" | "now" | "newId"> & {
+    device: DeviceRepository;
+  },
+): Required<Pick<StudioDevice, "repository" | "account" | "online">> {
+  const http = {
+    apiBase,
+    bearer: {
+      getToken: () => identity.getAccessToken(),
+      refresh: () => identity.refreshAccessToken(),
+    },
+    signedIn: () => identity.getSession()?.userId ?? null,
+  };
+  const session = createSessionSource({
+    identity,
+    deleting: deletingAccounts,
+    storage,
+    moments: pageMoments,
+  });
+  const account = createMakerPuzzles({
+    device,
+    portOf: (maker) => httpAccount(maker, http),
+    merge,
+    session,
+    moments: pageMoments,
+    locks,
+    now,
+  });
+  return {
+    repository: account,
+    account,
+    online: {
+      ...whoeverIsHere(session, (maker) => ({
+        publishing: httpPublishing(maker, http),
+        versions: httpVersions(maker, http),
+      })),
+      session,
+      moments: pageMoments,
+      presses: createPressStore(storage),
+      newKey: newId,
+      now,
+    },
   };
 }
 

@@ -27,7 +27,12 @@ import { relativeTime } from "../../ui/homeData";
 import { Divider, Logo, PageTitle } from "../../ui/primitives";
 import type { MakerPuzzles } from "../account/makerPuzzles";
 import { AccountUnreachable, StorageFailed } from "../contracts";
-import type { PuzzleRepository, PuzzleSummary } from "../contracts";
+import type {
+  PublishingPort,
+  PuzzleRepository,
+  PuzzleSummary,
+} from "../contracts";
+import { DeletePublished } from "../publishing/DeletePublished";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { KEEP_DELETED_MS } from "../storage/deviceRepository";
@@ -76,12 +81,14 @@ const never = (): (() => void) => () => {};
 export function PuzzleList({
   repository,
   account,
+  publishing,
   params,
   navigate,
   now,
 }: {
   repository: PuzzleRepository;
   account?: MakerPuzzles | undefined;
+  publishing?: PublishingPort | undefined;
   params: URLSearchParams;
   navigate: Navigate;
   now: () => number;
@@ -94,6 +101,8 @@ export function PuzzleList({
   const [making, setMaking] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<PuzzleSummary | null>(null);
+  /** A published puzzle whose deletion has a question first. */
+  const [asking, setAsking] = useState<PuzzleSummary | null>(null);
   const [showDeleted, setShowDeleted] = useState(false);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const clearNotice = useCallback(() => setNotice(null), []);
@@ -214,7 +223,11 @@ export function PuzzleList({
               onOpen={() => open(puzzle.id)}
               onRename={() => setRenaming(puzzle)}
               onDuplicate={() => void attempt(() => duplicate(puzzle))}
-              onDelete={() => void remove(puzzle)}
+              onDelete={() =>
+                puzzle.published && publishing !== undefined
+                  ? setAsking(puzzle)
+                  : void remove(puzzle)
+              }
               onSaveToAccount={
                 puzzle.canSaveToAccount && account !== undefined
                   ? () => void attempt(() => account.saveToAccount(puzzle.id))
@@ -306,6 +319,19 @@ export function PuzzleList({
           void attempt(() => edit(id, title));
         }}
       />
+      {publishing !== undefined && (
+        <DeletePublished
+          key={asking?.id}
+          puzzle={asking && { id: asking.id, title: titleOf(asking) }}
+          port={publishing}
+          onClose={() => setAsking(null)}
+          onDelete={() => {
+            const puzzle = asking!;
+            setAsking(null);
+            void remove(puzzle);
+          }}
+        />
+      )}
       <Notice message={notice} onDone={clearNotice} />
     </main>
   );

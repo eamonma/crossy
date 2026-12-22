@@ -1,15 +1,14 @@
-// One maker's account over HTTP (PROTOCOL.md section 12c). The only file of the Studio that knows a
-// route or a status code: everything it hears is said again in the Studio's own terms.
+// One maker's puzzles in their account, over HTTP (PROTOCOL.md section 12c). Everything it hears is
+// said again in the Studio's own terms.
 import type {
   AccountPuzzle,
   PuzzleList,
   PuzzleOpened,
   PuzzleSaved,
   PutPuzzleRequest,
-  StudioErrorBody,
 } from "@crossy/protocol/studio";
-import { authedFetch } from "../../net/authedFetch";
-import type { Bearer } from "../../net/authedFetch";
+import { askAs, whyNot } from "./http";
+import type { HttpDeps } from "./http";
 import type {
   AccountPort,
   AccountSaveAnswer,
@@ -18,42 +17,16 @@ import type {
   StudioDocument,
 } from "../contracts";
 
-/** An answer that has not come by now is not waited for. The call may have landed all the same. */
-const WAIT_MS = 30_000;
 const PAGE = 100;
-
-export interface HttpAccountDeps {
-  apiBase: string;
-  bearer: Bearer;
-  /** Who is signed in at this moment. */
-  signedIn: () => string | null;
-}
-
-const NOT_SIGNED_IN: NoAnswer = { status: "notSignedIn" };
 const revisionTag = (revision: number): string => `"r${revision}"`;
 
-/** What a refusal means, whatever was asked. Null: nothing is said here of this one. */
+/** What a refusal of a save means. Null: nothing is said here of this one. */
 async function meaningOf(
   response: Response,
 ): Promise<Exclude<AccountSaveAnswer, { status: "saved" }> | null> {
-  const { status } = response;
-  if (status === 401) return NOT_SIGNED_IN;
-  if (status === 429 || status >= 500) {
-    const seconds = Number(response.headers.get("retry-after"));
-    return seconds > 0
-      ? { status: "offline", retryAfterMs: seconds * 1000 }
-      : { status: "offline" };
-  }
-  const { error } = (await response.json().catch(() => ({}))) as {
-    error?: StudioErrorBody["error"] | "FULL_ACCOUNT_REQUIRED";
-  };
-  switch (error) {
-    case "FULL_ACCOUNT_REQUIRED":
-      return NOT_SIGNED_IN;
-    case "PUZZLE_DELETED":
-      return { status: "deleted" };
-    case "STUDIO_PUZZLE_NOT_FOUND":
-      return { status: "gone" };
+  const why = await whyNot(response);
+  if (why.status !== "refused") return why;
+  switch (why.code) {
     case "REVISION_MISMATCH":
       return { status: "changedElsewhere" };
     case "SCHEMA_TOO_OLD":
@@ -64,7 +37,7 @@ async function meaningOf(
     case "LIMIT_REACHED":
       return { status: "refused", reason: "tooMany" };
     default:
-      return status === 404 ? null : { status: "refused", reason: "other" };
+      return why.http === 404 ? null : { status: "refused", reason: "other" };
   }
 }
 
@@ -84,42 +57,17 @@ function listed(puzzle: AccountPuzzle): ListedPuzzle {
     revision: puzzle.revision,
     createdAt: Date.parse(puzzle.createdAt),
     savedAt: Date.parse(puzzle.updatedAt),
+    ...(puzzle.published && { published: true }),
     ...(puzzle.deletedAt !== undefined && {
       deletedAt: Date.parse(puzzle.deletedAt),
     }),
   };
 }
 
-export function httpAccount(
-  account: string,
-  { apiBase, bearer, signedIn }: HttpAccountDeps,
-): AccountPort {
-  /** The token of this maker or none: the session may change while a token is being fetched. */
-  const mine: Bearer = {
-    getToken: async () => ofMine(await bearer.getToken()),
-    refresh: async () => ofMine(await bearer.refresh()),
-  };
-  const ofMine = (token: string | null): string | null =>
-    signedIn() === account ? token : null;
-
-  /** Ask, and read what came back. Whatever goes wrong on the way is no answer. */
-  async function ask<T>(
-    path: string,
-    init: RequestInit,
-    read: (response: Response) => Promise<T>,
-  ): Promise<T | NoAnswer> {
-    if (signedIn() !== account) return NOT_SIGNED_IN;
-    try {
-      return await read(
-        await authedFetch(mine, `${apiBase}/studio/puzzles${path}`, {
-          ...init,
-          signal: AbortSignal.timeout(WAIT_MS),
-        }),
-      );
-    } catch {
-      return signedIn() === account ? { status: "offline" } : NOT_SIGNED_IN;
-    }
-  }
+export function httpAccount(account: string, deps: HttpDeps): AccountPort {
+  const asked = askAs(account, deps);
+  const ask: typeof asked = (path, init, read) =>
+    asked(`/studio/puzzles${path}`, init, read);
   const put = (
     id: string,
     condition: Record<string, string>,

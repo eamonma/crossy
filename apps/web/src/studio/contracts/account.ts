@@ -114,7 +114,44 @@ export interface SyncNotice {
   readonly status: SyncStatus;
   /** Clashes since the puzzle was opened. The other copy of each is kept as a version. */
   readonly clashes: number;
+  /** The account has some copy of the puzzle, this one or an earlier one. */
+  readonly there: boolean;
+  /** What the account holds, while that is everything there is here. */
+  readonly held: Held | null;
 }
+
+/** The open puzzle's account copy, as the page has it. */
+export interface AccountCopy {
+  /** The account has some copy of the puzzle, this one or an earlier one. */
+  there(): boolean;
+  /** What the account holds, while that is everything there is here. */
+  held(): Held | null;
+  /** Null: nothing is in the way, though it may not be saved yet. */
+  hurdle(): Hurdle | null;
+  /** Clashes since the puzzle was opened. */
+  clashes(): number;
+  /** Told when any of these may say something else. */
+  subscribe(listener: () => void): () => void;
+  /** Save now. */
+  save(): void;
+  /** See what the account has now. */
+  look(): void;
+}
+
+/** Why the account does not hold what is here, and waiting will not mend it. */
+export type Hurdle =
+  /** Whoever is here keeps no puzzles in an account, or another tab is editing this one. */
+  | "noAccount"
+  /** The puzzle is on this device only. */
+  | "here"
+  | "gone"
+  | "deleted"
+  | "offline"
+  | "signIn"
+  | "newer"
+  | "refused"
+  /** Two devices clashed while it was being saved. Which copy is meant is for the maker to say. */
+  | "clash";
 
 /** What the device's list keeps beside each puzzle that belongs to an account. */
 export interface AccountMark {
