@@ -35,34 +35,34 @@
     </plurals>
     <!-- First sentence of a moment about a wrong letter that stayed in the grid. clue is the word it was in, like 21 Across. span is how long it stayed, as clock digits like 7:20. Never say who typed it. -->
     <string name="endgame_pick_wrong_letter_stood">A wrong letter stood in %1$s for %2$s.</string>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it. -->
+    <!-- Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user typed a different letter over it. -->
     <plurals name="endgame_pick_wrong_letter_passed_replaced">
-        <item quantity="one">%1$,d letter was typed in the words through it before %2$s replaced it.</item>
-        <item quantity="other">%1$,d letters were typed in the words through it before %2$s replaced it.</item>
+        <item quantity="one">%1$,d letter was typed in the words through that square before %2$s replaced the wrong letter.</item>
+        <item quantity="other">%1$,d letters were typed in the words through that square before %2$s replaced the wrong letter.</item>
     </plurals>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it. -->
+    <!-- Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user erased it. -->
     <plurals name="endgame_pick_wrong_letter_passed_erased">
-        <item quantity="one">%1$,d letter was typed in the words through it before %2$s erased it.</item>
-        <item quantity="other">%1$,d letters were typed in the words through it before %2$s erased it.</item>
+        <item quantity="one">%1$,d letter was typed in the words through that square before %2$s erased the wrong letter.</item>
+        <item quantity="other">%1$,d letters were typed in the words through that square before %2$s erased the wrong letter.</item>
     </plurals>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it. -->
-    <string name="endgame_pick_wrong_letter_replaced">%1$s replaced it.</string>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it. -->
-    <string name="endgame_pick_wrong_letter_erased">%1$s erased it.</string>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. -->
+    <!-- Follows A wrong letter stood in 21 Across for 7:20. user typed a different letter over it. -->
+    <string name="endgame_pick_wrong_letter_replaced">%1$s replaced the wrong letter.</string>
+    <!-- Follows A wrong letter stood in 21 Across for 7:20. user erased it. -->
+    <string name="endgame_pick_wrong_letter_erased">%1$s erased the wrong letter.</string>
+    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. -->
     <plurals name="endgame_pick_wrong_letter_passed_replaced_plain">
-        <item quantity="one">%1$,d letter was typed in the words through it before it was replaced.</item>
-        <item quantity="other">%1$,d letters were typed in the words through it before it was replaced.</item>
+        <item quantity="one">%1$,d letter was typed in the words through that square before the wrong letter was replaced.</item>
+        <item quantity="other">%1$,d letters were typed in the words through that square before the wrong letter was replaced.</item>
     </plurals>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. -->
+    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. -->
     <plurals name="endgame_pick_wrong_letter_passed_erased_plain">
-        <item quantity="one">%1$,d letter was typed in the words through it before it was erased.</item>
-        <item quantity="other">%1$,d letters were typed in the words through it before it was erased.</item>
+        <item quantity="one">%1$,d letter was typed in the words through that square before the wrong letter was erased.</item>
+        <item quantity="other">%1$,d letters were typed in the words through that square before the wrong letter was erased.</item>
     </plurals>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter. -->
-    <string name="endgame_pick_wrong_letter_replaced_plain">It was replaced.</string>
-    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter. -->
-    <string name="endgame_pick_wrong_letter_erased_plain">It was erased.</string>
+    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. -->
+    <string name="endgame_pick_wrong_letter_replaced_plain">The wrong letter was replaced.</string>
+    <!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. -->
+    <string name="endgame_pick_wrong_letter_erased_plain">The wrong letter was erased.</string>
     <!-- Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00. -->
     <plurals name="endgame_pick_wrong_letter_finished">
         <item quantity="one">%1$,d word through that square finished within %2$s.</item>
@@ -78,15 +78,15 @@
         <item quantity="one">%1$s wrote over %2$,d finished square that %3$s placed.</item>
         <item quantity="other">%1$s wrote over %2$,d finished squares that %3$s placed.</item>
     </plurals>
-    <!-- Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08. -->
+    <!-- Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08. -->
     <plurals name="endgame_pick_written_over_right_again">
-        <item quantity="one">It was right again within %2$s.</item>
-        <item quantity="other">They were right again within %2$s.</item>
+        <item quantity="one">The square was right again within %2$s.</item>
+        <item quantity="other">The squares were right again within %2$s.</item>
     </plurals>
-    <!-- Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35. -->
+    <!-- Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35. -->
     <plurals name="endgame_pick_written_over_wrong_for">
-        <item quantity="one">It stayed wrong for %2$s.</item>
-        <item quantity="other">They stayed wrong for %2$s.</item>
+        <item quantity="one">The square stayed wrong for %2$s.</item>
+        <item quantity="other">The squares stayed wrong for %2$s.</item>
     </plurals>
     <!-- The whole of a moment when two people kept replacing each other's letter in the same square. first and second are the two people. count is how many times the square changed hands. clue is the word that square is in, like 9 Down. The square is always one, so 1 is written in the sentence. -->
     <plurals name="endgame_pick_traded">
@@ -114,10 +114,10 @@
         <item quantity="one">%1$,d square was marked, and it was replaced within %2$s.</item>
         <item quantity="other">%1$,d squares were marked, and all were replaced within %2$s.</item>
     </plurals>
-    <!-- Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved. -->
-    <string name="endgame_pick_vote_failed">It failed.</string>
-    <!-- Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved. -->
-    <string name="endgame_pick_vote_cancelled">It was cancelled.</string>
+    <!-- Last sentence of a moment about a check vote that did not get enough approvals. Follows a sentence like 1 of 3 approved. -->
+    <string name="endgame_pick_vote_failed">The vote failed.</string>
+    <!-- Last sentence of a moment about a check vote that was called off before it closed. Follows a sentence like 1 of 2 approved. -->
+    <string name="endgame_pick_vote_cancelled">The vote was cancelled.</string>
     <!-- First sentence of a moment about a long break in the solve. The room is everyone solving together. span is how long nobody typed, as clock digits like 1:30:00. A sitting is one stretch of solving. A gap of 30 minutes or more starts the next. -->
     <string name="endgame_pick_sitting_break_stopped">The room stopped for %1$s.</string>
     <!-- Follows The room stopped for 1:30:00. user typed the first letter after the break. sitting is which stretch of solving began, counted from 2, printed as digits. -->
@@ -197,11 +197,11 @@
     </plurals>
     <!-- Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41. -->
     <plurals name="endgame_pick_check_right_later">
-        <item quantity="one">It was right %2$s later.</item>
+        <item quantity="one">The square was right %2$s later.</item>
         <item quantity="other">All %1$,d were right %2$s later.</item>
     </plurals>
     <!-- Last line of a room check that went to a vote. user proposed the check. -->
-    <string name="endgame_pick_check_called_it">%1$s called it.</string>
+    <string name="endgame_pick_check_called_it">%1$s called the check.</string>
     <!-- The whole beat when a vote to check the puzzle failed. -->
     <string name="endgame_pick_vote_down">Check voted down.</string>
     <!-- The whole beat when a vote to check the puzzle was cancelled. -->
@@ -271,8 +271,8 @@
     <string name="endgame_title_saboteur_name">The saboteur</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
     <plurals name="endgame_title_saboteur_line">
-        <item quantity="one">For wiping %2$s square we already had right. We got it back in %3$s.</item>
-        <item quantity="other">For wiping %2$s squares we already had right. We got them back in %3$s.</item>
+        <item quantity="one">For wiping %2$s square we already had right. Back in %3$s.</item>
+        <item quantity="other">For wiping %2$s squares we already had right. Back in %3$s.</item>
     </plurals>
     <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person put right, in one pass, wrong letters someone else had left standing. Never says whose they were. The catalogue alternate is The red pen. -->
     <string name="endgame_title_proofreader_name">The proofreader</string>
@@ -285,8 +285,8 @@
     <string name="endgame_title_referee_name">The referee</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
     <plurals name="endgame_title_referee_line">
-        <item quantity="one">For calling a check %1$s. It caught %3$s wrong square.</item>
-        <item quantity="other">For calling a check %1$s. It caught %3$s wrong squares.</item>
+        <item quantity="one">For calling a check %1$s. The check caught %3$s wrong square.</item>
+        <item quantity="other">For calling a check %1$s. The check caught %3$s wrong squares.</item>
     </plurals>
     <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person typed a whole sitting alone in a shared room. The catalogue alternate is The night watch. -->
     <string name="endgame_title_house_sitter_name">The house sitter</string>
@@ -299,13 +299,13 @@
     <string name="endgame_title_bloodhound_name">The bloodhound</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
     <plurals name="endgame_title_bloodhound_line">
-        <item quantity="one">For finding the one wrong square in a full grid. It took %3$s.</item>
-        <item quantity="other">For finding all %2$s wrong squares in a full grid. It took %3$s.</item>
+        <item quantity="one">For finding the one wrong square in a full grid, in %3$s.</item>
+        <item quantity="other">For finding all %2$s wrong squares in a full grid, in %3$s.</item>
     </plurals>
     <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word. -->
     <string name="endgame_title_closer_name">The closer</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second. -->
-    <string name="endgame_title_closer_line">For getting the very last square, in %1$s. It held out for %2$s.</string>
+    <string name="endgame_title_closer_line">For getting the very last square, in %1$s. That square held out for %2$s.</string>
     <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith. -->
     <string name="endgame_title_safecracker_name">The safecracker</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The safecracker. clue is a word, like 17 Across. The count is the tries. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -368,15 +368,15 @@
     <string name="endgame_title_hunt_name">The hunt</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
     <plurals name="endgame_title_hunt_line">
-        <item quantity="one">The grid was full and one square was wrong. We found it in %3$s.</item>
-        <item quantity="other">The grid was full and %2$s squares were wrong. We found them in %3$s.</item>
+        <item quantity="one">The grid was full and one square was wrong. We found the square in %3$s.</item>
+        <item quantity="other">The grid was full and %2$s squares were wrong. We found them all in %3$s.</item>
     </plurals>
     <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel. -->
     <string name="endgame_title_second_wind_name">The second wind</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second. -->
-    <string name="endgame_title_second_wind_line">We came back %1$s later and finished it.</string>
+    <string name="endgame_title_second_wind_line">We came back %1$s later and finished the puzzle.</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second. -->
-    <string name="endgame_title_second_wind_line_solo">You came back %1$s later and finished it.</string>
+    <string name="endgame_title_second_wind_line_solo">You came back %1$s later and finished the puzzle.</string>
     <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The puzzle took many sittings. Names the whole room. The catalogue alternate is The saga. -->
     <string name="endgame_title_slow_cooker_name">The slow cooker</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, the whole room's. The count is the sittings; span is the first keystroke to the last, like three days. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->
@@ -421,7 +421,7 @@
     <!-- The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks. -->
     <string name="endgame_title_veto_name">The veto</string>
     <!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in. -->
-    <string name="endgame_title_veto_line">A check was called %1$s. We voted no and finished it anyway.</string>
+    <string name="endgame_title_veto_line">A check was called %1$s. We voted no and finished the puzzle anyway.</string>
     <!-- A number under ten written as a word, set inside the line under a title, like For putting six wrong letters right in one pass. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown. -->
     <string name="endgame_numeral__d0">zero</string>
     <string name="endgame_numeral__d1">one</string>

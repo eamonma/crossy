@@ -67,7 +67,7 @@ export const DAILY: readonly SaidTitle[] = [
     [],
     1400,
     "The hunt",
-    "The grid was full and four squares were wrong. We found them in two minutes.",
+    "The grid was full and four squares were wrong. We found them all in two minutes.",
     [150, 151, 166, 200],
   ),
   // Out of moment order: the server's order stands.
@@ -75,7 +75,7 @@ export const DAILY: readonly SaidTitle[] = [
     ["eve"],
     1395,
     "The closer",
-    "For getting the very last square, in 14 Across. It held out for two minutes.",
+    "For getting the very last square, in 14 Across. That square held out for two minutes.",
     [212, 213, 214],
   ),
 ];

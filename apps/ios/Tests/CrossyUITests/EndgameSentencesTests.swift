@@ -113,7 +113,7 @@ final class EndgameSentencesTests: XCTestCase {
         let r = EndgameSentences.render(
             pick([s("wrongLetter.erased", ["user": user("odd")])]),
             nameOf: { $0 == "odd" ? odd : nil })
-        XCTAssertEqual(r?.parts, [.person(userId: "odd", name: odd), .text(" erased it.")])
+        XCTAssertEqual(r?.parts, [.person(userId: "odd", name: odd), .text(" erased the wrong letter.")])
     }
 
     func test_aClueIsTheClueName() {
@@ -145,10 +145,10 @@ final class EndgameSentencesTests: XCTestCase {
     func test_aCountMaySelectWithoutPrinting_soTheSecondSentenceAgrees() {
         XCTAssertEqual(
             render([s("writtenOver.rightAgain", ["count": count(1), "span": duration(8.2)])])?.text,
-            "It was right again within 0:08.")
+            "The square was right again within 0:08.")
         XCTAssertEqual(
             render([s("writtenOver.rightAgain", ["count": count(3), "span": duration(8.2)])])?.text,
-            "They were right again within 0:08.")
+            "The squares were right again within 0:08.")
     }
 
     func test_aNumberPrintsAsDigitsAndSelectsNothing() {

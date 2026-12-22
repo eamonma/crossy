@@ -207,6 +207,6 @@ messages:
     platforms: [android, ios, web]
     note: Spoken label of the key that turns pencil on and off. While it is on, typed letters are guesses, drawn lighter for everyone in the room. The key shows a pencil; the system says whether it is on.
   solve.pencil.hint:
-    text: Letters you type while it is on are guesses.
+    text: Letters you type while the pencil is on are guesses.
     platforms: [ios]
     note: VoiceOver hint on the pencil key.

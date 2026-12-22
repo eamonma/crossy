@@ -59,13 +59,13 @@
 "arrival.code.resending" = "Sending a new code";
 
 /* Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted. */
-"arrival.code.error.verifyFailed" = "That code didn't work. Check it and try again, or resend.";
+"arrival.code.error.verifyFailed" = "That code didn't work. Check the code and try again, or resend.";
 
 /* Title of the first-run prompt that asks for the name other players see. */
 "arrival.name.title" = "What should we call you?";
 
 /* Line under the title of the name prompt. A room is a shared game. */
-"arrival.name.hint" = "This is how you show up in a room. You can change it later.";
+"arrival.name.hint" = "Your name is how you show up in a room. You can change it later.";
 
 /* Button that saves the name and enters the app. Also its spoken label while the save is in flight. */
 "arrival.name.submit" = "Continue";

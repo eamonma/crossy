@@ -4,7 +4,7 @@
 "puzzles.loading" = "Loading your puzzles…";
 
 /* Shown in place of the library when the person has uploaded no puzzles. */
-"puzzles.empty" = "No puzzles yet. Upload one on the web and it shows up here.";
+"puzzles.empty" = "No puzzles yet. Puzzles you upload on the web show up here.";
 
 /* A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by". */
 "puzzles.untitled" = "%1$lld × %2$lld crossword";

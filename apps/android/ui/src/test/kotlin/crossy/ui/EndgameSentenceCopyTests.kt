@@ -74,7 +74,7 @@ class EndgameSentenceCopyTests {
             WireSentence("writtenOver.squares", mapOf("user" to WireValue.User("bo"), "count" to WireValue.Count(1))),
             WireSentence("writtenOver.rightAgain", mapOf("count" to WireValue.Count(1), "span" to WireValue.Duration(8.0))),
         )
-        assertEquals("Bo wrote over 1 finished square. It was right again within 0:08.", renderPick(one, names::get, EndgameSentenceCatalog)!!.text)
+        assertEquals("Bo wrote over 1 finished square. The square was right again within 0:08.", renderPick(one, names::get, EndgameSentenceCatalog)!!.text)
     }
 
     @Test

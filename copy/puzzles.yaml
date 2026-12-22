@@ -31,7 +31,7 @@ messages:
     platforms: [web]
     note: Button under Couldn't load your puzzles. It loads the library again.
   puzzles.empty:
-    text: No puzzles yet. Upload one on the web and it shows up here.
+    text: No puzzles yet. Puzzles you upload on the web show up here.
     note: Shown in place of the library when the person has uploaded no puzzles.
     overrides:
       web:
@@ -116,7 +116,7 @@ messages:
     platforms: [web]
     note: Button beside New game that sets the named puzzle aside without starting a game.
   puzzles.intent.missing:
-    text: That puzzle isn't in your library. If you just added it, check that you're signed in to the same account.
+    text: That puzzle isn't in your library. If you just added the puzzle, check that you're signed in to the same account.
     platforms: [web]
     note: Shown above the library when the link names a puzzle this account does not have.
   puzzles.intent.missingDismiss:
