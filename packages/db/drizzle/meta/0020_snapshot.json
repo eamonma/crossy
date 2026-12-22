@@ -59,12 +59,8 @@
           "name": "cell_events_game_id_games_game_id_fk",
           "tableFrom": "cell_events",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -72,12 +68,8 @@
           "name": "cell_events_user_id_users_user_id_fk",
           "tableFrom": "cell_events",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -85,10 +77,7 @@
       "compositePrimaryKeys": {
         "cell_events_game_id_seq_pk": {
           "name": "cell_events_game_id_seq_pk",
-          "columns": [
-            "game_id",
-            "seq"
-          ]
+          "columns": ["game_id", "seq"]
         }
       },
       "uniqueConstraints": {},
@@ -145,12 +134,8 @@
           "name": "check_events_game_id_games_game_id_fk",
           "tableFrom": "check_events",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -158,12 +143,8 @@
           "name": "check_events_user_id_users_user_id_fk",
           "tableFrom": "check_events",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -171,10 +152,7 @@
       "compositePrimaryKeys": {
         "check_events_game_id_seq_pk": {
           "name": "check_events_game_id_seq_pk",
-          "columns": [
-            "game_id",
-            "seq"
-          ]
+          "columns": ["game_id", "seq"]
         }
       },
       "uniqueConstraints": {},
@@ -259,12 +237,8 @@
           "name": "check_vote_events_game_id_games_game_id_fk",
           "tableFrom": "check_vote_events",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -272,12 +246,8 @@
           "name": "check_vote_events_user_id_users_user_id_fk",
           "tableFrom": "check_vote_events",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -285,10 +255,7 @@
       "compositePrimaryKeys": {
         "check_vote_events_game_id_seq_pk": {
           "name": "check_vote_events_game_id_seq_pk",
-          "columns": [
-            "game_id",
-            "seq"
-          ]
+          "columns": ["game_id", "seq"]
         }
       },
       "uniqueConstraints": {},
@@ -335,12 +302,8 @@
           "name": "game_denylist_game_id_games_game_id_fk",
           "tableFrom": "game_denylist",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -348,12 +311,8 @@
           "name": "game_denylist_user_id_users_user_id_fk",
           "tableFrom": "game_denylist",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -361,10 +320,7 @@
       "compositePrimaryKeys": {
         "game_denylist_game_id_user_id_pk": {
           "name": "game_denylist_game_id_user_id_pk",
-          "columns": [
-            "game_id",
-            "user_id"
-          ]
+          "columns": ["game_id", "user_id"]
         }
       },
       "uniqueConstraints": {},
@@ -408,12 +364,8 @@
           "name": "game_picks_game_id_games_game_id_fk",
           "tableFrom": "game_picks",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -495,12 +447,8 @@
           "name": "game_state_game_id_games_game_id_fk",
           "tableFrom": "game_state",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -566,12 +514,8 @@
           "name": "games_puzzle_id_puzzles_puzzle_id_fk",
           "tableFrom": "games",
           "tableTo": "puzzles",
-          "columnsFrom": [
-            "puzzle_id"
-          ],
-          "columnsTo": [
-            "puzzle_id"
-          ],
+          "columnsFrom": ["puzzle_id"],
+          "columnsTo": ["puzzle_id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -579,12 +523,8 @@
           "name": "games_created_by_users_user_id_fk",
           "tableFrom": "games",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -594,9 +534,7 @@
         "games_invite_code_key": {
           "name": "games_invite_code_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "invite_code"
-          ]
+          "columns": ["invite_code"]
         }
       },
       "policies": {},
@@ -666,12 +604,8 @@
           "name": "live_activity_tokens_user_id_users_user_id_fk",
           "tableFrom": "live_activity_tokens",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -679,12 +613,8 @@
           "name": "live_activity_tokens_game_id_games_game_id_fk",
           "tableFrom": "live_activity_tokens",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -753,12 +683,8 @@
           "name": "memberships_game_id_games_game_id_fk",
           "tableFrom": "memberships",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -766,12 +692,8 @@
           "name": "memberships_user_id_users_user_id_fk",
           "tableFrom": "memberships",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -779,10 +701,7 @@
       "compositePrimaryKeys": {
         "memberships_game_id_user_id_pk": {
           "name": "memberships_game_id_user_id_pk",
-          "columns": [
-            "game_id",
-            "user_id"
-          ]
+          "columns": ["game_id", "user_id"]
         }
       },
       "uniqueConstraints": {},
@@ -902,12 +821,8 @@
           "name": "puzzles_created_by_users_user_id_fk",
           "tableFrom": "puzzles",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -988,12 +903,8 @@
           "name": "reaction_events_game_id_games_game_id_fk",
           "tableFrom": "reaction_events",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1001,12 +912,8 @@
           "name": "reaction_events_user_id_users_user_id_fk",
           "tableFrom": "reaction_events",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1014,10 +921,7 @@
       "compositePrimaryKeys": {
         "reaction_events_game_id_id_pk": {
           "name": "reaction_events_game_id_id_pk",
-          "columns": [
-            "game_id",
-            "id"
-          ]
+          "columns": ["game_id", "id"]
         }
       },
       "uniqueConstraints": {},
@@ -1108,12 +1012,8 @@
           "name": "screen_pairings_seat_id_screen_seats_seat_id_fk",
           "tableFrom": "screen_pairings",
           "tableTo": "screen_seats",
-          "columnsFrom": [
-            "seat_id"
-          ],
-          "columnsTo": [
-            "seat_id"
-          ],
+          "columnsFrom": ["seat_id"],
+          "columnsTo": ["seat_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1123,9 +1023,7 @@
         "screen_pairings_seat_id_key": {
           "name": "screen_pairings_seat_id_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "seat_id"
-          ]
+          "columns": ["seat_id"]
         }
       },
       "policies": {},
@@ -1239,12 +1137,8 @@
           "name": "screen_seats_game_id_games_game_id_fk",
           "tableFrom": "screen_seats",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1252,12 +1146,8 @@
           "name": "screen_seats_paired_by_users_user_id_fk",
           "tableFrom": "screen_seats",
           "tableTo": "users",
-          "columnsFrom": [
-            "paired_by"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["paired_by"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1332,12 +1222,8 @@
           "name": "share_tokens_game_id_games_game_id_fk",
           "tableFrom": "share_tokens",
           "tableTo": "games",
-          "columnsFrom": [
-            "game_id"
-          ],
-          "columnsTo": [
-            "game_id"
-          ],
+          "columnsFrom": ["game_id"],
+          "columnsTo": ["game_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1345,12 +1231,8 @@
           "name": "share_tokens_created_by_users_user_id_fk",
           "tableFrom": "share_tokens",
           "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1518,12 +1400,8 @@
           "name": "studio_puzzles_owner_id_users_user_id_fk",
           "tableFrom": "studio_puzzles",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["user_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1599,12 +1477,8 @@
           "name": "studio_snapshots_puzzle_id_studio_puzzles_puzzle_id_fk",
           "tableFrom": "studio_snapshots",
           "tableTo": "studio_puzzles",
-          "columnsFrom": [
-            "puzzle_id"
-          ],
-          "columnsTo": [
-            "puzzle_id"
-          ],
+          "columnsFrom": ["puzzle_id"],
+          "columnsTo": ["puzzle_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1614,10 +1488,7 @@
         "studio_snapshots_puzzle_id_digest_key": {
           "name": "studio_snapshots_puzzle_id_digest_key",
           "nullsNotDistinct": false,
-          "columns": [
-            "puzzle_id",
-            "digest"
-          ]
+          "columns": ["puzzle_id", "digest"]
         }
       },
       "policies": {},
@@ -1727,12 +1598,8 @@
           "name": "studio_versions_puzzle_id_studio_puzzles_puzzle_id_fk",
           "tableFrom": "studio_versions",
           "tableTo": "studio_puzzles",
-          "columnsFrom": [
-            "puzzle_id"
-          ],
-          "columnsTo": [
-            "puzzle_id"
-          ],
+          "columnsFrom": ["puzzle_id"],
+          "columnsTo": ["puzzle_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1740,12 +1607,8 @@
           "name": "studio_versions_snapshot_id_studio_snapshots_snapshot_id_fk",
           "tableFrom": "studio_versions",
           "tableTo": "studio_snapshots",
-          "columnsFrom": [
-            "snapshot_id"
-          ],
-          "columnsTo": [
-            "snapshot_id"
-          ],
+          "columnsFrom": ["snapshot_id"],
+          "columnsTo": ["snapshot_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1821,20 +1684,12 @@
     "public.game_status": {
       "name": "game_status",
       "schema": "public",
-      "values": [
-        "ongoing",
-        "completed",
-        "abandoned"
-      ]
+      "values": ["ongoing", "completed", "abandoned"]
     },
     "public.membership_role": {
       "name": "membership_role",
       "schema": "public",
-      "values": [
-        "host",
-        "solver",
-        "spectator"
-      ]
+      "values": ["host", "solver", "spectator"]
     }
   },
   "schemas": {},
