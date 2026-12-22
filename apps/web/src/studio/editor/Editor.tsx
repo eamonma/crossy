@@ -96,6 +96,13 @@ const isField = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   target.closest('input, textarea, select, [contenteditable="true"]') !== null;
 
+/** Review is one thing: in its step the clues open to be read through, and in the Clues step to be
+ * written. Either can be had in the other. */
+function showCluesFor(layout: string, studio: StudioStore): void {
+  if (layout === "review") clueView(studio).set("review");
+  else if (layout === "clues") clueView(studio).set("write");
+}
+
 export function Editor({
   puzzle,
   device,
@@ -225,6 +232,12 @@ export function Editor({
   const controls = useMemo<LayoutControls>(
     () => ({
       ...layouts,
+      select(id) {
+        // Pressed again, a step is as it opens: its list, its tab and its view of the clues.
+        setSavedList(false);
+        layouts.select(id);
+        if (!isPhone()) showCluesFor(id, studio);
+      },
       show(panel, focus) {
         setSavedList(false);
         if (isPhone()) setPhoneTab(panel);
@@ -246,14 +259,11 @@ export function Editor({
         setNotice({ text: Copy.studio.said.reset, undo: timeline.undo });
       },
     }),
-    [layouts, timeline],
+    [layouts, timeline, studio],
   );
-  // Review is one thing: in its step the clues open to be read through, and in the Clues step to be
-  // written. Either can be had in the other. A phone has no steps.
   useEffect(() => {
-    if (phone) return;
-    if (layout.current === "review") clueView(studio).set("review");
-    else if (layout.current === "clues") clueView(studio).set("write");
+    // A phone has no steps.
+    if (!phone) showCluesFor(layout.current, studio);
   }, [phone, layout.current, studio]);
   const autofill = useAutofill(store, device);
   const services = useMemo<StudioServices>(
@@ -384,7 +394,11 @@ export function Editor({
         account={account}
         ignored={services.ignored}
         toolbar={showToolbar}
-        layouts={{ ...layouts, reset: controls.reset }}
+        layouts={{
+          ...layouts,
+          select: controls.select,
+          reset: controls.reset,
+        }}
         layout={layout}
         form={form}
         title={titleField}

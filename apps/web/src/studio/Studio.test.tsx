@@ -315,6 +315,28 @@ describe("the frame", () => {
     }
   });
 
+  it("reads the clues through in Review, writes one where Show leads, and reads on when pressed again", async () => {
+    await newPuzzle();
+    document.querySelector<HTMLElement>('[role="grid"]')!.focus();
+    for (const letter of "abcdefghijklmno") await key(letter);
+    await goTo("Review");
+    await vi.waitFor(async () => {
+      await doing(async () => {});
+      expect(panel("clues").querySelector(".sc-views")).not.toBeNull();
+    });
+    const chosen = () =>
+      panel("clues").querySelector('.sc-views [aria-checked="true"]')
+        ?.textContent;
+    expect(chosen()).toBe("Review");
+    const row = [...panel("problems").querySelectorAll("li")].find((li) =>
+      /need(s)? (a )?clue/.test(li.textContent ?? ""),
+    )!;
+    await doing(async () => row.querySelector("button")!.click());
+    expect(chosen()).toBe("Write");
+    await goTo("Review");
+    expect(chosen()).toBe("Review");
+  });
+
   it("opens a step with Option or Alt and its number, and a plain number is a letter", async () => {
     await newPuzzle();
     document.querySelector<HTMLElement>('[role="grid"]')!.focus();

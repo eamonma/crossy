@@ -367,6 +367,11 @@ describe("the places the frame keeps", () => {
     await press(/^Review/, '[role="radio"]');
     expect(list()).toBeNull();
     expect(panel("problems").hidden).toBe(false);
+    // The step it is open over is one too.
+    await act(async () => line().click());
+    expect(list()).not.toBeNull();
+    await press(/^Review/, '[role="radio"]');
+    expect(list()).toBeNull();
   });
 
   it("on a phone it has the place of the tab in front, until another is chosen", async () => {
