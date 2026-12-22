@@ -100,7 +100,7 @@ function sizesOn(desk: Desk) {
 
 /** The width a column takes until someone sets one. */
 function defaultWidth(layout: Layout, index: number, desk: Desk): number {
-  const { windowWidth, windowHeight, height } = desk;
+  const { windowWidth, windowHeight } = desk;
   const main = mainColumn(layout);
   const beside = clamp(0.305 * windowWidth, 352, 440);
   if (index === main + 1) return beside;

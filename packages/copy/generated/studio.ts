@@ -3787,34 +3787,12 @@ export const studioWords = {
      */
     goTo: (args: { entry: string }): string => "Go to " + args.entry,
   },
-  /**
-   * Undo
-   * Note: Button after something was done. Takes it back.
-   */
-  undo: "Undo",
-  /**
-   * Close
-   * Note: Button that takes away a message. Nothing else changes.
-   */
-  dismiss: "Close",
-  list: {
-    /**
-     * {percent}% loaded
-     * Note: How much of the word list has come.
-     */
-    loaded: (args: { percent: number }): string => integer.format(args.percent) + "% loaded",
-    /**
-     * You can type while it loads.
-     * Note: Under Loading the word list….
-     */
-    loadingHint: "You can type while it loads.",
-    /**
-     * Try again
-     * Note: Button after the word list did not load.
-     */
-    retry: "Try again",
-  },
   fill: {
+    /**
+     * No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.
+     * Note: In the Fill panel beside a new puzzle that has theme entries and an empty grid, in place of the list of words. Build a grid is the button in the Theme entries panel.
+     */
+    notYet: "No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.",
     /**
      * Stop autofill
      * Note: Button while autofill works. What it has so far is kept.
@@ -4153,6 +4131,33 @@ export const studioWords = {
        */
       done: "Done",
     },
+  },
+  /**
+   * Undo
+   * Note: Button after something was done. Takes it back.
+   */
+  undo: "Undo",
+  /**
+   * Close
+   * Note: Button that takes away a message. Nothing else changes.
+   */
+  dismiss: "Close",
+  list: {
+    /**
+     * {percent}% loaded
+     * Note: How much of the word list has come.
+     */
+    loaded: (args: { percent: number }): string => integer.format(args.percent) + "% loaded",
+    /**
+     * You can type while it loads.
+     * Note: Under Loading the word list….
+     */
+    loadingHint: "You can type while it loads.",
+    /**
+     * Try again
+     * Note: Button after the word list did not load.
+     */
+    retry: "Try again",
   },
   todo: {
     /**
@@ -4638,10 +4643,10 @@ export const studioWords = {
      */
     field: "Theme entry",
     /**
-     * Type a word or phrase
+     * Word or phrase
      * Note: Inside the field when it is empty.
      */
-    placeholder: "Type a word or phrase",
+    placeholder: "Word or phrase",
     /**
      * Add
      * Note: Button beside the field.

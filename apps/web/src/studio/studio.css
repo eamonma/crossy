@@ -311,9 +311,12 @@
 }
 .st-more-layouts {
   gap: var(--spacing-1);
-  color: var(--color-text-muted);
+  height: 36px;
+  padding: 0 var(--spacing-3);
+  border-radius: var(--radius-5);
 }
-.st-more-layouts[data-current] {
+.st-more-layouts[data-current],
+.st-more-layouts[data-state="open"] {
   background: var(--color-fill-quiet);
   color: var(--color-text);
 }

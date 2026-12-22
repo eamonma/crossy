@@ -27,9 +27,8 @@ const text = Copy.studioWords.theme;
 export function ThemeEntries(props: PanelProps) {
   const { studio, services, form, layout } = props;
   // What autofill says is said once: in the Fill panel when the layout has it, or under the grid.
-  const fillBeside = useSyncExternalStore(
-    layout.subscribe,
-    () => layout.read().panels.includes("fill"),
+  const fillBeside = useSyncExternalStore(layout.subscribe, () =>
+    layout.read().panels.includes("fill"),
   );
   const answers = useStudio(studio, (s) => s.document.answers);
   const editable = useStudio(studio, (s) => s.editable);

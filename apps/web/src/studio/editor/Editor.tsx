@@ -108,7 +108,12 @@ export function Editor({
   useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
-  const [phoneTab, setPhoneTab] = useState<PhoneTab>("keyboard");
+  // A phone opens on what the puzzle needs first: its theme entries when they are waiting for a grid.
+  const [phoneTab, setPhoneTab] = useState<PhoneTab>(() => {
+    const { document, view } = store.read();
+    const left = stepsLeft(document, view, findingsOf(document, view));
+    return firstStep(left) === "theme" ? "themeEntries" : "keyboard";
+  });
   const main = useRef<HTMLElement>(null);
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
@@ -272,8 +277,7 @@ export function Editor({
       if (document.querySelector('[role="dialog"], [role="menu"]') !== null)
         return;
       // A plain key is for the grid. On a button or in a panel it has a meaning of its own there.
-      const chord =
-        e.metaKey || e.ctrlKey || e.altKey || /^F\d+$/.test(e.key);
+      const chord = e.metaKey || e.ctrlKey || e.altKey || /^F\d+$/.test(e.key);
       if (!chord && !isGrid(e.target)) return;
       const action = actionForKey(registry.list(), e, mac, context);
       if (action === undefined) return;

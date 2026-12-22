@@ -57,7 +57,7 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
         {!notStarted &&
           groups.map(({ id, rows }) => (
             <section key={id} aria-label={text.group[id]}>
-              <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1">
+              <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1 whitespace-nowrap">
                 <CapsLabel>
                   {text.group[id]} {rows.length}
                 </CapsLabel>

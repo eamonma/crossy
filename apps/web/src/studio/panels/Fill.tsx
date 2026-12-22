@@ -50,13 +50,24 @@ export function Fill(props: PanelProps) {
       run.status === "working" || (run.status === "ended" && !run.placed),
   );
   const filled = entry?.letters ?? null;
-  const listed = filled === null || others === filled;
+  // A new puzzle with theme entries has no grid to fill yet, and every word fits an empty row.
+  const waiting = useStudio(
+    studio,
+    ({ document, view: { notInGrid, numbers } }) =>
+      numbers.blackSquares === 0 &&
+      numbers.filledSquares === 0 &&
+      notInGrid.some((letters) => {
+        const answer = document.answers[letters];
+        return answer?.themeEntry === true || answer?.revealer === true;
+      }),
+  );
+  const listed = !waiting && (filled === null || others === filled);
   const place =
     entry === undefined ? "" : `${entry.dir} ${entry.row} ${entry.col}`;
   return (
     <div ref={ref} className="sw-panel" data-form={props.form}>
       <div className="sw-top">
-        {entry === undefined ? (
+        {entry === undefined || waiting ? (
           <h2 className="m-0 text-body font-semibold">
             {Copy.studio.panels.fill.title}
           </h2>
@@ -79,8 +90,12 @@ export function Fill(props: PanelProps) {
           </>
         )}
         <FillRun {...{ studio, autofill }} />
-        {entry === undefined && (
-          <p className="m-0 text-ui text-text-muted">{text.entry.none}</p>
+        {waiting ? (
+          <p className="m-0 text-ui text-text-muted">{text.fill.notYet}</p>
+        ) : (
+          entry === undefined && (
+            <p className="m-0 text-ui text-text-muted">{text.entry.none}</p>
+          )
         )}
         {entry !== undefined && filled !== null && (
           <FilledEntry

@@ -98,7 +98,9 @@ export function Toolbar({
         <div role="group" aria-label={title} className="st-tools-group">
           <span className="st-tools-name">
             {title}
-            {pattern !== null && <span className="st-tools-letters">{pattern}</span>}
+            {pattern !== null && (
+              <span className="st-tools-letters">{pattern}</span>
+            )}
           </span>
           {rows.map((row) => (
             <ActionButton
@@ -130,7 +132,11 @@ export function Toolbar({
             </Tooltip>
           )}
         </div>
-        <div role="group" aria-label={words.tools.grid} className="st-tools-group">
+        <div
+          role="group"
+          aria-label={words.tools.grid}
+          className="st-tools-group"
+        >
           <span className="st-caps" aria-hidden>
             {words.tools.grid}
           </span>

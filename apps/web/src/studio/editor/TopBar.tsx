@@ -70,7 +70,10 @@ export interface TopBarProps {
 }
 
 /** What each step has left, as the puzzle stands. */
-function useStepsLeft(studio: StudioStore, ignored: IgnoredWarnings): StepsLeft {
+function useStepsLeft(
+  studio: StudioStore,
+  ignored: IgnoredWarnings,
+): StepsLeft {
   const document = useStudio(studio, (s) => s.document);
   const view = useStudio(studio, (s) => s.view);
   const findings = useFindings(studio, ignored);
@@ -279,11 +282,7 @@ function StepRow({
                     ))}
                 </button>
               </TooltipTrigger>
-              <TooltipContent
-                side="bottom"
-                sideOffset={6}
-                hidden={!canHover()}
-              >
+              <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
                 <span className="st-tip">
                   {Copy.studio.layouts[id].about}
                   {key !== undefined && (
@@ -301,15 +300,14 @@ function StepRow({
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="lg"
-                className="st-more-layouts"
+              <button
+                type="button"
+                className="st-segment st-more-layouts"
                 data-current={other !== undefined || undefined}
               >
                 {other?.name ?? copy.more}
                 <ChevronDownIcon aria-hidden />
-              </Button>
+              </button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>

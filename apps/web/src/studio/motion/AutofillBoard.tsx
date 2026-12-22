@@ -152,13 +152,17 @@ function useRoomForBar(root: React.RefObject<HTMLDivElement | null>) {
     const bar = el?.querySelector<HTMLElement>(".st-autofill");
     if (el == null || grid == null || bar == null) return;
     const fit = () => {
+      // On a computer a grid with a column to itself always keeps the room under it (motion.css).
+      if (el.dataset["form"] === "desktop" && el.clientHeight >= 600) {
+        grid.style.transform = "";
+        return;
+      }
       const board = grid.querySelector<HTMLElement>(".board-fit");
       if (board === null) return;
       const room = grid.clientHeight;
       // Offsets, which a transform does not change. A board that pans fills the box.
       const height = Math.min(board.offsetHeight, room);
-      // Where the board is: at the top of its room on a computer, in the middle of it on a phone.
-      const top = Math.max(0, Math.min(board.offsetTop, room - height));
+      const top = Math.max(0, (room - height) / 2);
       const { move, scale } = fitAbove(room, { top, height }, bar.offsetHeight);
       grid.style.transformOrigin = `50% ${top}px`;
       grid.style.transform =

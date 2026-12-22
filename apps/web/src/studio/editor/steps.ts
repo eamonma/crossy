@@ -49,9 +49,8 @@ export function stepsLeft(
     clues: entries.filter((entry) => entry.clue === null).length,
     review:
       findings.errors.filter(({ code }) => !COUNTED.has(code)).length +
-      findings.warnings.filter(
-        ({ code }) => code !== "THEME_ENTRY_NOT_IN_GRID",
-      ).length,
+      findings.warnings.filter(({ code }) => code !== "THEME_ENTRY_NOT_IN_GRID")
+        .length,
   };
 }
 
