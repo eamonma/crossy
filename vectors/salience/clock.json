@@ -1,0 +1,655 @@
+[
+  {
+    "name": "Y12 Y13: a clue that stands for 300 ms takes the board back over 200 ms",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 0,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 299,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 300,
+        "stage": "stepping",
+        "level": 0
+      },
+      {
+        "at": 400,
+        "stage": "stepping"
+      },
+      {
+        "at": 499,
+        "stage": "stepping"
+      },
+      {
+        "at": 500,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 60000,
+        "stage": "back",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "name": "Y12: a clue passed through in less changes nothing",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 299,
+        "applies": true,
+        "wants": false
+      }
+    ],
+    "then": [
+      {
+        "at": 300,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 599,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 5000,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  },
+  {
+    "name": "Y12: running through clues, some linking, never steps back",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 120,
+        "applies": true,
+        "wants": false
+      },
+      {
+        "at": 240,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 360,
+        "applies": true,
+        "wants": false
+      },
+      {
+        "at": 480,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 600,
+        "applies": true,
+        "wants": false
+      }
+    ],
+    "then": [
+      {
+        "at": 300,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 540,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 779,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 2000,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  },
+  {
+    "name": "Y12: the wait starts again after a break",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 200,
+        "applies": true,
+        "wants": false
+      },
+      {
+        "at": 210,
+        "applies": true,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 300,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 509,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 510,
+        "stage": "stepping",
+        "level": 0
+      },
+      {
+        "at": 710,
+        "stage": "back",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "name": "Y12: being told the same thing again does not start the wait again",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 100,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 250,
+        "applies": true,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 299,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 300,
+        "stage": "stepping",
+        "level": 0
+      },
+      {
+        "at": 500,
+        "stage": "back",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "name": "Y12 Y13: leaving, the board waits 300 ms and comes forward over 250 ms",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 1000,
+        "applies": true,
+        "wants": false
+      }
+    ],
+    "then": [
+      {
+        "at": 1000,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1299,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1300,
+        "stage": "returning",
+        "level": 1
+      },
+      {
+        "at": 1400,
+        "stage": "returning"
+      },
+      {
+        "at": 1549,
+        "stage": "returning"
+      },
+      {
+        "at": 1550,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 9000,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  },
+  {
+    "name": "Y14: from one linking clue to the next the board stays back",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 1000,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 2000,
+        "applies": true,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 1000,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1300,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 2300,
+        "stage": "back",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "name": "Y14: through a plain clue to the next linking one in less than 300 ms the board stays back",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 1000,
+        "applies": true,
+        "wants": false
+      },
+      {
+        "at": 1299,
+        "applies": true,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 1200,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1300,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1599,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 3000,
+        "stage": "back",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "name": "Y13: the clue is left just after the leg down begins: the leg ends before the next begins",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 301,
+        "applies": true,
+        "wants": false
+      }
+    ],
+    "then": [
+      {
+        "at": 301,
+        "stage": "stepping"
+      },
+      {
+        "at": 500,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 600,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 601,
+        "stage": "returning",
+        "level": 1
+      },
+      {
+        "at": 851,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  },
+  {
+    "name": "Y13: a linking clue is reached just after the leg up begins: the leg ends first",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 1000,
+        "applies": true,
+        "wants": false
+      },
+      {
+        "at": 1301,
+        "applies": true,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 1549,
+        "stage": "returning"
+      },
+      {
+        "at": 1550,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 1600,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 1601,
+        "stage": "stepping",
+        "level": 0
+      },
+      {
+        "at": 1801,
+        "stage": "back",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "name": "Y15: when the rule stops applying the board is whole at once",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 1000,
+        "applies": false,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 999,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1000,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 1300,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  },
+  {
+    "name": "Y15: and in the middle of a leg",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 400,
+        "applies": false,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 399,
+        "stage": "stepping"
+      },
+      {
+        "at": 400,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 500,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  },
+  {
+    "name": "Y12 Y15: when it applies again the wait starts from there",
+    "given": {
+      "reduced": false
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": false,
+        "wants": true
+      },
+      {
+        "at": 1000,
+        "applies": true,
+        "wants": true
+      }
+    ],
+    "then": [
+      {
+        "at": 300,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 1000,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 1299,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 1300,
+        "stage": "stepping",
+        "level": 0
+      },
+      {
+        "at": 1500,
+        "stage": "back",
+        "level": 1
+      }
+    ]
+  },
+  {
+    "name": "Y16: under reduced motion the wait stays and the change is a cut",
+    "given": {
+      "reduced": true
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 1000,
+        "applies": true,
+        "wants": false
+      }
+    ],
+    "then": [
+      {
+        "at": 299,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 300,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 500,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1299,
+        "stage": "back",
+        "level": 1
+      },
+      {
+        "at": 1300,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 1550,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  },
+  {
+    "name": "Y16: under reduced motion a clue passed through changes nothing",
+    "given": {
+      "reduced": true
+    },
+    "when": [
+      {
+        "at": 0,
+        "applies": true,
+        "wants": true
+      },
+      {
+        "at": 200,
+        "applies": true,
+        "wants": false
+      }
+    ],
+    "then": [
+      {
+        "at": 300,
+        "stage": "forward",
+        "level": 0
+      },
+      {
+        "at": 600,
+        "stage": "forward",
+        "level": 0
+      }
+    ]
+  }
+]

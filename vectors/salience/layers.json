@@ -1,0 +1,177 @@
+[
+  {
+    "layer": "blackSquare",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "plainSquare",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "lines",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "frame",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "letter",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "pencilLetter",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "number",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "circle",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "shading",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "ownSquare",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "ownWord",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "ownOutline",
+    "tier": "never",
+    "on": ["ios", "android"]
+  },
+  {
+    "layer": "pencilUnderline",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "rebusRing",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "rebusLens",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "reactionPicker",
+    "tier": "never",
+    "on": ["web"]
+  },
+  {
+    "layer": "wrongMark",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "checkReveal",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "conflictFlash",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "friendRing",
+    "tier": "never",
+    "on": ["ios", "android"]
+  },
+  {
+    "layer": "crosstopher",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "wordLoupe",
+    "tier": "never",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "linked",
+    "tier": "asks",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "calledWord",
+    "tier": "asks",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "calledSquare",
+    "tier": "asks",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "friendCoat",
+    "tier": "back",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "friendArrow",
+    "tier": "back",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "friendPuck",
+    "tier": "back",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "friendPhoto",
+    "tier": "back",
+    "on": ["web", "ios"]
+  },
+  {
+    "layer": "friendCount",
+    "tier": "back",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "friendWordOutline",
+    "tier": "back",
+    "on": ["ios", "android"]
+  },
+  {
+    "layer": "sticker",
+    "tier": "back",
+    "on": ["web", "ios", "android"]
+  },
+  {
+    "layer": "stickerCount",
+    "tier": "back",
+    "on": ["web"]
+  },
+  {
+    "layer": "stickerBurst",
+    "tier": "back",
+    "on": ["web"]
+  },
+  {
+    "layer": "ownerColour",
+    "tier": "back",
+    "on": ["web", "ios", "android"]
+  }
+]
