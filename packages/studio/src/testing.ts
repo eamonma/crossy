@@ -79,6 +79,29 @@ export function drawing(document: StudioDocument): string[] {
   );
 }
 
+/** What a case says of the document it ends with. Left out: nothing is said of it. */
+export interface Outcome {
+  readonly grid?: readonly string[];
+  readonly squares?: Readonly<Record<string, object>>;
+  readonly answers?: StudioDocument["answers"];
+  readonly meta?: object;
+  readonly rules?: object;
+  readonly autofill?: object;
+  readonly notes?: null;
+}
+
+export function expectOutcome(document: StudioDocument, then: Outcome): void {
+  if (then.grid) expect(drawing(document)).toEqual(then.grid);
+  for (const [i, square] of Object.entries(then.squares ?? {}))
+    expect(document.grid.squares[Number(i)], `square ${i}`).toEqual(square);
+  if (then.answers) expect(document.answers).toEqual(then.answers);
+  if (then.meta) expect(document.meta).toEqual(then.meta);
+  if (then.rules) expect(document.rules).toMatchObject(then.rules);
+  for (const [key, value] of Object.entries(then.autofill ?? {}))
+    expect(document.autofill).toHaveProperty(key, value);
+  if (then.notes === null) expect(document).not.toHaveProperty("notes");
+}
+
 const here = dirname(fileURLToPath(import.meta.url));
 
 export function readVectors<T extends { name: string }>(file: string): T[] {

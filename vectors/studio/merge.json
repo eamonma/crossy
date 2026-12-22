@@ -1,0 +1,1470 @@
+[
+  {
+    "name": "one side changed nothing: the other's document",
+    "given": {
+      "grid": ["CAT", "###", "DOG"]
+    },
+    "mine": [],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["B"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["BAT", "###", "DOG"]
+    }
+  },
+  {
+    "name": "letters in entries that share no square",
+    "given": {
+      "grid": ["CAT", "###", "DOG"]
+    },
+    "mine": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["B"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [8],
+        "values": ["T"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["BAT", "###", "DOT"]
+    }
+  },
+  {
+    "name": "INV-S7: two squares of one entry",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "mine": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["B"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [2],
+        "values": ["B"]
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "INV-S7: two squares of a crossing grid that no entry holds together",
+    "given": {
+      "grid": ["AB", "CD"]
+    },
+    "mine": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["X"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [3],
+        "values": ["Y"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["XB", "CY"]
+    }
+  },
+  {
+    "name": "INV-S7: a letter in one entry and a circle in the same entry",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "mine": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["B"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setCircle",
+        "squares": [2],
+        "on": true
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "the same change on both sides belongs to neither",
+    "given": {
+      "grid": ["C..", "###", "DOG"]
+    },
+    "mine": [
+      {
+        "type": "fill",
+        "squares": [1],
+        "values": ["A"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [1, 8],
+        "values": ["A", "T"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["CA.", "###", "DOT"]
+    }
+  },
+  {
+    "name": "INV-S7: the same letter, typed on one side and suggested on the other",
+    "given": {
+      "grid": ["C.T"]
+    },
+    "mine": [
+      {
+        "type": "fill",
+        "squares": [1],
+        "values": ["A"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "acceptAutofill",
+        "squares": [1],
+        "values": ["A"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "test 1",
+          "seed": 1,
+          "wordLists": [],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "INV-S7: each side takes out one of two neighbouring black squares, and the entry is in neither grid",
+    "given": {
+      "grid": ["A##B"]
+    },
+    "mine": [
+      {
+        "type": "removeBlock",
+        "squares": [1],
+        "alone": true
+      }
+    ],
+    "theirs": [
+      {
+        "type": "removeBlock",
+        "squares": [2],
+        "alone": true
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "INV-S7: one side splits the entry the other is typing in",
+    "given": {
+      "grid": ["ABCDE"]
+    },
+    "mine": [
+      {
+        "type": "addBlock",
+        "squares": [1],
+        "alone": true
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [4],
+        "values": ["X"]
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "one side adds a black square, the other types elsewhere",
+    "given": {
+      "grid": ["ABCDE", "#####", "FGHIJ"]
+    },
+    "mine": [
+      {
+        "type": "addBlock",
+        "squares": [2],
+        "alone": true
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [10],
+        "values": ["X"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["AB#DE", "#####", "XGHIJ"]
+    }
+  },
+  {
+    "name": "one side resized the grid and the other changed a square",
+    "given": {
+      "grid": ["CAT", "###", "DOG"]
+    },
+    "mine": [
+      {
+        "type": "resize",
+        "rows": 4,
+        "cols": 3
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["B"]
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "one side added a row and the other a column",
+    "given": {
+      "grid": ["CAT", "###", "DOG"]
+    },
+    "mine": [
+      {
+        "type": "resize",
+        "rows": 4,
+        "cols": 3
+      }
+    ],
+    "theirs": [
+      {
+        "type": "resize",
+        "rows": 3,
+        "cols": 4
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "one side resized the grid and the other wrote a clue",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "mine": [
+      {
+        "type": "resize",
+        "rows": 1,
+        "cols": 2
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "Pet"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["CA"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "both resized the same way, then changed squares apart",
+    "given": {
+      "grid": ["AB", "##", "CD"]
+    },
+    "mine": [
+      {
+        "type": "resize",
+        "rows": 3,
+        "cols": 3
+      },
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["Z"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "resize",
+        "rows": 3,
+        "cols": 3
+      },
+      {
+        "type": "fill",
+        "squares": [7],
+        "values": ["Y"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["ZB.", "##.", "CY."]
+    }
+  },
+  {
+    "name": "INV-S7: both resized the same way, then typed in one new entry",
+    "given": {
+      "grid": ["AB", "##", "CD"]
+    },
+    "mine": [
+      {
+        "type": "resize",
+        "rows": 3,
+        "cols": 3
+      },
+      {
+        "type": "fill",
+        "squares": [2],
+        "values": ["Z"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "resize",
+        "rows": 3,
+        "cols": 3
+      },
+      {
+        "type": "fill",
+        "squares": [8],
+        "values": ["Y"]
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "a letter changed on one side and its answer's clue on the other",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "mine": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["B"]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "Pet"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["BAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "clues for two answers",
+    "given": {
+      "grid": ["CAT", "###", "DOG"]
+    },
+    "mine": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "Pet"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "DOG",
+        "clue": {
+          "id": "c2",
+          "parts": [
+            {
+              "t": "Barker"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        },
+        "DOG": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Barker"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "two fields of one answer",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "setAnswer",
+        "letters": "CAT",
+        "fields": {
+          "note": "check"
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setFinalClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "note": "check",
+          "final": "c1"
+        }
+      }
+    }
+  },
+  {
+    "name": "the text of one clue changed on both sides",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "parts": [
+          {
+            "t": "House pet"
+          }
+        ]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "parts": [
+          {
+            "t": "Small pet"
+          }
+        ]
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "a candidate added on each side: both are kept, after the others, in the order of their ids",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c3",
+          "parts": [
+            {
+              "t": "Mouser"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c2",
+          "parts": [
+            {
+              "t": "Purrer"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Purrer"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Mouser"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "a run of candidates from one side stays together",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c2",
+          "parts": [
+            {
+              "t": "Two"
+            }
+          ],
+          "source": "maker"
+        }
+      },
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c5",
+          "parts": [
+            {
+              "t": "Five"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c3",
+          "parts": [
+            {
+              "t": "Three"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Two"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c5",
+              "parts": [
+                {
+                  "t": "Five"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Three"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "the first clue for an answer written on each side: only one could show",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "mine": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "Pet"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c2",
+          "parts": [
+            {
+              "t": "Mouser"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "a candidate that would take the place of the one the other side now shows",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "clueBook",
+              "accepted": false
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "acceptClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c2",
+          "parts": [
+            {
+              "t": "Mouser"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "a candidate taken out on one side and another added on the other",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Mouser"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "removeClue",
+        "letters": "CAT",
+        "clueId": "c2"
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c3",
+          "parts": [
+            {
+              "t": "Purrer"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Purrer"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "candidates put in another order on one side and added to on the other",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Mouser"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "moveClue",
+        "letters": "CAT",
+        "clueId": "c2",
+        "to": 0
+      }
+    ],
+    "theirs": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c3",
+          "parts": [
+            {
+              "t": "Purrer"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "a clue taken out on one side and marked on the other",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Mouser"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "removeClue",
+        "letters": "CAT",
+        "clueId": "c2"
+      }
+    ],
+    "theirs": [
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c2",
+        "difficulty": 3
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "a clue taken out on one side and made final on the other",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Mouser"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "removeClue",
+        "letters": "CAT",
+        "clueId": "c2"
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setFinalClue",
+        "letters": "CAT",
+        "clueId": "c2"
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "an answer taken out on one side and written about on the other",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "removeAnswer",
+        "letters": "CAT"
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setAnswer",
+        "letters": "CAT",
+        "fields": {
+          "note": "check"
+        }
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "an answer taken out on both sides",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "removeAnswer",
+        "letters": "CAT"
+      }
+    ],
+    "theirs": [
+      {
+        "type": "removeAnswer",
+        "letters": "CAT"
+      },
+      {
+        "type": "setNotes",
+        "notes": "Later"
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "answers": {}
+    }
+  },
+  {
+    "name": "excluded words: each word on its own",
+    "given": {
+      "grid": ["CAT"],
+      "autofill": {
+        "excluded": ["AAA", "BBB"]
+      }
+    },
+    "mine": [
+      {
+        "type": "exclude",
+        "word": "DDD"
+      },
+      {
+        "type": "allow",
+        "word": "AAA"
+      }
+    ],
+    "theirs": [
+      {
+        "type": "exclude",
+        "word": "CCC"
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "autofill": {
+        "excluded": ["BBB", "CCC", "DDD"]
+      }
+    }
+  },
+  {
+    "name": "each side clears one of an autofill run's last two letters: the run goes",
+    "given": {
+      "grid": ["CAT", "###", "DOG"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        },
+        "8": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "test 1",
+            "seed": 1,
+            "wordLists": [],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "mine": [
+      {
+        "type": "clear",
+        "squares": [0]
+      }
+    ],
+    "theirs": [
+      {
+        "type": "clear",
+        "squares": [8]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": [".AT", "###", "DO."],
+      "autofill": {
+        "runs": {}
+      }
+    }
+  },
+  {
+    "name": "autofill on one side and typing on the other",
+    "given": {
+      "grid": ["C..", "###", "DOG"]
+    },
+    "mine": [
+      {
+        "type": "acceptAutofill",
+        "squares": [1, 2],
+        "values": ["A", "T"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "test 1",
+          "seed": 1,
+          "wordLists": [],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "fill",
+        "squares": [8],
+        "values": ["T"]
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "grid": ["CAT", "###", "DOT"],
+      "squares": {
+        "1": {
+          "kind": "open",
+          "fill": "A",
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "test 1",
+            "seed": 1,
+            "wordLists": [],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "autofill on both sides: one number would name two runs",
+    "given": {
+      "grid": ["C..", "###", "D.."]
+    },
+    "mine": [
+      {
+        "type": "acceptAutofill",
+        "squares": [1],
+        "values": ["A"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "test 1",
+          "seed": 1,
+          "wordLists": [],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "acceptAutofill",
+        "squares": [7],
+        "values": ["O"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "test 1",
+          "seed": 2,
+          "wordLists": [],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  },
+  {
+    "name": "the title on one side, the byline and a rule on the other",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "mine": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "title": "Pets"
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "byline": "A. Maker"
+        }
+      },
+      {
+        "type": "setRule",
+        "rules": {
+          "enumerations": true
+        }
+      }
+    ],
+    "then": {
+      "status": "merged",
+      "meta": {
+        "title": "Pets",
+        "byline": "A. Maker"
+      },
+      "rules": {
+        "enumerations": true
+      }
+    }
+  },
+  {
+    "name": "two titles",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "mine": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "title": "Pets"
+        }
+      }
+    ],
+    "theirs": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "title": "Cats"
+        }
+      }
+    ],
+    "then": {
+      "status": "clash"
+    }
+  }
+]

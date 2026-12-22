@@ -444,7 +444,7 @@ A command the document cannot take, or that changes nothing, gives the same docu
 `diff(before, after)` gives the changes at these addresses:
 
 ```
-grid/rows  grid/cols
+grid/rows  grid/cols  grid/{field}
 sq/{row}/{col}/kind
 sq/{row}/{col}/letter        fill, suggested, run, locked, given: one value
 sq/{row}/{col}/{circle|shade|barRight|barBelow}
@@ -488,7 +488,7 @@ is unanswered.
    `PUT /studio/puzzles/{id}` with the whole working copy and `If-Match: "r{base revision}"`.
 3. `200`: the sent document becomes the base.
 4. `412`: another save landed first. The device fetches it ("theirs") and runs
-   `merge3(base, working, theirs)`.
+   `merge(base, working, theirs)`.
    - **Independent edits merge.** The result is saved and the maker sees nothing.
    - **Overlapping edits clash.** The working copy is saved as the new revision and theirs is
      kept as a version, in one transaction. The maker sees one line: "This puzzle was also
@@ -507,6 +507,25 @@ base, each side and the merged result. The fourth catches two devices each remov
 neighbouring blocks, which joins their changes into one entry that neither side ever saw. A merge
 therefore never puts one device's letters beside the other's in a word. Edits to clues and edits
 to the grid never clash with each other, since they live at different addresses.
+
+Three addresses hold lists, and unlike changes to those merge where the members do not depend on
+each other:
+
+- **Excluded words.** Each word on its own: excluded by either side, it is there; allowed again by
+  either, it is not.
+- **Candidate clues.** Both sides' new candidates are kept, after the old ones. Neither side may
+  win, so the side whose clue ids sort first goes first. If one side put the candidates in another
+  order and the other changed the list too, they clash.
+- **Autofill runs.** Each run on its own, and a run with no letters left goes. When both sides ran
+  autofill, one number names two runs, so they clash.
+
+Two more things clash. One is when a side took out an answer or a clue that the other wrote about.
+The other is when an answer would show a different clue from the one a side just chose: an entry
+shows one clue, so keeping both would hide one device's without a word. The common case is the
+first clue for an answer, written on each device.
+
+`merge` gives a document that passes every check, or a clash. It gives the same answer with its
+sides swapped, so which copy wins a clash is the caller's rule and not in it.
 
 **Offline.** Edits continue on the device. A new puzzle can be made offline because the device
 mints its id. On reconnecting, steps 2 to 4 run.
@@ -544,7 +563,7 @@ A version is a pointer to a snapshot. Kinds:
 - **Copy** makes a new puzzle from a version.
 - **"Try another corner" three ways.** Name the starting point. Fill the corner, name it A.
   Restore the start, fill, name it B. Again for C. Compare A, B and C; restore the one to keep.
-  To keep A's corner with B's centre, `merge3(start, A, B)` joins them when they do not overlap.
+  To keep A's corner with B's centre, `merge(start, A, B)` joins them when they do not overlap.
   No branch concept is shown to the maker.
 
 ### 4.5 Schema versions
@@ -785,7 +804,7 @@ tried to break it (section 13).
 | INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                      | vectors `studio/commands`; spike P1                                  |
 | INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                              | property; spike P5                                                   |
 | INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                     | model test of the save path; spike P7                                |
-| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals replaying both when replay has one answer                        | property; spike P6a to P6d                                           |
+| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals replaying both when replay has one answer                        | property; vectors `studio/merge`; spike P6a to P6d                   |
 | INV-S8  | Snapshots and editions are never updated                                                                                                     | grants: insert, select, delete only; integration test                |
 | INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document | fixture vectors `studio/migrate`; spike P8                           |
 | INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                           | type golden; boundary rules; grants; owner-scope integration test    |
@@ -1166,8 +1185,8 @@ without understanding them.
 | 1. Gift: five words, autofill a 9 by 9, clue, send; typo found after two friends start | `PUT` create (r1). About 40 saves; accepting the autofill is one change set of about 60 squares. `POST editions`: snapshot, `puzzles` row, edition 1, a version. `POST /games`. Fix the clue, save, `POST editions`: edition 2, `change: clues`, a new `puzzles` row, the old one retired. The two rooms keep edition 1 | About 40 edit rows and a checkpoint. Publish first folds the log. Works; adds a log kept forever                     | Publish has to load the replicated document on the server to read it. Works                                                                                                                       |
 | 2. Block added in a clued entry, undone, redone, saved                                 | `addBlock`: `sq/3/4/kind`, `sq/3/4/letter` and the partner's. `answers` untouched; the record waits. Undo applies the changes backward, byte for byte. Redo, one `PUT`. The record is under Words not in the grid                                                                                                       | Three edit rows, or undo as counter-edits. Works                                                                     | Works if the block, its partner and the removed letters are one transaction                                                                                                                       |
 | 3. TEMPO to TEMPT, then back a day later                                               | One square changes. `ans/TEMPO` is not written. The entry offers "was TEMPO". A day later one square changes back and the clue shows. No row but the saves                                                                                                                                                              | The same                                                                                                             | The same. The clue rule does not depend on storage; a stored entry id is what would break here                                                                                                    |
-| 4a. Laptop offline an hour, phone edits another corner                                 | Laptop `PUT If-Match r10`: `412`. `GET`: r20. `merge3` finds no shared entry. `PUT If-Match r20`: r21                                                                                                                                                                                                                   | Laptop posts edits after 10: `409` with the phone's edits. Must rebase, which needs the same merge test              | Merges by itself                                                                                                                                                                                  |
-| 4b. Both edit the same entry                                                           | `merge3` clashes. `PUT {keepPrevious: "clash"}`: r21 is the laptop's, r20 is kept as a clash version. One notice                                                                                                                                                                                                        | Last writer wins per change would give DEMPT from DEMPO and TEMPT. Needs the entry test added, then the same outcome | **Breaks.** Merges per key into DEMPT without a sound, and nothing in the model can refuse. A clash has to be found afterwards and repaired                                                       |
+| 4a. Laptop offline an hour, phone edits another corner                                 | Laptop `PUT If-Match r10`: `412`. `GET`: r20. `merge` finds no shared entry. `PUT If-Match r20`: r21                                                                                                                                                                                                                    | Laptop posts edits after 10: `409` with the phone's edits. Must rebase, which needs the same merge test              | Merges by itself                                                                                                                                                                                  |
+| 4b. Both edit the same entry                                                           | `merge` clashes. `PUT {keepPrevious: "clash"}`: r21 is the laptop's, r20 is kept as a clash version. One notice                                                                                                                                                                                                         | Last writer wins per change would give DEMPT from DEMPO and TEMPT. Needs the entry test added, then the same outcome | **Breaks.** Merges per key into DEMPT without a sound, and nothing in the model can refuse. A clash has to be found afterwards and repaired                                                       |
 | 5. Try a corner three ways, compare, keep one                                          | `POST versions` four times, `POST restore` three times. Four snapshot rows of about 5 KB. Compare on the device                                                                                                                                                                                                         | Versions are sequence numbers, cheap. Restore appends a large counter-edit or a checkpoint                           | Yjs snapshots need garbage collection off, so the document grows for good. Automerge does this well                                                                                               |
 | 6. 21 by 21, 140 entries, rebus, circles, shading, autofilled 40 times                 | Document about 60 KB. Undo holds 40 change sets of about 12 KB, under its 2 MB cap. About 250 saves, 8 KB each compressed. Six automatic versions an hour                                                                                                                                                               | About 250 edit rows, 500 KB. Works                                                                                   | 12,000 overwritten map values leave tombstones; the stored state is several times the content                                                                                                     |
 | 7. .puz with rebus imported, edited, exported                                          | Read on the device: GRBS and RTBL become `fill: "HEART"`; timer and solver state are named as left out. `PUT` create. Export lists what .puz cannot carry and writes the rebus back                                                                                                                                     | The same                                                                                                             | The same                                                                                                                                                                                          |
@@ -1375,5 +1394,5 @@ Five pull requests, each small and tested, vectors first where behaviour is shar
    `vectors/studio/publish`; `studio_editions` and `puzzles.retired_at`; the editions route. A
    maker can send a puzzle to friends. INV-S12.
 
-Next, in this order: `merge3` so independent edits merge (INV-S7); the schema upgrade harness
+Next, in this order: `merge` so independent edits merge (INV-S7); the schema upgrade harness
 with its first fixtures (INV-S9); named versions and restore; own word edits; .puz and ipuz.
