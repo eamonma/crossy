@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Publish and versions on their own, over a stand-in for the server: `pnpm --filter @crossy/web
+     dev`, then /src/studio/publishing/lab/index.html. The dev server alone serves this page; no
+     build holds it. `?view=versions` is the list with a version in the grid, `&phone` the phone's
+     form. It is dark where the browser is. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Publish lab</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./PublishLab.tsx"></script>
+  </body>
+</html>

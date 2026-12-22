@@ -1,0 +1,72 @@
+/* The foot of Errors and warnings, where a puzzle is published. It takes the whole of the bar it is
+ * in, one thing under another. */
+.sp-foot {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+  min-width: 0;
+  padding-block: var(--spacing-1);
+}
+.sp-foot:empty {
+  display: none;
+}
+.sp-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+.sp-line {
+  margin: 0;
+  max-width: 34rem;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.sp-quiet {
+  color: var(--color-text-muted);
+}
+.sp-strong {
+  font-weight: 500;
+}
+.sp-heading {
+  margin: 0 0 calc(-1 * var(--spacing-2));
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+.sp-stopped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  align-self: stretch;
+  padding: var(--spacing-3);
+  border-radius: var(--radius-4);
+  background: var(--color-red-3);
+}
+.sp-room {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-3);
+  align-items: center;
+  align-self: stretch;
+}
+.sp-room input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  height: 2.25rem;
+  text-overflow: ellipsis;
+}
+/* The button a thumb looks for is as wide as the bar. */
+.sp-foot[data-form="phone"] .sp-main {
+  display: grid;
+  align-self: stretch;
+}
+.sp-check {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: baseline;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  cursor: pointer;
+}

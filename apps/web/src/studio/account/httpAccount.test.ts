@@ -123,7 +123,7 @@ describe("a maker's account over HTTP", () => {
       picture: ["o.#", "_.."],
       revision: 4,
       editions: 0,
-      published: false,
+      published: true,
       createdAt: T,
       updatedAt: T,
     };
@@ -141,6 +141,7 @@ describe("a maker's account over HTTP", () => {
       filled: [0],
       openSquares: 4,
       revision: 4,
+      published: true,
       createdAt: AT,
       savedAt: AT,
     };

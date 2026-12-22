@@ -1,0 +1,67 @@
+// A browser of someone with a full account: the web client's own sign-in, found in storage as if they
+// had signed in before, against the harness's API. Nothing here reaches a vendor.
+
+import type { Browser, BrowserContext } from "@playwright/test";
+import type { SmokeHarness } from "./harness";
+import { PINNED } from "./settle";
+
+/** A browser with storage of its own, signed in to the account. */
+export async function signedIn(
+  browser: Browser,
+  harness: SmokeHarness,
+  account: { readonly userId: string; readonly token: string },
+  /** Gets every error the pages throw. */
+  errors: string[],
+): Promise<BrowserContext> {
+  const day = 24 * 60 * 60;
+  const session = {
+    access_token: account.token,
+    refresh_token: "unused",
+    token_type: "bearer",
+    expires_in: day,
+    expires_at: Math.floor(Date.now() / 1000) + day,
+    user: {
+      id: account.userId,
+      aud: "authenticated",
+      is_anonymous: false,
+      app_metadata: {},
+      user_metadata: {},
+    },
+  };
+  const context = await browser.newContext({
+    ...PINNED,
+    viewport: { width: 1440, height: 900 },
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: harness.webUrl,
+          localStorage: [
+            { name: "sb-127-auth-token", value: JSON.stringify(session) },
+          ],
+        },
+      ],
+    },
+  });
+  context.setDefaultTimeout(15_000);
+  await context.route("**/config.json", (route) =>
+    route.fulfill({
+      json: {
+        supabaseUrl: harness.identityUrl,
+        supabasePublishableKey: "e2e",
+        apiBase: harness.apiUrl,
+        guestsEnabled: false,
+      },
+    }),
+  );
+  await context.route("**/auth/v1/logout*", (route) =>
+    route.fulfill({
+      status: 204,
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  context.on("page", (page) =>
+    page.on("pageerror", (error) => errors.push(error.message)),
+  );
+  return context;
+}

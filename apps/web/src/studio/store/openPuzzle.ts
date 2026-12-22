@@ -35,6 +35,10 @@ export interface OpenedPuzzle {
   editHere(): void;
   /** Save now, after a failure or before leaving. */
   save(): Promise<void>;
+  /** See what the account has now. */
+  look(): void;
+  /** Something else is in the grid's place, an older version: nothing may be typed until it is not. */
+  hold(on: boolean): void;
   /** The page may be about to go: write down what is not saved, at once, and try to save it. */
   leaving(): void;
   /** The puzzle was deleted in another tab or on another device: bring it back, with what is here. */
@@ -63,7 +67,10 @@ export interface OpenDeps {
 }
 
 /** Not in the account. It is, once the maker saves it there. */
-const OUTSIDE = new Set<string | undefined>(["here", "gone"]);
+const isOutside = (sync: RunningSync): boolean => {
+  const { status } = sync.read().status;
+  return status === "here" || status === "gone";
+};
 
 export async function openPuzzle(
   id: string,
@@ -114,7 +121,7 @@ export async function openPuzzle(
           say({ copyId });
           adopt(theirs);
           if (lock.state() !== "here") return;
-          store.setEditable(true);
+          store.setEditable(!held);
           refollow();
         },
         (error: unknown) => {
@@ -168,6 +175,9 @@ export async function openPuzzle(
   /** Counts the times syncing started or stopped, so that a late start knows it is late. */
   let turn = 0;
   let starting = false;
+  /** Something changed while `follow` was asking, so what it hears may be old. */
+  let askAgain = false;
+  let held = false;
   function unfollow(): void {
     turn += 1;
     sync?.stop();
@@ -187,9 +197,14 @@ export async function openPuzzle(
     const started = await account.follow(id, copy).catch(() => null);
     if (mine !== turn) return started?.stop();
     starting = false;
+    if (askAgain && (started === null || isOutside(started))) {
+      askAgain = false;
+      return follow();
+    }
+    askAgain = false;
     if (started === null) return;
-    const [was, is] = [sync, started].map((s) => s?.read().status.status);
-    if (was === is && OUTSIDE.has(is)) return;
+    const is = started.read().status.status;
+    if (isOutside(started) && sync?.read().status.status === is) return;
     sync?.stop();
     sync = started;
     const tell = (): void => say({ account: started.read() });
@@ -214,7 +229,7 @@ export async function openPuzzle(
       // Whoever had it may have saved since this tab read it.
       void refresh().then(() => {
         if (closed || lock.state() !== "here") return;
-        store.setEditable(true);
+        store.setEditable(!held);
         say({ elsewhere: false });
         takeUp();
         refollow();
@@ -222,13 +237,10 @@ export async function openPuzzle(
     },
   });
   const stopListening = repository.subscribe(() => {
-    if (!store.read().editable) void refresh();
+    if (lock.state() !== "here") void refresh();
     // It may have been given to the account just now, for the first time or again.
-    else if (
-      !starting &&
-      (sync === null || OUTSIDE.has(sync.read().status.status))
-    )
-      void follow();
+    else if (starting) askAgain = true;
+    else if (sync === null || isOutside(sync)) void follow();
   });
   const stopSession = account?.onSession(refollow);
 
@@ -242,6 +254,11 @@ export async function openPuzzle(
         loop.retry();
         sync?.now();
         return loop.flush();
+      },
+      look: () => sync?.look(),
+      hold(on) {
+        held = on;
+        if (lock.state() === "here") store.setEditable(!on);
       },
       leaving() {
         if (loop.dirty()) {

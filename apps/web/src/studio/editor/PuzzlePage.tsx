@@ -1,10 +1,13 @@
 // `/studio/<id>`: open the puzzle, or say plainly why it is not here.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
-import { studioHref } from "../../nav";
+import { gameHref, homeHref, studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
+import { openOnline } from "../account/openOnline";
+import type { PuzzleOnline } from "../contracts";
 import type { StudioDevice } from "../device";
+import { inviteHref } from "../publishing/inviteHref";
 import { openPuzzle } from "../store/openPuzzle";
 import type { OpenResult } from "../store/openPuzzle";
 import { Editor } from "./Editor";
@@ -21,19 +24,35 @@ export function PuzzlePage({
   navigate: Navigate;
 }) {
   const [result, setResult] = useState<OpenResult | null>(null);
+  const [online, setOnline] = useState<PuzzleOnline>();
   const [tries, setTries] = useState(0);
+  const latest = useRef(params);
+  useEffect(() => {
+    latest.current = params;
+  }, [params]);
   useEffect(() => {
     let left = false;
     let opened: OpenResult | null = null;
+    let beside: ReturnType<typeof openOnline> | undefined;
     const close = (): void => {
+      beside?.close();
       if (opened?.status === "open") opened.puzzle.close();
     };
     void openPuzzle(puzzleId, device)
       .catch((): OpenResult => ({ status: "failed", reason: "unavailable" }))
       .then((found) => {
         opened = found;
-        if (left) close();
-        else setResult(found);
+        if (left) return close();
+        if (found.status === "open" && device.online !== undefined)
+          beside = openOnline(found.puzzle, device.online, {
+            saveToAccount: () =>
+              void device.account?.saveToAccount(puzzleId).catch(() => {}),
+            signInHref: homeHref(latest.current),
+            inviteHref,
+            roomHref: ({ gameId }) => gameHref(gameId, latest.current),
+          });
+        setOnline(beside);
+        setResult(found);
       });
     return () => {
       left = true;
@@ -62,6 +81,7 @@ export function PuzzlePage({
       return (
         <Editor
           puzzle={result.puzzle}
+          online={online}
           device={device}
           params={params}
           navigate={navigate}
