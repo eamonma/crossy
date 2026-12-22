@@ -12,8 +12,11 @@ import { CheckIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { ElectorChip } from "./voteView";
+import { identityColor } from "../identityRoster";
+import { useTheme } from "../useTheme";
 
 function Chip({ chip }: { chip: ElectorChip }) {
+  const isDark = useTheme().theme === "dark";
   return (
     <li
       className="relative leading-none"
@@ -43,7 +46,10 @@ function Chip({ chip }: { chip: ElectorChip }) {
             <AvatarImage src={chip.avatarUrl} alt="" />
           )}
           <AvatarFallback
-            style={{ backgroundColor: chip.color, color: "#fff" }}
+            style={{
+              backgroundColor: identityColor(chip.color, isDark),
+              color: "#fff",
+            }}
           >
             {chip.initial}
           </AvatarFallback>
