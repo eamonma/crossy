@@ -1210,7 +1210,8 @@ describe("the Studio's tables: a maker's letters, the API's alone (0020; INV-S8,
     for (const [kind, name] of [
       ["named", null],
       ["clash", "Mine"],
-      ["edition", null],
+      ["edition", "Mine"],
+      ["other", null],
     ])
       await expect(
         pool.query(
