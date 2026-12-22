@@ -23,6 +23,7 @@ vectors/
     navigation/
     completion/
     check/
+    numbering/
     client-store/
     clue-runs/
 ```
@@ -31,7 +32,7 @@ vectors/
   file is a bare JSON array of cases, UTF-8, prettier-formatted.
 - The directory name is the family. Runners MUST fail on a family they do not
   recognize; skipping silently is forbidden. The six families from PROTOCOL.md §13
-  plus `clue-runs` (PROTOCOL.md §12) are registered. `client-store` and `clue-runs`
+  plus `clue-runs` (PROTOCOL.md §12) and `numbering` are registered. `client-store` and `clue-runs`
   are _foreign_ families (see below): the engine runner discovers and shape-validates
   them but never executes them.
 - On a protocol version bump the outgoing suite is frozen under `frozen/vN-1/` and
@@ -472,6 +473,41 @@ successor of a `passed` close. Rejections follow the reducer convention: `then.e
 - The vote flow is unimplemented in the engine until Wave 15.2, so the family is
   discovered and shape-validated as hard passes but execution-skipped via the `check`
   entry in `vectors.skip.json` `families` (skipped-until-engine); Wave 15.2 rebinds it.
+
+## Numbering cases
+
+Standard crossword numbering from the grid pattern alone: which squares have a number, and which
+squares each entry covers. The web's boards and the Studio number a grid with it
+(`numberGrid` in `packages/engine`).
+
+```json
+{
+  "name": "a one-square run has no number and is not an entry",
+  "given": { "cols": 4, "rows": 2, "blocks": [1, 4, 5] },
+  "then": {
+    "numbers": { "2": 1, "3": 2, "6": 3 },
+    "across": [
+      { "number": 1, "squares": [2, 3] },
+      { "number": 3, "squares": [6, 7] }
+    ],
+    "down": [
+      { "number": 1, "squares": [2, 6] },
+      { "number": 2, "squares": [3, 7] }
+    ]
+  }
+}
+```
+
+- `given.voids` (optional) lists squares that are not part of the grid. `given.bars` (optional)
+  maps a square to its bars: `1` on its right edge, `2` on its bottom edge, `3` on both.
+- Both are Studio patterns. A puzzle in a room has black squares only.
+- `then` is complete, an exception to the assertion rule: a square missing from `numbers` has no
+  number, and `across` and `down` list every entry in number order.
+- A run of one square is not an entry and has no number.
+- The shape is closed, like navigation's: an unknown key fails.
+- The phones draw the numbers their puzzle carries and never work them out, so their runners
+  check the shape and skip execution (`families` in each `vectors.skip.json`) until one of them
+  edits a grid.
 
 ## Foreign families
 
