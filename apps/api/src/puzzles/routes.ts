@@ -6,7 +6,7 @@
 // is chosen by the dispatch rules and the ACL's fixed check order, and the response body carries
 // no solution or document content on any path. Full accounts only.
 import { Hono } from "hono";
-import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { deriveMask, toClientPuzzle } from "@crossy/protocol";
 import type { ClientPuzzle, Mask } from "@crossy/protocol";
@@ -15,7 +15,7 @@ import { fail } from "../http/errors";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { authMiddleware } from "../auth/middleware";
 import { dispatchIngest } from "./dispatch";
-import { puzzleDigest } from "./digest";
+import { addToLibrary } from "./library";
 
 /**
  * The `POST /puzzles` response (PROTOCOL.md §12). `puzzle` is `ClientPuzzle`: no solution field,
@@ -84,73 +84,29 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
       return fail(c, parsed.code, parsed.message);
     }
 
-    // Per-account content digest for dedup (DESIGN.md D23, PROTOCOL.md §12). Computed only now,
-    // after the document has translated and passed every domain check, so a rejection still
-    // returns its named 422/400 and never a 200. INV-6: the digest is solution-derived, a solution
-    // oracle, so it lives in its own server-side column and never appears on this response.
-    const contentDigest = puzzleDigest(parsed.puzzle);
+    // Into the caller's library, solutions included, server-side only (library.ts). A re-post of
+    // the same content finds the caller's own row and never blocks (DESIGN.md D23, PROTOCOL.md §12).
+    // `source.format` records the registry format on every ingest path, legacy included (DESIGN.md
+    // §7: a debugging fact, not behavior).
+    const added = await addToLibrary(deps.db, identity.userId, parsed, {
+      kind: "upload",
+      format: parsed.format,
+    });
+    if (!added.ok) return fail(c, added.code, added.message);
 
-    // Store the internal ServerPuzzle (solutions included) plus its detected features,
-    // server-side only. The client view drops the solution by type (INV-6). `createdBy`
-    // records the uploader (the JIT-upserted caller) so `GET /puzzles` can list their own
-    // uploads. `source.format` records the registry format on every ingest path, legacy
-    // included (DESIGN.md §7: a debugging fact, not behavior).
-    //
-    // ON CONFLICT (created_by, content_digest) DO NOTHING makes a re-post idempotent and atomic
-    // under the two-tabs / two-clicks race: the losing insert returns zero rows, never a copy.
-    // `targetWhere` matches the partial unique index's predicate (migration 0010).
-    const inserted = await deps.db
-      .insert(schema.puzzles)
-      .values({
-        data: parsed.puzzle,
-        features: parsed.features,
-        source: { kind: "upload", format: parsed.format },
-        createdBy: identity.userId,
-        // Display metadata parsed at the boundary; null when the document carried none. Stored
-        // in dedicated columns, never in `data`, so no solution rides along (INV-6).
-        title: parsed.title,
-        author: parsed.author,
-        contentDigest,
-      })
-      .onConflictDoNothing({
-        target: [schema.puzzles.createdBy, schema.puzzles.contentDigest],
-        where: sql`content_digest IS NOT NULL`,
-      })
-      .returning({ puzzleId: schema.puzzles.puzzleId });
-
-    // A digest match is a whole-object match (D23), so the existing row's puzzle is byte-identical
-    // to this one; the same projected ClientPuzzle serves both outcomes, and we never re-select
-    // the solution-bearing `data` column.
-    const puzzle = toClientPuzzle(parsed.puzzle);
-
-    if (inserted.length === 1) {
-      const view: PuzzleView = { puzzleId: inserted[0]!.puzzleId, puzzle };
-      return c.json(view, 201);
-    }
-
-    // Duplicate: never block (D23). Resolve to the caller's existing row and mark it. The
-    // re-select is scoped to the caller and reads only the id (never `data`), so a 200 reveals
-    // only that YOU already added this puzzle, never that another account holds it.
-    const existing = await deps.db
-      .select({ puzzleId: schema.puzzles.puzzleId })
-      .from(schema.puzzles)
-      .where(
-        and(
-          eq(schema.puzzles.createdBy, identity.userId),
-          eq(schema.puzzles.contentDigest, contentDigest),
-        ),
-      )
-      .limit(1);
+    // A digest match is a whole-object match (D23), so the row found holds this same puzzle, and
+    // the one client view, which drops the solution by type (INV-6), serves both outcomes.
     const view: PuzzleView = {
-      puzzleId: existing[0]!.puzzleId,
-      puzzle,
-      duplicate: true,
+      puzzleId: added.puzzleId,
+      puzzle: toClientPuzzle(parsed.puzzle),
+      ...(!added.added && { duplicate: true }),
     };
-    return c.json(view, 200);
+    return c.json(view, added.added ? 201 : 200);
   });
 
-  // GET /puzzles: the caller's uploaded puzzles, newest first. Visibility is `created_by =
-  // caller`, so a caller sees only their own uploads. Any authenticated caller may ask; a
+  // GET /puzzles: the caller's library, newest first: their uploads, and the current editions of what
+  // they made in the Studio (PROTOCOL.md §12c). Visibility is `created_by = caller`, so a caller
+  // sees only their own, and a retired puzzle is left out. Any authenticated caller may ask; a
   // guest never uploaded one (POST /puzzles is full-account-only), so their list is simply
   // empty, which needs no special case. Cursor pagination by `createdAt`.
   app.get("/", async (c) => {
@@ -184,6 +140,7 @@ export function puzzleRoutes(deps: AppDeps): Hono<ApiEnv> {
       .where(
         and(
           eq(schema.puzzles.createdBy, identity.userId),
+          isNull(schema.puzzles.retiredAt),
           before === null ? undefined : lt(schema.puzzles.createdAt, before),
         ),
       )

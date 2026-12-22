@@ -14,8 +14,8 @@ import type { FakeAuthProvider } from "@crossy/auth";
 import { applyMigrations } from "@crossy/db";
 import { endPools, stopContainer } from "@crossy/db/testing";
 import { toFill } from "@crossy/protocol/studio";
-import type { StudioDocument } from "@crossy/protocol/studio";
-import { createDocument } from "@crossy/studio";
+import type { CluePart, StudioDocument } from "@crossy/protocol/studio";
+import { createDocument, derive } from "@crossy/studio";
 import { createFakeFeatureFlags } from "../analytics/fake-feature-flags";
 import type { FakeFeatureFlags } from "../analytics/fake-feature-flags";
 import { buildApp } from "../app";
@@ -24,6 +24,7 @@ import { createDb } from "../db/client";
 import type { Db } from "../db/client";
 
 export const BOOT_TIMEOUT_MS = 180_000;
+const CONNECTIONS = 8;
 export const MINUTE = 60_000;
 export const DAY = 24 * 60 * MINUTE;
 
@@ -54,6 +55,13 @@ export interface Harness {
     method: string,
     path: string,
     options?: CallOptions,
+  ): Promise<Response>;
+  /** Any route of the API, not the Studio's alone. */
+  request(
+    maker: Maker,
+    method: string,
+    path: string,
+    body?: unknown,
   ): Promise<Response>;
   create(
     maker: Maker,
@@ -89,8 +97,19 @@ export async function startHarness(): Promise<Harness> {
   }
   const connectionString = container.getConnectionUri();
   await applyMigrations(connectionString);
-  const api = new Pool({ connectionString, options: "-c role=crossy_api" });
+  const api = new Pool({
+    connectionString,
+    options: "-c role=crossy_api",
+    max: CONNECTIONS,
+    idleTimeoutMillis: 0,
+  });
   api.on("error", () => undefined);
+  // Opened here and kept. On a Mac, connecting to a container now and then takes five seconds, which
+  // in a test that is the first to need several at once reads as a hang.
+  const opened = await Promise.all(
+    Array.from({ length: CONNECTIONS }, () => api.connect()),
+  );
+  for (const client of opened) client.release();
   const admin = new Pool({ connectionString });
   const db = createDb(api);
   const auth = await createFakeAuthProvider();
@@ -135,6 +154,16 @@ export async function startHarness(): Promise<Harness> {
         ...(body !== undefined && { body }),
       });
     },
+    async request(maker, method, path, body) {
+      return shared.request(path, {
+        method,
+        headers: {
+          authorization: `Bearer ${maker.token}`,
+          "content-type": "application/json",
+        },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      });
+    },
     async create(maker, document, id = randomUUID()) {
       const res = await harness.call(maker, "PUT", `/puzzles/${id}`, {
         body: { document },
@@ -172,5 +201,48 @@ export function puzzle(letters = "", title = "Untitled"): StudioDocument {
         ? { kind: "block" }
         : { kind: "open", fill: toFill(letter) };
   });
+  return document;
+}
+
+/**
+ * A 2 by 2 puzzle that can be published: these four letters, and a clue for each entry, which is
+ * `Clue for 1 across` where `clues` does not give one by its letters.
+ */
+export function finished(
+  letters: string,
+  {
+    title = "Small",
+    byline = "Ada",
+    clues = {},
+  }: {
+    title?: string;
+    byline?: string;
+    clues?: Record<string, string | CluePart[]>;
+  } = {},
+): StudioDocument {
+  const document = createDocument({
+    rows: 2,
+    cols: 2,
+    preset: "mini",
+    title,
+    byline,
+  });
+  [...letters].forEach((letter, i) => {
+    document.grid.squares[i] = { kind: "open", fill: toFill(letter) };
+  });
+  for (const entry of derive(document).entries) {
+    const clue =
+      clues[entry.letters!] ?? `Clue for ${entry.number} ${entry.dir}`;
+    document.answers[entry.letters!] = {
+      clues: [
+        {
+          id: `${entry.dir}${entry.number}`,
+          parts: typeof clue === "string" ? [{ t: clue }] : clue,
+          source: "maker",
+          accepted: true,
+        },
+      ],
+    };
+  }
   return document;
 }

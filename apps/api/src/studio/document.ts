@@ -14,6 +14,7 @@ import {
   migrate,
   SchemaTooNew,
 } from "@crossy/studio";
+import { isRefusal } from "./errors";
 import type { Refusal } from "./errors";
 
 export interface ReadyDocument {
@@ -35,13 +36,10 @@ export interface ReadyDocument {
 
 const PROBLEMS_SENT = 50;
 
-export function readDocument(
-  sent: unknown,
-  { upgraded = false } = {},
-): ReadyDocument | Refusal {
-  let latest: StudioDocument;
+/** A document in today's schema, or why it cannot be read. */
+export function openStored(document: unknown): StudioDocument | Refusal {
   try {
-    latest = migrate(sent);
+    return migrate(document);
   } catch (error) {
     if (error instanceof SchemaTooNew) return { error: "SCHEMA_UNKNOWN" };
     if (error instanceof DocumentUnreadable)
@@ -51,6 +49,14 @@ export function readDocument(
       };
     throw error;
   }
+}
+
+export function readDocument(
+  sent: unknown,
+  { upgraded = false } = {},
+): ReadyDocument | Refusal {
+  const latest = openStored(sent);
+  if (isRefusal(latest)) return latest;
   const document = upgraded ? latest : (sent as StudioDocument);
   const text = canonical(document);
   const { numbers } = derive(latest);

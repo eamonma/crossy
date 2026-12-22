@@ -17,7 +17,7 @@ import { shareRoutes } from "./share/routes";
 import { inviteHostMiddleware } from "./invite-host/routes";
 import { seatCredentialGate } from "./screens/seat-gate";
 import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
-import { deleteEverythingOf } from "./studio/repository";
+import { deleteMakersWork } from "./studio/publishing";
 import { studioRoutes } from "./studio/routes";
 
 /**
@@ -119,7 +119,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // The Studio (PROTOCOL.md section 12c): a maker's own puzzles, answers included, to that maker
   // alone. No other module reads it (INV-S10); the deletion of an account clears it.
   app.route("/studio", studioRoutes(deps));
-  app.route("/account", identityRoutes(deps, [deleteEverythingOf]));
+  app.route("/account", identityRoutes(deps, [deleteMakersWork]));
   // Self display identity (DESIGN.md name-onboarding, PROTOCOL.md §12): the caller's own name
   // read + write, in the identity module for cohesion. Works before any game exists.
   app.route("/me", meRoutes(deps));

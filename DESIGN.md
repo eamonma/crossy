@@ -232,7 +232,7 @@ Screen seats add one more read the other way (PROTOCOL.md section 12b): the sess
 | Table           | Writer  | Purpose                                                                                             |
 | --------------- | ------- | --------------------------------------------------------------------------------------------------- |
 | `users`         | API     | identity mirror (JIT upsert): display name, avatar, `is_anonymous`                                  |
-| `puzzles`       | API     | internal puzzle model including solutions (jsonb), features, source metadata                        |
+| `puzzles`       | API     | internal puzzle model including solutions (jsonb), features, source metadata; `retired_at` while a Studio edition is out of its maker's library, never set on an upload (migration 0021) |
 | `games`         | API     | session identity: `puzzle_id`, `puzzle_snapshot` (jsonb), `invite_code`, `created_by`, `created_at` |
 | `memberships`   | API     | `(game_id, user_id, role, joined_at)`, `UNIQUE(game_id, user_id)`; join and role change are upserts                                                               |
 | `game_denylist` | API     | `(game_id, user_id)`: kicked users                                                                  |
@@ -243,6 +243,7 @@ Screen seats add one more read the other way (PROTOCOL.md section 12b): the sess
 | `studio_puzzles` | API    | a puzzle being made in the Studio, letters included: one row per puzzle with the whole document, its `revision` and the columns its list shows; no session grant (INV-S10, `design/studio/ARCHITECTURE.md` section 9) |
 | `studio_snapshots` | API  | unchanging copies of a Studio document; no UPDATE grant (INV-S8), no session grant |
 | `studio_versions` | API   | the versions a maker can see, each a pointer to a snapshot; no session grant |
+| `studio_editions` | API   | what a maker published: the `puzzles` row each edition is, what it changed, when it was published and withdrawn; only `withdrawn_at` can be updated (INV-S8), no session grant (migration 0021) |
 | `game_state`    | session | `status`, `board` (jsonb), `last_seq`, `first_fill_at`, `completed_at`, `abandoned_at`, `stats`, `recent_command_ids` (bounded ring of the last K applied `commandId`s) |
 | `cell_events`   | session | append-only event log                                                                               |
 | `check_events`  | session | append-only room-check log: `(game_id, seq, user_id, at)` per accepted check (the passing `puzzleChecked`; D27, D32) |
