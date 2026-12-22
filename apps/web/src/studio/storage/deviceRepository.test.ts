@@ -34,11 +34,13 @@ describe("puzzles on this device", () => {
     now = 2000;
     const result = await tab().save(id, CAT, 1, { undo: [], redo: [] });
     expect(result).toEqual({ status: "saved", revision: 2, at: 2000 });
+    // A save without undo steps leaves the ones that are there.
+    await tab().save(id, CAT, 2);
     const later = tab();
     const stored = await later.open(id);
     expect(drawing(stored!.document)).toEqual(["CAT", "#..", "..."]);
     expect(stored).toMatchObject({
-      revision: 2,
+      revision: 3,
       history: { undo: [], redo: [] },
     });
     expect(await later.list()).toEqual([

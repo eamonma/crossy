@@ -6,6 +6,7 @@ import type { PuzzleRepository, StoredPuzzle } from "../contracts";
 import type { TabChannel } from "../storage/changes";
 import { createEditLock } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
+import type { UnsavedStore } from "../storage/unsaved";
 import { createListeners } from "./listeners";
 import { createSaveLoop } from "./saveLoop";
 import { createStudioStore } from "./studioStore";
@@ -29,6 +30,8 @@ export interface OpenedPuzzle {
   editHere(): void;
   /** Save now, after a failure or before leaving. */
   save(): Promise<void>;
+  /** The page may be about to go: write down what is not saved, at once, and try to save it. */
+  leaving(): void;
   /** The puzzle was deleted in another tab: bring it back, with what is here. */
   restore(): Promise<void>;
   close(): void;
@@ -47,13 +50,14 @@ export interface OpenDeps {
   channel: TabChannel;
   locks: Locks | null;
   now: () => number;
+  unsaved: UnsavedStore;
 }
 
 export async function openPuzzle(
   id: string,
   deps: OpenDeps,
 ): Promise<OpenResult> {
-  const { repository, channel, locks, now } = deps;
+  const { repository, channel, locks, now, unsaved } = deps;
   /** A saved copy in today's shape. */
   const current = (stored: StoredPuzzle): StoredPuzzle => ({
     ...stored,
@@ -87,6 +91,7 @@ export async function openPuzzle(
     store,
     repository,
     revision: stored.revision,
+    allSaved: () => unsaved.forget(id),
     changedElsewhere(theirs, ours) {
       // INV-S6: the saved copy stands, and the one that lost is kept as a puzzle of its own.
       store.setEditable(false);
@@ -108,6 +113,19 @@ export async function openPuzzle(
       );
     },
   });
+  /** Take up what was typed as this puzzle's page last closed, if nothing was saved since. */
+  function takeUp(): void {
+    const left = unsaved.read(id);
+    if (left === null) return;
+    if (left.revision === loop.revision())
+      try {
+        store.replace(migrate(left.document), store.history());
+        return; // Kept until it is saved.
+      } catch {
+        // It cannot be read; the saved copy stands.
+      }
+    unsaved.forget(id);
+  }
   function adopt(theirs: StoredPuzzle): void {
     shown = theirs.revision;
     loop.adopt(current(theirs));
@@ -138,6 +156,7 @@ export async function openPuzzle(
         if (closed || lock.state() !== "here") return;
         store.setEditable(true);
         say({ elsewhere: false });
+        takeUp();
       });
     },
   });
@@ -154,6 +173,13 @@ export async function openPuzzle(
       save: () => {
         loop.retry();
         return loop.flush();
+      },
+      leaving() {
+        if (loop.dirty()) {
+          const { document } = store.read();
+          unsaved.keep(id, { revision: loop.revision(), document });
+        }
+        void loop.flush();
       },
       async restore() {
         await repository.restore(id);

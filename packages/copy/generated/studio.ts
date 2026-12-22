@@ -183,10 +183,10 @@ export const studio = {
      */
     title: "New puzzle",
     /**
-     * You can change all of this later.
+     * This makes an empty grid. You add the black squares.
      * Note: Under the heading of the box that makes a new puzzle.
      */
-    description: "You can change all of this later.",
+    description: "This makes an empty grid. You add the black squares.",
     /**
      * Size
      * Note: Label over the choice of grid size.
@@ -1135,6 +1135,16 @@ export const studio = {
      * Note: Command that brings a panel on screen.
      */
     showPanel: (args: { panel: string }): string => "Show " + args.panel,
+    /**
+     * Go to the next panel
+     * Note: Command that moves the keyboard from the grid to a panel, and from one panel to the next.
+     */
+    nextPanel: "Go to the next panel",
+    /**
+     * Go to the previous panel
+     * Note: Command that moves the keyboard back a panel.
+     */
+    previousPanel: "Go to the previous panel",
     /**
      * This layout is not changed
      * Note: Why Reset layout cannot run.

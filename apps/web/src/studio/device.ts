@@ -7,6 +7,8 @@ import { createPreferenceStore } from "./storage/preferences";
 import { createTabChannel } from "./storage/changes";
 import type { TabChannel } from "./storage/changes";
 import type { Locks } from "./storage/editLock";
+import { createUnsavedStore } from "./storage/unsaved";
+import type { UnsavedStore } from "./storage/unsaved";
 import { definitionsNotReady, fillNotReady } from "./notReady";
 
 export interface StudioDevice {
@@ -15,6 +17,7 @@ export interface StudioDevice {
   channel: TabChannel;
   locks: Locks | null;
   storage: Storage | null;
+  unsaved: UnsavedStore;
   now: () => number;
   newId: () => string;
 }
@@ -51,6 +54,7 @@ export function createStudioDevice(): StudioDevice {
     channel,
     locks: allowed(() => navigator.locks),
     storage,
+    unsaved: createUnsavedStore(storage),
     now,
     newId,
   };

@@ -30,7 +30,8 @@ export function GridPicture({
       <path
         d={lines}
         stroke="var(--silhouette-line)"
-        strokeWidth={cols / 300}
+        strokeWidth={0.6}
+        vectorEffect="non-scaling-stroke"
         fill="none"
       />
       <path
@@ -43,7 +44,8 @@ export function GridPicture({
         height={rows}
         fill="none"
         stroke="var(--silhouette-frame)"
-        strokeWidth={cols / 75}
+        strokeWidth={2}
+        vectorEffect="non-scaling-stroke"
       />
     </svg>
   );

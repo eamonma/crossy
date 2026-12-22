@@ -27,7 +27,7 @@ import type { Command } from "../../commands/types";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
-import { focusBoard, useSession, useStudio } from "../contracts";
+import { useSession, useStudio } from "../contracts";
 import type {
   ActionContext,
   LayoutControls,
@@ -234,23 +234,23 @@ export function Editor({
 
   // ---- leaving with something unsaved
   useEffect(() => {
-    const saveNow = (): void => {
-      if (document.visibilityState === "hidden") void puzzle.save();
+    // A phone may end a hidden page without another word, so hidden counts as leaving.
+    const hidden = (): void => {
+      if (document.visibilityState === "hidden") puzzle.leaving();
     };
+    // A save under way is written down as the page goes. Only one that failed is worth a warning.
     const warn = (e: BeforeUnloadEvent): void => {
-      const { status } = store.read().save;
-      if (status === "saved") return;
-      void puzzle.save();
-      e.preventDefault();
+      if (store.read().save.status === "failed") e.preventDefault();
     };
-    document.addEventListener("visibilitychange", saveNow);
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", puzzle.leaving);
     window.addEventListener("beforeunload", warn);
     return () => {
-      document.removeEventListener("visibilitychange", saveNow);
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", puzzle.leaving);
       window.removeEventListener("beforeunload", warn);
     };
   }, [puzzle, store]);
-  useEffect(() => focusBoard(), []);
 
   const publish = async (): Promise<void> => {
     const result = await services.publish.publish(store.read().document);
@@ -286,6 +286,7 @@ export function Editor({
         layouts={layouts}
         Board={BoardStandIn}
         panelProps={panelProps}
+        registry={registry}
         form={form}
         phoneTab={phoneTab}
         onPhoneTab={setPhoneTab}

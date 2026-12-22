@@ -68,6 +68,7 @@ export function PanelMenu({
       <DropdownMenuContent
         className="w-52"
         align="center"
+        collisionPadding={8}
         onCloseAutoFocus={(e) => {
           // Moving with the keys has already taken focus.
           if (document.activeElement?.closest(".st-move") != null)

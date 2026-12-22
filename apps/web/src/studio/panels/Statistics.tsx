@@ -23,6 +23,9 @@ export function Statistics({ studio }: PanelProps) {
     words.ofTotal({ count, total: numbers.wordCount });
   return (
     <div className="st-stats">
+      <h2 className="m-0 text-body font-semibold">
+        {Copy.studio.panels.statistics.title}
+      </h2>
       <dl className="st-figures">
         <Figure
           name={words.words}
@@ -120,10 +123,7 @@ function Figure({
     <div>
       <dt className="text-caption text-text-muted">{name}</dt>
       <dd
-        className={cx(
-          "m-0 text-lead font-medium tabular-nums",
-          warn && "text-danger-text",
-        )}
+        className={cx("m-0 text-lead font-medium", warn && "text-danger-text")}
       >
         {value}
       </dd>

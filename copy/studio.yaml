@@ -122,7 +122,7 @@ messages:
     text: New puzzle
     note: Heading of the box that makes a new puzzle.
   studio.create.description:
-    text: You can change all of this later.
+    text: This makes an empty grid. You add the black squares.
     note: Under the heading of the box that makes a new puzzle.
   studio.create.size:
     text: Size
@@ -691,6 +691,12 @@ messages:
     text: "Show {panel}"
     args: { panel: string }
     note: Command that brings a panel on screen.
+  studio.actions.nextPanel:
+    text: Go to the next panel
+    note: Command that moves the keyboard from the grid to a panel, and from one panel to the next.
+  studio.actions.previousPanel:
+    text: Go to the previous panel
+    note: Command that moves the keyboard back a panel.
   studio.actions.unchanged:
     text: This layout is not changed
     note: Why Reset layout cannot run.

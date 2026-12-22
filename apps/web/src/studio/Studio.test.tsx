@@ -1,0 +1,342 @@
+// @vitest-environment happy-dom
+// The Studio as a person meets it: a puzzle made, typed in, left and found again; panels moved and
+// closed without a mouse; and the plain words when something is not there. Storage is a real
+// IndexedDB, in memory.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CommandMenuProvider } from "../commands/CommandMenuProvider";
+import { NavPrefsProvider } from "../ui/useNavPrefs";
+import { ThemeProvider } from "../ui/useTheme";
+import { fakeServices } from "./contracts/fakes";
+import type { StudioDevice } from "./device";
+import Studio from "./Studio";
+import { createDeviceRepository } from "./storage/deviceRepository";
+import { fakeLocks, tabRow } from "./storage/testTabs";
+import { createUnsavedStore } from "./storage/unsaved";
+
+/** `act`, on only while it runs: a save lands whenever it lands, and that is not a mistake here. */
+async function doing(work: () => Promise<unknown>): Promise<void> {
+  const flag = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  flag.IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () => void (await work()));
+  flag.IS_REACT_ACT_ENVIRONMENT = false;
+}
+
+let host: HTMLElement;
+let root: Root;
+let device: StudioDevice;
+let at: string;
+let width: number;
+
+function makeDevice(indexedDB: IDBFactory | null): StudioDevice {
+  let ids = 0;
+  const kept = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void kept.set(key, value),
+    removeItem: (key: string) => void kept.delete(key),
+  } as unknown as Storage;
+  const channel = tabRow()();
+  const newId = (): string => `p${++ids}`;
+  return {
+    repository: createDeviceRepository({
+      indexedDB,
+      now: Date.now,
+      newId,
+      channel,
+    }),
+    services: fakeServices(),
+    channel,
+    locks: fakeLocks(),
+    storage,
+    unsaved: createUnsavedStore(storage),
+    now: Date.now,
+    newId,
+  };
+}
+
+beforeEach(() => {
+  at = "/studio";
+  width = 1440;
+  device = makeDevice(new IDBFactory());
+  // happy-dom lays nothing out: give the room a size.
+  for (const [side, size] of [
+    ["clientWidth", () => width],
+    ["clientHeight", () => 848],
+  ] as const)
+    Object.defineProperty(HTMLElement.prototype, side, {
+      configurable: true,
+      get: size,
+    });
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width: 767px") && width < 768,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await doing(async () => root.unmount());
+  host.remove();
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+async function show(): Promise<void> {
+  const id = at.split("/")[2];
+  await doing(async () =>
+    root.render(
+      <ThemeProvider>
+        <NavPrefsProvider>
+          <CommandMenuProvider>
+            <Studio
+              puzzleId={id}
+              params={new URLSearchParams()}
+              device={device}
+              navigate={(to) => {
+                at = to;
+                void show();
+              }}
+            />
+          </CommandMenuProvider>
+        </NavPrefsProvider>
+      </ThemeProvider>,
+    ),
+  );
+}
+/** Leave the page and come back to it, as a reload does. */
+async function reload(): Promise<void> {
+  await doing(async () => root.unmount());
+  root = createRoot(host);
+  await show();
+}
+
+const named = (name: string | RegExp, role = "*"): HTMLElement | undefined =>
+  [...document.querySelectorAll<HTMLElement>(role)].find((element) => {
+    const label = element.getAttribute("aria-label") ?? element.textContent;
+    return typeof name === "string"
+      ? label?.trim() === name
+      : name.test(label ?? "");
+  });
+async function find(name: string | RegExp, role = "button, a, [role]") {
+  let found: HTMLElement | undefined;
+  await vi.waitFor(async () => {
+    await doing(async () => {});
+    found = named(name, role);
+    expect(found, String(name)).toBeDefined();
+  });
+  return found!;
+}
+const press = async (name: string | RegExp, role?: string): Promise<void> => {
+  const element = await find(name, role);
+  await doing(async () => element.click());
+};
+const key = async (
+  pressed: string,
+  held: KeyboardEventInit = {},
+): Promise<void> => {
+  await doing(async () => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: pressed,
+        bubbles: true,
+        cancelable: true,
+        ...held,
+      }),
+    );
+  });
+};
+const type = async (name: string, value: string): Promise<void> => {
+  const field = document.getElementById(
+    [...document.querySelectorAll("label")].find((l) => l.textContent === name)!
+      .htmlFor,
+  ) as HTMLInputElement;
+  const proto = Object.getPrototypeOf(field) as object;
+  await doing(async () => {
+    Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+};
+const panel = (id: string): HTMLElement =>
+  document.querySelector<HTMLElement>(`[data-panel="${id}"]`)!;
+const text = (): string => document.body.textContent ?? "";
+
+async function newPuzzle(): Promise<void> {
+  await show();
+  await press("New puzzle");
+  await press("Create puzzle");
+  await find(/^\?+$/, "[data-studio-board]");
+  await vi.waitFor(async () => {
+    await doing(async () => {});
+    expect(text()).toContain("Saved");
+  });
+}
+
+describe("your puzzles", () => {
+  it("makes one, and finds it again with what was typed and its title", async () => {
+    await newPuzzle();
+    expect(at).toBe("/studio/p1");
+    document.querySelector<HTMLElement>("[data-studio-board]")!.focus();
+    await key("c");
+    await key("a");
+    await key("t");
+    const title = document.querySelector<HTMLInputElement>(".st-title-field")!;
+    await doing(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(title, "Pets");
+      title.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await reload();
+    await find(/^CAT\?+$/, "[data-studio-board]");
+    await press("Your puzzles");
+    await find(/Pets.*1% filled/, "a");
+  });
+
+  it("deletes with Undo, and keeps what was deleted", async () => {
+    await newPuzzle();
+    await press("Your puzzles");
+    const menu = await find("Options for Untitled");
+    await doing(async () => {
+      menu.focus();
+      menu.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    await press("Delete", '[role="menuitem"]');
+    await find("Untitled was deleted.", "span");
+    await press(/Show 1 deleted puzzle/);
+    await find("Restore Untitled");
+    await press("Undo");
+    await find(/Untitled.*filled/, "a");
+    expect(named("Restore Untitled")).toBeUndefined();
+  });
+
+  it("asks for a size that fits before it makes one", async () => {
+    await show();
+    await press("New puzzle");
+    const custom = await find("Another size", "label");
+    await doing(async () => custom.querySelector("input")!.click());
+    await type("Columns", "40");
+    expect(text()).toContain("Use a number from 3 to 25.");
+    const create = (await find("Create puzzle")) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    await type("Columns", "7");
+    expect(create.disabled).toBe(false);
+  });
+
+  it("says plainly when the browser keeps nothing", async () => {
+    device = makeDevice(null);
+    await show();
+    await find("This browser isn’t saving puzzles.", "h2");
+  });
+
+  it("says plainly when a puzzle is not here", async () => {
+    at = "/studio/lost";
+    await show();
+    await find("This puzzle isn’t in this browser.", "h1");
+    await press("Your puzzles");
+    expect(at).toBe("/studio");
+  });
+});
+
+describe("the frame", () => {
+  it("shows the layout chosen, and its panels by name", async () => {
+    await newPuzzle();
+    expect(panel("themeEntries").hidden).toBe(false);
+    await press("All fill tools", '[role="radio"]');
+    for (const id of ["grid", "fill", "todo", "statistics", "wordList"])
+      expect(panel(id).hidden, id).toBe(false);
+    expect(panel("themeEntries").hidden).toBe(true);
+    expect(panel("statistics").textContent).toContain("Word count30");
+  });
+
+  it("moves a panel with the keyboard alone, and Undo puts it back", async () => {
+    await newPuzzle();
+    await press("Fill and to do", '[role="radio"]');
+    const element = panel("todo");
+    const before = element.style.left;
+    (await find("To do panel")).focus();
+    await key("m");
+    await find("Move To do", '[role="group"]');
+    await key("End");
+    await press("Move here");
+    expect(panel("todo").style.left).not.toBe(before);
+    // Never moved in the page, so nothing in it is lost.
+    expect(panel("todo")).toBe(element);
+    expect(document.activeElement).toBe(await find("To do panel"));
+    await find("Fill and to do, changed", '[role="radio"]');
+    await key("z", { ctrlKey: true });
+    expect(panel("todo").style.left).toBe(before);
+  });
+
+  it("closes a panel from its name, and says how to get it back", async () => {
+    await newPuzzle();
+    await press("Fill", '[role="radio"]');
+    (await find("Fill panel")).focus();
+    await key("Delete");
+    expect(panel("fill").hidden).toBe(true);
+    await find("Fill panel closed.", "span");
+    await press("Undo", ".st-notice button");
+    expect(panel("fill").hidden).toBe(false);
+  });
+
+  it("sizes from a line with arrows, never past the grid's minimum", async () => {
+    await newPuzzle();
+    await press("Fill", '[role="radio"]');
+    const line = await find("Width of Fill", '[role="separator"]');
+    line.focus();
+    const now = () => Number(line.getAttribute("aria-valuenow"));
+    const start = now();
+    await key("ArrowLeft", { shiftKey: true });
+    expect(now()).toBeGreaterThan(start);
+    await key("End");
+    expect(now()).toBe(Number(line.getAttribute("aria-valuemax")));
+    expect(parseInt(panel("grid").style.width)).toBeGreaterThanOrEqual(300);
+  });
+
+  it("F6 goes from the grid round the panels", async () => {
+    await newPuzzle();
+    await press("Fill", '[role="radio"]');
+    document.querySelector<HTMLElement>("[data-studio-board]")!.focus();
+    await key("F6");
+    expect(document.activeElement).toBe(await find("Fill panel"));
+    await key("F6");
+    expect(document.activeElement!.hasAttribute("data-studio-board")).toBe(
+      true,
+    );
+  });
+
+  it("lists every command, with why one cannot run", async () => {
+    await newPuzzle();
+    await press("Commands");
+    const row = await find(/^Undo/, "[cmdk-item]");
+    expect(row.textContent).toContain("Nothing to undo");
+    await press(/^Show Statistics/, "[cmdk-item]");
+    await vi.waitFor(() => expect(panel("statistics").hidden).toBe(false));
+  });
+
+  it("says publishing is not available, and that nothing was sent", async () => {
+    await newPuzzle();
+    await press("Publish puzzle");
+    await find("Publishing isn’t available yet.", "h2");
+    expect(text()).toContain("Nothing was sent.");
+  });
+
+  it("on a phone: the grid with tabs under it, and nothing to move", async () => {
+    width = 390;
+    await newPuzzle();
+    expect(document.querySelectorAll('[role="separator"]')).toHaveLength(0);
+    expect(named("Fill panel")).toBeUndefined();
+    await press("C", ".key");
+    await find(/^C\?+$/, "[data-studio-board]");
+    await press("Theme", '[role="tab"]');
+    expect(panel("themeEntries").hidden).toBe(false);
+    expect(panel("grid").hidden).toBe(false);
+  });
+});

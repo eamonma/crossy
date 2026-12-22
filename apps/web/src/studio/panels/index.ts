@@ -4,13 +4,18 @@ import { Copy } from "@crossy/copy/studio";
 import type { PanelDefinition, PanelId } from "../contracts";
 import { panelBook } from "../layout/format";
 import type { PanelBook } from "../layout/format";
-import { NotBuilt } from "./NotBuilt";
+import { notBuilt } from "./NotBuilt";
 import { Statistics } from "./Statistics";
 
-type Rest = Omit<PanelDefinition, "id" | "title" | "tab" | "about">;
+type Rest = Omit<
+  PanelDefinition,
+  "id" | "title" | "tab" | "about" | "Component"
+> &
+  Partial<Pick<PanelDefinition, "Component">>;
 const define = (id: PanelId, rest: Rest): PanelDefinition => ({
   id,
   ...Copy.studio.panels[id],
+  Component: notBuilt(id),
   ...rest,
 });
 
@@ -20,14 +25,12 @@ export const PANELS: readonly PanelDefinition[] = [
     idealSize: "wide",
     side: "right",
     phone: "tab",
-    Component: NotBuilt,
   }),
   define("todo", {
     minSize: [168, 160],
     idealSize: "narrow",
     side: "left",
     phone: "tab",
-    Component: NotBuilt,
   }),
   define("statistics", {
     minSize: [220, 180],
@@ -41,28 +44,24 @@ export const PANELS: readonly PanelDefinition[] = [
     idealSize: "wide",
     side: "right",
     phone: "tab",
-    Component: NotBuilt,
   }),
   define("problems", {
     minSize: [260, 200],
     idealSize: "narrow",
     side: "right",
     phone: "tab",
-    Component: NotBuilt,
   }),
   define("wordList", {
     minSize: [184, 200],
     idealSize: "narrow",
     side: "left",
     phone: "tab",
-    Component: NotBuilt,
   }),
   define("themeEntries", {
     minSize: [280, 240],
     idealSize: "wide",
     side: "left",
     phone: "tab",
-    Component: NotBuilt,
   }),
 ];
 

@@ -28,8 +28,7 @@ export function PuzzlePage({
     const close = (): void => {
       if (opened?.status === "open") opened.puzzle.close();
     };
-    const { repository, channel, locks, now } = device;
-    void openPuzzle(puzzleId, { repository, channel, locks, now })
+    void openPuzzle(puzzleId, device)
       .catch((): OpenResult => ({ status: "failed", reason: "unavailable" }))
       .then((found) => {
         opened = found;

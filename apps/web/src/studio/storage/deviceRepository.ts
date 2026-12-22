@@ -148,7 +148,9 @@ export function createDeviceRepository({
     await Promise.all([
       done(store(SUMMARIES).put(row)),
       done(store(DOCUMENTS).put({ id: row.id, document })),
-      done(store(HISTORIES).put({ id: row.id, history })),
+      ...(history === undefined
+        ? []
+        : [done(store(HISTORIES).put({ id: row.id, history }))]),
     ]);
   }
 
@@ -160,7 +162,9 @@ export function createDeviceRepository({
       done(store(DOCUMENTS).get(row.id)) as Promise<{
         document: StudioDocument;
       }>,
-      done(store(HISTORIES).get(row.id)) as Promise<{ history: unknown }>,
+      done(store(HISTORIES).get(row.id)) as Promise<
+        { history: unknown } | undefined
+      >,
     ]);
     return {
       id: row.id,

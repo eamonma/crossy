@@ -21,9 +21,12 @@ import { Button } from "@/components/ui/button";
 import { Keyboard } from "../../ui/Keyboard";
 import { BOARD_KEYS, focusBoard, useStudio } from "../contracts";
 import type {
+  ActionRegistry,
+  KeyBinding,
   PanelDefinition,
   PanelId,
   PanelProps,
+  StudioAction,
   StudioBoardComponent,
 } from "../contracts";
 import {
@@ -61,6 +64,8 @@ export interface WorkspaceProps {
   form: "desktop" | "phone";
   phoneTab: PhoneTab;
   onPhoneTab: (tab: PhoneTab) => void;
+  /** Where commands about the room are added. */
+  registry: ActionRegistry;
   /** Say something to a screen reader. */
   say: (text: string) => void;
   onClosed: (panel: PanelId) => void;
@@ -188,6 +193,12 @@ export function Workspace(props: WorkspaceProps) {
     },
     [layouts, say],
   );
+
+  // The grid takes the keyboard as soon as there is room to draw it.
+  const drawn = room !== null;
+  useEffect(() => {
+    if (drawn && ref.current !== null) focusBoard(ref.current);
+  }, [drawn, ref]);
 
   // ---- moving a panel
   const placesOf = (id: PanelId): Place[] =>
@@ -424,33 +435,71 @@ export function Workspace(props: WorkspaceProps) {
     if (e.defaultPrevented || phone) return;
     if (e.key === "Escape" && state.maximized !== null) {
       e.preventDefault();
-      wantsFocus.current = state.maximized;
-      layouts.maximize(null);
-      say(Copy.studio.said.restored);
+      maximize(state.maximized!, false);
       return;
     }
-    if (e.key !== "F6" || solved === null) return;
-    e.preventDefault();
+  };
+  // F6 goes from the grid to each panel and round again, as in a desktop app. The grid takes Tab,
+  // so this is the way out of it.
+  const step = (by: 1 | -1): void => {
+    const within = ref.current;
+    if (within === null || solved === null) return;
     const stops = solved.cells.flatMap((cell) =>
       cell.state === "rail" ? [] : [cell.on],
     );
-    const target = e.target as HTMLElement;
+    if (stops.length === 0) return;
+    const from = within.contains(document.activeElement)
+      ? document.activeElement
+      : null;
     const here =
-      target.closest<HTMLElement>("[data-handle]")?.dataset["handle"] ??
-      target.closest<HTMLElement>("[data-panel]")?.dataset["panel"];
+      from?.closest<HTMLElement>("[data-handle]")?.dataset["handle"] ??
+      from?.closest<HTMLElement>("[data-panel]")?.dataset["panel"];
     const i = stops.indexOf(here as PanelId);
     const next =
-      stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length]!;
-    if (next === "grid") focusBoard(ref.current!);
-    else
-      ref
-        .current!.querySelector<HTMLElement>(`[data-handle="${next}"]`)
-        ?.focus();
+      stops[(Math.max(i, by < 0 ? 0 : -1) + by + stops.length) % stops.length]!;
+    if (next === "grid") focusBoard(within);
+    else within.querySelector<HTMLElement>(`[data-handle="${next}"]`)?.focus();
   };
+  const latestStep = useRef(step);
+  useEffect(() => {
+    latestStep.current = step;
+  });
+  const { registry } = props;
+  useEffect(() => {
+    if (phone) return;
+    const go = (
+      id: string,
+      title: string,
+      key: KeyBinding,
+      by: 1 | -1,
+    ): StudioAction => ({
+      id,
+      title,
+      group: "layout",
+      target: "layout",
+      keys: [key],
+      enabled: () => true,
+      run: () => latestStep.current(by),
+    });
+    const { nextPanel, previousPanel } = Copy.studio.actions;
+    return registry.add([
+      go("layout.next", nextPanel, { key: "F6" }, 1),
+      go("layout.previous", previousPanel, { key: "F6", shift: true }, -1),
+    ]);
+  }, [registry, phone]);
 
   // ---- drawing
   const shown = useRef(new Set<PanelId>());
   for (const id of rects.keys()) shown.current.add(id);
+  const maximize = (id: PanelId, on: boolean): void => {
+    wantsFocus.current = id;
+    layouts.maximize(on ? id : null);
+    say(
+      on
+        ? Copy.studio.said.maximized({ panel: panelTitle(id) })
+        : Copy.studio.said.restored,
+    );
+  };
   const menuFor = (id: PanelId, trigger: ReactNode): ReactNode => (
     <PanelMenu
       id={id}
@@ -472,15 +521,7 @@ export function Workspace(props: WorkspaceProps) {
       onNudge={(axis, by) => nudge(id, axis, by)}
       onChange={(next, about, text) => change(next, about, text)}
       onClosed={() => props.onClosed(id)}
-      onMaximize={(on) => {
-        wantsFocus.current = id;
-        layouts.maximize(on ? id : null);
-        say(
-          on
-            ? Copy.studio.said.maximized({ panel: panelTitle(id) })
-            : Copy.studio.said.restored,
-        );
-      }}
+      onMaximize={(on) => maximize(id, on)}
     >
       {trigger}
     </PanelMenu>
@@ -510,7 +551,7 @@ export function Workspace(props: WorkspaceProps) {
         props.onClosed(id);
       }
     },
-    onDoubleClick: () => layouts.maximize(state.maximized === id ? null : id),
+    onDoubleClick: () => maximize(id, true),
   });
 
   const expand = (id: PanelId): void => {
@@ -637,9 +678,7 @@ export function Workspace(props: WorkspaceProps) {
             variant="secondary"
             data-handle={state.maximized}
             onClick={() => {
-              wantsFocus.current = state.maximized;
-              layouts.maximize(null);
-              say(Copy.studio.said.restored);
+              maximize(state.maximized!, false);
             }}
           >
             {words.restore}

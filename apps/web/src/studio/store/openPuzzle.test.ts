@@ -6,8 +6,10 @@ import type { Command, PuzzleRepository } from "../contracts";
 import { createDeviceRepository } from "../storage/deviceRepository";
 import { HAND_OVER_MS } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
+import { createUnsavedStore } from "../storage/unsaved";
 import { fakeLocks, tabRow } from "../storage/testTabs";
 import { openPuzzle } from "./openPuzzle";
+import { PAUSE_MS } from "./saveLoop";
 import type { OpenedPuzzle } from "./openPuzzle";
 
 let device: IDBFactory;
@@ -15,11 +17,13 @@ let locks: Locks;
 let channel: ReturnType<typeof tabRow>;
 let opened: OpenedPuzzle[] = [];
 let ids = 0;
+let kept: Map<string, string>;
 beforeEach(() => {
   device = new IDBFactory();
   locks = fakeLocks();
   channel = tabRow();
   opened = [];
+  kept = new Map();
 });
 afterEach(() => {
   for (const puzzle of opened) puzzle.close();
@@ -41,6 +45,11 @@ function tab(over: { locks?: Locks | null } = {}) {
         channel: mine,
         locks: over.locks === undefined ? locks : over.locks,
         now: Date.now,
+        unsaved: createUnsavedStore({
+          getItem: (key) => kept.get(key) ?? null,
+          setItem: (key, value) => void kept.set(key, value),
+          removeItem: (key) => void kept.delete(key),
+        }),
       });
       if (result.status !== "open") throw new Error(result.status);
       opened.push(result.puzzle);
@@ -92,6 +101,69 @@ describe("an open puzzle", () => {
     const again = await tab().open(id);
     await editable(again);
     expect(row(again)).toBe("CAT");
+  });
+
+  it("keeps the last letters of a page that was gone before it could save", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    // A page the browser ends: its save is never answered.
+    const ended = await here.open(id, {
+      ...here.repository,
+      save: () => new Promise(() => {}),
+    });
+    await editable(ended);
+    ended.store.run(letter(0, "C"));
+    ended.store.run(letter(1, "A"));
+    ended.leaving();
+    locks = fakeLocks(); // its lock went with it
+    const again = await tab().open(id);
+    await vi.waitFor(() => expect(row(again)).toBe("CA."));
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+    expect(drawing((await here.repository.open(id))!.document)).toEqual([
+      "CA.",
+    ]);
+  });
+
+  it("drops what a page left behind once something newer is saved", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    kept.set(
+      `crossy-studio-unsaved:${id}`,
+      JSON.stringify({ revision: 0, document: drawn(["OLD"]) }),
+    );
+    const puzzle = await here.open(id);
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+    expect(row(puzzle)).toBe("...");
+  });
+
+  it("saves the undo steps on a pause and on the way out, never with every letter", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["......"]));
+    const save = vi.fn(here.repository.save);
+    const puzzle = await here.open(id, { ...here.repository, save });
+    await editable(puzzle);
+    for (const [i, c] of [..."ABCDEF"].entries()) {
+      puzzle.store.run(letter(i, c));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const withSteps = () => save.mock.calls.filter((call) => call.length > 3);
+    expect(save.mock.calls.length).toBeGreaterThan(1);
+    expect(withSteps()).toHaveLength(0);
+    await vi.waitFor(() => expect(withSteps()).toHaveLength(1), {
+      timeout: PAUSE_MS + 500,
+    });
+    // What is kept is the document and its own steps, together.
+    const [, document, , history] = withSteps()[0]! as [
+      string,
+      unknown,
+      number,
+      { undo: unknown[] },
+    ];
+    expect(document).toBe(puzzle.store.read().document);
+    expect(history.undo).toHaveLength(6);
+    puzzle.store.run(letter(0, "Z"));
+    puzzle.leaving();
+    await vi.waitFor(() => expect(withSteps()).toHaveLength(2));
   });
 
   it("lets one tab edit, and shows the other what it does", async () => {
@@ -192,8 +264,8 @@ describe("an open puzzle", () => {
       }),
     );
     // It waits for a change or a person, not in a loop.
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(save).toHaveBeenCalledTimes(1);
+    await new Promise((resolve) => setTimeout(resolve, 2 * PAUSE_MS + 500));
+    expect(save.mock.calls.length).toBeLessThanOrEqual(2);
     full = false;
     await puzzle.save();
     expect(puzzle.store.read().save.status).toBe("saved");
