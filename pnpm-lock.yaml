@@ -197,6 +197,9 @@ importers:
       '@crossy/share-card':
         specifier: workspace:*
         version: link:../../packages/share-card
+      '@crossy/studio':
+        specifier: workspace:*
+        version: link:../../packages/studio
       '@fontsource/geist-mono':
         specifier: ^5.2.8
         version: 5.2.8

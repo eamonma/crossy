@@ -1,12 +1,11 @@
 // What the maker has written about an answer: which clue an entry shows, what state it is in, how
 // the answer is written, and what counts as done. Pure readings of the document.
+import { isBlank, shownClue as shownOf } from "@crossy/studio";
 import { spell, wordsOf } from "../definitions/meaning";
 import type { Definition } from "../definitions/types";
-import { isReference, tidyParts } from "./clueText";
 import type { AnswerRecord, Answers, Clue, EntryView, Letters } from "./model";
 
-export const hasText = (clue: Clue): boolean =>
-  clue.parts.some((part) => isReference(part) || /\S/.test(part.t));
+export const hasText = (clue: Clue): boolean => !isBlank(clue);
 
 export const isFinal = (
   record: AnswerRecord | undefined,
@@ -18,15 +17,8 @@ export const canBeFinal = (clue: Clue): boolean =>
   clue.accepted && hasText(clue);
 
 /** The clue an entry shows: the final one, else the first the maker has accepted, else the first. */
-export function shownClue(record: AnswerRecord | undefined): Clue | null {
-  const written = record?.clues.filter(hasText) ?? [];
-  return (
-    written.find((clue) => clue.id === record?.final) ??
-    written.find((clue) => clue.accepted) ??
-    written[0] ??
-    null
-  );
-}
+export const shownClue = (record: AnswerRecord | undefined): Clue | null =>
+  (record === undefined ? undefined : shownOf(record)) ?? null;
 
 /** One state for each entry, so the counts add up to the number of entries. */
 export type ClueState =
@@ -112,6 +104,3 @@ export function readWrittenForm(
   if (text === "") return { ok: true, answer: null };
   return spell(text) === letters ? { ok: true, answer: text } : { ok: false };
 }
-
-export const sameText = (a: Clue["parts"], b: Clue["parts"]): boolean =>
-  JSON.stringify(tidyParts(a)) === JSON.stringify(tidyParts(b));

@@ -20,33 +20,37 @@ const link = (text: string, previous: readonly CluePart[] = []): CluePart[] =>
   linkReferences([{ t: text }], entries, previous);
 
 describe("references", () => {
-  it("turn a typed name into a reference that keeps the answer it was written for", () => {
+  it("make a typed entry's number follow it, and keep the answer it was written for", () => {
     expect(link("See 4-Across.")).toEqual([
       { t: "See " },
-      { ref: { dir: "across", row: 1, col: 0 }, was: "DEF" },
-      { t: "." },
+      { ref: { dir: "across", row: 1, col: 0 }, was: "DEF", short: true },
+      { t: "-Across." },
     ]);
   });
 
-  it("read with today's number", () => {
-    const parts = link("See 4-Across");
-    expect(plainText(parts, numbers)).toBe("See 4-Across");
+  it("read with today's number, and leave the maker's own spelling of the name", () => {
     const moved = numberLookup(entriesOf(["#BC", "DEF", "GHI"]));
-    expect(plainText(parts, moved)).toBe("See 3-Across");
+    for (const name of ["-Across", "-across", " Across"]) {
+      const parts = link(`See 4${name}`);
+      expect(plainText(parts, numbers)).toBe(`See 4${name}`);
+      expect(plainText(parts, moved)).toBe(`See 3${name}`);
+    }
   });
 
-  it("take their direction from the next one: 1- and 4-Across", () => {
-    const parts = link("1- and 4-Across");
-    expect(parts[0]).toEqual({
-      ref: { dir: "across", row: 0, col: 0 },
-      was: "ABC",
-      short: true,
-    });
-    expect(plainText(parts, numbers)).toBe("1- and 4-Across");
+  it("take their direction from the next one: 1-, 4- and 5-Across", () => {
+    const parts = link("1-, 4- and 5-Across");
+    expect(parts.filter((part) => "ref" in part)).toHaveLength(3);
+    expect(parts[2]).toMatchObject({ ref: { dir: "across", row: 1 } });
+    expect(plainText(parts, numbers)).toBe("1-, 4- and 5-Across");
   });
 
-  it("leave a year, a score and an entry that is not in the grid as text", () => {
-    for (const text of ["Since 1999-", "A 4-1 win", "See 71-Across"])
+  it("leave a year, a score, a count and an entry that is not in the grid as text", () => {
+    for (const text of [
+      "Since 1999-",
+      "A 4-1 win",
+      "1 down, 2 to go",
+      "See 71-Across",
+    ])
       expect(link(text)).toEqual([{ t: text }]);
     expect(unlinkedReferences(link("See 71-across"))).toEqual([
       { number: 71, dir: "across" },
@@ -54,10 +58,18 @@ describe("references", () => {
   });
 
   it("keep one whose entry has gone through an edit elsewhere in the clue", () => {
-    const gone: CluePart = { ref: { dir: "down", row: 9, col: 9 }, was: "OLD" };
-    const parts: CluePart[] = [{ t: "See " }, gone];
+    const gone: CluePart = {
+      ref: { dir: "down", row: 9, col: 9 },
+      was: "OLD",
+      short: true,
+    };
+    const parts: CluePart[] = [{ t: "See " }, gone, { t: "-Down" }];
     expect(plainText(parts, numbers)).toBe("See ?-Down");
-    expect(link("Or see ?-Down", parts)).toEqual([{ t: "Or see " }, gone]);
+    expect(link("Or see ?-Down", parts)).toEqual([
+      { t: "Or see " },
+      gone,
+      { t: "-Down" },
+    ]);
   });
 });
 

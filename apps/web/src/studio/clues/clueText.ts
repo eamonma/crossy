@@ -1,6 +1,8 @@
 // A clue's text (ARCHITECTURE.md, section 3): styled runs, and references that name an entry's
-// place, so "53-Across" follows its entry when the numbers move. The field edits plain styled runs;
-// linkReferences turns the names typed in them into references again on every edit. Pure.
+// place, so a number follows its entry when the numbers move. The field edits plain styled runs;
+// linkReferences turns the numbers typed in them into references again on every edit. A reference
+// is the number alone, and "-Across" stays the maker's own text, however they write it. Pure.
+import { clueText, normalParts } from "@crossy/studio";
 import type {
   CluePart,
   Dir,
@@ -25,60 +27,29 @@ export function numberLookup(entries: readonly EntryView[]): NumberLookup {
 export const isReference = (part: CluePart): part is ReferencePart =>
   "ref" in part;
 
-// Clues are content, not interface: the names in them are the ones crosswords print, in English
-// whatever language Crossy is in.
-const DIRECTION: Record<Dir, string> = { across: "Across", down: "Down" };
-/** Stands for the number of an entry that is no longer in the grid. */
-const NO_NUMBER = "?";
-
-function referenceText(part: ReferencePart, numbers: NumberLookup): string {
-  const number = numbers(part.ref) ?? NO_NUMBER;
-  return part.short === true
-    ? `${number}-`
-    : `${number}-${DIRECTION[part.ref.dir]}`;
-}
+/** The clue as plain text, with today's numbers. A number that has gone is a "?". */
+export const plainText: (
+  parts: readonly CluePart[],
+  numbers: NumberLookup,
+) => string = clueText;
 
 /** The clue as styled text, with today's numbers. */
-export function runsOf(
+export const runsOf = (
   parts: readonly CluePart[],
   numbers: NumberLookup,
-): TextPart[] {
-  return mergeRuns(
+): TextPart[] =>
+  mergeRuns(
     parts.map((part) =>
-      isReference(part) ? { t: referenceText(part, numbers) } : part,
+      isReference(part) ? { t: clueText([part], numbers) } : part,
     ),
   );
-}
 
-export function plainText(
-  parts: readonly CluePart[],
-  numbers: NumberLookup,
-): string {
-  return parts
-    .map((part) => (isReference(part) ? referenceText(part, numbers) : part.t))
-    .join("");
-}
+const styled = (t: string, styles: readonly TextStyle[]): TextPart =>
+  styles.length === 0 ? { t } : { t, s: [...styles] };
 
-const STYLE_ORDER: readonly TextStyle[] = ["b", "i", "sub", "sup"];
-const styled = (t: string, styles: readonly TextStyle[]): TextPart => {
-  const s = STYLE_ORDER.filter((x) => styles.includes(x));
-  return s.length === 0 ? { t } : { t, s };
-};
-const sameStyles = (a: TextPart, b: TextPart): boolean =>
-  STYLE_ORDER.every((x) => (a.s ?? []).includes(x) === (b.s ?? []).includes(x));
-
-/** The shortest list of runs with the same text and styles (PROTOCOL.md section 12, laws 3 to 5). */
-export function mergeRuns(runs: readonly TextPart[]): TextPart[] {
-  const out: TextPart[] = [];
-  for (const run of runs) {
-    if (run.t === "") continue;
-    const last = out.at(-1);
-    if (last !== undefined && sameStyles(last, run))
-      out[out.length - 1] = styled(last.t + run.t, last.s ?? []);
-    else out.push(styled(run.t, run.s ?? []));
-  }
-  return out;
-}
+/** Styled text in its one form: no empty run, styles in order, like neighbours joined. */
+export const mergeRuns = (runs: readonly TextPart[]): TextPart[] =>
+  normalParts(runs) as TextPart[];
 
 /** The part of the runs from `from` to `to`, by character. */
 function slice(
@@ -107,7 +78,7 @@ export function setStyle(
   style: TextStyle,
 ): TextPart[] {
   const middle = slice(runs, from, to);
-  const off = middle.length > 0 && middle.every((r) => r.s?.includes(style));
+  const off = hasStyle(runs, from, to, style);
   return mergeRuns([
     ...slice(runs, 0, from),
     ...middle.map((r) =>
@@ -120,6 +91,31 @@ export function setStyle(
   ]);
 }
 
+/** Put runs in place of a range. */
+export function replaceRange(
+  runs: readonly TextPart[],
+  from: number,
+  to: number,
+  put: readonly TextPart[],
+): TextPart[] {
+  return mergeRuns([
+    ...slice(runs, 0, from),
+    ...put,
+    ...slice(runs, to, lengthOf(runs)),
+  ]);
+}
+
+/** Whether a whole range has a style. Never true of an empty one. */
+export function hasStyle(
+  runs: readonly TextPart[],
+  from: number,
+  to: number,
+  style: TextStyle,
+): boolean {
+  const middle = slice(runs, from, to);
+  return middle.length > 0 && middle.every((run) => run.s?.includes(style));
+}
+
 /** Where text was typed: from its start to the caret. Null when nothing was added. */
 export function insertedRange(
   before: string,
@@ -130,45 +126,45 @@ export function insertedRange(
   return added <= 0 ? null : [caret - added, caret];
 }
 
-// "53-Across", or the "20-" before another. Three digits at most, and none before them, so a year
-// never reads as one.
-const NAME = /(?<![0-9])([0-9]{1,3}|\?)-(across|down)\b/gi;
-const SHORT = /(?<![0-9])([0-9]{1,3})-(?=\s*(?:,|and\b|&|or\b))/gi;
+// The number in "53-Across", "53 Across" or the "20-" before another; "?" is one that has gone.
+// Three digits at most and none before them, so a year never reads as one. With a space the
+// direction needs its capital, so "1 down, 2 to go" is only text.
+const NUMBER = String.raw`(?<![0-9])([0-9]{1,3}|\?)`;
+const NAME = new RegExp(
+  `${NUMBER}(?=-([Aa]cross|[Dd]own)\\b|\\s(Across|Down)\\b)`,
+  "g",
+);
+const SHORT = new RegExp(`${NUMBER}(?=-\\s*(?:,|and\\b|&|or\\b))`, "gi");
 /** What may stand between "20-" and the name it takes its direction from. */
-const JOINER = /^[\s,&]*(?:and|or)?[\s,&]*$/i;
-
-const dirOf = (word: string): Dir => (/^a/i.test(word) ? "across" : "down");
+const JOINER = /^-[\s,&]*(?:and|or)?[\s,&]*$/i;
+/** Stands for the number of an entry that is no longer in the grid. */
+const GONE = "?";
 
 interface Found {
   readonly at: number;
   readonly end: number;
   readonly number: string;
   readonly dir: Dir;
-  readonly short: boolean;
 }
 
 function namesIn(text: string): Found[] {
-  const full = [...text.matchAll(NAME)].map((m) => ({
+  const all: Found[] = [...text.matchAll(NAME)].map((m) => ({
     at: m.index,
     end: m.index + m[0].length,
     number: m[1]!,
-    dir: dirOf(m[2]!),
-    short: false,
+    dir: /^a/i.test(m[2] ?? m[3]!) ? "across" : "down",
   }));
-  const all: Found[] = [...full];
-  const shorts = [...text.matchAll(SHORT)].reverse();
-  for (const m of shorts) {
-    const at = m.index;
-    const end = at + m[0].length;
+  for (const m of [...text.matchAll(SHORT)].reverse()) {
+    const end = m.index + m[0].length;
     const next = all.filter((f) => f.at >= end).sort((a, b) => a.at - b.at)[0];
-    if (next === undefined || !JOINER.test(text.slice(end, next.at))) continue;
-    all.push({ at, end, number: m[1]!, dir: next.dir, short: true });
+    if (next !== undefined && JOINER.test(text.slice(end, next.at)))
+      all.push({ at: m.index, end, number: m[1]!, dir: next.dir });
   }
   return all.sort((a, b) => a.at - b.at);
 }
 
 /** Styled text from the field, as clue parts. `previous` is the clue before the edit: a reference
- * to an entry that has gone reads "?-Down" in the field and cannot be found by number again. */
+ * whose entry has gone reads "?" in the field and cannot be found by number again. */
 export function linkReferences(
   runs: readonly TextPart[],
   entries: readonly EntryView[],
@@ -176,59 +172,41 @@ export function linkReferences(
 ): CluePart[] {
   const text = runs.map((r) => r.t).join("");
   const numbers = numberLookup(entries);
-  const gone = previous
-    .filter(isReference)
-    .filter((part) => numbers(part.ref) === undefined);
+  const before = previous.filter(isReference);
+  const gone = before.filter((part) => numbers(part.ref) === undefined);
   const out: CluePart[] = [];
   let at = 0;
-  for (const name of namesIn(text)) {
+  for (const { at: from, end, number, dir } of namesIn(text)) {
     let part: ReferencePart | undefined;
-    if (name.number === NO_NUMBER) {
-      const i = gone.findIndex((g) => g.ref.dir === name.dir);
+    if (number === GONE) {
+      const i = gone.findIndex((g) => g.ref.dir === dir);
       if (i !== -1) [part] = gone.splice(i, 1);
     } else {
       const entry = entries.find(
-        (e) => e.dir === name.dir && e.number === Number(name.number),
+        (e) => e.dir === dir && e.number === Number(number),
       );
-      if (entry !== undefined)
-        part = {
-          ref: { dir: entry.dir, row: entry.row, col: entry.col },
-          ...(entry.letters === null ? {} : { was: entry.letters }),
-          ...(name.short ? { short: true as const } : {}),
-        };
+      if (entry !== undefined) part = referenceTo(entry);
       // The one already there keeps the answer it was written for, so a change still shows.
-      const kept = previous
-        .filter(isReference)
-        .find(
-          (p) => part !== undefined && placeKey(p.ref) === placeKey(part.ref),
-        );
+      const kept = before.find(
+        (p) => part !== undefined && placeKey(p.ref) === placeKey(part.ref),
+      );
       if (part !== undefined && kept?.was !== undefined)
         part = { ...part, was: kept.was };
     }
     if (part === undefined) continue;
-    out.push(...slice(runs, at, name.at), part);
-    at = name.end;
+    out.push(...slice(runs, at, from), { ...part, short: true });
+    at = end;
   }
   out.push(...slice(runs, at, text.length));
-  return joinText(out);
+  return normalParts(out);
 }
 
-/** Merge neighbouring runs of text, leaving references where they are. */
-function joinText(parts: readonly CluePart[]): CluePart[] {
-  const out: CluePart[] = [];
-  let text: TextPart[] = [];
-  const flush = (): void => {
-    out.push(...mergeRuns(text));
-    text = [];
-  };
-  for (const part of parts)
-    if (isReference(part)) {
-      flush();
-      out.push(part);
-    } else text.push(part);
-  flush();
-  return out;
-}
+/** An entry's number, as a reference. */
+export const referenceTo = (entry: EntryView): ReferencePart => ({
+  ref: { dir: entry.dir, row: entry.row, col: entry.col },
+  ...(entry.letters === null ? {} : { was: entry.letters }),
+  short: true,
+});
 
 /** Names left as text because no entry in the grid has them. */
 export function unlinkedReferences(
@@ -237,7 +215,7 @@ export function unlinkedReferences(
   return parts
     .filter((part): part is TextPart => !isReference(part))
     .flatMap((part) => namesIn(part.t))
-    .filter((name) => !name.short && name.number !== NO_NUMBER)
+    .filter((name) => name.number !== GONE)
     .map((name) => ({ number: Number(name.number), dir: name.dir }));
 }
 
@@ -263,5 +241,5 @@ export function tidyParts(parts: readonly CluePart[]): CluePart[] {
     out.pop();
     if (t !== "") out.push(styled(t, last.s ?? []));
   }
-  return joinText(out);
+  return normalParts(out);
 }
