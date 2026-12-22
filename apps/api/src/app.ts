@@ -75,10 +75,19 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
     app.use("*", async (c, next) => {
       const allow = corsAllowOrigin(origins, c.req.header("origin"));
       if (allow !== null) c.header("access-control-allow-origin", allow);
-      c.header("access-control-allow-headers", "authorization, content-type");
-      // Every method any route serves must appear here or its preflight fails; PATCH covers
-      // PATCH /me (the display-name write).
-      c.header("access-control-allow-methods", "GET,POST,PATCH,DELETE,OPTIONS");
+      // Every method any route serves, and every header a client sets, must appear here or the
+      // browser refuses the request at its preflight. PUT and the conditional headers are the
+      // Studio's saves (PROTOCOL.md section 12c).
+      c.header(
+        "access-control-allow-headers",
+        "authorization, content-type, if-match, if-none-match, idempotency-key",
+      );
+      c.header(
+        "access-control-allow-methods",
+        "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+      );
+      // What a page may read off an answer, beyond the few headers a browser always allows.
+      c.header("access-control-expose-headers", "etag, retry-after");
       c.header("vary", "origin");
       if (c.req.method === "OPTIONS") return c.body(null, 204);
       await next();
