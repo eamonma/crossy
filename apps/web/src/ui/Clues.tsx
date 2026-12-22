@@ -18,6 +18,8 @@ import type { CluePresence, SolverEntry } from "./roster";
 import { ClueText } from "./ClueText";
 import { clueRowLabel } from "./clueLines";
 import { Divider, cx } from "./primitives";
+import { identityColor } from "./identityRoster";
+import { useTheme } from "./useTheme";
 import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { Button } from "@/components/ui/button";
 import { SkeletonText } from "@/components/ui/skeleton";
@@ -318,6 +320,7 @@ const PRESENCE_CAP = 2;
  * did and the whole row stays the click target. Rendered at full strength even on a dimmed
  * (solved) row, since "someone is here" outranks the crossed-off treatment. */
 function PresenceDots({ people }: { people: readonly SolverEntry[] }) {
+  const isDark = useTheme().theme === "dark";
   const shown = people.slice(0, PRESENCE_CAP);
   const extra = people.length - shown.length;
   return (
@@ -330,7 +333,7 @@ function PresenceDots({ people }: { people: readonly SolverEntry[] }) {
           <span
             key={s.userId}
             className="h-[7px] w-[7px] rounded-full ring-1 ring-panel"
-            style={{ background: s.color }}
+            style={{ background: identityColor(s.color, isDark) }}
           />
         ))}
       </span>
