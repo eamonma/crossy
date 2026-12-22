@@ -32,7 +32,8 @@ const device = (): Promise<BrowserContext> =>
 
 const SIDE = 5;
 const grid = (page: Page) => page.getByRole("grid");
-const letters = (page: Page) => page.locator('[data-layer="letters"]');
+const letters = (page: Page) =>
+  page.locator('[data-layer="letters"]').filter({ visible: true });
 const says = (page: Page, text: string) =>
   expect(page.getByText(text, { exact: true })).toBeVisible();
 

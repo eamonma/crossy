@@ -3860,10 +3860,10 @@ export const studioPublish = {
      */
     sending: "Publishing…",
     /**
-     * You're offline. This finishes by itself when you're back online.
+     * You're offline. Publishing finishes by itself when you're back online.
      * Note: Under Publishing, when the server can't be reached.
      */
-    offline: "You’re offline. This finishes by itself when you’re back online.",
+    offline: "You’re offline. Publishing finishes by itself when you’re back online.",
     /**
      * Sign in again to finish publishing.
      * Note: Under Publishing, when the sign-in is no longer accepted.
@@ -3892,10 +3892,10 @@ export const studioPublish = {
      */
     here: "Save this puzzle to your account, then publish it.",
     /**
-     * This puzzle was deleted on another device. Restore it, then publish it.
+     * This puzzle was deleted on another device. Restore the puzzle, then publish it.
      * Note: The button beside it is Restore puzzle.
      */
-    deleted: "This puzzle was deleted on another device. Restore it, then publish it.",
+    deleted: "This puzzle was deleted on another device. Restore the puzzle, then publish it.",
     /**
      * You're offline. Connect to the internet, then publish.
      * Note: When the puzzle can't be saved to the account.
@@ -3917,10 +3917,10 @@ export const studioPublish = {
      */
     refused: "This puzzle can’t be saved to your account, so it can’t be published.",
     /**
-     * This puzzle is open in another tab. Edit it here to publish it.
+     * This puzzle is open in another tab. Edit the puzzle here to publish it.
      * Note: The button beside it is Edit here.
      */
-    elsewhere: "This puzzle is open in another tab. Edit it here to publish it.",
+    elsewhere: "This puzzle is open in another tab. Edit the puzzle here to publish it.",
   },
   stopped: {
     /**
@@ -3929,15 +3929,15 @@ export const studioPublish = {
      */
     clash: "This puzzle was also changed on another device, so it isn’t published. Choose the copy you want, then publish.",
     /**
-     * The puzzle changed before it was published. Look it over, then publish.
+     * The puzzle changed before it was published. Look over the changes, then publish.
      * Note: Someone typed on, or another device saved, just after Publish was pressed.
      */
-    movedOn: "The puzzle changed before it was published. Look it over, then publish.",
+    movedOn: "The puzzle changed before it was published. Look over the changes, then publish.",
     /**
-     * The copy in your account has errors, so it isn't published. Fix them, then publish.
+     * The copy in your account has errors, so it isn't published. Fix the errors, then publish.
      * Note: The server found errors in the saved puzzle.
      */
-    notReady: "The copy in your account has errors, so it isn’t published. Fix them, then publish.",
+    notReady: "The copy in your account has errors, so it isn’t published. Fix the errors, then publish.",
     /**
      * You've published many times in the last hour. Try again later.
      * Note: After 20 times in an hour.
@@ -3956,25 +3956,25 @@ export const studioPublish = {
      */
     title: (args: { ago: string }): string => "Published " + args.ago,
     /**
-     * People can solve it in a room. Start one, then send the link.
+     * Start a room, then send people the link to solve the puzzle.
      * Note: Under that heading, before there is a room.
      */
-    body: "People can solve it in a room. Start one, then send the link.",
+    body: "Start a room, then send people the link to solve the puzzle.",
     /**
-     * Send this link to the people you want to solve it.
+     * Send this link to the people you want to solve the puzzle.
      * Note: Under that heading, once there is a room. The link is below.
      */
-    sendLink: "Send this link to the people you want to solve it.",
+    sendLink: "Send this link to the people you want to solve the puzzle.",
     /**
      * Changed since you published
      * Note: Heading, when what people would solve is not what is on screen.
      */
     changed: "Changed since you published",
     /**
-     * New rooms still get the puzzle you published {ago}. Rooms already playing keep the one they started with.
+     * New rooms still get the puzzle you published {ago}. Rooms already playing keep the puzzle they started with.
      * Note: Under that heading. ago is a relative time.
      */
-    changedBody: (args: { ago: string }): string => "New rooms still get the puzzle you published " + args.ago + ". Rooms already playing keep the one they started with.",
+    changedBody: (args: { ago: string }): string => "New rooms still get the puzzle you published " + args.ago + ". Rooms already playing keep the puzzle they started with.",
     /**
      * Publish the changes
      * Note: The filled button when a published puzzle has changed.
@@ -3991,10 +3991,10 @@ export const studioPublish = {
      */
     withdrawn: (args: { ago: string }): string => "Withdrawn " + args.ago,
     /**
-     * No new rooms can start on it. You can publish it again.
+     * No new rooms can start until you publish the puzzle again.
      * Note: Under that heading.
      */
-    withdrawnBody: "No new rooms can start on it. You can publish it again.",
+    withdrawnBody: "No new rooms can start until you publish the puzzle again.",
   },
   room: {
     /**
@@ -4045,10 +4045,10 @@ export const studioPublish = {
      */
     title: "Withdraw this puzzle?",
     /**
-     * No new rooms can start on it. Rooms already playing go on. Your puzzle stays here, and you can publish it again.
+     * No new rooms can start on this puzzle. Rooms already playing go on. Your puzzle stays here, and you can publish it again.
      * Note: Under that heading.
      */
-    body: "No new rooms can start on it. Rooms already playing go on. Your puzzle stays here, and you can publish it again.",
+    body: "No new rooms can start on this puzzle. Rooms already playing go on. Your puzzle stays here, and you can publish it again.",
     /**
      * Withdraw puzzle
      * Note: Button that withdraws it.
@@ -4072,15 +4072,15 @@ export const studioPublish = {
      */
     title: (args: { title: string }): string => "Delete “" + args.title + "”?",
     /**
-     * This puzzle is published. What you published stays: people can go on solving it, and start new rooms on it.
+     * This puzzle is published. People can go on solving what you published, and start new rooms.
      * Note: Under that heading.
      */
-    body: "This puzzle is published. What you published stays: people can go on solving it, and start new rooms on it.",
+    body: "This puzzle is published. People can go on solving what you published, and start new rooms.",
     /**
-     * Withdraw it too, so no new rooms can start
+     * Withdraw the puzzle too, so no new rooms can start
      * Note: Checkbox under that. Rooms already playing go on.
      */
-    withdraw: "Withdraw it too, so no new rooms can start",
+    withdraw: "Withdraw the puzzle too, so no new rooms can start",
     /**
      * Delete puzzle
      * Note: Button that deletes it.
@@ -4092,10 +4092,10 @@ export const studioPublish = {
      */
     cancel: "Cancel",
     /**
-     * It couldn't be withdrawn, so it isn't deleted. Check your connection, then try again.
+     * The puzzle couldn't be withdrawn, so it isn't deleted. Check your connection, then try again.
      * Note: Shown in the question when withdrawing fails.
      */
-    failed: "It couldn’t be withdrawn, so it isn’t deleted. Check your connection, then try again.",
+    failed: "The puzzle couldn’t be withdrawn, so it isn’t deleted. Check your connection, then try again.",
   },
 } as const;
 
@@ -4183,10 +4183,10 @@ export const studioVersions = {
    */
   older: "Show older versions",
   /**
-   * No versions yet. One is kept every ten minutes or so while you work.
+   * No versions yet. A version is kept every ten minutes or so while you work.
    * Note: In place of the list when there are none.
    */
-  none: "No versions yet. One is kept every ten minutes or so while you work.",
+  none: "No versions yet. A version is kept every ten minutes or so while you work.",
   /**
    * Loading versions…
    * Note: Spoken while the list loads.
@@ -4203,20 +4203,20 @@ export const studioVersions = {
    */
   unreadable: "This version can’t be opened here. Reload the page, then try again.",
   /**
-   * This is the same as your puzzle now.
+   * This version is the same as your puzzle now.
    * Note: When nothing a person would see differs.
    */
-  same: "This is the same as your puzzle now.",
+  same: "This version is the same as your puzzle now.",
   /**
-   * {count, plural, one {# square is different} other {# squares are different}} now. They're outlined in the grid.
+   * {count, plural, one {# square is different now, and outlined in the grid.} other {# squares are different now, and outlined in the grid.}}
    * Note: What differs from the puzzle now.
    */
   squares: (args: { count: number }): string => {
     switch (plural.select(args.count)) {
       case "one":
-        return integer.format(args.count) + " square is different now. They’re outlined in the grid.";
+        return integer.format(args.count) + " square is different now, and outlined in the grid.";
       default:
-        return integer.format(args.count) + " squares are different now. They’re outlined in the grid.";
+        return integer.format(args.count) + " squares are different now, and outlined in the grid.";
     }
   },
   /**
@@ -4315,15 +4315,15 @@ export const studioVersions = {
      */
     noAccount: "Versions are kept for puzzles in your account.",
     /**
-     * This puzzle was just changed on another device. Look it over, then try again.
+     * This puzzle was just changed on another device. Look over the changes, then try again.
      * Note: When another device saved first.
      */
-    movedOn: "This puzzle was just changed on another device. Look it over, then try again.",
+    movedOn: "This puzzle was just changed on another device. Look over the changes, then try again.",
     /**
-     * Another device's copy was just kept as a version. Look at it, then try again.
+     * Another device's copy was just kept as a version. Look at that copy, then try again.
      * Note: When two devices changed the same part at that moment.
      */
-    clash: "Another device’s copy was just kept as a version. Look at it, then try again.",
+    clash: "Another device’s copy was just kept as a version. Look at that copy, then try again.",
     /**
      * This puzzle has 200 named versions, the most it can have.
      * Note: When a version can't be named.

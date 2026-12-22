@@ -28,7 +28,7 @@ messages:
     inProgress: true
     note: "While the puzzle is being published."
   studioPublish.publish.offline:
-    text: "You're offline. This finishes by itself when you're back online."
+    text: "You're offline. Publishing finishes by itself when you're back online."
     note: "Under Publishing, when the server can't be reached."
   studioPublish.publish.signInToFinish:
     text: "Sign in again to finish publishing."
@@ -48,7 +48,7 @@ messages:
     text: "Save this puzzle to your account, then publish it."
     note: "For a puzzle on this device only. The button beside it is Save to your account."
   studioPublish.cannot.deleted:
-    text: "This puzzle was deleted on another device. Restore it, then publish it."
+    text: "This puzzle was deleted on another device. Restore the puzzle, then publish it."
     note: "The button beside it is Restore puzzle."
   studioPublish.cannot.offline:
     text: "You're offline. Connect to the internet, then publish."
@@ -63,7 +63,7 @@ messages:
     text: "This puzzle can't be saved to your account, so it can't be published."
     note: "When the account does not take the puzzle."
   studioPublish.cannot.elsewhere:
-    text: "This puzzle is open in another tab. Edit it here to publish it."
+    text: "This puzzle is open in another tab. Edit the puzzle here to publish it."
     note: "The button beside it is Edit here."
 
   # Why a press of Publish came to nothing
@@ -71,10 +71,10 @@ messages:
     text: "This puzzle was also changed on another device, so it isn't published. Choose the copy you want, then publish."
     note: "Two devices changed the same part as Publish was pressed."
   studioPublish.stopped.movedOn:
-    text: "The puzzle changed before it was published. Look it over, then publish."
+    text: "The puzzle changed before it was published. Look over the changes, then publish."
     note: "Someone typed on, or another device saved, just after Publish was pressed."
   studioPublish.stopped.notReady:
-    text: "The copy in your account has errors, so it isn't published. Fix them, then publish."
+    text: "The copy in your account has errors, so it isn't published. Fix the errors, then publish."
     note: "The server found errors in the saved puzzle."
   studioPublish.stopped.tooOften:
     text: "You've published many times in the last hour. Try again later."
@@ -89,16 +89,16 @@ messages:
     args: { ago: string }
     note: "Heading. ago is a relative time such as 2 hours ago."
   studioPublish.published.body:
-    text: "People can solve it in a room. Start one, then send the link."
+    text: "Start a room, then send people the link to solve the puzzle."
     note: "Under that heading, before there is a room."
   studioPublish.published.sendLink:
-    text: "Send this link to the people you want to solve it."
+    text: "Send this link to the people you want to solve the puzzle."
     note: "Under that heading, once there is a room. The link is below."
   studioPublish.published.changed:
     text: "Changed since you published"
     note: "Heading, when what people would solve is not what is on screen."
   studioPublish.published.changedBody:
-    text: "New rooms still get the puzzle you published {ago}. Rooms already playing keep the one they started with."
+    text: "New rooms still get the puzzle you published {ago}. Rooms already playing keep the puzzle they started with."
     args: { ago: string }
     note: "Under that heading. ago is a relative time."
   studioPublish.published.publishChanges:
@@ -112,7 +112,7 @@ messages:
     args: { ago: string }
     note: "Heading for a puzzle that was published and taken back. ago is a relative time."
   studioPublish.published.withdrawnBody:
-    text: "No new rooms can start on it. You can publish it again."
+    text: "No new rooms can start until you publish the puzzle again."
     note: "Under that heading."
 
   # Rooms
@@ -149,7 +149,7 @@ messages:
     text: "Withdraw this puzzle?"
     note: "Heading of that question."
   studioPublish.withdraw.body:
-    text: "No new rooms can start on it. Rooms already playing go on. Your puzzle stays here, and you can publish it again."
+    text: "No new rooms can start on this puzzle. Rooms already playing go on. Your puzzle stays here, and you can publish it again."
     note: "Under that heading."
   studioPublish.withdraw.confirm:
     text: "Withdraw puzzle"
@@ -168,10 +168,10 @@ messages:
     args: { title: string }
     note: "Heading of the question when a published puzzle is deleted. title is the puzzle's title."
   studioPublish.delete.body:
-    text: "This puzzle is published. What you published stays: people can go on solving it, and start new rooms on it."
+    text: "This puzzle is published. People can go on solving what you published, and start new rooms."
     note: "Under that heading."
   studioPublish.delete.withdraw:
-    text: "Withdraw it too, so no new rooms can start"
+    text: "Withdraw the puzzle too, so no new rooms can start"
     note: "Checkbox under that. Rooms already playing go on."
   studioPublish.delete.confirm:
     text: "Delete puzzle"
@@ -180,5 +180,5 @@ messages:
     text: "Cancel"
     note: "Button that closes the question."
   studioPublish.delete.failed:
-    text: "It couldn't be withdrawn, so it isn't deleted. Check your connection, then try again."
+    text: "The puzzle couldn't be withdrawn, so it isn't deleted. Check your connection, then try again."
     note: "Shown in the question when withdrawing fails."

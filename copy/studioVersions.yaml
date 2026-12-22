@@ -61,7 +61,7 @@ messages:
     text: "Show older versions"
     note: "Button at the end of the list."
   studioVersions.none:
-    text: "No versions yet. One is kept every ten minutes or so while you work."
+    text: "No versions yet. A version is kept every ten minutes or so while you work."
     note: "In place of the list when there are none."
   studioVersions.loading:
     text: "Loading versions…"
@@ -77,10 +77,10 @@ messages:
 
   # The version on screen, against the puzzle now
   studioVersions.same:
-    text: "This is the same as your puzzle now."
+    text: "This version is the same as your puzzle now."
     note: "When nothing a person would see differs."
   studioVersions.squares:
-    text: "{count, plural, one {# square is different} other {# squares are different}} now. They're outlined in the grid."
+    text: "{count, plural, one {# square is different now, and outlined in the grid.} other {# squares are different now, and outlined in the grid.}}"
     args: { count: number }
     note: "What differs from the puzzle now."
   studioVersions.size:
@@ -143,10 +143,10 @@ messages:
     text: "Versions are kept for puzzles in your account."
     note: "When nobody is signed in, or another tab is editing the puzzle."
   studioVersions.stopped.movedOn:
-    text: "This puzzle was just changed on another device. Look it over, then try again."
+    text: "This puzzle was just changed on another device. Look over the changes, then try again."
     note: "When another device saved first."
   studioVersions.stopped.clash:
-    text: "Another device's copy was just kept as a version. Look at it, then try again."
+    text: "Another device's copy was just kept as a version. Look at that copy, then try again."
     note: "When two devices changed the same part at that moment."
   studioVersions.stopped.tooMany:
     text: "This puzzle has 200 named versions, the most it can have."
