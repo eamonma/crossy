@@ -65,6 +65,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const showFill = vi.fn();
 function mount({ card = false } = {}) {
   const services = fakeServices({
     autofill: session,
@@ -73,7 +74,12 @@ function mount({ card = false } = {}) {
   act(() =>
     root.render(
       <>
-        <AutofillBoard studio={studio} services={services} form="desktop" />
+        <AutofillBoard
+          studio={studio}
+          services={services}
+          form="desktop"
+          onShowFill={showFill}
+        />
         <button id="stop" type="button" onClick={session.stop}>
           Stop in a panel
         </button>
@@ -167,6 +173,15 @@ describe("the first search on the page", () => {
     expect(press("q").defaultPrevented).toBe(false);
   });
 
+  it("is not skipped by the key that started it, still held down", () => {
+    mount();
+    begin(true);
+    end();
+    const e = press("Enter", document.body, { metaKey: true, repeat: true });
+    expect(e.defaultPrevented).toBe(true);
+    expect(place).not.toHaveBeenCalled();
+  });
+
   it("is not skipped by Tab or by a key that is held for another", () => {
     mount();
     begin(true);
@@ -199,6 +214,38 @@ describe("the first search on the page", () => {
     begin(true);
     press("Escape");
     expect(session.asked).toContain("stop");
+  });
+});
+
+describe("a run that did not fill the grid", () => {
+  const result = {
+    type: "result",
+    requestId: "",
+    squares: [],
+    filled: 4,
+    entries: 10,
+    trouble: null,
+    hardest: [],
+    ms: 10,
+  } as const;
+  const close = (ending: "cannotBeFilled" | "ranOutOfTime") => {
+    mount();
+    begin(false);
+    act(() => session.run.set(over({ ending, result: { ...result, ending } })));
+  };
+
+  it("says that it can't be filled, and leads to the fixes", () => {
+    close("cannotBeFilled");
+    expect(spoken()).toContain("can’t be filled");
+    click(button("Show fixes"));
+    expect(showFill).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that it ran out of time, and can go on", () => {
+    close("ranOutOfTime");
+    expect(spoken()).toContain("ran out of time");
+    click(button("Keep going for 20 seconds"));
+    expect(session.asked).toContain("resume");
   });
 });
 

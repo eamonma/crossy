@@ -16,6 +16,16 @@ export interface NewPuzzle {
   theme: string;
 }
 
+/** In the order they are offered. */
+export const SYMMETRIES = [
+  "rotational",
+  "leftRight",
+  "upDown",
+  "quarterTurn",
+  "diagonal",
+  "antiDiagonal",
+  "none",
+] as const satisfies readonly Symmetry[];
 /** Symmetries that need as many rows as columns. */
 export const needsSquare = (symmetry: Symmetry): boolean =>
   ["quarterTurn", "diagonal", "antiDiagonal"].includes(symmetry);

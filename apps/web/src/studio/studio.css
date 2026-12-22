@@ -3,11 +3,11 @@
 
 /* Every button in the Studio takes a tap 44px tall, whatever it is drawn at. */
 .st-home [data-slot="button"],
-.st-editor [data-slot="button"] {
+.st-editor :is([data-slot="button"], [data-slot="tooltip-trigger"]) {
   position: relative;
 }
 .st-home [data-slot="button"]::after,
-.st-editor [data-slot="button"]::after {
+.st-editor :is([data-slot="button"], [data-slot="tooltip-trigger"])::after {
   content: "";
   position: absolute;
   inset: 50% 0 auto;
@@ -750,7 +750,20 @@
   gap: var(--spacing-1);
   padding: 0 var(--spacing-2);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  /* A shade at an edge with more tabs past it: the row's own ground, which scrolls, covers it at
+     the ends. */
+  background:
+    linear-gradient(to right, var(--color-background) 40%, transparent) left /
+      40px 100% no-repeat local,
+    linear-gradient(to left, var(--color-background) 40%, transparent) right /
+      40px 100% no-repeat local,
+    linear-gradient(to right, var(--color-sand-6), transparent) left / 16px 100%
+      no-repeat scroll,
+    linear-gradient(to left, var(--color-sand-6), transparent) right / 16px 100%
+      no-repeat scroll,
+    var(--color-background);
 }
 .st-phone-tabs .st-tab {
   flex: none;

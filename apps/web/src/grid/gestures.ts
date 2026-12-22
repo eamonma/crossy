@@ -58,7 +58,12 @@ export type Input =
   | { type: "leave" }
   /** The caller's timer. */
   | { type: "timer" }
-  | ({ type: "menu"; kind: PointerKind; hit: Hit | null } & Point);
+  | ({
+      type: "menu";
+      kind: PointerKind;
+      shift: boolean;
+      hit: Hit | null;
+    } & Point);
 
 interface Press extends Point {
   /** down: may still be anything. rested: held, and may still drag. spent: over, waiting for its
@@ -178,6 +183,9 @@ export function step(state: State, input: Input, wants: Wants): Step {
           };
 
     case "menu": {
+      // Shift is a person asking for the browser's own menu where the board has one.
+      if (wants.menu && input.shift && input.kind === "mouse")
+        return still(state);
       if (input.kind !== "mouse" || !wants.menu)
         // A finger's long press raises this on some phones, and the hold already speaks for it.
         return wants.menu || wants.hold !== false

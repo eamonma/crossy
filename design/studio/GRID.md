@@ -310,8 +310,12 @@ Paint order is the list's order. For grounds it is also the precedence: an error
 area, which covers the cursor's entry, which covers a theme entry. Changing a precedence is
 moving a line.
 
-Two sources come from outside the puzzle: `marks` (errors, warnings and letter counts by square,
-which `surveyMarks` makes from a survey) and `searching` (autofill's letters while it works).
+Three sources come from outside the puzzle: `marks` (errors, warnings and letter counts by square,
+which `surveyMarks` makes from a survey), `searching` (autofill's letters while it works) and
+`losing` (letters the command being pointed at would take out, which fade).
+
+With no Shift key and no drag, Select squares starts an area at the cursor and each tap stretches
+it. Shift with a right click leaves the browser's own menu.
 
 `SymmetryPreview` is the Studio's own layer. It subscribes to the host's hover and shows where
 a black square and its partners would go. Hover never reaches the board's props, so moving the
@@ -649,20 +653,22 @@ to turn in, and Tab goes to the next open square.
 
 **Conventions kept for the Studio grid.**
 
-| Key                           | Does                                                                       | Kept from                           |
-| ----------------------------- | -------------------------------------------------------------------------- | ----------------------------------- |
-| Letters, digits               | Fill the square and advance                                                | Solving                             |
-| Arrows, Space, Tab, Shift+Tab | As in solving, under the same preferences                                  | Solving, via the engine             |
-| Home, End                     | Ends of the entry                                                          | Crosshare, react-crossword, Exolve  |
-| Backspace, Delete             | Clear the square or the area                                               | Solving; spreadsheets for an area   |
-| `.`                           | Add a black square with its partners and step on, or take one out in place | Crosshare, Phil                     |
-| Escape, Insert                | Start a rebus, after closing anything open                                 | Solving (R3)                        |
-| Shift+arrows                  | Grow the area from the cursor                                              | The ARIA grid pattern, spreadsheets |
-| Ctrl or Cmd+A                 | Select the whole grid                                                      | The ARIA grid pattern               |
-| Ctrl or Cmd+Z, and with Shift | Undo, redo                                                                 | Everywhere                          |
-| Menu key, Shift+F10           | Open the menu at the cursor                                                | Every desktop                       |
+| Key                            | Does                                                                       | Kept from                           |
+| ------------------------------ | -------------------------------------------------------------------------- | ----------------------------------- |
+| Letters, digits                | Fill the square and advance                                                | Solving                             |
+| Arrows, Space, Tab, Shift+Tab  | As in solving, under the same preferences                                  | Solving, via the engine             |
+| Home, End                      | Ends of the entry                                                          | Crosshare, react-crossword, Exolve  |
+| Backspace, Delete              | Clear the square or the area                                               | Solving; spreadsheets for an area   |
+| `.`                            | Add a black square with its partners and step on, or take one out in place | Crosshare, Phil                     |
+| `.` on an area                 | Black squares there, or take them out of an area that is all black squares | CrossFire                           |
+| Shift+Backspace, Alt+Backspace | Commands: clear and keep crossing entries, clear suggestions (`actions/`)  | Crossword Compiler                  |
+| Escape, Insert                 | Start a rebus, after closing anything open                                 | Solving (R3)                        |
+| Shift+arrows                   | Grow the area from the cursor                                              | The ARIA grid pattern, spreadsheets |
+| Ctrl or Cmd+A                  | Select the whole grid                                                      | The ARIA grid pattern               |
+| Ctrl or Cmd+Z, and with Shift  | Undo, redo                                                                 | Everywhere                          |
+| Menu key, Shift+F10            | Open the menu at the cursor                                                | Every desktop                       |
 
-Shift+click is open. CrossFire uses it to add a black square; spreadsheets use it to grow a
+Shift+click grows the area. CrossFire uses it to add a black square; spreadsheets use it to grow a
 selection. This design uses it to grow the area, so that Shift means one thing on mouse and
 keys. The cost is one CrossFire habit.
 
@@ -856,13 +862,15 @@ type StudioIntent =
   | { type: "placeCursor"; square: number } // on the cursor's own square: turn
   | { type: "move"; to: number; direction?: Direction }
   | { type: "selectArea"; anchor: number; focus: number }
-  | { type: "clearArea" | "stopTrying" }
+  | { type: "beginArea" | "clearArea" | "stopTrying" }
   | { type: "draw"; stroke: Stroke | null } // black squares, before the pointer lifts
   | { type: "rebus"; entry: RebusEntry | null; refused?: boolean }
   | {
       type: "openMenu";
       squares: readonly number[];
       at: { x: number; y: number } | null;
+      about?: "number"; // the pointer was on a clue number
+      touch?: true;
     }
   // The document's: one command, one undo step (ARCHITECTURE.md 4.1).
   | { type: "run"; command: GridCommand }

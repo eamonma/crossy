@@ -8,7 +8,7 @@ import type { Command, GridSlices, Survey } from "../contracts";
 import { studioClaims } from "./claims";
 import { studioGlyphs } from "./glyphs";
 import { NO_MARKS, surveyMarks } from "./marks";
-import type { BoardMarks } from "./marks";
+import type { BoardMarks } from "../contracts";
 import { squareNames } from "./names";
 
 const slicesOf = (

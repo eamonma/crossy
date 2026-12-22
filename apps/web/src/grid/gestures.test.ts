@@ -61,9 +61,14 @@ const move = (x: number, kind: PointerKind = "mouse", id = 1): Input => ({
 const up = (id = 1): Input => ({ type: "up", id });
 const cancel = (id = 1): Input => ({ type: "cancel", id });
 const rest: Input = { type: "timer" };
-const menu = (x: number, kind: PointerKind = "mouse"): Input => ({
+const menu = (
+  x: number,
+  kind: PointerKind = "mouse",
+  shift = false,
+): Input => ({
   type: "menu",
   kind,
+  shift,
   x,
   y: 5,
   hit: at(x),

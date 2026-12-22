@@ -3,6 +3,7 @@
 import type { PuzzleRepository, DeviceServices } from "./contracts";
 import { publishNotAvailable } from "./contracts";
 import { createDeviceRepository } from "./storage/deviceRepository";
+import { createIgnoredWarnings } from "./storage/ignoredWarnings";
 import { createOwnWords } from "./storage/ownWords";
 import { createPreferenceStore } from "./storage/preferences";
 import { createTabChannel } from "./storage/changes";
@@ -53,6 +54,7 @@ export function createStudioDevice(): StudioDevice {
       publish: publishNotAvailable,
       preferences: createPreferenceStore(storage),
       ownWords: createOwnWords(storage),
+      ignored: createIgnoredWarnings(storage),
     },
     channel,
     locks: allowed(() => navigator.locks),

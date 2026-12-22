@@ -28,6 +28,7 @@ import type {
   PanelProps,
   StudioAction,
   StudioBoardComponent,
+  StudioBoardProps,
 } from "../contracts";
 import {
   addPanel,
@@ -56,6 +57,7 @@ import type { PhoneTab } from "./PhoneTabs";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.panel;
+const TABS = phoneTabs(BOOK);
 /** The row of hidden panels while a layout is being edited. */
 const SHELF = 48;
 /** A press becomes a drag after this much travel. */
@@ -73,6 +75,10 @@ export interface WorkspaceProps {
   /** Say something to a screen reader. */
   say: (text: string) => void;
   onClosed: (panel: PanelId) => void;
+  /** What the grid also shows, and who opens its menu. */
+  board: Omit<StudioBoardProps, "studio" | "services" | "form">;
+  /** Drawn over the room. On a phone it starts `top` points down, under the tabs. */
+  over: (top: number) => ReactNode;
 }
 
 /** A line being dragged: what the desk shows until it is let go. */
@@ -84,10 +90,9 @@ interface Sizing {
 }
 
 /** The grid's own element, which is what hears its keys. */
-const focusGrid = (within: HTMLElement): void =>
-  within
-    .querySelector<HTMLElement>('[data-panel="grid"] [role="grid"]')
-    ?.focus({ preventScroll: true });
+export const GRID = '[data-panel="grid"] [role="grid"]';
+export const focusGrid = (within: ParentNode): void =>
+  within.querySelector<HTMLElement>(GRID)?.focus({ preventScroll: true });
 const lineKey = (line: Line): string =>
   line.kind === "column"
     ? `column-${line.after}`
@@ -146,14 +151,7 @@ export function Workspace(props: WorkspaceProps) {
     [desk, layout, phone],
   );
 
-  // A panel shown from the command menu gets a tab for as long as it is looked at.
   const { phoneTab } = props;
-  const tabs = useMemo(() => {
-    const own = phoneTabs(state.layout, BOOK);
-    return phoneTab === "keyboard" || own.includes(phoneTab)
-      ? own
-      : [...own, phoneTab];
-  }, [state.layout, phoneTab]);
   const rects = useMemo<ReadonlyMap<PanelId, Rect>>(() => {
     if (solved !== null) return solved.rects;
     if (room === null) return new Map();
@@ -530,7 +528,12 @@ export function Workspace(props: WorkspaceProps) {
         top={top}
         lifted={moving?.id === "grid"}
       >
-        <Board studio={studio} services={panelProps.services} form={form} />
+        <Board
+          studio={studio}
+          services={panelProps.services}
+          form={form}
+          {...props.board}
+        />
       </PanelRoot>
       {PANELS.map(({ id, Component }) => (
         <PanelRoot
@@ -548,7 +551,7 @@ export function Workspace(props: WorkspaceProps) {
 
       {phone && room !== null && (
         <PhoneTabs
-          tabs={tabs}
+          tabs={TABS}
           current={phoneTab}
           top={rects.get("grid")!.h}
           onSelect={props.onPhoneTab}
@@ -565,6 +568,8 @@ export function Workspace(props: WorkspaceProps) {
           <StudioKeys studio={studio} />
         </div>
       )}
+
+      {room !== null && props.over((rects.get("grid")?.h ?? 0) + PHONE_TABS)}
 
       {solved?.lines.map((line) => {
         const range = line.live ? rangeOf(state.layout, solved, line) : null;

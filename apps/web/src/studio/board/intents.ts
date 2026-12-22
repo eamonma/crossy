@@ -11,6 +11,8 @@ export type StudioIntent =
   | { type: "placeCursor"; square: number }
   | { type: "move"; to: number; direction?: Direction }
   | { type: "selectArea"; anchor: number; focus: number }
+  /** Select squares by tapping, from the cursor's. */
+  | { type: "beginArea" }
   | { type: "clearArea" }
   | { type: "stopTrying" }
   /** Black squares being drawn, before the pointer lifts. Null: none. */
@@ -22,6 +24,10 @@ export type StudioIntent =
       type: "openMenu";
       squares: readonly number[];
       at: { readonly x: number; readonly y: number } | null;
+      /** The pointer was on the square's number, which stands for its entry. */
+      about?: "number";
+      /** A finger was held. */
+      touch?: true;
     }
   // The document's: one command, one undo step.
   | { type: "run"; command: GridCommand }

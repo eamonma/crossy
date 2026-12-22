@@ -186,6 +186,24 @@ describe("a final clue", () => {
 });
 
 describe("drafts", () => {
+  it("moves up the list by its button or a key, and the first one shown is the one used", async () => {
+    await open();
+    await type("Lead");
+    await press("Add another draft");
+    await type("Sun");
+    const order = () =>
+      answer("STAR")?.clues.map(({ parts }) => (parts[0] as { t: string }).t);
+    expect(button("Move up: Lead")).toBeUndefined();
+    await press("Move up: Sun");
+    expect(order()).toEqual(["Sun", "Lead"]);
+    // The draft in the field stays there.
+    expect(field().textContent).toBe("Sun");
+    await key({ key: "ArrowDown", altKey: true, shiftKey: true });
+    expect(order()).toEqual(["Lead", "Sun"]);
+    await act(async () => studio.undo());
+    expect(order()).toEqual(["Sun", "Lead"]);
+  });
+
   it("adds a second and keeps the first", async () => {
     await open();
     await type("Lead");
@@ -305,6 +323,22 @@ describe("the list and the review", () => {
     expect(text()).toContain("7 entries need clues");
     await press(/^No clue5A/);
     expect(text()).toContain("Clue for TOES");
+  });
+
+  it("never say every entry has a clue while some are not filled", async () => {
+    studio = fakeStudio(drawn(["ST#", "...", "..."]));
+    studio.run({
+      type: "addClue",
+      letters: "ST",
+      clue: {
+        id: "c1",
+        parts: [{ t: "Good person, for short" }],
+        source: "maker",
+      },
+    });
+    await open();
+    expect(text()).toContain("Every filled entry has a clue");
+    expect(text()).not.toContain("Every entry has a clue");
   });
 
   it("filter to entries with no clue", async () => {

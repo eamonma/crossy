@@ -40,6 +40,9 @@ messages:
   studioMotion.bar.replay:
     text: Replay
     note: Button after autofill has filled a grid. Plays what autofill did again, slowed down.
+  studioMotion.bar.fixes:
+    text: Show fixes
+    note: Button when autofill found that the grid can't be filled. Opens the Fill panel, which lists changes that would help.
   studioMotion.bar.close:
     text: Close message
     note: Spoken name of the button with a cross that puts the bar away.

@@ -53,6 +53,11 @@ export interface AutofillSession {
   /** What the words in the grid and the theme entries score. Null: not in the word list. A word
    * that has not been looked up yet is not in the map. */
   readonly scores: Source<ReadonlyMap<string, number | null>>;
+  /** The survey as it would be with these letters in the grid, and the `without` squares empty. */
+  surveyWith(change: {
+    readonly letters: ReadonlyMap<number, string>;
+    readonly without?: readonly number[];
+  }): Promise<Survey>;
   /** Look through the word list itself (contracts/fill.ts, `findWords`), leaving out what this
    * puzzle may not use. */
   findWords(pattern: string, limit: number): Promise<FoundWords>;

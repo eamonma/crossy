@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import {
+  ArrowUpIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   Cross2Icon,
@@ -108,6 +109,10 @@ export function EntryPage({
       const all = record?.clues ?? [];
       const at = all.findIndex((clue) => clue.id === desk.clue?.id);
       const by = event.key === "ArrowUp" ? -1 : 1;
+      if (event.shiftKey) {
+        if (desk.clue !== null) act.moveDraft(desk.clue.id, by);
+        return event.preventDefault();
+      }
       const to = all[(at + by + all.length) % Math.max(1, all.length)];
       if (to !== undefined) act.useDraft(to.id);
     } else done = false;
@@ -397,9 +402,9 @@ function Drafts({
         <CapsLabel>{text.drafts.title}</CapsLabel>
       </h3>
       <ul className="m-0 mt-1 flex list-none flex-col p-0">
-        {all.map((draft) => {
+        {all.map((draft, i) => {
           const here = draft.id === clue?.id;
-          const words = plainText(draft.parts, numbers);
+          const words = plainText(draft.parts, numbers) || text.drafts.empty;
           return (
             <li key={draft.id} className="flex items-center gap-2">
               <button
@@ -431,12 +436,21 @@ function Drafts({
                   )}
                 </span>
               </button>
+              {i > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  aria-label={text.drafts.moveUp({ clue: words })}
+                  disabled={!editable}
+                  onClick={() => act.moveDraft(draft.id, -1)}
+                >
+                  <ArrowUpIcon />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon-lg"
-                aria-label={text.drafts.delete({
-                  clue: words === "" ? text.drafts.empty : words,
-                })}
+                aria-label={text.drafts.delete({ clue: words })}
                 disabled={!editable}
                 onClick={() => act.removeDraft(draft.id)}
               >

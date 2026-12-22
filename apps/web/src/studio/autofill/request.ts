@@ -33,12 +33,13 @@ const wordsOf = (
 
 type Asked = Omit<FillRequest, "requestId">;
 
-/** The grid as rows, with `blank` squares left empty. A void is a black square the filler may not
+/** The grid as rows, with `blank` squares left empty and the letters of `put` in it. A void is a black square the filler may not
  * take out (contracts/fill.ts). */
 export function gridRequest(
   { grid, autofill }: StudioDocument,
   blank: ReadonlySet<number> = new Set(),
   rules: WordRules = EVERY_WORD,
+  put: ReadonlyMap<number, string> = new Map(),
 ): Asked {
   const rebus: [number, string][] = [];
   const locked: number[] = [];
@@ -46,8 +47,12 @@ export function gridRequest(
     if (square.kind === "void") locked.push(i);
     if (square.kind !== "open") return "#";
     if (square.locked) locked.push(i);
-    if (square.fill === undefined || blank.has(i)) return ".";
-    const letters = fromFill(square.fill);
+    const letters =
+      put.get(i) ??
+      (square.fill === undefined || blank.has(i)
+        ? undefined
+        : fromFill(square.fill));
+    if (letters === undefined) return ".";
     if (letters.length > 1) rebus.push([i, letters]);
     return letters.charAt(0);
   });

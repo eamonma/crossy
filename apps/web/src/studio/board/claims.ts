@@ -2,7 +2,7 @@
 import type { Claim } from "../../grid/corners";
 import type { GridSlices } from "../contracts";
 import type { StudioGlyph } from "./glyphs";
-import type { BoardMarks } from "./marks";
+import type { BoardMarks } from "../contracts";
 
 /** From this many letters a count tells nobody anything: nearly the whole alphabet fits. */
 const PLENTY = 20;

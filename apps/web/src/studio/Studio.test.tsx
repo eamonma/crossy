@@ -261,26 +261,25 @@ async function useFill(): Promise<void> {
 }
 
 describe("the frame", () => {
-  it("gives a new puzzle's grid the room while its panels are being made", async () => {
+  it("opens a new puzzle at its theme, with the grid beside it", async () => {
     await newPuzzle();
-    await find("Expand Theme entries");
-    expect(parseInt(panel("grid").style.width)).toBeGreaterThan(1300);
+    expect(panel("themeEntries").hidden).toBe(false);
+    expect(panel("themeEntries").textContent).toContain("Build a grid");
+    expect(parseInt(panel("grid").style.width)).toBeGreaterThan(700);
   });
 
   it("shows the layout chosen, and its panels by name", async () => {
     await newPuzzle();
     await press("All fill tools", '[role="radio"]');
-    for (const id of ["grid", "statistics", "fill"])
+    for (const id of ["grid", "statistics", "fill", "todo", "wordList"])
       expect(panel(id).hidden, id).toBe(false);
-    for (const name of ["Expand To do", "Expand Word list"]) await find(name);
-    expect(named("Expand Theme entries")).toBeUndefined();
+    expect(panel("themeEntries").hidden).toBe(true);
     expect(panel("statistics").textContent).toContain("Word count30");
   });
 
   it("moves a panel with the keyboard alone, and Undo puts it back", async () => {
     await newPuzzle();
     await press("Fill and to do", '[role="radio"]');
-    await press("Expand To do");
     const element = panel("todo");
     const before = element.style.left;
     (await find("To do panel")).focus();
@@ -380,5 +379,37 @@ describe("the frame", () => {
     await press("Theme", '[role="tab"]');
     expect(panel("themeEntries").hidden).toBe(false);
     expect(panel("grid").hidden).toBe(false);
+  });
+
+  it("on a phone: every tool has a tab, whatever layout the puzzle was last in", async () => {
+    await newPuzzle();
+    const tabs = (): (string | null)[] =>
+      [...document.querySelectorAll('.st-phone-tabs [role="tab"]')].map(
+        (tab) => tab.textContent,
+      );
+    const all = [
+      "Keyboard",
+      "Fill",
+      "Clues",
+      "Theme",
+      "To do",
+      "Warnings",
+      "Word list",
+      "Stats",
+    ];
+    for (const layout of ["Fill", "Review"]) {
+      width = 1440;
+      await reload();
+      await press(layout, '[role="radio"]');
+      width = 390;
+      await reload();
+      await find("Keyboard", '[role="tab"]');
+      expect(tabs()).toEqual(all);
+    }
+    // A layout does nothing on a phone, so no command offers one.
+    await press("Commands");
+    await find(/^Show Statistics/, "[cmdk-item]");
+    expect(named(/^Use the Fill layout/, "[cmdk-item]")).toBeUndefined();
+    expect(named(/^Edit layout/, "[cmdk-item]")).toBeUndefined();
   });
 });

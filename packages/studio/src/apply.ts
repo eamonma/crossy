@@ -56,6 +56,7 @@ export function apply(
     case "acceptClue":
     case "setFinalClue":
     case "removeClue":
+    case "moveClue":
     case "setAnswer":
     case "removeAnswer":
     case "addThemeEntry":
@@ -189,10 +190,13 @@ function applyToGrid(
       const adding = command.type === "addBlock";
       for (const i of command.squares) {
         if (squares[i] === undefined) continue;
-        const group = [
-          i,
-          ...partnersOf({ rows, cols }, document.rules.symmetry, i),
-        ].filter((n) => squares[n]!.kind !== "void");
+        const partners =
+          command.alone === true
+            ? []
+            : partnersOf({ rows, cols }, document.rules.symmetry, i);
+        const group = [i, ...partners].filter(
+          (n) => squares[n]!.kind !== "void",
+        );
         // A square outside the grid has no black square to place, nor its partners.
         if (!group.includes(i)) continue;
         // Together or not at all, so a lock never leaves the pattern lopsided.
@@ -423,6 +427,14 @@ function applyToAnswers(
         const kept =
           record.final === command.clueId ? omit(record, "final") : record;
         return { ...kept, clues };
+      });
+    case "moveClue":
+      return withRecord(document, letters, (record) => {
+        const clue = record?.clues.find((c) => c.id === command.clueId);
+        if (record === undefined || clue === undefined) return record;
+        const clues = record.clues.filter((c) => c !== clue);
+        clues.splice(Math.max(0, Math.trunc(command.to) || 0), 0, clue);
+        return { ...record, clues };
       });
     case "setAnswer":
       return withRecord(document, letters, (record) =>

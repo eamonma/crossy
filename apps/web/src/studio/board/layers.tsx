@@ -1,5 +1,5 @@
-// The layers only the Studio's board has: where black squares would go, the cursor on a black square,
-// and the ring round a rebus being composed. The shared ones are apps/web/src/grid/layers.
+// The layers only the Studio's board has: where black squares would go, letters about to go, the
+// cursor on a black square, and the ring round a rebus being composed. The shared ones are apps/web/src/grid/layers.
 import { memo } from "react";
 import { useGrid } from "../../grid/GridHost";
 import { Tint } from "../../grid/layers";
@@ -65,5 +65,18 @@ export const Ring = memo(function Ring({
       stroke={paint}
       strokeWidth={2.5}
     />
+  );
+});
+
+/** Letters a command would take out, faded to the paper under them while it is pointed at. */
+export const Losing = memo(function Losing({
+  squares,
+}: {
+  squares: Source<ReadonlySet<number>>;
+}) {
+  return (
+    <g data-layer="losing" opacity={0.75}>
+      <Tint squares={useSource(squares)} paint="var(--cell-default)" />
+    </g>
   );
 });

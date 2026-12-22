@@ -13,6 +13,7 @@ import type {
   AutofillSession,
   EndedRun,
   Fix,
+  RunKind,
   StudioStore,
   SurveyState,
 } from "../contracts";
@@ -35,12 +36,21 @@ interface Parts {
   autofill: AutofillSession;
 }
 
-export function FillRun({ studio, autofill }: Parts) {
+export function FillRun({
+  studio,
+  autofill,
+  only,
+}: Parts & {
+  /** Say nothing but how this kind of run is doing. */
+  only?: RunKind;
+}) {
   const survey = useSource(autofill.survey);
   const run = useSource(autofill.run);
   // Closing an ending is for that run alone.
   const [closed, setClosed] = useState<unknown>(null);
 
+  if (only !== undefined && (run.status === "idle" || run.kind !== only))
+    return null;
   if (survey.status !== "ready")
     return <WordListState state={survey} onRetry={autofill.retry} />;
   // Letters that wait for the animation are still, to anyone reading this, on their way.
@@ -54,7 +64,7 @@ export function FillRun({ studio, autofill }: Parts) {
       />
     );
   const { trouble } = survey.survey;
-  if (trouble === null) return null;
+  if (trouble === null || only !== undefined) return null;
   return <Trouble {...{ studio, autofill, survey }} />;
 }
 

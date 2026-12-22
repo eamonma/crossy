@@ -18,20 +18,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CommandMenu } from "../../commands/CommandMenu";
-import {
-  useCommandMenu,
-  useCommands,
-} from "../../commands/CommandMenuProvider";
-import { shortcutLabel } from "../../commands/hotkey";
-import type { Command } from "../../commands/types";
+import { useCommandMenu } from "../../commands/CommandMenuProvider";
+import { createSource, useSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
-import { useSession, useStudio } from "../contracts";
+import type { Step } from "@crossy/studio";
+import { usePreferences, useSession, useStudio } from "../contracts";
 import type {
   ActionContext,
   LayoutControls,
-  PanelId,
+  MenuRequest,
   StudioServices,
   StudioStore,
 } from "../contracts";
@@ -41,20 +38,25 @@ import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
 import { AutofillBoard, motionActions } from "../motion";
+import { boardInput } from "../board";
 import { BOOK, panelTitle } from "../panels";
+import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
-import { baseActions } from "./baseActions";
+import { frameActions } from "../actions/frameActions";
 import { LayoutsDialog } from "./LayoutsDialog";
-import {
-  GROUP_ORDER,
-  actionForKey,
-  createActionRegistry,
-  titleOf,
-} from "./registry";
-import { createTimeline } from "./timeline";
+import { gridActions } from "../actions/gridActions";
+import { refusal } from "../actions/refusal";
+import { actionForKey, createActionRegistry } from "../actions/registry";
+import { createTimeline } from "../actions/timeline";
+import { whereChanged } from "../actions/whereChanged";
+import { words as controlWords } from "../actions/words";
+import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
+import { boardMarks } from "./boardMarks";
+import { SettingsDialog } from "./SettingsDialog";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 import { TopBar } from "./TopBar";
-import { Workspace } from "./Workspace";
+import { GRID, Workspace, focusGrid } from "./Workspace";
 import type { PhoneTab } from "./PhoneTabs";
 
 const PHONE = "(max-width: 767px)";
@@ -65,6 +67,13 @@ const watchPhone = (tell: () => void): (() => void) => {
 };
 const isPhone = (): boolean => window.matchMedia(PHONE).matches;
 
+/** Where typing starts in a panel. */
+const FIELDS = '[contenteditable="true"], input:not([type="hidden"]), textarea';
+/** The grid has the keyboard, or nothing does. */
+const isGrid = (target: EventTarget | null): boolean =>
+  target === document.body ||
+  (target instanceof HTMLElement &&
+    target.closest('[data-panel="grid"]') !== null);
 /** A field with an Undo of its own, or a menu: keys there are not the Studio's. */
 const isField = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
@@ -86,7 +95,17 @@ export function Editor({
   const form = phone ? "phone" : "desktop";
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("keyboard");
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
-  const [dialog, setDialog] = useState<"layouts" | "publish" | null>(null);
+  const [dialog, setDialog] = useState<
+    "layouts" | "publish" | "settings" | "shortcuts" | null
+  >(null);
+  /** The menu on the grid. */
+  const [asked, setAsked] = useState<MenuRequest | null>(null);
+  /** The bar beside the area found a place for itself. */
+  const [placed, setPlaced] = useState(true);
+  /** Letters the command being pointed at would take out. */
+  const [losing] = useState(() =>
+    createSource<ReadonlySet<number>>(new Set<number>()),
+  );
   const [said, setSaid] = useState("");
   const titleField = useRef<HTMLInputElement>(null);
   const menu = useCommandMenu();
@@ -102,6 +121,17 @@ export function Editor({
   );
   const layout = useSyncExternalStore(layouts.subscribe, layouts.read);
 
+  /** Take a step back or forward, and the cursor to what it changed. */
+  const followed = (step: Step | undefined, take: () => void): void => {
+    take();
+    if (step === undefined) return;
+    const to = whereChanged(
+      step.changes,
+      store.read().view,
+      store.session.read(),
+    );
+    if (to !== null) store.session.set(to);
+  };
   const [timeline] = useState(() =>
     createTimeline([
       {
@@ -113,8 +143,8 @@ export function Editor({
           store.read().editable
             ? (store.history().redo.at(-1)?.at ?? null)
             : null,
-        undo: store.undo,
-        redo: store.redo,
+        undo: () => followed(store.history().undo.at(-1), store.undo),
+        redo: () => followed(store.history().redo.at(-1), store.redo),
       },
       {
         undoAt: () => layouts.read().undoAt,
@@ -129,7 +159,18 @@ export function Editor({
     () => ({
       read: store.read,
       subscribe: store.subscribe,
-      run: store.run,
+      run(command, options) {
+        const before = store.read();
+        store.run(command, options);
+        if (!before.editable) return;
+        // Whoever asked, a lock that kept it out is said.
+        const refused = refusal(before, store.read(), command);
+        if (refused === null) return;
+        const { text, unlock } = refused;
+        const label = controlWords.refused.unlock;
+        const run = (): void => store.run({ type: "unlock", squares: unlock });
+        setNotice({ text, action: { label, run } });
+      },
       session: store.session,
       undo: timeline.undo,
       redo: timeline.redo,
@@ -142,14 +183,19 @@ export function Editor({
   const controls = useMemo<LayoutControls>(
     () => ({
       ...layouts,
-      show(panel: PanelId) {
-        if (isPhone()) return setPhoneTab(panel);
-        layouts.show(panel);
-        requestAnimationFrame(() =>
-          document
-            .querySelector<HTMLElement>(`[data-panel="${panel}"]`)
-            ?.focus({ preventScroll: true }),
-        );
+      show(panel, focus) {
+        if (isPhone()) setPhoneTab(panel);
+        else layouts.show(panel);
+        requestAnimationFrame(() => {
+          const shown = document.querySelector<HTMLElement>(
+            `[data-panel="${panel}"]`,
+          );
+          const field =
+            focus === "field"
+              ? shown?.querySelector<HTMLElement>(FIELDS)
+              : undefined;
+          (field ?? shown)?.focus({ preventScroll: true });
+        });
       },
       reset() {
         if (!layouts.read().changed) return;
@@ -179,7 +225,7 @@ export function Editor({
   const [registry] = useState(() => {
     const made = createActionRegistry();
     made.add(
-      baseActions({
+      frameActions({
         timeline,
         layouts,
         roomy: () => !isPhone(),
@@ -188,9 +234,12 @@ export function Editor({
           titleField.current?.select();
         },
         allPuzzles: () => latestBack.current(),
+        settings: () => setDialog("settings"),
+        shortcuts: () => setDialog("shortcuts"),
       }),
     );
     made.add(motionActions());
+    made.add(gridActions({ touch: isPhone }));
     return made;
   });
   const actions = useSyncExternalStore(registry.subscribe, registry.list);
@@ -202,41 +251,19 @@ export function Editor({
       if (e.defaultPrevented || isField(e.target)) return;
       if (document.querySelector('[role="dialog"], [role="menu"]') !== null)
         return;
-      const action = actionForKey(registry.list(), e, mac);
+      // A plain key is for the grid. On a button or in a panel it has a meaning of its own there.
+      const chord = e.metaKey || e.ctrlKey || /^F\d+$/.test(e.key);
+      if (!chord && !isGrid(e.target)) return;
+      const action = actionForKey(registry.list(), e, mac, context);
       if (action === undefined) return;
       e.preventDefault();
-      if (action.enabled(context) === true) action.run(context);
+      const can = action.enabled(context);
+      if (can === true) action.run(context);
+      else setNotice({ text: can });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [registry, context, mac]);
-
-  // ---- the command menu lists the same actions
-  const editable = useStudio(store, (s) => s.editable);
-  const tool = useSession(store.session, (s) => s.tool);
-  const commands = useMemo<Command[]>(() => {
-    // What decides whether an action can run now. Named so the list is made again when it moves.
-    void [canUndo, canRedo, editable, tool, layout, phone];
-    return actions.map((action) => {
-      const can = action.enabled(context);
-      const key = action.keys?.[0];
-      return {
-        id: action.id,
-        label: titleOf(action, context),
-        group: {
-          id: action.group,
-          heading: Copy.studio.actions.group[action.group],
-          rank: GROUP_ORDER.indexOf(action.group),
-        },
-        ...(action.keywords !== undefined && { keywords: action.keywords }),
-        ...(key !== undefined && { shortcut: shortcutLabel(key, mac) }),
-        ...(action.checked?.(context) === true && { checked: true }),
-        ...(can !== true && { disabled: true, hint: can }),
-        run: () => action.run(context),
-      };
-    });
-  }, [actions, context, mac, canUndo, canRedo, editable, tool, layout, phone]);
-  useCommands(commands);
 
   // ---- leaving with something unsaved
   useEffect(() => {
@@ -262,6 +289,27 @@ export function Editor({
     const result = await services.publish.publish(store.read().document);
     if (result.status === "notAvailable") setDialog("publish");
   };
+  // ---- the grid's menu, its marks, and the bar beside an area
+  const boardProps = useMemo(
+    () => ({
+      onMenu: setAsked,
+      marks: boardMarks(studio, autofill),
+      onShowFill: () => controls.show("fill"),
+      losing,
+    }),
+    [studio, autofill, controls, losing],
+  );
+  const giveGrid = useCallback(() => focusGrid(document), []);
+  const openCommands = (from: HTMLElement | null): void =>
+    menu.openMenu(from ?? document.querySelector<HTMLElement>(GRID));
+  const hasArea = useSession(store.session, (s) => s.area !== null);
+  const { showToolbar } = usePreferences(services.preferences);
+  // A rebus is typed with the letter keys, which are a tab on a phone.
+  const rebus = useSource(boardInput(studio).rebus) !== null;
+  useEffect(() => {
+    if (rebus) setPhoneTab("keyboard");
+  }, [rebus]);
+
   const panelProps = useMemo(
     () => ({ studio, services, layout: controls }),
     [studio, services, controls],
@@ -284,6 +332,18 @@ export function Editor({
         onCommands={menu.openMenu}
         onPublish={() => void publish()}
       />
+      {!phone && !layout.editing && (showToolbar || (hasArea && !placed)) && (
+        <Toolbar
+          context={context}
+          actions={actions}
+          losing={losing}
+          onHide={() => {
+            services.preferences.set({ showToolbar: false });
+            giveGrid();
+          }}
+          onAll={openCommands}
+        />
+      )}
       <Banners
         puzzle={puzzle}
         onOpenCopy={(id) => navigate(studioHref(params, id))}
@@ -297,6 +357,21 @@ export function Editor({
         phoneTab={phoneTab}
         onPhoneTab={setPhoneTab}
         say={setSaid}
+        board={boardProps}
+        over={(top) =>
+          hasArea && (
+            <AreaBar
+              context={context}
+              actions={actions}
+              form={form}
+              marks={boardProps.marks}
+              losing={losing}
+              quiet={asked !== null}
+              top={top}
+              onPlace={setPlaced}
+            />
+          )
+        }
         onClosed={(panel) =>
           setNotice({
             text: Copy.studio.said.closed({ panel: panelTitle(panel) }),
@@ -307,11 +382,34 @@ export function Editor({
       <span className="sr-only" role="status">
         {said}
       </span>
+      <ProblemsAnnouncer studio={studio} services={services} />
       <Notice
         message={notice}
         onDone={useCallback(() => setNotice(null), [])}
       />
+      <GridMenu
+        request={asked}
+        onClose={() => setAsked(null)}
+        context={context}
+        actions={actions}
+        form={form}
+        losing={losing}
+        focusGrid={giveGrid}
+        onAll={() => openCommands(null)}
+      />
+      <CommandRows context={context} actions={actions} open={menu.open} />
       <CommandMenu />
+      <SettingsDialog
+        open={dialog === "settings"}
+        onOpenChange={(open) => !open && close()}
+        studio={studio}
+      />
+      <ShortcutsDialog
+        open={dialog === "shortcuts"}
+        onOpenChange={(open) => !open && close()}
+        context={context}
+        actions={actions}
+      />
       <LayoutsDialog
         open={dialog === "layouts"}
         onOpenChange={(open) => !open && close()}

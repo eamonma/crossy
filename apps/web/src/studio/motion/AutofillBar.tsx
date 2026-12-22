@@ -34,10 +34,12 @@ export function AutofillBar({
   studio,
   session,
   conductor,
+  onShowFill,
 }: {
   studio: StudioStore;
   session: AutofillSession;
   conductor: Conductor;
+  onShowFill?: (() => void) | undefined;
 }) {
   const run = useSource(session.run);
   const showing = useSource(conductor.showing);
@@ -94,6 +96,7 @@ export function AutofillBar({
     body = (
       <>
         <Said label={spoken} />
+        <WayOn run={run} session={session} onShowFill={onShowFill} />
         {run.replayable &&
           (still ? (
             <StepsButton conductor={conductor} />
@@ -131,6 +134,31 @@ export function AutofillBar({
         </section>
       )}
     </div>
+  );
+}
+
+/** What to do about a run that did not fill the grid. */
+function WayOn({
+  run: { ending, kind },
+  session,
+  onShowFill,
+}: {
+  run: EndedRun;
+  session: AutofillSession;
+  onShowFill: (() => void) | undefined;
+}) {
+  if (ending === "filled") return null;
+  if (ending === "cannotBeFilled")
+    return kind === "build" || onShowFill === undefined ? null : (
+      <Button variant="secondary" size="lg" onClick={onShowFill}>
+        {words.bar.fixes}
+      </Button>
+    );
+  const { more, again } = Copy.studioWords.fill;
+  return (
+    <Button variant="secondary" size="lg" onClick={session.resume}>
+      {ending !== "failed" && kind === "fill" ? more : again}
+    </Button>
   );
 }
 

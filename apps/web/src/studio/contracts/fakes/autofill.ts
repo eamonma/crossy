@@ -52,6 +52,7 @@ export function fakeAutofill(): FakeAutofill {
     applyFix: (fix: Fix) => void asked.push(`applyFix ${fix.change}`),
     retry: note("retry"),
     askWords: () => {},
+    surveyWith: () => new Promise(() => {}),
     findWords: () => Promise.resolve({ requestId: "", total: 0, words: [] }),
     present(show) {
       present = show;

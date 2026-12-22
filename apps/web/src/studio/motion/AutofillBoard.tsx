@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useSource } from "../../grid/source";
 import { StudioBoard } from "../board";
-import type { StudioBoardExtras } from "../board";
 import type { StudioBoardProps } from "../contracts";
 import { AutofillBar } from "./AutofillBar";
 import { conductorOf } from "./conductor";
@@ -17,7 +16,7 @@ import "./motion.css";
 const PASSES = new Set(["Shift", "Control", "Alt", "Meta", "Tab", "CapsLock"]);
 
 export function AutofillBoard(
-  props: StudioBoardProps & Omit<StudioBoardExtras, "searching" | "over">,
+  props: Omit<StudioBoardProps, "searching" | "over">,
 ) {
   const { studio, services, form } = props;
   const { autofill: session, preferences } = services;
@@ -63,7 +62,12 @@ export function AutofillBoard(
         open={explaining}
         onOpenChange={conductor.explaining.set}
       />
-      <AutofillBar studio={studio} session={session} conductor={conductor} />
+      <AutofillBar
+        studio={studio}
+        session={session}
+        conductor={conductor}
+        onShowFill={props.onShowFill}
+      />
     </div>
   );
 }
@@ -83,6 +87,12 @@ function useSkipping(
     // looks now, which is not the grid it would land in. A shortcut still does what it does.
     const onKey = (e: KeyboardEvent) => {
       if (PASSES.has(e.key)) return;
+      if (e.repeat) {
+        // The key that started it, still held down.
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (inBar(e) && e.key !== "Escape") return;
       if (e.key === "Escape" && session.run.read().status === "working")
         session.stop();

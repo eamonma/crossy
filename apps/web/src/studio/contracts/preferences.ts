@@ -25,6 +25,14 @@ export interface OwnWordsStore {
 }
 export const AUTOFILL_ANIMATIONS = ["letters", "heatMap", "none"] as const;
 export type AutofillAnimation = (typeof AUTOFILL_ANIMATIONS)[number];
+/** Warnings the maker chose not to see, puzzle by puzzle, on this device. A warning is named by what it
+ * says, so one that comes to say something else is shown again. */
+export interface IgnoredWarnings {
+  /** The same set until it changes. */
+  read(puzzleId: string): ReadonlySet<string>;
+  subscribe(listener: () => void): () => void;
+  set(puzzleId: string, name: string, ignored: boolean): void;
+}
 export const DEFAULT_PREFERENCES: StudioPreferences = {
   showDefinitions: true,
   showToolbar: true,
