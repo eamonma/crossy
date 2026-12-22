@@ -157,7 +157,8 @@ function useRoomForBar(root: React.RefObject<HTMLDivElement | null>) {
       const room = grid.clientHeight;
       // Offsets, which a transform does not change. A board that pans fills the box.
       const height = Math.min(board.offsetHeight, room);
-      const top = Math.max(0, (room - height) / 2);
+      // Where the board is: at the top of its room on a computer, in the middle of it on a phone.
+      const top = Math.max(0, Math.min(board.offsetTop, room - height));
       const { move, scale } = fitAbove(room, { top, height }, bar.offsetHeight);
       grid.style.transformOrigin = `50% ${top}px`;
       grid.style.transform =

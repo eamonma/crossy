@@ -15,6 +15,7 @@ import {
   useSelected,
   useSurvey,
 } from "./useSelected";
+import { askForClue } from "../clues/asked";
 import "./panels.css";
 
 const text = Copy.studioWords.todo;
@@ -31,7 +32,12 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
   const others = errors.length + warnings.length;
   const go = (entry: EntryView, group: TodoGroup): void => {
     goToEntry(studio, entry);
-    if (group === "noClue" && form === "desktop") layout.show("clues");
+    if (group === "noClue") {
+      askForClue();
+      if (form === "desktop") layout.show("clues");
+    } else if (form === "desktop" && layout.read().panels.includes("fill"))
+      // The words that fit come to the front where the layout has them. Nothing is added.
+      layout.show("fill");
   };
   return (
     <div className="sw-panel" data-form={form}>

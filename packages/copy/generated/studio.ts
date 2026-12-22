@@ -363,6 +363,11 @@ export const studio = {
      * Note: Button in the top bar. It says that publishing is not available yet.
      */
     publish: "Publish puzzle",
+    /**
+     * This puzzle isn't ready to publish. Errors and warnings lists what is left.
+     * Note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
+     */
+    publishLeft: "This puzzle isn’t ready to publish. Errors and warnings lists what is left.",
     publishSoon: {
       /**
        * Publishing isn't available yet.
@@ -680,10 +685,10 @@ export const studio = {
        */
       name: "Fill",
       /**
-       * Fill the grid one entry at a time.
+       * Fill the grid, with a list of what's left.
        * Note: What the Fill layout is for.
        */
-      about: "Fill the grid one entry at a time.",
+      about: "Fill the grid, with a list of what’s left.",
     },
     fillAndTodo: {
       /**
@@ -716,10 +721,22 @@ export const studio = {
        */
       name: "Clues",
       /**
-       * Write the clues with the grid beside them.
+       * Write the clues one entry at a time, with the grid at full size.
        * Note: What the Clues layout is for.
        */
-      about: "Write the clues with the grid beside them.",
+      about: "Write the clues one entry at a time, with the grid at full size.",
+    },
+    allClueTools: {
+      /**
+       * All clue tools
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "All clue tools",
+      /**
+       * Write the clues with the list of clues and the words that fit open.
+       * Note: What the All clue tools layout is for.
+       */
+      about: "Write the clues with the list of clues and the words that fit open.",
     },
     review: {
       /**
@@ -728,10 +745,10 @@ export const studio = {
        */
       name: "Review",
       /**
-       * Fix errors and warnings before you publish.
+       * Fix errors and warnings, then publish.
        * Note: What the Review layout is for.
        */
-      about: "Fix errors and warnings before you publish.",
+      about: "Fix errors and warnings, then publish.",
     },
   },
   layout: {
@@ -750,6 +767,41 @@ export const studio = {
      * Note: Spoken label of the button that opens the list of layouts.
      */
     all: "All layouts",
+    /**
+     * Steps
+     * Note: Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review.
+     */
+    steps: "Steps",
+    /**
+     * Layouts
+     * Note: Button at the end of the row of steps. It opens the other layouts and the person's own.
+     */
+    more: "Layouts",
+    /**
+     * More layouts, and your own
+     * Note: Tip of that button.
+     */
+    moreAbout: "More layouts, and your own",
+    /**
+     * {name}, {count} left
+     * Note: Spoken label of a step that has things left to do. name is the step's: Fill. count is how many.
+     */
+    left: (args: { name: string; count: number }): string => args.name + ", " + integer.format(args.count) + " left",
+    /**
+     * {name}, nothing left
+     * Note: Spoken label of a step with nothing left to do.
+     */
+    nothingLeft: (args: { name: string }): string => args.name + ", nothing left",
+    /**
+     * Your layouts
+     * Note: Heading over the layouts a person saved, in the Layouts menu.
+     */
+    yours: "Your layouts",
+    /**
+     * More tools open
+     * Note: Heading over the layouts that show more panels at once, in the Layouts menu.
+     */
+    tools: "More tools open",
     /**
      * Edit layout
      * Note: Button that shows the name of every panel, so they can be moved, closed and added.
@@ -2801,6 +2853,16 @@ export const studioControls = {
      * Note: Heading in the toolbar over commands for the whole grid.
      */
     grid: "Grid",
+    /**
+     * More
+     * Note: Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens.
+     */
+    more: "More",
+    /**
+     * Every command for this. A right click on the grid opens the same menu.
+     * Note: Tip of that button.
+     */
+    moreAbout: "Every command for this. A right click on the grid opens the same menu.",
   },
   refused: {
     /**

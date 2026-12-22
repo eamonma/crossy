@@ -233,6 +233,9 @@ messages:
   studio.editor.publish:
     text: Publish puzzle
     note: Button in the top bar. It says that publishing is not available yet.
+  studio.editor.publishLeft:
+    text: This puzzle isn't ready to publish. Errors and warnings lists what is left.
+    note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
   studio.editor.publishSoon.title:
     text: Publishing isn't available yet.
     note: Heading of the box that Publish puzzle opens for now.
@@ -403,7 +406,7 @@ messages:
     text: Fill
     note: "The name of a layout: a set of panels for one step of making a puzzle."
   studio.layouts.fill.about:
-    text: Fill the grid one entry at a time.
+    text: Fill the grid, with a list of what's left.
     note: What the Fill layout is for.
   studio.layouts.fillAndTodo.name:
     text: Fill and to do
@@ -421,13 +424,19 @@ messages:
     text: Clues
     note: "The name of a layout: a set of panels for one step of making a puzzle."
   studio.layouts.clues.about:
-    text: Write the clues with the grid beside them.
+    text: Write the clues one entry at a time, with the grid at full size.
     note: What the Clues layout is for.
+  studio.layouts.allClueTools.name:
+    text: All clue tools
+    note: "The name of a layout: a set of panels for one step of making a puzzle."
+  studio.layouts.allClueTools.about:
+    text: Write the clues with the list of clues and the words that fit open.
+    note: What the All clue tools layout is for.
   studio.layouts.review.name:
     text: Review
     note: "The name of a layout: a set of panels for one step of making a puzzle."
   studio.layouts.review.about:
-    text: Fix errors and warnings before you publish.
+    text: Fix errors and warnings, then publish.
     note: What the Review layout is for.
   studio.layout.title:
     text: Layouts
@@ -438,6 +447,29 @@ messages:
   studio.layout.all:
     text: All layouts
     note: Spoken label of the button that opens the list of layouts.
+  studio.layout.steps:
+    text: Steps
+    note: "Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review."
+  studio.layout.more:
+    text: Layouts
+    note: Button at the end of the row of steps. It opens the other layouts and the person's own.
+  studio.layout.moreAbout:
+    text: More layouts, and your own
+    note: Tip of that button.
+  studio.layout.left:
+    text: "{name}, {count} left"
+    args: { name: string, count: number }
+    note: "Spoken label of a step that has things left to do. name is the step's: Fill. count is how many."
+  studio.layout.nothingLeft:
+    text: "{name}, nothing left"
+    args: { name: string }
+    note: Spoken label of a step with nothing left to do.
+  studio.layout.yours:
+    text: Your layouts
+    note: Heading over the layouts a person saved, in the Layouts menu.
+  studio.layout.tools:
+    text: More tools open
+    note: Heading over the layouts that show more panels at once, in the Layouts menu.
   studio.layout.edit:
     text: Edit layout
     note: Button that shows the name of every panel, so they can be moved, closed and added.

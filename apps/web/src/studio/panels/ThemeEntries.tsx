@@ -1,6 +1,6 @@
 // Theme entries: what the puzzle is about. Write them down, find each a place, or have a whole grid
 // built around them.
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { lettersOf } from "@crossy/studio";
@@ -25,7 +25,12 @@ import "./panels.css";
 const text = Copy.studioWords.theme;
 
 export function ThemeEntries(props: PanelProps) {
-  const { studio, services, form } = props;
+  const { studio, services, form, layout } = props;
+  // What autofill says is said once: in the Fill panel when the layout has it, or under the grid.
+  const fillBeside = useSyncExternalStore(
+    layout.subscribe,
+    () => layout.read().panels.includes("fill"),
+  );
   const answers = useStudio(studio, (s) => s.document.answers);
   const editable = useStudio(studio, (s) => s.editable);
   const view = useStudio(studio, (s) => s.view);
@@ -42,7 +47,9 @@ export function ThemeEntries(props: PanelProps) {
           <p className="m-0 text-ui text-text-muted">{text.intro}</p>
         )}
         <AddEntry {...props} known={theme} />
-        <FillRun studio={studio} autofill={services.autofill} only="build" />
+        {!(form === "desktop" && fillBeside) && (
+          <FillRun studio={studio} autofill={services.autofill} only="build" />
+        )}
       </div>
       <div className="sw-scroll">
         <ul className="flex flex-col gap-3" aria-label={text.list}>

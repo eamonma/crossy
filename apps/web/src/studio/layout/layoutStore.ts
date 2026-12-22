@@ -14,7 +14,13 @@ import {
   shapeOf,
 } from "./format";
 import type { Layout, PanelBook } from "./format";
-import { FIRST_LAYOUT, PRESETS, asShipped, presetById } from "./presets";
+import {
+  FIRST_LAYOUT,
+  PRESETS,
+  RETIRED,
+  asShipped,
+  presetById,
+} from "./presets";
 
 export const LAYOUTS_KEY = "crossy-studio-layouts";
 const STEPS = 50;
@@ -70,6 +76,8 @@ export interface LayoutStore extends LayoutControls {
 
 export interface LayoutStoreDeps {
   puzzleId: string;
+  /** The layout a puzzle opens in when nobody has chosen one for it. */
+  first?: string;
   panels: PanelBook;
   /** Null when the browser refuses it. The layout then lasts until the page closes. */
   storage: Pick<Storage, "getItem" | "setItem"> | null;
@@ -117,16 +125,20 @@ function readStored(
   const known = (id: unknown): id is string =>
     typeof id === "string" &&
     (presetById(id) !== undefined || saved.some((one) => one.id === id));
+  /** A layout that was a preset once is the one that took its place. */
+  const now = (id: unknown): unknown =>
+    typeof id === "string" ? (RETIRED[id] ?? id) : id;
+  const home = now(stored["home"]);
   return {
     v: 1,
     yours,
     saved,
-    home: known(stored["home"]) ? stored["home"] : FIRST_LAYOUT,
+    home: known(home) ? home : FIRST_LAYOUT,
     perPuzzle: isRecord(stored["perPuzzle"])
       ? Object.fromEntries(
-          Object.entries(stored["perPuzzle"]).filter(
-            (pair): pair is [string, string] => known(pair[1]),
-          ),
+          Object.entries(stored["perPuzzle"])
+            .map(([puzzle, id]) => [puzzle, now(id)] as const)
+            .filter((pair): pair is [string, string] => known(pair[1])),
         )
       : {},
   };
@@ -134,6 +146,7 @@ function readStored(
 
 export function createLayoutStore({
   puzzleId,
+  first,
   panels,
   storage,
   now,
@@ -156,7 +169,7 @@ export function createLayoutStore({
   };
 
   let stored = load();
-  let current = stored.perPuzzle[puzzleId] ?? stored.home;
+  let current = stored.perPuzzle[puzzleId] ?? first ?? stored.home;
   let editing = false;
   let maximized: PanelId | null = null;
   type Step = { was: Undoable; is: Undoable; at: number; join?: string };

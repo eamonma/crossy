@@ -71,11 +71,15 @@ export function frameActions({
       checked: ({ studio }) => studio.session.read().tool === "blackSquares",
       run: ({ studio }) => studio.session.set({ tool: "blackSquares" }),
     },
-    ...PRESETS.map(({ id, name }): StudioAction => ({
+    ...PRESETS.map(({ id, name, key }): StudioAction => ({
       id: `layout.use.${id}`,
       title: words.useLayout({ name }),
       group: "layout",
       target: "layout",
+      // A plain number is a letter to the grid, so a step takes Option or Alt with it.
+      ...(key !== undefined && {
+        keys: [{ key, alt: true as const, code: `Digit${key}` }],
+      }),
       applies: roomy,
       enabled: () => true,
       checked: ({ layout }) => layout.read().current === id,

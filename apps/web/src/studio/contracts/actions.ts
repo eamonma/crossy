@@ -27,6 +27,8 @@ export interface KeyBinding {
   readonly mod?: true;
   readonly shift?: true;
   readonly alt?: true;
+  /** `KeyboardEvent.code`, for a key whose `key` changes with Option held: "Digit1". */
+  readonly code?: string;
 }
 
 /** An action reads where the maker is from the session: the cursor's square, its entry, the selected

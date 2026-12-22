@@ -1,7 +1,15 @@
 // The clue editor: the list, one entry's page, and what crosses it, over the open puzzle's store.
 // It fits the room it has: three columns with the grid in the last, two beside a grid of its own,
 // or one, where the definition and crossing entries are a row of cards and the list is a sheet.
-import { useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useSource } from "../../grid/source";
+import { clueAsked } from "./asked";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { ListBulletIcon } from "@radix-ui/react-icons";
@@ -300,8 +308,23 @@ function DefinitionCard({ onOpen }: { onOpen: (letters?: string) => void }) {
 let deviceBook: ClueBook | null = null;
 
 /** The Clues panel: the editor beside the Studio's own grid, with this device's saved clues. */
-export function CluesPanel({ studio, services, form }: PanelProps) {
+export function CluesPanel({ studio, services, layout, form }: PanelProps) {
   const [view, setView] = useState<"write" | "review">("write");
+  // Review is one thing: in the Review step the clues open to be read through, and in the Clues step
+  // to be written. Either can be had in the other.
+  const step = useSyncExternalStore(
+    layout.subscribe,
+    () => layout.read().current,
+  );
+  useEffect(() => {
+    if (step === "review") setView("review");
+    else if (step === "clues") setView("write");
+  }, [step]);
+  // Something asked for an entry's clue: Show on an error, a row in To do.
+  const asked = useSource(clueAsked);
+  useEffect(() => {
+    if (asked > 0) setView("write");
+  }, [asked]);
   deviceBook ??= createClueBook();
   return (
     <div className="flex h-full min-h-0 flex-col">

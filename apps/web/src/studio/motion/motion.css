@@ -9,6 +9,11 @@
   height: 100%;
   transition: transform var(--duration-slow) var(--ease-out);
 }
+/* On a computer the grid keeps to the top of its room, level with the panels beside it, so a line
+   that comes and goes under it never moves it. */
+.st-autofill-board[data-form="desktop"] .board-fit {
+  margin-block: 0 auto;
+}
 .st-autofill-board[data-drawn] [data-layer="letters"] {
   visibility: hidden;
 }

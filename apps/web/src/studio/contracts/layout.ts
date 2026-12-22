@@ -15,7 +15,7 @@ export type PanelId =
 export type PhoneTab = PanelId | "keyboard";
 
 export type PresetId =
-  "theme" | "fill" | "fillAndTodo" | "allFillTools" | "clues" | "review";
+  "theme" | "fill" | "clues" | "review" | "allFillTools" | "allClueTools";
 
 export interface LayoutState {
   /** A preset, or the id of a layout the person saved. */

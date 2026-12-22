@@ -1,5 +1,5 @@
 // The Fill panel: the selected entry, the words that fit it, and autofill for the rest.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
@@ -230,11 +230,16 @@ function Score({ score }: { score: number }) {
 function Foot({
   studio,
   services,
+  layout,
   form,
   entry,
   busy,
 }: PanelProps & { entry: EntryView | undefined; busy: boolean }) {
   const { autofill } = services;
+  const step = useSyncExternalStore(
+    layout.subscribe,
+    () => layout.read().current,
+  );
   const [options, setOptions] = useState(false);
   const view = useStudio(studio, (s) => s.view);
   const editable = useStudio(studio, (s) => s.editable);
@@ -249,6 +254,17 @@ function Foot({
           (square) => !view.slices.letters.has(square),
         );
   const full = openSquares > 0 && filledSquares === openSquares && !busy;
+  // One filled button on screen: the step's own. Where clues are written it is theirs, and on a new
+  // puzzle with theme entries it is Build a grid.
+  const { blackSquares } = view.numbers;
+  const fresh =
+    blackSquares * 20 < openSquares + blackSquares && filledSquares === 0;
+  const leads =
+    form === "phone" ||
+    (step === "theme"
+      ? !fresh
+      : step !== "clues" && step !== "review" && step !== "allClueTools");
+  const lead = leads ? "default" : "secondary";
   const act = {
     fill: {
       name: full ? text.fill.autofillAgain : text.fill.autofill,
@@ -332,7 +348,7 @@ function Foot({
         </>
       ) : (
         <>
-          <Act {...act.fill} variant="default" />
+          <Act {...act.fill} variant={lead} />
           {act.around !== false && <Act {...act.around} variant="secondary" />}
           {act.hardest !== false && (
             <span className="ml-auto">

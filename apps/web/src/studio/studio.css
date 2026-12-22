@@ -294,14 +294,36 @@
   width: 22px;
   height: 16px;
 }
-/* The bar gives up words before it gives up tools. */
-@media (max-width: 84rem) {
-  .st-segment-name {
-    display: none;
-  }
+/* A step: its name, then how much it has left. */
+.st-step {
+  gap: 6px;
+  padding: 0 var(--spacing-3);
 }
-@media (max-width: 64rem) {
-  .st-segment[data-layout]:not([aria-checked="true"]) {
+.st-step-left {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+.st-step-done {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-success-text);
+}
+.st-more-layouts {
+  gap: var(--spacing-1);
+  color: var(--color-text-muted);
+}
+.st-more-layouts[data-current] {
+  background: var(--color-fill-quiet);
+  color: var(--color-text);
+}
+/* The bar gives up the counts, then the menu's name, before it gives up a step. */
+@media (max-width: 60rem) {
+  .st-step {
+    padding: 0 var(--spacing-2);
+  }
+  .st-step-left,
+  .st-step-done {
     display: none;
   }
 }
