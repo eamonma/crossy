@@ -44,6 +44,7 @@ import {
 } from "./mosaicReveal";
 import { isolationAlpha } from "./mosaicIsolation";
 import { SquareValue } from "../grid/parts/SquareValue";
+import { PLACE } from "../grid/corners";
 import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
 
 /** The on-screen letter color: the theme's ink token (light ground = near-black, dark ground = light),
@@ -596,10 +597,10 @@ export function ContributionMosaic({
               // The clue number rides in ink; the field never hides it enough to matter and the
               // wash keeps the solved board legible. It carries no attribution, so it never animates.
               <text
-                x={x + 2}
-                y={y + 10}
-                fontSize={10}
-                fontWeight={700}
+                x={x + PLACE.number.x}
+                y={y + PLACE.number.y}
+                fontSize={PLACE.number.size}
+                fontWeight={PLACE.number.weight}
                 fill="var(--clue-number)"
                 opacity={
                   staticState === "field" || staticState === "plate" ? 0 : 1
