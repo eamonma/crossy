@@ -218,6 +218,9 @@ messages:
   studioWords.fill.goHardest:
     text: "Go to hardest entry"
     note: "Button. Selects the unfilled entry with the fewest words that fit."
+  studioWords.fill.moreActions:
+    text: "More ways to fill"
+    note: "Button on a phone that opens a menu of the actions there is no room for."
   studioWords.fill.gridFilled:
     text: "Every square is filled."
     note: "In place of the buttons that fill the grid."
@@ -305,10 +308,6 @@ messages:
   studioWords.problems.unignore:
     text: "Stop ignoring"
     note: "Button beside an ignored warning."
-  studioWords.problems.announce:
-    text: "New: {text}"
-    args: { text: string }
-    note: "Spoken once when an error or warning appears."
   studioWords.problems.error.squareEmpty:
     text: "{count, plural, one {# square is empty.} other {# squares are empty.}}"
     args: { count: number }
@@ -478,6 +477,9 @@ messages:
     text: "{answer} is already a theme entry."
     args: { answer: string }
     note: "What was typed was added before."
+  studioWords.theme.list:
+    text: "Your theme entries"
+    note: "The list's name for a screen reader."
   studioWords.theme.written:
     text: "How {answer} is written"
     args: { answer: string }

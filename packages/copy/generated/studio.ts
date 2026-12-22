@@ -2911,6 +2911,11 @@ export const studioWords = {
      */
     goHardest: "Go to hardest entry",
     /**
+     * More ways to fill
+     * Note: Button on a phone that opens a menu of the actions there is no room for.
+     */
+    moreActions: "More ways to fill",
+    /**
      * Every square is filled.
      * Note: In place of the buttons that fill the grid.
      */
@@ -3074,11 +3079,6 @@ export const studioWords = {
      * Note: Button beside an ignored warning.
      */
     unignore: "Stop ignoring",
-    /**
-     * New: {text}
-     * Note: Spoken once when an error or warning appears.
-     */
-    announce: (args: { text: string }): string => "New: " + args.text,
     error: {
       /**
        * {count, plural, one {# square is empty.} other {# squares are empty.}}
@@ -3424,6 +3424,11 @@ export const studioWords = {
      * Note: What was typed was added before.
      */
     already: (args: { answer: string }): string => args.answer + " is already a theme entry.",
+    /**
+     * Your theme entries
+     * Note: The list's name for a screen reader.
+     */
+    list: "Your theme entries",
     /**
      * How {answer} is written
      * Note: Label of a field that holds the answer with its spaces and accents.
