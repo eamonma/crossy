@@ -15,7 +15,7 @@ function tell(command: Command, symmetry: Symmetry = "rotational") {
 describe("why a change did not go in", () => {
   it("a letter typed in a locked square, but not the one that is there", () => {
     expect(tell({ type: "fill", squares: [0], values: ["X"] })).toEqual({
-      text: "That square is locked. Unlock it to change it.",
+      text: "That square is locked. Unlock the square to change it.",
       unlock: [0],
     });
     expect(tell({ type: "fill", squares: [0], values: ["A"] })).toBeNull();

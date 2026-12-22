@@ -81,13 +81,13 @@ class CopyCatalogTests {
     // later arg that is.
     @Test
     fun aPluralThatDoesNotPrintItsCountKeepsTheOtherArg_copyCatalog() {
-        assertEquals("It was right again within 0:08.", Copy.endgame.pick.writtenOver.rightAgain(count = 1, span = "0:08"))
-        assertEquals("They were right again within 0:08.", Copy.endgame.pick.writtenOver.rightAgain(count = 3, span = "0:08"))
+        assertEquals("The square was right again within 0:08.", Copy.endgame.pick.writtenOver.rightAgain(count = 1, span = "0:08"))
+        assertEquals("The squares were right again within 0:08.", Copy.endgame.pick.writtenOver.rightAgain(count = 3, span = "0:08"))
         assertEquals(
-            "1 letter was typed in the words through it before it was replaced.",
+            "1 letter was typed in the words through that square before the wrong letter was replaced.",
             Copy.endgame.pick.wrongLetter.passedReplacedPlain(count = 1),
         )
-        assertEquals("It was erased.", Copy.endgame.pick.wrongLetter.erasedPlain)
+        assertEquals("The wrong letter was erased.", Copy.endgame.pick.wrongLetter.erasedPlain)
     }
 
     @Test

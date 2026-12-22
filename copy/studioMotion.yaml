@@ -68,7 +68,7 @@ messages:
     note: Shown while the replay goes quickly through the middle of a long run. Numbers are how many steps autofill took.
 
   studioMotion.step.next:
-    text: "{entry} is next. {count, plural, one {# word fits it.} other {# words fit it.}}"
+    text: "{entry} is next, with {count, plural, one {# word that fits} other {# words that fit}}."
     args: { entry: string, count: number }
     note: A step of autofill. entry is an entry's name, such as 51 Down. count is how many words fit it.
   studioMotion.step.goesIn:
@@ -88,7 +88,7 @@ messages:
     args: { word: string, entry: string }
     note: A step of autofill. A word that was in the grid is taken out again. entry is an entry's name, such as 51 Down.
   studioMotion.step.noneLeft:
-    text: "No word works at {entry}. Going back to the entry before it."
+    text: "No word works at {entry}. Going back to the previous entry."
     args: { entry: string }
     note: A step of autofill. Every word was tried there, so an earlier word must be wrong. entry is an entry's name, such as 51 Down.
   studioMotion.step.startsAgain:
@@ -127,7 +127,7 @@ messages:
     text: This way works. The theme entries stay here.
     note: A step of making a grid. These places, and the black squares that come next, are the ones in the finished grid.
   studioMotion.build.blackSquares:
-    text: The black squares go in around them.
+    text: The black squares go in around the theme entries.
     note: A step of making a grid, after the theme entries are in their places.
 
   studioMotion.steps.show:
@@ -164,25 +164,25 @@ messages:
     text: How autofill works
     note: Title of a short explanation that plays over a small grid.
   studioMotion.explain.words:
-    text: Every empty entry starts with all the words in the word list that fit it. The darker a square, the fewer.
+    text: Autofill starts by finding every word that fits each empty entry. The darker a square, the fewer words fit there.
     note: The first of six steps of the explanation. The grid beside it is tinted.
   studioMotion.explain.hardest:
-    text: Autofill picks the hardest entry, the one with the fewest words that fit.
+    text: The entry with the fewest words that fit is filled first.
     note: The second of six steps of the explanation.
   studioMotion.explain.goesIn:
-    text: It puts in one of the best words that fit.
+    text: One of the highest-scoring words goes in.
     note: The third of six steps of the explanation. Best means the highest score in the word list.
   studioMotion.explain.crossings:
-    text: Fewer words now fit the entries that cross it, because one of their letters is set.
+    text: Each new letter rules out words in the crossing entries.
     note: The fourth of six steps of the explanation.
   studioMotion.explain.deadEnd:
-    text: If a crossing entry is left with no words, the word comes out and another goes in.
+    text: When a crossing entry has no words left, autofill takes the new word out and tries another.
     note: The fifth of six steps of the explanation.
   studioMotion.explain.rest:
-    text: It goes on, one entry at a time, until every entry is filled.
+    text: Autofill repeats these steps until every entry is filled.
     note: The last of six steps of the explanation.
   studioMotion.explain.real:
-    text: This is a real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list. It doesn't use AI.
+    text: A real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list and doesn't use AI.
     note: Under the explanation. The grid is not drawn to a script.
   studioMotion.explain.step:
     text: "Step {step} of {steps}"

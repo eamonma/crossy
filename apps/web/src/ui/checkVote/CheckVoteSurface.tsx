@@ -14,6 +14,8 @@ import type { ProposalSubject } from "./voteView";
 import { richParts } from "../richText";
 import type { CheckVoteView } from "./useCheckVote";
 import { VoteChips } from "./VoteChips";
+import { identityColor } from "../identityRoster";
+import { useTheme } from "../useTheme";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
@@ -69,6 +71,7 @@ function ProposalLine({
 }
 
 function ProposerAvatar({ view }: { view: CheckVoteView }) {
+  const isDark = useTheme().theme === "dark";
   const proposer = view.chips.find((c) => c.isProposer);
   if (proposer === undefined) return null;
   return (
@@ -77,7 +80,10 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
         <AvatarImage src={proposer.avatarUrl} alt="" />
       )}
       <AvatarFallback
-        style={{ backgroundColor: proposer.color, color: "#fff" }}
+        style={{
+          backgroundColor: identityColor(proposer.color, isDark),
+          color: "#fff",
+        }}
       >
         {proposer.initial}
       </AvatarFallback>

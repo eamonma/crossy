@@ -32,14 +32,14 @@ final class CopyCatalogTests: XCTestCase {
     func test_aPluralThatDoesNotPrintItsCountKeepsTheOtherArg_copyCatalog() {
         XCTAssertEqual(
             Copy.endgame.pick.writtenOver.rightAgain(count: 1, span: "0:08"),
-            "It was right again within 0:08.")
+            "The square was right again within 0:08.")
         XCTAssertEqual(
             Copy.endgame.pick.writtenOver.rightAgain(count: 3, span: "0:08"),
-            "They were right again within 0:08.")
+            "The squares were right again within 0:08.")
         XCTAssertEqual(
             Copy.endgame.pick.wrongLetter.passedReplacedPlain(count: 1),
-            "1 letter was typed in the words through it before it was replaced.")
-        XCTAssertEqual(Copy.endgame.pick.wrongLetter.erasedPlain, "It was erased.")
+            "1 letter was typed in the words through that square before the wrong letter was replaced.")
+        XCTAssertEqual(Copy.endgame.pick.wrongLetter.erasedPlain, "The wrong letter was erased.")
     }
 
     func test_aSelectPicksItsCaseAndFallsBackToOther_copyCatalog() {
