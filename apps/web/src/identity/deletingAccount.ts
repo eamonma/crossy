@@ -105,7 +105,7 @@ export function createDeletingAccounts(
   };
 }
 
-const browserStorage = (): Storage | null => {
+export const browserStorage = (): Storage | null => {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
   } catch {
