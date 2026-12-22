@@ -82,9 +82,29 @@ async function show(puzzleId?: string): Promise<void> {
     ),
   );
 }
+/** Wait for this to hold, however slow the machine: every wait here is for a state. */
+const until = (check: () => void | Promise<void>): Promise<void> =>
+  vi.waitFor(
+    async () => {
+      await doing(() => {});
+      await check();
+    },
+    { timeout: 15_000 },
+  );
 const reads = (text: string): Promise<void> =>
-  vi.waitFor(async () => {
-    await doing(() => {});
+  until(() => expect(document.body.textContent).toContain(text));
+/** The account has all of the puzzle, and this device has heard so. The server having it is not
+ * enough: until the answer comes, what the account does next is not looked for. */
+const heard = (id: string): Promise<void> =>
+  until(async () => {
+    const row = (await here.device.rows()).find((r) => r.id === id);
+    expect(row?.account?.saved).toBe(row!.revision);
+  });
+/** What the page finds out by asking now and then. A moment that comes while it is asking already is
+ * let go, so there is always a next one. */
+const finds = (text: string): Promise<void> =>
+  until(() => {
+    here.tell("tick");
     expect(document.body.textContent).toContain(text);
   });
 const press = (label: string): Promise<void> =>
@@ -96,10 +116,7 @@ const press = (label: string): Promise<void> =>
 const savedState = (): string =>
   document.querySelector(".st-title-facts")!.lastElementChild!.textContent!;
 const says = (text: string): Promise<void> =>
-  vi.waitFor(async () => {
-    await doing(() => {});
-    expect(savedState()).toBe(text);
-  });
+  until(() => expect(savedState()).toBe(text));
 const words = Copy.studio.account;
 const { saved, savedHere } = Copy.studio.editor;
 
@@ -111,7 +128,7 @@ describe("a maker whose puzzles go to their account", () => {
     await doing(() => here.signIn(ME));
     await reads(Copy.studio.list.keptInAccount);
     const id = await here.puzzles.create(drawn(["CAT"]));
-    await vi.waitFor(() => expect(account.puzzles.has(id)).toBe(true));
+    await heard(id);
     account.puzzles.clear();
     await here.puzzles.save(id, drawn(["DOG"]), 1);
     await reads(Copy.studio.list.goneFromAccount);
@@ -121,13 +138,12 @@ describe("a maker whose puzzles go to their account", () => {
     const id = await here.puzzles.create(drawn(["CAT"]));
     await show(id);
     await says(saved);
-    await vi.waitFor(() => expect(account.puzzles.has(id)).toBe(true));
+    await heard(id);
     account.puzzles.clear();
-    await doing(() => here.tell("look"));
-    await reads(words.gone);
+    await finds(words.gone);
     expect(savedState()).toBe(savedHere);
     await press(words.save);
-    await vi.waitFor(() => expect(account.puzzles.has(id)).toBe(true));
+    await heard(id);
     await says(saved);
     expect(document.body.textContent).not.toContain(words.gone);
   });
@@ -136,15 +152,12 @@ describe("a maker whose puzzles go to their account", () => {
     const id = await here.puzzles.create(drawn(["CAT"]));
     await show(id);
     await says(saved);
-    await vi.waitFor(() => expect(account.puzzles.has(id)).toBe(true));
+    await heard(id);
     account.puzzles.get(id)!.deletedAt = Date.now();
-    await doing(() => here.tell("tick"));
-    await reads(words.deleted);
+    await finds(words.deleted);
     expect(savedState()).toBe(savedHere);
     await press(Copy.studio.gone.action);
-    await vi.waitFor(() =>
-      expect(account.puzzles.get(id)!.deletedAt).toBeNull(),
-    );
+    await until(() => expect(account.puzzles.get(id)!.deletedAt).toBeNull());
     await says(saved);
   });
 

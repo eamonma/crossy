@@ -70,6 +70,8 @@ export interface SyncState extends SyncRecord {
   readonly notBefore: number;
   readonly failures: number;
   readonly stopped: Stopped | null;
+  /** Restore was pressed while something else was being asked. */
+  readonly restoring: boolean;
 }
 export interface SyncContext {
   readonly now: number;
@@ -113,6 +115,7 @@ export const start = (
       notBefore: 0,
       failures: 0,
       stopped: null,
+      restoring: false,
     },
     now,
   );
@@ -219,7 +222,13 @@ function meet(state: SyncState, theirs: Held, { now, merge }: SyncContext) {
 
 function answered(state: SyncState, answer: Answer, context: SyncContext) {
   const { now } = context;
-  const heard = { ...state, asking: null, failures: 0, notBefore: 0 };
+  const heard = {
+    ...state,
+    asking: null,
+    failures: 0,
+    notBefore: 0,
+    restoring: false,
+  };
   const awake = { ...heard, stopped: null };
   switch (answer.status) {
     case "offline": {
@@ -264,6 +273,8 @@ function answered(state: SyncState, answer: Answer, context: SyncContext) {
         [],
       ] as const;
     case "deleted":
+      if (state.restoring) return ask(heard, { to: "restore" });
+      return [{ ...heard, stopped: { status: "deleted" } }, []] as const;
     case "tooNew":
     case "notSignedIn":
       return [{ ...heard, stopped: { status: answer.status } }, []] as const;
@@ -313,9 +324,10 @@ export function step(
       return advance(state.sent === null ? settled(eager, now) : eager, now);
     }
     case "restore":
-      return asking === null && stopped?.status === "deleted"
+      if (stopped?.status !== "deleted") return [state, []];
+      return asking === null
         ? ask(state, { to: "restore" })
-        : [state, []];
+        : [{ ...state, restoring: true }, []];
     case "answered":
       return answered(state, event.answer, context);
   }

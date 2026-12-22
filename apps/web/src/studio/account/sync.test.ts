@@ -313,6 +313,21 @@ describe("when the account will not take a save", () => {
     }
   });
 
+  it("does not lose a press of Restore made while it was asking after the puzzle", () => {
+    const p = puzzle(at(3, BASE), "...");
+    p.put({ type: "look" });
+    p.put(answer("deleted"));
+    p.put({ type: "look" });
+    expect(p.put({ type: "restore" })).toEqual([]);
+    expect(p.put(answer("deleted"))).toEqual(["restore"]);
+    p.put(answer("restored"));
+    p.put(answer("unchanged"));
+    expect(p.status()).toBe("saved");
+    // It was for that time only.
+    p.put({ type: "look" });
+    expect(p.put(answer("deleted"))).toEqual([]);
+  });
+
   it("notices when another device brings the puzzle back", () => {
     const p = puzzle(at(3, BASE), "...");
     p.put({ type: "look" });
