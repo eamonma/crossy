@@ -3,14 +3,14 @@
 // from a hand-authored path. These cases pin all four preference combinations, so a change to the
 // navigation rules shows up here as a changed diagram, not a stale picture.
 import { describe, expect, it } from "vitest";
-import type { NavPrefs } from "../../input/prefs";
+import type { NavigationPrefs } from "@crossy/engine";
 import { ROUTE_WORD, routeTrace, traceFrame } from "./routeTrace";
 
 const prefs = (
   skipFilledInWord: boolean,
-  endOfWord: NavPrefs["endOfWord"],
+  endOfWord: NavigationPrefs["endOfWord"],
   backspaceIntoPreviousWord = false,
-): NavPrefs => ({
+): NavigationPrefs => ({
   skipFilledInWord,
   endOfWord,
   backspaceIntoPreviousWord,

@@ -144,6 +144,7 @@ describe("each entry binds its stored key and its pref", () => {
       spaceSwitchesDirection: "crossy:nav:space",
       skipFinishedClues: "crossy:nav:skip-finished-clues",
       backspaceIntoPreviousWord: "crossy:nav:backspace-into-previous-word",
+      makeRoom: "crossy:nav:make-room",
     });
   });
 
@@ -162,6 +163,7 @@ describe("each entry binds its stored key and its pref", () => {
       spaceSwitchesDirection: ["switch-direction", "clear-and-advance"],
       skipFinishedClues: ["1", "0"],
       backspaceIntoPreviousWord: ["1", "0"],
+      makeRoom: ["1", "0"],
     });
   });
 

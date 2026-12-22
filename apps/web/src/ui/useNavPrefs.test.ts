@@ -87,6 +87,7 @@ describe("readStoredNavPrefs", () => {
       backspaceIntoPreviousWord: true,
       space: "clear-and-advance",
       skipFinishedClues: true,
+      makeRoom: true,
     });
   });
 
@@ -117,6 +118,19 @@ describe("Skip finished clues (owner ruling 2026-12-19)", () => {
     expect(readStoredNavPrefs().skipFinishedClues).toBe(false);
     stubWindow({ "crossy:nav:skip-finished-clues": "maybe" }, "fine");
     expect(readStoredNavPrefs().skipFinishedClues).toBe(true);
+  });
+});
+
+describe("Make room for cross-references (design/solve/SALIENCE.md Y4)", () => {
+  it("defaults on for every device; a stored 0 turns it off, junk keeps the default", () => {
+    for (const pointer of ["coarse", "fine"] as const) {
+      stubWindow({}, pointer);
+      expect(readStoredNavPrefs().makeRoom).toBe(true);
+    }
+    stubWindow({ "crossy:nav:make-room": "0" }, "fine");
+    expect(readStoredNavPrefs().makeRoom).toBe(false);
+    stubWindow({ "crossy:nav:make-room": "maybe" }, "fine");
+    expect(readStoredNavPrefs().makeRoom).toBe(true);
   });
 });
 

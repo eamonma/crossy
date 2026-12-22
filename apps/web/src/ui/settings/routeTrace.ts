@@ -6,8 +6,7 @@
 // The synthetic grid is one row: CROSS, a block, then a one-square second clue. The second
 // across clue is the "Next clue" landing (the Tab cycle visits across clues in order before any
 // down clue, so from CROSS it is the first clue with an empty square).
-import { typingAdvance, type Grid } from "@crossy/engine";
-import type { NavPrefs } from "../../input/prefs";
+import { typingAdvance, type Grid, type NavigationPrefs } from "@crossy/engine";
 
 /** The word the diagram draws: its letters, the squares already filled, and where typing starts. */
 export const ROUTE_WORD = {
@@ -44,7 +43,7 @@ const MAX_KEYSTROKES = WORD_LENGTH + 1;
  * blank, onto the last square again, or out to the next clue) is the end-of-word move, and the
  * trace stops there.
  */
-export function routeTrace(prefs: NavPrefs): RouteStep[] {
+export function routeTrace(prefs: NavigationPrefs): RouteStep[] {
   const filled = new Set<number>(ROUTE_WORD.prefilled);
   const steps: RouteStep[] = [];
   let cursor: number = ROUTE_WORD.start;
