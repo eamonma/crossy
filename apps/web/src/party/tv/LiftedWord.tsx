@@ -13,6 +13,7 @@
 // finished answer, each square in its writer's wash, and a show of the same word again leaves it
 // standing.
 import { SquareValue } from "../../grid/parts/SquareValue";
+import { UNIT } from "../../grid/units";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Clue, Puzzle } from "../../domain/types";
@@ -329,9 +330,6 @@ const at = (r: Rect): CSSProperties => ({
   height: `calc(var(--u) * ${r.size})`,
 });
 
-/** The stage board's square, in its own 36 units (StageBoard.tsx), drawn at any size. */
-const CELL = 36;
-
 /**
  * The word's squares off the board: each the stage board's own square (its hairline, the owner's
  * wash under a right letter, the typist's ring round a wrong one, the clue number), and an erasure
@@ -368,12 +366,12 @@ function WordSquares({
           <svg
             key={i}
             className="tv-lifted-sq"
-            viewBox={`0 0 ${CELL} ${CELL}`}
+            viewBox={`0 0 ${UNIT} ${UNIT}`}
             style={at(r)}
           >
             <rect
-              width={CELL}
-              height={CELL}
+              width={UNIT}
+              height={UNIT}
               fill="var(--cell-default)"
               stroke="var(--stroke)"
               strokeWidth={0.6}
@@ -382,8 +380,8 @@ function WordSquares({
               <rect
                 x={0.3}
                 y={0.3}
-                width={CELL - 0.6}
-                height={CELL - 0.6}
+                width={UNIT - 0.6}
+                height={UNIT - 0.6}
                 className="tv-lifted-wash"
                 fill={colorOf(f.by)}
                 style={{
@@ -395,8 +393,8 @@ function WordSquares({
               <rect
                 x={2.6}
                 y={2.6}
-                width={CELL - 5.2}
-                height={CELL - 5.2}
+                width={UNIT - 5.2}
+                height={UNIT - 5.2}
                 rx={2}
                 fill="none"
                 stroke={colorOf(f.by)}
@@ -440,8 +438,8 @@ function WordSquares({
               <rect
                 key={`flash-${step}`}
                 className="tv-lifted-flash"
-                width={CELL}
-                height={CELL}
+                width={UNIT}
+                height={UNIT}
                 fill={colorOf(f.by)}
               />
             )}

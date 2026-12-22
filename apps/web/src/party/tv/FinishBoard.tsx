@@ -14,8 +14,8 @@ import type { StageBoardApi } from "../../endgame/StageBoard";
 import type { BloomPhase } from "../../endgame/bloom";
 import { GlazedRest } from "../../endgame/titles/GlazedRest";
 import type { RestGlaze } from "../../endgame/titles/GlazedRest";
+import { UNIT, viewBoxOf, xOf, yOf } from "../../grid/units";
 
-const CELL = 36;
 const NO_DOTS: ReadonlySet<number> = new Set();
 /** How much of each person's colour the bloom keeps against the gold anchor (tv.css). */
 const BLOOM_MIX = 38;
@@ -73,10 +73,10 @@ export function FinishBoard({
       out.push(
         <rect
           key={cell}
-          x={(cell % puzzle.cols) * CELL}
-          y={Math.floor(cell / puzzle.cols) * CELL}
-          width={CELL}
-          height={CELL}
+          x={xOf(puzzle, cell)}
+          y={yOf(puzzle, cell)}
+          width={UNIT}
+          height={UNIT}
           // A style, not the attribute: the field mixes against a custom property.
           style={{
             fill:
@@ -108,7 +108,7 @@ export function FinishBoard({
         <svg
           className="tv-overlay tv-bloom"
           data-bloom={bloom}
-          viewBox={`0 0 ${puzzle.cols * CELL} ${puzzle.rows * CELL}`}
+          viewBox={viewBoxOf(puzzle)}
           aria-hidden
         >
           {field}

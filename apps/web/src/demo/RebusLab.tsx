@@ -18,7 +18,8 @@ import { CrosswordGrid } from "../ui/CrosswordGrid";
 import type { PresenceEntry } from "../ui/CrosswordGrid";
 import { Keyboard } from "../ui/Keyboard";
 import { RebusLens } from "../ui/RebusLens";
-import { rebusFace, CELL } from "../grid/parts/rebusFace";
+import { rebusFace } from "../grid/parts/rebusFace";
+import { UNIT } from "../grid/units";
 import { lensPlacement } from "../ui/lensPlacement";
 import { cellClick, keyEffect } from "../input/actions";
 import type { Mutation, Selection } from "../input/actions";
@@ -381,8 +382,8 @@ function Loupe({
         boxShadow: "0 0 0 2px var(--color-focus-ring), var(--shadow-md)",
       }}
     >
-      <svg viewBox={`0 0 ${CELL} ${CELL}`} className="block size-full">
-        <rect width={CELL} height={CELL} fill="var(--cell-default)" />
+      <svg viewBox={`0 0 ${UNIT} ${UNIT}`} className="block size-full">
+        <rect width={UNIT} height={UNIT} fill="var(--cell-default)" />
         <text
           textAnchor="middle"
           fontSize={face.size}
