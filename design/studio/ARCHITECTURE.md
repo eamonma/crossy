@@ -493,6 +493,8 @@ is unanswered.
    - **Overlapping edits clash.** The working copy is saved as the new revision and theirs is
      kept as a version, in one transaction. The maker sees one line: "This puzzle was also
      changed on another device. That copy is saved as a version." with Compare and Use that one.
+   - **Deleted elsewhere.** A save to a puzzle in the trash is refused (`409 PUZZLE_DELETED`). The
+     device keeps its copy and offers to restore the puzzle.
 5. A response that never arrives is safe. A write whose body equals the stored document is
    answered `200` (RFC 9110 section 13.1.1 allows this for a change already applied). If the
    maker typed on, the device sees that the server holds exactly what it sent, takes that as its
@@ -555,7 +557,8 @@ A version is a named pointer to a snapshot. Kinds:
 - **Fields a client does not know.** A client keeps and sends back any field it does not
   recognise, inside any record and at the top level. So a new optional field needs no schema
   version. A change an older client could damage by not understanding it, such as a new square
-  kind, takes a new version. The server accepts only fields it knows.
+  kind, takes a new version. The server keeps an unknown field too: refusing the save would strand
+  the maker's work, and publishing reads a fixed list of fields, so nothing unknown gets out.
 - A device's own stored copy is upgraded the same way when newer code loads it.
 
 ## 5. Publishing and the boundary to solving
@@ -724,90 +727,69 @@ candidates, the sources or the history; the Studio's own JSON export carries the
 
 ## 7. The API
 
-Written to the level of PROTOCOL.md section 12, which would gain this as section 12c. All routes
-are under the core API, bearer-authenticated, full accounts only (`FULL_ACCOUNT_REQUIRED`).
+PROTOCOL.md section 12c owns the routes that are built: create, save, open, list, the trash, versions
+and restore, with their errors and limits. This section keeps the reasons, and the routes still to
+come. All of them are under the core API, bearer-authenticated, full accounts only
+(`FULL_ACCOUNT_REQUIRED`).
 
 **The feature flag.** `requireFeature("studio")` guards routes that start something new. Routes
 that read or save work that already exists are never guarded by it: owning the puzzle is the
 entitlement. A flag service that is down for a minute must not stop anyone saving.
 
-| Route                                                       | Flag               | Behaviour                                                                                                                                                                                                                                                                                              |
-| ----------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PUT /studio/puzzles/{id}` with `If-None-Match: *`          | yes                | create; the id is a UUID minted by the device; body `{document}`; `201 {revision: 1}`; an id that exists is `409 PUZZLE_EXISTS` and says nothing else                                                                                                                                                  |
-| `GET /studio/puzzles`                                       | no                 | the caller's puzzles, most recently saved first: `{id, title, rows, cols, preset, progress: {squares, filled, entries, clued}, mask, revision, updatedAt, editions}`; `limit` 1 to 100, default 50, and an opaque `cursor`; `?trash=1` lists the trash                                                 |
-| `GET /studio/puzzles/{id}`                                  | no                 | `{id, revision, schemaVersion, document, updatedAt}` with `ETag: "r{revision}"`; honours `If-None-Match` with `304`                                                                                                                                                                                    |
-| `PUT /studio/puzzles/{id}` with `If-Match`                  | no                 | save; body `{document, keepPrevious?: "clash"}`; `200 {revision}`; a stale `If-Match` is `412 REVISION_MISMATCH {revision}` unless the body equals the stored document, which is `200`; no `If-Match` is `428`; `keepPrevious` stores the replaced document as a clash version in the same transaction |
-| `DELETE /studio/puzzles/{id}`                               | no                 | to trash; `204`, idempotent                                                                                                                                                                                                                                                                            |
-| `POST /studio/puzzles/{id}/undelete`                        | no                 | out of trash within 30 days                                                                                                                                                                                                                                                                            |
-| `GET /studio/puzzles/{id}/versions`                         | no                 | `{versions: [{id, kind, name, revision, createdAt, progress}]}`, newest first, paged                                                                                                                                                                                                                   |
-| `POST /studio/puzzles/{id}/versions`                        | no                 | `{name, revision}` names the current state (`412` if the revision moved), or `{name, document}` stores a copy held by a device                                                                                                                                                                         |
-| `GET /studio/puzzles/{id}/versions/{versionId}`             | no                 | the version's document                                                                                                                                                                                                                                                                                 |
-| `PATCH`, `DELETE /studio/puzzles/{id}/versions/{versionId}` | no                 | rename; delete (an edition's version cannot be deleted)                                                                                                                                                                                                                                                |
-| `POST /studio/puzzles/{id}/restore` with `If-Match`         | no                 | `{versionId}`; a new revision equal to that version; the state left behind is kept as a restore version                                                                                                                                                                                                |
-| `POST /studio/puzzles/{id}/editions`                        | first edition only | `{revision}` and an `Idempotency-Key` header; `201 {edition: {number, puzzleId, change}}`, `200` with `unchanged: true` when nothing a solver sees differs, or `422 NOT_PUBLISHABLE {errors}`; a repeated key returns the first answer                                                                 |
-| `GET /studio/puzzles/{id}/editions`                         | no                 | `{editions: [{number, puzzleId, change, publishedAt, withdrawnAt}]}`                                                                                                                                                                                                                                   |
-| `POST /studio/puzzles/{id}/editions/{number}/withdraw`      | no                 | idempotent                                                                                                                                                                                                                                                                                             |
-| `GET /studio/word-lists`                                    | no                 | the shared lists' catalog                                                                                                                                                                                                                                                                              |
-| `GET /studio/words?after={n}`                               | no                 | the maker's own word edits after counter `n`, with removals; `{words: [{letters, score, excluded, answer, n, removed}], next}`                                                                                                                                                                         |
-| `PUT`, `DELETE /studio/words/{letters}`                     | no                 | set or remove one; `PUT` takes `{score?, excluded?, answer?}`                                                                                                                                                                                                                                          |
-| `POST /studio/words/batch`                                  | no                 | up to 1,000 edits                                                                                                                                                                                                                                                                                      |
-| `GET /studio/clues?letters=`                                | no                 | the clue book for those letters, or all of it, paged                                                                                                                                                                                                                                                   |
-| `PUT`, `DELETE /studio/clues/{clueId}`                      | no                 | save or remove a clue book entry                                                                                                                                                                                                                                                                       |
-| `GET`, `PUT /studio/preferences`                            | no                 | saved layouts and preferences, whole, with `ETag` and `If-Match`                                                                                                                                                                                                                                       |
+| Route                                                  | Flag               | Behaviour                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /studio/puzzles/{id}/editions`                   | first edition only | `{revision}` and an `Idempotency-Key` header; `201 {edition: {number, puzzleId, change}}`, `200` with `unchanged: true` when nothing a solver sees differs, or `422 NOT_PUBLISHABLE {errors}`; a repeated key returns the first answer |
+| `GET /studio/puzzles/{id}/editions`                    | no                 | `{editions: [{number, puzzleId, change, publishedAt, withdrawnAt}]}`                                                                                                                                                                   |
+| `POST /studio/puzzles/{id}/editions/{number}/withdraw` | no                 | idempotent                                                                                                                                                                                                                             |
+| `GET /studio/word-lists`                               | no                 | the shared lists' catalog                                                                                                                                                                                                              |
+| `GET /studio/words?after={n}`                          | no                 | the maker's own word edits after counter `n`, with removals; `{words: [{letters, score, excluded, answer, n, removed}], next}`                                                                                                         |
+| `PUT`, `DELETE /studio/words/{letters}`                | no                 | set or remove one; `PUT` takes `{score?, excluded?, answer?}`                                                                                                                                                                          |
+| `POST /studio/words/batch`                             | no                 | up to 1,000 edits                                                                                                                                                                                                                      |
+| `GET /studio/clues?letters=`                           | no                 | the clue book for those letters, or all of it, paged                                                                                                                                                                                   |
+| `PUT`, `DELETE /studio/clues/{clueId}`                 | no                 | save or remove a clue book entry                                                                                                                                                                                                       |
+| `GET`, `PUT /studio/preferences`                       | no                 | saved layouts and preferences, whole, with `ETag` and `If-Match`                                                                                                                                                                       |
 
 `GET /me` already reports `features`. `GET /puzzles` gains nothing: an edition appears there as
 any puzzle does, and retired ones are left out.
 
-**Errors.** The `{error, message}` body of section 12, with these codes added:
+**Errors still to come**, in the `{error, message}` body of PROTOCOL.md section 12:
 
-| Code                                     | HTTP | Meaning                                                                               |
-| ---------------------------------------- | ---- | ------------------------------------------------------------------------------------- |
-| `STUDIO_PUZZLE_NOT_FOUND`                | 404  | no such puzzle of the caller's; also what a guarded route answers with the flag off   |
-| `PUZZLE_EXISTS`                          | 409  | create with an id already in use                                                      |
-| `REVISION_MISMATCH`                      | 412  | the puzzle has been saved since the revision named; carries the current revision      |
-| `PRECONDITION_REQUIRED`                  | 428  | a save, restore or preferences write without `If-Match`                               |
-| `DOCUMENT_INVALID`                       | 422  | the document breaks an invariant; `problems` lists codes and addresses, never content |
-| `DOCUMENT_TOO_LARGE`                     | 413  | over 1 MB                                                                             |
-| `SCHEMA_TOO_OLD`                         | 409  | the stored document has a newer schema than the one sent; reload                      |
-| `SCHEMA_UNKNOWN`                         | 422  | the document's schema is newer than the server knows                                  |
-| `NOT_PUBLISHABLE`                        | 422  | publish errors, as in section 5.1                                                     |
-| `VERSION_NOT_FOUND`, `EDITION_NOT_FOUND` | 404  |                                                                                       |
-| `LIMIT_REACHED`                          | 422  | a count limit below was hit; names which                                              |
-| `IDEMPOTENCY_KEY_REUSED`                 | 422  | the key was used with a different body                                                |
+| Code                     | HTTP | Meaning                                |
+| ------------------------ | ---- | -------------------------------------- |
+| `NOT_PUBLISHABLE`        | 422  | publish errors, as in section 5.1      |
+| `EDITION_NOT_FOUND`      | 404  |                                        |
+| `IDEMPOTENCY_KEY_REUSED` | 422  | the key was used with a different body |
 
-**Limits.** Document 1 MB; grid 50 by 50; rebus 10 letters; clue 1,000 characters; 20 clues per
-answer; 5,000 answer records; title 200; 500 puzzles per account; 200 named and clash versions
-per puzzle; own word edits 100,000.
+**Limits.** PROTOCOL.md section 12c has the request size, the counts and the rates. What one document
+may hold is `LIMITS` in `packages/studio/src/letters.ts`. Still to come: own word edits 100,000; 20
+publishes an hour; 600 word and clue writes a minute.
 
-**Rate limits** per account, on the existing limiter: saves 60 a minute; publishes 20 an hour;
-word and clue writes 600 a minute; reads 600 a minute. `429 RATE_LIMITED` with `Retry-After`.
-
-**Idempotency.** Create is idempotent by its id. Save is idempotent by content. Publish by its
-key, stored on the edition row for the edition's life. Deletes, withdraw and word writes are
-idempotent by nature.
+**Idempotency.** Create is idempotent by its id and its content. Save, restore and naming a version are
+idempotent by content. Publish by its key, stored on the edition row for the edition's life. Deletes,
+withdraw and word writes are idempotent by nature.
 
 ## 8. Invariants
 
 Named `INV-Sn` so tests can cite them, as the house rule asks. "Spike" names the property that
 tried to break it (section 13).
 
-| Name    | Statement                                                                                                                                    | Tested by                                                         |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| INV-S1  | An entry shows only the answer record keyed by its exact letters; an unfilled entry shows none                                               | property; spike P3, P3b                                           |
-| INV-S2  | No grid command changes `answers`                                                                                                            | property; spike P2                                                |
-| INV-S3  | Entries, numbers and crossings are derived and never stored; Studio numbering equals the engine's                                            | vectors `studio/derive`; spike P10                                |
-| INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                      | vectors `studio/commands`; spike P1                               |
-| INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                              | property; spike P5                                                |
-| INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                     | model test of the save path; spike P7                             |
-| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals replaying both when replay has one answer                        | property; spike P6a to P6d                                        |
-| INV-S8  | Snapshots and editions are never updated                                                                                                     | grants: insert, select, delete only; integration test             |
-| INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document | fixture vectors `studio/migrate`; spike P8                        |
-| INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                           | type golden; boundary rules; grants; owner-scope integration test |
-| INV-S11 | Nothing of a puzzle that is not published reaches logs or analytics                                                                          | log and event allow-list tests                                    |
-| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | publish vectors; spike P10                                        |
-| INV-S13 | Layout and preferences are never in a document, a snapshot or an edition                                                                     | schema test: unknown fields refused by the server                 |
-| INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                               |
-| INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                |
+| Name    | Statement                                                                                                                                    | Tested by                                                            |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| INV-S1  | An entry shows only the answer record keyed by its exact letters; an unfilled entry shows none                                               | property; spike P3, P3b                                              |
+| INV-S2  | No grid command changes `answers`                                                                                                            | property; spike P2                                                   |
+| INV-S3  | Entries, numbers and crossings are derived and never stored; Studio numbering equals the engine's                                            | vectors `studio/derive`; spike P10                                   |
+| INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                      | vectors `studio/commands`; spike P1                                  |
+| INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                              | property; spike P5                                                   |
+| INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                     | model test of the save path; spike P7                                |
+| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals replaying both when replay has one answer                        | property; spike P6a to P6d                                           |
+| INV-S8  | Snapshots and editions are never updated                                                                                                     | grants: insert, select, delete only; integration test                |
+| INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document | fixture vectors `studio/migrate`; spike P8                           |
+| INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                           | type golden; boundary rules; grants; owner-scope integration test    |
+| INV-S11 | Nothing of a puzzle that is not published reaches logs or analytics                                                                          | log and event allow-list tests                                       |
+| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | publish vectors; spike P10                                           |
+| INV-S13 | Layout and preferences are never in a document, a snapshot or an edition                                                                     | the document's type has no such field; publishing reads a fixed list |
+| INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                                  |
+| INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                   |
 
 The document checks behind INV-S4 (`validate`), run by the server on every save: grid size and length (D1);
 a block or void carries only its kind (D2); a fill is 1 to 10 letters of the alphabet, and
