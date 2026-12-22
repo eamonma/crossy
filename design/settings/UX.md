@@ -61,6 +61,7 @@ renders as one column (below).
 | Backspace into prev word | This device / browser      | UserDefaults / SharedPreferences / localStorage                     |
 | Skip finished clues      | This device / browser      | `nav.skipFinishedClues` / `crossy:nav:skip-finished-clues`, on      |
 | Swipe sensitivity        | This device (touch only)   | UserDefaults (unchanged)                                            |
+| Make room for cross-refs | This device / browser      | `board.makeRoom` / `crossy:nav:make-room`, default on               |
 | Outline cursors, words   | This device (touch only)   | UserDefaults / SharedPreferences `board.outlinedMarks`, default off |
 | Theme (web)              | This browser               | localStorage, now tri-state                                         |
 | Live Activity (iOS)      | This device                | UserDefaults `liveActivity.enabled`, default on                     |
