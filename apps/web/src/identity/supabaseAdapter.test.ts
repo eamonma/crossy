@@ -872,9 +872,7 @@ describe("supabase identity adapter", () => {
       const answer = (features: string[]) =>
         vi.stubGlobal(
           "fetch",
-          vi.fn(() =>
-            Promise.resolve(jsonResponse(200, { ...me, features })),
-          ),
+          vi.fn(() => Promise.resolve(jsonResponse(200, { ...me, features }))),
         );
       const visit = async (id: string, over = {}) => {
         const { deps } = makeDepsWithSession(id, over);

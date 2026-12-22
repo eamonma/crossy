@@ -62,6 +62,12 @@ messages:
   command.nav.puzzlesKeywords:
     text: puzzles library upload crosswords
     note: Never shown. Words someone might type to find Open puzzles, separated by spaces.
+  command.nav.studio:
+    text: Open the Studio
+    note: Row that opens the Studio, the part of Crossy for making crosswords. Only some accounts have it.
+  command.nav.studioKeywords:
+    text: studio make create construct build crossword puzzle grid clues
+    note: Never shown. Words someone might type to find Open the Studio, separated by spaces.
   command.nav.settings:
     text: Open settings
     note: Row that opens Settings.

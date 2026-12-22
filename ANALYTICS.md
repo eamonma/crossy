@@ -46,12 +46,15 @@ property that would break this posture does not ship, whatever its analytics val
 
 ## The Studio
 
-The Studio (`/studio`) opens by its address for anyone: signed in, signed out or a guest. No
-page links to it, it carries `noindex`, and its code loads only there. What someone makes in it
-stays on their device, or in their account, and stays out of analytics (INV-S11):
+The Studio (`/studio`) opens by its address for anyone: signed in, signed out or a guest. The
+sidebar and the command menu link to it only for an account with the `studio` feature ("Feature
+flags" below). It carries `noindex`, and its code loads only there. What someone makes in it stays
+on their device, or in their account, and stays out of analytics (INV-S11):
 
 - The whole page is under `ph-no-capture`, its menus and dialogs included, so autocapture
-  reads nothing on it.
+  reads nothing on it. For someone signed in the page has the app's sidebar beside it, and the
+  sidebar is under it too: while the Studio is open, a press on it is not read either. The link
+  itself is read on the other pages, as every link there is.
 - Pageviews still count visits to `/studio`. The adapter takes a puzzle's id off every address
   before an event is sent, and the page's title never holds a puzzle's.
 - It sends no event of its own. One that does ship says that something was done, never what a
@@ -91,6 +94,8 @@ an ad blocker cannot hide a feature, and the API can refuse a gated route.
   never downloaded, its web address shows home, and its API routes answer the same 404 as an
   unknown route. Off is the answer whenever there is doubt: no `POSTHOG_TOKEN`, no such flag,
   or PostHog slow or down. Guests have every flag off, without PostHog being asked.
+  The web alone starts from what `GET /me` last named for the account in this browser, so what a
+  feature adds is there from the first paint, and the next answer corrects it.
 - **Timing.** The API waits at most half a second for PostHog. After no answer it leaves
   PostHog alone for 15 seconds, with every flag it has not kept an answer for off. It keeps an
   answer for one minute per user, in memory. The web reads `features` when a page loads, so a

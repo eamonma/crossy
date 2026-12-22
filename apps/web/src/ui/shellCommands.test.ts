@@ -32,6 +32,8 @@ function game(gameId: string, extra: Partial<GameSummary> = {}): GameSummary {
 function input(overrides: Partial<ShellCommandInput> = {}): ShellCommandInput {
   return {
     routeKind: "home",
+    studio: false,
+    overPuzzle: false,
     activeGameId: null,
     games: {
       phase: "ready",
@@ -57,6 +59,7 @@ function input(overrides: Partial<ShellCommandInput> = {}): ShellCommandInput {
       puzzles: () => {},
       newGame: () => {},
       settings: () => {},
+      studio: () => {},
       room: () => {},
       toggleSidebar: () => {},
       theme: () => {},
@@ -179,6 +182,33 @@ describe("places and preferences", () => {
       Copy.command.nav.puzzles,
       Copy.command.nav.settings,
     ]);
+  });
+
+  it("offers the Studio only to an account that has it, and not from inside it", () => {
+    const studio = (over: Partial<ShellCommandInput>) =>
+      shown(shellCommands(input(over)), "navigate").find(
+        (c) => c.id === "shell.studio",
+      );
+    expect(studio({})).toBeUndefined();
+    expect(studio({ studio: true })?.label).toBe(Copy.command.nav.studio);
+    expect(studio({ studio: true, routeKind: "studio" })).toBeUndefined();
+  });
+
+  it("over an open puzzle comes after the Studio's own, and leaves the list of keys to it", () => {
+    const rows = shown(
+      shellCommands(
+        input({ studio: true, routeKind: "studio", overPuzzle: true }),
+      ),
+    );
+    const ids = rows.map((c) => c.id);
+    expect(ids).toContain("shell.home");
+    expect(ids).toContain("shell.puzzles");
+    expect(ids).toContain("shell.sidebar");
+    expect(ids).not.toContain("shell.shortcuts");
+    // The Studio's groups are numbered from 0, ten of them.
+    for (const { group } of rows) expect(group.rank).toBeGreaterThan(50);
+    const order = rows.map((c) => c.group.rank);
+    expect(order[0]).toBeLessThan(order.at(-1)!);
   });
 
   it("names the sidebar toggle by what it will do, with ⌘B or Ctrl+B", () => {

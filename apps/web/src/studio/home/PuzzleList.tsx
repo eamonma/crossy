@@ -21,10 +21,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apply, migrate } from "@crossy/studio";
-import { homeHref, studioHref } from "../../nav";
+import { studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { relativeTime } from "../../ui/homeData";
-import { Divider, Logo, PageTitle } from "../../ui/primitives";
 import type { MakerPuzzles } from "../account/makerPuzzles";
 import { AccountUnreachable, StorageFailed } from "../contracts";
 import type { PuzzleRepository, PuzzleSummary } from "../contracts";
@@ -32,6 +31,7 @@ import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { KEEP_DELETED_MS } from "../storage/deviceRepository";
 import { GridPicture } from "./GridPicture";
+import { ListPage } from "./ListPage";
 import { NewPuzzleDialog } from "./NewPuzzleDialog";
 import { makePuzzle } from "./newPuzzle";
 
@@ -153,31 +153,13 @@ export function PuzzleList({
   );
   const empty = shelf.state === "ready" && shelf.puzzles.length === 0;
   return (
-    <main className="st-home">
-      <a
-        href={homeHref(params)}
-        className="st-home-link"
-        aria-label={words.home}
-        onClick={(e) => {
-          // A new tab or window is the browser's to open.
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-          e.preventDefault();
-          navigate(homeHref(params));
-        }}
-      >
-        <Logo size={24} />
-      </a>
-      <header className="mt-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <PageTitle>{words.title}</PageTitle>
-          <p className="mt-1 mb-0 text-ui text-text-muted">
-            {inAccount ? words.keptInAccount : words.kept}
-          </p>
-        </div>
-        {shelf.state === "ready" && !empty && newButton}
-      </header>
-      <Divider className="mt-4 mb-5" />
-
+    <ListPage
+      title={words.title}
+      line={inAccount ? words.keptInAccount : words.kept}
+      action={shelf.state === "ready" && !empty && newButton}
+      params={params}
+      navigate={navigate}
+    >
       {shelf.state === "loading" && (
         <div role="status" aria-busy aria-label={words.loading} />
       )}
@@ -307,7 +289,7 @@ export function PuzzleList({
         }}
       />
       <Notice message={notice} onDone={clearNotice} />
-    </main>
+    </ListPage>
   );
 }
 

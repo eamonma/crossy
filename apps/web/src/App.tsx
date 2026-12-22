@@ -54,6 +54,8 @@ import { AuthBar } from "./ui/AuthBar";
 import { Landing } from "./ui/Landing";
 import { Home } from "./ui/Home";
 import { AppShell } from "./ui/AppShell";
+import { PageFrame } from "./ui/PagePanel";
+import { overPuzzle } from "./ui/railRest";
 import { CreateGame } from "./ui/CreateGame";
 import { Settings } from "./ui/Settings";
 import { AuthConfirm } from "./ui/AuthConfirm";
@@ -86,8 +88,8 @@ const StudioGridLab = import.meta.env.DEV
   ? lazy(() => import("./demo/StudioGridLab"))
   : null;
 
-// The Studio, for making crosswords, at `/studio`. Nothing links to it, and it loads only when
-// opened, so the solving product never downloads it.
+// The Studio, for making crosswords, at `/studio`. It loads only when opened, so the solving product
+// never downloads it. The shell links to it for an account that has the feature.
 const Studio = lazy(() => import("./studio/Studio"));
 
 type Theme = "light" | "dark";
@@ -176,6 +178,11 @@ function Router({
   const signedIn =
     identity.getSession() !== null || params.get("token") !== null;
 
+  // The Studio opens for anyone. A full account has it in the shell; a guest, and someone signed out,
+  // as a page of its own.
+  const account = identity.getSession();
+  const studioInShell = account !== null && !account.isAnonymous;
+
   // The recents read (GET /games) backs both the sidebar and the home panel, so it lives
   // here and is fetched once. It re-reads on every surface change (routeEpoch) so a game
   // created or joined a moment ago shows up without a manual refresh; one first-page read.
@@ -184,8 +191,8 @@ function Router({
   const routeEpoch =
     route.kind === "game" ? `game:${route.gameId}` : route.kind;
   const [games, reloadGames] = useResource<GameSummary[]>(
-    // The Studio has a page of its own with no rooms on it.
-    signedIn && route.kind !== "studio"
+    // The Studio without the shell has no sidebar, and no rooms to list.
+    signedIn && (route.kind !== "studio" || studioInShell)
       ? () => fetchGames(apiBase, bearer)
       : null,
     [apiBase, bearer, routeEpoch, signedIn],
@@ -271,21 +278,6 @@ function Router({
     );
   }
 
-  // The Studio owns the whole window and opens for anyone. It keeps puzzles on this device, and in
-  // the account of a maker who is signed in.
-  if (route.kind === "studio") {
-    return (
-      <Suspense fallback={null}>
-        <Studio
-          puzzleId={route.puzzleId}
-          params={params}
-          navigate={navigate}
-          server={{ identity, apiBase }}
-        />
-      </Suspense>
-    );
-  }
-
   const shell = (children: React.ReactNode): React.ReactNode => (
     <>
       <AppShell
@@ -337,6 +329,25 @@ function Router({
       />
     );
     return signedIn && !party ? shell(live) : live;
+  }
+
+  // It keeps puzzles on this device, and in the account of a maker who is signed in.
+  if (route.kind === "studio") {
+    const studio = (
+      <Suspense
+        // The page's frame stands while its code comes.
+        fallback={studioInShell && !overPuzzle(route) ? <PageFrame /> : null}
+      >
+        <Studio
+          puzzleId={route.puzzleId}
+          params={params}
+          navigate={navigate}
+          server={{ identity, apiBase }}
+          inShell={studioInShell}
+        />
+      </Suspense>
+    );
+    return studioInShell ? shell(studio) : studio;
   }
 
   if (route.kind === "create") {

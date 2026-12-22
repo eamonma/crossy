@@ -36,6 +36,7 @@ import type {
 } from "../contracts";
 import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
+import { useInShell, useMain } from "../inShell";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
@@ -135,7 +136,9 @@ export function Editor({
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(
     first === "theme" ? "themeEntries" : "keyboard",
   );
-  const main = useRef<HTMLElement>(null);
+  const Main = useMain();
+  const inShell = useInShell();
+  const main = useRef<HTMLDivElement>(null);
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [dialog, setDialog] = useState<
@@ -404,7 +407,7 @@ export function Editor({
   );
   const close = (): void => setDialog(null);
   return (
-    <main ref={main} className="st-editor" data-typing={typing || undefined}>
+    <Main ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
         studio={studio}
         account={account}
@@ -535,7 +538,8 @@ export function Editor({
         onAll={() => openCommands(null)}
       />
       <CommandRows context={context} actions={actions} open={menu.open} />
-      <CommandMenu />
+      {/* The app has one, and these commands are in it. */}
+      {!inShell && <CommandMenu />}
       <SettingsDialog
         open={dialog === "settings"}
         onOpenChange={(open) => !open && close()}
@@ -577,6 +581,6 @@ export function Editor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </main>
+    </Main>
   );
 }

@@ -15,6 +15,7 @@ import {
   KeyboardIcon,
   LaptopIcon,
   MoonIcon,
+  Pencil2Icon,
   PlusIcon,
   SunIcon,
   ViewVerticalIcon,
@@ -52,6 +53,10 @@ function words(line: string): readonly string[] {
 
 export interface ShellCommandInput {
   routeKind: Route["kind"];
+  /** The account has the Studio. */
+  studio: boolean;
+  /** A puzzle is open in the Studio, whose own commands list first and have the list of keys. */
+  overPuzzle: boolean;
   activeGameId: string | null;
   /** The recents read the sidebar renders (GET /games). */
   games: Resource<GameSummary[]>;
@@ -64,6 +69,7 @@ export interface ShellCommandInput {
     puzzles: () => void;
     newGame: () => void;
     settings: () => void;
+    studio: () => void;
     room: (gameId: string) => void;
     toggleSidebar: () => void;
     theme: (preference: ThemePreference) => void;
@@ -71,6 +77,13 @@ export interface ShellCommandInput {
     shortcuts: () => void;
   };
 }
+
+/** The Studio numbers its groups from 0. Past them all, the shell's keep their own order. */
+const AFTER_THE_STUDIO = 100;
+const afterTheStudio = (command: Command): Command => ({
+  ...command,
+  group: { ...command.group, rank: command.group.rank + AFTER_THE_STUDIO },
+});
 
 export function shellCommands(input: ShellCommandInput): Command[] {
   const { on, routeKind } = input;
@@ -92,6 +105,15 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       group: navigateGroup,
       when: routeKind !== "puzzles",
       run: on.puzzles,
+    },
+    {
+      id: "shell.studio",
+      label: Copy.command.nav.studio,
+      keywords: words(Copy.command.nav.studioKeywords),
+      icon: <Pencil2Icon />,
+      group: navigateGroup,
+      when: input.studio && routeKind !== "studio",
+      run: on.studio,
     },
     {
       id: "shell.home",
@@ -213,6 +235,7 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       shortcut: shortcutLabel(SHELL_CHORDS.shortcuts, input.mac),
       icon: <KeyboardIcon />,
       group: preferencesGroup,
+      when: !input.overPuzzle,
       run: on.shortcuts,
     },
     ...themes.map(([preference, label, icon]): Command => ({
@@ -226,5 +249,6 @@ export function shellCommands(input: ShellCommandInput): Command[] {
     })),
   ];
 
-  return [...places, ...rooms, ...preferences];
+  const all = [...places, ...rooms, ...preferences];
+  return input.overPuzzle ? all.map(afterTheStudio) : all;
 }

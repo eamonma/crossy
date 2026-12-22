@@ -2,7 +2,7 @@
 // builders, and the one navigation primitive the screens share. Paths select the surface:
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
 // play intent, D22), `/new` (create), `/studio` and `/studio/<id>` (the Studio, for making crosswords:
-// open to anyone with the address, linked from nowhere), `/game/<id>` (the live game, with
+// open to anyone with the address, linked for an account with the feature), `/game/<id>` (the live game, with
 // `?code=` riding along on invite links). Old query-routed URLs (`?game=`, `?puzzles=1`,
 // `?create=1`) still parse to the same routes and are canonicalized once via replaceState
 // (`canonicalHref`), so invite links in the wild keep working. The dev/smoke overrides

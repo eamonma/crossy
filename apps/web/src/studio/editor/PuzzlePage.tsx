@@ -7,6 +7,7 @@ import type { Navigate } from "../../nav";
 import type { StudioDevice } from "../device";
 import { openPuzzle } from "../store/openPuzzle";
 import type { OpenResult } from "../store/openPuzzle";
+import { useMain } from "../inShell";
 import { Editor } from "./Editor";
 
 export function PuzzlePage({
@@ -102,13 +103,14 @@ function Stopped({
   action: string;
   onAction: () => void;
 }) {
+  const Main = useMain();
   return (
-    <main className="st-home flex flex-col items-start justify-center gap-3">
+    <Main className="st-home flex flex-col items-start justify-center gap-3">
       <h1 className="m-0 text-title font-medium">{title}</h1>
       <p className="st-prose m-0 text-body text-text-muted">{body}</p>
       <Button size="lg" onClick={onAction}>
         {action}
       </Button>
-    </main>
+    </Main>
   );
 }
