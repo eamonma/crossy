@@ -28,6 +28,8 @@ type Cursor = { readonly cell: number; readonly direction: Direction };
 /** How long the sender's quiet line and the hold hint stay (F3, F5). */
 const QUIET_LINE_MS = 2500;
 
+const NOTHING: ReadonlySet<number> = new Set();
+
 export interface LiveFlare {
   /** The call button for the end of the reaction row, or null where the person has none (F2). */
   readonly button: ReactNode;
@@ -38,6 +40,8 @@ export interface LiveFlare {
   /** The polite words for a live region (F18). */
   readonly announce: string;
   readonly gridFlare: BoardFlare | null;
+  /** The squares the call's marks are on, which every other rule keeps forward (SALIENCE.md Y6). */
+  readonly called: ReadonlySet<number>;
   readonly gridDuck: BoardDuck | null;
   /** The duck's phase, for the board's wrapper (its stickers step back too). */
   readonly duckPhase: BoardDuck["phase"] | undefined;
@@ -148,6 +152,14 @@ export function useLiveFlare(opts: {
 
   const gridFlare =
     shown !== null && phase !== null ? boardFlare(shown, phase, isDark) : null;
+  const marks = phase === "on" ? shown : null;
+  const called = useMemo(
+    () =>
+      marks === null
+        ? NOTHING
+        : new Set([...marks.clue.cells, ...marks.callers.map((c) => c.cell)]),
+    [marks],
+  );
   const gridDuck =
     duck.phase !== null && duck.keep !== null
       ? {
@@ -178,6 +190,7 @@ export function useLiveFlare(opts: {
     covered: line !== null && phase === "on",
     announce: room.announce,
     gridFlare,
+    called,
     gridDuck,
     duckPhase: duck.phase ?? undefined,
     keyDown: (key, repeat) => call.keyDown(key, repeat),

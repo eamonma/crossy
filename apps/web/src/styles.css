@@ -612,6 +612,40 @@
 }
 
 /*
+ * A clue that names another clue (design/solve/SALIENCE.md; ui/salience.ts): friends outside the
+ * forward squares and the stickers give up --step-back of their strength, and the entry the clue
+ * names comes forward, for as long as you are on the clue. 200 ms back, 250 ms forward, and only
+ * those squares ever ease, only on those two legs, so a cursor move never animates a square. A
+ * friend's marks fade as one group. A call's duck, below, goes deeper over it and wins.
+ */
+:root {
+  --step-back: 0.5;
+}
+.board:is([data-salience="stepping"], [data-salience="back"])
+  g[data-yields]
+  .presence {
+  opacity: calc(1 - var(--step-back));
+}
+.board-wrap:is([data-salience="stepping"], [data-salience="back"])
+  .board-stickers {
+  opacity: calc(1 - var(--step-back));
+}
+.board[data-salience="stepping"]
+  :is(g[data-yields], g[data-linked])
+  :is(.cell-ground, .cell-letter, .presence) {
+  transition:
+    fill 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.board[data-salience="returning"]
+  :is(g[data-yields], g[data-linked])
+  :is(.cell-ground, .cell-letter, .presence) {
+  transition:
+    fill 250ms cubic-bezier(0.45, 0, 0.55, 1),
+    opacity 250ms cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+/*
  * Calling the room (design/solve/FLARE.md). No pulse, ring or flash anywhere: salience is the
  * board stepping back and the two marks.
  *
@@ -635,8 +669,17 @@
   transition-duration: 150ms;
   transition-timing-function: var(--ease-out);
 }
+/* A friend already at half strength goes on down to the same 0.3 (SALIENCE.md Y17). */
+.board[data-duck]:is([data-salience="stepping"], [data-salience="back"])
+  g[data-ducked][data-yields]
+  .presence-mark {
+  opacity: calc(0.3 / (1 - var(--step-back)));
+}
 .board-wrap .board-stickers {
   transition: opacity 250ms cubic-bezier(0.45, 0, 0.55, 1);
+}
+.board-wrap[data-salience="stepping"] .board-stickers {
+  transition: opacity 200ms var(--ease-out);
 }
 .board-wrap[data-duck="down"] .board-stickers,
 .board-wrap[data-duck="held"] .board-stickers {
@@ -669,6 +712,10 @@
   }
   .flare-initial {
     animation-duration: 120ms;
+  }
+  /* SALIENCE.md Y16: the stickers cut with the board. */
+  .board-wrap .board-stickers {
+    transition: none;
   }
 }
 

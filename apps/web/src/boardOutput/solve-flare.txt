@@ -108,6 +108,7 @@
 <text class="cell-letter" data-letters="16" fill="#000000" x="159" y="104" font-size="24" text-anchor="middle">
 <tspan x="159" y="104">Q</tspan>
 </text>
+<g class="presence">
 <g class="presence-mark" transform="translate(171,75) scale(0.5833333333333334)" fill="#9D95FF">
 <path d="M0 0 L6 12 L12 0 Z">
 </path>
@@ -115,6 +116,7 @@
 <circle class="presence-mark" cx="174" cy="102" r="5" fill="#9D95FF">
 </circle>
 <text class="presence-mark" x="174" y="102" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--presence-avatar-fg)">B</text>
+</g>
 </g>
 <g data-cell="17" data-flare="on">
 <rect class="cell-ground" x="180" y="72" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6" data-square="17" style="cursor:pointer;fill:#dff5f1">

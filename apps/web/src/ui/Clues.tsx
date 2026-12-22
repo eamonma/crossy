@@ -408,7 +408,7 @@ function ClueList({
                 ref={active ? activeRef : undefined}
                 type="button"
                 onClick={() => onJump(c)}
-                aria-label={clueRowLabel(c)}
+                aria-label={clueRowLabel(c, isRef)}
                 className={cx(
                   "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
                   active
@@ -606,7 +606,7 @@ function DockAxis({
                 ref={active ? activeRef : undefined}
                 type="button"
                 onClick={() => onJump(c)}
-                aria-label={clueRowLabel(c)}
+                aria-label={clueRowLabel(c, isRef)}
                 className={cx(
                   "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
                   active
