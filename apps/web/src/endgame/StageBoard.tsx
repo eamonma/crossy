@@ -12,8 +12,10 @@
 //   a wrong letter    the letter inside a ring in the typist's colour, no wash
 // Right and wrong differ by fill against ring. Identity colours are the only chroma; nothing
 // borrows red. The board is excluded from session capture, as the solve board is (INV-6).
-import { paintRebus } from "../ui/rebusFace";
-import { SquareValue } from "../ui/SquareValue";
+import { paintRebus } from "../grid/parts/rebusFace";
+import { SquareValue } from "../grid/parts/SquareValue";
+import { outlinePath, squaresPath } from "../grid/paths";
+import { squareAt, UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
 import {
   forwardRef,
   memo,
@@ -24,11 +26,10 @@ import {
 } from "react";
 import type { Puzzle } from "../domain/types";
 import { WASH_ALPHA } from "../ui/mosaicReveal";
-import { ShadedCircle } from "../ui/ShadedCircle";
+import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { PlayLog } from "./playLog";
 import type { Keystroke } from "./wire";
 
-const CELL = 36;
 const FLASH_POOL = 10;
 /** The flash: the actor's colour over the square at this opacity, fading out. */
 const FLASH_ALPHA = 0.9;
@@ -151,8 +152,8 @@ export const StageBoard = memo(
         n.flashNext += 1;
         if (!el) return;
         const { colorOf: color, puzzle: p } = rules.current;
-        el.setAttribute("x", String((cell % p.cols) * CELL));
-        el.setAttribute("y", String(Math.floor(cell / p.cols) * CELL));
+        el.setAttribute("x", String(xOf(p, cell)));
+        el.setAttribute("y", String(yOf(p, cell)));
         el.setAttribute("fill", color(userId));
         el.getAnimations().forEach((a) => a.cancel());
         el.animate([{ opacity: FLASH_ALPHA }, { opacity: 0 }], {
@@ -205,30 +206,15 @@ export const StageBoard = memo(
             return;
           }
           const lit = new Set(cells);
-          let hole = `M0 0H${p.cols * CELL}V${p.rows * CELL}H0Z`;
           // Black squares keep their full weight; only the white squares step back.
-          for (const b of p.blocks)
-            hole += `M${(b % p.cols) * CELL} ${Math.floor(b / p.cols) * CELL}h${CELL}v${CELL}h${-CELL}Z`;
-          // The outline is the edge of the lit squares taken together: an edge is drawn only
-          // where the neighbour across it is not lit.
-          let edge = "";
-          for (const c of lit) {
-            const col = c % p.cols;
-            const row = Math.floor(c / p.cols);
-            const x = col * CELL;
-            const y = row * CELL;
-            hole += `M${x} ${y}h${CELL}v${CELL}h${-CELL}Z`;
-            if (row === 0 || !lit.has(c - p.cols)) edge += `M${x} ${y}h${CELL}`;
-            if (row === p.rows - 1 || !lit.has(c + p.cols))
-              edge += `M${x} ${y + CELL}h${CELL}`;
-            if (col === 0 || !lit.has(c - 1)) edge += `M${x} ${y}v${CELL}`;
-            if (col === p.cols - 1 || !lit.has(c + 1))
-              edge += `M${x + CELL} ${y}v${CELL}`;
-          }
+          const hole =
+            `M0 0H${p.cols * UNIT}V${p.rows * UNIT}H0Z` +
+            squaresPath(p, p.blocks) +
+            squaresPath(p, lit);
           veil.setAttribute("d", hole);
           veil.toggleAttribute("data-strong", strong === true);
           veil.style.opacity = veiled ? "1" : "0";
-          outline.setAttribute("d", edge);
+          outline.setAttribute("d", outlinePath(p, lit));
           outline.style.opacity = "1";
         },
         setInstant(on) {
@@ -244,12 +230,13 @@ export const StageBoard = memo(
           const svg = svgRef.current;
           if (!svg) return null;
           const p = rules.current.puzzle;
-          const box = svg.getBoundingClientRect();
-          const col = Math.floor(((clientX - box.left) / box.width) * p.cols);
-          const row = Math.floor(((clientY - box.top) / box.height) * p.rows);
-          if (col < 0 || row < 0 || col >= p.cols || row >= p.rows) return null;
-          const cell = row * p.cols + col;
-          return p.blocks.has(cell) ? null : cell;
+          const hit = squareAt(
+            p,
+            svg.getBoundingClientRect(),
+            clientX,
+            clientY,
+          );
+          return hit === null || p.blocks.has(hit.square) ? null : hit.square;
         },
       };
     }, []);
@@ -286,8 +273,8 @@ export const StageBoard = memo(
     const squares = useMemo(() => {
       const out = [];
       for (let cell = 0; cell < cols * rows; cell++) {
-        const x = (cell % cols) * CELL;
-        const y = Math.floor(cell / cols) * CELL;
+        const x = xOf(puzzle, cell);
+        const y = yOf(puzzle, cell);
         const block = puzzle.blocks.has(cell);
         const number = puzzle.numbers.get(cell);
         // Without keystrokes the letters are the game view's, drawn once and left alone.
@@ -297,8 +284,8 @@ export const StageBoard = memo(
             <rect
               x={x}
               y={y}
-              width={CELL}
-              height={CELL}
+              width={UNIT}
+              height={UNIT}
               fill={block ? "var(--cell-block)" : "var(--cell-default)"}
               stroke="var(--stroke)"
               strokeWidth={0.6}
@@ -310,8 +297,8 @@ export const StageBoard = memo(
                   className="eg-wash"
                   x={x + 0.3}
                   y={y + 0.3}
-                  width={CELL - 0.6}
-                  height={CELL - 0.6}
+                  width={UNIT - 0.6}
+                  height={UNIT - 0.6}
                   style={{ opacity: 0 }}
                 />
                 {puzzle.shadedCircles?.has(cell) && (
@@ -322,8 +309,8 @@ export const StageBoard = memo(
                   className="eg-wash"
                   x={x + 2.6}
                   y={y + 2.6}
-                  width={CELL - 5.2}
-                  height={CELL - 5.2}
+                  width={UNIT - 5.2}
+                  height={UNIT - 5.2}
                   rx={2}
                   fill="none"
                   strokeWidth={2.4}
@@ -331,9 +318,9 @@ export const StageBoard = memo(
                 />
                 {puzzle.circles.has(cell) && (
                   <circle
-                    cx={x + CELL / 2}
-                    cy={y + CELL / 2}
-                    r={CELL / 2.1}
+                    cx={x + UNIT / 2}
+                    cy={y + UNIT / 2}
+                    r={UNIT / 2.1}
                     fill="none"
                     stroke="var(--circle)"
                     strokeWidth={0.8}
@@ -373,20 +360,20 @@ export const StageBoard = memo(
         [...dots].map((cell) => (
           <circle
             key={cell}
-            cx={(cell % cols) * CELL + CELL - 6.5}
-            cy={Math.floor(cell / cols) * CELL + 6.5}
+            cx={xOf(puzzle, cell) + UNIT - 6.5}
+            cy={yOf(puzzle, cell) + 6.5}
             r={2}
             fill="var(--letter)"
           />
         )),
-      [dots, cols],
+      [dots, puzzle],
     );
 
     return (
       <svg
         ref={svgRef}
         className="board ph-no-capture eg-board"
-        viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
+        viewBox={viewBoxOf(puzzle)}
         role="img"
         data-interactive={interactive ? "" : undefined}
       >
@@ -397,8 +384,8 @@ export const StageBoard = memo(
           <rect
             key={i}
             data-flash
-            width={CELL}
-            height={CELL}
+            width={UNIT}
+            height={UNIT}
             style={{ opacity: 0 }}
           />
         ))}
@@ -414,8 +401,8 @@ export const StageBoard = memo(
           className="board-frame"
           x={1}
           y={1}
-          width={cols * CELL - 2}
-          height={rows * CELL - 2}
+          width={cols * UNIT - 2}
+          height={rows * UNIT - 2}
           fill="none"
           stroke="var(--board-frame)"
           strokeWidth={2}

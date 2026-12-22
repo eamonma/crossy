@@ -11,7 +11,7 @@ import {
   referencedArgs,
   type Part,
 } from "./message";
-import { pseudoText, pseudoWebTable } from "./pseudo";
+import { pseudoTable, pseudoText } from "./pseudo";
 
 /** Literal text of a message, with every branch's text and nothing of the syntax. */
 function literal(parts: readonly Part[]): string {
@@ -102,10 +102,10 @@ describe("pseudoText", () => {
   });
 });
 
-describe("the pseudo web table", () => {
+describe("the pseudo web tables", () => {
   it("is the web table's shape with pseudo text, so it can stand in for @crossy/copy/web", async () => {
     const { catalog } = loadCatalog(REPO_ROOT);
-    const source = pseudoWebTable(catalog);
+    const source = pseudoTable(catalog, "web");
     const js = ts.transpileModule(source, {
       compilerOptions: {
         module: ts.ModuleKind.ESNext,
@@ -125,5 +125,12 @@ describe("the pseudo web table", () => {
     expect(Copy.settings.title).toMatch(/^\[Šéţţîñĝš.*\]$/u);
     expect(Copy.common.displayName.error.tooLong({ max: 40 })).toContain("40");
     expect(Copy.common.displayName.error.tooLong({ max: 1 })).toMatch(/^\[/);
+  });
+
+  it("covers the Studio's table too, and keeps the two apart", () => {
+    const { catalog } = loadCatalog(REPO_ROOT);
+    expect(pseudoTable(catalog, "studio")).toMatch(/title: "\[Šţûðîö/u);
+    expect(pseudoTable(catalog, "studio")).not.toContain("settings");
+    expect(pseudoTable(catalog, "web")).not.toMatch(/export const studio/);
   });
 });

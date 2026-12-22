@@ -9,7 +9,7 @@ import type { Puzzle } from "../domain/types";
 import { StageBoard } from "../endgame/StageBoard";
 import { ContributionMosaic } from "./ContributionMosaic";
 import { CrosswordGrid } from "./CrosswordGrid";
-import { rebusFace } from "./rebusFace";
+import { rebusFace } from "../grid/parts/rebusFace";
 
 const noop = () => {};
 

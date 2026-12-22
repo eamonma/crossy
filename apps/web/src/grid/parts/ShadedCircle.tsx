@@ -4,8 +4,7 @@
 // ground, whatever the ground says (your word, the cursor, a check, a friend), and under the
 // number and the letter.
 
-/** The square's side, in the board's units (CrosswordGrid's module). */
-const CELL = 36;
+import { UNIT } from "../units";
 
 /** The wash's strength over the ground, the phones' own. */
 export const SHADE_ALPHA = 0.18;
@@ -26,9 +25,9 @@ export function ShadedCircle({
     <circle
       data-shaded={cell}
       className={className}
-      cx={left + CELL / 2}
-      cy={top + CELL / 2}
-      r={CELL / 2.1}
+      cx={left + UNIT / 2}
+      cy={top + UNIT / 2}
+      r={UNIT / 2.1}
       fill="var(--clue-number)"
       fillOpacity={SHADE_ALPHA}
       pointerEvents="none"

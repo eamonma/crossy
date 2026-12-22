@@ -81,12 +81,45 @@ async function load(source: string): Promise<Record<string, unknown>> {
 
 type Fn = (args: Record<string, unknown>) => string;
 
-describe("TypeScript (web, extension, server)", () => {
-  it("emits one module per TypeScript platform", () => {
+describe("TypeScript (web, studio, extension, server)", () => {
+  it("emits one module per table", () => {
     const out = generate(fixture());
     expect(out.has(PATHS.ts("web"))).toBe(true);
+    expect(out.has(PATHS.ts("studio"))).toBe(true);
     expect(out.has(PATHS.ts("extension"))).toBe(true);
     expect(out.has(PATHS.ts("server"))).toBe(true);
+  });
+
+  it("gives the Studio's surfaces a table of their own", async () => {
+    const surface = (name: string): { path: string; source: string } => ({
+      path: `copy/${name}.yaml`,
+      source: `surface: ${name}
+platforms: [web]
+messages:
+  ${name}.title:
+    text: The maker's ${name}
+    note: Title.
+  ${name}.count:
+    text: "{count, plural, one {# entry} other {# entries}}"
+    args: { count: number }
+    note: A count.
+`,
+    });
+    const names = ["solve", "studio", "studioClues", "studios"];
+    const { catalog, diagnostics } = parseCatalog(names.map(surface));
+    expect(diagnostics).toEqual([]);
+    const out = generate(catalog);
+    const web = await load(out.get(PATHS.ts("web"))!);
+    const studio = await load(out.get(PATHS.ts("studio"))!);
+    // A surface that only begins with the same letters is not the Studio's.
+    expect(Object.keys(web["Copy"] as object)).toEqual(["solve", "studios"]);
+    expect(Object.keys(studio["Copy"] as object)).toEqual([
+      "studio",
+      "studioClues",
+    ]);
+    await expect(out.get(PATHS.ts("studio"))).toMatchFileSnapshot(
+      "__golden__/studio.ts.txt",
+    );
   });
 
   it("reads plain, placeholder, plural, select and override text", async () => {

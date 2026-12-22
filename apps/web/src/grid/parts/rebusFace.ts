@@ -3,9 +3,7 @@
 // one line, a step smaller each. Five to ten break onto two lines, the longer on top, so ten
 // letters stand about 9 units tall instead of a 5-unit thread. Pure, so the solve board, the TV's
 // board and clue view, and the endgame's boards all read one answer.
-
-/** The square's side, in its own units (CrosswordGrid's module). */
-export const CELL = 36;
+import { UNIT } from "../units";
 
 /** The width a line of letters may fill: the square less a 2-unit margin each side. */
 export const INK_WIDTH = 32;
@@ -133,13 +131,13 @@ export function rebusFace(
 ): RebusFace {
   const n = Math.min(value.length, LADDER.length - 1);
   if (n === 0)
-    return { lines: [], size: 0, baselines: [], x: CELL / 2, tracking: 0 };
+    return { lines: [], size: 0, baselines: [], x: UNIT / 2, tracking: 0 };
   if (n === 1)
     return {
       lines: [value],
       size: GLYPH,
       baselines: [GLYPH_BASELINE],
-      x: CELL / 2,
+      x: UNIT / 2,
       tracking: 0,
     };
   const lines = split(value);
@@ -154,7 +152,7 @@ export function rebusFace(
   // middle half a pitch either side.
   const firstMiddle = CENTRE_Y - ((lines.length - 1) * pitch) / 2;
   const baselines = lines.map((_, i) => firstMiddle + i * pitch + cap / 2);
-  const x = narrow ? 2 + NARROW_INK_WIDTH / 2 : CELL / 2;
+  const x = narrow ? 2 + NARROW_INK_WIDTH / 2 : UNIT / 2;
   return { lines, size, baselines, x, tracking: size * TRACKING };
 }
 

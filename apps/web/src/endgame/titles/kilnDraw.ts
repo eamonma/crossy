@@ -7,7 +7,7 @@
 // Measured on the prototype (proto/porcelain-board): an SVG node per tile cannot hold a 225-tile
 // wave on a mid phone (56 ms a frame at a 4x CPU throttle); one canvas with each glaze a cached
 // sprite can.
-import { rebusAround } from "../../ui/rebusFace";
+import { rebusAround } from "../../grid/parts/rebusFace";
 import { ANIMALS } from "./animals";
 import type { AnimalPose, BandTile, KilnFrame, KilnTile } from "./fired";
 import { SATIN, deepOf, guardOf, hexOf, parseRgb, thinOf } from "./kilnColor";
