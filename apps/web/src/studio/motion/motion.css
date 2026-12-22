@@ -73,7 +73,6 @@
 .st-autofill-said {
   min-width: 0;
   margin: 0 var(--spacing-2) 0 0;
-  font-variant-numeric: tabular-nums;
 }
 /* A sentence a step: the bar keeps one width and two lines, so nothing beside it moves. */
 .st-autofill-said[data-steady] {

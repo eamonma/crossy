@@ -39,6 +39,7 @@ import { themeReferences, useClueDesk } from "./useClueDesk";
 import { entryName } from "./warningText";
 import { Warnings } from "./Warnings";
 import "./clues.css";
+import { Figures } from "../Figures";
 
 const text = Copy.studioClues;
 const mac = (): boolean =>
@@ -141,11 +142,10 @@ export function EntryPage({
               <Badge variant="gold">{text.entry.themeEntry}</Badge>
             )
           )}
-          <span className="ml-auto text-ui text-text-muted tabular-nums">
-            {text.entry.position({
-              index: position,
-              total: entries.length,
-            })}
+          <span className="ml-auto text-ui text-text-muted">
+            <Figures>
+              {text.entry.position({ index: position, total: entries.length })}
+            </Figures>
           </span>
         </div>
         <Answer pattern={entry.pattern} written={written} />
@@ -662,8 +662,8 @@ export function EntrySteps({ list }: { list?: ReactNode }) {
           {text.entry.nextWithoutClue}
         </Button>
       )}
-      <span className="sc-wide-only ml-auto text-caption text-text-muted tabular-nums">
-        {left > 0 && text.entry.toWrite({ count: left })}
+      <span className="sc-wide-only ml-auto text-caption text-text-muted">
+        {left > 0 && <Figures>{text.entry.toWrite({ count: left })}</Figures>}
       </span>
     </nav>
   );

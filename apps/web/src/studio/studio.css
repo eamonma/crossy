@@ -740,7 +740,6 @@
 .st-move-where {
   min-width: 17rem;
   color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* A phone: the grid, a row of tabs, and the one in front. */

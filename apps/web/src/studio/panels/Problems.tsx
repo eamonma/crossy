@@ -22,6 +22,7 @@ import {
 } from "./findings";
 import { namer } from "./useSelected";
 import "./panels.css";
+import { Figures } from "../Figures";
 
 const text = Copy.studioWords.problems;
 
@@ -160,11 +161,10 @@ function Finding({
       <span className="min-w-0 flex-1">{line}</span>
       <span className="flex shrink-0 items-baseline gap-3">
         {at !== null && places.length > 1 && (
-          <span
-            className="text-caption text-text-muted tabular-nums"
-            role="status"
-          >
-            {text.showing({ index: at + 1, count: places.length })}
+          <span className="text-caption text-text-muted" role="status">
+            <Figures>
+              {text.showing({ index: at + 1, count: places.length })}
+            </Figures>
           </span>
         )}
         {shows && (

@@ -27,6 +27,7 @@ import { buildText, endingText, errorText } from "../fill/wording";
 import type { Conductor, Showing } from "./conductor";
 import type { Replay } from "./replay";
 import { StepLog } from "./stepLog";
+import { Figures } from "../Figures";
 
 const words = Copy.studioMotion;
 
@@ -240,8 +241,13 @@ function nameOf(studio: StudioStore, { dir, row, col }: Place): string {
 function Said({ label, more = "" }: { label: string; more?: string }) {
   return (
     <p className="st-autofill-said">
-      {label}
-      {more !== "" && <span className="st-autofill-more"> {more}</span>}
+      <Figures>{label}</Figures>
+      {more !== "" && (
+        <span className="st-autofill-more">
+          {" "}
+          <Figures>{more}</Figures>
+        </span>
+      )}
     </p>
   );
 }
@@ -254,7 +260,9 @@ function ReplayBar({ replay, onEnd }: { replay: Replay; onEnd: () => void }) {
     <>
       <span className="st-autofill-tag">{words.replay.label}</span>
       <p className="st-autofill-said" data-steady>
-        {line}
+        <span>
+          <Figures>{line}</Figures>
+        </span>
       </p>
       {/* While it plays the sentences go by too fast to be read out, so only a step that is held on
           is spoken, and the last. */}

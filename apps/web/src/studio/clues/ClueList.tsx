@@ -21,6 +21,7 @@ import { CLUE_ORDERS, type ClueCounts, type GroupId } from "./order";
 import { useClueDesk } from "./useClueDesk";
 import { entryTag } from "./warningText";
 import "./clues.css";
+import { Figures } from "../Figures";
 
 const text = Copy.studioClues;
 
@@ -104,8 +105,10 @@ export function ClueList({
                   ? text.list.allFilledWritten
                   : text.list.allWritten}
           </h2>
-          <span className="shrink-0 text-caption text-text-muted tabular-nums">
-            {text.list.final({ final: counts.final, total: counts.total })}
+          <span className="shrink-0 text-caption text-text-muted">
+            <Figures>
+              {text.list.final({ final: counts.final, total: counts.total })}
+            </Figures>
           </span>
         </div>
         {counts.notFilled === counts.total ? (

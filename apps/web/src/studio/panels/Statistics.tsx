@@ -8,6 +8,7 @@ import { useStudio } from "../contracts";
 import type { PanelProps } from "../contracts";
 import { goToEntry, tagOf } from "./useSelected";
 import { scoresOf, statisticsOf } from "./statisticsOf";
+import { Figures } from "../Figures";
 
 const words = Copy.studio.stats;
 const scoreWords = Copy.studioWords.scores;
@@ -137,8 +138,12 @@ function Scores({ studio, services }: Pick<PanelProps, "studio" | "services">) {
               <span className="min-w-0 truncate font-mono text-caption">
                 {entry.letters}
               </span>
-              <span className="ml-auto text-caption text-text-muted tabular-nums">
-                {score ?? scoreWords.none}
+              <span className="ml-auto text-caption text-text-muted">
+                {score === null ? (
+                  scoreWords.none
+                ) : (
+                  <Figures>{String(score)}</Figures>
+                )}
               </span>
             </button>
           </li>

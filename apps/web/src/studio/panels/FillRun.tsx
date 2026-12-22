@@ -28,6 +28,7 @@ import {
 import { ReplayButton, SaidHere } from "../motion";
 import { fixCost } from "./fixCost";
 import { goToEntry, namer, nameOf } from "./useSelected";
+import { Figures } from "../Figures";
 
 const text = Copy.studioWords;
 
@@ -282,7 +283,9 @@ function Bar({ share, label }: { share: number; label: string }) {
       <div className="sw-bar" aria-hidden>
         <div style={{ transform: `scaleX(${share})` }} />
       </div>
-      <p className="m-0 text-text-muted tabular-nums">{label}</p>
+      <p className="m-0 text-text-muted">
+        <Figures>{label}</Figures>
+      </p>
     </div>
   );
 }
