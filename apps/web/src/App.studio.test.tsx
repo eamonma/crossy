@@ -82,12 +82,12 @@ async function menuRows(): Promise<string[]> {
 }
 const openStudio = async (identity: Identity): Promise<void> => {
   await open("/studio", identity);
+  // The Studio's code loads here, which alone takes most of a second.
   await vi.waitFor(
     async () => {
       await act(async () => {});
       expect(heading()).toBe("Your puzzles");
     },
-    // The first of these loads the Studio.
     { timeout: 15_000 },
   );
 };

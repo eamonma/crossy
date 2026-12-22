@@ -232,6 +232,15 @@ const painted = (page: Page) =>
       ),
   );
 
+/** Wait for a room opened finished to have its replay. With no solve to hand over, `data-handover`
+ * says done from the first frame, while the keystrokes are still being read: a key pressed then does
+ * nothing, and the steps are a ring, so every step after it stands one moment off. */
+async function replayReady(page: Page): Promise<void> {
+  await expect(endgame(page)).toHaveAttribute("data-handover", "done");
+  await expect(playButton(page)).toBeVisible();
+  await painted(page);
+}
+
 /** Press play on the endgame at rest and wait for the replay to come to rest on the finish. */
 async function playThrough(page: Page): Promise<void> {
   await expect(playButton(page)).toHaveAttribute(
@@ -348,7 +357,7 @@ test("the replay: a watch through to the finish wakes him once inside the painte
   const problems: string[] = [];
   a.on("pageerror", (e) => problems.push(e.message));
   await open(a, finished, finished.hostToken);
-  await expect(endgame(a)).toHaveAttribute("data-handover", "done");
+  await replayReady(a);
   const rest = await frameOf(a);
   const blocks = await replayBlockBoxes(a);
   expect(blocks).toHaveLength(1);
@@ -399,7 +408,7 @@ test("the replay: a watch through to the finish wakes him once inside the painte
   // The same game again on this device, in a later visit: he wakes there too.
   const b = await context.newPage();
   await open(b, finished, finished.hostToken);
-  await expect(endgame(b)).toHaveAttribute("data-handover", "done");
+  await replayReady(b);
   await playThrough(b);
   await b.waitForTimeout(2_000);
   expect(await wakes(b)).toBe(1);
@@ -414,7 +423,7 @@ test("the replay: stepping onto the finish never wakes him, by key or by button;
   await watch(context);
   const a = await context.newPage();
   await open(a, finished, finished.hostToken);
-  await expect(endgame(a)).toHaveAttribute("data-handover", "done");
+  await replayReady(a);
   await a.evaluate(() =>
     (document.activeElement as HTMLElement | null)?.blur(),
   );
@@ -479,7 +488,7 @@ test("stills for review: the replay's wake on a phone and a desk, light and dark
       });
       const a = await context.newPage();
       await open(a, finished, finished.hostToken);
-      await expect(endgame(a)).toHaveAttribute("data-handover", "done");
+      await replayReady(a);
       const blocks = await replayBlockBoxes(a);
       expect(blocks).toHaveLength(1);
       await a.screenshot({
