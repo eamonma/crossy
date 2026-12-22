@@ -309,6 +309,12 @@ messages:
   studioControls.tools.grid:
     text: "Grid"
     note: "Heading in the toolbar over commands for the whole grid."
+  studioControls.tools.more:
+    text: "More"
+    note: "Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens."
+  studioControls.tools.moreAbout:
+    text: "Every command for this. A right click on the grid opens the same menu."
+    note: "Tip of that button."
 
   # Said when a change did not go in
   studioControls.refused.letter:

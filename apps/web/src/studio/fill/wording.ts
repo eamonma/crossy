@@ -15,13 +15,21 @@ export type NameEntry = (place: Place) => string;
 
 const copy = Copy.studioFill;
 
-/** How autofill ended. */
-export function endingText(result: FillResult, nameEntry: NameEntry): string {
+/** What was filled, and what to do with it while any of it is still a suggestion. */
+export const filledText = (filled: string, toAccept: boolean): string =>
+  toAccept ? `${filled} ${copy.ending.filledNext}` : filled;
+
+/** How autofill ended. `toAccept`: something it put in is still a suggestion. */
+export function endingText(
+  result: FillResult,
+  nameEntry: NameEntry,
+  toAccept: boolean,
+): string {
   const { filled, entries, squares } = result;
   switch (result.ending) {
     case "filled":
       return squares.length
-        ? `${copy.ending.filled({ count: squares.length })} ${copy.ending.filledNext}`
+        ? filledText(copy.ending.filled({ count: squares.length }), toAccept)
         : copy.ending.nothingToFill;
     case "cannotBeFilled":
       return result.trouble
@@ -88,14 +96,14 @@ export function fixText(
 }
 
 /** How building around theme entries ended. */
-export function buildText(result: BuildResult): string {
+export function buildText(result: BuildResult, toAccept: boolean): string {
   switch (result.ending) {
     case "cannotBeFilled":
       return copy.build.cannotBeFilled;
     case "ranOutOfTime":
       return copy.build.ranOutOfTime;
     case "filled":
-      return copy.build.filled;
+      return filledText(copy.build.filled, toAccept);
     case "stopped":
       return copy.build.stopped;
   }

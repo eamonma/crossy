@@ -159,18 +159,20 @@ describe("changing a layout", () => {
           expect(placeOf(added, id)).not.toBeNull();
         }
       }
-    expect(addPanel(FILL, "statistics", BOOK)!.cols[1]!.cells).toHaveLength(2);
+    expect(addPanel(FILL, "statistics", BOOK)!.cols[2]!.cells).toHaveLength(2);
   });
 
   it("never tabs or collapses the grid", () => {
     expect(dock(FILL, "fill", { kind: "tab", ref: "grid" })).toBeNull();
     expect(dock(FILL, "grid", { kind: "tab", ref: "fill" })).toBeNull();
     expect(collapsePanel(FILL, "grid")).toBeNull();
-    expect(collapseColumn(FILL, 0)).toBeNull();
+    expect(collapseColumn(FILL, 1)).toBeNull();
   });
 
   it("does not offer the place a panel is already in", () => {
-    expect(dock(FILL, "fill", { kind: "edge", side: "right" })).toBeNull();
+    expect(dock(FILL, "todo", { kind: "edge", side: "left" })).toBeNull();
+    // Taken out of its tabs, one goes to a column of its own.
+    expectLegal(dock(FILL, "fill", { kind: "edge", side: "right" }));
   });
 
   it("folds a column to a rail once all its panels are collapsed, and opens one again", () => {
@@ -205,10 +207,10 @@ describe("changing a layout", () => {
 describe("the tabs on a phone", () => {
   it("are every panel a phone shows, in the order of the work, and never the grid", () => {
     expect(phoneTabs(BOOK)).toEqual([
-      "fill",
-      "clues",
       "themeEntries",
+      "fill",
       "todo",
+      "clues",
       "problems",
       "statistics",
     ]);

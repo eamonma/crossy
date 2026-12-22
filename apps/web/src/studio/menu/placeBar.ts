@@ -1,5 +1,5 @@
-// Where the bar beside a selected area stands: near the area and never over it, off the errors while
-// there is anywhere else, and covering as little as it can. Pure.
+// Where the bar beside a selected area stands: near the area and never over it or a panel, off the
+// errors while there is anywhere else, and covering as little of the grid as it can. Pure.
 import { colOf, rowOf } from "../../grid/units";
 import type { Shape } from "../../grid/units";
 
@@ -20,7 +20,7 @@ export interface BarRoom {
   readonly errors: Iterable<number>;
   /** Squares with letters, which are worth more to see than empty ones. */
   readonly letters: Iterable<number>;
-  /** What else is on screen. */
+  /** The panels beside the grid, which it never covers: what it would change is read there. */
   readonly panels: readonly Box[];
   /** The bar's shapes, the one it would rather have first. */
   readonly sizes: readonly Size[];
@@ -88,7 +88,7 @@ function along(room: number, size: number, from: number, length: number) {
   return places;
 }
 
-/** Null when there is no place off the area. */
+/** Null when there is no place off the area and the panels. */
 export function placeBar({
   room,
   grid,
@@ -112,12 +112,12 @@ export function placeBar({
       for (const x of along(room.w, w, selected.x, selected.w)) {
         const bar = { x, y, w, h };
         if (overlap(bar, kept) > 0) continue;
+        if (panels.some((panel) => overlap(bar, panel) > 0)) continue;
         let cost = second * SECOND + apart(bar, selected) * FAR;
         // Under one line with the area reads better than off to a side.
         cost += Math.abs(x + w / 2 - selected.x - selected.w / 2);
         cost += overlap(bar, drawn);
         if (cost >= least) continue;
-        for (const panel of panels) cost += overlap(bar, panel);
         for (const letter of lettered) cost += LETTER * overlap(bar, letter);
         for (const error of wrong) if (overlap(bar, error) > 0) cost += ERROR;
         if (cost >= least) continue;

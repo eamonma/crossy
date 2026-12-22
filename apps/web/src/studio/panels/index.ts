@@ -27,6 +27,10 @@ const define = (id: PanelId, rest: Rest): PanelDefinition & PanelFacts => ({
   ...rest,
 });
 
+// To do, Theme entries, and Errors and warnings take turns left of the grid, one for each step. They
+// have one least width, so the grid stands still from step to step in a narrow window too.
+const LIST_WIDTH = 232;
+
 export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
   define("fill", {
     minSize: [300, 240],
@@ -36,7 +40,7 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     Component: Fill,
   }),
   define("todo", {
-    minSize: [168, 160],
+    minSize: [LIST_WIDTH, 160],
     idealSize: "narrow",
     side: "left",
     phone: "tab",
@@ -59,7 +63,7 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     ),
   }),
   define("problems", {
-    minSize: [260, 200],
+    minSize: [LIST_WIDTH, 200],
     idealSize: "narrow",
     side: "right",
     phone: "tab",
@@ -73,7 +77,7 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     Component: WordList,
   }),
   define("themeEntries", {
-    minSize: [280, 240],
+    minSize: [LIST_WIDTH, 240],
     idealSize: "wide",
     side: "left",
     phone: "tab",

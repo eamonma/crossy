@@ -21,23 +21,29 @@ const result = (more: Partial<FillResult>): FillResult => ({
 describe("autofill's endings", () => {
   test("filled", () => {
     const squares = Array.from({ length: 34 }, (_, i) => [i, "A"] as const);
-    expect(endingText(result({ squares }), nameEntry)).toBe(
+    expect(endingText(result({ squares }), nameEntry, true)).toBe(
       "Autofill filled 34 squares. Accept the words you want to keep.",
     );
-    expect(endingText(result({}), nameEntry)).toBe(
+    expect(endingText(result({}), nameEntry, false)).toBe(
       "There are no empty squares to fill.",
     );
   });
 
   test("ran out of time never says it can't be filled", () => {
-    expect(endingText(result({ ending: "ranOutOfTime" }), nameEntry)).toBe(
+    expect(
+      endingText(result({ ending: "ranOutOfTime" }), nameEntry, false),
+    ).toBe(
       "Autofill ran out of time. It filled 61 of 78 entries. Keep them, or try for longer.",
     );
   });
 
   test("cannot be filled names what is wrong when it is one entry, and the grid when it is not", () => {
     const say = (trouble: FillResult["trouble"]) =>
-      endingText(result({ ending: "cannotBeFilled", trouble }), nameEntry);
+      endingText(
+        result({ ending: "cannotBeFilled", trouble }),
+        nameEntry,
+        false,
+      );
     expect(say({ kind: "noWords", entry: down, letters: "??TL?N" })).toBe(
       "51 Down can’t be filled. No word matches ??TL?N. Change one of its letters.",
     );

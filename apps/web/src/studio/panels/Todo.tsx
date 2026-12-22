@@ -15,6 +15,8 @@ import {
   useSelected,
   useSurvey,
 } from "./useSelected";
+import { writeClue } from "../clues/view";
+import { goToPanel } from "./goToPanel";
 import "./panels.css";
 
 const text = Copy.studioWords.todo;
@@ -27,11 +29,16 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
     () => todoOf(view, survey),
     [view, survey],
   );
-  const { errors, warnings } = useFindings(studio, services.ignored);
-  const others = errors.length + warnings.length;
+  const { errors, warnings, clues } = useFindings(studio, services);
+  const others = errors.length + warnings.length + (clues > 0 ? 1 : 0);
   const go = (entry: EntryView, group: TodoGroup): void => {
     goToEntry(studio, entry);
-    if (group === "noClue" && form === "desktop") layout.show("clues");
+    if (group === "noClue") {
+      goToPanel({ layout, form }, "clues");
+      writeClue(studio);
+    } else if (form === "desktop")
+      // Its words, beside the list. The list keeps the keyboard, to go on down it.
+      layout.front("fill");
   };
   return (
     <div className="sw-panel" data-form={form}>
@@ -51,7 +58,7 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
         {!notStarted &&
           groups.map(({ id, rows }) => (
             <section key={id} aria-label={text.group[id]}>
-              <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1">
+              <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1 whitespace-nowrap">
                 <CapsLabel>
                   {text.group[id]} {rows.length}
                 </CapsLabel>
@@ -75,7 +82,7 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
           <button
             type="button"
             className="sw-row"
-            onClick={() => layout.show("problems")}
+            onClick={() => goToPanel({ layout, form }, "problems")}
           >
             {text.problems({ count: others })}
           </button>

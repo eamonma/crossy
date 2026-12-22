@@ -123,6 +123,7 @@ export const fakeLayout: LayoutControls = {
   subscribe: () => () => {},
   select: () => {},
   show: () => {},
+  front: () => {},
   close: () => {},
   maximize: () => {},
   reset: () => {},

@@ -3,7 +3,7 @@
 import { Copy } from "@crossy/copy/studio";
 import type { StudioAction } from "../contracts";
 import type { LayoutStore } from "../layout/layoutStore";
-import { PRESETS } from "../layout/presets";
+import { PRESETS, STEPS, keyOfStep } from "../layout/presets";
 import { PANELS } from "../panels";
 import { words as controls } from "./words";
 import type { Timeline } from "./timeline";
@@ -76,6 +76,7 @@ export function frameActions({
       title: words.useLayout({ name }),
       group: "layout",
       target: "layout",
+      keys: STEPS.filter((step) => step.id === id).map(keyOfStep),
       applies: roomy,
       enabled: () => true,
       checked: ({ layout }) => layout.read().current === id,

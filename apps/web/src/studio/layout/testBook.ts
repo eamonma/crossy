@@ -13,10 +13,10 @@ const facts = (
 export const BOOK = panelBook([
   facts("grid", "right", [300, 300], "wide"),
   facts("fill", "right", [300, 240], "wide"),
-  facts("todo", "left", [168, 160], "narrow"),
+  facts("todo", "left", [232, 160], "narrow"),
   facts("statistics", "right", [220, 180], "narrow", { was: ["figures"] }),
   facts("clues", "right", [360, 240], "wide"),
-  facts("problems", "right", [260, 200], "narrow"),
+  facts("problems", "right", [232, 200], "narrow"),
   facts("wordList", "left", [184, 200], "narrow", { phone: "none" }),
-  facts("themeEntries", "left", [280, 240], "wide"),
+  facts("themeEntries", "left", [232, 240], "wide"),
 ]);

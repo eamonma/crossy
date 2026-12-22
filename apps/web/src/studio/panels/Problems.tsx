@@ -21,6 +21,8 @@ import {
   warningLine,
 } from "./findings";
 import { namer } from "./useSelected";
+import { readClues, writeClue } from "../clues/view";
+import { goToPanel } from "./goToPanel";
 import "./panels.css";
 import { Figures } from "../Figures";
 
@@ -34,10 +36,11 @@ const ABOUT_CLUES: ReadonlySet<string> = new Set([
   "REFERENCE_CHANGED",
 ]);
 
-export function Problems(props: PanelProps) {
+export function Problems({ Foot, ...props }: PanelProps) {
   const { studio, services, form } = props;
   const id = useStudio(studio, (s) => s.id);
-  const { errors, warnings, ignored } = useFindings(studio, services.ignored);
+  const { errors, warnings, ignored, clues } = useFindings(studio, services);
+  const clear = warnings.length === 0 && clues === 0;
   const [showIgnored, setShowIgnored] = useState(false);
   const setIgnored = (warning: Warning, on: boolean): void =>
     services.ignored.set(id, nameOfWarning(warning), on);
@@ -65,13 +68,13 @@ export function Problems(props: PanelProps) {
         </h2>
         {errors.length === 0 && (
           <p className="m-0 text-ui text-text-muted">
-            {warnings.length === 0 ? text.clear : text.ready}
+            {clear ? text.clear : text.ready}
           </p>
         )}
       </div>
       <div className="sw-scroll flex flex-col gap-4 text-ui">
         {errors.length > 0 && (
-          <section>
+          <section className="flex flex-col gap-2">
             <Heading name={text.errors} hint={text.errorsHint} />
             <ul className="flex flex-col gap-2">
               {errors.map((problem) => (
@@ -85,10 +88,11 @@ export function Problems(props: PanelProps) {
             </ul>
           </section>
         )}
-        {warnings.length > 0 && (
-          <section>
+        {!clear && (
+          <section className="flex flex-col gap-2">
             <Heading name={text.warnings} hint={text.warningsHint} />
-            {rows(warnings, true)}
+            {warnings.length > 0 && rows(warnings, true)}
+            {clues > 0 && <ClueWarningsRow {...props} count={clues} />}
           </section>
         )}
         {ignored.length > 0 && (
@@ -104,13 +108,43 @@ export function Problems(props: PanelProps) {
           </section>
         )}
       </div>
+      {Foot !== undefined && (
+        <div className="sw-foot">
+          <Foot {...props} />
+        </div>
+      )}
     </div>
+  );
+}
+
+/** The clues' own warnings: each is beside its clue, to be read and ignored there. */
+function ClueWarningsRow({
+  studio,
+  layout,
+  form,
+  count,
+}: PanelProps & { count: number }) {
+  return (
+    <ul>
+      <li className="sw-finding">
+        <span className="min-w-0 flex-1">{text.warning.clues({ count })}</span>
+        <Button
+          variant="quietLink"
+          onClick={() => {
+            goToPanel({ layout, form }, "clues", "review");
+            readClues(studio, "warnings");
+          }}
+        >
+          {text.show}
+        </Button>
+      </li>
+    </ul>
   );
 }
 
 function Heading({ name, hint }: { name: string; hint: string }) {
   return (
-    <div className="mb-2">
+    <div>
       <h3 className="m-0 text-ui font-semibold">{name}</h3>
       <p className="m-0 text-caption text-text-muted">{hint}</p>
     </div>
@@ -139,7 +173,7 @@ function Finding({
         .querySelector<HTMLInputElement>(".st-title-field")
         ?.focus();
     if (finding.code === "THEME_ENTRY_NOT_IN_GRID")
-      return layout.show("themeEntries");
+      return goToPanel({ layout, form }, "themeEntries");
     const next = at === null || at + 1 >= places.length ? 0 : at + 1;
     const place = places[next];
     if (place === undefined) return;
@@ -149,8 +183,10 @@ function Finding({
       area: null,
       ...(place.dir !== undefined && { direction: place.dir }),
     });
-    if (ABOUT_CLUES.has(finding.code) && form === "desktop")
-      layout.show("clues");
+    if (ABOUT_CLUES.has(finding.code)) {
+      goToPanel({ layout, form }, "clues");
+      writeClue(studio);
+    }
   };
   const shows =
     places.length > 0 ||
@@ -197,10 +233,10 @@ export function ProblemsAnnouncer({
   services,
 }: {
   studio: StudioStore;
-  services: Pick<StudioServices, "autofill" | "ignored">;
+  services: Pick<StudioServices, "autofill" | "ignored" | "definitions">;
 }) {
   const view = useStudio(studio, (s) => s.view);
-  const { errors, warnings } = useFindings(studio, services.ignored);
+  const { errors, warnings } = useFindings(studio, services);
   const trouble = useSource(services.autofill.survey, (s) =>
     s.status === "ready" && !s.behind ? s.survey.trouble : null,
   );
