@@ -80,6 +80,11 @@ const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
 const FlareLab = lazy(() => import("./demo/FlareLab"));
 // The rebus entry's composing directions on the real board, behind `?demo=rebus`.
 const RebusLab = lazy(() => import("./demo/RebusLab"));
+// The Studio's grid on its own, behind `?demo=studio-grid`. Development only: a production build
+// drops the branch and the chunk with it.
+const StudioGridLab = import.meta.env.DEV
+  ? lazy(() => import("./demo/StudioGridLab"))
+  : null;
 
 // The Studio, for making crosswords, at `/studio`. Nothing links to it, and it loads only when
 // opened, so the solving product never downloads it.
@@ -232,6 +237,14 @@ function Router({
     return (
       <Suspense fallback={null}>
         <RebusLab params={params} />
+      </Suspense>
+    );
+  }
+
+  if (route.kind === "studio-grid-lab" && StudioGridLab !== null) {
+    return (
+      <Suspense fallback={null}>
+        <StudioGridLab params={params} />
       </Suspense>
     );
   }
