@@ -31,10 +31,10 @@ export const studio = {
      */
     keptInAccount: "New puzzles are saved to your account.",
     /**
-     * No longer in your account
+     * Not in your account
      * Note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
      */
-    goneFromAccount: "No longer in your account",
+    goneFromAccount: "Not in your account",
     /**
      * Your account can't be reached. Check your connection, then try again.
      * Note: Shown when deleting, restoring or copying a puzzle that is only in the account fails.
@@ -448,14 +448,14 @@ export const studio = {
   unreachable: {
     /**
      * This puzzle can't be opened right now.
-     * Note: Heading when the puzzle is in the person's account and not on this device, and the account can't be reached.
+     * Note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
      */
     title: "This puzzle can’t be opened right now.",
     /**
-     * It's in your account, not on this device. Check your connection, then try again.
+     * It isn't on this device, and your account can't be reached. Check your connection, then try again.
      * Note: Under that heading.
      */
-    body: "It’s in your account, not on this device. Check your connection, then try again.",
+    body: "It isn’t on this device, and your account can’t be reached. Check your connection, then try again.",
     /**
      * Try again
      * Note: Button that opens the puzzle again.
@@ -574,10 +574,10 @@ export const studio = {
      */
     tooLarge: "This puzzle is too large to save to your account. It’s saved on this device only.",
     /**
-     * Your account has no room for another puzzle, so this one is saved on this device only. Delete one you don't need, then try again.
+     * Your account is full, so this puzzle is on this device only. Delete one you don't need, then try again.
      * Note: A line over the grid. The button beside it is Try again.
      */
-    tooMany: "Your account has no room for another puzzle, so this one is saved on this device only. Delete one you don’t need, then try again.",
+    tooMany: "Your account is full, so this puzzle is on this device only. Delete one you don’t need, then try again.",
     /**
      * This puzzle can't be saved to your account. It's saved on this device only.
      * Note: A line over the grid.

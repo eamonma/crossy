@@ -30,7 +30,7 @@ messages:
     text: New puzzles are saved to your account.
     note: The same line for someone signed in whose new puzzles go to their account. A puzzle made before, or signed out, may still be on this device only.
   studio.list.goneFromAccount:
-    text: No longer in your account
+    text: Not in your account
     note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
   studio.list.unreachable:
     text: Your account can't be reached. Check your connection, then try again.
@@ -280,9 +280,9 @@ messages:
     note: Button that goes to the list of puzzles.
   studio.unreachable.title:
     text: This puzzle can't be opened right now.
-    note: Heading when the puzzle is in the person's account and not on this device, and the account can't be reached.
+    note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
   studio.unreachable.body:
-    text: It's in your account, not on this device. Check your connection, then try again.
+    text: It isn't on this device, and your account can't be reached. Check your connection, then try again.
     note: Under that heading.
   studio.unreachable.action:
     text: Try again
@@ -350,7 +350,7 @@ messages:
     text: This puzzle is too large to save to your account. It's saved on this device only.
     note: A line over the grid.
   studio.account.tooMany:
-    text: Your account has no room for another puzzle, so this one is saved on this device only. Delete one you don't need, then try again.
+    text: Your account is full, so this puzzle is on this device only. Delete one you don't need, then try again.
     note: A line over the grid. The button beside it is Try again.
   studio.account.refused:
     text: This puzzle can't be saved to your account. It's saved on this device only.

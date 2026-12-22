@@ -195,6 +195,25 @@ export function jwksServer(jwks: unknown, port = 0): Promise<Server> {
   return listen(server, port);
 }
 
+/** PostHog, saying these features are on for everyone. The API asks it as it asks the real one, so
+ * nothing in the API knows a test turned them on. It takes events and keeps none. */
+function flagServer(features: readonly string[]): Promise<Server> {
+  const flags = Object.fromEntries(
+    features.map((key) => [key, { key, enabled: true }]),
+  );
+  return listen(
+    createServer((req, res) => {
+      req.resume();
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify(
+          req.url?.startsWith("/flags") === true ? { flags } : { status: 1 },
+        ),
+      );
+    }),
+  );
+}
+
 /** Spawn a workspace service entrypoint under tsx as a real child process. */
 export function spawnService(
   name: string,
@@ -318,6 +337,7 @@ export class SmokeHarness {
   private jwksPort = 0;
   private webPort = 0;
   private jwks: Server | null = null;
+  private flags: Server | null = null;
   private web: Server | null = null;
   private api: ChildProcess | null = null;
   private session: ChildProcess | null = null;
@@ -335,7 +355,15 @@ export class SmokeHarness {
     return `ws://127.0.0.1:${this.sessionPort}`;
   }
 
-  async start(): Promise<void> {
+  /** Where the web client's config says its identity provider is. Only its tokens are real. */
+  get identityUrl(): string {
+    return `http://127.0.0.1:${this.jwksPort}`;
+  }
+
+  /** `features`: on for every full account. */
+  async start({
+    features = [],
+  }: { features?: readonly string[] } = {}): Promise<void> {
     if (!existsSync(webDist)) {
       throw new Error(
         `web build not found at ${webDist}; run \`pnpm --filter @crossy/web build\` first (pnpm smoke does this).`,
@@ -360,6 +388,8 @@ export class SmokeHarness {
     served.keys = auth.jwks.keys;
     this.mint = auth.mint;
 
+    if (features.length > 0) this.flags = await flagServer(features);
+
     // The children are told their port before they start (see reservePorts).
     [this.apiPort, this.sessionPort] = (await reservePorts(2)) as [
       number,
@@ -378,6 +408,10 @@ export class SmokeHarness {
       SESSION_WS_BASE: this.sessionWsBase,
       CORS_ORIGIN: this.webUrl,
       PORT: String(this.apiPort),
+      ...(this.flags !== null && {
+        POSTHOG_TOKEN: "e2e",
+        POSTHOG_HOST: `http://127.0.0.1:${boundPort(this.flags)}`,
+      }),
     });
 
     await serviceUp(
@@ -416,6 +450,16 @@ export class SmokeHarness {
     return { gameId: g.gameId, hostToken, bToken, inviteCode: g.inviteCode };
   }
 
+  /** A full account that has a name, so nothing asks for one. */
+  async account(
+    displayName: string,
+  ): Promise<{ userId: string; token: string }> {
+    const userId = randomUUID();
+    const token = await this.mint(userId, false);
+    await this.postJson("/me", token, { displayName }, "PATCH");
+    return { userId, token };
+  }
+
   /** A further full account joins the game now, by its invite code. Returns its token. The
    * endgame spec uses it for a person who joins after the game completed. */
   async joinGame(game: CreatedGame): Promise<string> {
@@ -444,6 +488,9 @@ export class SmokeHarness {
       this.jwks ? this.jwks.close(() => r()) : r(),
     );
     await new Promise<void>((r) =>
+      this.flags ? this.flags.close(() => r()) : r(),
+    );
+    await new Promise<void>((r) =>
       this.web ? this.web.close(() => r()) : r(),
     );
     await stopContainer(this.container);
@@ -453,9 +500,10 @@ export class SmokeHarness {
     path: string,
     token: string,
     body: unknown,
+    method = "POST",
   ): Promise<unknown> {
     const res = await fetch(`${this.apiUrl}${path}`, {
-      method: "POST",
+      method,
       headers: {
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
@@ -463,7 +511,7 @@ export class SmokeHarness {
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      throw new Error(`POST ${path} -> ${res.status} ${await res.text()}`);
+      throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);
     }
     return res.json();
   }
