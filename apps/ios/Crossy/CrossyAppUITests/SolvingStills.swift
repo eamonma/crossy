@@ -76,9 +76,11 @@ final class SolvingStills: XCTestCase {
         ).firstMatch
         XCTAssertTrue(makeRoom.isHittable, "the Make room switch is not in view")
         let press = makeRoom.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5))
+        let on = makeRoom.frame
         press.tap()
         sleep(1)
         try save("board-off")
+        XCTAssertEqual(makeRoom.frame, on, "the switch stays put under the finger")
         press.tap()
         sleep(1)
         try save("board-on")
