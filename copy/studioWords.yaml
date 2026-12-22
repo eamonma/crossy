@@ -19,6 +19,9 @@ messages:
   studioWords.entry.none:
     text: "Select a square in an entry."
     note: "Shown when the selected square is black or in no entry."
+  studioWords.fill.notYet:
+    text: "No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here."
+    note: "In the Fill panel beside a new puzzle that has theme entries and an empty grid, in place of the list of words. Build a grid is the button in the Theme entries panel."
   studioWords.entry.goTo:
     text: "Go to {entry}"
     args: { entry: string }
@@ -483,7 +486,7 @@ messages:
     text: "Theme entry"
     note: "Label of a field."
   studioWords.theme.placeholder:
-    text: "Type a word or phrase"
+    text: "Word or phrase"
     note: "Inside the field when it is empty."
   studioWords.theme.add:
     text: "Add"

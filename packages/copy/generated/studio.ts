@@ -383,6 +383,11 @@ export const studio = {
      * Note: Button in the top bar. It says that publishing is not available yet.
      */
     publish: "Publish puzzle",
+    /**
+     * This puzzle isn't ready to publish. Errors and warnings lists what is left.
+     * Note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
+     */
+    publishLeft: "This puzzle isn’t ready to publish. Errors and warnings lists what is left.",
     publishSoon: {
       /**
        * Publishing isn't available yet.
@@ -764,10 +769,10 @@ export const studio = {
        */
       name: "Fill",
       /**
-       * Fill the grid one entry at a time.
+       * Fill the grid, with a list of what's left.
        * Note: What the Fill layout is for.
        */
-      about: "Fill the grid one entry at a time.",
+      about: "Fill the grid, with a list of what’s left.",
     },
     fillAndTodo: {
       /**
@@ -800,10 +805,22 @@ export const studio = {
        */
       name: "Clues",
       /**
-       * Write the clues with the grid beside them.
+       * Write the clues one entry at a time, with the grid at full size.
        * Note: What the Clues layout is for.
        */
-      about: "Write the clues with the grid beside them.",
+      about: "Write the clues one entry at a time, with the grid at full size.",
+    },
+    allClueTools: {
+      /**
+       * All clue tools
+       * Note: The name of a layout: a set of panels for one step of making a puzzle.
+       */
+      name: "All clue tools",
+      /**
+       * Write the clues with the list of clues and the words that fit open.
+       * Note: What the All clue tools layout is for.
+       */
+      about: "Write the clues with the list of clues and the words that fit open.",
     },
     review: {
       /**
@@ -812,10 +829,10 @@ export const studio = {
        */
       name: "Review",
       /**
-       * Fix errors and warnings before you publish.
+       * Fix errors and warnings, then publish.
        * Note: What the Review layout is for.
        */
-      about: "Fix errors and warnings before you publish.",
+      about: "Fix errors and warnings, then publish.",
     },
   },
   layout: {
@@ -834,6 +851,41 @@ export const studio = {
      * Note: Spoken label of the button that opens the list of layouts.
      */
     all: "All layouts",
+    /**
+     * Steps
+     * Note: Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review.
+     */
+    steps: "Steps",
+    /**
+     * Layouts
+     * Note: Button at the end of the row of steps. It opens the other layouts and the person's own.
+     */
+    more: "Layouts",
+    /**
+     * More layouts, and your own
+     * Note: Tip of that button.
+     */
+    moreAbout: "More layouts, and your own",
+    /**
+     * {name}, {count} left
+     * Note: Spoken label of a step that has things left to do. name is the step's: Fill. count is how many.
+     */
+    left: (args: { name: string; count: number }): string => args.name + ", " + integer.format(args.count) + " left",
+    /**
+     * {name}, nothing left
+     * Note: Spoken label of a step with nothing left to do.
+     */
+    nothingLeft: (args: { name: string }): string => args.name + ", nothing left",
+    /**
+     * Your layouts
+     * Note: Heading over the layouts a person saved, in the Layouts menu.
+     */
+    yours: "Your layouts",
+    /**
+     * More tools open
+     * Note: Heading over the layouts that show more panels at once, in the Layouts menu.
+     */
+    tools: "More tools open",
     /**
      * Edit layout
      * Note: Button that shows the name of every panel, so they can be moved, closed and added.
@@ -2885,6 +2937,16 @@ export const studioControls = {
      * Note: Heading in the toolbar over commands for the whole grid.
      */
     grid: "Grid",
+    /**
+     * More
+     * Note: Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens.
+     */
+    more: "More",
+    /**
+     * Every command for this. A right click on the grid opens the same menu.
+     * Note: Tip of that button.
+     */
+    moreAbout: "Every command for this. A right click on the grid opens the same menu.",
   },
   refused: {
     /**
@@ -3809,34 +3871,12 @@ export const studioWords = {
      */
     goTo: (args: { entry: string }): string => "Go to " + args.entry,
   },
-  /**
-   * Undo
-   * Note: Button after something was done. Takes it back.
-   */
-  undo: "Undo",
-  /**
-   * Close
-   * Note: Button that takes away a message. Nothing else changes.
-   */
-  dismiss: "Close",
-  list: {
-    /**
-     * {percent}% loaded
-     * Note: How much of the word list has come.
-     */
-    loaded: (args: { percent: number }): string => integer.format(args.percent) + "% loaded",
-    /**
-     * You can type while it loads.
-     * Note: Under Loading the word list….
-     */
-    loadingHint: "You can type while it loads.",
-    /**
-     * Try again
-     * Note: Button after the word list did not load.
-     */
-    retry: "Try again",
-  },
   fill: {
+    /**
+     * No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.
+     * Note: In the Fill panel beside a new puzzle that has theme entries and an empty grid, in place of the list of words. Build a grid is the button in the Theme entries panel.
+     */
+    notYet: "No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.",
     /**
      * Stop autofill
      * Note: Button while autofill works. What it has so far is kept.
@@ -4175,6 +4215,33 @@ export const studioWords = {
        */
       done: "Done",
     },
+  },
+  /**
+   * Undo
+   * Note: Button after something was done. Takes it back.
+   */
+  undo: "Undo",
+  /**
+   * Close
+   * Note: Button that takes away a message. Nothing else changes.
+   */
+  dismiss: "Close",
+  list: {
+    /**
+     * {percent}% loaded
+     * Note: How much of the word list has come.
+     */
+    loaded: (args: { percent: number }): string => integer.format(args.percent) + "% loaded",
+    /**
+     * You can type while it loads.
+     * Note: Under Loading the word list….
+     */
+    loadingHint: "You can type while it loads.",
+    /**
+     * Try again
+     * Note: Button after the word list did not load.
+     */
+    retry: "Try again",
   },
   todo: {
     /**
@@ -4660,10 +4727,10 @@ export const studioWords = {
      */
     field: "Theme entry",
     /**
-     * Type a word or phrase
+     * Word or phrase
      * Note: Inside the field when it is empty.
      */
-    placeholder: "Type a word or phrase",
+    placeholder: "Word or phrase",
     /**
      * Add
      * Note: Button beside the field.

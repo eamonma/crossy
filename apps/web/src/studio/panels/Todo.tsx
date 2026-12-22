@@ -15,6 +15,7 @@ import {
   useSelected,
   useSurvey,
 } from "./useSelected";
+import { askForClue } from "../clues/asked";
 import "./panels.css";
 
 const text = Copy.studioWords.todo;
@@ -31,7 +32,12 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
   const others = errors.length + warnings.length;
   const go = (entry: EntryView, group: TodoGroup): void => {
     goToEntry(studio, entry);
-    if (group === "noClue" && form === "desktop") layout.show("clues");
+    if (group === "noClue") {
+      askForClue();
+      if (form === "desktop") layout.show("clues");
+    } else if (form === "desktop" && layout.read().panels.includes("fill"))
+      // The words that fit come to the front where the layout has them. Nothing is added.
+      layout.show("fill");
   };
   return (
     <div className="sw-panel" data-form={form}>
@@ -51,7 +57,7 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
         {!notStarted &&
           groups.map(({ id, rows }) => (
             <section key={id} aria-label={text.group[id]}>
-              <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1">
+              <h3 className="sticky top-0 z-10 m-0 bg-panel px-2 py-1 whitespace-nowrap">
                 <CapsLabel>
                   {text.group[id]} {rows.length}
                 </CapsLabel>
@@ -75,7 +81,12 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
           <button
             type="button"
             className="sw-row"
-            onClick={() => layout.show("problems")}
+            // On a computer the list of them is a step, Review. Nothing is added to this layout.
+            onClick={() =>
+              form === "desktop"
+                ? layout.select("review")
+                : layout.show("problems")
+            }
           >
             {text.problems({ count: others })}
           </button>

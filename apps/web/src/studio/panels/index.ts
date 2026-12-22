@@ -59,7 +59,7 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     ),
   }),
   define("problems", {
-    minSize: [260, 200],
+    minSize: [232, 200],
     idealSize: "narrow",
     side: "right",
     phone: "tab",
@@ -73,7 +73,7 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     Component: WordList,
   }),
   define("themeEntries", {
-    minSize: [280, 240],
+    minSize: [232, 240],
     idealSize: "wide",
     side: "left",
     phone: "tab",

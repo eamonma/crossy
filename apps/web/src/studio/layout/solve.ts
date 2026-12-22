@@ -100,17 +100,16 @@ function sizesOn(desk: Desk) {
 
 /** The width a column takes until someone sets one. */
 function defaultWidth(layout: Layout, index: number, desk: Desk): number {
-  const { windowWidth, windowHeight, height } = desk;
+  const { windowWidth, windowHeight } = desk;
   const main = mainColumn(layout);
   const beside = clamp(0.305 * windowWidth, 352, 440);
   if (index === main + 1) return beside;
   const ids = layout.cols[index]!.cells.flatMap((cell) => cell.tabs);
   if (index < main && ids.includes("grid"))
     return clamp(Math.min(0.34 * windowWidth, windowHeight - 372), 336, 500);
-  return ids.some(sizesOn(desk).wide)
-    ? clamp(0.27 * windowWidth, 320, 400)
-    : // Narrow enough that a grid as tall as the desk still fits beside it.
-      clamp(windowWidth - beside - (height - 40) - 24, 184, 232);
+  // Every list left of the grid takes the same width, so the grid stays where it is from one step to
+  // the next.
+  return clamp(0.17 * windowWidth, 232, 264);
 }
 
 /** Heights for a column's open cells. */

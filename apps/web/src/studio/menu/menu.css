@@ -231,6 +231,36 @@
 .st-tools-group > .st-caps {
   margin-right: var(--spacing-1);
 }
+/* What is selected, in the words its menu is headed with. */
+.st-tools-name {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--spacing-2);
+  /* A fixed width, so the commands after it stay where they are from one entry to the next. */
+  width: 12.5rem;
+  overflow: hidden;
+  padding: 0 var(--spacing-2) 0 var(--spacing-1);
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+.st-tools-letters {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+}
+.st-tools .st-segments {
+  margin-right: var(--spacing-1);
+}
+.st-tools .st-segment {
+  height: 28px;
+}
 .st-tools-group [aria-pressed="true"] {
   background: var(--color-fill-gold-strong);
 }

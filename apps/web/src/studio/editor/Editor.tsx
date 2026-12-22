@@ -42,6 +42,7 @@ import { AutofillBoard, motionActions } from "../motion";
 import { boardInput } from "../board";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
+import { findingsOf } from "../panels/findings";
 import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
@@ -51,10 +52,12 @@ import { gridActions } from "../actions/gridActions";
 import { refusal } from "../actions/refusal";
 import { actionForKey, createActionRegistry } from "../actions/registry";
 import { createTimeline } from "../actions/timeline";
+import { whereIs } from "../actions/where";
 import { whereChanged } from "../actions/whereChanged";
 import { words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { boardMarks } from "./boardMarks";
+import { firstStep, stepsLeft } from "./steps";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
 import { useTyping } from "./useTyping";
@@ -109,7 +112,12 @@ export function Editor({
   useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
-  const [phoneTab, setPhoneTab] = useState<PhoneTab>("keyboard");
+  // A phone opens on what the puzzle needs first: its theme entries when they are waiting for a grid.
+  const [phoneTab, setPhoneTab] = useState<PhoneTab>(() => {
+    const { document, view } = store.read();
+    const left = stepsLeft(document, view, findingsOf(document, view));
+    return firstStep(left) === "theme" ? "themeEntries" : "keyboard";
+  });
   const main = useRef<HTMLElement>(null);
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
@@ -128,15 +136,17 @@ export function Editor({
   const titleField = useRef<HTMLInputElement>(null);
   const menu = useCommandMenu();
 
-  const [layouts] = useState(() =>
-    createLayoutStore({
+  const [layouts] = useState(() => {
+    const { document, view } = store.read();
+    return createLayoutStore({
       puzzleId: store.read().id,
+      first: firstStep(stepsLeft(document, view, findingsOf(document, view))),
       panels: BOOK,
       storage: device.storage,
       now: device.now,
       newId: device.newId,
-    }),
-  );
+    });
+  });
   const layout = useSyncExternalStore(layouts.subscribe, layouts.read);
 
   /** Take a step back or forward, and the cursor to what it changed. */
@@ -271,7 +281,7 @@ export function Editor({
       if (document.querySelector('[role="dialog"], [role="menu"]') !== null)
         return;
       // A plain key is for the grid. On a button or in a panel it has a meaning of its own there.
-      const chord = e.metaKey || e.ctrlKey || /^F\d+$/.test(e.key);
+      const chord = e.metaKey || e.ctrlKey || e.altKey || /^F\d+$/.test(e.key);
       if (!chord && !isGrid(e.target)) return;
       const action = actionForKey(registry.list(), e, mac, context);
       if (action === undefined) return;
@@ -305,6 +315,13 @@ export function Editor({
   }, [puzzle, store]);
 
   const publish = async (): Promise<void> => {
+    const { document, view } = store.read();
+    // Publishing is where Review ends. With errors left, it shows them.
+    if (findingsOf(document, view).errors.length > 0) {
+      if (isPhone()) setPhoneTab("problems");
+      else layouts.select("review");
+      return setNotice({ text: Copy.studio.editor.publishLeft });
+    }
     const result = await services.publish.publish(store.read().document);
     if (result.status === "notAvailable") setDialog("publish");
   };
@@ -339,6 +356,8 @@ export function Editor({
       <TopBar
         studio={studio}
         account={account}
+        ignored={services.ignored}
+        toolbar={showToolbar}
         layouts={{ ...layouts, reset: controls.reset }}
         layout={layout}
         form={form}
@@ -357,6 +376,17 @@ export function Editor({
           context={context}
           actions={actions}
           losing={losing}
+          areaBar={placed}
+          onMore={(from) => {
+            const { square, area } = whereIs(context);
+            const { left, bottom } = from.getBoundingClientRect();
+            setAsked({
+              squares: area ?? [square],
+              x: left,
+              y: bottom + 4,
+              byKey: true,
+            });
+          }}
           onHide={() => {
             services.preferences.set({ showToolbar: false });
             giveGrid();

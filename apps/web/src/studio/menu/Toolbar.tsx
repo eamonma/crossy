@@ -1,61 +1,72 @@
-// The row of commands under the top bar, on a computer. Its middle follows what is selected: the
-// cursor's square and entry, or the selected area. The Commands button brings it back once hidden.
+// The row of commands under the top bar, on a computer. It says what is selected, in the words the
+// grid's own menu uses, then that thing's first commands and the way to the rest of them: the menu a
+// right click opens. After them, what the grid itself is set to do: what a click means, and symmetry.
+// A command for the whole grid is at the foot of the panel for its step, and is not here.
 import { useMemo } from "react";
 import type { KeyboardEvent } from "react";
-import { Cross2Icon } from "@radix-ui/react-icons";
+import { ChevronDownIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { MutableSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { keyText, rowOf, useActionsNow } from "../actions/rows";
 import { whereIs } from "../actions/where";
 import { words } from "../actions/words";
 import type { ActionContext, StudioAction } from "../contracts";
+import { ToolSwitch } from "../editor/ToolSwitch";
 import { ActionButton } from "./ActionButton";
-import { AREA_BAR, pick } from "./menus";
+import { AREA_BAR, menuName, pick } from "./menus";
 
-const SQUARE = ["blackSquares.add", "blackSquares.remove"];
-const ENTRY = [
-  "fill.words",
-  "clues.write",
-  "locks.entry",
-  "fill.clearEntry",
-  "autofill.around",
-];
-const GRID = ["autofill.grid", "autofill.stop", "blackSquares.symmetry"];
+/** The first commands of the grid's menu for each thing, in its order. */
+const LETTER = ["fill.accept", "fill.clearEntry", "locks.entry"];
+const EMPTY = ["autofill.around", "fill.why", "fill.clearEntry"];
+const BLACK = ["blackSquares.remove"];
+const GRID = ["blackSquares.symmetry"];
 
 export function Toolbar({
   context,
   actions,
   losing,
+  areaBar,
   onHide,
   onAll,
+  onMore,
 }: {
   context: ActionContext;
   actions: readonly StudioAction[];
   losing: MutableSource<ReadonlySet<number>>;
+  /** The bar beside a selected area is on screen with its commands, so they are not here too. */
+  areaBar: boolean;
   onHide: () => void;
   onAll: (from: HTMLElement) => void;
+  /** Open the grid's menu for what is selected, under this button. */
+  onMore: (from: HTMLElement) => void;
 }) {
   useActionsNow(context);
   const mac = useMemo(() => isMacPlatform(navigator.userAgent), []);
-  const { area } = whereIs(context);
-  const groups = [
-    ...(area === null
-      ? [
-          { name: words.tools.square, ids: SQUARE },
-          { name: words.tools.entry, ids: ENTRY },
-        ]
-      : [{ name: words.tools.selection, ids: AREA_BAR }]),
-    { name: words.tools.grid, ids: GRID },
-  ]
-    .map(({ name, ids }) => ({
-      name,
-      rows: pick(ids, actions, context).map((action) =>
-        rowOf(action, context, actions),
-      ),
-    }))
-    .filter(({ rows }) => rows.length > 0);
-  const first = groups[0]?.rows[0]?.id;
+  const { area, is } = whereIs(context);
+  const { title, pattern } = menuName(context);
+  const ids =
+    area !== null
+      ? areaBar
+        ? []
+        : AREA_BAR
+      : is === "black"
+        ? BLACK
+        : is === "letter"
+          ? LETTER
+          : EMPTY;
+  const rows = pick(ids, actions, context).map((action) =>
+    rowOf(action, context, actions),
+  );
+  const grid = pick(GRID, actions, context).map((action) =>
+    rowOf(action, context, actions),
+  );
+  const first = rows[0]?.id;
 
   /** One stop for Tab, and arrows along it (the toolbar pattern). */
   const onKeyDown = (e: KeyboardEvent<HTMLElement>): void => {
@@ -84,28 +95,63 @@ export function Toolbar({
       }}
     >
       <div className="st-tools-scroll">
-        {groups.map(({ name, rows }) => (
-          <div
-            key={name}
-            role="group"
-            aria-label={name}
-            className="st-tools-group"
-          >
-            <span className="st-caps" aria-hidden>
-              {name}
-            </span>
-            {rows.map((row) => (
-              <ActionButton
-                key={row.id}
-                row={row}
-                context={context}
-                losing={losing}
-                tip="bottom"
-                tabIndex={row.id === first ? 0 : -1}
-              />
-            ))}
-          </div>
-        ))}
+        <div role="group" aria-label={title} className="st-tools-group">
+          <span className="st-tools-name">
+            {title}
+            {pattern !== null && (
+              <span className="st-tools-letters">{pattern}</span>
+            )}
+          </span>
+          {rows.map((row) => (
+            <ActionButton
+              key={row.id}
+              row={row}
+              context={context}
+              losing={losing}
+              tip="bottom"
+              tabIndex={row.id === first ? 0 : -1}
+            />
+          ))}
+          {!(area !== null && areaBar) && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  tabIndex={first === undefined ? 0 : -1}
+                  aria-haspopup="menu"
+                  onClick={(e) => onMore(e.currentTarget)}
+                >
+                  {words.tools.more}
+                  <ChevronDownIcon aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={6}>
+                {words.tools.moreAbout}
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
+        <div
+          role="group"
+          aria-label={words.tools.grid}
+          className="st-tools-group"
+        >
+          <span className="st-caps" aria-hidden>
+            {words.tools.grid}
+          </span>
+          <ToolSwitch studio={context.studio} />
+          {grid.map((row) => (
+            <ActionButton
+              key={row.id}
+              row={row}
+              context={context}
+              losing={losing}
+              tip="bottom"
+              tabIndex={-1}
+            />
+          ))}
+        </div>
       </div>
       <Button
         variant="ghost"

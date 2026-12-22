@@ -21,6 +21,7 @@ import {
   warningLine,
 } from "./findings";
 import { namer } from "./useSelected";
+import { askForClue } from "../clues/asked";
 import "./panels.css";
 import { Figures } from "../Figures";
 
@@ -149,8 +150,10 @@ function Finding({
       area: null,
       ...(place.dir !== undefined && { direction: place.dir }),
     });
-    if (ABOUT_CLUES.has(finding.code) && form === "desktop")
-      layout.show("clues");
+    if (ABOUT_CLUES.has(finding.code)) {
+      askForClue();
+      if (form === "desktop") layout.show("clues");
+    }
   };
   const shows =
     places.length > 0 ||

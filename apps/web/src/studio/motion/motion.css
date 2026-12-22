@@ -9,6 +9,21 @@
   height: 100%;
   transition: transform var(--duration-slow) var(--ease-out);
 }
+/* On a computer, where the grid has a column to itself, it keeps to the top of its room, level with
+   the panels beside it, and the room under it for what autofill says is always kept. So a line that
+   comes and goes there never moves the grid or changes its size. A grid in a small cell keeps the
+   middle of it and makes room only when there is something to say. */
+.st-autofill-board {
+  container-type: size;
+}
+@container (min-height: 600px) {
+  .st-autofill-board[data-form="desktop"] .st-autofill-grid {
+    height: calc(100% - 56px);
+  }
+  .st-autofill-board[data-form="desktop"] .board-fit {
+    margin-block: 0 auto;
+  }
+}
 .st-autofill-board[data-drawn] [data-layer="letters"] {
   visibility: hidden;
 }
