@@ -3,7 +3,7 @@
 //
 // The words are kept as bytes, not strings: 248,000 strings and a map of them cost a phone well
 // over 100 MB, and the byte form costs about 12.
-import { firstBit } from "./bits";
+import { firstBit, hasBit } from "./bits";
 
 const A = 65;
 
@@ -20,21 +20,30 @@ export interface WordTable {
   /** Sets by position and letter: the set for (p, l) starts at (p * 26 + l) * nw. */
   readonly bits: Uint32Array;
   readonly all: Uint32Array;
+  /** The crude words: left out unless a request allows them. */
+  readonly crude: Uint32Array;
 }
 
-function table(L: number, letters: Uint8Array, scores: Uint8Array): WordTable {
+function table(
+  L: number,
+  letters: Uint8Array,
+  scores: Uint8Array,
+  marks: Uint8Array,
+): WordTable {
   const n = scores.length;
   const nw = Math.ceil(n / 32);
   const bits = new Uint32Array(L * 26 * nw);
   const all = new Uint32Array(nw);
+  const crude = new Uint32Array(nw);
   for (let i = 0; i < n; i++) {
     const k = i >>> 5;
     const b = 1 << (i & 31);
     all[k]! |= b;
+    if (marks[i]) crude[k]! |= b;
     for (let p = 0; p < L; p++)
       bits[(p * 26 + letters[i * L + p]!) * nw + k]! |= b;
   }
-  return { L, n, nw, letters, scores, bits, all };
+  return { L, n, nw, letters, scores, bits, all, crude };
 }
 
 export function wordAt(t: WordTable, id: number): string {
@@ -70,12 +79,14 @@ export class Lexicon {
 
   /**
    * From words in ascending ASCII order, as the word list file holds them. `letters` is every
-   * word's letters end to end (0 to 25), `lengths` and `scores` one byte a word.
+   * word's letters end to end (0 to 25), `lengths`, `scores` and `crude` one byte a word: not zero
+   * for a crude one.
    */
   static fromSorted(
     letters: Uint8Array,
     lengths: Uint8Array,
     scores: Uint8Array,
+    crude: Uint8Array = new Uint8Array(lengths.length),
   ): Lexicon {
     // One counting pass per length and score puts each table best score first and leaves equal
     // scores in the order they came, which is alphabetical.
@@ -85,11 +96,18 @@ export class Lexicon {
       if (!c) counts.set(lengths[i]!, (c = new Int32Array(257)));
       c[256 - scores[i]!]!++; // slot s+1 for score 255 - s
     }
-    const parts = new Map<number, { l: Uint8Array; s: Uint8Array }>();
+    const parts = new Map<
+      number,
+      { l: Uint8Array; s: Uint8Array; c: Uint8Array }
+    >();
     for (const [L, c] of counts) {
       let n = 0;
       for (let k = 0; k <= 256; k++) n += c[k]!;
-      parts.set(L, { l: new Uint8Array(n * L), s: new Uint8Array(n) });
+      parts.set(L, {
+        l: new Uint8Array(n * L),
+        s: new Uint8Array(n),
+        c: new Uint8Array(n),
+      });
       for (let k = 1; k <= 256; k++) c[k]! += c[k - 1]!;
     }
     let at = 0;
@@ -99,16 +117,22 @@ export class Lexicon {
       const part = parts.get(L)!;
       const id = c[255 - scores[i]!]!++;
       part.s[id] = scores[i]!;
+      part.c[id] = crude[i]!;
       for (let p = 0; p < L; p++) part.l[id * L + p] = letters[at + p]!;
       at += L;
     }
     const tables = new Map<number, WordTable>();
-    for (const [L, part] of parts) tables.set(L, table(L, part.l, part.s));
+    for (const [L, part] of parts)
+      tables.set(L, table(L, part.l, part.s, part.c));
     return new Lexicon(tables);
   }
 
-  /** From loose words and scores (0 to 255). A repeated word keeps its best score. */
-  static fromEntries(entries: Iterable<readonly [string, number]>): Lexicon {
+  /** From loose words and scores (0 to 255), and which are crude. A repeated word keeps its best
+   * score. */
+  static fromEntries(
+    entries: Iterable<readonly [string, number]>,
+    crude: ReadonlySet<string> = new Set(),
+  ): Lexicon {
     const best = new Map<string, number>();
     for (const [w, s] of entries)
       if (isWord(w) && s > (best.get(w) ?? -1)) best.set(w, s);
@@ -120,6 +144,7 @@ export class Lexicon {
       Uint8Array.from(letters),
       Uint8Array.from(words, (w) => w.length),
       Uint8Array.from(words, (w) => best.get(w)!),
+      Uint8Array.from(words, (w) => (crude.has(w) ? 1 : 0)),
     );
   }
 
@@ -158,12 +183,15 @@ export class Lexicon {
       const n = t?.n ?? 0;
       const letters = new Uint8Array((n + add.length) * L);
       const scores = new Uint8Array(n + add.length);
+      const marks = new Uint8Array(n + add.length);
       let from = 0;
       let to = 0;
       const copy = (upto: number) => {
         if (!t || upto <= from) return;
         letters.set(t.letters.subarray(from * L, upto * L), to * L);
         scores.set(t.scores.subarray(from, upto), to);
+        for (let i = from; i < upto; i++)
+          marks[to + i - from] = hasBit(t.crude, i) ? 1 : 0;
         to += upto - from;
         from = upto;
       };
@@ -180,7 +208,7 @@ export class Lexicon {
         scores[to++] = score;
       }
       copy(n);
-      tables.set(L, table(L, letters, scores));
+      tables.set(L, table(L, letters, scores, marks));
     }
     const view = new Lexicon(tables);
     this.views.set(key, view);

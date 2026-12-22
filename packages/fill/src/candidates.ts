@@ -7,7 +7,7 @@
 import { countBits, members } from "./bits";
 import { placeOf, samePlace, type Grid, type Place } from "./grid";
 import { wordAt, type Lexicon } from "./lexicon";
-import type { Problem } from "./problem";
+import { narrow, type Problem } from "./problem";
 import { Search } from "./search";
 import { begin, explain, setUp, stuckEntry } from "./survey";
 import type { Candidate, Clock, FillRequest, Job, Trouble } from "./types";
@@ -25,6 +25,8 @@ function mix(x: number, salt: number): number {
 
 export interface CandidatesRequest extends FillRequest {
   entry: Place;
+  /** Only words of this pattern, with ? for any letter: "?A???". The entry's length. */
+  like?: string;
   /** Stop once this many words have not been ruled out. */
   limit: number;
   /** Look for a whole fill with each word for up to this long. Left out: do not. */
@@ -68,7 +70,9 @@ export class CandidatesJob implements Job<Candidate> {
       problem.dom[x.t]!.length ? problem.masks(x.t)[x.q]! : 0,
     );
     this.trouble = begin(grid, problem);
-    const from = this.trouble ? matching : problem.dom[this.slot]!;
+    const from = (this.trouble ? matching : problem.dom[this.slot]!).slice();
+    if (req.like !== undefined && this.total)
+      narrow(from, problem.table(this.slot), req.like.replaceAll("?", "."));
     this.remaining = this.trouble ? null : countBits(from);
     const salt = mix(
       s.row * 64 + s.col + (s.dir === "across" ? 4096 : 0),
@@ -126,8 +130,23 @@ export class CandidatesJob implements Job<Candidate> {
     P.set(i, id);
     const bad = P.propagate([i]);
     if (bad) fail(explain(this.grid, P, bad));
+    else this.sayWhatItLeaves(c);
     P.undo(mark);
     return c;
+  }
+
+  private sayWhatItLeaves(c: Candidate): void {
+    const P = this.P;
+    let least = -1;
+    for (const { t } of this.grid.slots[this.slot]!.cross)
+      if (!P.whole[t] && (least < 0 || P.count(t) < P.count(least))) least = t;
+    if (least < 0) return;
+    const words = P.count(least);
+    c.leaves = {
+      entry: placeOf(this.grid.slots[least]!),
+      words,
+      only: words === 1 ? wordAt(P.table(least), P.first(least)) : null,
+    };
   }
 
   step(ms: number): Candidate[] {

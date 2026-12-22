@@ -6,6 +6,7 @@ import { CluesPanel } from "../clues";
 import { panelBook } from "../layout/format";
 import type { PanelBook, PanelFacts } from "../layout/format";
 import { notBuilt } from "./NotBuilt";
+import { Fill } from "./Fill";
 import { Statistics } from "./Statistics";
 
 type Rest = Omit<
@@ -28,6 +29,7 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     idealSize: "wide",
     side: "right",
     phone: "tab",
+    Component: Fill,
   }),
   define("todo", {
     minSize: [168, 160],

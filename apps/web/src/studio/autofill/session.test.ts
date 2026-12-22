@@ -3,6 +3,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import type {
   AutofillRequest,
   BuildAroundRequest,
+  Candidate,
+  CandidatesRequest,
   Dir,
   FillPort,
   FillProgress,
@@ -13,7 +15,14 @@ import type {
   Survey,
 } from "../contracts";
 import { FillError } from "../contracts";
-import { drawing, drawn, fakeFill, fakeStudio } from "../contracts/fakes";
+import { createOwnWords } from "../storage/ownWords";
+import {
+  drawing,
+  drawn,
+  fakeFill,
+  fakePreferences,
+  fakeStudio,
+} from "../contracts/fakes";
 import type { NewPuzzleOptions } from "../contracts";
 import { createSearchedPuzzles } from "./searched";
 import { createAutofillSession } from "./session";
@@ -93,6 +102,7 @@ function setUp(
   const fills: AutofillRequest[] = [];
   const builds: BuildAroundRequest[] = [];
   const fixesAsked: FixesRequest[] = [];
+  const candidatesAsked: CandidatesRequest[] = [];
   const resumed: string[] = [];
   const cancelled: string[] = [];
   const lines: Line<never>[] = [];
@@ -111,10 +121,15 @@ function setUp(
     resume: (id) => (resumed.push(id), line()),
     buildAround: (request) => (builds.push(request), line()),
     suggestFixes: (request) => (fixesAsked.push(request), line()),
+    candidates: (request) => (candidatesAsked.push(request), line()),
     cancel: (id) => void cancelled.push(id),
     ...over,
   };
+  const ownWords = createOwnWords(null);
+  const preferences = fakePreferences();
   const session = createAutofillSession({
+    ownWords,
+    preferences,
     studio,
     fill,
     searched: createSearchedPuzzles(null),
@@ -126,6 +141,9 @@ function setUp(
   return {
     studio,
     session,
+    ownWords,
+    preferences,
+    candidatesAsked,
     close,
     surveys,
     fills,
@@ -217,6 +235,105 @@ describe("the survey", () => {
     await settled();
     expect(it.session.survey.read().status).toBe("ready");
   });
+});
+
+describe("which words may be used", () => {
+  test("one excluded for good or allowed again, and crude words, count at once", async () => {
+    const it = setUp();
+    await settled();
+    it.ownWords.exclude("TEMPO");
+    await settled();
+    expect(it.surveys.at(-1)).toMatchObject({
+      excluded: ["TEMPO"],
+      ownWords: 1,
+      crude: false,
+    });
+    it.preferences.set({ crudeWords: true });
+    await settled();
+    expect(it.surveys.at(-1)).toMatchObject({ crude: true });
+    const asked = it.surveys.length;
+    it.preferences.set({ showToolbar: false });
+    await settled();
+    expect(it.surveys).toHaveLength(asked);
+  });
+});
+
+describe("the words that fit an entry", () => {
+  const entry = { dir: "across" as Dir, row: 0, col: 0 };
+  const word = (over: Partial<Candidate>): Candidate => ({
+    word: "ABC",
+    score: 60,
+    works: "notSure",
+    ...over,
+  });
+  const told = async () => {
+    await new Promise((done) => setTimeout(done, 20));
+  };
+
+  test("come in the order found, and a later word on one replaces the earlier", async () => {
+    const it = setUp();
+    it.session.askWords({ entry, limit: 40 });
+    await it.line().say(word({}), word({ word: "XYZ" }));
+    await told();
+    expect(it.session.words.read()).toMatchObject({ status: "looking" });
+    await it.line().say(word({ works: "yes" }));
+    await it.line().end();
+    const { list, status } = it.session.words.read();
+    expect(status).toBe("done");
+    expect(list.map((c) => `${c.word} ${c.works}`)).toEqual([
+      "ABC yes",
+      "XYZ notSure",
+    ]);
+  });
+
+  test("are asked for again when the grid changes, with the old ones kept until then", async () => {
+    const it = setUp();
+    it.session.askWords({ entry, limit: 40 });
+    await it.line().say(word({}));
+    await told();
+    type(it, 0, "X");
+    expect(it.session.words.read()).toMatchObject({
+      behind: true,
+      list: [{ word: "ABC" }],
+    });
+    expect(it.candidatesAsked.at(-1)!.pattern[0]).toBe("X..");
+    await it.line().say(word({ word: "XYZ" }));
+    await told();
+    expect(it.session.words.read()).toMatchObject({
+      behind: false,
+      list: [{ word: "XYZ" }],
+    });
+  });
+
+  test("in place of a word that is there: its squares are looked at as empty", () => {
+    const it = setUp(WHOLE);
+    it.session.askWords({ entry, limit: 40, without: [0, 2] });
+    expect(it.candidatesAsked[0]!.pattern[0]).toBe(".B.");
+  });
+});
+
+test("scores are looked up for the words in the grid and the theme entries, once each", async () => {
+  const asked: string[][] = [];
+  const it = setUp(
+    ["CAT", "...", "..."],
+    { themeEntries: ["sun"] },
+    {
+      scores: (words) => {
+        asked.push([...words]);
+        return Promise.resolve(words.map((w) => (w === "CAT" ? 60 : null)));
+      },
+    },
+  );
+  await settled();
+  expect([...it.session.scores.read()]).toEqual([
+    ["CAT", 60],
+    ["SUN", null],
+  ]);
+  type(it, 3, "A");
+  await settled();
+  it.studio.run({ type: "addThemeEntry", answer: "moon" });
+  await settled();
+  expect(asked).toEqual([["CAT", "SUN"], ["MOON"]]);
 });
 
 describe("a fill", () => {

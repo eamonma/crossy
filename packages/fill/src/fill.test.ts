@@ -360,3 +360,60 @@ describe("suggested fixes", () => {
     });
   });
 });
+
+describe("crude words", () => {
+  const words = [
+    ["CAT", 60],
+    ["CUT", 90],
+    ["COT", 60],
+  ] as const;
+  const lex = Lexicon.fromEntries(words, new Set(["CUT"]));
+  const row = (more: Partial<FillRequest> = {}) => {
+    const job = new CandidatesJob(
+      lex,
+      {
+        ...ask(["C?T".replace("?", ".")], more),
+        entry: { dir: "across", row: 0, col: 0 },
+        limit: 9,
+      },
+      () => 0,
+    );
+    const out: string[] = [];
+    while (!job.done) out.push(...job.step(10).map((c) => c.word));
+    return out.sort();
+  };
+
+  test("are not suggested or counted unless the request allows them", () => {
+    expect(row()).toEqual(["CAT", "COT"]);
+    expect(row({ crude: true })).toEqual(["CAT", "COT", "CUT"]);
+    expect(survey(lex, ask(["C.T"])).entries[0]!.wordsThatFit).toBe(2);
+  });
+
+  test("stand when the maker typed one", () => {
+    expect(survey(lex, ask(["CUT"])).fillable).toBe("yes");
+  });
+});
+
+describe("words that fit an entry", () => {
+  const entry = { dir: "across" as const, row: 0, col: 0 };
+  const list = (more: { like?: string } = {}) => {
+    const job = new CandidatesJob(
+      small,
+      { ...ask(OPEN3), entry, limit: 9, ...more },
+      () => 0,
+    );
+    const out = [];
+    while (!job.done) out.push(...job.step(10));
+    return out;
+  };
+
+  test("each says which crossing entry it leaves with the fewest words", () => {
+    const cat = list().find((c) => c.word === "CAT")!;
+    expect(cat.leaves).toMatchObject({ words: 1 });
+    expect(["COW", "ARE", "TED"]).toContain(cat.leaves!.only);
+  });
+
+  test("can be narrowed to a pattern", () => {
+    expect(list({ like: "?O?" }).map((c) => c.word)).toEqual(["COW"]);
+  });
+});

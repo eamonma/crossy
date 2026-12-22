@@ -275,6 +275,7 @@ export class FixesJob implements Job<SuggestedFix> {
         rebus: (req.rebus ?? []).filter(([i]) => !cleared.has(i)),
         minScore: c.minScore ?? req.minScore,
         excluded: req.excluded,
+        crude: req.crude ?? false,
       },
       lex,
     );

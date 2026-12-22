@@ -5,12 +5,15 @@ import type {
   CandidatesRequest,
   FillRequest,
   FixesRequest,
+  WordsRequest,
 } from "@crossy/fill";
 import type { FillErrorCode } from "../contracts/fill";
 
 /** One question. Its answers carry the `call` back. */
 export type Ask =
   | { op: "survey"; request: FillRequest }
+  | { op: "words"; request: WordsRequest }
+  | { op: "scores"; words: readonly string[] }
   | { op: "candidates"; request: CandidatesRequest }
   | { op: "autofill"; request: AutofillRequest }
   | { op: "resume"; requestId: string; budgetMs: number }

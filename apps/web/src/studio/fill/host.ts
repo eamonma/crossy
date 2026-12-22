@@ -6,6 +6,8 @@ import {
   BuildJob,
   CandidatesJob,
   FixesJob,
+  findWords,
+  scoresOf,
   survey,
   type Job,
   type Lexicon,
@@ -52,7 +54,21 @@ export function createHost({ post, load, clock, later }: HostOptions) {
     );
   };
 
-  function begin(ask: Exclude<Ask, { op: "survey" }>, lex: Lexicon) {
+  /** Questions answered at once. Null for one that takes time. */
+  function answer(ask: Ask, lex: Lexicon): unknown {
+    switch (ask.op) {
+      case "survey":
+        return survey(lex, ask.request);
+      case "words":
+        return findWords(lex, ask.request);
+      case "scores":
+        return scoresOf(lex, ask.words);
+      default:
+        return null;
+    }
+  }
+
+  function begin(ask: Ask, lex: Lexicon) {
     switch (ask.op) {
       case "candidates":
         return new CandidatesJob(lex, ask.request, clock);
@@ -69,6 +85,8 @@ export function createHost({ post, load, clock, later }: HostOptions) {
         return new FixesJob(lex, ask.request, clock);
       case "build":
         return new BuildJob(lex, ask.request, clock);
+      default:
+        throw new FillError("badRequest", `Answered already: ${ask.op}`);
     }
   }
 
@@ -113,8 +131,9 @@ export function createHost({ post, load, clock, later }: HostOptions) {
     }
     try {
       if (!lexicon) throw new FillError("badRequest", "No word list yet.");
-      if (m.ask.op === "survey") {
-        say(m.call, [survey(lexicon, m.ask.request)]);
+      const answered = answer(m.ask, lexicon);
+      if (answered !== null) {
+        say(m.call, [answered]);
         finish(m.call);
         return;
       }

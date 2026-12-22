@@ -7,7 +7,7 @@ import type { AutofillSession } from "./autofill";
 import type { DefinitionSource } from "./definitions";
 import type { FillPort } from "./fill";
 import type { LayoutControls, PanelId } from "./layout";
-import type { PreferenceStore } from "./preferences";
+import type { OwnWordsStore, PreferenceStore } from "./preferences";
 import type { PublishPort } from "./publish";
 import type { StudioStore } from "./store";
 
@@ -24,6 +24,7 @@ export interface DeviceServices {
   readonly definitions: DefinitionSource;
   readonly publish: PublishPort;
   readonly preferences: PreferenceStore;
+  readonly ownWords: OwnWordsStore;
 }
 
 export interface PanelProps {

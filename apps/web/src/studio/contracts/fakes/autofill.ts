@@ -9,6 +9,7 @@ import type {
   FixesState,
   RunState,
   SurveyState,
+  WordsState,
   TraceLog,
 } from "../autofill";
 
@@ -17,6 +18,8 @@ export interface FakeAutofill extends AutofillSession {
   readonly run: MutableSource<RunState>;
   readonly letters: MutableSource<ReadonlyMap<number, string>>;
   readonly fixes: MutableSource<FixesState>;
+  readonly words: MutableSource<WordsState>;
+  readonly scores: MutableSource<ReadonlyMap<string, number | null>>;
   /** What was asked of it, oldest first: "start", "stop", "applyFix clearEntry". */
   readonly asked: readonly string[];
   /** Hand a full grid to whoever is presenting, as the session does. False when nobody is. */
@@ -32,6 +35,13 @@ export function fakeAutofill(): FakeAutofill {
     run: createSource<RunState>({ status: "idle" }),
     letters: createSource<ReadonlyMap<number, string>>(new Map()),
     fixes: createSource<FixesState>({ status: "idle", list: [] }),
+    words: createSource<WordsState>({
+      question: null,
+      list: [],
+      status: "idle",
+      behind: false,
+    }),
+    scores: createSource<ReadonlyMap<string, number | null>>(new Map()),
     asked,
     start: note("start"),
     build: note("build"),
@@ -41,6 +51,8 @@ export function fakeAutofill(): FakeAutofill {
     findFixes: note("findFixes"),
     applyFix: (fix: Fix) => void asked.push(`applyFix ${fix.change}`),
     retry: note("retry"),
+    askWords: () => {},
+    findWords: () => Promise.resolve({ requestId: "", total: 0, words: [] }),
     present(show) {
       present = show;
       return () => {

@@ -53,6 +53,10 @@ messages:
     text: "{entry} can't be filled. No word matches {letters}. Change one of its letters."
     args: { entry: string, letters: string }
     note: entry is an entry's name, such as 51 Down. letters is its letters with ? for each blank, such as ??TL?N.
+  studioFill.trouble.twoLetters:
+    text: "{entry} is two letters long, and the word list has no words that short. Type the letters yourself, or change the black squares."
+    args: { entry: string }
+    note: Why autofill can't fill a short entry. entry is its name, such as 51 Down.
   studioFill.trouble.crossing:
     text: "{entry} and {crossing} can't both be filled. No letter works where they cross. Change a letter in one of them."
     args: { entry: string, crossing: string }
@@ -101,6 +105,12 @@ messages:
     text: Building a grid around your theme entries…
     inProgress: true
     note: Shown while the Studio looks for places for the theme entries, black squares and every other word.
+  studioFill.build.filled:
+    text: The grid is built and filled. Accept the words you want to keep.
+    note: After Build a grid worked. Every word but the theme entries is a suggestion.
+  studioFill.build.stopped:
+    text: Building stopped. Your grid is as it was.
+    note: The person stopped Build a grid before a grid was found.
   studioFill.build.cannotBeFilled:
     text: No grid of this size can hold these theme entries. Remove one, or try a larger grid.
     note: Every arrangement of the theme entries was tried, within the most black squares allowed and with this word list.

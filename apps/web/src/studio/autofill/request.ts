@@ -4,10 +4,32 @@ import type {
   BuildAroundRequest,
   CannotBuild,
   FillRequest,
+  OwnWords,
   StudioDocument,
   StudioState,
+  WordsRequest,
 } from "../contracts";
 import { DEFAULT_LISTS } from "../fill/lists";
+
+/** What the maker decided about words for every puzzle. */
+export interface WordRules {
+  readonly own: OwnWords;
+  readonly crude: boolean;
+}
+export const EVERY_WORD: WordRules = {
+  own: { excluded: [], revision: 0 },
+  crude: false,
+};
+const wordsOf = (
+  autofill: StudioDocument["autofill"],
+  { own, crude }: WordRules,
+) => ({
+  wordLists: listsOf(autofill),
+  minScore: autofill.minScore,
+  excluded: [...new Set([...autofill.excluded, ...own.excluded])],
+  crude,
+  ownWords: own.revision,
+});
 
 type Asked = Omit<FillRequest, "requestId">;
 
@@ -16,6 +38,7 @@ type Asked = Omit<FillRequest, "requestId">;
 export function gridRequest(
   { grid, autofill }: StudioDocument,
   blank: ReadonlySet<number> = new Set(),
+  rules: WordRules = EVERY_WORD,
 ): Asked {
   const rebus: [number, string][] = [];
   const locked: number[] = [];
@@ -34,11 +57,18 @@ export function gridRequest(
     ),
     ...(rebus.length > 0 && { rebus }),
     locked,
-    wordLists: listsOf(autofill),
-    minScore: autofill.minScore,
-    excluded: autofill.excluded,
-    ownWords: 0,
+    ...wordsOf(autofill, rules),
   };
+}
+
+export function wordsRequest(
+  { autofill }: StudioDocument,
+  pattern: string,
+  limit: number,
+  rules: WordRules,
+): Omit<WordsRequest, "requestId"> {
+  const { minScore, excluded, crude } = wordsOf(autofill, rules);
+  return { pattern, limit, minScore, excluded, crude };
 }
 
 export const listsOf = ({
@@ -57,14 +87,16 @@ export function suggestedIn(
     : new Set(squares.filter((square) => suggested.has(square)));
 }
 
+export const themeEntriesOf = ({ answers }: StudioDocument): string[] =>
+  Object.keys(answers).filter(
+    (letters) => answers[letters]!.themeEntry || answers[letters]!.revealer,
+  );
+
 /** Theme entries a new grid must hold: every one but those only to be placed if they fit. */
 export const requiredThemeEntries = (document: StudioDocument): string[] =>
-  Object.entries(document.answers)
-    .filter(
-      ([, { themeEntry, revealer, required }]) =>
-        (themeEntry || revealer) && required !== false,
-    )
-    .map(([letters]) => letters);
+  themeEntriesOf(document).filter(
+    (letters) => document.answers[letters]!.required !== false,
+  );
 
 export function cannotBuild(document: StudioDocument): CannotBuild | null {
   const { rows, cols, squares } = document.grid;
@@ -85,15 +117,13 @@ export function cannotBuild(document: StudioDocument): CannotBuild | null {
 
 export function buildRequest(
   document: StudioDocument,
+  words: WordRules = EVERY_WORD,
 ): Omit<BuildAroundRequest, "requestId" | "budgetMs" | "seed"> {
   const { autofill, grid, rules } = document;
   return {
     size: grid.rows,
     themeEntries: requiredThemeEntries(document),
     symmetry: rules.symmetry === "rotational" ? "rotational" : "none",
-    wordLists: listsOf(autofill),
-    minScore: autofill.minScore,
-    excluded: autofill.excluded,
-    ownWords: 0,
+    ...wordsOf(autofill, words),
   };
 }
