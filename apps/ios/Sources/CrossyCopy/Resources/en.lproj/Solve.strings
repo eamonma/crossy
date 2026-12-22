@@ -39,6 +39,9 @@
 /* Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it. */
 "solve.speech.clue" = "%1$@, %2$@";
 
+/* Spoken form of a clue in the clue list when the clue the person is on names it, as "See 17-Across" names 17 Across. Such a row is tinted; this says the same thing. label is the clue's spoken name, like "17 Across" (solve.clueName); clue is the clue's text, as the puzzle has it, with its own punctuation. */
+"solve.speech.linkedClue" = "%1$@, named by your clue. %2$@";
+
 /* The pattern (see solve.speech.word) of a word with no letters yet. It starts a sentence. */
 "solve.speech.pattern.empty" = "Empty";
 

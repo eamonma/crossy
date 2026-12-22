@@ -3104,6 +3104,12 @@ public enum Copy {
                 CopyTable.format("solve.speech.clue", "Solve", label, clue)
             }
 
+            /// {label}, named by your clue. {clue}
+            /// Note: Spoken form of a clue in the clue list when the clue the person is on names it, as "See 17-Across" names 17 Across. Such a row is tinted; this says the same thing. label is the clue's spoken name, like "17 Across" (solve.clueName); clue is the clue's text, as the puzzle has it, with its own punctuation.
+            public static func linkedClue(label: String, clue: String) -> String {
+                CopyTable.format("solve.speech.linkedClue", "Solve", label, clue)
+            }
+
             /// {label}, {letters, plural, one {# letter} other {# letters}}. {clue} {pattern}.
             /// Note: What VoiceOver says for the clue bar when the cursor is elsewhere. label is the clue's spoken name, like "6 Across"; letters is the word's length; clue is the clue's text, ending in its own punctuation or a full stop; pattern is the word as typed so far, like "P, 5 blank, T, blank" (solve.speech.pattern).
             public static func word(label: String, letters: Int, clue: String, pattern: String) -> String {

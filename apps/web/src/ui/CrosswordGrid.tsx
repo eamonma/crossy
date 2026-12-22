@@ -17,6 +17,8 @@ import { useAvatarSource } from "@/components/ui/use-avatar-source";
 import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
+import { yieldOf } from "./salience";
+import type { BoardSalience } from "./useBoardSalience";
 import { SquareValue } from "../grid/parts/SquareValue";
 import { LETTER_STEP, PLACE } from "../grid/corners";
 import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
@@ -97,6 +99,9 @@ interface Props {
   flare?: BoardFlare | null;
   /** The board's duck while one runs (F9). */
   duck?: BoardDuck | null;
+  /** The board stepped back from a clue that names another (design/solve/SALIENCE.md), or on its
+   * way there or back; null at rest, which draws the board exactly as without it. */
+  salience?: BoardSalience | null;
   /** The rebus entry being composed (design/solve/REBUS.md R7): its square draws the entry's
    * letters in place of its value, ringed. Null when none is open. */
   rebus?: { readonly cell: number; readonly letters: string } | null;
@@ -165,53 +170,56 @@ function PresenceStack({
   return (
     <>
       {letter(source === null ? LETTER_STEP.puck : LETTER_STEP.photo)}
-      <g
-        className="presence-mark"
-        transform={`translate(${x + PLACE.arrow.x},${y + PLACE.arrow.y}) scale(${PLACE.arrow.scale})`}
-        fill={entry.color}
-      >
-        <path d={PLACE.arrow[entry.direction]} />
+      {/* One group, so a friend who steps back fades as one thing (SALIENCE.md Y9). */}
+      <g className="presence">
+        <g
+          className="presence-mark"
+          transform={`translate(${x + PLACE.arrow.x},${y + PLACE.arrow.y}) scale(${PLACE.arrow.scale})`}
+          fill={entry.color}
+        >
+          <path d={PLACE.arrow[entry.direction]} />
+        </g>
+        <circle
+          className="presence-mark"
+          cx={cx}
+          cy={cy}
+          r={puck.radius}
+          fill={entry.color}
+        />
+        <text
+          className="presence-mark"
+          x={cx}
+          y={cy}
+          fontSize={PLACE.puck.size}
+          fontWeight={700}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="var(--presence-avatar-fg)"
+        >
+          {entry.initial}
+        </text>
+        {source !== null && entry.avatarUrl !== null && (
+          <>
+            <clipPath id={clipId}>
+              <circle cx={cx} cy={cy} r={photoRadius} />
+            </clipPath>
+            <image
+              className="presence-mark"
+              href={source}
+              x={cx - photoRadius}
+              y={cy - photoRadius}
+              width={photoRadius * 2}
+              height={photoRadius * 2}
+              preserveAspectRatio="xMidYMid slice"
+              clipPath={`url(#${clipId})`}
+              onError={() => {
+                if (entry.avatarUrl !== null)
+                  recordAvatarLoadFailure(entry.avatarUrl);
+              }}
+            />
+          </>
+        )}
       </g>
-      <circle
-        className="presence-mark"
-        cx={cx}
-        cy={cy}
-        r={puck.radius}
-        fill={entry.color}
-      />
-      <text
-        className="presence-mark"
-        x={cx}
-        y={cy}
-        fontSize={PLACE.puck.size}
-        fontWeight={700}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="var(--presence-avatar-fg)"
-      >
-        {entry.initial}
-      </text>
-      {source !== null && entry.avatarUrl !== null && (
-        <>
-          <clipPath id={clipId}>
-            <circle cx={cx} cy={cy} r={photoRadius} />
-          </clipPath>
-          <image
-            className="presence-mark"
-            href={source}
-            x={cx - photoRadius}
-            y={cy - photoRadius}
-            width={photoRadius * 2}
-            height={photoRadius * 2}
-            preserveAspectRatio="xMidYMid slice"
-            clipPath={`url(#${clipId})`}
-            onError={() => {
-              if (entry.avatarUrl !== null)
-                recordAvatarLoadFailure(entry.avatarUrl);
-            }}
-          />
-        </>
-      )}
     </>
   );
 }
@@ -301,6 +309,7 @@ export function CrosswordGrid({
   pencilMode = false,
   flare = null,
   duck = null,
+  salience = null,
   rebus = null,
   onCellClick,
   onCellHold,
@@ -313,6 +322,8 @@ export function CrosswordGrid({
   const teammateCells = new Set(presence.keys());
   const flareWord = flare === null ? EMPTY : new Set(flare.word);
   const ducking = duck !== null && duck.phase !== "up";
+  // On the way forward the squares paint as they rest, and ease there (styles.css).
+  const back = salience !== null && salience.stage !== "returning";
   // Clip ids are document-global: two boards on one page must not resolve each other's.
   const clipPrefix = `presence-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -349,12 +360,21 @@ export function CrosswordGrid({
     const here = (presence.get(cell) ?? []).filter(
       (p) => solid === undefined || p.userId !== solid.userId,
     );
+    // A friend outside the forward squares gives up half; a linked entry's square comes forward
+    // (SALIENCE.md Y6, Y7).
+    const yields =
+      salience !== null &&
+      here.length > 0 &&
+      yieldOf(salience.forward, [cell]) > 0;
+    const linked = salience !== null && role === "xref";
     const letterInk =
       solid !== undefined
         ? solid.ink
         : // An entry being composed draws in the mode it will be written in (REBUS.md R7).
           (composing ? pencilMode : pencil.has(cell))
-          ? "var(--letter-pencil)"
+          ? linked && back && !washed
+            ? "color-mix(in srgb, var(--letter) calc(var(--linked-pencil) * 100%), var(--letter-pencil))"
+            : "var(--letter-pencil)"
           : "var(--letter)";
     // A single letter steps clear of a friend's puck by `shift`; a rebus narrows its lines to
     // clear the puck instead (REBUS.md R22).
@@ -376,14 +396,20 @@ export function CrosswordGrid({
         />
       );
     };
+    const coat =
+      role === "teammate" && here[0] !== undefined
+        ? `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`
+        : null;
     const ground =
       solid !== undefined
         ? solid.fill
         : washed && flare !== null
           ? flare.wash
-          : role === "teammate" && here[0] !== undefined
-            ? `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`
-            : null;
+          : linked && back
+            ? "color-mix(in srgb, var(--cell-current) calc(var(--linked-lamp) * 100%), var(--cell-default))"
+            : coat !== null && yields && back
+              ? `color-mix(in srgb, var(--cell-default) calc(var(--step-back) * 100%), ${coat})`
+              : coat;
 
     cells.push(
       <g
@@ -397,6 +423,8 @@ export function CrosswordGrid({
             : undefined
         }
         data-ducked={ducked || undefined}
+        data-yields={yields || undefined}
+        data-linked={linked || undefined}
       >
         <rect
           className="cell-ground"
@@ -514,7 +542,7 @@ export function CrosswordGrid({
           />
         )}
         {here.length > 1 && (
-          <>
+          <g className="presence">
             <circle
               className="presence-mark"
               cx={x + PLACE.badge.center}
@@ -534,7 +562,7 @@ export function CrosswordGrid({
             >
               {here.length}
             </text>
-          </>
+          </g>
         )}
       </g>,
     );
@@ -569,6 +597,7 @@ export function CrosswordGrid({
     <svg
       className="board ph-no-capture"
       data-duck={duck?.phase}
+      data-salience={salience?.stage}
       viewBox={viewBoxOf(puzzle)}
       role="img"
       aria-label={Copy.solve.grid.name({ cols, rows })}
