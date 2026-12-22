@@ -14,12 +14,11 @@ import type { Selection } from "../input/actions";
 import type { Puzzle } from "../domain/types";
 import { recordAvatarLoadFailure } from "@/components/ui/avatar-load-failures";
 import { useAvatarSource } from "@/components/ui/use-avatar-source";
-import { ShadedCircle } from "./ShadedCircle";
+import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
-import { SquareValue } from "./SquareValue";
-
-const CELL = 36;
+import { SquareValue } from "../grid/parts/SquareValue";
+import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
 
 // The presence puck, bottom-right of the module (DESIGN.md section 10). The initial puck is the
 // approved r5 at +30,+30, and the letter steps 3 units left to clear it. A puck carrying a photo
@@ -334,8 +333,8 @@ export function CrosswordGrid({
 
   const cells = [];
   for (let cell = 0; cell < cols * rows; cell++) {
-    const x = (cell % cols) * CELL;
-    const y = Math.floor(cell / cols) * CELL;
+    const x = xOf(puzzle, cell);
+    const y = yOf(puzzle, cell);
     const isBlock = puzzle.blocks.has(cell);
     const role = cellRole(
       cell,
@@ -418,8 +417,8 @@ export function CrosswordGrid({
           className="cell-ground"
           x={x}
           y={y}
-          width={CELL}
-          height={CELL}
+          width={UNIT}
+          height={UNIT}
           fill={`var(--cell-${role})`}
           stroke="var(--stroke)"
           strokeWidth={0.6}
@@ -452,9 +451,9 @@ export function CrosswordGrid({
         {puzzle.circles.has(cell) && (
           <circle
             className="cell-mark"
-            cx={x + CELL / 2}
-            cy={y + CELL / 2}
-            r={CELL / 2.1}
+            cx={x + UNIT / 2}
+            cy={y + UNIT / 2}
+            r={UNIT / 2.1}
             fill="none"
             stroke="var(--circle)"
             strokeWidth={0.8}
@@ -499,8 +498,8 @@ export function CrosswordGrid({
             data-rebus-square={cell}
             x={x + 1.25}
             y={y + 1.25}
-            width={CELL - 2.5}
-            height={CELL - 2.5}
+            width={UNIT - 2.5}
+            height={UNIT - 2.5}
             fill="none"
             // The board's focus gold: an open entry is where the keys go (styles.css .board-frame).
             stroke="var(--color-focus-ring)"
@@ -513,7 +512,7 @@ export function CrosswordGrid({
             data-pencil-underline={cell}
             x={x + 9}
             y={y + 34}
-            width={CELL - 18}
+            width={UNIT - 18}
             height={1.5}
             rx={0.75}
             fill="var(--letter-pencil)"
@@ -561,16 +560,16 @@ export function CrosswordGrid({
   // letter (Decision 2.1d-1; PROTOCOL.md section 8).
   const flashRects = [];
   for (const [cell, flash] of flashes) {
-    const x = (cell % cols) * CELL;
-    const y = Math.floor(cell / cols) * CELL;
+    const x = xOf(puzzle, cell);
+    const y = yOf(puzzle, cell);
     flashRects.push(
       <rect
         key={`${cell}:${flash.nonce}`}
         className="conflict-flash"
         x={x}
         y={y}
-        width={CELL}
-        height={CELL}
+        width={UNIT}
+        height={UNIT}
         fill={flash.color}
         pointerEvents="none"
         onAnimationEnd={() => onFlashEnd(cell, flash.nonce)}
@@ -585,7 +584,7 @@ export function CrosswordGrid({
     <svg
       className="board ph-no-capture"
       data-duck={duck?.phase}
-      viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
+      viewBox={viewBoxOf(puzzle)}
       role="img"
       aria-label={Copy.solve.grid.name({ cols, rows })}
     >
@@ -598,8 +597,8 @@ export function CrosswordGrid({
         className="board-frame"
         x={1}
         y={1}
-        width={cols * CELL - 2}
-        height={rows * CELL - 2}
+        width={cols * UNIT - 2}
+        height={rows * UNIT - 2}
         fill="none"
         stroke="var(--board-frame)"
         strokeWidth={2}

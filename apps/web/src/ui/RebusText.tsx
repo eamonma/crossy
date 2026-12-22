@@ -4,7 +4,7 @@
 // at its rung's size against the square's single letter (`--rebus-scale`, which the square's own
 // font size multiplies).
 import type { CSSProperties } from "react";
-import { rebusFace, rebusScale } from "./rebusFace";
+import { rebusFace, rebusScale } from "../grid/parts/rebusFace";
 
 /** The style a square's box takes for `value`: its rung against a single letter. */
 export function rebusStyle(value: string): CSSProperties {
