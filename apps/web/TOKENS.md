@@ -203,6 +203,11 @@ board:
     cell-xref: amber-3 # a cross-referenced square
     cell-teammate: [gold-5, cell-default] # a square a teammate is on, under their coat
     teammate-coat: [0, 0.24] # how much of a friend's colour coats their square
+    # A clue that names another clue (design/solve/SALIENCE.md): the entry it names takes this
+    # much of the selected square over the plain one, and a pencil letter on it this much ink.
+    # src/ui/salienceMarks.test.ts holds the floors.
+    linked-lamp: [0.7, 0.5]
+    linked-pencil: [0.15, 0.45]
     stroke: [sand-6, sand-7]
     board-frame: [sand-a6, sand-7] # an alpha-black frame vanishes on a dark board
     clue-number: sand-11
@@ -762,6 +767,10 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
 - `--teammate-coat`: how much of a teammate's own colour coats their square over
   `--cell-teammate`. 0 in light, so the square stays house gold; on dark each friend's
   square is theirs.
+- `--linked-lamp`, `--linked-pencil`: how far a cross-referenced square comes toward the
+  selected square's colour while the board makes room for it (`design/solve/SALIENCE.md`),
+  and how far a pencil letter on it deepens toward ink so it keeps 4.5:1. At rest the
+  square is `--cell-xref`.
 - `--stroke`, `--board-frame`: the lattice and the outer rule.
 - `--letter`, `--clue-number`, `--circle`: the marks inside a cell. A shaded circle is
   `--clue-number` at 18 percent over the square (`src/grid/parts/ShadedCircle.tsx`).

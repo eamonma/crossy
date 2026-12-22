@@ -18,13 +18,41 @@ export interface FlareRoom {
   /** A flare from the first person whose name starts with `name`, at the word `tag` ("18A"),
    * on its `at`th square. */
   call(name: string, tag: string, at?: number): void;
+  /** A sticker from that person on `cell`. */
+  react(name: string, emoji: string, cell: number): void;
   /** A raw flare notice, for the odd case (a stranger, an unplayable square). */
   notice(userId: string, cell: number, direction: Direction): void;
 }
 
-export function flareRoom(open = 14): FlareRoom {
-  const lab = labRoom(7, open);
-  const { puzzle } = lab;
+/** The clues the salience stills stand on (design/solve/SALIENCE.md): 47 Across names three entries,
+ * and 45 Across names the starred ones, about a quarter of the open squares. */
+const THREE = [47, "18-, 37- and 64-Across, all told"] as const;
+const STARRED = new Set([14, 22, 25, 31, 34, 44, 48, 49, 54, 67, 68]);
+
+function withLinks(puzzle: Puzzle): Puzzle {
+  return {
+    ...puzzle,
+    acrossClues: puzzle.acrossClues.map((clue) => {
+      const text =
+        clue.number === THREE[0]
+          ? THREE[1]
+          : STARRED.has(clue.number) && !clue.text?.startsWith("*")
+            ? `*${clue.text ?? ""}`
+            : null;
+      if (text === null) return clue;
+      const { runs, ...rest } = clue;
+      void runs;
+      return { ...rest, text };
+    }),
+  };
+}
+
+/** `links` lays the salience clues over the board and leaves four other people on it; `wide` is the
+ * 21 by 21. */
+export function flareRoom(open = 14, links = false, wide = false): FlareRoom {
+  const lab = labRoom(7, open, [], { wide });
+  const puzzle = links ? withLinks(lab.puzzle) : lab.puzzle;
+  const away = links ? "u-bart" : null;
   const from = lab.store;
   const self = from.participants.find((p) => p.displayName === "Ivo")!;
   const cells: Cell[] = Array.from(
@@ -40,8 +68,10 @@ export function flareRoom(open = 14): FlareRoom {
     cells,
     checkedWrongCells: [],
     checkCount: 0,
-    participants: [...from.participants],
-    cursors: [...from.cursors.values()].filter((c) => c.userId !== self.userId),
+    participants: from.participants.filter((p) => p.userId !== away),
+    cursors: [...from.cursors.values()].filter(
+      (c) => c.userId !== self.userId && c.userId !== away,
+    ),
     recentCommandIds: [],
     stats: null,
   };
@@ -64,6 +94,13 @@ export function flareRoom(open = 14): FlareRoom {
     sent,
     notice,
     call: (name, tag, at = 0) => callIn(store, puzzle, name, tag, at),
+    react: (name, emoji, cell) => {
+      const from = store.participants.find((p) =>
+        p.displayName.startsWith(name),
+      );
+      if (from !== undefined)
+        store.receive({ type: "reaction", userId: from.userId, emoji, cell });
+    },
   };
 }
 
