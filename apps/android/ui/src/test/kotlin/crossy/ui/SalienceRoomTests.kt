@@ -148,6 +148,25 @@ class SalienceRoomTests {
     }
 
     @Test
+    fun turnedOffInAnOpenRoomTheBoardIsWholeAtOnce_Y15() {
+        open()
+        val rest = puck()
+        next()
+        step(1_000)
+        assertColor(half(rest), puck())
+        val back = puck()
+        compose.runOnIdle { makesRoom.value = false }
+        // The first frame that shows any change shows the whole of it: no wait and no leg.
+        var frames = 0
+        while (near(back, puck())) {
+            check(frames++ < 6) { "the board never came back" }
+            step(16)
+        }
+        assertColor(rest, puck())
+        assertColor(linked(0.07f), at(LINKED))
+    }
+
+    @Test
     fun theLastFriendLeavingWaitsLikeAnyOtherChange_andAnEndedGameDoesNot_Y15_Y19() {
         val store = open()
         next()
@@ -186,8 +205,12 @@ class SalienceRoomTests {
 
     // --- Harness ---
 
+    /** The setting as the room reads it. */
+    private val makesRoom = androidx.compose.runtime.mutableStateOf(true)
+
     private fun open(friends: Boolean = true, makesRoom: Boolean = true): GameStore {
         scenario?.close()
+        this.makesRoom.value = makesRoom
         compose.mainClock.autoAdvance = true
         val store = GameStore()
         store.receive(
@@ -201,7 +224,7 @@ class SalienceRoomTests {
                         puzzle = PUZZLE,
                         roomName = "Salience",
                         flareClock = { compose.mainClock.currentTime / 1000.0 },
-                        makesRoom = makesRoom,
+                        makesRoom = this@SalienceRoomTests.makesRoom.value,
                     )
                 }
             }

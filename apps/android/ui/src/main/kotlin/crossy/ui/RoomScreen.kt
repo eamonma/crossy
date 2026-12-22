@@ -191,8 +191,9 @@ fun RoomScreen(
     // persisted by the composition root beside the other device settings. Null (previews, tests, the
     // demo room) keeps it in memory for the room's life.
     rebusHint: RebusHintMemory? = null,
-    // Whether the board makes room for a clue that names another (design/solve/SALIENCE.md Y4), on by
-    // default. Off, the named entry keeps its resting tint and nothing steps back.
+    // Whether the board makes room for a clue that names another (design/solve/SALIENCE.md Y4), the
+    // Solving page's switch, resolved by the composition root the way markStyle is. Off, the named entry
+    // keeps its resting tint and nothing steps back; a change takes effect at once (Y15).
     makesRoom: Boolean = true,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
