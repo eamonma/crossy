@@ -2561,6 +2561,326 @@ export const studioGrid = {
   },
 } as const;
 
+export const studioMotion = {
+  bar: {
+    /**
+     * Autofill
+     * Note: Spoken name of the bar under the grid that says what autofill is doing.
+     */
+    name: "Autofill",
+    /**
+     * Placing your theme entries…
+     * Note: Shown while the theme entries find their places in the grid.
+     */
+    placing: "Placing your theme entries…",
+    /**
+     * {count, plural, one {# way tried so far} other {# ways tried so far}}
+     * Note: Beside Placing your theme entries…. count is how many arrangements of the theme entries autofill has tried.
+     */
+    tried: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " way tried so far";
+        default:
+          return integer.format(args.count) + " ways tried so far";
+      }
+    },
+    /**
+     * Adding black squares…
+     * Note: Shown while the black squares go into a grid autofill is making.
+     */
+    blackSquares: "Adding black squares…",
+    /**
+     * Adding the letters…
+     * Note: Shown while the letters of a finished fill go into the grid.
+     */
+    letters: "Adding the letters…",
+    /**
+     * Skip animation
+     * Note: Button. The letters go in at once.
+     */
+    skip: "Skip animation",
+    /**
+     * Stop autofill
+     * Note: Button. Ends the search and keeps what it had.
+     */
+    stop: "Stop autofill",
+    /**
+     * Replay
+     * Note: Button after autofill has filled a grid. Plays what autofill did again, slowed down.
+     */
+    replay: "Replay",
+    /**
+     * Close message
+     * Note: Spoken name of the button with a cross that puts the bar away.
+     */
+    close: "Close message",
+  },
+  replay: {
+    /**
+     * Replay
+     * Note: A small label at the start of the bar, so a replay is never taken for a search under way.
+     */
+    label: "Replay",
+    /**
+     * Pause
+     * Note: Button. Holds the replay where it is.
+     */
+    pause: "Pause",
+    /**
+     * Play
+     * Note: Button. Goes on with the replay.
+     */
+    play: "Play",
+    /**
+     * Next step
+     * Note: Button. Holds the replay and shows the next thing autofill did.
+     */
+    next: "Next step",
+    /**
+     * End replay
+     * Note: Button. Goes back to the filled grid.
+     */
+    end: "End replay",
+    /**
+     * Skipping ahead. Step {step} of {steps}.
+     * Note: Shown while the replay goes quickly through the middle of a long run. Numbers are how many steps autofill took.
+     */
+    skipping: (args: { step: number; steps: number }): string => "Skipping ahead. Step " + integer.format(args.step) + " of " + integer.format(args.steps) + ".",
+  },
+  step: {
+    /**
+     * {entry} is next. {count, plural, one {# word fits it.} other {# words fit it.}}
+     * Note: A step of autofill. entry is an entry's name, such as 51 Down. count is how many words fit it.
+     */
+    next: (args: { entry: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.entry + " is next. " + integer.format(args.count) + " word fits it.";
+        default:
+          return args.entry + " is next. " + integer.format(args.count) + " words fit it.";
+      }
+    },
+    /**
+     * {word} goes in at {entry}.
+     * Note: A step of autofill. word is in capitals. entry is an entry's name, such as 51 Down.
+     */
+    goesIn: (args: { word: string; entry: string }): string => args.word + " goes in at " + args.entry + ".",
+    /**
+     * With {word} at {entry}, {crossing} can't be filled. Trying another word.
+     * Note: A step of autofill. The word was put in and left a crossing entry with no words, so it came out. entry and crossing are entries' names, such as 51 Down.
+     */
+    deadEnd: (args: { word: string; entry: string; crossing: string }): string => "With " + args.word + " at " + args.entry + ", " + args.crossing + " can’t be filled. Trying another word.",
+    /**
+     * {word} doesn't work at {entry}. Trying another word.
+     * Note: A step of autofill, when it is not known which other entry was left with no words. entry is an entry's name, such as 51 Down.
+     */
+    wordFails: (args: { word: string; entry: string }): string => args.word + " doesn’t work at " + args.entry + ". Trying another word.",
+    /**
+     * {word} comes out of {entry}.
+     * Note: A step of autofill. A word that was in the grid is taken out again. entry is an entry's name, such as 51 Down.
+     */
+    comesOut: (args: { word: string; entry: string }): string => args.word + " comes out of " + args.entry + ".",
+    /**
+     * No word works at {entry}. Going back to the entry before it.
+     * Note: A step of autofill. Every word was tried there, so an earlier word must be wrong. entry is an entry's name, such as 51 Down.
+     */
+    noneLeft: (args: { entry: string }): string => "No word works at " + args.entry + ". Going back to the entry before it.",
+    /**
+     * Starting again from the beginning.
+     * Note: A step of autofill. It takes out every word it put in and tries a different way.
+     */
+    startsAgain: "Starting again from the beginning.",
+    /**
+     * Every entry is filled.
+     * Note: The last step of autofill.
+     */
+    filled: "Every entry is filled.",
+    /**
+     * Every way was tried. This grid can't be filled.
+     * Note: The last step of autofill, when no fill exists with this word list and minimum score.
+     */
+    cannotBeFilled: "Every way was tried. This grid can’t be filled.",
+    /**
+     * Autofill ran out of time.
+     * Note: The last step of autofill, when it stopped before it knew.
+     */
+    outOfTime: "Autofill ran out of time.",
+  },
+  build: {
+    /**
+     * The theme entries go in.
+     * Note: The first step of making a grid around the maker's theme entries.
+     */
+    start: "The theme entries go in.",
+    /**
+     * {word} goes somewhere else.
+     * Note: A step of making a grid. word is a theme entry, in capitals, that is put in a different place.
+     */
+    moves: (args: { word: string }): string => args.word + " goes somewhere else.",
+    /**
+     * The theme entries go in different places.
+     * Note: A step of making a grid. More than one theme entry is moved.
+     */
+    rearranged: "The theme entries go in different places.",
+    /**
+     * No black squares work with the theme entries here.
+     * Note: Why autofill gave up a way of placing the theme entries. Every pattern of black squares breaks a rule or leaves an entry with no words.
+     */
+    noBlackSquares: "No black squares work with the theme entries here.",
+    /**
+     * The grid with these black squares can't be filled.
+     * Note: Why autofill gave up a pattern of black squares. Every possibility was tried.
+     */
+    cannotBeFilled: "The grid with these black squares can’t be filled.",
+    /**
+     * This way took too long.
+     * Note: Why autofill gave up a way of placing the theme entries. It may still be possible.
+     */
+    tooLong: "This way took too long.",
+    /**
+     * This way works. The theme entries stay here.
+     * Note: A step of making a grid. These places, and the black squares that come next, are the ones in the finished grid.
+     */
+    works: "This way works. The theme entries stay here.",
+    /**
+     * The black squares go in around them.
+     * Note: A step of making a grid, after the theme entries are in their places.
+     */
+    blackSquares: "The black squares go in around them.",
+  },
+  steps: {
+    /**
+     * Show steps
+     * Note: Button. Opens a list of what autofill did, one sentence a step. Takes the place of Replay for people who asked their system for less motion.
+     */
+    show: "Show steps",
+    /**
+     * Hide steps
+     * Note: Button. Closes the list of what autofill did.
+     */
+    hide: "Hide steps",
+    /**
+     * What autofill did
+     * Note: Spoken name of the list of steps.
+     */
+    name: "What autofill did",
+    /**
+     * {count, plural, one {# step in between is not listed} other {# steps in between are not listed}}
+     * Note: A line in the middle of the list of steps, when there are too many to list.
+     */
+    left: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " step in between is not listed";
+        default:
+          return integer.format(args.count) + " steps in between are not listed";
+      }
+    },
+  },
+  animation: {
+    /**
+     * Autofill animation
+     * Note: Heading of the choice of what the grid shows while autofill works.
+     */
+    title: "Autofill animation",
+    /**
+     * Letters as they are tried
+     * Note: A choice of what the grid shows while autofill works. The usual one.
+     */
+    letters: "Letters as they are tried",
+    /**
+     * Heat map of words that fit
+     * Note: A choice of what the grid shows while autofill works. Each empty square is tinted by how few words fit its entries.
+     */
+    heatMap: "Heat map of words that fit",
+    /**
+     * No animation
+     * Note: A choice of what the grid shows while autofill works. The letters appear when it is done.
+     */
+    none: "No animation",
+    /**
+     * Darker: fewer words fit. A ring: autofill keeps failing there.
+     * Note: What the marks of the heat map mean. Shown in the bar while the heat map is on.
+     */
+    heatKey: "Darker: fewer words fit. A ring: autofill keeps failing there.",
+  },
+  explain: {
+    /**
+     * How autofill works
+     * Note: Title of a short explanation that plays over a small grid.
+     */
+    title: "How autofill works",
+    /**
+     * Every empty entry starts with all the words in the word list that fit it. The darker a square, the fewer.
+     * Note: The first of six steps of the explanation. The grid beside it is tinted.
+     */
+    words: "Every empty entry starts with all the words in the word list that fit it. The darker a square, the fewer.",
+    /**
+     * Autofill picks the hardest entry, the one with the fewest words that fit.
+     * Note: The second of six steps of the explanation.
+     */
+    hardest: "Autofill picks the hardest entry, the one with the fewest words that fit.",
+    /**
+     * It puts in one of the best words that fit.
+     * Note: The third of six steps of the explanation. Best means the highest score in the word list.
+     */
+    goesIn: "It puts in one of the best words that fit.",
+    /**
+     * Fewer words now fit the entries that cross it, because one of their letters is set.
+     * Note: The fourth of six steps of the explanation.
+     */
+    crossings: "Fewer words now fit the entries that cross it, because one of their letters is set.",
+    /**
+     * If a crossing entry is left with no words, the word comes out and another goes in.
+     * Note: The fifth of six steps of the explanation.
+     */
+    deadEnd: "If a crossing entry is left with no words, the word comes out and another goes in.",
+    /**
+     * It goes on, one entry at a time, until every entry is filled.
+     * Note: The last of six steps of the explanation.
+     */
+    rest: "It goes on, one entry at a time, until every entry is filled.",
+    /**
+     * This is a real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list. It doesn't use AI.
+     * Note: Under the explanation. The grid is not drawn to a script.
+     */
+    real: "This is a real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list. It doesn’t use AI.",
+    /**
+     * Step {step} of {steps}
+     * Note: Where the explanation is.
+     */
+    step: (args: { step: number; steps: number }): string => "Step " + integer.format(args.step) + " of " + integer.format(args.steps),
+    /**
+     * Back
+     * Note: Button. The step before.
+     */
+    back: "Back",
+    /**
+     * Next
+     * Note: Button. The step after.
+     */
+    next: "Next",
+  },
+  actions: {
+    /**
+     * Replay autofill
+     * Note: A command. Plays what autofill last did again, slowed down.
+     */
+    replay: "Replay autofill",
+    /**
+     * Autofill has not filled this grid, or the grid has changed since.
+     * Note: Why Replay autofill is not available.
+     */
+    nothingToReplay: "Autofill has not filled this grid, or the grid has changed since.",
+    /**
+     * Autofill animation: {name}
+     * Note: A command that sets what the grid shows while autofill works. name is one of the choices, such as No animation.
+     */
+    animation: (args: { name: string }): string => "Autofill animation: " + args.name,
+  },
+} as const;
+
 export const studioWords = {
   entry: {
     /**
@@ -3581,6 +3901,6 @@ export const studioWords = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { studio, studioClues, studioFill, studioGrid, studioWords } as const;
+export const Copy = { studio, studioClues, studioFill, studioGrid, studioMotion, studioWords } as const;
 
 export type CopyTable = typeof Copy;

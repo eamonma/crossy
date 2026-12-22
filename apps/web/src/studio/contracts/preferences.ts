@@ -4,6 +4,8 @@ export interface StudioPreferences {
   readonly showDefinitions: boolean;
   /** Show the row of commands under the top bar on a computer. */
   readonly showToolbar: boolean;
+  /** What the grid shows while autofill works. */
+  readonly autofillAnimation: AutofillAnimation;
   /** Suggest crude words and let autofill use them. */
   readonly crudeWords: boolean;
 }
@@ -21,9 +23,12 @@ export interface OwnWordsStore {
   exclude(word: string): void;
   allow(word: string): void;
 }
+export const AUTOFILL_ANIMATIONS = ["letters", "heatMap", "none"] as const;
+export type AutofillAnimation = (typeof AUTOFILL_ANIMATIONS)[number];
 export const DEFAULT_PREFERENCES: StudioPreferences = {
   showDefinitions: true,
   showToolbar: true,
+  autofillAnimation: "letters",
   crudeWords: false,
 };
 export interface PreferenceStore {
