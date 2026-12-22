@@ -32,6 +32,24 @@ function swallow(fn: () => void): void {
   }
 }
 
+/**
+ * An event as it may be sent: a Studio puzzle's address becomes the Studio's (INV-S11,
+ * ANALYTICS.md "The Studio"). Every event carries the page's address and where it came from.
+ */
+export function withoutPuzzleAddress<T>(event: T): T {
+  if (typeof event === "string")
+    return event.replace(/\/studio\/[^/?#\s"]+/g, "/studio") as T;
+  if (Array.isArray(event)) return event.map(withoutPuzzleAddress) as T;
+  if (event === null || Object.getPrototypeOf(event) !== Object.prototype)
+    return event;
+  return Object.fromEntries(
+    Object.entries(event as object).map(([key, value]) => [
+      key,
+      withoutPuzzleAddress(value),
+    ]),
+  ) as T;
+}
+
 export function createPosthogAnalytics(deps: PosthogAnalyticsDeps): Analytics {
   const client = deps.client ?? posthog;
   swallow(() =>
@@ -43,6 +61,7 @@ export function createPosthogAnalytics(deps: PosthogAnalyticsDeps): Analytics {
       autocapture: true,
       // The SPA routes by pushState (App.tsx), so pageviews ride history changes.
       capture_pageview: "history_change",
+      before_send: withoutPuzzleAddress,
     }),
   );
   return {

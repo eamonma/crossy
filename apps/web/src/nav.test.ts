@@ -24,6 +24,10 @@ describe("parseRoute (paths select the surface)", () => {
     expect(parseRoute("/new", p(""))).toEqual({ kind: "create" });
     expect(parseRoute("/settings", p(""))).toEqual({ kind: "settings" });
     expect(parseRoute("/studio", p(""))).toEqual({ kind: "studio" });
+    expect(parseRoute("/studio/a%2Fb", p(""))).toEqual({
+      kind: "studio",
+      puzzleId: "a/b",
+    });
     expect(parseRoute("/game/g-1", p(""))).toEqual({
       kind: "game",
       gameId: "g-1",

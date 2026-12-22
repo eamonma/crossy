@@ -256,6 +256,19 @@ module.exports = {
       to: { path: "^apps/web/src/studio/" },
     },
     {
+      name: "studio-stand-ins-stay-in-tests",
+      severity: "error",
+      comment:
+        "The stand-ins in studio/contracts/fakes are for tests and labs. The one exception is " +
+        "studio/rules.ts, until the document's own package is in the workspace.",
+      from: {
+        path: "^apps/web/src/",
+        pathNot:
+          "(\\.test\\.tsx?$|^apps/web/src/(demo/|studio/contracts/fakes/|studio/rules\\.ts$|studio/.*Lab\\.tsx$))",
+      },
+      to: { path: "^apps/web/src/studio/contracts/fakes/" },
+    },
+    {
       name: "no-circular",
       severity: "error",
       from: {},
