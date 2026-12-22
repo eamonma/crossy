@@ -286,7 +286,11 @@ export function step(
           ...state,
           working: event.document,
           changedAt,
-          due: Math.min(now + QUIET_MS, changedAt + AT_MOST_MS),
+          // A puzzle the account has never had goes at once: until then only this device has it.
+          due:
+            state.base === null && state.sent === null && stopped === null
+              ? (state.due ?? now)
+              : Math.min(now + QUIET_MS, changedAt + AT_MOST_MS),
           // The next document may be one the account takes.
           stopped: stopped?.status === "refused" ? null : stopped,
         },

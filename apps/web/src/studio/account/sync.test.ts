@@ -91,6 +91,25 @@ describe("saving a puzzle in the account", () => {
     expect(p.status()).toBe("saved");
   });
 
+  it("does not make a first save wait for the maker to stop typing", () => {
+    const p = puzzle(NEW, "C..");
+    p.type("CA.");
+    expect(p.wait(0)).toEqual(["keep", "save CA. over null"]);
+  });
+
+  it("does wait once a first save was refused, so typing does not ask at every letter", () => {
+    const p = puzzle(NEW, "C..");
+    p.wait(0);
+    p.put({
+      type: "answered",
+      answer: { status: "refused", reason: "tooMany" },
+    });
+    p.type("CA.");
+    p.type("CAT");
+    expect(p.wait(QUIET_MS - 1)).toEqual([]);
+    expect(p.wait(1)).toEqual(["keep", "save CAT over null"]);
+  });
+
   it("does not look for a puzzle the account was never given", () => {
     const p = puzzle(NEW, "C..");
     expect(p.put({ type: "look" })).toEqual([]);
