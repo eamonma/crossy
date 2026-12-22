@@ -49,3 +49,7 @@ apps/web/public/.well-known/apple-app-site-association
 # Written by ESLint (`eslint --suppress-rule`, `--prune-suppressions`) in its own layout;
 # formatting it would make every baseline update a diff.
 eslint-suppressions.json
+
+# Dictionary data the Studio fetches by first letters: one compact line per entry, so a change
+# reads as a line and the files stay small.
+apps/web/public/definitions/

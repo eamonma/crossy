@@ -141,6 +141,7 @@ describe("border-strong is reserved for control boundaries", () => {
     "reactions/Keycap.tsx": 1, // the keycap outline
     // The Studio: a puzzle card's hover border, the lines that resize panels, a hidden panel's chip.
     "studio/studio.css": 4,
+    "studio/clues/ClueField.tsx": 1, // the clue field's outline
   };
   const root = fileURLToPath(new URL(".", import.meta.url));
 

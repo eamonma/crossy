@@ -2,6 +2,7 @@
 // empty place, collapsed in the layouts that have it: give it its `Component` here and it opens.
 import { Copy } from "@crossy/copy/studio";
 import type { PanelDefinition, PanelId } from "../contracts";
+import { CluesPanel } from "../clues";
 import { panelBook } from "../layout/format";
 import type { PanelBook, PanelFacts } from "../layout/format";
 import { notBuilt } from "./NotBuilt";
@@ -46,6 +47,7 @@ export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
     idealSize: "wide",
     side: "right",
     phone: "tab",
+    Component: CluesPanel,
   }),
   define("problems", {
     minSize: [260, 200],

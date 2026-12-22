@@ -65,6 +65,7 @@ export function fakeFill(words: readonly string[] = []): FillPort {
 
 export const fakeDefinitions: DefinitionSource = {
   lookup: () => Promise.resolve(null),
+  coverage: () => Promise.resolve({ complete: false, words: 0 }),
 };
 
 export function fakePreferences(

@@ -1,0 +1,11 @@
+/* The definition beside the clue field. Its height holds three lines of text-ui under a heading,
+   so nothing under it moves as definitions arrive or the entry changes. */
+.sd-strip {
+  min-height: calc(1.5rem + 3 * 1.25rem + 0.5rem);
+}
+
+.sd-row {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
