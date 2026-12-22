@@ -117,7 +117,8 @@ export async function openPuzzle(
   function takeUp(): void {
     const left = unsaved.read(id);
     if (left === null) return;
-    if (left.revision === loop.revision())
+    // This tab has just read the puzzle, so nothing is on its way and there is one revision.
+    if (left.after.includes(loop.revisions()[0]!))
       try {
         store.replace(migrate(left.document), store.history());
         return; // Kept until it is saved.
@@ -177,7 +178,7 @@ export async function openPuzzle(
       leaving() {
         if (loop.dirty()) {
           const { document } = store.read();
-          unsaved.keep(id, { revision: loop.revision(), document });
+          unsaved.keep(id, { after: loop.revisions(), document });
         }
         void loop.flush();
       },

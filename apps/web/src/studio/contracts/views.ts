@@ -4,12 +4,15 @@
 // with === is the whole change test.
 export type { Entry, Pattern, Structure } from "@crossy/engine";
 export type {
+  AnswerCommand,
   Change,
   Command,
   EntryView,
+  GridCommand,
   GridSlices,
   NewPuzzleOptions,
   Problem,
+  PuzzleCommand,
   PuzzleNumbers,
   PuzzleView,
   Shape,

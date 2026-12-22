@@ -6,8 +6,8 @@ import type { StudioDocument } from "../contracts";
 const keyOf = (id: string): string => `crossy-studio-unsaved:${id}`;
 
 export interface Unsaved {
-  /** The save it came after. */
-  readonly revision: number;
+  /** The save it came after. Two when one was on its way as the page closed. */
+  readonly after: readonly number[];
   readonly document: StudioDocument;
 }
 export interface UnsavedStore {
@@ -30,10 +30,15 @@ export function createUnsavedStore(
   return {
     keep: (id, unsaved) =>
       void attempt(() => storage?.setItem(keyOf(id), JSON.stringify(unsaved))),
-    read: (id) =>
-      attempt(
-        () => JSON.parse(storage?.getItem(keyOf(id)) ?? "null") as Unsaved,
-      ),
+    read(id) {
+      const left = attempt(
+        () =>
+          JSON.parse(
+            storage?.getItem(keyOf(id)) ?? "null",
+          ) as Partial<Unsaved> | null,
+      );
+      return Array.isArray(left?.after) ? (left as Unsaved) : null;
+    },
     forget: (id) => void attempt(() => storage?.removeItem(keyOf(id))),
   };
 }

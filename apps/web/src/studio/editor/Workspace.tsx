@@ -18,8 +18,8 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { PlusIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
-import { Keyboard } from "../../ui/Keyboard";
-import { BOARD_KEYS, focusBoard, useStudio } from "../contracts";
+import { StudioKeys } from "../board";
+import { useStudio } from "../contracts";
 import type {
   ActionRegistry,
   KeyBinding,
@@ -47,6 +47,7 @@ import { dragLine, rangeOf, solve } from "../layout/solve";
 import type { Desk, Landed, Line, Rect, SolvedCell } from "../layout/solve";
 import { BOOK, PANELS, panelTab, panelTitle } from "../panels";
 import { PanelMenu } from "./PanelMenu";
+import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.panel;
 /** The row of hidden panels while a layout is being edited. */
@@ -86,6 +87,11 @@ interface Sizing {
   pointer: { x: number; y: number };
 }
 
+/** The grid's own element, which is what hears its keys. */
+const focusGrid = (within: HTMLElement): void =>
+  within
+    .querySelector<HTMLElement>('[data-panel="grid"] [role="grid"]')
+    ?.focus({ preventScroll: true });
 const lineKey = (line: Line): string =>
   line.kind === "column"
     ? `column-${line.after}`
@@ -197,7 +203,7 @@ export function Workspace(props: WorkspaceProps) {
   // The grid takes the keyboard as soon as there is room to draw it.
   const drawn = room !== null;
   useEffect(() => {
-    if (drawn && ref.current !== null) focusBoard(ref.current);
+    if (drawn && ref.current !== null) focusGrid(ref.current);
   }, [drawn, ref]);
 
   // ---- moving a panel
@@ -457,7 +463,7 @@ export function Workspace(props: WorkspaceProps) {
     const i = stops.indexOf(here as PanelId);
     const next =
       stops[(Math.max(i, by < 0 ? 0 : -1) + by + stops.length) % stops.length]!;
-    if (next === "grid") focusBoard(within);
+    if (next === "grid") focusGrid(within);
     else within.querySelector<HTMLElement>(`[data-handle="${next}"]`)?.focus();
   };
   const latestStep = useRef(step);
@@ -606,7 +612,10 @@ export function Workspace(props: WorkspaceProps) {
           className="st-phone-keys"
           style={{ top: rects.get("grid")!.h + PHONE_TABS }}
         >
-          <Keyboard onKey={(key) => pressOnBoard(ref.current!, key)} />
+          <div className="st-phone-tools">
+            <ToolSwitch studio={studio} />
+          </div>
+          <StudioKeys studio={studio} />
         </div>
       )}
 
@@ -765,14 +774,6 @@ export function Workspace(props: WorkspaceProps) {
         </span>
       )}
     </div>
-  );
-}
-
-/** Send a key from the phone's keys to the board, as if it had been typed there. */
-function pressOnBoard(within: HTMLElement, key: string): void {
-  const board = within.querySelector<HTMLElement>(`[${BOARD_KEYS}]`);
-  board?.dispatchEvent(
-    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
   );
 }
 

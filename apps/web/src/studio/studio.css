@@ -35,7 +35,7 @@
 }
 .st-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
   gap: var(--spacing-5) var(--spacing-4);
   margin: 0;
   padding: 0;
@@ -128,7 +128,7 @@
   height: var(--spacing-8);
 }
 .st-size-any {
-  border: 1px dashed var(--color-border-strong);
+  border: 1px dashed var(--color-border-dashed);
 }
 .st-select {
   min-height: var(--spacing-7);
@@ -158,7 +158,7 @@
   gap: var(--spacing-3);
   height: 52px;
   padding: 0 var(--spacing-3);
-  border-bottom: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border);
 }
 .st-bar[data-editing] {
   padding-left: var(--spacing-4);
@@ -308,12 +308,9 @@
   box-shadow: inset 0 0 0 2px var(--color-focus-ring);
 }
 .st-panel[data-panel="grid"] {
-  display: grid;
-  place-items: center;
   padding: 20px;
   overflow: hidden;
   background: var(--color-background);
-  container-type: size;
 }
 .st-work[data-form="phone"] .st-panel[data-panel="grid"] {
   padding: 0;
@@ -591,7 +588,7 @@
   gap: var(--spacing-3);
   height: 48px;
   padding: 0 var(--spacing-4);
-  border-bottom: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border);
   background: var(--color-fill-gold);
 }
 .st-caps,
@@ -713,7 +710,7 @@
   border-radius: var(--radius-5);
   background: var(--color-panel);
   box-shadow:
-    inset 0 0 0 1px var(--color-border-strong),
+    inset 0 0 0 1px var(--color-border),
     var(--shadow-xl);
   font-size: var(--text-ui);
   white-space: nowrap;
@@ -746,7 +743,12 @@
   left: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+}
+.st-phone-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ---- The layouts box ---- */
@@ -785,18 +787,6 @@
 }
 .st-layouts-row:focus-visible {
   box-shadow: inset 0 0 0 2px var(--color-focus-ring);
-}
-
-/* ---- The plain grid, until the board is here ---- */
-.st-board {
-  width: min(100cqw, 100cqh * var(--st-ratio, 1));
-  max-width: 100%;
-  max-height: 100%;
-  border: 2px solid var(--board-frame);
-  outline: none;
-}
-.st-board:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
 
 /* ---- Statistics ---- */

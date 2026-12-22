@@ -18,17 +18,8 @@ import { ShadedCircle } from "../grid/parts/ShadedCircle";
 import type { DuckPhase } from "./duck";
 import { duckedFill } from "./flareMarks";
 import { SquareValue } from "../grid/parts/SquareValue";
+import { LETTER_STEP, PLACE } from "../grid/corners";
 import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
-
-// The presence puck, bottom-right of the module (DESIGN.md section 10). The initial puck is the
-// approved r5 at +30,+30, and the letter steps 3 units left to clear it. A puck carrying a photo
-// grows into the count badge's footprint (+29,+29, r7), because at r5 a face is a smudge on a
-// phone. A 1-unit ring keeps the teammate's color, since color is identity and a photo is not, and
-// the letter steps 5 left so a wide capital's right stem clears the bigger circle.
-const PUCK = { center: 30, radius: 5 } as const;
-const PHOTO_PUCK = { center: 29, radius: 7, ring: 1 } as const;
-const LETTER_SHIFT = -3;
-const PHOTO_LETTER_SHIFT = -5;
 
 // A stable default for the optional xref prop, so read-only surfaces (party view, demo) omit it.
 const EMPTY: ReadonlySet<number> = new Set();
@@ -150,12 +141,6 @@ function cellRole(
   return "default";
 }
 
-// Across cursor is a right-pointing triangle, down is a downward one, in a 12x12 box
-// scaled to 7x7 at the cell's top-right (SP6: 7x7 at +27,+3).
-function cursorPath(direction: Direction): string {
-  return direction === "across" ? "M0 0 L12 6 L0 12 Z" : "M0 0 L6 12 L12 0 Z";
-}
-
 /** One teammate on a square: the letter stepped clear, the direction arrow, and the puck. The puck is
  * the colored initial, with their photo painted over it once it loads; a null url, one still
  * loading, and one that failed all leave the initial (PROTOCOL.md §4). */
@@ -173,19 +158,19 @@ function PresenceStack({
   letter: (shift: number) => ReactNode;
 }) {
   const source = useAvatarSource(entry.avatarUrl);
-  const puck = source === null ? PUCK : PHOTO_PUCK;
+  const puck = source === null ? PLACE.puck : PLACE.photo;
   const cx = x + puck.center;
   const cy = y + puck.center;
-  const photoRadius = PHOTO_PUCK.radius - PHOTO_PUCK.ring;
+  const photoRadius = PLACE.photo.radius - PLACE.photo.ring;
   return (
     <>
-      {letter(source === null ? LETTER_SHIFT : PHOTO_LETTER_SHIFT)}
+      {letter(source === null ? LETTER_STEP.puck : LETTER_STEP.photo)}
       <g
         className="presence-mark"
-        transform={`translate(${x + 27},${y + 3}) scale(${7 / 12})`}
+        transform={`translate(${x + PLACE.arrow.x},${y + PLACE.arrow.y}) scale(${PLACE.arrow.scale})`}
         fill={entry.color}
       >
-        <path d={cursorPath(entry.direction)} />
+        <path d={PLACE.arrow[entry.direction]} />
       </g>
       <circle
         className="presence-mark"
@@ -198,7 +183,7 @@ function PresenceStack({
         className="presence-mark"
         x={cx}
         y={cy}
-        fontSize={8}
+        fontSize={PLACE.puck.size}
         fontWeight={700}
         textAnchor="middle"
         dominantBaseline="central"
@@ -462,10 +447,10 @@ export function CrosswordGrid({
         {number !== undefined && (
           <text
             className="cell-mark"
-            x={x + 2}
-            y={y + 10}
-            fontSize={10}
-            fontWeight={700}
+            x={x + PLACE.number.x}
+            y={y + PLACE.number.y}
+            fontSize={PLACE.number.size}
+            fontWeight={PLACE.number.weight}
             fill={solid !== undefined ? solid.ink : "var(--clue-number)"}
           >
             {number}
@@ -473,14 +458,14 @@ export function CrosswordGrid({
         )}
         {/* A single teammate's stack places the letter itself: its step depends on the photo. */}
         {here.length !== 1 &&
-          letter(here.length > 1 || solid !== undefined ? LETTER_SHIFT : 0)}
+          letter(here.length > 1 || solid !== undefined ? LETTER_STEP.puck : 0)}
         {/* The caller's initial on their square, where their cursor's puck sits (F8). */}
         {solid !== undefined && (
           <text
             data-flare-initial
             className="flare-initial"
-            x={x + PUCK.center}
-            y={y + PUCK.center}
+            x={x + PLACE.puck.center}
+            y={y + PLACE.puck.center}
             fontSize={9}
             fontWeight={700}
             textAnchor="middle"
@@ -532,16 +517,16 @@ export function CrosswordGrid({
           <>
             <circle
               className="presence-mark"
-              cx={x + 29}
-              cy={y + 29}
-              r={7}
+              cx={x + PLACE.badge.center}
+              cy={y + PLACE.badge.center}
+              r={PLACE.badge.radius}
               fill="var(--presence-badge)"
             />
             <text
               className="presence-mark"
-              x={x + 29}
-              y={y + 29}
-              fontSize={9}
+              x={x + PLACE.badge.center}
+              y={y + PLACE.badge.center}
+              fontSize={PLACE.badge.size}
               fontWeight={700}
               textAnchor="middle"
               dominantBaseline="central"

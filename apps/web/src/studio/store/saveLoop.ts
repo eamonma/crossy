@@ -20,8 +20,8 @@ export const PAUSE_MS = 1500;
 export interface SaveLoop {
   /** There are changes to the puzzle that are not saved. */
   dirty(): boolean;
-  /** The save the changes come after. */
-  revision(): number;
+  /** The last save known of, and the one after it when that is on its way and may yet land. */
+  revisions(): readonly number[];
   /** Save now, and resolve when nothing is left to save, or saving failed. */
   flush(): Promise<void>;
   /** Try again after a failure. */
@@ -128,7 +128,7 @@ export function createSaveLoop({
 
   return {
     dirty,
-    revision: () => revision,
+    revisions: () => (running === null ? [revision] : [revision, revision + 1]),
     flush,
     retry() {
       if (dirty()) void start(false);

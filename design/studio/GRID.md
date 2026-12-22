@@ -5,8 +5,10 @@ status: proposed
 # The web grid
 
 How Crossy's web clients draw and touch a crossword grid, designed from first principles for
-every board, with the Studio's board as the hardest case. Proposed 2026-12-21. Nothing here is
-built in the repo yet; a throwaway spike outside it produced the measurements in section 15.
+every board, with the Studio's board as the hardest case. Proposed 2026-12-21. The shared
+grid (`apps/web/src/grid`) and the Studio's board (`apps/web/src/studio/board`) are built to it;
+steps 1 to 5 of section 16 are done, except the API's ingest in step 1. A throwaway spike
+outside the repo produced the measurements in section 15.
 
 A **board** is a component that draws one grid for one screen: the solve board, the stage
 board, the Studio's board. Words follow `design/studio/LANGUAGE.md`: grid, square, black square
@@ -278,59 +280,38 @@ Four levels. Each imports only the ones above it in this list.
 ### The Studio's board
 
 ```tsx
-export function StudioBoard({ doc, session, fill }: StudioBoardProps) {
-  const claims = useMemo(
-    () => studioClaims(doc, fill),
-    [
-      doc.structure,
-      doc.notes,
-      doc.loneLocks,
-      fill.counts,
-      fill.errors,
-      fill.warnings,
-    ],
-  );
-  return (
-    <GridHost
-      shape={doc.shape}
-      label={Copy.studio.grid.name(doc.shape)}
-      tool={studioTools[session.tool]}
-      onIntent={session.send}
-    >
-      <Paper pattern={doc.pattern} />
-      <Tint squares={doc.shaded} paint="var(--cell-shaded)" />
-      <Tint squares={doc.themeSquares} paint="var(--cell-theme)" />
-      <EntryBand structure={doc.structure} cursor={session.cursor} />
-      <Tint squares={session.area?.squares ?? null} paint="var(--cell-area)" />
-      <Tint squares={fill.errors} paint="var(--cell-error)" />
-      <CursorSquare cursor={session.cursor} />
-      <Blocks pattern={doc.pattern} />
-      <SymmetryPreview partnersOf={doc.partnersOf} tool={session.tool} />
-      <Rules pattern={doc.pattern} />
-      <Bars pattern={doc.pattern} />
-      <Circles squares={doc.circled} />
-      <Rails entries={doc.lockedEntries} paint="var(--lock)" />
-      <Corners claims={claims} glyphs={studioGlyphs} />
-      <Letters letters={doc.letters} gray={doc.suggested} />
-      <Over
-        letters={session.preview}
-        under={doc.letters}
-        paint="var(--letter-preview)"
-      />
-      <StreamLetters source={fill.search} paint="var(--letter-preview)" />
-      <Outline
-        squares={session.area?.squares ?? null}
-        paint="var(--area-edge)"
-      />
-      <Frame />
-    </GridHost>
-  );
-}
+// apps/web/src/studio/board/StudioBoard.tsx, shortened.
+<AccessGrid shape={shape} label={name} names={names} active={cursor} selected={selected} onKeyDown={...}>
+  <GridHost shape={shape} label={null} tool={input.tools[tool]} onIntent={perform}>
+    <Paper pattern={pattern} />
+    <Tint squares={slices.shaded} paint="var(--cell-shaded)" />
+    <Tint squares={slices.themeSquares} paint="var(--cell-theme)" />
+    <EntryBand structure={structure} square={cursor} direction={direction} paint="var(--cell-word)" />
+    <Tint squares={squares} paint="var(--cell-area)" />
+    <Tint squares={marks.errors} paint="var(--cell-error)" />
+    <CursorSquare square={cursor} paint="var(--cell-current)" />
+    <Blocks pattern={pattern} />
+    <SymmetryPreview slices={slices} tool={tool} stroke={input.stroke} />
+    <Rules pattern={pattern} />
+    <Bars pattern={pattern} />
+    <Circles squares={slices.circled} />
+    <Rails entries={slices.lockedEntries} paint="var(--lock)" />
+    <Corners claims={claims} glyphs={studioGlyphs} />
+    <Letters letters={letters} gray={slices.suggested} />
+    <Over letters={tried} under={slices.letters} paint="var(--letter-preview)" />
+    <StreamLetters source={searching} paint="var(--letter-preview)" />
+    <Outline squares={squares} paint="var(--area-edge)" />
+    <Frame pattern={pattern} />
+  </GridHost>
+</AccessGrid>
 ```
 
 Paint order is the list's order. For grounds it is also the precedence: an error covers an
 area, which covers the cursor's entry, which covers a theme entry. Changing a precedence is
 moving a line.
+
+Two sources come from outside the puzzle: `marks` (errors, warnings and letter counts by square,
+which `surveyMarks` makes from a survey) and `searching` (autofill's letters while it works).
 
 `SymmetryPreview` is the Studio's own layer. It subscribes to the host's hover and shows where
 a black square and its partners would go. Hover never reaches the board's props, so moving the
@@ -580,16 +561,16 @@ export type Gesture =
 export function step(state: State, input: Input, wants: Wants): Step;
 ```
 
-|                                   | Mouse                             | Touch                                                   | Pen      |
-| --------------------------------- | --------------------------------- | ------------------------------------------------------- | -------- |
-| Press, lift inside the slop       | tap                               | tap                                                     | tap      |
-| Slop                              | 4 px                              | 8 px                                                    | 6 px     |
-| Press and move                    | drag at once, if drags are wanted | the page scrolls; the press is spent                    | as mouse |
-| Press rests 450 ms, no drags      | hold, if the board asks for "any" | hold at 450 ms; the lift does nothing more              | as touch |
-| Press rests 450 ms, drags wanted  | no change                         | armed at 450 ms; then a move drags, or a lift is a hold | as touch |
-| Secondary button, or the menu key | menu                              | none; a long press's own menu event is swallowed        | as touch |
-| Move with nothing pressed         | hover                             | none                                                    | hover    |
-| A second pointer, or a cancel     | ignored                           | ends the gesture; a drag reports `dragCancel`           | as touch |
+|                                   | Mouse                             | Touch                                                        | Pen      |
+| --------------------------------- | --------------------------------- | ------------------------------------------------------------ | -------- |
+| Press, lift inside the slop       | tap                               | tap                                                          | tap      |
+| Slop                              | 4 px                              | 8 px                                                         | 6 px     |
+| Press and move                    | drag at once, if drags are wanted | the page scrolls; the press is spent                         | as mouse |
+| Press rests 450 ms, no drags      | hold, if the board asks for "any" | hold at 450 ms; the lift does nothing more                   | as touch |
+| Press rests 450 ms, drags wanted  | no change, even with hold "any"   | armed at 450 ms; then a move drags, or a lift is a hold      | as touch |
+| Secondary button, or the menu key | menu                              | none; a long press's own menu event is swallowed             | as touch |
+| Move with nothing pressed         | hover                             | none                                                         | hover    |
+| A second pointer, or a cancel     | ignored                           | ends the gesture; one armed or dragging reports `dragCancel` | as touch |
 
 **Opting in.** A board states what it wants and nothing else is armed. With no hold there is
 no timer. With no drag there is no pointer capture and touch scrolling is left alone. With no
@@ -611,8 +592,11 @@ for `drag` or `menu`, so that code path is never reached there.
 - **Select.** Tap places the cursor, or turns it on its own square. Drag selects an area. Hold
   or right click opens the menu for the area, or for the square. The menu and the toolbar offer
   Clear, Remove black squares, Lock and the rest, each one command over the area's squares.
-- **Black squares.** Tap adds or removes a black square and its symmetric partners. Drag adds
-  along the path. The preview of the partners follows hover.
+- **Black squares.** Tap adds or removes a black square and its symmetric partners. Drag draws a
+  line of them: a drag that starts on a white square adds, and one that starts on a black square
+  takes out, as every painting tool does. The line shows as a preview, with its partners, and
+  goes in when the pointer lifts, so it is one command and one undo step, and a cancelled drag
+  leaves nothing. The preview follows hover before that.
 
 Both of the owner's asks sit here: dragging a box to clear squares is Select's drag followed by
 Clear, and removing black squares is a command on an area and the second tool's tap.
@@ -657,24 +641,34 @@ export function runKeys<Ctx, Intent>(
 map can drift from the navigation vectors. The Studio's map adds only what solving has no word
 for.
 
+**Black squares can hold the cursor.** Solving's arrows pass over them. In the Studio an arrow
+stops on one, a tap lands on one, and `.`, Backspace or Delete there takes it out; otherwise no
+key could reach a black square to remove it. The step is still the engine's `getNextCell`, given a
+grid whose only stops are voids. On a black square an arrow moves at once, since there is no entry
+to turn in, and Tab goes to the next open square.
+
 **Conventions kept for the Studio grid.**
 
-| Key                           | Does                                            | Kept from                           |
-| ----------------------------- | ----------------------------------------------- | ----------------------------------- |
-| Letters, digits               | Fill the square and advance                     | Solving                             |
-| Arrows, Space, Tab, Shift+Tab | As in solving, under the same preferences       | Solving, via the engine             |
-| Home, End                     | Ends of the entry                               | Crosshare, react-crossword, Exolve  |
-| Backspace, Delete             | Clear the square or the area                    | Solving; spreadsheets for an area   |
-| `.`                           | Add or remove a black square, with its partners | Crosshare, Phil                     |
-| Escape, Insert                | Start a rebus, after closing anything open      | Solving (R3)                        |
-| Shift+arrows                  | Grow the area from the cursor                   | The ARIA grid pattern, spreadsheets |
-| Ctrl or Cmd+A                 | Select the whole grid                           | The ARIA grid pattern               |
-| Ctrl or Cmd+Z, and with Shift | Undo, redo                                      | Everywhere                          |
-| Menu key, Shift+F10           | Open the menu at the cursor                     | Every desktop                       |
+| Key                           | Does                                                                       | Kept from                           |
+| ----------------------------- | -------------------------------------------------------------------------- | ----------------------------------- |
+| Letters, digits               | Fill the square and advance                                                | Solving                             |
+| Arrows, Space, Tab, Shift+Tab | As in solving, under the same preferences                                  | Solving, via the engine             |
+| Home, End                     | Ends of the entry                                                          | Crosshare, react-crossword, Exolve  |
+| Backspace, Delete             | Clear the square or the area                                               | Solving; spreadsheets for an area   |
+| `.`                           | Add a black square with its partners and step on, or take one out in place | Crosshare, Phil                     |
+| Escape, Insert                | Start a rebus, after closing anything open                                 | Solving (R3)                        |
+| Shift+arrows                  | Grow the area from the cursor                                              | The ARIA grid pattern, spreadsheets |
+| Ctrl or Cmd+A                 | Select the whole grid                                                      | The ARIA grid pattern               |
+| Ctrl or Cmd+Z, and with Shift | Undo, redo                                                                 | Everywhere                          |
+| Menu key, Shift+F10           | Open the menu at the cursor                                                | Every desktop                       |
 
 Shift+click is open. CrossFire uses it to add a black square; spreadsheets use it to grow a
 selection. This design uses it to grow the area, so that Shift means one thing on mouse and
 keys. The cost is one CrossFire habit.
+
+**Leaving the grid.** Tab moves between entries, as in solving, so it cannot leave the grid. F6
+does: the grid passes it on and the Studio's frame moves to the next panel. The grid's description
+says so to a screen reader.
 
 **Where keys are heard.** On the board's focusable wrapper, never on `window`. The host does
 not own keys, so a board with no keyboard (the TV) pays nothing.
@@ -684,8 +678,15 @@ There is no hidden text field, so no composed input (an IME); values are ASCII, 
 requires. If composed input is ever wanted, the convention is one transparent input laid over
 the cursor's square (react-crossword, Exolve), and the host can supply that square's box.
 
-**Clipboard.** `copy`, `cut` and `paste` are heard on the same wrapper and become intents over
-the area. The solving room binds none.
+**Clipboard.** `copy`, `cut` and `paste` are heard on the same wrapper and become commands over
+the area. With no area, copy takes the cursor's entry. One line of squares is its word; an area is
+a line a row, "?" for a blank and "#" for a black square, split by tabs when a square holds a
+rebus. A pasted word runs along the cursor's entry and stops at its end; pasted rows go in as a
+block. The solving room binds none.
+
+**Outside React.** The Studio's tools, keys, open rebus and half-drawn line live in one `boardInput`
+an open puzzle, beside its store. On a phone the letter keys are a panel of their own, and they
+type through the same one.
 
 ## 10. State
 
@@ -720,11 +721,11 @@ Studio's store would also wake every panel that reads it.
 
 **A grid that is edited** (solve, the Studio) adds three things.
 
-1. **A real grid for a screen reader.** `AccessGrid` lays an empty `role="grid"` over the
-   picture: rows of `gridcell`s, one a square, each named in words. The picture is hidden from
-   the screen reader. The wrapper is the one tab stop and keeps DOM focus;
-   `aria-activedescendant` names the cursor's square. A row re-renders only when one of its
-   names changes.
+1. **A real grid for a screen reader.** `AccessGrid` wraps the picture. It is the `role="grid"`
+   itself, the one tab stop, and the element that keeps DOM focus, since
+   `aria-activedescendant` must name something the focused element owns. Over the picture it
+   lays rows of `gridcell`s, one a square, each named in words. The picture is hidden from the
+   screen reader. A row re-renders only when one of its names changes.
 2. **Names in words.** A square's name is its number, its letter or "blank", then each
    feature's words in rank order: "14, A, suggested", "blank, 2 letters fit, has a note",
    "black square". Every mark that has a colour or a glyph has words here, and a claim that lost
@@ -752,11 +753,11 @@ person listening.
   theme. The one paint that is data is an identity colour (a teammate).
 - **Dark and the other themes.** Tokens change; nothing in the grid does. Canvas boards (the
   titles) read tokens at mount and on a theme change, as they do today.
-- **New tokens the Studio needs:** `cell-area`, `cell-theme`, `cell-error`, `letter-preview`,
-  `lock`, `note`, `warning`, `warning-ink`, `area-edge`. `letter-pencil` already serves a
-  suggestion's gray.
-- **Reduced motion.** A stream layer under reduced motion paints the last state only. Autofill
-  at work then shows its progress in words and the letters when it ends.
+- **The Studio's own tokens:** `cell-area`, `cell-theme`, `cell-shaded`, `cell-error`,
+  `letter-preview`, `lock`, `note`, `error-ink`, `warning`, `warning-ink`, `area-edge`.
+  `letter-pencil` serves a suggestion's gray.
+- **Reduced motion.** The board leaves the stream layer out. Autofill at work then shows its
+  progress in words, and its letters when it ends and they are in the puzzle.
 - **Print and export.** The board is an SVG, so it prints. A print or export board is a fourth
   kind of board: the same pure paths and placements with literal paints in place of tokens,
   rendered to a string. It is not built here; nothing in the design blocks it.
@@ -771,21 +772,23 @@ packages/engine/src/
   navigation.ts         movement                                           (exists)
 
 apps/web/src/grid/
-  units.ts              UNIT, Shape, Hit, squareAt, xOf, yOf               pure
-  paths.ts              squaresPath, outlinePath, rulesPath, railsPath     pure
+  units.ts              UNIT, Shape, Hit, squareAt, scaleOf, xOf, yOf      pure
+  paths.ts              squaresPath, outlinePath, rulesPath, barsPath,
+                        railsPath, runRect                                 pure
   corners.ts            Corner, Claim, GlyphDef, resolveCorners, PLACE     pure (types only from React)
   gestures.ts           Wants, Gesture, step                               pure
   keys.ts               Binding, KeyMap, runKeys                           pure
-  dom.ts                svg(), letterPool, paintValue                      DOM, no React
+  source.ts             Source, createSource, useSource
+  dom.ts                letterPool                                         DOM, no React
   GridHost.tsx          the svg, the context, the pointer pipeline
   AccessGrid.tsx
   layers/               Paper, Blocks, Tint, Wash, EntryBand, CursorSquare, Rules, Bars,
                         Circles, Rails, Corners, Letters, Over, StreamLetters, Outline, Frame
-  parts/                rebusFace, SquareValue, ShadedCircle, CornerGlyph  (three moved from ui/)
+  parts/                rebusFace, SquareValue, ShadedCircle               (moved from ui/)
 
 apps/web/src/ui/CrosswordGrid.tsx          the solve board                 (stays)
 apps/web/src/endgame/StageBoard.tsx        the stage board                 (stays)
-apps/web/src/studio/board/                 StudioBoard, its layers, glyphs, claims, tools, keys
+apps/web/src/studio/board/                 StudioBoard, its layers, glyphs, claims, names, tools, keys
 ```
 
 Rules to add to `.dependency-cruiser.cjs`:
@@ -804,13 +807,9 @@ Rules to add to `.dependency-cruiser.cjs`:
   comment: "The grid receives views and sends intents. It cannot reach the Studio's document, formats or filler.",
   from: { path: "^apps/web/src/grid/" },
   to: { path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$))" } },
-{ name: "studio-is-a-leaf", severity: "error",
-  comment: "The solve screen never imports the Studio; the Studio may import shared grid pieces.",
-  from: { path: "^apps/web/src/(ui|store|input|endgame|party|grid)/" },
-  to: { path: "^apps/web/src/studio/" } },
 ```
 
-The last is the document proposal's rule with `grid` added. Together they say: boards may
+With the document proposal's `studio-is-a-leaf`, they say: boards may
 import the grid; the grid imports the engine and nothing else of ours; nothing a solver's
 screen is built from can reach the Studio.
 
@@ -839,13 +838,17 @@ type StudioIntent =
   | { type: "placeCursor"; square: number } // on the cursor's own square: turn
   | { type: "move"; to: number; direction?: Direction }
   | { type: "selectArea"; anchor: number; focus: number }
-  | { type: "clearArea" }
-  | { type: "openMenu"; squares: readonly number[]; x: number; y: number }
-  // The document's: each becomes one command of the same name (ARCHITECTURE.md 4.1).
-  | { type: "fill"; square: number; value: string }
-  | { type: "clear"; squares: readonly number[] }
-  | { type: "addBlock" | "removeBlock"; squares: readonly number[] }
-  | { type: "lock" | "unlock"; squares: readonly number[] };
+  | { type: "clearArea" | "stopTrying" }
+  | { type: "draw"; stroke: Stroke | null } // black squares, before the pointer lifts
+  | { type: "rebus"; entry: RebusEntry | null; refused?: boolean }
+  | {
+      type: "openMenu";
+      squares: readonly number[];
+      at: { x: number; y: number } | null;
+    }
+  // The document's: one command, one undo step (ARCHITECTURE.md 4.1).
+  | { type: "run"; command: GridCommand }
+  | { type: "undo" | "redo" };
 ```
 
 **2. Slices by concern, not one record per square.** The proposal's `GridView` is an array of
@@ -1112,9 +1115,8 @@ Not verified:
   and as emulated touch events in Chromium.
 - Safari and Firefox.
 - A screen reader on the access grid.
-- Voids and bars: designed, not drawn.
-- The split of glyphs from the corner rule (section 7) and the second-pointer rule (section 8):
-  specified here, not in the spike.
+- Typing in a barred grid. Voids and bars are drawn, but the engine's movement does not know
+  bars, so a word typed up to one runs on through it.
 - The spike type-checks under `strict`, but has no unit tests of its own beyond the scripted
   pointer sequences.
 - `today` in the bench predates the rebus and shaded-circle fixes.
@@ -1124,7 +1126,7 @@ Open, for the owner:
 1. **Should the solve board ever move to layers (step 8)?** It halves the cost of a keystroke
    on a slow phone and removes a second way of drawing. It is the only step that restructures
    the file people solve on.
-2. **Shift+click: grow the area, or add a black square?** Section 9 picks the first.
+2. **Shift+click: grow the area, or add a black square?** Built as the first.
 3. **Does a 50 by 50 need to be comfortable on a phone?** If so, the canvas under-layer in
    section 15 is worth building early; if not, it can wait for a complaint.
 4. **Where does a lock show when only some of an entry is locked?** Section 7 draws a rail for

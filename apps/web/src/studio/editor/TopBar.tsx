@@ -23,11 +23,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useSession, useStudio } from "../contracts";
-import type { SaveState, StudioStore, Tool } from "../contracts";
+import { useStudio } from "../contracts";
+import type { SaveState, StudioStore } from "../contracts";
 import { LayoutPicture } from "../layout/LayoutPicture";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { PRESETS } from "../layout/presets";
+import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.editor;
 
@@ -235,43 +236,6 @@ function LayoutRow({ layouts, layout, onLayouts }: TopBarProps) {
           <UpdateIcon />
         </IconButton>
       )}
-    </div>
-  );
-}
-
-function ToolSwitch({ studio }: { studio: StudioStore }) {
-  const tool = useSession(studio.session, (s) => s.tool);
-  const set = (next: Tool): void => studio.session.set({ tool: next });
-  const tools: readonly Tool[] = ["select", "blackSquares"];
-  return (
-    <div
-      role="radiogroup"
-      aria-label={words.tool.label}
-      className="st-segments"
-      onKeyDown={(e) => {
-        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-        e.preventDefault();
-        const next = tool === "select" ? "blackSquares" : "select";
-        set(next);
-        e.currentTarget
-          .querySelector<HTMLElement>(`[data-tool="${next}"]`)
-          ?.focus();
-      }}
-    >
-      {tools.map((one) => (
-        <button
-          key={one}
-          type="button"
-          role="radio"
-          data-tool={one}
-          className="st-segment"
-          aria-checked={tool === one}
-          tabIndex={tool === one ? 0 : -1}
-          onClick={() => set(one)}
-        >
-          {words.tool[one]}
-        </button>
-      ))}
     </div>
   );
 }

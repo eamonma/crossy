@@ -115,6 +115,8 @@ describe("an open puzzle", () => {
     ended.store.run(letter(0, "C"));
     ended.store.run(letter(1, "A"));
     ended.leaving();
+    // The save on its way landed all the same, with only the first letter.
+    await here.repository.save(id, drawn(["C.."]), 1);
     locks = fakeLocks(); // its lock went with it
     const again = await tab().open(id);
     await vi.waitFor(() => expect(row(again)).toBe("CA."));
@@ -129,7 +131,7 @@ describe("an open puzzle", () => {
     const id = await here.repository.create(drawn(["..."]));
     kept.set(
       `crossy-studio-unsaved:${id}`,
-      JSON.stringify({ revision: 0, document: drawn(["OLD"]) }),
+      JSON.stringify({ after: [0], document: drawn(["OLD"]) }),
     );
     const puzzle = await here.open(id);
     await vi.waitFor(() => expect(kept.size).toBe(0));

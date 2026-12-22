@@ -122,7 +122,7 @@ function split(value: string): string[] {
 /**
  * The face of a square holding `value`. `narrow` when a friend's puck stands in the corner: the
  * lines fit the narrower width and centre on it. A single letter keeps its size either way, since
- * its step clear of the puck is the board's (CrosswordGrid's LETTER_SHIFT). `weight` is the font
+ * its step clear of the puck is the board's (corners.ts LETTER_STEP). `weight` is the font
  * weight the board draws at.
  */
 export function rebusFace(

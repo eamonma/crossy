@@ -14,6 +14,7 @@
 // borrows red. The board is excluded from session capture, as the solve board is (INV-6).
 import { paintRebus } from "../grid/parts/rebusFace";
 import { SquareValue } from "../grid/parts/SquareValue";
+import { PLACE } from "../grid/corners";
 import { outlinePath, squaresPath } from "../grid/paths";
 import { squareAt, UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
 import {
@@ -328,10 +329,10 @@ export const StageBoard = memo(
                 )}
                 {number !== undefined && (
                   <text
-                    x={x + 2}
-                    y={y + 10}
-                    fontSize={10}
-                    fontWeight={700}
+                    x={x + PLACE.number.x}
+                    y={y + PLACE.number.y}
+                    fontSize={PLACE.number.size}
+                    fontWeight={PLACE.number.weight}
                     fill="var(--clue-number)"
                   >
                     {number}
@@ -360,9 +361,9 @@ export const StageBoard = memo(
         [...dots].map((cell) => (
           <circle
             key={cell}
-            cx={xOf(puzzle, cell) + UNIT - 6.5}
-            cy={yOf(puzzle, cell) + 6.5}
-            r={2}
+            cx={xOf(puzzle, cell) + PLACE.pick.x}
+            cy={yOf(puzzle, cell) + PLACE.pick.y}
+            r={PLACE.pick.radius}
             fill="var(--letter)"
           />
         )),

@@ -165,11 +165,20 @@ const panel = (id: string): HTMLElement =>
   document.querySelector<HTMLElement>(`[data-panel="${id}"]`)!;
 const text = (): string => document.body.textContent ?? "";
 
+/** The letters in the grid, in order. */
+const reads = (letters: string): Promise<void> =>
+  vi.waitFor(async () => {
+    await doing(async () => {});
+    expect(document.querySelector('[data-layer="letters"]')?.textContent).toBe(
+      letters,
+    );
+  });
+
 async function newPuzzle(): Promise<void> {
   await show();
   await press("New puzzle");
   await press("Create puzzle");
-  await find(/^\?+$/, "[data-studio-board]");
+  await find(/crossword|grid/i, '[role="grid"]');
   await vi.waitFor(async () => {
     await doing(async () => {});
     expect(text()).toContain("Saved");
@@ -180,7 +189,7 @@ describe("your puzzles", () => {
   it("makes one, and finds it again with what was typed and its title", async () => {
     await newPuzzle();
     expect(at).toBe("/studio/p1");
-    document.querySelector<HTMLElement>("[data-studio-board]")!.focus();
+    document.querySelector<HTMLElement>('[role="grid"]')!.focus();
     await key("c");
     await key("a");
     await key("t");
@@ -193,7 +202,7 @@ describe("your puzzles", () => {
       title.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await reload();
-    await find(/^CAT\?+$/, "[data-studio-board]");
+    await reads("CAT");
     await press("Your puzzles");
     await find(/Pets.*1% filled/, "a");
   });
@@ -303,13 +312,11 @@ describe("the frame", () => {
   it("F6 goes from the grid round the panels", async () => {
     await newPuzzle();
     await press("Fill", '[role="radio"]');
-    document.querySelector<HTMLElement>("[data-studio-board]")!.focus();
+    document.querySelector<HTMLElement>('[role="grid"]')!.focus();
     await key("F6");
     expect(document.activeElement).toBe(await find("Fill panel"));
     await key("F6");
-    expect(document.activeElement!.hasAttribute("data-studio-board")).toBe(
-      true,
-    );
+    expect(document.activeElement!.getAttribute("role") === "grid").toBe(true);
   });
 
   it("lists every command, with why one cannot run", async () => {
@@ -334,7 +341,7 @@ describe("the frame", () => {
     expect(document.querySelectorAll('[role="separator"]')).toHaveLength(0);
     expect(named("Fill panel")).toBeUndefined();
     await press("C", ".key");
-    await find(/^C\?+$/, "[data-studio-board]");
+    await reads("C");
     await press("Theme", '[role="tab"]');
     expect(panel("themeEntries").hidden).toBe(false);
     expect(panel("grid").hidden).toBe(false);

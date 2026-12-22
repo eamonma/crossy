@@ -19,11 +19,3 @@ export interface StudioBoardProps {
   readonly onMenu?: (request: MenuRequest) => void;
 }
 export type StudioBoardComponent = ComponentType<StudioBoardProps>;
-
-/** The board puts this attribute on the element that hears its keys. The frame focuses it, and
- * sends it the phone keyboard's presses as key events. */
-export const BOARD_KEYS = "data-studio-board";
-export const focusBoard = (within: ParentNode = document): void =>
-  within
-    .querySelector<HTMLElement>(`[${BOARD_KEYS}]`)
-    ?.focus({ preventScroll: true });

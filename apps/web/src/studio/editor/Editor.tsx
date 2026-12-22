@@ -39,11 +39,11 @@ import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
+import { StudioBoard } from "../board";
 import { BOOK, panelTitle } from "../panels";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
 import { baseActions } from "./baseActions";
-import { BoardStandIn } from "./BoardStandIn";
 import { LayoutsDialog } from "./LayoutsDialog";
 import {
   GROUP_ORDER,
@@ -284,7 +284,7 @@ export function Editor({
       />
       <Workspace
         layouts={layouts}
-        Board={BoardStandIn}
+        Board={StudioBoard}
         panelProps={panelProps}
         registry={registry}
         form={form}
