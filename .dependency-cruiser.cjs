@@ -90,6 +90,15 @@ module.exports = {
       to: { pathNot: "^packages/fill/src" },
     },
     {
+      name: "fill-only-in-the-studio",
+      comment:
+        "Only the Studio's autofill folder imports packages/fill, so a page a person solves on " +
+        "never loads the filler or its word list. The rest of the Studio asks through FillPort.",
+      severity: "error",
+      from: { pathNot: "^(packages/fill/|apps/web/src/studio/fill/)" },
+      to: { path: "^(packages/fill/|@crossy/fill(/|$))" },
+    },
+    {
       name: "share-never-reads-keystrokes",
       comment:
         "INV-6: no source file in apps/api/src/share can reach the keystrokes read model " +
