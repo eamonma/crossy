@@ -1,0 +1,737 @@
+{
+  "pattern": [
+    "....#.....#....",
+    "....#.....#....",
+    "....#.....#....",
+    ".........#.....",
+    "####...##......",
+    "......#....#...",
+    "....##......###",
+    "...............",
+    "###......##....",
+    "...#....#......",
+    "......##...####",
+    ".....#.........",
+    "....#.....#....",
+    "....#.....#....",
+    "....#.....#...."
+  ],
+  "themeEntries": [],
+  "chunks": [
+    {
+      "at": 40,
+      "open": {
+        "rows": 15,
+        "cols": 15,
+        "slots": [
+          {
+            "dir": "across",
+            "squares": [0, 1, 2, 3],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [5, 6, 7, 8, 9],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [11, 12, 13, 14],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [15, 16, 17, 18],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [20, 21, 22, 23, 24],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [26, 27, 28, 29],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [30, 31, 32, 33],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [35, 36, 37, 38, 39],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [41, 42, 43, 44],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [45, 46, 47, 48, 49, 50, 51, 52, 53],
+            "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [55, 56, 57, 58, 59],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [64, 65, 66],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [69, 70, 71, 72, 73, 74],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [75, 76, 77, 78, 79, 80],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [82, 83, 84, 85],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [87, 88, 89],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [90, 91, 92, 93],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [96, 97, 98, 99, 100, 101],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [
+              105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117,
+              118, 119
+            ],
+            "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [123, 124, 125, 126, 127, 128],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [131, 132, 133, 134],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [135, 136, 137],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [139, 140, 141, 142],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [144, 145, 146, 147, 148, 149],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [150, 151, 152, 153, 154, 155],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [158, 159, 160],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [165, 166, 167, 168, 169],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [171, 172, 173, 174, 175, 176, 177, 178, 179],
+            "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [180, 181, 182, 183],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [185, 186, 187, 188, 189],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [191, 192, 193, 194],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [195, 196, 197, 198],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [200, 201, 202, 203, 204],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [206, 207, 208, 209],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [210, 211, 212, 213],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [215, 216, 217, 218, 219],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "across",
+            "squares": [221, 222, 223, 224],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [0, 15, 30, 45],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [75, 90, 105],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [135, 150, 165, 180, 195, 210],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [1, 16, 31, 46],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [76, 91, 106],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [136, 151, 166, 181, 196, 211],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [2, 17, 32, 47],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [77, 92, 107],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [137, 152, 167, 182, 197, 212],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [3, 18, 33, 48],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [78, 93, 108, 123],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [153, 168, 183, 198, 213],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [49, 64, 79],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [109, 124, 139, 154, 169],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [5, 20, 35, 50, 65, 80],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [110, 125, 140, 155],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [185, 200, 215],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [6, 21, 36, 51, 66],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [96, 111, 126, 141],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [171, 186, 201, 216],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [7, 22, 37, 52],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [82, 97, 112, 127, 142],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [172, 187, 202, 217],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [8, 23, 38, 53],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [83, 98, 113, 128],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [158, 173, 188, 203, 218],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [9, 24, 39],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [69, 84, 99, 114],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [144, 159, 174, 189, 204, 219],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [55, 70, 85, 100, 115],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [145, 160, 175],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [11, 26, 41, 56, 71],
+            "offsets": [0, 1, 2, 3, 4],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [101, 116, 131, 146],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [176, 191, 206, 221],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [12, 27, 42, 57, 72, 87],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [117, 132, 147],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [177, 192, 207, 222],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [13, 28, 43, 58, 73, 88],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [118, 133, 148],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [178, 193, 208, 223],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [14, 29, 44, 59, 74, 89],
+            "offsets": [0, 1, 2, 3, 4, 5],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [119, 134, 149],
+            "offsets": [0, 1, 2],
+            "whole": false
+          },
+          {
+            "dir": "down",
+            "squares": [179, 194, 209, 224],
+            "offsets": [0, 1, 2, 3],
+            "whole": false
+          }
+        ],
+        "counts": [
+          3190, 6297, 3190, 3190, 6297, 3190, 3190, 6297, 3190, 30079, 6297,
+          1224, 8081, 8095, 3190, 1195, 3190, 8095, 14944, 7991, 3190, 1225,
+          3182, 8067, 8095, 1225, 6297, 30808, 3190, 6297, 3190, 3180, 6295,
+          3190, 3124, 6273, 3124, 3190, 1225, 8095, 3190, 1225, 8095, 3190,
+          1225, 8095, 3124, 3188, 6266, 1222, 6294, 8095, 3190, 1225, 6297,
+          3190, 3190, 3190, 6292, 3190, 3190, 3190, 6297, 1225, 3190, 8095,
+          6276, 1225, 6297, 3134, 3190, 8095, 1225, 3190, 8095, 1222, 3190,
+          7957, 1195, 3180
+        ],
+        "only": [
+          -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+          -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+          -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+          -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+          -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
+        ]
+      },
+      "records": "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",
+      "words": "AWE CASHEW ALPHA OMAHA OUTATE ENCASE ARCANE ORNATE SCRAPE AVIATE EXHALE STRAFE ESTATE FACE ERAS MIST USENET FEMME ARIANA OSAKA UNIT UNLIKE KONA TILLWEMEETAGAIN OLES UMPS UMNO KNEEL CRANES EACH ECOL TALC WREAK EGAD MARIAH OIL ASIA SAT CSI SCOTCH IVY INK SEDAKA NEA ACNE ACA ARC RAN PARIAH REIGN CAMPAIGNS AESOP ESPN ASSN RISES DOES PRADO OPS MARC AQUA PLEA MPAA ALDA REAR ADAM AARP EBB BIB SISTER PRESBYTER BEARD BEIGE GSUIT PSAS RANGE GRE RUNT ESTER YAMS AWAY AREA AURA RASH MBAS SETH TUBE ERAT INITS TRUNK DRINK CLINK STINK DRUNK PLANK RAVI AUDI ANTI REFI OBVI OMNI LEVI LOKI LONI EMPLOY SALOME CRANIA ESC OMIT YEAS"
+    }
+  ],
+  "result": {
+    "type": "result",
+    "requestId": "recorded",
+    "ending": "filled",
+    "squares": [
+      [0, "M"],
+      [1, "P"],
+      [2, "A"],
+      [3, "A"],
+      [5, "P"],
+      [6, "R"],
+      [7, "A"],
+      [8, "D"],
+      [9, "O"],
+      [11, "F"],
+      [12, "A"],
+      [13, "C"],
+      [14, "E"],
+      [15, "A"],
+      [16, "L"],
+      [17, "D"],
+      [18, "A"],
+      [20, "A"],
+      [21, "E"],
+      [22, "S"],
+      [23, "O"],
+      [24, "P"],
+      [26, "E"],
+      [27, "R"],
+      [28, "A"],
+      [29, "S"],
+      [30, "R"],
+      [31, "E"],
+      [32, "A"],
+      [33, "R"],
+      [35, "R"],
+      [36, "I"],
+      [37, "S"],
+      [38, "E"],
+      [39, "S"],
+      [41, "M"],
+      [42, "I"],
+      [43, "S"],
+      [44, "T"],
+      [45, "C"],
+      [46, "A"],
+      [47, "M"],
+      [48, "P"],
+      [49, "A"],
+      [50, "I"],
+      [51, "G"],
+      [52, "N"],
+      [53, "S"],
+      [55, "O"],
+      [56, "M"],
+      [57, "A"],
+      [58, "H"],
+      [59, "A"],
+      [64, "R"],
+      [65, "A"],
+      [66, "N"],
+      [69, "U"],
+      [70, "S"],
+      [71, "E"],
+      [72, "N"],
+      [73, "E"],
+      [74, "T"],
+      [75, "S"],
+      [76, "C"],
+      [77, "O"],
+      [78, "T"],
+      [79, "C"],
+      [80, "H"],
+      [82, "K"],
+      [83, "O"],
+      [84, "N"],
+      [85, "A"],
+      [87, "A"],
+      [88, "W"],
+      [89, "E"],
+      [90, "A"],
+      [91, "S"],
+      [92, "I"],
+      [93, "A"],
+      [96, "U"],
+      [97, "N"],
+      [98, "L"],
+      [99, "I"],
+      [100, "K"],
+      [101, "E"],
+      [105, "T"],
+      [106, "I"],
+      [107, "L"],
+      [108, "L"],
+      [109, "W"],
+      [110, "E"],
+      [111, "M"],
+      [112, "E"],
+      [113, "E"],
+      [114, "T"],
+      [115, "A"],
+      [116, "G"],
+      [117, "A"],
+      [118, "I"],
+      [119, "N"],
+      [123, "C"],
+      [124, "R"],
+      [125, "A"],
+      [126, "N"],
+      [127, "E"],
+      [128, "S"],
+      [131, "A"],
+      [132, "C"],
+      [133, "N"],
+      [134, "E"],
+      [135, "E"],
+      [136, "S"],
+      [137, "C"],
+      [139, "E"],
+      [140, "C"],
+      [141, "O"],
+      [142, "L"],
+      [144, "S"],
+      [145, "E"],
+      [146, "D"],
+      [147, "A"],
+      [148, "K"],
+      [149, "A"],
+      [150, "M"],
+      [151, "A"],
+      [152, "R"],
+      [153, "I"],
+      [154, "A"],
+      [155, "H"],
+      [158, "B"],
+      [159, "I"],
+      [160, "B"],
+      [165, "P"],
+      [166, "L"],
+      [167, "A"],
+      [168, "N"],
+      [169, "K"],
+      [171, "P"],
+      [172, "R"],
+      [173, "E"],
+      [174, "S"],
+      [175, "B"],
+      [176, "Y"],
+      [177, "T"],
+      [178, "E"],
+      [179, "R"],
+      [180, "L"],
+      [181, "O"],
+      [182, "N"],
+      [183, "I"],
+      [185, "G"],
+      [186, "S"],
+      [187, "U"],
+      [188, "I"],
+      [189, "T"],
+      [191, "A"],
+      [192, "U"],
+      [193, "R"],
+      [194, "A"],
+      [195, "O"],
+      [196, "M"],
+      [197, "I"],
+      [198, "T"],
+      [200, "R"],
+      [201, "A"],
+      [202, "N"],
+      [203, "G"],
+      [204, "E"],
+      [206, "M"],
+      [207, "B"],
+      [208, "A"],
+      [209, "S"],
+      [210, "Y"],
+      [211, "E"],
+      [212, "A"],
+      [213, "S"],
+      [215, "E"],
+      [216, "S"],
+      [217, "T"],
+      [218, "E"],
+      [219, "R"],
+      [221, "S"],
+      [222, "E"],
+      [223, "T"],
+      [224, "H"]
+    ],
+    "filled": 80,
+    "entries": 80,
+    "trouble": null,
+    "hardest": [
+      { "dir": "down", "row": 9, "col": 2 },
+      { "dir": "down", "row": 0, "col": 12 },
+      { "dir": "across", "row": 2, "col": 11 },
+      { "dir": "across", "row": 14, "col": 0 },
+      { "dir": "across", "row": 9, "col": 0 },
+      { "dir": "down", "row": 9, "col": 1 }
+    ],
+    "ms": 39.69291799999999
+  }
+}

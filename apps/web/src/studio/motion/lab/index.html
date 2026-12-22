@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Autofill's animation on recorded runs and live ones: `pnpm --filter @crossy/web dev`, then
+     /src/studio/motion/lab/index.html. The dev server alone serves this page; no build holds it.
+     `?run=buildFifteen` picks a run, `&theme=dark` is dark, `&slower=4` plays the search's own time
+     four times slower, `&later` is a puzzle that has had its first search, `&show=heatMap` or
+     `none` is the other choices, `&phone` the phone's form, `&explain` opens the explanation. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Autofill animation lab</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./MotionLab.tsx"></script>
+  </body>
+</html>

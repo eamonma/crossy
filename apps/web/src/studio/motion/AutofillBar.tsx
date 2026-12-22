@@ -1,0 +1,383 @@
+// The bar under the grid while autofill works, when it has ended, and while a run is played again:
+// what is happening in a sentence, and what can be done about it. What it says is also spoken, once
+// each, and never faster than it can be heard.
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
+import { Cross2Icon } from "@radix-ui/react-icons";
+import { Copy } from "@crossy/copy/studio";
+import { Copy as Shared } from "@crossy/copy/web";
+import { Button } from "@/components/ui/button";
+import { useSource } from "../../grid/source";
+import { useReducedMotion } from "../../ui/settings/useReducedMotion";
+import type {
+  AutofillSession,
+  EndedRun,
+  Place,
+  RunState,
+  StudioStore,
+  TraceLog,
+} from "../contracts";
+import { buildText, endingText, errorText } from "../fill/wording";
+import type { Conductor, Showing } from "./conductor";
+import type { Replay } from "./replay";
+import { StepLog } from "./stepLog";
+
+const words = Copy.studioMotion;
+
+export function AutofillBar({
+  studio,
+  session,
+  conductor,
+  onShowFill,
+}: {
+  studio: StudioStore;
+  session: AutofillSession;
+  conductor: Conductor;
+  onShowFill?: (() => void) | undefined;
+}) {
+  const run = useSource(session.run);
+  const showing = useSource(conductor.showing);
+  const still = useReducedMotion();
+  const [closed, setClosed] = useState<RunState | null>(null);
+  const steps = useSource(conductor.steps);
+  const elsewhere = useSource(conductor.saidElsewhere);
+  const bar = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => {
+    setClosed(session.run.read());
+    conductor.steps.set(false);
+  }, [session, conductor]);
+
+  const replaying = showing.show === "replay" && !showing.leaving;
+  const mode = modeOf(run, showing, closed, elsewhere > 0 && !steps, still);
+  useFocusKept(bar, replaying ? "replay" : mode);
+
+  let spoken = "";
+  let body: ReactNode = null;
+  if (replaying)
+    body = <ReplayBar replay={showing.replay} onEnd={conductor.skip} />;
+  else if (mode === "working" && run.status === "working") {
+    const [label, count] = working(run);
+    spoken = label;
+    body = (
+      <>
+        <Said
+          label={label}
+          more={
+            showing.show === "live" && showing.heat
+              ? `${count} ${words.animation.heatKey}`
+              : count
+          }
+        />
+        {still && <StepsButton conductor={conductor} />}
+        <Button variant="outline" size="lg" onClick={session.stop}>
+          {words.bar.stop}
+        </Button>
+      </>
+    );
+  } else if (mode === "arriving" && showing.show === "first") {
+    const label = arriving(showing);
+    spoken = label;
+    body = (
+      <>
+        <Said label={label} />
+        <Button variant="outline" size="lg" onClick={conductor.skip}>
+          {words.bar.skip}
+        </Button>
+      </>
+    );
+  } else if (mode === "ended" && run.status === "ended") {
+    spoken = endedText(run, studio);
+    body = (
+      <>
+        <Said label={spoken} />
+        <WayOn run={run} session={session} onShowFill={onShowFill} />
+        {run.replayable &&
+          (still ? (
+            <StepsButton conductor={conductor} />
+          ) : (
+            <Button variant="outline" size="lg" onClick={conductor.replay}>
+              {words.bar.replay}
+            </Button>
+          ))}
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label={words.bar.close}
+          onClick={close}
+        >
+          <Cross2Icon />
+        </Button>
+      </>
+    );
+  }
+  const log = run.status === "idle" ? null : run.trace;
+  return (
+    <div className="st-autofill" data-autofill-bar ref={bar}>
+      {/* Always there, so what arrives in it is heard. A replay says its own. */}
+      {!replaying && (
+        <p className="sr-only" role="status">
+          {spoken}
+        </p>
+      )}
+      {body !== null && (
+        <section className="st-autofill-card" aria-label={words.bar.name}>
+          {steps && log !== null && !replaying && (
+            <Steps log={log} busy={run.status === "working"} />
+          )}
+          <div className="st-autofill-row">{body}</div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** What to do about a run that did not fill the grid. */
+function WayOn({
+  run: { ending, kind },
+  session,
+  onShowFill,
+}: {
+  run: EndedRun;
+  session: AutofillSession;
+  onShowFill: (() => void) | undefined;
+}) {
+  if (ending === "filled") return null;
+  if (ending === "cannotBeFilled")
+    return kind === "build" || onShowFill === undefined ? null : (
+      <Button variant="secondary" size="lg" onClick={onShowFill}>
+        {words.bar.fixes}
+      </Button>
+    );
+  const { more, again } = Copy.studioWords.fill;
+  return (
+    <Button variant="secondary" size="lg" onClick={session.resume}>
+      {ending !== "failed" && kind === "fill" ? more : again}
+    </Button>
+  );
+}
+
+type Mode = "none" | "working" | "arriving" | "ended";
+function modeOf(
+  run: RunState,
+  showing: Showing,
+  closed: RunState | null,
+  /** The Fill panel says it, where it can be seen. */
+  elsewhere: boolean,
+  still: boolean,
+): Mode {
+  if (run.status === "working") {
+    if (showing.show === "nothing") return "none";
+    // The first search keeps its bar from start to end, so the grid does not move while it plays.
+    // The heat map's key and the list of steps are only here.
+    const only =
+      showing.show === "first" ||
+      (showing.show === "live" && showing.heat) ||
+      still;
+    return elsewhere && !only ? "none" : "working";
+  }
+  if (run.status !== "ended") return "none";
+  // Until the letters are in, nothing says how it ended.
+  if (!run.placed) return showing.show === "first" ? "arriving" : "none";
+  const over = run === closed || run.stale || run.gridChanged;
+  return over || elsewhere ? "none" : "ended";
+}
+
+function working(
+  run: Extract<RunState, { status: "working" }>,
+): [string, string] {
+  const { filled, entries, arrangements } = run.progress;
+  if (run.kind === "build")
+    return [
+      words.bar.placing,
+      arrangements > 0 ? words.bar.tried({ count: arrangements }) : "",
+    ];
+  return [
+    Copy.studioFill.progress.label,
+    entries > 0 ? Copy.studioFill.progress.count({ filled, entries }) : "",
+  ];
+}
+
+function arriving({ stage }: Extract<Showing, { show: "first" }>): string {
+  switch (stage) {
+    case "waiting":
+    case "trying":
+    case "placing":
+      return words.bar.placing;
+    case "blackSquares":
+      return words.bar.blackSquares;
+    default:
+      return words.bar.letters;
+  }
+}
+
+function endedText(run: EndedRun, studio: StudioStore): string {
+  if (run.error !== null) return errorText(run.error);
+  // The theme entries in a grid it made are the maker's letters, not its own.
+  const { suggested } = studio.read().view.slices;
+  const count = [...run.letters.keys()].filter((q) => suggested.has(q)).length;
+  if (run.ending === "filled" && count > 0)
+    return `${Copy.studioFill.ending.filled({ count })} ${Copy.studioFill.ending.filledNext}`;
+  if (run.result === null) return "";
+  if ("pattern" in run.result) return buildText(run.result) ?? "";
+  return endingText(run.result, (place) => nameOf(studio, place));
+}
+
+function nameOf(studio: StudioStore, { dir, row, col }: Place): string {
+  const { entries, slices } = studio.read().view;
+  const square = row * slices.shape.cols + col;
+  const entry = entries.find((e) => e.dir === dir && e.squares[0] === square);
+  return entry === undefined
+    ? ""
+    : Shared.solve.clueName({ number: entry.number, direction: dir });
+}
+
+function Said({ label, more = "" }: { label: string; more?: string }) {
+  return (
+    <p className="st-autofill-said">
+      {label}
+      {more !== "" && <span className="st-autofill-more"> {more}</span>}
+    </p>
+  );
+}
+
+function ReplayBar({ replay, onEnd }: { replay: Replay; onEnd: () => void }) {
+  const { sentence, playing, skipping, over } = useSource(replay.state);
+  const line =
+    skipping === null ? sentence : words.replay.skipping({ ...skipping });
+  return (
+    <>
+      <span className="st-autofill-tag">{words.replay.label}</span>
+      <p className="st-autofill-said" data-steady>
+        {line}
+      </p>
+      {/* While it plays the sentences go by too fast to be read out, so only a step that is held on
+          is spoken, and the last. */}
+      <span className="sr-only" role="status">
+        {!playing || over ? sentence : words.replay.label}
+      </span>
+      <Button
+        variant="ghost"
+        size="lg"
+        data-first
+        disabled={over}
+        onClick={() => (playing ? replay.pause() : replay.play())}
+      >
+        {playing ? words.replay.pause : words.replay.play}
+      </Button>
+      <Button
+        variant="ghost"
+        size="lg"
+        disabled={over}
+        onClick={() => replay.next()}
+      >
+        {words.replay.next}
+      </Button>
+      <Button variant="outline" size="lg" data-last onClick={onEnd}>
+        {words.replay.end}
+      </Button>
+    </>
+  );
+}
+
+function StepsButton({ conductor }: { conductor: Conductor }) {
+  const open = useSource(conductor.steps);
+  return (
+    <Button
+      variant="ghost"
+      size="lg"
+      aria-expanded={open}
+      onClick={() => conductor.steps.set(!open)}
+    >
+      {open ? words.steps.hide : words.steps.show}
+    </Button>
+  );
+}
+
+/** The most lines listed, and how often the list is made again while autofill works. */
+const LINES = 200;
+const LIST_MS = 600;
+
+function Steps({ log, busy }: { log: TraceLog; busy: boolean }) {
+  const [reader] = useState(() => new StepLog());
+  const read = useCallback(() => {
+    reader.read(log);
+    return reader.lines(LINES);
+  }, [reader, log]);
+  const [{ head, left, tail }, setLines] = useState(read);
+  useEffect(() => {
+    if (!busy) return setLines(read());
+    const timer = setInterval(() => setLines(read()), LIST_MS);
+    return () => clearInterval(timer);
+  }, [busy, read]);
+  return (
+    // It scrolls, so a keyboard has to be able to stand in it.
+    <ol className="st-steps" aria-label={words.steps.name} tabIndex={0}>
+      {head.map((line, i) => (
+        <li key={i}>{line}</li>
+      ))}
+      {left > 0 && (
+        <li className="st-steps-left">{words.steps.left({ count: left })}</li>
+      )}
+      {tail.map((line, i) => (
+        <li key={`last${i}`}>{line}</li>
+      ))}
+    </ol>
+  );
+}
+
+/** The button that was pressed may be gone from the next bar, so the keyboard goes to that bar's
+ * first, or back to the grid when there is no bar. A replay takes the keyboard wherever it was
+ * started from, and gives it back. */
+function useFocusKept(
+  bar: React.RefObject<HTMLDivElement | null>,
+  mode: Mode | "replay",
+) {
+  const inside = useRef(false);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (el === null) return;
+    // A button that is taken away tells nobody it lost the focus, so this is set by where the focus
+    // goes and not by its leaving.
+    const follow = ({ target }: Event) => {
+      inside.current = target instanceof Node && el.contains(target);
+    };
+    document.addEventListener("focusin", follow);
+    document.addEventListener("pointerdown", follow, true);
+    return () => {
+      document.removeEventListener("focusin", follow);
+      document.removeEventListener("pointerdown", follow, true);
+    };
+  }, [bar]);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (el === null) return;
+    const { activeElement } = document;
+    if (mode === "replay") {
+      if (
+        activeElement instanceof HTMLElement &&
+        activeElement !== document.body
+      )
+        opener.current = activeElement;
+    } else if (!inside.current || el.contains(activeElement)) return;
+    const first = el.querySelector<HTMLElement>("button:not(:disabled)");
+    if (mode !== "replay" && opener.current?.isConnected === true) {
+      const back = opener.current;
+      opener.current = null;
+      // A panel that went quiet comes back with this same change, and a button in it can be
+      // reached once its own fade has begun: in the frame after next.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => back.focus({ preventScroll: true })),
+      );
+      return;
+    }
+    if (first !== null) return first.focus({ preventScroll: true });
+    el.parentElement?.querySelector<HTMLElement>('[role="grid"]')?.focus();
+  }, [bar, mode]);
+}

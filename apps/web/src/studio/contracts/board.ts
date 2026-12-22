@@ -1,6 +1,6 @@
 // The slot the grid sits in. The frame gives the board a box and the open puzzle; the board fits
 // itself to the box, draws, and turns gestures and keys into commands and session changes.
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { Source } from "../../grid/source";
 import type { StudioServices } from "./panel";
 import type { StudioStore } from "./store";
@@ -41,5 +41,9 @@ export interface StudioBoardProps {
   readonly searching?: Source<ReadonlyMap<number, string>>;
   /** Squares whose letters the command being pointed at would take out. They fade. */
   readonly losing?: Source<ReadonlySet<number>>;
+  /** Drawn over the grid, corner to corner with it, and taking no presses: autofill's animation. */
+  readonly over?: ReactNode;
+  /** Bring the Fill panel up. The bar under the grid offers it where a run ended with fixes to try. */
+  readonly onShowFill?: () => void;
 }
 export type StudioBoardComponent = ComponentType<StudioBoardProps>;

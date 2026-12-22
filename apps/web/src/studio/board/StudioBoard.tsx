@@ -58,6 +58,7 @@ export function StudioBoard({
   marks: marksSource = noMarks,
   searching,
   losing,
+  over,
 }: StudioBoardProps) {
   const slices = useStudio(studio, (s) => s.view.slices);
   const entries = useStudio(studio, (s) => s.view.entries);
@@ -260,6 +261,11 @@ export function StudioBoard({
             <Frame pattern={pattern} />
           </GridHost>
         </AccessGrid>
+        {over !== undefined && (
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {over}
+          </div>
+        )}
         {composing !== undefined && (
           <div className="board-wrap pointer-events-none absolute inset-0">
             <RebusLens

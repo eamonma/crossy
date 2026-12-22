@@ -37,7 +37,8 @@ import { createLayoutStore } from "../layout/layoutStore";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
-import { StudioBoard, boardInput } from "../board";
+import { AutofillBoard, motionActions } from "../motion";
+import { boardInput } from "../board";
 import { BOOK, panelTitle } from "../panels";
 import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
@@ -237,6 +238,7 @@ export function Editor({
         shortcuts: () => setDialog("shortcuts"),
       }),
     );
+    made.add(motionActions());
     made.add(gridActions({ touch: isPhone }));
     return made;
   });
@@ -292,10 +294,10 @@ export function Editor({
     () => ({
       onMenu: setAsked,
       marks: boardMarks(studio, autofill),
-      searching: autofill.letters,
+      onShowFill: () => controls.show("fill"),
       losing,
     }),
-    [studio, autofill, losing],
+    [studio, autofill, controls, losing],
   );
   const giveGrid = useCallback(() => focusGrid(document), []);
   const openCommands = (from: HTMLElement | null): void =>
@@ -348,7 +350,7 @@ export function Editor({
       />
       <Workspace
         layouts={layouts}
-        Board={StudioBoard}
+        Board={AutofillBoard}
         panelProps={panelProps}
         registry={registry}
         form={form}

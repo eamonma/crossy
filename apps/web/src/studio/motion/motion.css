@@ -1,0 +1,193 @@
+/* Autofill's animation over the board, and its bar beneath it (studio/motion). */
+.st-autofill-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.st-autofill-grid {
+  width: 100%;
+  height: 100%;
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+.st-autofill-board[data-drawn] [data-layer="letters"] {
+  visibility: hidden;
+}
+.st-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transition: opacity 240ms var(--ease-standard);
+}
+.st-stage[data-leaving="true"] {
+  opacity: 0;
+}
+@starting-style {
+  .st-stage {
+    opacity: 0;
+  }
+}
+
+/* The answers are in the panels, so they are out of sight, and out of reach, while a run is played
+   again. */
+.st-work .st-panel:not([data-panel="grid"]) > * {
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    visibility 0s;
+}
+.st-work[data-replaying] .st-panel:not([data-panel="grid"]) > * {
+  visibility: hidden;
+  opacity: 0;
+  transition-delay: 0s, var(--duration-base);
+}
+
+.st-autofill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.st-autofill-card {
+  max-width: 100%;
+  margin-top: var(--spacing-3);
+  overflow: hidden;
+  border-radius: var(--radius-5);
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  pointer-events: auto;
+  animation: st-arrive var(--duration-base) var(--ease-out);
+}
+.st-autofill-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 48px;
+  padding: var(--spacing-1) var(--spacing-2) var(--spacing-1) var(--spacing-4);
+}
+.st-autofill-said {
+  min-width: 0;
+  margin: 0 var(--spacing-2) 0 0;
+  font-variant-numeric: tabular-nums;
+}
+/* A sentence a step: the bar keeps one width and two lines, so nothing beside it moves. */
+.st-autofill-said[data-steady] {
+  display: flex;
+  align-items: center;
+  width: 23rem;
+  height: 2.5rem;
+}
+.st-autofill-more {
+  color: var(--color-text-muted);
+}
+.st-autofill-tag {
+  flex: none;
+  padding: 2px var(--spacing-2);
+  border-radius: var(--radius-2);
+  background: var(--color-fill-quiet);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+.st-steps {
+  max-height: 14rem;
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--color-border);
+  list-style: none;
+}
+.st-steps:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+  outline: none;
+}
+.st-steps > li + li {
+  margin-top: var(--spacing-1);
+}
+.st-steps-left {
+  color: var(--color-text-muted);
+}
+
+/* A phone: the whole width, the words over the buttons, and buttons a thumb can hit. */
+.st-autofill-board[data-form="phone"] .st-autofill-card {
+  width: 100%;
+  margin-top: var(--spacing-2);
+  border-radius: 0;
+}
+.st-autofill-board[data-form="phone"] .st-autofill-row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--spacing-1);
+  padding: var(--spacing-2) var(--spacing-3) var(--spacing-1);
+}
+.st-autofill-board[data-form="phone"] .st-autofill-said {
+  order: -1;
+  flex: 1 0 100%;
+  width: auto;
+  margin: 0;
+}
+.st-autofill-board[data-form="phone"] .st-autofill-tag {
+  margin-right: auto;
+}
+.st-autofill-board[data-form="phone"] button {
+  min-height: 44px;
+}
+.st-autofill-board[data-form="phone"] .st-steps {
+  max-height: 9rem;
+}
+
+/* It has a size even with nothing in it, so that it can tell whether it is seen. */
+.st-replay {
+  display: inline-flex;
+  min-width: 1px;
+  min-height: 1px;
+}
+.st-replay:empty {
+  margin-right: calc(-1 * var(--spacing-3));
+}
+
+/* How autofill works. */
+.st-explain-grid {
+  position: relative;
+  width: min(100%, 17rem);
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+/* The longest sentence takes three lines on a phone, so nothing under it moves. */
+.st-explain-said {
+  min-height: 4.5rem;
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5rem;
+}
+.st-explain-dots {
+  display: flex;
+  gap: var(--spacing-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.st-explain-dots > li {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+.st-explain-dots > li[data-on] {
+  background: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-autofill-grid,
+  .st-stage {
+    transition: none;
+  }
+  .st-autofill-card {
+    animation: none;
+  }
+}

@@ -50,5 +50,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    // CI runs other packages' heavy tests beside these, and a test that takes 2 seconds alone has
+    // passed 5 there. A test that fails still fails at once; only a stuck one takes this long.
+    testTimeout: 20_000,
   },
 });

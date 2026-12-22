@@ -86,6 +86,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "An entry's page in the Studio: Enter moves on, and its own chords mark a clue final, start a draft and show the definition, drawn beside their buttons.",
   },
+  "studio/motion/AutofillBoard.tsx": {
+    widget:
+      "Autofill's animation in the Studio, while it is watched: any key skips it, and Escape stops a search that is still under way.",
+  },
   "studio/panels/FillWords.tsx": {
     widget:
       "The Studio's words that fit an entry: arrows move between them, and Enter in the field above uses the first.",

@@ -4,6 +4,8 @@ export interface StudioPreferences {
   readonly showDefinitions: boolean;
   /** Show the row of commands under the top bar on a computer. */
   readonly showToolbar: boolean;
+  /** What the grid shows while autofill works. */
+  readonly autofillAnimation: AutofillAnimation;
   /** Suggest crude words and let autofill use them. */
   readonly crudeWords: boolean;
 }
@@ -21,6 +23,8 @@ export interface OwnWordsStore {
   exclude(word: string): void;
   allow(word: string): void;
 }
+export const AUTOFILL_ANIMATIONS = ["letters", "heatMap", "none"] as const;
+export type AutofillAnimation = (typeof AUTOFILL_ANIMATIONS)[number];
 /** Warnings the maker chose not to see, puzzle by puzzle, on this device. A warning is named by what it
  * says, so one that comes to say something else is shown again. */
 export interface IgnoredWarnings {
@@ -32,6 +36,7 @@ export interface IgnoredWarnings {
 export const DEFAULT_PREFERENCES: StudioPreferences = {
   showDefinitions: true,
   showToolbar: true,
+  autofillAnimation: "letters",
   crudeWords: false,
 };
 export interface PreferenceStore {

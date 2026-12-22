@@ -221,6 +221,9 @@ board:
     cell-error: red-4 # an entry that must be fixed
     area-edge: ["#6e56cf", "#a897f8"]
     letter-preview: ["#8d8c88", "#7f858f"] # a letter that is not in the grid: a word being tried
+    autofill-light: ["#ffd3a6", "#7a4a2c"] # the light on an entry autofill has just filled: apricot, off the cursor's yellow
+    autofill-heat: ["#6fb0b8", "#2d7f8a"] # the heat map's darkest, where the fewest words fit
+    autofill-ring: ["#1c5f69", "#a6e0e6"] # the heat map's ring, where autofill keeps failing
     lock: sand-11 # the rail along a locked entry
     note: [gold-10, gold-11]
     error-ink: red-11 # the cross on an error
@@ -770,6 +773,9 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
   letter that is shown but not in the grid (a suggestion that is in it takes
   `--letter-pencil`), and `--lock`, `--note`, `--error-ink`, `--warning` and `--warning-ink`
   its marks. Every one also has a shape and words, so no colour is the only sign.
+- `--autofill-light`: the light on an entry while autofill's animation fills it. It fades with
+  the animation and is never part of the board at rest. `--autofill-heat` and `--autofill-ring`
+  are its heat map: cool, so they are never taken for a warning.
 - `--silhouette-*`: the room cards' miniature of the puzzle, in its own tones so it
   reads on a card in dark mode.
 - `--grid-touch-target` (44px): the minimum tap target for keys.

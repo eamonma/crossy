@@ -1,0 +1,276 @@
+{
+  "pattern": [
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    "...........",
+    "..........."
+  ],
+  "themeEntries": ["EARLYBIRD", "NIGHTOWLS", "SUNRISE"],
+  "chunks": [
+    {
+      "at": 27,
+      "open": {
+        "size": 11,
+        "themeEntries": ["EARLYBIRD", "NIGHTOWLS", "SUNRISE"]
+      },
+      "records": "AgMBGQIFDQEBAgMMDQ5sbW53eHkDAloBBQkBCxYXIVljZG8DAwUCBQMBKFIHBAAABAMFAQMoUgMDRwEFAwE0RgUDAShSBQkBBAUPEGprdXYFAwE7PwUDASdTBQENBAUPECc7P1Nqa3V2BQMBOz8FAwEnUwUFAQQPa3YFAwEKcAUDAQV1BQEJBAUKD2twdXYFAwEKcAUDAQR2BQMBBXUFAwEsTgYJ",
+      "fill": {
+        "at": 27,
+        "open": {
+          "rows": 11,
+          "cols": 11,
+          "slots": [
+            {
+              "dir": "across",
+              "squares": [5, 6, 7, 8],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [14, 15, 16, 17, 18, 19, 20],
+              "offsets": [0, 1, 2, 3, 4, 5, 6],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [23, 24, 25, 26, 27, 28, 29, 30, 31],
+              "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [33, 34, 35, 36, 37],
+              "offsets": [0, 1, 2, 3, 4],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [40, 41, 42],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [44, 45, 46, 47, 48, 49, 50],
+              "offsets": [0, 1, 2, 3, 4, 5, 6],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [52, 53, 54],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [55, 56, 57],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [59, 60, 61],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [63, 64, 65],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [66, 67, 68],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [70, 71, 72, 73, 74, 75, 76],
+              "offsets": [0, 1, 2, 3, 4, 5, 6],
+              "whole": true
+            },
+            {
+              "dir": "across",
+              "squares": [78, 79, 80],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [83, 84, 85, 86, 87],
+              "offsets": [0, 1, 2, 3, 4],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [89, 90, 91, 92, 93, 94, 95, 96, 97],
+              "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+              "whole": true
+            },
+            {
+              "dir": "across",
+              "squares": [100, 101, 102, 103, 104, 105, 106],
+              "offsets": [0, 1, 2, 3, 4, 5, 6],
+              "whole": false
+            },
+            {
+              "dir": "across",
+              "squares": [112, 113, 114, 115],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [33, 44, 55, 66],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [23, 34, 45, 56, 67, 78, 89, 100],
+              "offsets": [0, 1, 2, 3, 4, 5, 6, 7],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [24, 35, 46, 57, 68, 79, 90, 101, 112],
+              "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+              "whole": true
+            },
+            {
+              "dir": "down",
+              "squares": [14, 25, 36, 47],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [80, 91, 102, 113],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [15, 26, 37, 48, 59, 70],
+              "offsets": [0, 1, 2, 3, 4, 5],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [92, 103, 114],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [5, 16, 27],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [49, 60, 71],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [93, 104, 115],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [6, 17, 28],
+              "offsets": [0, 1, 2],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [50, 61, 72, 83, 94, 105],
+              "offsets": [0, 1, 2, 3, 4, 5],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [7, 18, 29, 40],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [73, 84, 95, 106],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [8, 19, 30, 41, 52, 63, 74, 85, 96],
+              "offsets": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [20, 31, 42, 53, 64, 75, 86, 97],
+              "offsets": [0, 1, 2, 3, 4, 5, 6, 7],
+              "whole": false
+            },
+            {
+              "dir": "down",
+              "squares": [54, 65, 76, 87],
+              "offsets": [0, 1, 2, 3],
+              "whole": false
+            }
+          ],
+          "counts": [
+            3159, 24417, 4047, 614, 1176, 1157, 1031, 42, 249, 651, 51, 1, 8,
+            101, 1, 40, 87, 2575, 167, 1, 3170, 8, 1621, 45, 1225, 24, 52, 1225,
+            51, 3190, 2, 137, 288, 264
+          ],
+          "only": [
+            -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 1, -1, -1,
+            -1, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
+          ]
+        },
+        "records": "Ah8DAgMfBAofAgQB1xgAFeIYAB72GAAQGwAToAEAGycACy8AEVcAAhYJAwMWBR4WAgUB1RgAEtwFABXhDgAe9BgADQMAEAUAEQIGEw8AGAMAGwIHHQMAA4YHAATzAgAGKQAIGgALCwAJNgAOBwAXhAkAGgoAIY0BACJUAArmBAAH8gYAGagJAByhCQAFuAgAAqSzAQACHQMEAx0IGB0CCAYbAAkYAA4FABADABKCAwATCwAXiQUAGgkAIYQBACJLABgCCQTwAgAIEgALBwANAgoD5gYABaIIAAftBgAK5QQAGaYJAByfCQAVjw0AAhADBQMQCwgQAgsCo7MBABMKAAT+AQAS9AIAFf8MABfSBAACDgUGAw4MDA4CDCBBACGAAQAiOgAB6BQAAvytAQAD2wYABdIHAAetBgAKxAMAHIgJAAILBwcECw0XCTwGCw0ICwYAEtYCABMJAAP+BQAE7AEAGZ4JAB7yGAADCw4PCwIOBdEHAAesBgAKwwMAGZ0JAByHCQASKAATBgAEyAEABhMACAoAFdkLABfWAwAD+wUAAhMGCAQTDxcGMQYTDwoTBQADowUABgwACAgAEhwAF84DAAS8AQAV6AkAApWtAQADExAVEwIQAw8ABBMABgIRCAISFRMAFxEAHIMEAB7SCwAgIAAhMwASBQACxQ0AGgITCQMAAZ4SAAfjBAAFoAUAGYQEAArXAgACCQMJAwkUCQkCFAWfBQAH4gQACtYCAByCBAAXEAACwA0ABBEAAhIFCgMSFRASAhUBnRAABAcAFQkAAvYJAAMLABzXAwAXDQAZpQMAHuIIACAZACEqAAXcBAAHlgQACrMCAAIXDQsDFxYPFwIWAg8AAwMABAUAHEcAHg4AIQYAFQUAGS8AIAcAAYUCAAU6AAd6AApIAAIDAwwDAxcKAwIXIAYAIQQAAfYBAAUjAAczAAo0AB4NACIyAAIhBA0EIRgeBSkGIRgKIQMAAg4ABRUABxYACi0AHEMAHgsAIiYAAdwBAAMhGQwhAhkCBQAFCQAHAwAKAhoZDgAcCwAeBwAgAwAiAwABQQACIAMOAyAbCiACGwEqAAIEAAUEAAcCHBwKABkNAB4FACICHQIFBA8DBR4HBQIeHgIfAQUAAgMAGQUAHAMAAgIDEAMCIAcCAiAVBAAZBAAcAiEEBAABBAACBAQRAwQiAwQCIhUCIwIBBBIDASQDAQIkGQIlCQE=",
+        "words": "SUNRISE NIGHTOWLS EARLYBIRD ROWS IGOR DRNO TSO MONROE HUN OBI GROUSES ROLES ICY PLY FOOTLONG WEBELONG ABRAHAM MEL ASU ESO LAMP NOSHES WELOSTHER TRAIPSES ERNURSES MRI STEELMILL LUV VIES TEN BAHT ANIMATE AMT LEADS ALDA GABS GIS"
+      }
+    }
+  ],
+  "result": {
+    "type": "result",
+    "ending": "filled",
+    "pattern": [
+      "#####GABS##",
+      "###ANIMATE#",
+      "#WELOSTHER#",
+      "LEADS##TEN#",
+      "ABRAHAM#LUV",
+      "MEL#ESO#MRI",
+      "PLY#SUNRISE",
+      "#OBI##ROLES",
+      "#NIGHTOWLS#",
+      "#GROUSES###",
+      "##DRNO#####"
+    ],
+    "places": [
+      { "dir": "down", "row": 2, "col": 2 },
+      { "dir": "across", "row": 8, "col": 1 },
+      { "dir": "across", "row": 6, "col": 4 }
+    ],
+    "requestId": "recorded",
+    "arrangements": 2,
+    "patterns": 1,
+    "ms": 27.135708999999792
+  }
+}

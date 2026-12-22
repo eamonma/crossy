@@ -220,6 +220,9 @@
   --cell-error: var(--color-red-4);
   --area-edge: #6e56cf;
   --letter-preview: #8d8c88;
+  --autofill-light: #ffd3a6;
+  --autofill-heat: #6fb0b8;
+  --autofill-ring: #1c5f69;
   --lock: var(--color-sand-11);
   --note: var(--color-gold-10);
   --error-ink: var(--color-red-11);
@@ -314,6 +317,9 @@
   --cell-area: #4a4279;
   --area-edge: #a897f8;
   --letter-preview: #7f858f;
+  --autofill-light: #7a4a2c;
+  --autofill-heat: #2d7f8a;
+  --autofill-ring: #a6e0e6;
   --note: var(--color-gold-11);
   --warning: #ffc53d;
   --warning-ink: #ffd27a;

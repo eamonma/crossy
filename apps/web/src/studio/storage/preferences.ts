@@ -1,5 +1,5 @@
 // What a person chose for the Studio, kept on this device (INV-S13).
-import { DEFAULT_PREFERENCES } from "../contracts";
+import { AUTOFILL_ANIMATIONS, DEFAULT_PREFERENCES } from "../contracts";
 import type { PreferenceStore, StudioPreferences } from "../contracts";
 import { createListeners } from "../store/listeners";
 
@@ -14,11 +14,16 @@ export function createPreferenceStore(
     const kept = JSON.parse(
       storage?.getItem(PREFERENCES_KEY) ?? "null",
     ) as Partial<StudioPreferences> | null;
-    const read = (key: keyof StudioPreferences): boolean =>
+    const read = (
+      key: "showDefinitions" | "showToolbar" | "crudeWords",
+    ): boolean =>
       typeof kept?.[key] === "boolean" ? kept[key] : DEFAULT_PREFERENCES[key];
     now = {
       showDefinitions: read("showDefinitions"),
       showToolbar: read("showToolbar"),
+      autofillAnimation:
+        AUTOFILL_ANIMATIONS.find((a) => a === kept?.autofillAnimation) ??
+        DEFAULT_PREFERENCES.autofillAnimation,
       crudeWords: read("crudeWords"),
     };
   } catch {

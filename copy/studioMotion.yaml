@@ -1,0 +1,207 @@
+# What the Studio says while autofill's animation plays, in a replay of a run, in the list of its
+# steps, and in the explanation of how autofill works.
+# "Can't be filled" is only for what was tried in full. The words: design/studio/LANGUAGE.md.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioMotion
+platforms: [web]
+banned:
+  slot: Say entry. A slot is the filler's own word for one.
+  candidate: Say words that fit.
+  cell: Say square.
+  engine: Say autofill.
+  backtrack: Say goes back.
+messages:
+  studioMotion.bar.name:
+    text: Autofill
+    note: Spoken name of the bar under the grid that says what autofill is doing.
+  studioMotion.bar.placing:
+    text: Placing your theme entries…
+    inProgress: true
+    note: Shown while the theme entries find their places in the grid.
+  studioMotion.bar.tried:
+    text: "{count, plural, one {# way tried so far} other {# ways tried so far}}"
+    args: { count: number }
+    note: Beside Placing your theme entries…. count is how many arrangements of the theme entries autofill has tried.
+  studioMotion.bar.blackSquares:
+    text: Adding black squares…
+    inProgress: true
+    note: Shown while the black squares go into a grid autofill is making.
+  studioMotion.bar.letters:
+    text: Adding the letters…
+    inProgress: true
+    note: Shown while the letters of a finished fill go into the grid.
+  studioMotion.bar.skip:
+    text: Skip animation
+    note: Button. The letters go in at once.
+  studioMotion.bar.stop:
+    text: Stop autofill
+    note: Button. Ends the search and keeps what it had.
+  studioMotion.bar.replay:
+    text: Replay
+    note: Button after autofill has filled a grid. Plays what autofill did again, slowed down.
+  studioMotion.bar.fixes:
+    text: Show fixes
+    note: Button when autofill found that the grid can't be filled. Opens the Fill panel, which lists changes that would help.
+  studioMotion.bar.close:
+    text: Close message
+    note: Spoken name of the button with a cross that puts the bar away.
+
+  studioMotion.replay.label:
+    text: Replay
+    note: A small label at the start of the bar, so a replay is never taken for a search under way.
+  studioMotion.replay.pause:
+    text: Pause
+    note: Button. Holds the replay where it is.
+  studioMotion.replay.play:
+    text: Play
+    note: Button. Goes on with the replay.
+  studioMotion.replay.next:
+    text: Next step
+    note: Button. Holds the replay and shows the next thing autofill did.
+  studioMotion.replay.end:
+    text: End replay
+    note: Button. Goes back to the filled grid.
+  studioMotion.replay.skipping:
+    text: "Skipping ahead. Step {step} of {steps}."
+    args: { step: number, steps: number }
+    note: Shown while the replay goes quickly through the middle of a long run. Numbers are how many steps autofill took.
+
+  studioMotion.step.next:
+    text: "{entry} is next. {count, plural, one {# word fits it.} other {# words fit it.}}"
+    args: { entry: string, count: number }
+    note: A step of autofill. entry is an entry's name, such as 51 Down. count is how many words fit it.
+  studioMotion.step.goesIn:
+    text: "{word} goes in at {entry}."
+    args: { word: string, entry: string }
+    note: A step of autofill. word is in capitals. entry is an entry's name, such as 51 Down.
+  studioMotion.step.deadEnd:
+    text: "With {word} at {entry}, {crossing} can't be filled. Trying another word."
+    args: { word: string, entry: string, crossing: string }
+    note: A step of autofill. The word was put in and left a crossing entry with no words, so it came out. entry and crossing are entries' names, such as 51 Down.
+  studioMotion.step.wordFails:
+    text: "{word} doesn't work at {entry}. Trying another word."
+    args: { word: string, entry: string }
+    note: A step of autofill, when it is not known which other entry was left with no words. entry is an entry's name, such as 51 Down.
+  studioMotion.step.comesOut:
+    text: "{word} comes out of {entry}."
+    args: { word: string, entry: string }
+    note: A step of autofill. A word that was in the grid is taken out again. entry is an entry's name, such as 51 Down.
+  studioMotion.step.noneLeft:
+    text: "No word works at {entry}. Going back to the entry before it."
+    args: { entry: string }
+    note: A step of autofill. Every word was tried there, so an earlier word must be wrong. entry is an entry's name, such as 51 Down.
+  studioMotion.step.startsAgain:
+    text: Starting again from the beginning.
+    note: A step of autofill. It takes out every word it put in and tries a different way.
+  studioMotion.step.filled:
+    text: Every entry is filled.
+    note: The last step of autofill.
+  studioMotion.step.cannotBeFilled:
+    text: Every way was tried. This grid can't be filled.
+    note: The last step of autofill, when no fill exists with this word list and minimum score.
+  studioMotion.step.outOfTime:
+    text: Autofill ran out of time.
+    note: The last step of autofill, when it stopped before it knew.
+
+  studioMotion.build.start:
+    text: The theme entries go in.
+    note: The first step of making a grid around the maker's theme entries.
+  studioMotion.build.moves:
+    text: "{word} goes somewhere else."
+    args: { word: string }
+    note: A step of making a grid. word is a theme entry, in capitals, that is put in a different place.
+  studioMotion.build.rearranged:
+    text: The theme entries go in different places.
+    note: A step of making a grid. More than one theme entry is moved.
+  studioMotion.build.noBlackSquares:
+    text: No black squares work with the theme entries here.
+    note: Why autofill gave up a way of placing the theme entries. Every pattern of black squares breaks a rule or leaves an entry with no words.
+  studioMotion.build.cannotBeFilled:
+    text: The grid with these black squares can't be filled.
+    note: Why autofill gave up a pattern of black squares. Every possibility was tried.
+  studioMotion.build.tooLong:
+    text: This way took too long.
+    note: Why autofill gave up a way of placing the theme entries. It may still be possible.
+  studioMotion.build.works:
+    text: This way works. The theme entries stay here.
+    note: A step of making a grid. These places, and the black squares that come next, are the ones in the finished grid.
+  studioMotion.build.blackSquares:
+    text: The black squares go in around them.
+    note: A step of making a grid, after the theme entries are in their places.
+
+  studioMotion.steps.show:
+    text: Show steps
+    note: Button. Opens a list of what autofill did, one sentence a step. Takes the place of Replay for people who asked their system for less motion.
+  studioMotion.steps.hide:
+    text: Hide steps
+    note: Button. Closes the list of what autofill did.
+  studioMotion.steps.name:
+    text: What autofill did
+    note: Spoken name of the list of steps.
+  studioMotion.steps.left:
+    text: "{count, plural, one {# step in between is not listed} other {# steps in between are not listed}}"
+    args: { count: number }
+    note: A line in the middle of the list of steps, when there are too many to list.
+
+  studioMotion.animation.title:
+    text: Autofill animation
+    note: Heading of the choice of what the grid shows while autofill works.
+  studioMotion.animation.letters:
+    text: Letters as they are tried
+    note: A choice of what the grid shows while autofill works. The usual one.
+  studioMotion.animation.heatMap:
+    text: Heat map of words that fit
+    note: A choice of what the grid shows while autofill works. Each empty square is tinted by how few words fit its entries.
+  studioMotion.animation.none:
+    text: No animation
+    note: A choice of what the grid shows while autofill works. The letters appear when it is done.
+  studioMotion.animation.heatKey:
+    text: "Darker: fewer words fit. A ring: autofill keeps failing there."
+    note: What the marks of the heat map mean. Shown in the bar while the heat map is on.
+
+  studioMotion.explain.title:
+    text: How autofill works
+    note: Title of a short explanation that plays over a small grid.
+  studioMotion.explain.words:
+    text: Every empty entry starts with all the words in the word list that fit it. The darker a square, the fewer.
+    note: The first of six steps of the explanation. The grid beside it is tinted.
+  studioMotion.explain.hardest:
+    text: Autofill picks the hardest entry, the one with the fewest words that fit.
+    note: The second of six steps of the explanation.
+  studioMotion.explain.goesIn:
+    text: It puts in one of the best words that fit.
+    note: The third of six steps of the explanation. Best means the highest score in the word list.
+  studioMotion.explain.crossings:
+    text: Fewer words now fit the entries that cross it, because one of their letters is set.
+    note: The fourth of six steps of the explanation.
+  studioMotion.explain.deadEnd:
+    text: If a crossing entry is left with no words, the word comes out and another goes in.
+    note: The fifth of six steps of the explanation.
+  studioMotion.explain.rest:
+    text: It goes on, one entry at a time, until every entry is filled.
+    note: The last of six steps of the explanation.
+  studioMotion.explain.real:
+    text: This is a real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list. It doesn't use AI.
+    note: Under the explanation. The grid is not drawn to a script.
+  studioMotion.explain.step:
+    text: "Step {step} of {steps}"
+    args: { step: number, steps: number }
+    note: Where the explanation is.
+  studioMotion.explain.back:
+    text: Back
+    note: Button. The step before.
+  studioMotion.explain.next:
+    text: Next
+    note: Button. The step after.
+
+  studioMotion.actions.replay:
+    text: Replay autofill
+    note: A command. Plays what autofill last did again, slowed down.
+  studioMotion.actions.nothingToReplay:
+    text: Autofill has not filled this grid, or the grid has changed since.
+    note: Why Replay autofill is not available.
+  studioMotion.actions.animation:
+    text: "Autofill animation: {name}"
+    args: { name: string }
+    note: A command that sets what the grid shows while autofill works. name is one of the choices, such as No animation.
