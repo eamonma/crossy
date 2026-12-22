@@ -18,6 +18,14 @@ import {
 const p = (search: string): URLSearchParams => new URLSearchParams(search);
 
 describe("parseRoute (paths select the surface)", () => {
+  it("opens home for a game address that cannot be decoded", () => {
+    expect(parseRoute("/game/%", p(""))).toEqual({ kind: "home" });
+    expect(parseRoute("/game/a%2Fb", p(""))).toEqual({
+      kind: "game",
+      gameId: "a/b",
+    });
+  });
+
   it("maps the path routes", () => {
     expect(parseRoute("/", p(""))).toEqual({ kind: "home" });
     expect(parseRoute("/puzzles", p(""))).toEqual({ kind: "puzzles" });

@@ -188,8 +188,9 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (segments[0] === "auth" && segments[1] === "confirm") {
     return { kind: "auth-confirm" };
   }
-  if (segments[0] === "game" && segments[1] !== undefined) {
-    return gameRoute(decodeURIComponent(segments[1]), params);
+  if (segments[0] === "game") {
+    const gameId = decoded(segments[1]);
+    if (gameId !== null) return gameRoute(gameId, params);
   }
   return { kind: "home" };
 }
