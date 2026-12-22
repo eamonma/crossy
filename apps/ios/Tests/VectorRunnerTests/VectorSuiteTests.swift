@@ -265,6 +265,7 @@ final class VectorExecutionTests: XCTestCase {
     func test_executeNavigation() throws { try execute(.navigation) }
     func test_executeCompletion() throws { try execute(.completion) }
     func test_executeCheck() throws { try execute(.check) }
+    func test_executeNumbering() throws { try execute(.numbering) }
     func test_executeClientStore() throws { try execute(.clientStore) }
     func test_executeClueRuns() throws { try execute(.clueRuns) }
 
@@ -282,7 +283,7 @@ final class VectorExecutionTests: XCTestCase {
         if manifest.families.contains(family) {
             let labels = files.flatMap(\.caseLabels)
             throw XCTSkip(
-                "\(family.rawValue): \(labels.count) case(s) skipped, CrossyEngine unimplemented until Wave 3 - "
+                "\(family.rawValue): \(labels.count) case(s) skipped until CrossyEngine binds the family (vectors.skip.json) - "
                     + labels.joined(separator: "; "))
         }
         // A skipped cluster runs nowhere here; test_skippedClusters below surfaces it.

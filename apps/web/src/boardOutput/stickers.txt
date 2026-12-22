@@ -1,0 +1,11 @@
+<div class="board-stickers" style="--board-cols:6" aria-hidden="true">
+<div class="sticker" style="left:41.2037037037037%;top:35%;--tilt:-11deg">
+<span class="sticker-pop sticker-pop--in" aria-hidden="true">⭐</span>
+</div>
+<div class="sticker" style="left:46.75925925925926%;top:58.333333333333336%;--tilt:12deg">
+<span class="sticker-pop sticker-pop--in" aria-hidden="true">⭐</span>
+</div>
+<div class="sticker" style="left:65.74074074074075%;top:78.33333333333333%;--tilt:-9deg">
+<span class="sticker-pop sticker-pop--in" aria-hidden="true">⭐</span>
+</div>
+</div>

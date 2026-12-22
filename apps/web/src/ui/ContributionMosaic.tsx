@@ -43,9 +43,9 @@ import {
   WASH_ALPHA,
 } from "./mosaicReveal";
 import { isolationAlpha } from "./mosaicIsolation";
-import { SquareValue } from "./SquareValue";
-
-const CELL = 36;
+import { SquareValue } from "../grid/parts/SquareValue";
+import { PLACE } from "../grid/corners";
+import { UNIT, viewBoxOf, xOf, yOf } from "../grid/units";
 
 /** The on-screen letter color: the theme's ink token (light ground = near-black, dark ground = light),
  * not the baked-in light-ground INK the share plate uses. The mosaic draws letters through this so the
@@ -470,7 +470,7 @@ export function ContributionMosaic({
   return (
     <svg
       className="board board-mosaic ph-no-capture"
-      viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
+      viewBox={viewBoxOf(puzzle)}
       role="img"
       aria-label={ariaLabel}
     >
@@ -479,26 +479,26 @@ export function ContributionMosaic({
             without ever painting past the frame. The generous filter region keeps the gaussian
             from clipping its own falloff inside the layer. */}
         <clipPath id={clipId}>
-          <rect x={0} y={0} width={cols * CELL} height={rows * CELL} />
+          <rect x={0} y={0} width={cols * UNIT} height={rows * UNIT} />
         </clipPath>
         <filter id={filterId} x="-15%" y="-15%" width="130%" height="130%">
-          <feGaussianBlur stdDeviation={blurRadius(CELL)} />
+          <feGaussianBlur stdDeviation={blurRadius(UNIT)} />
         </filter>
       </defs>
 
       {(() => {
         const nodes = [];
         for (let index = 0; index < cols * rows; index += 1) {
-          const x = (index % cols) * CELL;
-          const y = Math.floor(index / cols) * CELL;
+          const x = xOf(puzzle, index);
+          const y = yOf(puzzle, index);
           const isBlock = puzzle.blocks.has(index);
           nodes.push(
             <rect
               key={`bg-${index}`}
               x={x}
               y={y}
-              width={CELL}
-              height={CELL}
+              width={UNIT}
+              height={UNIT}
               fill={`var(--cell-${isBlock ? "block" : "default"})`}
               stroke="var(--stroke)"
               strokeWidth={0.6}
@@ -520,10 +520,10 @@ export function ContributionMosaic({
               else rectRefs.current.delete(cell.index);
             }}
             className="mosaic-color"
-            x={cell.col * CELL}
-            y={cell.row * CELL}
-            width={CELL}
-            height={CELL}
+            x={cell.col * UNIT}
+            y={cell.row * UNIT}
+            width={UNIT}
+            height={UNIT}
             fill={cell.color}
             fillOpacity={isolationAlpha(ownerMap[cell.index], isolatedId)}
             style={initialRectStyle}
@@ -549,8 +549,8 @@ export function ContributionMosaic({
               cell.row,
               cols,
               rows,
-              CELL,
-              blurOverscan(CELL),
+              UNIT,
+              blurOverscan(UNIT),
             );
             return (
               <rect
@@ -574,10 +574,10 @@ export function ContributionMosaic({
           nodes.push(
             <rect
               key={`block-${index}`}
-              x={(index % cols) * CELL}
-              y={Math.floor(index / cols) * CELL}
-              width={CELL}
-              height={CELL}
+              x={xOf(puzzle, index)}
+              y={yOf(puzzle, index)}
+              width={UNIT}
+              height={UNIT}
               fill="var(--cell-block)"
               stroke="var(--stroke)"
               strokeWidth={0.6}
@@ -588,8 +588,8 @@ export function ContributionMosaic({
       })()}
 
       {cells.map((cell) => {
-        const x = cell.col * CELL;
-        const y = cell.row * CELL;
+        const x = cell.col * UNIT;
+        const y = cell.row * UNIT;
         const number = puzzle.numbers.get(cell.index);
         return (
           <g key={cell.index}>
@@ -597,10 +597,10 @@ export function ContributionMosaic({
               // The clue number rides in ink; the field never hides it enough to matter and the
               // wash keeps the solved board legible. It carries no attribution, so it never animates.
               <text
-                x={x + 2}
-                y={y + 10}
-                fontSize={10}
-                fontWeight={700}
+                x={x + PLACE.number.x}
+                y={y + PLACE.number.y}
+                fontSize={PLACE.number.size}
+                fontWeight={PLACE.number.weight}
                 fill="var(--clue-number)"
                 opacity={
                   staticState === "field" || staticState === "plate" ? 0 : 1
@@ -632,8 +632,8 @@ export function ContributionMosaic({
         className="board-frame"
         x={1}
         y={1}
-        width={cols * CELL - 2}
-        height={rows * CELL - 2}
+        width={cols * UNIT - 2}
+        height={rows * UNIT - 2}
         fill="none"
         stroke="var(--board-frame)"
         strokeWidth={2}

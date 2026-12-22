@@ -1,7 +1,7 @@
 // The Studio (/studio): making crosswords. An empty page for now, behind the studio feature
 // (ANALYTICS.md, "Feature flags"). App loads this module only for an account that has it, so
 // everything the Studio needs is imported from here down and nothing outside imports it.
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { PageTitle } from "../ui/primitives";
 

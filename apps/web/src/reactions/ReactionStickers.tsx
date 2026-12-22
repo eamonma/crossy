@@ -18,13 +18,13 @@
 // wrapper), and the glyph size is container-query units against the overlay (styles.css), so no
 // script measures anything.
 import type { CSSProperties } from "react";
+import { UNIT, xOf, yOf } from "../grid/units";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import type { ReactionBurst, ReactionEntry } from "./reactionModel";
 
-// The grid's 36-unit cell module (CrosswordGrid CELL) and the sticker geometry retuned by the
+// The sticker geometry, in the square's own 36 units, retuned by the
 // owner rulings 2026-07-14: ~64% of the module, near-centered with a slight lower-left bias,
 // ±8-unit seeded scatter (bleed possible, not a goal), ±8-12° seeded tilt.
-const MODULE = 36;
 const STICKER_CENTER_X = 17;
 const STICKER_CENTER_Y = 20;
 const STICKER_SCATTER = 8;
@@ -64,12 +64,10 @@ function Sticker({
   const spread = STICKER_SCATTER * 2 + 1;
   const jitterX = ((seed >> 1) % spread) - STICKER_SCATTER;
   const jitterY = ((seed >> 4) % spread) - STICKER_SCATTER;
-  const col = entry.cell % cols;
-  const row = Math.floor(entry.cell / cols);
-  const leftPct =
-    ((col * MODULE + STICKER_CENTER_X + jitterX) / (MODULE * cols)) * 100;
-  const topPct =
-    ((row * MODULE + STICKER_CENTER_Y + jitterY) / (MODULE * rows)) * 100;
+  const x = xOf({ cols }, entry.cell);
+  const y = yOf({ cols }, entry.cell);
+  const leftPct = ((x + STICKER_CENTER_X + jitterX) / (UNIT * cols)) * 100;
+  const topPct = ((y + STICKER_CENTER_Y + jitterY) / (UNIT * rows)) * 100;
   return (
     <StickerAt
       entry={entry}
@@ -167,10 +165,10 @@ function Burst({
   cols: number;
   rows: number;
 }) {
-  const col = burst.cell % cols;
-  const row = Math.floor(burst.cell / cols);
-  const leftPct = ((col * MODULE + MODULE / 2) / (MODULE * cols)) * 100;
-  const topPct = ((row * MODULE + MODULE / 2) / (MODULE * rows)) * 100;
+  const x = xOf({ cols }, burst.cell);
+  const y = yOf({ cols }, burst.cell);
+  const leftPct = ((x + UNIT / 2) / (UNIT * cols)) * 100;
+  const topPct = ((y + UNIT / 2) / (UNIT * rows)) * 100;
   return (
     <div className="burst" style={{ left: `${leftPct}%`, top: `${topPct}%` }}>
       {Array.from({ length: burst.particles }, (_, i) => (

@@ -56,6 +56,12 @@ private fun isFillMap(x: JsonElement?): Boolean {
     return obj.all { (key, value) -> isDecimalKey(key) && isString(value) }
 }
 
+/** Sparse map of decimal square index to an integer (numbering). */
+private fun isIntMap(x: JsonElement?): Boolean {
+    val obj = x as? JsonObject ?: return false
+    return obj.all { (key, value) -> isDecimalKey(key) && isInt(value) }
+}
+
 /** Sparse map of decimal cell index to a non-empty solution string. */
 private fun isSolutionMap(x: JsonElement?): Boolean {
     val obj = x as? JsonObject ?: return false
@@ -272,6 +278,44 @@ fun navigationShapeProblems(c: JsonObject): List<String> {
             if (!isBool(then["clear"])) problems.add("then.clear: boolean required")
             if (w["prefs"] != null) problems += navPrefsProblems(w["prefs"])
         }
+    }
+    return problems
+}
+
+/** A grid pattern and every number and entry it has. A closed shape, like navigation's. */
+fun numberingShapeProblems(c: JsonObject): List<String> {
+    val problems = mutableListOf<String>()
+    problems += unknownKeys(c, listOf("name", "given", "then"), "case")
+    if (!isString(c["name"])) problems.add("name: string required")
+    val given = c["given"] as? JsonObject
+    if (given == null) {
+        problems.add("given: object required")
+    } else {
+        problems += unknownKeys(given, listOf("cols", "rows", "blocks", "voids", "bars"), "given")
+        for (side in listOf("cols", "rows")) {
+            val length = intOf(given[side])
+            if (length == null || length < 0) problems.add("given.$side: non-negative integer required")
+        }
+        if (!isIntArray(given["blocks"])) problems.add("given.blocks: int[] required")
+        if (given["voids"] != null && !isIntArray(given["voids"])) problems.add("given.voids: int[] when present")
+        val bars = given["bars"]
+        if (bars != null && !(isIntMap(bars) && (bars as JsonObject).values.all { intOf(it) in 1..3 })) {
+            problems.add("given.bars: sparse map of square index to 1, 2 or 3")
+        }
+    }
+    val then = c["then"] as? JsonObject
+    if (then == null) {
+        problems.add("then: object required")
+        return problems
+    }
+    problems += unknownKeys(then, listOf("numbers", "across", "down"), "then")
+    if (!isIntMap(then["numbers"])) problems.add("then.numbers: sparse map of square index to integer")
+    for (direction in listOf("across", "down")) {
+        val entries = then[direction] as? JsonArray
+        val ok = entries != null && entries.all { entry ->
+            entry is JsonObject && entry.size == 2 && isInt(entry["number"]) && isIntArray(entry["squares"])
+        }
+        if (!ok) problems.add("then.$direction: array of { number, squares }")
     }
     return problems
 }
@@ -493,6 +537,7 @@ fun shapeProblems(family: VectorFamily, c: JsonObject): List<String> = when (fam
     VectorFamily.NAVIGATION -> navigationShapeProblems(c)
     VectorFamily.COMPLETION -> completionShapeProblems(c)
     VectorFamily.CHECK -> checkShapeProblems(c)
+    VectorFamily.NUMBERING -> numberingShapeProblems(c)
     VectorFamily.CLIENT_STORE -> clientStoreShapeProblems(c)
     VectorFamily.CLUE_RUNS -> clueRunsShapeProblems(c)
 }

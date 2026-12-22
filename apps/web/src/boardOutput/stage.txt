@@ -1,0 +1,345 @@
+<svg class="board ph-no-capture eg-board" viewBox="0 0 216 180" role="img" data-interactive="" aria-label="board">
+<g>
+<rect x="0" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="0" class="eg-wash" x="0.3" y="0.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="0" class="eg-wash" x="2.6" y="2.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="2" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">1</text>
+<text data-letter="0" data-x0="0" data-y0="0" data-value="A" fill="var(--letter)" x="18" y="32" font-size="24" text-anchor="middle">
+<tspan x="18" y="32">A</tspan>
+</text>
+</g>
+<g>
+<rect x="36" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="1" class="eg-wash" x="36.3" y="0.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="1" class="eg-wash" x="38.6" y="2.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<circle cx="54" cy="18" r="17.142857142857142" fill="none" stroke="var(--circle)" stroke-width="0.8">
+</circle>
+<text x="38" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">2</text>
+<text data-letter="1" data-x0="36" data-y0="0" data-value="ON" fill="var(--letter)" x="54" y="29.55" font-size="17" text-anchor="middle" letter-spacing="0.51">
+<tspan x="54" y="29.55">ON</tspan>
+</text>
+</g>
+<g>
+<rect x="72" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="2" class="eg-wash" x="72.3" y="0.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="2" class="eg-wash" x="74.6" y="2.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="74" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">3</text>
+<text data-letter="2" data-x0="72" data-y0="0" data-value="TEN" fill="var(--letter)" x="90" y="28.5" font-size="14" text-anchor="middle" letter-spacing="0.42">
+<tspan x="90" y="28.5">TEN</tspan>
+</text>
+</g>
+<g>
+<rect x="108" y="0" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+</g>
+<g>
+<rect x="144" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="4" class="eg-wash" x="144.3" y="0.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="4" class="eg-wash" x="146.6" y="2.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="146" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">4</text>
+<text data-letter="4" data-x0="144" data-y0="0" data-value="" fill="var(--letter)" x="162" y="32" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="180" y="0" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="5" class="eg-wash" x="180.3" y="0.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="5" class="eg-wash" x="182.6" y="2.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="182" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">5</text>
+<text data-letter="5" data-x0="180" data-y0="0" data-value="" fill="var(--letter)" x="198" y="32" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="0" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="6" class="eg-wash" x="0.3" y="36.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="6" class="eg-wash" x="2.6" y="38.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="2" y="46" font-size="10" font-weight="700" fill="var(--clue-number)">6</text>
+<text data-letter="6" data-x0="0" data-y0="36" data-value="W" fill="var(--letter)" x="18" y="68" font-size="24" text-anchor="middle">
+<tspan x="18" y="68">W</tspan>
+</text>
+</g>
+<g>
+<rect x="36" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="7" class="eg-wash" x="36.3" y="36.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="7" class="eg-wash" x="38.6" y="38.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="7" data-x0="36" data-y0="36" data-value="STAR" fill="var(--letter)" x="54" y="63.625" font-size="11.5" text-anchor="middle" letter-spacing="0.345">
+<tspan x="54" y="63.625">STAR</tspan>
+</text>
+</g>
+<g>
+<rect x="72" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="8" class="eg-wash" x="72.3" y="36.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="8" class="eg-wash" x="74.6" y="38.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="8" data-x0="72" data-y0="36" data-value="HEART" fill="var(--letter)" x="90" y="57.51" font-size="11" text-anchor="middle" letter-spacing="0.32999999999999996">
+<tspan x="90" y="57.51">HEA</tspan>
+<tspan x="90" y="69.39">RT</tspan>
+</text>
+</g>
+<g>
+<rect x="108" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="9" class="eg-wash" x="108.3" y="36.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="9" class="eg-wash" x="110.6" y="38.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="9" data-x0="108" data-y0="36" data-value="" fill="var(--letter)" x="126" y="68" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="144" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="10" class="eg-wash" x="144.3" y="36.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<circle data-shaded="10" cx="162" cy="54" r="17.142857142857142" fill="var(--clue-number)" fill-opacity="0.18" pointer-events="none">
+</circle>
+<rect data-ring="10" class="eg-wash" x="146.6" y="38.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="10" data-x0="144" data-y0="36" data-value="" fill="var(--letter)" x="162" y="68" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="180" y="36" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="11" class="eg-wash" x="180.3" y="36.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="11" class="eg-wash" x="182.6" y="38.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="11" data-x0="180" data-y0="36" data-value="" fill="var(--letter)" x="198" y="68" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="0" y="72" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="12" class="eg-wash" x="0.3" y="72.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="12" class="eg-wash" x="2.6" y="74.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="2" y="82" font-size="10" font-weight="700" fill="var(--clue-number)">7</text>
+<text data-letter="12" data-x0="0" data-y0="72" data-value="BLACKBERRY" fill="var(--letter)" x="18" y="93.852" font-size="9.2" text-anchor="middle" letter-spacing="0.27599999999999997">
+<tspan x="18" y="93.852">BLACK</tspan>
+<tspan x="18" y="103.788">BERRY</tspan>
+</text>
+</g>
+<g>
+<rect x="36" y="72" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="13" class="eg-wash" x="36.3" y="72.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="13" class="eg-wash" x="38.6" y="74.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="13" data-x0="36" data-y0="72" data-value="" fill="var(--letter)" x="54" y="104" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="72" y="72" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+</g>
+<g>
+<rect x="108" y="72" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+</g>
+<g>
+<rect x="144" y="72" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="16" class="eg-wash" x="144.3" y="72.3" width="35.4" height="35.4" style="opacity: 0.3;" fill="#3BC7B4">
+</rect>
+<rect data-ring="16" class="eg-wash" x="146.6" y="74.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="146" y="82" font-size="10" font-weight="700" fill="var(--clue-number)">8</text>
+<text data-letter="16" data-x0="144" data-y0="72" data-value="Z" fill="var(--letter)" x="162" y="104" font-size="24" text-anchor="middle">
+<tspan x="162" y="104">Z</tspan>
+</text>
+</g>
+<g>
+<rect x="180" y="72" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="17" class="eg-wash" x="180.3" y="72.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="17" class="eg-wash" x="182.6" y="74.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 1;" stroke="#3BC7B4">
+</rect>
+<text data-letter="17" data-x0="180" data-y0="72" data-value="SPADE" fill="var(--letter)" x="198" y="93.50999999999999" font-size="11" text-anchor="middle" letter-spacing="0.32999999999999996">
+<tspan x="198" y="93.50999999999999">SPA</tspan>
+<tspan x="198" y="105.39">DE</tspan>
+</text>
+</g>
+<g>
+<rect x="0" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="18" class="eg-wash" x="0.3" y="108.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="18" class="eg-wash" x="2.6" y="110.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="2" y="118" font-size="10" font-weight="700" fill="var(--clue-number)">9</text>
+<text data-letter="18" data-x0="0" data-y0="108" data-value="" fill="var(--letter)" x="18" y="140" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="36" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="19" class="eg-wash" x="36.3" y="108.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="19" class="eg-wash" x="38.6" y="110.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="19" data-x0="36" data-y0="108" data-value="" fill="var(--letter)" x="54" y="140" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="72" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="20" class="eg-wash" x="72.3" y="108.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="20" class="eg-wash" x="74.6" y="110.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="20" data-x0="72" data-y0="108" data-value="" fill="var(--letter)" x="90" y="140" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="108" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="21" class="eg-wash" x="108.3" y="108.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<circle data-shaded="21" cx="126" cy="126" r="17.142857142857142" fill="var(--clue-number)" fill-opacity="0.18" pointer-events="none">
+</circle>
+<rect data-ring="21" class="eg-wash" x="110.6" y="110.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="110" y="118" font-size="10" font-weight="700" fill="var(--clue-number)">10</text>
+<text data-letter="21" data-x0="108" data-y0="108" data-value="M" fill="var(--letter)" x="126" y="140" font-size="24" text-anchor="middle">
+<tspan x="126" y="140">M</tspan>
+</text>
+</g>
+<g>
+<rect x="144" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="22" class="eg-wash" x="144.3" y="108.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="22" class="eg-wash" x="146.6" y="110.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="22" data-x0="144" data-y0="108" data-value="" fill="var(--letter)" x="162" y="140" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="180" y="108" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="23" class="eg-wash" x="180.3" y="108.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="23" class="eg-wash" x="182.6" y="110.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="23" data-x0="180" data-y0="108" data-value="" fill="var(--letter)" x="198" y="140" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="0" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="24" class="eg-wash" x="0.3" y="144.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="24" class="eg-wash" x="2.6" y="146.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="2" y="154" font-size="10" font-weight="700" fill="var(--clue-number)">11</text>
+<text data-letter="24" data-x0="0" data-y0="144" data-value="" fill="var(--letter)" x="18" y="176" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="36" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="25" class="eg-wash" x="36.3" y="144.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="25" class="eg-wash" x="38.6" y="146.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="25" data-x0="36" data-y0="144" data-value="" fill="var(--letter)" x="54" y="176" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="72" y="144" width="36" height="36" fill="var(--cell-block)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+</g>
+<g>
+<rect x="108" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="27" class="eg-wash" x="108.3" y="144.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="27" class="eg-wash" x="110.6" y="146.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text x="110" y="154" font-size="10" font-weight="700" fill="var(--clue-number)">12</text>
+<text data-letter="27" data-x0="108" data-y0="144" data-value="" fill="var(--letter)" x="126" y="176" font-size="24" text-anchor="middle">
+</text>
+</g>
+<g>
+<rect x="144" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="28" class="eg-wash" x="144.3" y="144.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="28" class="eg-wash" x="146.6" y="146.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<circle cx="162" cy="162" r="17.142857142857142" fill="none" stroke="var(--circle)" stroke-width="0.8">
+</circle>
+<text data-letter="28" data-x0="144" data-y0="144" data-value="7" fill="var(--letter)" x="162" y="176" font-size="24" text-anchor="middle">
+<tspan x="162" y="176">7</tspan>
+</text>
+</g>
+<g>
+<rect x="180" y="144" width="36" height="36" fill="var(--cell-default)" stroke="var(--stroke)" stroke-width="0.6">
+</rect>
+<rect data-wash="29" class="eg-wash" x="180.3" y="144.3" width="35.4" height="35.4" style="opacity: 0;">
+</rect>
+<rect data-ring="29" class="eg-wash" x="182.6" y="146.6" width="30.8" height="30.8" rx="2" fill="none" stroke-width="2.4" style="opacity: 0;">
+</rect>
+<text data-letter="29" data-x0="180" data-y0="144" data-value="I" fill="var(--letter)" x="198" y="176" font-size="24" text-anchor="middle">
+<tspan x="198" y="176">I</tspan>
+</text>
+</g>
+<g class="eg-dots">
+<circle cx="101.5" cy="6.5" r="2" fill="var(--letter)">
+</circle>
+<circle cx="209.5" cy="150.5" r="2" fill="var(--letter)">
+</circle>
+</g>
+<path data-veil="true" class="eg-veil" fill-rule="evenodd" d="M0 0H216V180H0ZM108 0h36v36h-36ZM72 72h36v36h-36ZM108 72h36v36h-36ZM72 144h36v36h-36ZM0 36h36v36h-36ZM36 36h36v36h-36ZM72 36h36v36h-36ZM108 36h36v36h-36ZM144 36h36v36h-36ZM180 36h36v36h-36ZM36 0h36v36h-36ZM36 72h36v36h-36ZM36 108h36v36h-36ZM36 144h36v36h-36Z" data-strong="" style="opacity: 1;">
+</path>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<rect data-flash="true" width="36" height="36" style="opacity: 0;">
+</rect>
+<path data-outline="true" class="eg-outline" fill="none" stroke="var(--letter)" stroke-width="2.6" stroke-linecap="square" d="M0 36h36M0 72h36M0 36v36M72 36h36M72 72h36M108 36h36M108 72h36M144 36h36M144 72h36M180 36h36M180 72h36M216 36v36M36 0h36M36 0v36M72 0v36M36 72v36M72 72v36M36 108v36M72 108v36M36 180h36M36 144v36M72 144v36" style="opacity: 1;">
+</path>
+<rect class="board-frame" x="1" y="1" width="214" height="178" fill="none" stroke="var(--board-frame)" stroke-width="2">
+</rect>
+</svg>

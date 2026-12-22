@@ -28,8 +28,27 @@ export const REPO_ROOT = resolve(
   "../../..",
 );
 
-export const TS_PLATFORMS = ["web", "extension", "server"] as const;
-export type TsPlatform = (typeof TS_PLATFORMS)[number];
+/**
+ * The TypeScript tables. The web has two: the Studio's surfaces (`studio`, `studioClues` and the
+ * rest) have a table of their own, so a person who only solves never downloads their words
+ * (docs/design/copy-catalog.md §6). A table is one object, and a bundler keeps all of it.
+ */
+export const TS_TABLES = ["web", "studio", "extension", "server"] as const;
+export type TsTable = (typeof TS_TABLES)[number];
+
+/** Whether a surface is the Studio's: its name is `studio`, or `studio` and a capital. */
+export const isStudioSurface = (name: string): boolean =>
+  /^studio(?![a-z])/.test(name);
+
+/** One TypeScript table's source. */
+export function emitTable(catalog: Catalog, table: TsTable): string {
+  if (table !== "web" && table !== "studio")
+    return emitTypeScript(catalog, table);
+  const surfaces = catalog.surfaces.filter(
+    (s) => isStudioSurface(s.name) === (table === "studio"),
+  );
+  return emitTypeScript({ ...catalog, surfaces }, "web", table);
+}
 
 const IOS = "apps/ios/Sources/CrossyCopy";
 const IOS_LPROJ = `${IOS}/Resources/en.lproj`;
@@ -42,7 +61,7 @@ const ANDROID_VALUES = "apps/android/ui/src/main/res/values";
 const EXTENSION_LOCALE = "apps/extension/public/_locales/en";
 
 export const PATHS = {
-  ts: (platform: TsPlatform) => `packages/copy/generated/${platform}.ts`,
+  ts: (table: TsTable) => `packages/copy/generated/${table}.ts`,
   swift: `${IOS}/Copy.swift`,
   iosStrings: (table: string) => `${IOS_LPROJ}/${table}.strings`,
   iosStringsdict: (table: string) => `${IOS_LPROJ}/${table}.stringsdict`,
@@ -78,8 +97,7 @@ export const OWNED: readonly { dir: string; pattern: RegExp }[] = [
 
 export function generate(catalog: Catalog): Map<string, string> {
   const out = new Map<string, string>();
-  for (const p of TS_PLATFORMS)
-    out.set(PATHS.ts(p), emitTypeScript(catalog, p));
+  for (const t of TS_TABLES) out.set(PATHS.ts(t), emitTable(catalog, t));
   out.set(PATHS.swift, emitSwift(catalog));
   for (const s of catalog.surfaces) {
     if (s.platforms.includes("ios")) {
