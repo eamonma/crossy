@@ -17,7 +17,9 @@ The product bet: the multiplayer layer is the product. Single-player crossword a
 
 Scope for v4: private games among friends, joined by link.
 
-Non-goals for v4, recorded so nobody quietly builds them: offline solving, a public puzzle registry or discovery surface, a puzzle constructor, AI features, analytics UI (the data is kept, see D16), Android.
+The **Studio** (`/studio`) is where people make crosswords, alone, to solve with friends in a room; `design/studio/ARCHITECTURE.md` holds its design.
+
+Non-goals for v4, recorded so nobody quietly builds them: offline solving, a public puzzle registry or discovery surface, AI features, analytics UI (the data is kept, see D16), Android.
 
 ## 2. The domain, briefly
 
@@ -237,6 +239,9 @@ Screen seats add one more read the other way (PROTOCOL.md section 12b): the sess
 | `game_picks`    | API     | a completed room's endgame picks, chosen once: `game_id` (PK), `picker_version`, `picks` (jsonb `{ windowSeconds, picks }`, structured picks, no letter), `computed_at`; written on the first read of `GET /games/{id}/picks`, never updated (no UPDATE grant), no session grant (migration 0016, `design/post-game/ENDGAME.md` section 8) |
 | `screen_seats`  | API     | screen seats, TVs paired to one game (PROTOCOL.md section 12b): `seat_id`, `game_id`, `paired_by`, the pairer's `joined_at` copied at redemption, `token_hash` (SHA-256 hex; the token is never stored), `created_at`, `expires_at` (`created_at` plus 12 h), `first_used_at` (the seat credential's first request), `revoked_at`; SELECT grant to the session, which admits and gates seats by it and never writes it |
 | `screen_pairings` | API   | a TV's pairing before and at redemption (PROTOCOL.md section 12b): `pairing_id`, `code` (unique among pairings still waiting), `poll_secret_hash`, `created_at`, `expires_at` (10 minutes), `seat_id` once a member redeems it; no session grant (migration 0018) |
+| `studio_puzzles` | API    | a puzzle being made in the Studio, letters included: one row per puzzle with the whole document, its `revision` and the columns its list shows; no session grant (INV-S10, `design/studio/ARCHITECTURE.md` section 9) |
+| `studio_snapshots` | API  | unchanging copies of a Studio document; no UPDATE grant (INV-S8), no session grant |
+| `studio_versions` | API   | the versions a maker can see, each a pointer to a snapshot; no session grant |
 | `game_state`    | session | `status`, `board` (jsonb), `last_seq`, `first_fill_at`, `completed_at`, `abandoned_at`, `stats`, `recent_command_ids` (bounded ring of the last K applied `commandId`s) |
 | `cell_events`   | session | append-only event log                                                                               |
 | `check_events`  | session | append-only room-check log: `(game_id, seq, user_id, at)` per accepted check (the passing `puzzleChecked`; D27, D32) |
