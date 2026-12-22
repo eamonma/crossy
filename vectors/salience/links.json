@@ -1,0 +1,1576 @@
+[
+  {
+    "name": "D26: a hyphenated reference",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "42-Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["42D"]
+    }
+  },
+  {
+    "name": "D26: a spaced reference",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17 Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A"]
+    }
+  },
+  {
+    "name": "D26: a reference in a sentence",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "See 42-Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["42D"]
+    }
+  },
+  {
+    "name": "D26: a reference in brackets, and one with an apostrophe",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "Opposite of 17-Across's end (see 42-Down)",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "42D"]
+    }
+  },
+  {
+    "name": "D26 INV-1: the direction word in any ASCII case",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "42-DOWN and 8-across and 3 DoWn",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["8A", "3D", "42D"]
+    }
+  },
+  {
+    "name": "D26: one direction word governs the whole list before it",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17, 20, 49, and 59 across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "20A", "49A", "59A"]
+    }
+  },
+  {
+    "name": "D26: a list of two",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "5 and 12 down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["5D", "12D"]
+    }
+  },
+  {
+    "name": "D26: a list with an ampersand",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "1, 5 & 9 Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["1D", "5D", "9D"]
+    }
+  },
+  {
+    "name": "D26: a list with no spaces",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17,20 Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "20A"]
+    }
+  },
+  {
+    "name": "D26: a list with hanging hyphens",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "With 17-, 20- and 49-Across, a sampler",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "20A", "49A"]
+    }
+  },
+  {
+    "name": "D26: two hanging hyphens",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17- and 20-Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "20A"]
+    }
+  },
+  {
+    "name": "D26: each direction word closes its own list",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17-Across and 3-Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "3D"]
+    }
+  },
+  {
+    "name": "D26: a list, then one more",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17, 20, and 49 across, plus 3 down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "20A", "49A", "3D"]
+    }
+  },
+  {
+    "name": "D26: one number, both directions",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "5-Across and 5-Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["5A", "5D"]
+    }
+  },
+  {
+    "name": "D26: the same entry twice is one entry",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "8-Down, see also 8-Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["8D"]
+    }
+  },
+  {
+    "name": "D26: three digits",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "With 100-Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["100A"]
+    }
+  },
+  {
+    "name": "D26: a reference broken over a line",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "See 17-\nAcross",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A"]
+    }
+  },
+  {
+    "name": "D26: a no-break space before the direction is a space",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "See 17\u00a0Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A"]
+    }
+  },
+  {
+    "name": "D26: a no-break space inside a list is a space",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17,\u00a020 and 49-Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A", "20A", "49A"]
+    }
+  },
+  {
+    "name": "D26: a bare number names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "Just the number 5 alone",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a year names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "Event of 1999",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a year before the word across names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "66A": "Asleep",
+        "100A": "Desert tables",
+        "106A": "Ode",
+        "1D": "Capital of France",
+        "2D": "In 1066 across the channel",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: the tail of a four-digit number is not a reference",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "1000 down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom",
+        "100D": "Ode"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a five-digit number is not a reference",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "45A": "Ode",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "345A": "Ode",
+        "1D": "Capital of France",
+        "2D": "12345 across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: an enumeration names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "Some answer (17)",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a direction word alone names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "ACROSS the wide river, down and across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: rundown and downtown are not directions",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "5 rundown inns, 9 downtown bars, 3 downs",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a number glued to its direction names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "12down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a direction before its number names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "Across 17",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a tag is not a reference",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17A or 42D",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: only a plain hyphen joins: an en dash and a no-break hyphen name nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "17\u2013Across and 42\u2011Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26 INV-1: letters match in ASCII only, so a long s is not an s",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "5 acro\u017fs",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: prose with no reference",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "Capital of France",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a clue with no text",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": null,
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: an empty clue",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: no clue under the cursor",
+    "given": {
+      "clues": {
+        "17A": "See 42-Down",
+        "42D": "Loom"
+      },
+      "active": null
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: an entry this grid lacks is dropped, the rest stay",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "With 99-Across and 17-Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": ["17A"]
+    }
+  },
+  {
+    "name": "D26: every entry it names is missing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "With 99-Across",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: the right number in the wrong direction is a missing entry",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "2D": "See 17-Down",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "2D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a clue never names itself",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "See 17-Across and 1-Down",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "Owl",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "17A"
+    },
+    "then": {
+      "names": ["1D"]
+    }
+  },
+  {
+    "name": "D26: a clue that only names itself names nothing",
+    "given": {
+      "clues": {
+        "1A": "Flat-topped rise",
+        "5A": "Final frontier",
+        "8A": "Canyon reply",
+        "9A": "Greek M",
+        "12A": "Sign gas",
+        "17A": "Shade tree",
+        "20A": "Charged particle",
+        "49A": "Moon, in Latin",
+        "59A": "Halo",
+        "100A": "Desert tables",
+        "1D": "Capital of France",
+        "3D": "Awake",
+        "5D": "Night watcher",
+        "8D": "8-Down, see also 8-Down",
+        "9D": "Sea",
+        "12D": "Arc",
+        "20D": "Unbridled joy",
+        "42D": "Loom"
+      },
+      "active": "8D"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a revealer names every starred clue and no other",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: one-way: a starred clue does not name its revealer",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "18A"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: a starred down is in the set too",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France",
+        "7D": "*Sort of star"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A", "7D"]
+    }
+  },
+  {
+    "name": "D26: a starred revealer names its siblings, never itself",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "*A hint to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: numbers and stars in one clue are one set",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "With 61-Across, a hint to the starred answers"
+      },
+      "active": "1D"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A", "61A"]
+    }
+  },
+  {
+    "name": "D26: a starred clue may name an entry by number",
+    "given": {
+      "clues": {
+        "18A": "*See 1-Down",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "18A"
+    },
+    "then": {
+      "names": ["1D"]
+    }
+  },
+  {
+    "name": "D26: a revealer with no stars in the grid names nothing",
+    "given": {
+      "clues": {
+        "18A": "Three",
+        "29A": "More",
+        "37A": "One",
+        "50A": "Feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26 INV-1: the revealer in any ASCII case",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "... of the STARRED CLUES",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: starred clues' as a possessive",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "What the starred clues' answers share",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: asterisked entries",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Theme of the asterisked entries",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: a starred-clue theme, hyphenated",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Subject of a starred-clue theme",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: a no-break space in starred clues is a space",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "A hint to the starred\u00a0clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: the starred squares",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "What the starred squares spell",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: starred as a verb names nothing",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Starred in a movie",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: starred with another word names nothing",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "She starred alongside the clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: clues with asterisks is not the phrase, and names nothing",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "What the clues with asterisks share",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26 INV-1: a long s in the phrase is not an s",
+    "given": {
+      "clues": {
+        "18A": "*Yes — three arduous ones",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Theme of the a\u017fterisked entries",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": []
+    }
+  },
+  {
+    "name": "D26: white space before the star, a no-break space too",
+    "given": {
+      "clues": {
+        "18A": " *Themed",
+        "29A": "\u00a0*Themed",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: a second star is still a star",
+    "given": {
+      "clues": {
+        "18A": "**Twice over",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["18A", "29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: an asterisk inside a clue is not a star",
+    "given": {
+      "clues": {
+        "18A": "Not *this",
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["29A", "37A", "50A"]
+    }
+  },
+  {
+    "name": "D26: a clue with no text wears no star",
+    "given": {
+      "clues": {
+        "18A": null,
+        "29A": "*Yes — sometimes more than 1,000",
+        "37A": "*Yes — exactly one, in common usage",
+        "50A": "*No — but it does have three feet",
+        "61A": "Question during a brainstorming session ... or of the answers to the starred clues",
+        "1D": "Capital of France"
+      },
+      "active": "61A"
+    },
+    "then": {
+      "names": ["29A", "37A", "50A"]
+    }
+  }
+]

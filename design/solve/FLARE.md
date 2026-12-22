@@ -86,7 +86,8 @@ treatments (other cursors, highlights, stickers, square grounds), never a letter
 every letter keeps the same 4.5:1 floor throughout. The duck is a state of the board, built so
 other features can call it later: a request names the squares that stay forward and how long,
 one duck runs at a time, and a newer request replaces the one running. A flare is its first
-caller.
+caller. A clue that names another clue makes the board step back too, by its own rule and for as long as
+the clue is open; `SALIENCE.md` says how the two meet, and nothing in this rule changes for it.
 
 **F10 How long.** The marks hold for about 5 seconds from the flare's arrival, then fade over
 about 300 ms. A dismiss, a newer flare (F13), or the game leaving `ongoing` clears them at once.
