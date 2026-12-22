@@ -883,15 +883,15 @@ null, at most 1,000; `parts` jsonb; `from_puzzle` uuid; `from_edition` integer; 
 
 ### 9.2 Queries
 
-| Query                   | Statement shape                                                                                                                                                                                         | Index                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| List my puzzles         | `where owner_id = $1 and deleted_at is null order by updated_at desc limit 51`, list columns only                                                                                                       | the list index        |
-| Open one                | `where puzzle_id = $1 and owner_id = $2`                                                                                                                                                                | primary key           |
-| Save                    | `update ... set document, revision = revision + 1 ... where puzzle_id = $1 and owner_id = $2 and revision = $3 returning revision`; no row means a re-read to tell 404, 412 and "already applied" apart | primary key           |
-| Versions of one         | `where puzzle_id = $1 and owner_id = $2 order by created_at desc`                                                                                                                                       | versions index        |
-| Publish                 | one transaction: lock the puzzle row, insert snapshot, upsert `puzzles` by the existing digest index, insert edition and version, retire the previous `puzzles` row                                     | primary keys          |
-| Sync my words           | `where owner_id = $1 and n > $2 order by n limit 1000`                                                                                                                                                  | `(owner_id, n)`       |
-| Clue book for an answer | `where owner_id = $1 and letters = $2`                                                                                                                                                                  | `(owner_id, letters)` |
+| Query                   | Statement shape                                                                                                                                                                                                  | Index                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| List my puzzles         | `where owner_id = $1 and deleted_at is null order by updated_at desc limit 51`, list columns only                                                                                                                | the list index        |
+| Open one                | `where puzzle_id = $1 and owner_id = $2`                                                                                                                                                                         | primary key           |
+| Save                    | `select ... where puzzle_id = $1 and owner_id = $2 for update`, then the pure `decideSave` answers 404, 409, 412, "already applied" or write, then the `update`; the row lock puts writes to one puzzle in order | primary key           |
+| Versions of one         | `where puzzle_id = $1 and owner_id = $2 order by created_at desc`                                                                                                                                                | versions index        |
+| Publish                 | one transaction: lock the puzzle row, insert snapshot, upsert `puzzles` by the existing digest index, insert edition and version, retire the previous `puzzles` row                                              | primary keys          |
+| Sync my words           | `where owner_id = $1 and n > $2 order by n limit 1000`                                                                                                                                                           | `(owner_id, n)`       |
+| Clue book for an answer | `where owner_id = $1 and letters = $2`                                                                                                                                                                           | `(owner_id, letters)` |
 
 The document column is read and written whole. No query looks inside it.
 
@@ -1044,8 +1044,9 @@ imports `derive`; `merge` imports `changes` and `derive`; `publish` imports `der
 imports `commands` from `derive` or `publish`.
 
 **Boundary rules.** `studio-is-pure`, `session-never-sees-the-studio` and
-`studio-document-stays-in-the-studio` (section 5.3) are in `.dependency-cruiser.cjs`; the rest go in
-with the code they guard:
+`studio-document-stays-in-the-studio` (section 5.3) are in `.dependency-cruiser.cjs`, with
+`solving-api-never-reads-the-studio`: only the API's `app.ts` and `server.ts` reach its Studio
+module. The rest go in with the code they guard:
 
 ```js
 { name: "studio-is-pure", severity: "error",
@@ -1063,10 +1064,6 @@ with the code they guard:
   comment: "INV-S10: a maker's letters never reach the service that serves solvers.",
   from: { path: "^apps/session/" },
   to: { path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$)|packages/protocol/src/studio/)", reachable: true } },
-{ name: "solving-api-never-reads-the-studio", severity: "error",
-  comment: "INV-S10: the modules that answer solvers cannot reach Studio code or its repository.",
-  from: { path: "^apps/api/src/(games|share|archive|screens|invite-host|puzzles)/" },
-  to: { path: "^apps/api/src/studio/", reachable: true } },
 { name: "studio-is-a-leaf", severity: "error",
   comment: "The solve screen never imports the Studio; the Studio may import shared grid pieces.",
   from: { path: "^apps/web/src/(ui|store|input|endgame|party)/" },

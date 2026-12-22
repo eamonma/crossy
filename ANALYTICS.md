@@ -48,7 +48,7 @@ property that would break this posture does not ship, whatever its analytics val
 
 The Studio (`/studio`) opens by its address for anyone: signed in, signed out or a guest. No
 page links to it, it carries `noindex`, and its code loads only there. What someone makes in it
-stays on their device and stays out of analytics (INV-S11):
+stays on their device, or in their account, and stays out of analytics (INV-S11):
 
 - The whole page is under `ph-no-capture`, its menus and dialogs included, so autocapture
   reads nothing on it.
@@ -56,6 +56,8 @@ stays on their device and stays out of analytics (INV-S11):
   before an event is sent, and the page's title never holds a puzzle's.
 - It sends no event of its own. One that does ship says that something was done, never what a
   puzzle holds: no letters, clues, titles, sizes or ids.
+- The API's Studio routes send no event either. What they log of a failure is its kind, a code and
+  where it was thrown, never a message, which can quote a puzzle.
 
 ## The port standard
 
@@ -78,9 +80,9 @@ PostHog holds the rules; the API reads them and nothing else does. Clients read 
 from `GET /me` (PROTOCOL.md section 12, "Features"), so the server and the client agree,
 an ad blocker cannot hide a feature, and the API can refuse a gated route.
 
-| Flag     | Turns on                                                                                                                      |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `studio` | nothing yet: kept for the Studio's routes on the API. The page itself is open to anyone with its address ("The Studio" above) |
+| Flag     | Turns on                                                                                                                                                                                      |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `studio` | making a new puzzle in an account (PROTOCOL.md section 12c). Reading and saving one that exists never ask for it, and the page itself is open to anyone with its address ("The Studio" above) |
 
 - **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's
   name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`
