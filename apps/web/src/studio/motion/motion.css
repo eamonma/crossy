@@ -112,32 +112,94 @@
   color: var(--color-text-muted);
 }
 
-/* A phone: the whole width, the words over the buttons, and buttons a thumb can hit. */
-.st-autofill-board[data-form="phone"] .st-autofill-card {
-  width: 100%;
-  margin-top: var(--spacing-2);
-  border-radius: 0;
+/* A phone: in place of what is under the tabs, so the grid is still from start to end. A line of
+   news stands over the panel's own top, or the tools over the keys; anything longer takes the
+   place whole. */
+.st-phone-message {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
 }
-.st-autofill-board[data-form="phone"] .st-autofill-row {
+.st-autofill[data-under="tabs"] {
+  top: 0;
+  bottom: auto;
+}
+.st-autofill[data-takes="place"][data-under="tabs"] {
+  bottom: 0;
+}
+.st-autofill[data-under="tabs"] {
+  & > .st-autofill-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  & button {
+    min-height: 44px;
+  }
+}
+.st-autofill[data-takes="line"][data-under="tabs"] {
+  & > .st-autofill-card {
+    border-bottom: 1px solid var(--color-border);
+  }
+  & .st-autofill-row {
+    min-height: var(--st-line);
+  }
+  & .st-autofill-said {
+    flex: 1;
+  }
+}
+.st-autofill[data-takes="place"][data-under="tabs"] .st-autofill-row {
+  flex: 1;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0 var(--spacing-1);
-  padding: var(--spacing-2) var(--spacing-3) var(--spacing-1);
+  align-content: center;
+  justify-content: center;
+  gap: var(--spacing-3) var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
 }
-.st-autofill-board[data-form="phone"] .st-autofill-said {
-  order: -1;
+.st-autofill[data-takes="place"][data-under="tabs"] .st-autofill-said {
   flex: 1 0 100%;
   width: auto;
   margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5rem;
+  text-align: center;
+  text-wrap: balance;
 }
-.st-autofill-board[data-form="phone"] .st-autofill-tag {
-  margin-right: auto;
+/* The longest sentence of a replay takes three lines, so the buttons under it stay put. */
+.st-autofill[data-takes="place"][data-under="tabs"]
+  .st-autofill-said[data-steady] {
+  justify-content: center;
+  height: 4.5rem;
 }
-.st-autofill-board[data-form="phone"] button {
-  min-height: 44px;
+.st-autofill[data-takes="place"][data-under="tabs"] .st-autofill-more {
+  display: block;
 }
-.st-autofill-board[data-form="phone"] .st-steps {
-  max-height: 9rem;
+.st-autofill[data-takes="place"][data-under="tabs"] .st-steps {
+  flex: 1 1 0;
+  max-height: none;
+}
+.st-autofill[data-takes="place"][data-under="tabs"]
+  .st-steps
+  + .st-autofill-row {
+  flex: none;
+}
+.st-work[data-form="phone"] {
+  --st-line: 60px;
+}
+.st-work:has([data-under="tabs"][data-takes="line"]) {
+  & .st-phone-tools {
+    visibility: hidden;
+  }
+  & .st-panel:not([data-panel="grid"]) {
+    padding-top: var(--st-line);
+  }
 }
 
 /* It has a size even with nothing in it, so that it can tell whether it is seen. */

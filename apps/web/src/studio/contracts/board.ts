@@ -48,5 +48,8 @@ export interface StudioBoardProps {
   readonly over?: ReactNode;
   /** Bring the Fill panel up. The bar under the grid offers it where a run ended with fixes to try. */
   readonly onShowFill?: () => void;
+  /** Where the board says what autofill is doing, when that is not under the grid: on a phone, in
+   * the place under the tabs, so the grid never moves for it. Null until the page has it. */
+  readonly messageIn?: HTMLElement | null;
 }
 export type StudioBoardComponent = ComponentType<StudioBoardProps>;

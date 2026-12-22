@@ -36,11 +36,14 @@ export function AutofillBar({
   session,
   conductor,
   onShowFill,
+  under = "grid",
 }: {
   studio: StudioStore;
   session: AutofillSession;
   conductor: Conductor;
   onShowFill?: (() => void) | undefined;
+  /** `tabs`: a phone, where it stands in place of what is under the tabs. */
+  under?: "grid" | "tabs";
 }) {
   const run = useSource(session.run);
   const showing = useSource(conductor.showing);
@@ -57,6 +60,7 @@ export function AutofillBar({
   const replaying = showing.show === "replay" && !showing.leaving;
   const mode = modeOf(run, showing, closed, elsewhere > 0 && !steps, still);
   useFocusKept(bar, replaying ? "replay" : mode);
+  useClosedByGoingOn(under === "tabs" && mode === "ended", close);
 
   let spoken = "";
   let body: ReactNode = null;
@@ -118,8 +122,22 @@ export function AutofillBar({
     );
   }
   const log = run.status === "idle" ? null : run.trace;
+  // A phone's keys stay in reach under a line of news. A search being watched, a list, or a problem
+  // to deal with takes the whole place.
+  const line =
+    !replaying &&
+    !steps &&
+    (mode === "ended"
+      ? run.status === "ended" && run.ending === "filled"
+      : showing.show !== "first");
   return (
-    <div className="st-autofill" data-autofill-bar ref={bar}>
+    <div
+      className="st-autofill"
+      data-autofill-bar
+      data-under={under}
+      data-takes={body === null ? undefined : line ? "line" : "place"}
+      ref={bar}
+    >
       {/* Always there, so what arrives in it is heard. A replay says its own. */}
       {!replaying && (
         <p className="sr-only" role="status">
@@ -339,6 +357,24 @@ function Steps({ log, busy }: { log: TraceLog; busy: boolean }) {
   );
 }
 
+/** On a phone the news of an ending goes when the maker goes on: another tab, or the grid. The Fill
+ * panel still has it. */
+function useClosedByGoingOn(on: boolean, close: () => void) {
+  useEffect(() => {
+    if (!on) return;
+    const onPress = ({ target }: Event) => {
+      if (
+        target instanceof Element &&
+        target.closest('.st-phone-tabs, [data-panel="grid"]') !== null
+      )
+        close();
+    };
+    // On the way down, so the press that ended a search does not also end the news of it.
+    document.addEventListener("pointerdown", onPress);
+    return () => document.removeEventListener("pointerdown", onPress);
+  }, [on, close]);
+}
+
 /** The button that was pressed may be gone from the next bar, so the keyboard goes to that bar's
  * first, or back to the grid when there is no bar. A replay takes the keyboard wherever it was
  * started from, and gives it back. */
@@ -386,6 +422,8 @@ function useFocusKept(
       return;
     }
     if (first !== null) return first.focus({ preventScroll: true });
-    el.parentElement?.querySelector<HTMLElement>('[role="grid"]')?.focus();
+    (el.closest(".st-work") ?? el.parentElement)
+      ?.querySelector<HTMLElement>('[role="grid"]')
+      ?.focus({ preventScroll: true });
   }, [bar, mode]);
 }

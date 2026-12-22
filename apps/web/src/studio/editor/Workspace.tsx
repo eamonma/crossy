@@ -131,6 +131,7 @@ export function Workspace(props: WorkspaceProps) {
   const [ref, room] = useSize();
   const [moving, setMoving] = useState<Moving | null>(null);
   const [sizing, setSizing] = useState<Sizing | null>(null);
+  const [message, setMessage] = useState<HTMLElement | null>(null);
   const phone = form === "phone";
   const editing = state.editing && !phone;
   const top = editing && state.maximized === null ? SHELF : 0;
@@ -557,6 +558,7 @@ export function Workspace(props: WorkspaceProps) {
           services={panelProps.services}
           form={form}
           strip={held?.strip ?? null}
+          {...(phone && { messageIn: message })}
           {...props.board}
         />
       </PanelRoot>
@@ -589,6 +591,14 @@ export function Workspace(props: WorkspaceProps) {
           </div>
           <StudioKeys studio={studio} />
         </div>
+      )}
+
+      {held !== null && (
+        <div
+          ref={setMessage}
+          className="st-phone-message"
+          style={{ top: held.below }}
+        />
       )}
 
       {room !== null && props.over(held?.below ?? 0)}

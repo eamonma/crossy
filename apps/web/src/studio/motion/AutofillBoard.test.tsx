@@ -36,6 +36,8 @@ const LETTERS: [number, string][] = [
 
 let root: Root;
 let page: HTMLDivElement;
+/** The place under a phone's tabs. */
+let under: HTMLDivElement;
 let less = false;
 let session: FakeAutofill;
 let studio: StudioStore;
@@ -53,7 +55,8 @@ beforeEach(() => {
   // There is no canvas here to draw on.
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   page = document.createElement("div");
-  document.body.append(page);
+  under = document.createElement("div");
+  document.body.append(page, under);
   root = createRoot(page);
   session = fakeAutofill();
   studio = fakeStudio(drawn(pattern));
@@ -61,12 +64,13 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   page.remove();
+  under.remove();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 const showFill = vi.fn();
-function mount({ card = false } = {}) {
+function mount({ card = false, phone = false } = {}) {
   const services = fakeServices({
     autofill: session,
     preferences: fakePreferences(),
@@ -77,8 +81,9 @@ function mount({ card = false } = {}) {
         <AutofillBoard
           studio={studio}
           services={services}
-          form="desktop"
+          form={phone ? "phone" : "desktop"}
           onShowFill={showFill}
+          {...(phone && { messageIn: under })}
         />
         <button id="stop" type="button" onClick={session.stop}>
           Stop in a panel
@@ -301,6 +306,40 @@ describe("a replay on the page", () => {
     press("Escape");
     act(() => void vi.advanceTimersByTime(100));
     expect(document.activeElement).toBe(offers[0]);
+  });
+});
+
+describe("on a phone", () => {
+  const takes = () =>
+    under.querySelector("[data-autofill-bar]")!.getAttribute("data-takes");
+  const sizes = () =>
+    page.querySelector<HTMLElement>(".st-autofill-grid")!.style.transform;
+
+  it("says it under the tabs, whole while there is something to watch, and the grid stays put", () => {
+    mount({ phone: true });
+    expect(page.querySelector("[data-autofill-bar]")).toBeNull();
+    expect(takes()).toBeNull();
+    begin(true);
+    expect(takes()).toBe("place");
+    end();
+    act(() => conductorFor(session)!.skip());
+    expect(takes()).toBe("line");
+    expect(under.textContent).toContain("Autofill filled 3 squares.");
+    expect(sizes()).toBe("");
+  });
+
+  it("gives the keys back when the maker goes on to the grid or another tab", () => {
+    mount({ phone: true });
+    begin(false);
+    end();
+    expect(takes()).toBe("line");
+    const grid = page.appendChild(document.createElement("div"));
+    grid.dataset["panel"] = "grid";
+    act(
+      () =>
+        void grid.dispatchEvent(new Event("pointerdown", { bubbles: true })),
+    );
+    expect(takes()).toBeNull();
   });
 });
 
