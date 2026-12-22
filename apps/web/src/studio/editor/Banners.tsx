@@ -1,6 +1,7 @@
 // Lines between the bar and the grid, for as long as they are true: another tab is editing, the
 // puzzle is not being saved, it was deleted, two tabs saved it, or the account does not have it.
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "../contracts";
@@ -11,9 +12,12 @@ export function Banners({
   puzzle,
   onOpenCopy,
   onSaveToAccount,
+  clashWays = null,
 }: {
   puzzle: OpenedPuzzle;
   onOpenCopy: (id: string) => void;
+  /** What can be done about a clash. */
+  clashWays?: ReactNode;
   onSaveToAccount: () => void;
 }) {
   const copy = Copy.studio;
@@ -67,7 +71,9 @@ export function Banners({
         <Banner
           text={copy.account.clash}
           onDismiss={() => setSeenClashes(account.clashes)}
-        />
+        >
+          {clashWays}
+        </Banner>
       )}
       {notice.copyId !== null && notice.copyId !== seenCopy && (
         <Banner
@@ -161,12 +167,14 @@ function Banner({
   onAction,
   onDismiss,
   tone = "plain",
+  children,
 }: {
   text: string;
   action?: string;
   onAction?: () => void;
   onDismiss?: () => void;
   tone?: "plain" | "problem";
+  children?: ReactNode;
 }) {
   return (
     <div className="st-banner" data-tone={tone}>
@@ -176,6 +184,7 @@ function Banner({
           {action}
         </Button>
       )}
+      {children}
       {onDismiss !== undefined && (
         <Button variant="ghost" onClick={onDismiss}>
           {Copy.studio.kept.dismiss}

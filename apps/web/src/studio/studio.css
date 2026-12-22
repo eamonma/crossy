@@ -371,6 +371,10 @@
   font-size: var(--text-ui);
   line-height: 1.25rem;
 }
+/* Three buttons leave the words no room beside them on a phone, so they go under them. */
+.st-banner:has(> button + button + button) {
+  flex-wrap: wrap;
+}
 .st-banner[data-tone="problem"] {
   background: var(--color-red-3);
 }

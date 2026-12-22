@@ -229,7 +229,7 @@ function PuzzleTitle({
         }}
       />
       <span className="st-title-facts">
-        {editable &&
+        {(editable || list?.open === true) &&
           (list === null ? (
             <span data-failed={failed}>{saveWords(save, account)}</span>
           ) : (

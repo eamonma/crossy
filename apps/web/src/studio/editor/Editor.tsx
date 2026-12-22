@@ -167,10 +167,15 @@ export function Editor({
 
   // The saved line's list goes when anything else is asked for its place.
   const [savedList, setSavedList] = useState(false);
-  useEffect(
-    () => setSavedList(false),
-    [layout.current, layout.editing, phoneTab],
-  );
+  useEffect(() => setSavedList(false), [layout.current, phoneTab]);
+  useEffect(() => {
+    if (layout.editing) setSavedList(false);
+  }, [layout.editing]);
+  const openSavedList = useCallback((): void => {
+    if (layouts.read().editing) layouts.edit(false);
+    layouts.maximize(null);
+    setSavedList(true);
+  }, [layouts]);
 
   /** Take a step back or forward, and the cursor to what it changed. */
   const followed = (step: Step | undefined, take: () => void): void => {
@@ -424,10 +429,8 @@ export function Editor({
             ? null
             : {
                 open: savedList,
-                toggle: () => {
-                  layouts.maximize(null);
-                  setSavedList(!savedList);
-                },
+                toggle: () =>
+                  savedList ? setSavedList(false) : openSavedList(),
               }
         }
         onCommands={menu.openMenu}
@@ -461,6 +464,15 @@ export function Editor({
       )}
       <Banners
         puzzle={puzzle}
+        clashWays={
+          slots.ClashWays && (
+            <slots.ClashWays
+              {...panelProps}
+              form={form}
+              openSavedList={openSavedList}
+            />
+          )
+        }
         onOpenCopy={(id) => navigate(studioHref(params, id))}
         onSaveToAccount={() =>
           void device.account?.saveToAccount(store.read().id).catch(() => {})

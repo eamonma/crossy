@@ -25,7 +25,7 @@ import type {
 } from "./contracts";
 import type { StudioDevice } from "./device";
 import { Editor } from "./editor/Editor";
-import type { OpenedPuzzle } from "./store/openPuzzle";
+import type { OpenedPuzzle, PuzzleNotice } from "./store/openPuzzle";
 import { createUnsavedStore } from "./storage/unsaved";
 
 /** `act`, on only while it runs: a menu finishes closing whenever it does, and that is no mistake. */
@@ -118,7 +118,7 @@ async function open(
   );
   await act(async () => grid().focus());
 }
-let notice = { elsewhere: false, copyId: null, account: null };
+let notice: PuzzleNotice = { elsewhere: false, copyId: null, account: null };
 const grid = () => document.querySelector<HTMLElement>('[role="grid"]')!;
 const looks = () => drawing(store.read().document);
 const key = (name: string, held: KeyboardEventInit = {}) =>
@@ -445,6 +445,45 @@ describe("the places the frame keeps", () => {
     expect(list()).not.toBeNull();
     await press(/^Review/, '[role="radio"]');
     expect(list()).toBeNull();
+  });
+
+  it("the saved line stays while its list is open, though the puzzle can't be edited then", async () => {
+    await open(["CAT", "..."], {}, slots);
+    const line = () => document.querySelector<HTMLElement>(".st-saved");
+    await act(async () => line()!.click());
+    // As while the grid shows another version.
+    await act(async () => store.setEditable(false));
+    expect(line()?.ariaExpanded ?? line()?.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    await act(async () => line()!.click());
+    expect(list()).toBeNull();
+    expect(line()).toBeNull();
+    await act(async () => store.setEditable(true));
+    expect(line()).not.toBeNull();
+  });
+
+  it("the line about a clash can open the list, from any layout and while one is edited", async () => {
+    notice = {
+      ...notice,
+      account: { status: { status: "saved" }, clashes: 1 },
+    };
+    const ClashWays: FrameSlots["ClashWays"] = ({ openSavedList }) => (
+      <button onClick={openSavedList}>Way out</button>
+    );
+    await open(["CAT", "..."], {}, { ...slots, ClashWays });
+    const banner = named("Way out", "button")!.closest(".st-banner")!;
+    expect(banner.textContent).toContain("another device");
+    await press("Commands");
+    await press(/^Edit layout/, "[cmdk-item]");
+    await vi.waitFor(() => expect(named("Done", "button")).toBeDefined());
+    await press("Way out");
+    expect(list()).not.toBeNull();
+    expect(named("Done", "button")).toBeUndefined();
+    // It opens it, and never closes it.
+    await press("Way out");
+    expect(list()).not.toBeNull();
+    notice = { ...notice, account: null };
   });
 
   it("on a phone it has the place of the tab in front, until another is chosen", async () => {
