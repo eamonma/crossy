@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // `/studio` opens by its address for anyone and is linked from nowhere (ANALYTICS.md, "The
 // Studio"). Its code loads only there, so the solving product never carries it.
+import { existsSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
@@ -66,6 +67,11 @@ const openStudio = async (identity: Identity): Promise<void> => {
 };
 
 describe("/studio", () => {
+  it("has no folder of static files at its address, which the server would open instead", () => {
+    expect(existsSync("public/privacy.html")).toBe(true);
+    expect(existsSync("public/studio")).toBe(false);
+  });
+
   // This runs before the ones that load the Studio: a module loads once per file.
   it.each([
     ["signed in", { initialSession: ACCOUNT }],
