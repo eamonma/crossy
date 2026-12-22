@@ -84,6 +84,8 @@ export type {
   TitleSlot,
   TitleStatsResult,
 } from "./titles";
+export { areaOf, numberGrid } from "./structure";
+export type { Entry, Pattern, Structure } from "./structure";
 export { reduce } from "./reducer";
 export {
   backspaceTarget,
