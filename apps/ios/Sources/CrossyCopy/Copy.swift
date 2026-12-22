@@ -2769,6 +2769,24 @@ public enum Copy {
                 /// Note: Section title for how the grid marks cursors and words.
                 public static var title: String { CopyTable.string("settings.solving.board.title", "Settings") }
 
+                public enum makeRoom {
+                    /// Make room for cross-references
+                    /// Note: Switch. A cross-reference is a clue that names another clue, such as See 5-Down.
+                    public static var title: String { CopyTable.string("settings.solving.board.makeRoom.title", "Settings") }
+
+                    /// When your clue names another clue, that word stands out and friends' cursors and reactions dim.
+                    /// Note: Explanation under the switch when it is on. A reaction is an emoji a friend throws onto the grid.
+                    public static var on: String { CopyTable.string("settings.solving.board.makeRoom.on", "Settings") }
+
+                    /// A word your clue names gets a light tint. Friends' cursors and reactions don't change.
+                    /// Note: Explanation under the switch when it is off.
+                    public static var off: String { CopyTable.string("settings.solving.board.makeRoom.off", "Settings") }
+
+                    /// See 5-Down
+                    /// Note: The clue in the small picture over the switch, written as a crossword's clue would be. The picture has a column numbered 5.
+                    public static var clue: String { CopyTable.string("settings.solving.board.makeRoom.clue", "Settings") }
+                }
+
                 public enum outline {
                     /// Outline cursors and words
                     /// Note: Switch. When on, cursors and the current word are drawn as outlines instead of tints.

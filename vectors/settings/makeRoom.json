@@ -1,0 +1,29 @@
+{
+  "grid": { "columns": 5, "rows": 4 },
+  "you": 0,
+  "before": 18,
+  "clue": "See 5-Down",
+  "named": { "number": 5, "squares": [4, 9, 14, 19] },
+  "friends": [
+    { "color": "violet", "square": 7 },
+    { "color": "poppy", "square": 13 },
+    { "color": "teal", "square": 16 }
+  ],
+  "friendsLeft": 0.3,
+  "legs": { "on": 200, "off": 250 },
+  "replay": [
+    { "at": 0, "you": "before", "clue": false, "named": "plain" },
+    { "at": 600, "you": "you", "clue": true, "named": "light" },
+    {
+      "at": 900,
+      "only": "on",
+      "leg": "on",
+      "named": "full",
+      "friends": "faint"
+    }
+  ],
+  "rest": {
+    "on": { "you": "you", "clue": true, "named": "full", "friends": "faint" },
+    "off": { "you": "you", "clue": true, "named": "light", "friends": "strong" }
+  }
+}

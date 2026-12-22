@@ -24,6 +24,7 @@ test pins every registry to this manifest.
   - `clueHop`: the cursor hopping clue to clue on three stacked clues, the middle one full,
     through the engine's `tabTarget` and `backspaceTarget`.
   - `swipePad`: the swipe test pad, judged by the real classifier (touch clients only).
+  - `makeRoom`: the small picture of the board making room, drawn from `makeRoom.json`.
 - `settings`: in page order. Each has:
   - `id`: the name every registry uses for it.
   - `kind`: `switch` (on or off) or `choice` (one of `options`).
@@ -40,6 +41,17 @@ test pins every registry to this manifest.
 Defaults are the client's, not the engine's: the engine's are in `vectors/README.md`
 (`when.prefs`). Stored keys are never in this file and never change once shipped, so a
 choice a person made survives.
+
+## makeRoom.json
+
+The picture over "Make room for cross-references", as facts every client draws in its own paint. What it is
+for and how it may be drawn: `design/settings/UX.md`, "Board". Squares count from 0, row by row.
+
+- `grid`, `you` (your square), `before` (where you are before you land on the clue), `clue` (the words over
+  the grid), `named` (the word the clue names, and its number), `friends` (roster colours by name).
+- `friendsLeft`: the strength friends keep when the switch is on. `legs`: milliseconds, each way.
+- `replay`: what is shown from each moment, in milliseconds. A step with `"only": "on"` plays only while the
+  switch is on, and moves by that leg. `rest`: the finished picture for each value.
 
 ## Adding a setting
 
