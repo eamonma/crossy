@@ -1,0 +1,1419 @@
+[
+  {
+    "name": "a new empty grid",
+    "given": {
+      "grid": ["...", "..."]
+    },
+    "then": []
+  },
+  {
+    "name": "letters, a black square and a final clue",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "every mark a square can carry",
+    "given": {
+      "grid": ["AB_", "C.#"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1,
+          "circle": true,
+          "barRight": true
+        },
+        "1": {
+          "fill": "HEART",
+          "locked": true,
+          "shade": "#ffcc00"
+        },
+        "3": {
+          "given": true,
+          "run": 1,
+          "shade": "gray"
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a written answer spells its letters whatever its spaces, case and marks",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "ICECREAM": {
+          "clues": [],
+          "answer": "Ice-cream"
+        },
+        "ABBYS": {
+          "clues": [],
+          "answer": "abby’s"
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a field this version does not know is no error",
+    "given": {
+      "grid": ["A."],
+      "squares": {
+        "0": {
+          "sparkle": 2
+        }
+      },
+      "meta": {
+        "mood": "blue"
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a clue being typed can be empty",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "so can a final one: that is for `check` to say, before publishing",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "references, long and short",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "short": true
+                },
+                {
+                  "t": "- and "
+                },
+                {
+                  "ref": {
+                    "dir": "down",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "was": "COT"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "excluded words in order, with settings",
+    "given": {
+      "grid": [".."],
+      "autofill": {
+        "excluded": ["ABET", "ERNE"],
+        "minScore": 60
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "a grid of no rows",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "rows"],
+        "value": 0
+      },
+      {
+        "at": ["grid", "squares"],
+        "value": []
+      }
+    ],
+    "then": [
+      {
+        "rule": "D1",
+        "at": "grid"
+      }
+    ]
+  },
+  {
+    "name": "a grid past 50 rows",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "rows"],
+        "value": 51
+      }
+    ],
+    "then": [
+      {
+        "rule": "D1",
+        "at": "grid"
+      }
+    ]
+  },
+  {
+    "name": "a square too few",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 8]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D1",
+        "at": "grid"
+      }
+    ]
+  },
+  {
+    "name": "a square of a kind that does not exist",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "kind"],
+        "value": "wall"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D2",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a black square that carries a letter",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 4, "fill"],
+        "value": "A"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D2",
+        "at": "sq/1/1"
+      }
+    ]
+  },
+  {
+    "name": "INV-1: a letter in lower case",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "fill"],
+        "value": "c"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a letter outside A to Z and 0 to 9",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "fill"],
+        "value": "É"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "an empty letter",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "fill"],
+        "value": ""
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a rebus of eleven letters",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "fill"],
+        "value": "ABCDEFGHIJK"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a suggestion with no letter",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0],
+        "value": {
+          "kind": "open",
+          "suggested": true
+        }
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a locked square with no letter",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0],
+        "value": {
+          "kind": "open",
+          "locked": true
+        }
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a letter both suggested and locked",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "suggested"],
+        "value": true
+      },
+      {
+        "at": ["grid", "squares", 0, "locked"],
+        "value": true
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a mark set to false in place of left out",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "circle"],
+        "value": false
+      }
+    ],
+    "then": [
+      {
+        "rule": "D3",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a letter from a run nobody recorded",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 0, "run"],
+        "value": 3
+      }
+    ],
+    "then": [
+      {
+        "rule": "D4",
+        "at": "sq/0/0"
+      }
+    ]
+  },
+  {
+    "name": "a recorded run with no letters left",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["autofill", "runs"],
+        "value": {
+          "3": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    ],
+    "then": [
+      {
+        "rule": "D4",
+        "at": "autofill/runs"
+      }
+    ]
+  },
+  {
+    "name": "a bar at the edge of the grid",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 2, "barRight"],
+        "value": true
+      }
+    ],
+    "then": [
+      {
+        "rule": "D5",
+        "at": "sq/0/2"
+      }
+    ]
+  },
+  {
+    "name": "a bar beside a black square",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["grid", "squares", 1, "barBelow"],
+        "value": true
+      }
+    ],
+    "then": [
+      {
+        "rule": "D5",
+        "at": "sq/0/1"
+      }
+    ]
+  },
+  {
+    "name": "INV-1: answer letters in lower case",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "cot"],
+        "value": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Bed"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    ],
+    "then": [
+      {
+        "rule": "D6",
+        "at": "ans/cot"
+      }
+    ]
+  },
+  {
+    "name": "answer letters of one square",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "A"],
+        "value": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Bed"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    ],
+    "then": [
+      {
+        "rule": "D6",
+        "at": "ans/A"
+      }
+    ]
+  },
+  {
+    "name": "INV-S14: a written answer that spells other letters",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "answer"],
+        "value": "cot"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D6",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "one clue id twice",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "COT"],
+        "value": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Bed"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    ],
+    "then": [
+      {
+        "rule": "D7",
+        "at": "ans/COT"
+      }
+    ]
+  },
+  {
+    "name": "a final clue that is not there",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "final"],
+        "value": "c9"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D7",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "a final clue that is not accepted",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "clues", 0, "source"],
+        "value": "dictionary"
+      },
+      {
+        "at": ["answers", "CAT", "clues", 0, "accepted"],
+        "value": false
+      }
+    ],
+    "then": [
+      {
+        "rule": "D7",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "a maker's own clue that is not accepted",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "final"]
+      },
+      {
+        "at": ["answers", "CAT", "clues", 0, "accepted"],
+        "value": false
+      }
+    ],
+    "then": [
+      {
+        "rule": "D7",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "a run of clue text with nothing in it",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "clues", 0, "parts"],
+        "value": [
+          {
+            "t": "Pet"
+          },
+          {
+            "t": ""
+          }
+        ]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D8",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "two runs of clue text that should be one",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "clues", 0, "parts"],
+        "value": [
+          {
+            "t": "P"
+          },
+          {
+            "t": "et"
+          }
+        ]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D8",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "styles out of order",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "clues", 0, "parts"],
+        "value": [
+          {
+            "t": "Pet",
+            "s": ["i", "b"]
+          }
+        ]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D8",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "a short reference set to false in place of left out",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "clues", 0, "parts"],
+        "value": [
+          {
+            "ref": {
+              "dir": "across",
+              "row": 0,
+              "col": 0
+            },
+            "short": false
+          }
+        ]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D8",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "an answer record with nothing in it",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "COT"],
+        "value": {
+          "clues": []
+        }
+      }
+    ],
+    "then": [
+      {
+        "rule": "D9",
+        "at": "ans/COT"
+      }
+    ]
+  },
+  {
+    "name": "excluded words out of order",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["autofill", "excluded"],
+        "value": ["ERNE", "ABET"]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D9",
+        "at": "autofill/excluded"
+      }
+    ]
+  },
+  {
+    "name": "an excluded word twice",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["autofill", "excluded"],
+        "value": ["ERNE", "ERNE"]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D9",
+        "at": "autofill/excluded"
+      }
+    ]
+  },
+  {
+    "name": "a title past the limit",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["meta", "title"],
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "then": [
+      {
+        "rule": "D10",
+        "at": "meta/title"
+      }
+    ]
+  }
+]
