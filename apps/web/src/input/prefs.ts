@@ -26,8 +26,13 @@ import type { EndOfWord, NavigationPrefs, SpaceBehavior } from "@crossy/engine";
 
 export type { EndOfWord, SpaceBehavior };
 
-/** The web's navigation preference record: the engine's, unchanged. */
-export type NavPrefs = NavigationPrefs;
+/** The web's Solving preferences: the engine's navigation record, and what steers the board and
+ * not the cursor, which the engine never reads. */
+export interface NavPrefs extends NavigationPrefs {
+  /** Whether the board makes room for a clue that names another (design/solve/SALIENCE.md Y4).
+   * On by default on every platform. */
+  readonly makeRoom: boolean;
+}
 
 /**
  * The web defaults on a fine pointer (and wherever the device is unknown): the engine defaults
@@ -39,6 +44,7 @@ export const DEFAULT_NAV_PREFS: NavPrefs = {
   backspaceIntoPreviousWord: false,
   space: "clear-and-advance",
   skipFinishedClues: true,
+  makeRoom: true,
 };
 
 /**

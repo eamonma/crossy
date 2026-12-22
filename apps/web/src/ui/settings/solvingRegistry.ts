@@ -7,8 +7,8 @@
 import { Copy } from "@crossy/copy/web";
 import type { NavPrefs } from "../../input/prefs";
 
-export type SolvingGroupId = "withinWord" | "betweenClues";
-export type SolvingDemo = "route" | "clueHop";
+export type SolvingGroupId = "withinWord" | "betweenClues" | "board";
+export type SolvingDemo = "route" | "clueHop" | "makeRoom";
 
 export interface SolvingGroup {
   readonly id: SolvingGroupId;
@@ -58,7 +58,7 @@ export interface ChoiceSetting extends Common {
 
 export type SolvingSetting = SwitchSetting | ChoiceSetting;
 
-/** The page's sections on the web, in order. Touch and Board are touch-only. */
+/** The page's sections on the web, in order. Touch is touch-only. */
 export const SOLVING_GROUPS: readonly SolvingGroup[] = [
   {
     id: "withinWord",
@@ -69,6 +69,11 @@ export const SOLVING_GROUPS: readonly SolvingGroup[] = [
     id: "betweenClues",
     title: "settings.solving.group.betweenClues",
     demo: "clueHop",
+  },
+  {
+    id: "board",
+    title: "settings.solving.board.title",
+    demo: "makeRoom",
   },
 ];
 
@@ -176,6 +181,16 @@ export const SOLVING_SETTINGS: readonly SolvingSetting[] = [
     replays: "clueHop",
     read: (p) => p.backspaceIntoPreviousWord,
     write: (p, on) => ({ ...p, backspaceIntoPreviousWord: on }),
+  }),
+  flag({
+    id: "makeRoom",
+    group: "board",
+    copyKey: "settings.solving.board.makeRoom",
+    storedKey: "crossy:nav:make-room",
+    // The switch moves its picture itself; Replay plays what it cannot show, landing on the clue.
+    replays: null,
+    read: (p) => p.makeRoom,
+    write: (p, on) => ({ ...p, makeRoom: on }),
   }),
 ];
 
