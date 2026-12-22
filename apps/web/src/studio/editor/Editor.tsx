@@ -41,6 +41,7 @@ import { useAutofill } from "../autofill";
 import { AutofillBoard, motionActions } from "../motion";
 import { boardInput } from "../board";
 import { BOOK, panelTitle } from "../panels";
+import { AutofillOptions } from "../panels/AutofillOptions";
 import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
@@ -99,7 +100,7 @@ export function Editor({
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [dialog, setDialog] = useState<
-    "layouts" | "publish" | "settings" | "shortcuts" | null
+    "layouts" | "publish" | "settings" | "autofill" | "shortcuts" | null
   >(null);
   /** The menu on the grid. */
   const [asked, setAsked] = useState<MenuRequest | null>(null);
@@ -238,6 +239,7 @@ export function Editor({
         },
         allPuzzles: () => latestBack.current(),
         settings: () => setDialog("settings"),
+        autofillOptions: () => setDialog("autofill"),
         shortcuts: () => setDialog("shortcuts"),
       }),
     );
@@ -407,6 +409,11 @@ export function Editor({
         open={dialog === "settings"}
         onOpenChange={(open) => !open && close()}
         studio={studio}
+      />
+      <AutofillOptions
+        {...{ studio, services }}
+        open={dialog === "autofill"}
+        onOpenChange={(open) => !open && close()}
       />
       <ShortcutsDialog
         open={dialog === "shortcuts"}

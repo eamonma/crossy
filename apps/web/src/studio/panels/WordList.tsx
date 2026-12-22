@@ -12,7 +12,7 @@ import { otherWords, spellIn } from "../autofill";
 import { usePreferences, useStudio } from "../contracts";
 import type { EntryView, FoundWords, PanelProps } from "../contracts";
 import { WORD_LIST } from "../fill/lists";
-import { MinScore } from "./Fill";
+import { AutofillOptionsButton } from "./AutofillOptions";
 import { WordListState } from "./FillRun";
 import { useOwnWords } from "./useOwnWords";
 import { nameOf, tagOf, useSelected } from "./useSelected";
@@ -207,8 +207,7 @@ function Options({
   studio,
   services,
 }: Pick<PanelProps, "studio" | "services">) {
-  const { preferences, ownWords } = services;
-  const { crudeWords } = usePreferences(preferences);
+  const { ownWords } = services;
   const excluded = useStudio(studio, (s) => s.document.autofill.excluded);
   const editable = useStudio(studio, (s) => s.editable);
   const own = useOwnWords(ownWords);
@@ -216,20 +215,9 @@ function Options({
   const word = adding.toUpperCase().replace(/[^A-Z0-9]/g, "");
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <MinScore studio={studio} />
-        <div>
-          <Label>
-            <Switch
-              checked={crudeWords}
-              onCheckedChange={(on) => preferences.set({ crudeWords: on })}
-            />
-            {text.crude}
-          </Label>
-          <p className="mt-1 mb-0 text-caption text-text-muted">
-            {text.crudeHint}
-          </p>
-        </div>
+      <section className="flex flex-col items-start gap-1">
+        <AutofillOptionsButton {...{ studio, services }} />
+        <p className="m-0 text-caption text-text-muted">{text.optionsHint}</p>
       </section>
       <section className="flex flex-col gap-2">
         <h3 className="m-0 text-ui font-semibold">{text.excluded.title}</h3>

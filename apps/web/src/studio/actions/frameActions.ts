@@ -17,6 +17,7 @@ export function frameActions({
   rename,
   allPuzzles,
   settings,
+  autofillOptions,
   shortcuts,
 }: {
   timeline: Timeline;
@@ -25,8 +26,9 @@ export function frameActions({
   roomy: () => boolean;
   rename: () => void;
   allPuzzles: () => void;
-  /** Open the box of puzzle settings, or the list of keys. */
+  /** Open the box of puzzle settings, of autofill's options, or the list of keys. */
   settings: () => void;
+  autofillOptions: () => void;
   shortcuts: () => void;
 }): StudioAction[] {
   return [
@@ -125,6 +127,15 @@ export function frameActions({
       keywords: ["size", "columns", "rows", "byline", "notes", "symmetry"],
       enabled: ({ studio }) => studio.read().editable || words.readOnly,
       run: settings,
+    },
+    {
+      id: "autofill.options",
+      title: Copy.studioWords.fill.options.title,
+      group: "fill",
+      target: "layout",
+      keywords: ["minimum score", "crude words", "animation", "heat map"],
+      enabled: () => true,
+      run: autofillOptions,
     },
     {
       id: "puzzle.shortcuts",

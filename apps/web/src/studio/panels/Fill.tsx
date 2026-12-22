@@ -1,5 +1,5 @@
 // The Fill panel: the selected entry, the words that fit it, and autofill for the rest.
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useSource } from "../../grid/source";
-import { Segmented } from "../../ui/settings/layout";
 import { hardestEntry, squaresAround, squaresToClear } from "../autofill";
 import { usePreferences, useSession, useStudio } from "../contracts";
 import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { DefinitionLine, useDefinitions } from "../definitions";
+import { AutofillOptions, AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
 import { FillWords } from "./FillWords";
 import {
@@ -226,8 +226,6 @@ function Score({ score }: { score: number }) {
   );
 }
 
-const SCORES = ["50", "60", "80"] as const;
-
 /** What fills the rest: the whole grid, the part round this entry, and the hardest place to go. */
 function Foot({
   studio,
@@ -237,6 +235,7 @@ function Foot({
   busy,
 }: PanelProps & { entry: EntryView | undefined; busy: boolean }) {
   const { autofill } = services;
+  const [options, setOptions] = useState(false);
   const view = useStudio(studio, (s) => s.view);
   const editable = useStudio(studio, (s) => s.editable);
   const survey = useSurvey(autofill);
@@ -291,27 +290,33 @@ function Foot({
           <Act {...first} variant="default" />
         )}
         {act.hardest !== false && <Act {...act.hardest} variant="quietLink" />}
-        {rest.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="ml-auto"
-                aria-label={text.fill.moreActions}
-              >
-                <DotsHorizontalIcon aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {rest.map(({ name, can, run }) => (
-                <DropdownMenuItem key={name} disabled={!can} onSelect={run}>
-                  {name}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ml-auto"
+              aria-label={text.fill.moreActions}
+            >
+              <DotsHorizontalIcon aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {rest.map(({ name, can, run }) => (
+              <DropdownMenuItem key={name} disabled={!can} onSelect={run}>
+                {name}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onSelect={() => setOptions(true)}>
+              {text.fill.options.title}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <AutofillOptions
+          {...{ studio, services }}
+          open={options}
+          onOpenChange={setOptions}
+        />
       </div>
     );
   }
@@ -336,7 +341,7 @@ function Foot({
           )}
         </>
       )}
-      <MinScore studio={studio} />
+      <AutofillOptionsButton {...{ studio, services }} short />
     </div>
   );
 }
@@ -356,40 +361,6 @@ function Act({
     <Button variant={variant} size="lg" disabled={!can} onClick={run}>
       {name}
     </Button>
-  );
-}
-
-/** The lowest score autofill may use. On a phone it is in the Word list alone, where there is room. */
-export function MinScore({ studio }: Pick<PanelProps, "studio">) {
-  const minScore = useStudio(studio, (s) => s.document.autofill.minScore);
-  const label = useId();
-  return (
-    <div className="flex w-full flex-wrap items-center justify-between gap-2 text-ui">
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span tabIndex={0} id={label} className="text-text-muted">
-            {text.fill.minScore}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{text.fill.minScoreHint}</TooltipContent>
-      </Tooltip>
-      <Segmented
-        ariaLabelledBy={label}
-        value={String(minScore)}
-        options={[
-          ...SCORES,
-          ...(SCORES.some((s) => s === String(minScore))
-            ? []
-            : [String(minScore)]),
-        ].map((value) => ({ value, label: value }))}
-        onChange={(value) =>
-          studio.run({
-            type: "setAutofill",
-            settings: { minScore: Number(value) },
-          })
-        }
-      />
-    </div>
   );
 }
 

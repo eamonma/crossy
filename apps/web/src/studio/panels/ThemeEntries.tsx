@@ -15,6 +15,7 @@ import { readWrittenForm } from "../clues";
 import { useStudio } from "../contracts";
 import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { plain } from "../written";
+import { AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
 import { placesFor } from "./themePlaces";
 import type { ThemePlace } from "./themePlaces";
@@ -374,6 +375,7 @@ function Build({ studio, services }: PanelProps) {
             ? text.buildHint
             : text.buildReplaces}
       </p>
+      <AutofillOptionsButton {...{ studio, services }} short />
     </div>
   );
 }
