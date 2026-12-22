@@ -643,6 +643,23 @@ export const studio = {
      */
     notBuilt: "This panel isn’t ready yet.",
   },
+  notLoaded: {
+    /**
+     * Not loaded
+     * Note: Heading of a box that could not load what was asked for.
+     */
+    title: "Not loaded",
+    /**
+     * This part of the page did not load. Reload the page to get it.
+     * Note: In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened.
+     */
+    body: "This part of the page did not load. Reload the page to get it.",
+    /**
+     * Reload
+     * Note: Button under that. Reloads the page.
+     */
+    reload: "Reload",
+  },
   layouts: {
     theme: {
       /**

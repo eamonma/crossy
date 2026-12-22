@@ -1,5 +1,4 @@
-// What the rest of the Studio uses of the clue screens.
-export { createClueBook, type ClueBook } from "./clueBook";
-export { ClueEditor, CluesPanel, DefinitionSetting } from "./ClueEditor";
+// What the rest of the Studio uses of the clue screens. The panel itself is a file of its own, which
+// the list of panels fetches.
 export { readWrittenForm } from "./answers";
 export { keptAnswers, keptText } from "./KeptClue";

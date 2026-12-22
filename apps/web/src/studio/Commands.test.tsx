@@ -298,7 +298,11 @@ describe("puzzle settings", () => {
 it("lists the Studio's own keys, the grid's and the commands'", async () => {
   await open(["CAT", "..."]);
   await mod("/");
-  await frame();
+  // The list is a file of its own, fetched when it is first opened.
+  await vi.waitFor(async () => {
+    await frame();
+    expect(document.querySelector(".st-keys")).not.toBeNull();
+  });
   const row = (does: string) =>
     [...document.querySelectorAll(".st-keys li")].find((li) =>
       li.textContent?.startsWith(does),

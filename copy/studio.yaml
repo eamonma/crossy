@@ -379,6 +379,15 @@ messages:
   studio.panels.themeEntries.about:
     text: The entries your puzzle is about.
     note: What the Theme entries panel holds, in one line.
+  studio.notLoaded.title:
+    text: "Not loaded"
+    note: "Heading of a box that could not load what was asked for."
+  studio.notLoaded.body:
+    text: "This part of the page did not load. Reload the page to get it."
+    note: "In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened."
+  studio.notLoaded.reload:
+    text: "Reload"
+    note: "Button under that. Reloads the page."
   studio.panels.notBuilt:
     text: This panel isn't ready yet.
     note: Shown in a panel that is still being made.

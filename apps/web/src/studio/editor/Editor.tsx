@@ -46,7 +46,7 @@ import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
 import { frameActions } from "../actions/frameActions";
-import { LayoutsDialog } from "./LayoutsDialog";
+import { fetchTheRest, laterDialog } from "../later";
 import { gridActions } from "../actions/gridActions";
 import { refusal } from "../actions/refusal";
 import { actionForKey, createActionRegistry } from "../actions/registry";
@@ -55,11 +55,19 @@ import { whereChanged } from "../actions/whereChanged";
 import { words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { boardMarks } from "./boardMarks";
-import { SettingsDialog } from "./SettingsDialog";
-import { ShortcutsDialog } from "./ShortcutsDialog";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
 import { useTyping } from "./useTyping";
+
+const SettingsDialog = laterDialog(() =>
+  import("./SettingsDialog").then((file) => file.SettingsDialog),
+);
+const ShortcutsDialog = laterDialog(() =>
+  import("./ShortcutsDialog").then((file) => file.ShortcutsDialog),
+);
+const LayoutsDialog = laterDialog(() =>
+  import("./LayoutsDialog").then((file) => file.LayoutsDialog),
+);
 
 const PHONE = "(max-width: 767px)";
 const watchPhone = (tell: () => void): (() => void) => {
@@ -93,6 +101,7 @@ export function Editor({
   navigate: Navigate;
 }) {
   const { store } = puzzle;
+  useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("keyboard");
