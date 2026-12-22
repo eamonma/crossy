@@ -406,7 +406,7 @@ messages:
     text: When your clue names another clue, that word stands out and friends dim.
     note: Explanation under the switch when it is on. What dims is friends' marks on the grid, their cursors and the emoji they throw. Keep this line about as long as the one for off, so the switch stays put when pressed.
   settings.solving.board.makeRoom.off:
-    text: A word your clue names gets a light tint, and friends stay as they are.
+    text: A word your clue names gets a light tint, and friends don't dim.
     note: Explanation under the switch when it is off.
   settings.solving.board.makeRoom.clue:
     text: See 5-Down

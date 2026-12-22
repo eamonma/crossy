@@ -43,7 +43,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=first-blank backspace=0 space=clear-and-advance finished=1": [
@@ -86,7 +86,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=first-blank backspace=0 space=switch-direction finished=0": [
@@ -130,7 +130,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=first-blank backspace=0 space=switch-direction finished=1": [
@@ -173,7 +173,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=first-blank backspace=1 space=clear-and-advance finished=0": [
@@ -217,7 +217,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=first-blank backspace=1 space=clear-and-advance finished=1": [
@@ -260,7 +260,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=first-blank backspace=1 space=switch-direction finished=0": [
@@ -304,7 +304,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=first-blank backspace=1 space=switch-direction finished=1": [
@@ -347,7 +347,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=0 space=clear-and-advance finished=0": [
@@ -392,7 +392,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=0 space=clear-and-advance finished=1": [
@@ -436,7 +436,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=0 space=switch-direction finished=0": [
@@ -481,7 +481,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=0 space=switch-direction finished=1": [
@@ -525,7 +525,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=1 space=clear-and-advance finished=0": [
@@ -570,7 +570,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=1 space=clear-and-advance finished=1": [
@@ -614,7 +614,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=1 space=switch-direction finished=0": [
@@ -659,7 +659,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=0 end=next-clue backspace=1 space=switch-direction finished=1": [
@@ -703,7 +703,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=0 space=clear-and-advance finished=0": [
@@ -746,7 +746,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=0 space=clear-and-advance finished=1": [
@@ -788,7 +788,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=0 space=switch-direction finished=0": [
@@ -831,7 +831,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=0 space=switch-direction finished=1": [
@@ -873,7 +873,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=1 space=clear-and-advance finished=0": [
@@ -916,7 +916,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=1 space=clear-and-advance finished=1": [
@@ -958,7 +958,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=1 space=switch-direction finished=0": [
@@ -1001,7 +1001,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=first-blank backspace=1 space=switch-direction finished=1": [
@@ -1043,7 +1043,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=0 space=clear-and-advance finished=0": [
@@ -1087,7 +1087,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=0 space=clear-and-advance finished=1": [
@@ -1130,7 +1130,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=0 space=switch-direction finished=0": [
@@ -1174,7 +1174,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=0 space=switch-direction finished=1": [
@@ -1217,7 +1217,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=1 space=clear-and-advance finished=0": [
@@ -1261,7 +1261,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=1 space=clear-and-advance finished=1": [
@@ -1304,7 +1304,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=1 space=switch-direction finished=0": [
@@ -1348,7 +1348,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
   "skip=1 end=next-clue backspace=1 space=switch-direction finished=1": [
@@ -1391,7 +1391,7 @@ exports[`Settings, rendered text > Solving, every combination of the five prefs 
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
 }
@@ -1406,7 +1406,7 @@ exports[`Settings, rendered text > Solving, the Board section with its switch on
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "A word your clue names gets a light tint. Friends’ cursors and reactions don’t change.",
+    "A word your clue names gets a light tint, and friends don’t dim.",
     "These settings apply to this browser only.",
   ],
   "on": [
@@ -1416,7 +1416,7 @@ exports[`Settings, rendered text > Solving, the Board section with its switch on
     "5",
     "See 5-Down",
     "Make room for cross-references",
-    "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+    "When your clue names another clue, that word stands out and friends dim.",
     "These settings apply to this browser only.",
   ],
 }
@@ -1498,7 +1498,7 @@ exports[`Settings, rendered text > a customized reaction set 1`] = `
   "5",
   "See 5-Down",
   "Make room for cross-references",
-  "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+  "When your clue names another clue, that word stands out and friends dim.",
   "These settings apply to this browser only.",
   "Appearance",
   "Light or dark",
@@ -1709,7 +1709,7 @@ exports[`Settings, rendered text > a guest 1`] = `
   "5",
   "See 5-Down",
   "Make room for cross-references",
-  "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+  "When your clue names another clue, that word stands out and friends dim.",
   "These settings apply to this browser only.",
   "Appearance",
   "Light or dark",
@@ -1922,7 +1922,7 @@ exports[`Settings, rendered text > signed in with Discord, a name set 1`] = `
   "5",
   "See 5-Down",
   "Make room for cross-references",
-  "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+  "When your clue names another clue, that word stands out and friends dim.",
   "These settings apply to this browser only.",
   "Appearance",
   "Light or dark",
@@ -2134,7 +2134,7 @@ exports[`Settings, rendered text > signed in, no name yet 1`] = `
   "5",
   "See 5-Down",
   "Make room for cross-references",
-  "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+  "When your clue names another clue, that word stands out and friends dim.",
   "These settings apply to this browser only.",
   "Appearance",
   "Light or dark",
@@ -2320,7 +2320,7 @@ exports[`Settings, rendered text > signed out 1`] = `
   "5",
   "See 5-Down",
   "Make room for cross-references",
-  "When your clue names another clue, that word stands out and friends’ cursors and reactions dim.",
+  "When your clue names another clue, that word stands out and friends dim.",
   "These settings apply to this browser only.",
   "Appearance",
   "Light or dark",
