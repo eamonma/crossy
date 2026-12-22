@@ -6,7 +6,7 @@ import { NO_HISTORY, migrate } from "@crossy/studio";
 import { AccountUnreachable } from "../contracts";
 import type {
   AccountPort,
-  AccountPuzzle,
+  ListedPuzzle,
   DevicePuzzle,
   DeviceRepository,
   MakerSession,
@@ -33,8 +33,10 @@ export interface MakerPuzzles extends PuzzleRepository {
   /** Keep the open puzzle in step with the account, while this tab may edit it. Null: this puzzle
    * is not in the account of whoever is signed in. */
   follow(id: string, copy: WorkingCopy): Promise<RunningSync | null>;
-  /** Someone signed in or out. */
+  /** Someone signed in or out, or may do more or less than before. */
   onSession(listener: () => void): () => void;
+  /** Puzzles go to an account by themselves, for whoever is here now. */
+  isKeeping(): boolean;
   /** Put a puzzle that is on this device only in the account too. */
   saveToAccount(id: string): Promise<void>;
   close(): void;
@@ -67,8 +69,8 @@ export function createMakerPuzzles({
   /** What the account last listed, and for whom. */
   let seen: {
     account: string;
-    kept: readonly AccountPuzzle[];
-    deleted: readonly AccountPuzzle[];
+    kept: readonly ListedPuzzle[];
+    deleted: readonly ListedPuzzle[];
   } | null = null;
   let askedAt = -Infinity;
   /** The puzzle being sent from here. */
@@ -82,7 +84,7 @@ export function createMakerPuzzles({
     const mine = turn;
     const port = portOf(account);
     const ask = <T>(call: () => Promise<T>): Promise<T | NoAnswer> =>
-      mine === turn && !closed
+      mine === turn && !closed && !session.read().paused
         ? call()
         : Promise.resolve({ status: "notSignedIn" });
     return {
@@ -102,7 +104,7 @@ export function createMakerPuzzles({
       port.list("kept"),
       port.list("deleted"),
     ]);
-    if (closed || (await session.known()).account !== account) return;
+    if (closed || session.read().account !== account) return;
     if (kept.status !== "listed" || deleted.status !== "listed") return;
     seen = { account, kept: kept.puzzles, deleted: deleted.puzzles };
     for (const row of await device.rows()) {
@@ -192,7 +194,7 @@ export function createMakerPuzzles({
   let next: { look: boolean } | null = null;
   /** Send everything the account lacks, one puzzle at a time. */
   async function round(look: boolean): Promise<void> {
-    const who = await session.known();
+    const who = session.read();
     if (who.account === null || closed) return;
     // One port for the round, so a round that someone signs out of ends there.
     const port = whileSignedIn(who.account);
@@ -230,7 +232,7 @@ export function createMakerPuzzles({
     id: string,
     copy: WorkingCopy,
   ): Promise<RunningSync | null> {
-    const who = await session.known();
+    const who = session.read();
     if (who.account === null) return null;
     const port = whileSignedIn(who.account);
     const known = await device.record(id);
@@ -250,7 +252,7 @@ export function createMakerPuzzles({
 
   // ---- what the screens ask
   async function shelf(which: "kept" | "deleted"): Promise<PuzzleSummary[]> {
-    const who = await session.known();
+    const who = session.read();
     const rows = await device.rows();
     const here = await (which === "kept"
       ? device.list()
@@ -264,7 +266,7 @@ export function createMakerPuzzles({
     what: "remove" | "restore",
     id: string,
   ): Promise<void> {
-    const { account } = await session.known();
+    const { account } = session.read();
     if (account === null) return;
     const port = whileSignedIn(account);
     const { status } = await port[what](id);
@@ -292,7 +294,7 @@ export function createMakerPuzzles({
       for (const sync of following)
         if (moment === "online") sync.now();
         else sync.look();
-      goRound(true);
+      goRound(moment !== "tick");
     }),
   ];
 
@@ -303,11 +305,10 @@ export function createMakerPuzzles({
       if (sending?.id === id) sending.sync.stop();
       const row = await rowOf(id);
       if (row !== undefined)
-        return row.account === undefined ||
-          isMine(row, (await session.known()).account)
+        return row.account === undefined || isMine(row, session.read().account)
           ? device.open(id)
           : null;
-      const { account } = await session.known();
+      const { account } = session.read();
       if (account === null) return null;
       const answer = await whileSignedIn(account).open(id, null);
       if (answer.status === "offline" || answer.status === "notSignedIn")
@@ -323,8 +324,10 @@ export function createMakerPuzzles({
     save: device.save,
     async create(document) {
       const id = await device.create(document);
-      const who = await session.known();
-      if (allInAccount(who)) await device.give(id, who.account);
+      const who = session.read();
+      // Only a puzzle made signed out is nobody's. It goes to the account once its maker may put
+      // one there.
+      if (who.account !== null) await device.give(id, who.account);
       return id;
     },
     async remove(id) {
@@ -353,8 +356,9 @@ export function createMakerPuzzles({
       };
     },
     onSession: session.subscribe,
+    isKeeping: () => allInAccount(session.read()),
     async saveToAccount(id) {
-      const who = await session.known();
+      const who = session.read();
       if (!allInAccount(who)) return;
       await device.give(id, who.account);
       goRound();

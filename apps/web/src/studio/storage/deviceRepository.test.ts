@@ -313,7 +313,13 @@ describe("what this device remembers of the account", () => {
     await puzzles.forgetAccount("a");
     expect(await puzzles.record("a")).toBeNull();
     expect((await puzzles.open("a"))!.document).toEqual(CAT);
-    // Its maker may save it to an account again, from the start.
+    // It is still its maker's. They may save it to their account again, from the start.
+    expect((await puzzles.rows())[0]!.account).toMatchObject({
+      owner: "me",
+      gone: true,
+    });
+    await puzzles.give("a", "someone else");
+    expect(await puzzles.record("a")).toBeNull();
     await puzzles.give("a", "me");
     expect(await puzzles.record("a")).toEqual({
       owner: "me",

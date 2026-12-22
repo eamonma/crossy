@@ -53,7 +53,7 @@ export function openBrowser(
     portOf: (maker) => account.port(maker, carry),
     merge,
     session: {
-      known: () => Promise.resolve(session),
+      read: () => session,
       subscribe: signedIn.subscribe,
     },
     moments: moments.subscribe,

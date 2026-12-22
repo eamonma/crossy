@@ -505,9 +505,11 @@ is unanswered.
    needless merge at worst.
 
 **A puzzle the account no longer has** (`404`, after it was there) is never created again by the
-device: the account may have been deleted from another device. Syncing stops, the copy on the device
-stays as a puzzle in no account, and the page says so. Saving it to an account again is the maker's
-choice. When an account is deleted on this device, syncing stops before the request is sent.
+device: the account may have been deleted from another device, or the puzzle purged from the trash.
+Syncing stops, the copy stays on the device for the same maker and nobody else, and the page says
+so. Saving it to the account again is the maker's choice. One case is accepted: a first save that
+landed, was never answered, and whose account was then deleted elsewhere is sent again, since the
+device cannot tell it from one that never arrived. When an account is deleted on this device, syncing stops before the request is sent.
 
 **With no base** (a create that landed unheard, then a save from another device) there is nothing to
 merge from, so it is a clash.

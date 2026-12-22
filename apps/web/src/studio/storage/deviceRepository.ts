@@ -30,6 +30,12 @@ export const KEEP_DELETED_MS = 30 * 24 * 60 * 60 * 1000;
 
 type SummaryRow = DevicePuzzle;
 const NOTHING_YET: SyncRecord = { base: null, sent: null };
+const unsent = (owner: string): AccountMark => ({
+  owner,
+  revision: null,
+  saved: null,
+  deleted: false,
+});
 
 const done = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -316,7 +322,7 @@ export function createDeviceRepository({
             { record: SyncRecord } | undefined
           >,
         ]);
-        return row?.account === undefined
+        return row?.account === undefined || row.account.gone === true
           ? null
           : {
               owner: row.account.owner,
@@ -327,12 +333,10 @@ export function createDeviceRepository({
       const given = await change(
         id,
         (row) =>
-          row.account !== undefined
+          row.account !== undefined &&
+          (row.account.owner !== owner || row.account.gone !== true)
             ? null
-            : {
-                ...row,
-                account: { owner, revision: null, saved: null, deleted: false },
-              },
+            : { ...row, account: unsent(owner) },
         NOTHING_YET,
       );
       if (given) tellAll(id);
@@ -341,7 +345,9 @@ export function createDeviceRepository({
       change(
         id,
         (row) =>
-          row.account === undefined || row.revision !== at
+          row.account === undefined ||
+          row.account.gone === true ||
+          row.revision !== at
             ? null
             : {
                 ...row,
@@ -390,7 +396,10 @@ export function createDeviceRepository({
     async forgetAccount(id) {
       const forgotten = await change(
         id,
-        ({ account, ...row }) => (account === undefined ? null : row),
+        (row) =>
+          row.account === undefined
+            ? null
+            : { ...row, account: { ...unsent(row.account.owner), gone: true } },
         NOTHING_YET,
       );
       if (forgotten) tellAll(id);

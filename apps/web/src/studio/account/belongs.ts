@@ -1,6 +1,6 @@
 // Which puzzles a maker sees, and what a puzzle's row on the device says is left to do for it. Pure.
 import type {
-  AccountPuzzle,
+  ListedPuzzle,
   DevicePuzzle,
   MakerSession,
   PuzzleSummary,
@@ -21,7 +21,8 @@ export function workFor(
   who: MakerSession,
 ): "save" | "remove" | "restore" | null {
   const { account, deletedAt, revision } = row;
-  if (account === undefined || !isMine(row, who.account)) return null;
+  if (account === undefined || account.gone || !isMine(row, who.account))
+    return null;
   if (deletedAt !== undefined) return account.deleted ? null : "remove";
   if (account.deleted) return "restore";
   if (account.saved === revision) return null;
@@ -35,8 +36,8 @@ export function workFor(
  */
 export function trashNews(
   row: DevicePuzzle,
-  kept: readonly AccountPuzzle[],
-  deleted: readonly AccountPuzzle[],
+  kept: readonly ListedPuzzle[],
+  deleted: readonly ListedPuzzle[],
 ): { readonly deletedAt?: number } | null {
   const { account, deletedAt, id, revision } = row;
   if (account === undefined || account.deleted !== (deletedAt !== undefined))
@@ -51,12 +52,12 @@ export function trashNews(
 export function listWith(
   here: readonly PuzzleSummary[],
   rows: readonly DevicePuzzle[],
-  there: readonly AccountPuzzle[],
+  there: readonly ListedPuzzle[],
   who: MakerSession,
 ): PuzzleSummary[] {
   const rowOf = new Map(rows.map((row) => [row.id, row]));
   const listed = new Map(there.map((puzzle) => [puzzle.id, puzzle]));
-  const plain = (puzzle: AccountPuzzle): PuzzleSummary => {
+  const plain = (puzzle: ListedPuzzle): PuzzleSummary => {
     const summary = { ...puzzle };
     delete (summary as { revision?: number }).revision;
     return summary;
@@ -64,11 +65,15 @@ export function listWith(
   const shown = here.flatMap((summary): PuzzleSummary[] => {
     const row = rowOf.get(summary.id);
     if (row === undefined) return [];
-    if (row.account === undefined)
+    if (row.account !== undefined && !isMine(row, who.account)) return [];
+    if (row.account === undefined || row.account.gone)
       return [
-        allInAccount(who) ? { ...summary, canSaveToAccount: true } : summary,
+        {
+          ...summary,
+          ...(allInAccount(who) && { canSaveToAccount: true }),
+          ...(row.account?.gone && { goneFromAccount: true }),
+        },
       ];
-    if (!isMine(row, who.account)) return [];
     // Another device has saved it since, and nothing here is waiting to be sent.
     const newer = listed.get(row.id);
     return newer !== undefined &&

@@ -4,7 +4,7 @@
 import { canonical, diff, patch } from "@crossy/studio";
 import type {
   AccountPort,
-  AccountPuzzle,
+  ListedPuzzle,
   Merge,
   NoAnswer,
   StudioDocument,
@@ -37,10 +37,9 @@ export function createMemoryAccount(now: () => number = Date.now) {
       const kept = puzzles.get(id);
       return kept?.owner === owner ? kept : undefined;
     };
-    const listed = (id: string, kept: Kept): AccountPuzzle => ({
+    const listed = (id: string, kept: Kept): ListedPuzzle => ({
       id,
       ...summarize(kept.document),
-      filled: [],
       createdAt: kept.createdAt,
       savedAt: kept.savedAt,
       revision: kept.revision,
@@ -84,7 +83,7 @@ export function createMemoryAccount(now: () => number = Date.now) {
             return { status: "saved", revision: 1 };
           }
           if (kept.owner !== owner)
-            return { status: "refused", reason: "notAllowed" };
+            return { status: "refused", reason: "other" };
           if (kept.deletedAt !== null) return { status: "deleted" };
           return equal(kept.document, document)
             ? { status: "saved", revision: kept.revision }

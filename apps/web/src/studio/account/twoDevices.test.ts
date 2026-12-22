@@ -14,26 +14,13 @@ import {
   createMemoryAccount,
 } from "./memoryAccount.test-util";
 import type { Carry } from "./memoryAccount.test-util";
+import { randomFrom } from "./random.test-util";
 import { runSync } from "./runSync";
 import type { RunningSync } from "./runSync";
 
 const SCHEDULES = 250;
 const STEPS = 60;
 const SQUARES = 6;
-
-function randomFrom(seed: number) {
-  let a = seed;
-  const next = (): number => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-  };
-  return {
-    under: (n: number): number => Math.floor(next() * n),
-    chance: (p: number): boolean => next() < p,
-  };
-}
 
 /** Time that passes only when told to. */
 function clock() {

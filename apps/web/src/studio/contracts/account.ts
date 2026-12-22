@@ -15,7 +15,7 @@ export type NoAnswer =
   | { readonly status: "offline"; readonly retryAfterMs?: number }
   | { readonly status: "notSignedIn" };
 /** Why the account will not take a document. Sending the same one again would not help. */
-export type Refusal = "tooLarge" | "tooMany" | "notAllowed";
+export type Refusal = "tooLarge" | "tooMany" | "other";
 
 export type AccountSaveAnswer =
   | { readonly status: "saved"; readonly revision: number }
@@ -38,11 +38,11 @@ export type AccountOpenAnswer =
   | { readonly status: "gone" }
   | NoAnswer;
 export type AccountListAnswer =
-  | { readonly status: "listed"; readonly puzzles: readonly AccountPuzzle[] }
+  | { readonly status: "listed"; readonly puzzles: readonly ListedPuzzle[] }
   | NoAnswer;
 
-/** A puzzle as the account lists it. `filled` is empty when the account says only how many. */
-export type AccountPuzzle = PuzzleSummary & { readonly revision: number };
+/** A puzzle as the account lists it. */
+export type ListedPuzzle = PuzzleSummary & { readonly revision: number };
 
 /**
  * One maker's puzzles in their account. Every call answers, in a bounded time, and never throws.
@@ -102,8 +102,8 @@ export type SyncStatus =
   | { readonly status: "notSignedIn" }
   /** Deleted in the account, from another device. This device keeps its copy. */
   | { readonly status: "deleted" }
-  /** It was in the account and is not any more. This device keeps its copy, as a puzzle that is in
-   * no account, and never puts it back by itself: the maker may have deleted the account. */
+  /** It was in the account and is not any more. This device keeps its copy for
+   * the same maker, and never puts it back by itself: they may have deleted the account. */
   | { readonly status: "gone" }
   | { readonly status: "tooNew" }
   | { readonly status: "refused"; readonly reason: Refusal };
@@ -117,6 +117,8 @@ export interface AccountMark {
   readonly saved: number | null;
   /** The account has it in the trash. */
   readonly deleted: boolean;
+  /** The account no longer has it. It is still its owner's, and only they see it here. */
+  readonly gone?: true;
 }
 export type DevicePuzzle = PuzzleSummary & {
   /** The device's own save counter. */
@@ -129,11 +131,12 @@ export type DevicePuzzle = PuzzleSummary & {
 export interface AccountStorage {
   /** Every puzzle on the device, whoever's it is, deleted ones too. */
   rows(): Promise<DevicePuzzle[]>;
-  /** Null when the puzzle belongs to no account. */
+  /** Null when the puzzle is in no account: never put there, or gone from it. */
   record(
     id: string,
   ): Promise<{ readonly owner: string; readonly record: SyncRecord } | null>;
-  /** The puzzle belongs to this account from now on. One that belongs to an account stays there. */
+  /** The puzzle belongs to this account from now on, and goes there. One that belongs to another
+   * stays with it. */
   give(id: string, owner: string): Promise<void>;
   /**
    * Remember where the puzzle stands. Refused (false) when the device's copy is no longer at
@@ -159,7 +162,7 @@ export interface AccountStorage {
     deleted: boolean,
     follow?: { readonly deletedAt?: number },
   ): Promise<void>;
-  /** The account no longer has the puzzle: it is on this device only, like one never saved there. */
+  /** The account no longer has the puzzle. It keeps its owner. */
   forgetAccount(id: string): Promise<void>;
 }
 export type DeviceRepository = PuzzleRepository & AccountStorage;
@@ -170,15 +173,14 @@ export interface MakerSession {
   readonly account: string | null;
   /** May put a new puzzle in the account. Reading and saving the ones there never asks this. */
   readonly mayStart: boolean;
+  /** Nothing may be sent for this account: it is being deleted. Its puzzles still show here. */
+  readonly paused?: true;
 }
-/**
- * An account being deleted on this device is nobody's from before the request goes, and stays so
- * unless the request fails: nothing may be sent for it meanwhile.
- */
 export interface SessionSource {
-  /** Resolves once it is known, which is at once from then on. */
-  known(): Promise<MakerSession>;
+  read(): MakerSession;
+  /** Told when any of it changes. */
   subscribe(listener: () => void): () => void;
 }
-/** A good moment to ask the account again. `online`: a call that failed may work now. */
-export type Moment = "look" | "online";
+/** A good moment to ask the account again. `tick`: now and then while the page can be seen. `look`:
+ * someone came back to it. `online`: a call that failed may work now. */
+export type Moment = "tick" | "look" | "online";

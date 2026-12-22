@@ -235,7 +235,10 @@ describe("an account that is deleted", () => {
     const here = new Map((await puzzles.list()).map((p) => [p.id, p]));
     expect([...here.keys()].sort()).toEqual([edited, trashed, still].sort());
     for (const id of [edited, trashed]) {
-      expect(here.get(id)).toMatchObject({ canSaveToAccount: true });
+      expect(here.get(id)).toMatchObject({
+        canSaveToAccount: true,
+        goneFromAccount: true,
+      });
       expect(await device.record(id)).toBeNull();
     }
     await puzzles.saveToAccount(edited);

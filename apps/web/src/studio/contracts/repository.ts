@@ -20,6 +20,8 @@ export interface PuzzleSummary {
   readonly deletedAt?: number;
   /** On this device only, and the maker can save it to their account. */
   readonly canSaveToAccount?: true;
+  /** It was in this maker's account and is not any more. */
+  readonly goneFromAccount?: true;
 }
 
 export interface StoredPuzzle {
