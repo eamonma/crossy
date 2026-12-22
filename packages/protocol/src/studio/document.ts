@@ -86,10 +86,14 @@ export interface Clue {
   difficulty?: 1 | 2 | 3;
   ignoredWarnings?: string[];
 }
-/** A run of styled text (PROTOCOL.md section 12), or another entry, read with today's number. */
+/**
+ * A run of styled text (PROTOCOL.md section 12), or another entry, read with today's number.
+ * `was` is the answer it had when the reference was made. A `short` one is the number alone, so
+ * "20- and 53 Across" keeps both numbers right.
+ */
 export type CluePart =
   | { t: string; s?: ("b" | "i" | "sub" | "sup")[] }
-  | { ref: Place; was?: Letters };
+  | { ref: Place; was?: Letters; short?: true };
 
 export interface Meta {
   title: string;

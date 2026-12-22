@@ -283,6 +283,42 @@
     }
   },
   {
+    "name": "a final clue with no text shows as no clue, never as another candidate",
+    "given": {
+      "grid": ["TEN"],
+      "answers": {
+        "TEN": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Two fives"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {
+          "clue": null
+        }
+      ]
+    }
+  },
+  {
     "name": "a clue from elsewhere shows as not accepted",
     "given": {
       "grid": ["TEN"],
@@ -507,6 +543,71 @@
           "letters": "TON",
           "clue": {
             "text": "See ? Down"
+          }
+        },
+        {}
+      ]
+    }
+  },
+  {
+    "name": "a short reference is the number alone",
+    "given": {
+      "grid": ["TEN", "O#O", "NET"],
+      "answers": {
+        "TON": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "With "
+                },
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "short": true
+                },
+                {
+                  "t": "- and "
+                },
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 2,
+                    "col": 0
+                  },
+                  "was": "NET"
+                },
+                {
+                  "t": ", or "
+                },
+                {
+                  "ref": {
+                    "dir": "down",
+                    "row": 1,
+                    "col": 1
+                  },
+                  "short": true
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": {
+      "entries": [
+        {},
+        {},
+        {
+          "letters": "TON",
+          "clue": {
+            "text": "With 1- and 3 Across, or ?"
           }
         },
         {}

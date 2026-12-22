@@ -146,6 +146,7 @@ function clueRule(clue: unknown): DocumentRule | null {
         isObject(part) &&
         ("ref" in part
           ? isPlace(part.ref) &&
+            optional(part.short, isTrue) &&
             optional(
               part.was,
               (was) => typeof was === "string" && isLetters(was),

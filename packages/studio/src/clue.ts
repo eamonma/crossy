@@ -42,15 +42,14 @@ export const isBlank = (clue: Clue): boolean =>
 
 /**
  * The clue an answer has: the final one, else the first the maker accepted, else the first. A
- * blank one is no clue.
+ * blank one is no clue. A final clue emptied to be typed again is no clue either: another
+ * candidate never stands in for it.
  */
 export function shownClue(record: AnswerRecord): Clue | undefined {
+  const final = record.clues.find((clue) => clue.id === record.final);
+  if (final !== undefined) return isBlank(final) ? undefined : final;
   const written = record.clues.filter((clue) => !isBlank(clue));
-  return (
-    written.find((clue) => clue.id === record.final) ??
-    written.find((clue) => clue.accepted) ??
-    written[0]
-  );
+  return written.find((clue) => clue.accepted) ?? written[0];
 }
 
 /** A clue as plain text. `numberAt` gives an entry's number today, or nothing if it has gone. */
@@ -59,10 +58,11 @@ export function clueText(
   numberAt: (place: Place) => number | undefined,
 ): string {
   return parts
-    .map((part) =>
-      "t" in part
-        ? part.t
-        : `${numberAt(part.ref) ?? "?"} ${part.ref.dir === "across" ? "Across" : "Down"}`,
-    )
+    .map((part) => {
+      if ("t" in part) return part.t;
+      const number = String(numberAt(part.ref) ?? "?");
+      if (part.short) return number;
+      return `${number} ${part.ref.dir === "across" ? "Across" : "Down"}`;
+    })
     .join("");
 }

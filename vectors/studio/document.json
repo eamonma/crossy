@@ -105,6 +105,84 @@
     "then": []
   },
   {
+    "name": "a clue being typed can be empty",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "so can a final one: that is for `check` to say, before publishing",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "then": []
+  },
+  {
+    "name": "references, long and short",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "ref": {
+                    "dir": "across",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "short": true
+                },
+                {
+                  "t": "- and "
+                },
+                {
+                  "ref": {
+                    "dir": "down",
+                    "row": 0,
+                    "col": 0
+                  },
+                  "was": "COT"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "then": []
+  },
+  {
     "name": "excluded words in order, with settings",
     "given": {
       "grid": [".."],
@@ -1141,6 +1219,50 @@
           {
             "t": "Pet",
             "s": ["i", "b"]
+          }
+        ]
+      }
+    ],
+    "then": [
+      {
+        "rule": "D8",
+        "at": "ans/CAT"
+      }
+    ]
+  },
+  {
+    "name": "a short reference set to false in place of left out",
+    "given": {
+      "grid": ["CAT", "O#E", "TEN"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "edit": [
+      {
+        "at": ["answers", "CAT", "clues", 0, "parts"],
+        "value": [
+          {
+            "ref": {
+              "dir": "across",
+              "row": 0,
+              "col": 0
+            },
+            "short": false
           }
         ]
       }

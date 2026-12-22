@@ -223,7 +223,7 @@ interface Clue {
 }
 type CluePart =
   | { t: string; s?: ("b" | "i" | "sub" | "sup")[] } // the runs PROTOCOL.md section 12 defines
-  | { ref: Place; was?: Letters }; // "17 Across", read with today's number
+  | { ref: Place; was?: Letters; short?: true }; // "17 Across", read with today's number; short: "17"
 
 interface Meta {
   title: string;
