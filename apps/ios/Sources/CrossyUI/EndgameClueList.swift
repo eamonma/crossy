@@ -295,8 +295,6 @@ struct ClueListRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            Text(
-                verbatim: ClueSpeech.listRow(
-                    number: row.clue.number, isAcross: row.clue.isAcross, clue: row.clue.text)))
+            Text(verbatim: ClueSpeech.listRow(row)))
     }
 }

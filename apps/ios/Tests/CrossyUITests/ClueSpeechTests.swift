@@ -181,4 +181,23 @@ final class ClueSpeechTests: XCTestCase {
             Copy.solve.speech.clue(label: label(12, false), clue: "Giver, no strings"))
         XCTAssertNotEqual(label(6, true), Copy.solve.clueTag(number: 6, direction: "across"))
     }
+
+    /// A linked row says so straight after its name (design/solve/SALIENCE.md Y20), friends on
+    /// the board or not: the row's own fact decides, and the tint shows the same.
+    func test_Y20_aRowYourClueNamesSaysSo_andNoOtherDoes() {
+        let book = ClueBook(
+            across: [
+                ClueEntry(number: 1, text: "See 3-Across", cells: [0, 1], isAcross: true),
+                ClueEntry(number: 3, text: "Canyon reply", cells: [2, 3], isAcross: true),
+            ], down: [])
+        let rows = ClueBrowserList.rows(
+            book.across, selection: GridSelection(cell: 0, isAcross: true), filled: [],
+            referenced: book.referencedIds(for: book.across[0]))
+        XCTAssertEqual(
+            rows.map(ClueSpeech.listRow),
+            [
+                Copy.solve.speech.clue(label: label(1, true), clue: "See 3-Across"),
+                Copy.solve.speech.linkedClue(label: label(3, true), clue: "Canyon reply"),
+            ])
+    }
 }
