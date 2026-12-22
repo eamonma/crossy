@@ -26,6 +26,8 @@
     <string name="solve_clue_list_filled">filled</string>
     <!-- Spoken form of a clue in the clue list, and of the clue bar on Android. label is the clue's spoken name, like "6 Across" (solve.clueName); clue is the clue's text, as the puzzle has it. -->
     <string name="solve_speech_clue">%1$s, %2$s</string>
+    <!-- Spoken form of a clue in the clue list when the clue the person is on names it, as "See 17-Across" names 17 Across. Such a row is tinted; this says the same thing. label is the clue's spoken name, like "17 Across" (solve.clueName); clue is the clue's text, as the puzzle has it, with its own punctuation. -->
+    <string name="solve_speech_linked_clue">%1$s, named by your clue. %2$s</string>
     <!-- Spoken label of the board. cols is its width in squares, rows its height. -->
     <string name="solve_grid_name">%1$,d by %2$,d crossword grid</string>
     <!-- Spoken state of the board, read when the cursor moves. row and column count from 1 at the top left; letter is what the square holds (a few letters for a rebus square); direction is across or down, the way typing moves. -->

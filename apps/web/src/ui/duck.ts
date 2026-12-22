@@ -1,8 +1,9 @@
 // The board's duck (design/solve/FLARE.md F9): for a breath the board steps back, then recovers,
 // while a few squares stay forward. It is a state of the board, not of any one feature: a request
 // names the squares that stay forward and, if it wants, how long to hold; one duck runs at a time,
-// and a newer request replaces the one running. The flare is its first caller; a clue that names
-// another clue can be the next. The viewer's own word and square always stay forward.
+// and a newer request replaces the one running. The flare is its only caller; a clue that names
+// another clue makes the board step back by a rule of its own (salience.ts). The viewer's own word
+// and square always stay forward.
 //
 // What dims is the board's treatments (square grounds, highlights, other cursors, stickers), never
 // a letter: CrosswordGrid draws the veil under the letters. Pure, over an explicit clock; the
