@@ -3439,6 +3439,11 @@ export const studioGrid = {
      * Note: Spoken for a square with a shaded background.
      */
     shaded: "shaded",
+    /**
+     * different now
+     * Note: Spoken for a square of an older version of the puzzle that is not so in the puzzle now.
+     */
+    changed: "different now",
   },
   /**
    * {label}, {length} letters, {pattern}
@@ -3781,6 +3786,525 @@ export const studioMotion = {
      * Note: A command that sets what the grid shows while autofill works. name is one of the choices, such as No animation.
      */
     animation: (args: { name: string }): string => "Autofill animation: " + args.name,
+  },
+} as const;
+
+export const studioPublish = {
+  publish: {
+    /**
+     * Publish puzzle
+     * Note: The one filled button when nothing is left to fix. It puts a copy of the puzzle where people can solve it.
+     */
+    action: "Publish puzzle",
+    /**
+     * Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing.
+     * Note: Over that button.
+     */
+    ready: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing.",
+    /**
+     * {count, plural, one {# error to fix} other {# errors to fix}} before you can publish.
+     * Note: In place of the button while there are errors. The list over it names them.
+     */
+    fix: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " error to fix before you can publish.";
+        default:
+          return integer.format(args.count) + " errors to fix before you can publish.";
+      }
+    },
+    /**
+     * Saving your changes…
+     * Note: After Publish puzzle is pressed, while the last changes are saved.
+     */
+    saving: "Saving your changes…",
+    /**
+     * Publishing…
+     * Note: While the puzzle is being published.
+     */
+    sending: "Publishing…",
+    /**
+     * You're offline. This finishes by itself when you're back online.
+     * Note: Under Publishing, when the server can't be reached.
+     */
+    offline: "You’re offline. This finishes by itself when you’re back online.",
+    /**
+     * Sign in again to finish publishing.
+     * Note: Under Publishing, when the sign-in is no longer accepted.
+     */
+    signInToFinish: "Sign in again to finish publishing.",
+  },
+  cannot: {
+    /**
+     * Sign in to publish. Your puzzle stays on this device.
+     * Note: For someone who is not signed in.
+     */
+    signedOut: "Sign in to publish. Your puzzle stays on this device.",
+    /**
+     * Sign in
+     * Note: Button beside that line.
+     */
+    signIn: "Sign in",
+    /**
+     * Publishing isn't available for your account yet. Your puzzle stays on this device.
+     * Note: For an account that can't publish.
+     */
+    notAllowed: "Publishing isn’t available for your account yet. Your puzzle stays on this device.",
+    /**
+     * Save this puzzle to your account, then publish it.
+     * Note: For a puzzle on this device only. The button beside it is Save to your account.
+     */
+    here: "Save this puzzle to your account, then publish it.",
+    /**
+     * This puzzle was deleted on another device. Restore it, then publish it.
+     * Note: The button beside it is Restore puzzle.
+     */
+    deleted: "This puzzle was deleted on another device. Restore it, then publish it.",
+    /**
+     * You're offline. Connect to the internet, then publish.
+     * Note: When the puzzle can't be saved to the account.
+     */
+    offline: "You’re offline. Connect to the internet, then publish.",
+    /**
+     * Sign in again, then publish.
+     * Note: When the account does not accept the person's sign-in.
+     */
+    signInAgain: "Sign in again, then publish.",
+    /**
+     * Reload the page, then publish.
+     * Note: When the page is older than the account's copy. The button beside it is Reload.
+     */
+    newer: "Reload the page, then publish.",
+    /**
+     * This puzzle can't be saved to your account, so it can't be published.
+     * Note: When the account does not take the puzzle.
+     */
+    refused: "This puzzle can’t be saved to your account, so it can’t be published.",
+    /**
+     * This puzzle is open in another tab. Edit it here to publish it.
+     * Note: The button beside it is Edit here.
+     */
+    elsewhere: "This puzzle is open in another tab. Edit it here to publish it.",
+  },
+  stopped: {
+    /**
+     * This puzzle was also changed on another device, so it isn't published. Choose the copy you want, then publish.
+     * Note: Two devices changed the same part as Publish was pressed.
+     */
+    clash: "This puzzle was also changed on another device, so it isn’t published. Choose the copy you want, then publish.",
+    /**
+     * The puzzle changed before it was published. Look it over, then publish.
+     * Note: Someone typed on, or another device saved, just after Publish was pressed.
+     */
+    movedOn: "The puzzle changed before it was published. Look it over, then publish.",
+    /**
+     * The copy in your account has errors, so it isn't published. Fix them, then publish.
+     * Note: The server found errors in the saved puzzle.
+     */
+    notReady: "The copy in your account has errors, so it isn’t published. Fix them, then publish.",
+    /**
+     * You've published many times in the last hour. Try again later.
+     * Note: After 20 times in an hour.
+     */
+    tooOften: "You’ve published many times in the last hour. Try again later.",
+    /**
+     * The room didn't start. Try again.
+     * Note: After Start a room is pressed.
+     */
+    noRoom: "The room didn’t start. Try again.",
+  },
+  published: {
+    /**
+     * Published {ago}
+     * Note: Heading. ago is a relative time such as 2 hours ago.
+     */
+    title: (args: { ago: string }): string => "Published " + args.ago,
+    /**
+     * People can solve it in a room. Start one, then send the link.
+     * Note: Under that heading, before there is a room.
+     */
+    body: "People can solve it in a room. Start one, then send the link.",
+    /**
+     * Send this link to the people you want to solve it.
+     * Note: Under that heading, once there is a room. The link is below.
+     */
+    sendLink: "Send this link to the people you want to solve it.",
+    /**
+     * Changed since you published
+     * Note: Heading, when what people would solve is not what is on screen.
+     */
+    changed: "Changed since you published",
+    /**
+     * New rooms still get the puzzle you published {ago}. Rooms already playing keep the one they started with.
+     * Note: Under that heading. ago is a relative time.
+     */
+    changedBody: (args: { ago: string }): string => "New rooms still get the puzzle you published " + args.ago + ". Rooms already playing keep the one they started with.",
+    /**
+     * Publish the changes
+     * Note: The filled button when a published puzzle has changed.
+     */
+    publishChanges: "Publish the changes",
+    /**
+     * {count, plural, one {# error to fix} other {# errors to fix}} before you can publish the changes.
+     * Note: In place of that button while there are errors.
+     */
+    fixChanges: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " error to fix before you can publish the changes.";
+        default:
+          return integer.format(args.count) + " errors to fix before you can publish the changes.";
+      }
+    },
+    /**
+     * Withdrawn {ago}
+     * Note: Heading for a puzzle that was published and taken back. ago is a relative time.
+     */
+    withdrawn: (args: { ago: string }): string => "Withdrawn " + args.ago,
+    /**
+     * No new rooms can start on it. You can publish it again.
+     * Note: Under that heading.
+     */
+    withdrawnBody: "No new rooms can start on it. You can publish it again.",
+  },
+  room: {
+    /**
+     * Start a room
+     * Note: Button. A room is where people solve the puzzle together.
+     */
+    start: "Start a room",
+    /**
+     * Starting a room…
+     * Note: While a room starts.
+     */
+    starting: "Starting a room…",
+    /**
+     * Looking for the room…
+     * Note: After the answer to Start a room was lost.
+     */
+    looking: "Looking for the room…",
+    /**
+     * Link to the room
+     * Note: Label of the field that holds the room's link.
+     */
+    link: "Link to the room",
+    /**
+     * Copy link
+     * Note: Button that copies that link.
+     */
+    copy: "Copy link",
+    /**
+     * Open the room
+     * Note: Link to the room.
+     */
+    enter: "Open the room",
+    /**
+     * Start another room
+     * Note: Quiet button beside a room that is open already.
+     */
+    another: "Start another room",
+  },
+  withdraw: {
+    /**
+     * Withdraw…
+     * Note: Quiet button on a published puzzle. It opens a question.
+     */
+    action: "Withdraw…",
+    /**
+     * Withdraw this puzzle?
+     * Note: Heading of that question.
+     */
+    title: "Withdraw this puzzle?",
+    /**
+     * No new rooms can start on it. Rooms already playing go on. Your puzzle stays here, and you can publish it again.
+     * Note: Under that heading.
+     */
+    body: "No new rooms can start on it. Rooms already playing go on. Your puzzle stays here, and you can publish it again.",
+    /**
+     * Withdraw puzzle
+     * Note: Button that withdraws it.
+     */
+    confirm: "Withdraw puzzle",
+    /**
+     * Cancel
+     * Note: Button that closes the question.
+     */
+    cancel: "Cancel",
+    /**
+     * Withdrawing…
+     * Note: While it is withdrawn.
+     */
+    working: "Withdrawing…",
+  },
+  delete: {
+    /**
+     * Delete "{title}"?
+     * Note: Heading of the question when a published puzzle is deleted. title is the puzzle's title.
+     */
+    title: (args: { title: string }): string => "Delete \"" + args.title + "\"?",
+    /**
+     * This puzzle is published. What you published stays: people can go on solving it, and start new rooms on it.
+     * Note: Under that heading.
+     */
+    body: "This puzzle is published. What you published stays: people can go on solving it, and start new rooms on it.",
+    /**
+     * Withdraw it too, so no new rooms can start
+     * Note: Checkbox under that. Rooms already playing go on.
+     */
+    withdraw: "Withdraw it too, so no new rooms can start",
+    /**
+     * Delete puzzle
+     * Note: Button that deletes it.
+     */
+    confirm: "Delete puzzle",
+    /**
+     * Cancel
+     * Note: Button that closes the question.
+     */
+    cancel: "Cancel",
+    /**
+     * It couldn't be withdrawn, so it isn't deleted. Check your connection, then try again.
+     * Note: Shown in the question when withdrawing fails.
+     */
+    failed: "It couldn’t be withdrawn, so it isn’t deleted. Check your connection, then try again.",
+  },
+} as const;
+
+export const studioVersions = {
+  /**
+   * Versions
+   * Note: Heading of the list of kept copies of a puzzle.
+   */
+  title: "Versions",
+  /**
+   * Close versions
+   * Note: Spoken label of the button that closes the list.
+   */
+  close: "Close versions",
+  /**
+   * Keep the puzzle as it is now
+   * Note: Label of the field that names the puzzle as it is now.
+   */
+  nameLabel: "Keep the puzzle as it is now",
+  /**
+   * First corner
+   * Note: An example of a name in that empty field.
+   */
+  namePlaceholder: "First corner",
+  /**
+   * Keep version
+   * Note: Button beside that field. It keeps the puzzle as it is now under that name.
+   */
+  nameAction: "Keep version",
+  /**
+   * Kept as {name}.
+   * Note: After that. name is the name given.
+   */
+  named: (args: { name: string }): string => "Kept as " + args.name + ".",
+  /**
+   * Now
+   * Note: The first row of the list: the puzzle as it is, which is on screen until a version is chosen.
+   */
+  now: "Now",
+  /**
+   * Today
+   * Note: Heading over the versions of today.
+   */
+  today: "Today",
+  /**
+   * Yesterday
+   * Note: Heading over the versions of yesterday.
+   */
+  yesterday: "Yesterday",
+  why: {
+    /**
+     * Saved as you worked
+     * Note: Why a version was kept: by itself, every ten minutes or so.
+     */
+    automatic: "Saved as you worked",
+    /**
+     * Named by you
+     * Note: Why a version was kept. Its name is over this line.
+     */
+    named: "Named by you",
+    /**
+     * From another device
+     * Note: Why a version was kept: two devices changed the same part, and this is the copy that is not on screen.
+     */
+    clash: "From another device",
+    /**
+     * Before you used another version
+     * Note: Why a version was kept: what was there when another version was put in its place.
+     */
+    restore: "Before you used another version",
+    /**
+     * Published
+     * Note: Why a version was kept: it is what was published.
+     */
+    edition: "Published",
+  },
+  /**
+   * {filled} of {squares} squares filled, {clued} of {entries} clues
+   * Note: How far along a version is.
+   */
+  progress: (args: { filled: number; squares: number; clued: number; entries: number }): string => integer.format(args.filled) + " of " + integer.format(args.squares) + " squares filled, " + integer.format(args.clued) + " of " + integer.format(args.entries) + " clues",
+  /**
+   * Show older versions
+   * Note: Button at the end of the list.
+   */
+  older: "Show older versions",
+  /**
+   * No versions yet. One is kept every ten minutes or so while you work.
+   * Note: In place of the list when there are none.
+   */
+  none: "No versions yet. One is kept every ten minutes or so while you work.",
+  /**
+   * Loading versions…
+   * Note: Spoken while the list loads.
+   */
+  loading: "Loading versions…",
+  /**
+   * Opening this version…
+   * Note: While a chosen version loads.
+   */
+  opening: "Opening this version…",
+  /**
+   * This version can't be opened here. Reload the page, then try again.
+   * Note: When a version was made by a newer page than this one, or is damaged.
+   */
+  unreadable: "This version can’t be opened here. Reload the page, then try again.",
+  /**
+   * This is the same as your puzzle now.
+   * Note: When nothing a person would see differs.
+   */
+  same: "This is the same as your puzzle now.",
+  /**
+   * {count, plural, one {# square is different} other {# squares are different}} now. They're outlined in the grid.
+   * Note: What differs from the puzzle now.
+   */
+  squares: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return integer.format(args.count) + " square is different now. They’re outlined in the grid.";
+      default:
+        return integer.format(args.count) + " squares are different now. They’re outlined in the grid.";
+    }
+  },
+  /**
+   * The grid is another size now.
+   * Note: When the grid's size has changed since the version.
+   */
+  size: "The grid is another size now.",
+  /**
+   * {count, plural, one {# clue is different} other {# clues are different}} now:
+   * Note: Over the list of clues that differ.
+   */
+  clues: (args: { count: number }): string => {
+    switch (plural.select(args.count)) {
+      case "one":
+        return integer.format(args.count) + " clue is different now:";
+      default:
+        return integer.format(args.count) + " clues are different now:";
+    }
+  },
+  /**
+   * Then: {text}
+   * Note: A clue or a title as it was in the version. text is it.
+   */
+  then: (args: { text: string }): string => "Then: " + args.text,
+  /**
+   * Now: {text}
+   * Note: The same as it is now.
+   */
+  nowIs: (args: { text: string }): string => "Now: " + args.text,
+  /**
+   * no clue
+   * Note: In place of a clue's text in those lines when there was none.
+   */
+  noClue: "no clue",
+  /**
+   * Title
+   * Note: Over the version's title and the title now.
+   */
+  titleChanged: "Title",
+  /**
+   * Byline
+   * Note: Over the version's byline and the byline now.
+   */
+  bylineChanged: "Byline",
+  /**
+   * none
+   * Note: In place of an empty title or byline in those lines.
+   */
+  blank: "none",
+  /**
+   * Use this version
+   * Note: The one filled button. It puts the version in the place of the puzzle.
+   */
+  use: "Use this version",
+  /**
+   * Your puzzle as it is now is kept as a version.
+   * Note: Under that button.
+   */
+  useHint: "Your puzzle as it is now is kept as a version.",
+  /**
+   * Using this version…
+   * Note: While that is done.
+   */
+  using: "Using this version…",
+  /**
+   * Back to your puzzle
+   * Note: Quiet button. It shows the puzzle as it is now again.
+   */
+  back: "Back to your puzzle",
+  clash: {
+    /**
+     * Compare
+     * Note: Button that shows the other device's copy in the grid.
+     */
+    compare: "Compare",
+    /**
+     * Use that one
+     * Note: Button that puts the other device's copy in the place of what is on screen.
+     */
+    use: "Use that one",
+  },
+  stopped: {
+    /**
+     * You're offline. Connect to the internet, then try again.
+     * Note: Under the list or the field.
+     */
+    offline: "You’re offline. Connect to the internet, then try again.",
+    /**
+     * Sign in again to see versions.
+     * Note: When the account does not accept the person's sign-in.
+     */
+    signIn: "Sign in again to see versions.",
+    /**
+     * This puzzle was just changed on another device. Look it over, then try again.
+     * Note: When another device saved first.
+     */
+    movedOn: "This puzzle was just changed on another device. Look it over, then try again.",
+    /**
+     * Another device's copy was just kept as a version. Look at it, then try again.
+     * Note: When two devices changed the same part at that moment.
+     */
+    clash: "Another device’s copy was just kept as a version. Look at it, then try again.",
+    /**
+     * This puzzle has 200 named versions, the most it can have.
+     * Note: When a version can't be named.
+     */
+    tooMany: "This puzzle has 200 named versions, the most it can have.",
+    /**
+     * That version isn't kept any more.
+     * Note: When a version has gone since the list was loaded.
+     */
+    none: "That version isn’t kept any more.",
+    /**
+     * This puzzle isn't in your account, so it has no versions there.
+     * Note: When the puzzle is on this device only.
+     */
+    notSaved: "This puzzle isn’t in your account, so it has no versions there.",
   },
 } as const;
 
@@ -4846,6 +5370,6 @@ export const studioWords = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { studio, studioClues, studioControls, studioFill, studioGrid, studioMotion, studioWords } as const;
+export const Copy = { studio, studioClues, studioControls, studioFill, studioGrid, studioMotion, studioPublish, studioVersions, studioWords } as const;
 
 export type CopyTable = typeof Copy;

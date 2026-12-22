@@ -6,6 +6,7 @@ import type { ComponentType } from "react";
 import type { AutofillSession } from "./autofill";
 import type { DefinitionSource } from "./definitions";
 import type { FillPort } from "./fill";
+import type { PuzzleOnline } from "./online";
 import type { LayoutControls, PanelId } from "./layout";
 import type {
   IgnoredWarnings,
@@ -19,6 +20,8 @@ import type { StudioStore } from "./store";
 export interface StudioServices extends DeviceServices {
   /** Autofill for the open puzzle. */
   readonly autofill: AutofillSession;
+  /** Publishing and versions of the open puzzle. */
+  readonly online?: PuzzleOnline;
 }
 
 /** The ones that serve every puzzle on this device. */
