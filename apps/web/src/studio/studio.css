@@ -809,6 +809,10 @@
   display: flex;
   flex-direction: column;
 }
+/* A phone on its side is as wide as a small computer, where the room's keys hide. */
+.st-phone-keys > .keys {
+  display: block;
+}
 .st-phone-tools {
   display: flex;
   flex: 1;

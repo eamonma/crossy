@@ -13,7 +13,8 @@ const KEYBOARD = 120;
 const USUAL = 0.47;
 /** With no keyboard on screen by now, there is one on the desk. */
 const LATE_MS = 1500;
-let seen: number | null = null;
+/** What it has taken, by the width of the page: it is lower on a phone on its side. */
+const seen = new Map<number, number>();
 
 const FIELD =
   'textarea, [contenteditable="true"], input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"])';
@@ -51,13 +52,26 @@ export function useTyping(
     const page = document.documentElement;
     let on = false;
     let late = 0;
-    const covered = (): number => page.clientHeight - view.height;
+    // The page's own height, by its width. Safari can count the page as short as what is left over
+    // the keyboard for a moment, so the most it has been is what it is.
+    const heights = new Map<number, number>();
+    const whole = (): number => {
+      const { clientWidth, clientHeight } = page;
+      const most = Math.max(heights.get(clientWidth) ?? 0, clientHeight);
+      heights.set(clientWidth, most);
+      return most;
+    };
+    whole();
+    const covered = (): number => whole() - view.height;
     let field: HTMLElement | null = null;
     const top = (element: Element | null): number =>
       element?.getBoundingClientRect().top ?? 0;
     const set = (next: boolean, height = 0): void => {
       if (next) editor.style.setProperty("--st-room", `${height}px`);
-      if (next === on) return;
+      if (next === on) {
+        if (next) field?.scrollIntoView({ block: "nearest" });
+        return;
+      }
       on = next;
       if (next) field = document.activeElement as HTMLElement;
       const grid = editor.querySelector('[data-panel="grid"]');
@@ -77,7 +91,7 @@ export function useTyping(
         return set(true, view.height);
       }
       if (!window.matchMedia("(pointer: coarse)").matches) return;
-      set(true, page.clientHeight - (seen ?? USUAL * page.clientHeight));
+      set(true, whole() - (seen.get(page.clientWidth) ?? USUAL * whole()));
       late = window.setTimeout(() => {
         if (covered() <= KEYBOARD) set(false);
       }, LATE_MS);
@@ -95,7 +109,7 @@ export function useTyping(
       if (view.scale > 1.01) return;
       const up = covered() > KEYBOARD;
       if (!up) return set(false);
-      seen = covered();
+      seen.set(page.clientWidth, covered());
       if (!isWriting(editor)) return;
       window.clearTimeout(late);
       set(true, view.height);

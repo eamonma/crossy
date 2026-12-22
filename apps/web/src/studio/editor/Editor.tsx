@@ -69,7 +69,8 @@ const LayoutsDialog = laterDialog(() =>
   import("./LayoutsDialog").then((file) => file.LayoutsDialog),
 );
 
-const PHONE = "(max-width: 767px)";
+/** Too narrow for panels beside the grid, or a phone on its side: too low for them. */
+const PHONE = "(max-width: 767px), (max-height: 500px) and (pointer: coarse)";
 const watchPhone = (tell: () => void): (() => void) => {
   const query = window.matchMedia(PHONE);
   query.addEventListener("change", tell);
@@ -373,7 +374,7 @@ export function Editor({
         typing={typing}
         say={setSaid}
         board={boardProps}
-        over={(top) =>
+        over={(front) =>
           hasArea && (
             <AreaBar
               context={context}
@@ -382,7 +383,7 @@ export function Editor({
               marks={boardProps.marks}
               losing={losing}
               quiet={asked !== null}
-              top={top}
+              front={front}
               onPlace={setPlaced}
             />
           )

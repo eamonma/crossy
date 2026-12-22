@@ -3,18 +3,19 @@
 import { useEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/studio";
 import type { PanelId, PhoneTab } from "../contracts";
-import { PHONE_TABS } from "../layout/phoneRoom";
+import type { Rect } from "../layout/solve";
 import { panelTab } from "../panels";
+import { at } from "./onDesk";
 
 export function PhoneTabs({
   tabs,
   current,
-  top,
+  at: place,
   onSelect,
 }: {
   tabs: readonly PanelId[];
   current: PhoneTab;
-  top: number;
+  at: Rect;
   onSelect: (tab: PhoneTab) => void;
 }) {
   const all: readonly PhoneTab[] = ["keyboard", ...tabs];
@@ -30,7 +31,7 @@ export function PhoneTabs({
       role="tablist"
       aria-label={Copy.studio.editor.tools}
       className="st-phone-tabs"
-      style={{ top, height: PHONE_TABS }}
+      style={at(place)}
       onKeyDown={(e) => {
         const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
         if (by === undefined) return;

@@ -9,6 +9,7 @@ import { useSource } from "../../grid/source";
 import type { MutableSource, Source } from "../../grid/source";
 import { clearing } from "../actions/clearing";
 import { rowOf, useActionsNow } from "../actions/rows";
+import type { Rect } from "../layout/solve";
 import { lettersIn, takesFrom } from "../actions/says";
 import { whereIs } from "../actions/where";
 import { words } from "../actions/words";
@@ -33,8 +34,8 @@ export interface AreaBarProps {
   losing: MutableSource<ReadonlySet<number>>;
   /** The menu is open, so the bar steps aside. */
   quiet: boolean;
-  /** On a phone: how far down the strip starts. */
-  top: number;
+  /** On a phone: the place of the tab in front, which the strip stands at the top of. */
+  front: Rect | null;
   /** Whether it found a place. Without one, its commands are in the toolbar. */
   onPlace: (placed: boolean) => void;
 }
@@ -54,7 +55,7 @@ function Bar({
   marks,
   losing,
   quiet,
-  top,
+  front,
   onPlace,
   area,
 }: AreaBarProps & { area: readonly number[] }) {
@@ -102,7 +103,7 @@ function Bar({
         aria-label={words.bar.label}
         className="st-area"
         data-form="phone"
-        style={{ top }}
+        style={front === null ? undefined : { left: front.x, top: front.y }}
       >
         <div className="st-area-head">
           <span>

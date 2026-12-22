@@ -81,8 +81,8 @@ export interface WorkspaceProps {
   onClosed: (panel: PanelId) => void;
   /** What the grid also shows, and who opens its menu. */
   board: Omit<StudioBoardProps, "studio" | "services" | "form">;
-  /** Drawn over the room. On a phone it starts `top` points down, under the tabs. */
-  over: (top: number) => ReactNode;
+  /** Drawn over the room. On a phone it goes in the place of the tab in front. */
+  over: (front: Rect | null) => ReactNode;
 }
 
 /** A line being dragged: what the desk shows until it is let go. */
@@ -167,21 +167,16 @@ export function Workspace(props: WorkspaceProps) {
   const rects = useMemo<ReadonlyMap<PanelId, Rect>>(() => {
     if (solved !== null) return solved.rects;
     if (room === null || held === null) return new Map();
-    // A phone: the grid across the top, then the tabs, then the one in front.
-    const { width: w, height } = room;
-    const { grid, below: y } = held;
-    const found = new Map<PanelId, Rect>([
-      ["grid", { x: 0, y: 0, w, h: grid }],
-    ]);
-    if (phoneTab !== "keyboard")
-      found.set(phoneTab, { x: 0, y, w, h: height - y });
+    // A phone: the grid, then the tabs, then the one in front.
+    const found = new Map<PanelId, Rect>([["grid", held.grid]]);
+    if (phoneTab !== "keyboard") found.set(phoneTab, held.front);
     return found;
   }, [solved, room, held, phoneTab]);
 
   // Another tab can give the grid more or less of the room: the tabs slide to their new place. The
   // system keyboard's own coming and going is useTyping's.
   const was = useRef({ grid: 0, tab: phoneTab });
-  const gridHeight = held?.grid ?? 0;
+  const gridHeight = held?.grid.h ?? 0;
   useLayoutEffect(() => {
     const { grid, tab } = was.current;
     was.current = { grid: gridHeight, tab: phoneTab };
@@ -576,16 +571,16 @@ export function Workspace(props: WorkspaceProps) {
         </PanelRoot>
       ))}
 
-      {held !== null && !typing && (
+      {held !== null && held.tabs !== null && (
         <PhoneTabs
           tabs={TABS}
           current={phoneTab}
-          top={held.grid}
+          at={held.tabs}
           onSelect={props.onPhoneTab}
         />
       )}
       {held !== null && phoneTab === "keyboard" && (
-        <div className="st-phone-keys" style={{ top: held.below }}>
+        <div className="st-phone-keys" style={at(held.front)}>
           <div className="st-phone-tools">
             <ToolSwitch studio={studio} />
           </div>
@@ -597,11 +592,11 @@ export function Workspace(props: WorkspaceProps) {
         <div
           ref={setMessage}
           className="st-phone-message"
-          style={{ top: held.below }}
+          style={at(held.front)}
         />
       )}
 
-      {room !== null && props.over(held?.below ?? 0)}
+      {room !== null && props.over(held?.front ?? null)}
 
       {solved?.lines.map((line) => {
         const range = line.live ? rangeOf(state.layout, solved, line) : null;
