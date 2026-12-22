@@ -1620,6 +1620,11 @@ export const studioClues = {
      */
     empty: "New draft",
     /**
+     * Move up: {clue}
+     * Note: Spoken name of the button that puts one draft before the one above it. The first draft is the one shown in the clue list until one is final. clue is its text.
+     */
+    moveUp: (args: { clue: string }): string => "Move up: " + args.clue,
+    /**
      * Delete draft: {clue}
      * Note: Spoken name of the button that deletes one draft. clue is its text.
      */

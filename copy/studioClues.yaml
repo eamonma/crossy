@@ -206,6 +206,10 @@ messages:
   studioClues.drafts.empty:
     text: New draft
     note: Stands for a draft with no words yet.
+  studioClues.drafts.moveUp:
+    text: "Move up: {clue}"
+    args: { clue: string }
+    note: Spoken name of the button that puts one draft before the one above it. The first draft is the one shown in the clue list until one is final. clue is its text.
   studioClues.drafts.delete:
     text: "Delete draft: {clue}"
     args: { clue: string }
