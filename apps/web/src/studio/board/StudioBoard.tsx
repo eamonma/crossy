@@ -1,0 +1,318 @@
+// The Studio's board (design/studio/GRID.md section 5): the shared grid's host and layers over one open
+// puzzle, listed in paint order. For grounds the order is also the precedence: an error covers a
+// selected area, which covers the cursor's entry, which covers a theme entry. To change which wins,
+// move a line.
+//
+// It reads slices of the puzzle and the session, and each layer takes only its own, so a letter
+// redraws the letters. What gestures and keys mean is input.ts's. Every change to a puzzle goes
+// through there.
+import { useMemo, useRef } from "react";
+import type { ClipboardEvent, KeyboardEvent, ReactNode } from "react";
+import { AccessGrid } from "../../grid/AccessGrid";
+import { GridHost } from "../../grid/GridHost";
+import {
+  Bars,
+  Blocks,
+  Circles,
+  Corners,
+  CursorSquare,
+  EntryBand,
+  Frame,
+  Letters,
+  Outline,
+  Over,
+  Paper,
+  Rails,
+  Rules,
+  StreamLetters,
+  Tint,
+} from "../../grid/layers";
+import { createSource, useSource } from "../../grid/source";
+import type { Source } from "../../grid/source";
+import { colOf, rowOf } from "../../grid/units";
+import { useBoardFollow } from "../../ui/boardFollow";
+import { RebusLens } from "../../ui/RebusLens";
+import { useReducedMotion } from "../../ui/settings/useReducedMotion";
+import { useNavPrefs } from "../../ui/useNavPrefs";
+import { useSession, useStudio } from "../contracts";
+import type { EntryView, SessionState, StudioBoardProps } from "../contracts";
+import { studioClaims } from "./claims";
+import { copied, pasted } from "./clipboard";
+import { studioGlyphs } from "./glyphs";
+import { boardInput } from "./input";
+import type { StudioIntent } from "./intents";
+import { Ring, SymmetryPreview } from "./layers";
+import { NO_MARKS } from "./marks";
+import type { BoardMarks } from "./marks";
+import { entryLine, squareNames } from "./names";
+import { words } from "./words";
+
+/** What the board also draws once something works it out. */
+export interface StudioBoardExtras {
+  /** Errors, warnings and letter counts, by square (marks.ts). */
+  readonly marks?: Source<BoardMarks>;
+  /** The letters autofill is trying now; empty when it is not at work. They are written straight to
+   * the page, many times a second, and are never in the puzzle. */
+  readonly searching?: Source<ReadonlyMap<number, string>>;
+}
+
+const noMarks: Source<BoardMarks> = createSource(NO_MARKS);
+
+/** The largest a square is drawn, in pixels: past this a small grid is a poster. */
+const LARGEST = 64;
+
+export function StudioBoard({
+  studio,
+  onMenu,
+  marks: marksSource = noMarks,
+  searching,
+}: StudioBoardProps & StudioBoardExtras) {
+  const slices = useStudio(studio, (s) => s.view.slices);
+  const entries = useStudio(studio, (s) => s.view.entries);
+  const editable = useStudio(studio, (s) => s.editable);
+  const session = useSession(studio.session, (s) => s);
+  const marks = useSource(marksSource);
+  const input = boardInput(studio);
+  const rebus = useSource(input.rebus);
+  const { prefs } = useNavPrefs();
+  const still = useReducedMotion();
+
+  const { shape, pattern, structure } = slices;
+  const { direction, area, tool, trying } = session;
+  // A grid made smaller can leave the cursor past its end.
+  const cursor = Math.min(session.cursor, shape.cols * shape.rows - 1);
+  const squares = area?.squares ?? null;
+  const entry = entries.find(
+    (e) => e.dir === direction && e.squares.includes(cursor),
+  );
+
+  // Not on the letters: typing leaves every corner as it is.
+  const { notes, loneLocks } = slices;
+  const claims = useMemo(
+    () => studioClaims({ structure, notes, loneLocks }, marks),
+    [structure, notes, loneLocks, marks],
+  );
+  const tried = useMemo(
+    () =>
+      trying === null
+        ? null
+        : new Map(trying.squares.map((s, i) => [s, trying.values[i] ?? ""])),
+    [trying],
+  );
+  const names = useMemo(
+    () => squareNames(slices, marks, tried),
+    [slices, marks, tried],
+  );
+  const selected = useMemo(() => new Set(squares), [squares]);
+  // The square a rebus is being composed for shows the letters so far.
+  const composing = rebus?.entry;
+  const letters = useMemo(
+    () =>
+      composing === undefined
+        ? slices.letters
+        : new Map(slices.letters).set(composing.cell, composing.letters),
+    [slices.letters, composing],
+  );
+  const line = useAnnouncement(entry, session);
+
+  const stage = useRef<HTMLDivElement>(null);
+  useBoardFollow(stage, pattern, cursor, direction);
+
+  const perform = (intent: StudioIntent) => {
+    input.send(intent);
+    if (intent.type !== "openMenu") return;
+    onMenu?.({
+      squares: intent.squares,
+      ...(intent.at ?? middleOf(stage.current, studio.session.read().cursor)),
+    });
+  };
+  /** The middle of a square on screen, for a menu asked for by a key. */
+  const middleOf = (within: HTMLElement | null, square: number) => {
+    const box = within?.querySelector("svg.board")?.getBoundingClientRect();
+    if (box === undefined) return { x: 0, y: 0 };
+    return {
+      x: box.left + ((colOf(shape, square) + 0.5) * box.width) / shape.cols,
+      y: box.top + ((rowOf(shape, square) + 0.5) * box.height) / shape.rows,
+    };
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const intents = input.read(e, prefs);
+    if (intents === null) return;
+    e.preventDefault();
+    // The page's shortcuts hear only the keys the grid did not take.
+    e.stopPropagation();
+    intents.forEach(perform);
+  };
+
+  const onCopy = (e: ClipboardEvent) => {
+    const from = squares ?? entry?.squares;
+    if (from === undefined) return;
+    e.preventDefault();
+    e.clipboardData.setData("text/plain", copied(slices, from));
+  };
+  const onCut = (e: ClipboardEvent) => {
+    if (squares === null || !editable) return;
+    onCopy(e);
+    perform({ type: "run", command: { type: "clear", squares } });
+  };
+  const onPaste = (e: ClipboardEvent) => {
+    if (!editable) return;
+    e.preventDefault();
+    const text = e.clipboardData.getData("text/plain");
+    const at = area?.squares[0] ?? cursor;
+    const found = pasted(text, { slices, cursor: at, direction });
+    if (found !== null)
+      perform({ type: "run", command: { type: "fill", ...found } });
+  };
+
+  return (
+    // The stage is the box the Studio's frame gives the grid. The grid is as large as fits it, and
+    // pans once its squares would be too small to read.
+    <div
+      ref={stage}
+      className="ph-no-capture flex size-full min-h-0 overflow-auto overscroll-contain"
+      style={{ containerType: "size" }}
+    >
+      <div
+        className="board-fit relative m-auto shrink-0"
+        style={{
+          width: `max(min(100cqw, 100cqh * ${shape.cols / shape.rows}, ${shape.cols * LARGEST}px), ${shape.cols} * var(--cell-floor))`,
+        }}
+      >
+        <AccessGrid
+          shape={shape}
+          label={words.name(shape)}
+          aria-description={words.leave}
+          names={names}
+          active={cursor}
+          selected={selected}
+          aria-readonly={!editable}
+          onKeyDown={onKeyDown}
+          onCopy={onCopy}
+          onCut={onCut}
+          onPaste={onPaste}
+          // The Menu key raises this on the element with focus, after its key was answered above.
+          onContextMenu={(e) => {
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
+        >
+          <GridHost
+            shape={shape}
+            label={null}
+            tool={input.tools[tool]}
+            onIntent={perform}
+            className={tool === "select" ? "cursor-cell" : "cursor-crosshair"}
+          >
+            <Paper pattern={pattern} />
+            <Tint squares={slices.shaded} paint="var(--cell-shaded)" />
+            <Tint squares={slices.themeSquares} paint="var(--cell-theme)" />
+            <Named layer="cursor">
+              <EntryBand
+                structure={structure}
+                square={cursor}
+                direction={direction}
+                paint="var(--cell-word)"
+              />
+            </Named>
+            <Tint squares={squares} paint="var(--cell-area)" />
+            <Tint squares={marks.errors} paint="var(--cell-error)" />
+            <Named layer="cursor">
+              <CursorSquare square={cursor} paint="var(--cell-current)" />
+            </Named>
+            <Blocks pattern={pattern} />
+            <SymmetryPreview
+              slices={slices}
+              tool={tool}
+              stroke={input.stroke}
+            />
+            <Rules pattern={pattern} />
+            <Bars pattern={pattern} />
+            <Circles squares={slices.circled} />
+            <Rails entries={slices.lockedEntries} paint="var(--lock)" />
+            <Named layer="corners">
+              <Corners claims={claims} glyphs={studioGlyphs} />
+            </Named>
+            <Named layer="letters">
+              <Letters letters={letters} gray={slices.suggested} />
+            </Named>
+            <Named layer="trying">
+              <Over
+                letters={tried}
+                under={slices.letters}
+                paint="var(--letter-preview)"
+              />
+            </Named>
+            {/* With reduced motion the panel says how far autofill is, and the letters come at the
+                end, in the puzzle. */}
+            {searching !== undefined && !still && (
+              <Named layer="searching">
+                <StreamLetters
+                  source={searching}
+                  paint="var(--letter-preview)"
+                />
+              </Named>
+            )}
+            <Outline squares={squares} paint="var(--area-edge)" />
+            {/* A black square covers the cursor's ground, so there the cursor is a ring. */}
+            {pattern.blocks.has(cursor) && (
+              <Ring square={cursor} paint="var(--cell-current)" />
+            )}
+            {composing !== undefined && (
+              <Ring square={composing.cell} paint="var(--color-focus-ring)" />
+            )}
+            <Frame pattern={pattern} />
+          </GridHost>
+        </AccessGrid>
+        {composing !== undefined && (
+          <div className="board-wrap pointer-events-none absolute inset-0">
+            <RebusLens
+              cols={shape.cols}
+              rows={shape.rows}
+              direction={direction}
+              entry={composing}
+              pencil={false}
+              hint={false}
+              full={rebus?.refused ?? 0}
+              onKeep={input.keepRebus}
+              onDone={() => input.pressRebus(prefs)}
+            />
+          </div>
+        )}
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {line}
+      </p>
+    </div>
+  );
+}
+
+/** A group with its layer's name, to find it by in a test or an inspector. */
+function Named({ layer, children }: { layer: string; children: ReactNode }) {
+  return <g data-layer={layer}>{children}</g>;
+}
+
+/** What to announce: the entry the cursor has come into, or the size of the selected area. It is the
+ * entry as it was on arrival, so typing in it says nothing over again. */
+function useAnnouncement(
+  entry: EntryView | undefined,
+  { area }: SessionState,
+): string {
+  const said = useRef({ about: "", line: "" });
+  const about =
+    area !== null
+      ? `area ${area.squares.length}`
+      : entry !== undefined
+        ? `${entry.dir} ${entry.squares[0]}`
+        : "";
+  if (about !== said.current.about) {
+    const line =
+      area !== null
+        ? words.area({ count: area.squares.length })
+        : entry !== undefined
+          ? entryLine(entry)
+          : "";
+    said.current = { about, line };
+  }
+  return said.current.line;
+}

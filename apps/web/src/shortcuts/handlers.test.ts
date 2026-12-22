@@ -90,6 +90,10 @@ const HANDLERS: Record<string, Entry> = {
   "ui/checkVote/HoldButton.tsx": {
     widget: "A hold-to-confirm button: Enter and Space hold, Escape lets go.",
   },
+  "studio/board/StudioBoard.tsx": {
+    widget:
+      "The Studio's grid (studio/board/keys.ts). This list is what a solver sees, and nothing here may name the Studio, so the Studio lists its own keys.",
+  },
   "party/tv/Footlights.tsx": {
     widget:
       "The party screen's row of controls, a toolbar: any key raises it, Left and Right move the lit key, Enter presses it, Escape puts the row (or its question) away.",
