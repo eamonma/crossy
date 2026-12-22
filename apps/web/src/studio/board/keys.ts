@@ -14,6 +14,7 @@ import type { RebusEntry } from "../../input/rebus";
 import { rebusKeyEffect } from "../../input/rebusKeys";
 import type { GridSlices, SessionState } from "../contracts";
 import type { StudioIntent } from "./intents";
+import { locksInTheWay } from "./locks";
 
 export interface KeyContext {
   readonly slices: GridSlices;
@@ -142,8 +143,10 @@ const entryEnd = (key: string, end: 0 | -1) => ({
 
 const clear = (key: string) => ({
   key,
-  run(ctx: KeyContext): Intents | null {
+  run(ctx: KeyContext, e: KeyInput): Intents | null {
     const { area, cursor } = ctx.session;
+    // With Shift it is a command: clear, and keep what crossing entries use.
+    if (e.shiftKey) return null;
     if (!ctx.editable) return [];
     if (area !== null)
       return [
@@ -241,14 +244,26 @@ export const studioKeys: KeyMap<KeyContext, StudioIntent> = [
   {
     key: ".",
     run(ctx) {
-      const { cursor, direction } = ctx.session;
+      const { cursor, direction, area } = ctx.session;
       if (!ctx.editable) return [];
+      const { blocks, voids } = ctx.slices.pattern;
+      if (area !== null) {
+        const inside = area.squares.filter((s) => voids?.has(s) !== true);
+        const type = inside.every((s) => blocks.has(s))
+          ? "removeBlock"
+          : "addBlock";
+        return [{ type: "run", command: { type, squares: inside } }];
+      }
       const squares = [cursor];
       if (isBlack(ctx))
         return [{ type: "run", command: { type: "removeBlock", squares } }];
+      const add = { type: "addBlock", squares } as const;
+      // A lock keeps it out: ask all the same, for the reason, and stay.
+      if (locksInTheWay(ctx.slices, squares).size > 0)
+        return [{ type: "run", command: add }];
       const to = stepFrom(ctx, cursor, direction, "forward");
       return [
-        { type: "run", command: { type: "addBlock", squares } },
+        { type: "run", command: add },
         { type: "move", to },
       ];
     },
@@ -271,7 +286,11 @@ export const studioKeys: KeyMap<KeyContext, StudioIntent> = [
   },
   // Letters, digits, Tab, Space and Backspace, as in solving.
   {
-    key: (e) => !e.ctrlKey && !e.metaKey && !e.altKey,
+    key: (e) =>
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !(e.shiftKey && (e.key === "Backspace" || e.key === "Delete")),
     run(ctx, e) {
       const effect = keyEffect(solvingEnv(ctx), e.key, e.shiftKey);
       if (effect === null) return null;

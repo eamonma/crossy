@@ -1,21 +1,36 @@
 // The slot the grid sits in. The frame gives the board a box and the open puzzle; the board fits
 // itself to the box, draws, and turns gestures and keys into commands and session changes.
 import type { ComponentType } from "react";
+import type { Source } from "../../grid/source";
+import type { BoardMarks } from "../board/marks";
 import type { StudioServices } from "./panel";
 import type { StudioStore } from "./store";
 
-/** Where a menu was asked for. */
+export type { BoardMarks };
+
+/** Where a menu was asked for, and what for. */
 export interface MenuRequest {
   readonly squares: readonly number[];
   readonly x: number;
   readonly y: number;
+  /** The pointer was on the square's number, which stands for its entry. */
+  readonly about?: "number";
+  /** A finger was held: the menu puts first what a hold means in solving. */
+  readonly touch?: true;
 }
 
 export interface StudioBoardProps {
   readonly studio: StudioStore;
   readonly services: StudioServices;
   readonly form: "desktop" | "phone";
-  /** Right click, a long press, or the Menu key. Nothing opens yet when it is absent. */
+  /** Right click, a long press, or the Menu key. Nothing opens when it is absent. */
   readonly onMenu?: (request: MenuRequest) => void;
+  /** Errors, warnings and letter counts, by square. */
+  readonly marks?: Source<BoardMarks>;
+  /** The letters autofill is trying now; empty when it is not at work. They are written straight to
+   * the page, many times a second, and are never in the puzzle. */
+  readonly searching?: Source<ReadonlyMap<number, string>>;
+  /** Squares whose letters the command being pointed at would take out. They fade. */
+  readonly losing?: Source<ReadonlySet<number>>;
 }
 export type StudioBoardComponent = ComponentType<StudioBoardProps>;

@@ -2,6 +2,7 @@
 // what a gesture means. Both open the same menu.
 import type { Gesture, Wants } from "../../grid/gestures";
 import type { Tool as GridTool } from "../../grid/GridHost";
+import type { Hit } from "../../grid/units";
 import type { GridSlices, SessionState, Tool } from "../contracts";
 import type { StudioIntent, Stroke } from "./intents";
 
@@ -14,6 +15,9 @@ const WANTS: Wants = {
   hover: true,
 };
 
+/** The part of a square its number takes, in the square's units: room for three digits. */
+const NUMBER = { right: 16, bottom: 12 };
+
 /** What a tool reads as each gesture arrives. */
 export interface ToolContext {
   readonly slices: GridSlices;
@@ -22,29 +26,44 @@ export interface ToolContext {
 export type StudioTools = Readonly<Record<Tool, GridTool<StudioIntent>>>;
 
 export function studioTools(read: () => ToolContext): StudioTools {
-  /** The menu for the selected area when the pointer is in it, and for the one square when not. */
+  /** The menu for the selected area when the pointer is in it, and for the one square when not. A
+   * finger was held where there is no point to open it at. */
   const menu = (
-    square: number,
+    { square, u, v }: Hit,
     at: { x: number; y: number } | null,
   ): StudioIntent[] => {
-    const { area } = read().session;
+    const { session, slices } = read();
+    const { area } = session;
+    const touch = at === null && ({ touch: true } as const);
     if (
       area !== null &&
       area.squares.length > 1 &&
       area.squares.includes(square)
     )
-      return [{ type: "openMenu", squares: area.squares, at }];
+      return [{ type: "openMenu", squares: area.squares, at, ...touch }];
+    // A finger covers the whole corner, so only a pointer can mean the number.
+    const onNumber =
+      at !== null &&
+      slices.structure.numbers.has(square) &&
+      u < NUMBER.right &&
+      v < NUMBER.bottom;
     return [
       { type: "move", to: square },
-      { type: "openMenu", squares: [square], at },
+      {
+        type: "openMenu",
+        squares: [square],
+        at,
+        ...touch,
+        ...(onNumber && { about: "number" as const }),
+      },
     ];
   };
 
   const select = (g: Gesture): readonly StudioIntent[] => {
-    const { area, cursor } = read().session;
+    const { area, cursor, selecting } = read().session;
     switch (g.type) {
       case "tap":
-        return g.shift
+        return g.shift || selecting
           ? [
               {
                 type: "selectArea",
@@ -67,9 +86,9 @@ export function studioTools(read: () => ToolContext): StudioTools {
       case "dragCancel":
         return [{ type: "clearArea" }];
       case "hold":
-        return menu(g.hit.square, null);
+        return menu(g.hit, null);
       case "menu":
-        return menu(g.hit.square, { x: g.x, y: g.y });
+        return menu(g.hit, { x: g.x, y: g.y });
       default:
         return [];
     }
@@ -117,9 +136,9 @@ export function studioTools(read: () => ToolContext): StudioTools {
       case "dragCancel":
         return draw(null);
       case "hold":
-        return [...draw(null), ...menu(g.hit.square, null)];
+        return [...draw(null), ...menu(g.hit, null)];
       case "menu":
-        return [...draw(null), ...menu(g.hit.square, { x: g.x, y: g.y })];
+        return [...draw(null), ...menu(g.hit, { x: g.x, y: g.y })];
       default:
         return [];
     }
