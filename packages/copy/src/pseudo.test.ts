@@ -130,7 +130,7 @@ describe("the pseudo web tables", () => {
   it("covers the Studio's table too, and keeps the two apart", () => {
     const { catalog } = loadCatalog(REPO_ROOT);
     expect(pseudoTable(catalog, "studio")).toMatch(/title: "\[Šţûðîö/u);
-    expect(pseudoTable(catalog, "studio")).not.toContain("settings");
+    expect(pseudoTable(catalog, "studio")).not.toMatch(/export const settings/);
     expect(pseudoTable(catalog, "web")).not.toMatch(/export const studio/);
   });
 });

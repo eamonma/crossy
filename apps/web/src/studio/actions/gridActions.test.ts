@@ -156,6 +156,17 @@ describe("an entry", () => {
     expect(b.studio.read().document.autofill.excluded).toEqual([]);
   });
 
+  it("can be excluded from every puzzle, and allowed in all of them again", () => {
+    const b = bench(["CAT"]);
+    const { ownWords } = b.context.services;
+    b.run("words.excludeAlways");
+    expect(ownWords.read().excluded).toEqual(["CAT"]);
+    expect(b.offered("words.excludeAlways")).toBe(false);
+    b.run("words.exclude");
+    expect(ownWords.read().excluded).toEqual([]);
+    expect(b.studio.read().document.autofill.excluded).toEqual([]);
+  });
+
   it("is written about in the Clues panel, once it is filled", () => {
     const b = bench(["CAT", "..."]);
     b.run("clues.write");
@@ -351,7 +362,7 @@ describe("autofill", () => {
     b.run("autofill.around");
     b.studio.session.set(area(6, 7));
     b.run("autofill.area");
-    expect(b.starts).toEqual(["all", [0, 1, 2, 3, 4, 5, 6, 7, 8], [6, 7]]);
+    expect(b.starts).toEqual(["all", [3, 4, 5, 0, 6, 1, 7, 2, 8], [6, 7]]);
   });
 
   it("has nothing to fill where the maker has filled every square", () => {

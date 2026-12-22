@@ -160,6 +160,8 @@ function PointerMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className="w-max max-w-88 min-w-60"
+        // Beside the pointer, so near the foot of the window it slides up instead of being cut.
+        side="right"
         align="start"
         sideOffset={2}
         collisionPadding={8}

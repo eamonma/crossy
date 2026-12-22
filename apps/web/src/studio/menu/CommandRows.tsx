@@ -39,6 +39,8 @@ export function CommandRows({
           ...(row.key !== undefined && { shortcut: keyText(row.key, mac) }),
           ...(row.checked === true && { checked: true }),
           ...(row.reason !== null && { disabled: true, hint: row.reason }),
+          // A row has room for "Removes 17 letters" and not for a sentence.
+          ...(row.preview?.endsWith(".") === false && { hint: row.preview }),
           run: () => action.run(context),
         };
       });

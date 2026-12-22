@@ -2311,6 +2311,11 @@ export const studioControls = {
    */
   exclude: (args: { word: string }): string => "Exclude " + args.word,
   /**
+   * Always exclude {word}
+   * Note: Command, under Exclude. Autofill stops using this word in every puzzle on this device.
+   */
+  excludeAlways: (args: { word: string }): string => "Always exclude " + args.word,
+  /**
    * Allow {word}
    * Note: Command, in place of Exclude for a word that is excluded. Autofill may use it again.
    */

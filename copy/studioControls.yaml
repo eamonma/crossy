@@ -43,6 +43,10 @@ messages:
     text: "Exclude {word}"
     args: { word: string }
     note: "Command. Autofill stops using this word in this puzzle."
+  studioControls.excludeAlways:
+    text: "Always exclude {word}"
+    args: { word: string }
+    note: "Command, under Exclude. Autofill stops using this word in every puzzle on this device."
   studioControls.allow:
     text: "Allow {word}"
     args: { word: string }

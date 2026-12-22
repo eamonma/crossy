@@ -2,6 +2,7 @@
 // the bar beside an area, the toolbar, the command menu and the keys all read this one list. An
 // entry's commands and a square's step aside while an area is selected, so two that share a key are
 // never both offered.
+import { squaresAround } from "../autofill";
 import { boardInput, locksInTheWay } from "../board";
 import { DEFAULT_NAV_PREFS } from "../../input/prefs";
 import type {
@@ -11,6 +12,7 @@ import type {
   KeyBinding,
   StudioAction,
 } from "../contracts";
+import { goToEntry } from "../panels/useSelected";
 import { clearing } from "./clearing";
 import type { Clearing } from "./clearing";
 import { takesFrom } from "./says";
@@ -41,14 +43,6 @@ export function gridActions({
 }): StudioAction[] {
   const run = ({ studio }: ActionContext, command: Command): void =>
     studio.run(command);
-  const goTo = ({ studio }: ActionContext, entry: EntryView): void => {
-    const { letters } = studio.read().view.slices;
-    studio.session.set({
-      cursor: entry.squares.find((s) => !letters.has(s)) ?? entry.squares[0]!,
-      direction: entry.dir,
-      area: null,
-    });
-  };
   /** Only when the puzzle can be changed. */
   const editable =
     (check: Check = () => true) =>
@@ -181,18 +175,24 @@ export function gridActions({
     },
   });
   const around = ({ entry, view }: Where): readonly number[] =>
-    entry === null
-      ? []
-      : [
-          ...new Set([
-            ...entry.squares,
-            ...entry.crossings.flatMap((i) => view.entries[i]!.squares),
-          ]),
-        ].sort((a, b) => a - b);
+    entry === null ? [] : squaresAround(view, entry);
 
   const word = ({ entry }: Where): string | null => entry?.letters ?? null;
-  const isExcluded = ({ studio }: ActionContext, letters: string): boolean =>
-    studio.read().document.autofill.excluded.includes(letters);
+  const isExcluded = (
+    { studio, services }: ActionContext,
+    letters: string,
+  ): boolean =>
+    studio.read().document.autofill.excluded.includes(letters) ||
+    services.ownWords.read().excluded.includes(letters);
+  /** What autofill put in an entry goes with its word. The maker's own letters stay. */
+  const exclude = (context: ActionContext, letters: string): void => {
+    const where = whereIs(context);
+    const { suggested } = where.view.slices;
+    const squares = entrySquares(where).filter((s) => suggested.has(s));
+    const join = `exclude ${letters}`;
+    context.studio.run({ type: "exclude", word: letters }, { join });
+    context.studio.run({ type: "clear", squares }, { join });
+  };
   /** Every square the mark would go on has it. */
   const allHave = (context: ActionContext, mark: "circled" | "shaded") => {
     const where = whereIs(context);
@@ -301,7 +301,7 @@ export function gridActions({
       enabled: () => true,
       run(context) {
         const { fault } = autofillIs(context);
-        if (fault !== null) goTo(context, fault);
+        if (fault !== null) goToEntry(context.studio, fault);
         context.layout.show("fill");
       },
     },
@@ -338,7 +338,7 @@ export function gridActions({
         nextUnfilled(whereIs(context)) === null ? words.not.gridFilled : true,
       run(context) {
         const next = nextUnfilled(whereIs(context));
-        if (next !== null) goTo(context, next);
+        if (next !== null) goToEntry(context.studio, next);
       },
     },
     {
@@ -353,7 +353,7 @@ export function gridActions({
         (hardest(context) === null ? words.not.gridFilled : true),
       run(context) {
         const entry = hardest(context);
-        if (entry !== null) goTo(context, entry);
+        if (entry !== null) goToEntry(context.studio, entry);
       },
     },
     {
@@ -622,17 +622,31 @@ export function gridActions({
       applies: (context) => onEntry(context) && word(whereIs(context)) !== null,
       enabled: editable(),
       run(context) {
-        const where = whereIs(context);
-        const letters = word(where)!;
-        if (isExcluded(context, letters))
-          return run(context, { type: "allow", word: letters });
-        // What autofill put here goes with the word, as one step. The maker's own letters stay.
-        const join = `exclude ${letters}`;
-        const { suggested } = where.view.slices;
-        const { studio } = context;
-        studio.run({ type: "exclude", word: letters }, { join });
-        const squares = entrySquares(where).filter((s) => suggested.has(s));
-        studio.run({ type: "clear", squares }, { join });
+        const letters = word(whereIs(context))!;
+        if (!isExcluded(context, letters)) return exclude(context, letters);
+        run(context, { type: "allow", word: letters });
+        context.services.ownWords.allow(letters);
+      },
+    },
+    {
+      id: "words.excludeAlways",
+      title: (context) =>
+        words.excludeAlways({ word: word(whereIs(context)) ?? "" }),
+      group: "words",
+      target: "entry",
+      applies: (context) => {
+        const letters = word(whereIs(context));
+        return (
+          onEntry(context) &&
+          letters !== null &&
+          !context.services.ownWords.read().excluded.includes(letters)
+        );
+      },
+      enabled: editable(),
+      run(context) {
+        const letters = word(whereIs(context))!;
+        exclude(context, letters);
+        context.services.ownWords.exclude(letters);
       },
     },
 

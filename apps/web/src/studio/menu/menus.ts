@@ -22,7 +22,7 @@ const MENUS: Readonly<
   letter: [
     ["fill.accept", "fill.words", "clues.write", "locks.entry", ...CLEAR_ENTRY],
     ["blackSquares.add", ...MARKS],
-    ["words.exclude", "words.lookUp"],
+    ["words.exclude", "words.excludeAlways", "words.lookUp"],
     SELECT,
   ],
   black: [
@@ -39,7 +39,7 @@ const MENUS: Readonly<
   ],
   number: [
     ["clues.write", "fill.accept", "fill.words", "locks.entry", ...CLEAR_ENTRY],
-    ["autofill.around", "words.exclude", "words.lookUp"],
+    ["autofill.around", "words.exclude", "words.excludeAlways", "words.lookUp"],
     ["select.entry", "select.switch"],
   ],
 };

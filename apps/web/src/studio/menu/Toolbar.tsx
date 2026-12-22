@@ -15,7 +15,6 @@ import { AREA_BAR, pick } from "./menus";
 
 const SQUARE = ["blackSquares.add", "blackSquares.remove"];
 const ENTRY = [
-  "fill.accept",
   "fill.words",
   "clues.write",
   "locks.entry",

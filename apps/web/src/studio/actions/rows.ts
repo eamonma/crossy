@@ -90,6 +90,7 @@ export function useActionsNow({
   useSession(studio.session, (state) => state);
   useSyncExternalStore(layout.subscribe, layout.read);
   usePreferences(services.preferences);
+  useSyncExternalStore(services.ownWords.subscribe, services.ownWords.read);
   useSource(services.autofill.survey);
   // Not its progress, which changes many times a second and changes no command.
   useSource(services.autofill.run, (run) =>
