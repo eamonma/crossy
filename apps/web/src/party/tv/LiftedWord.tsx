@@ -13,6 +13,7 @@
 // finished answer, each square in its writer's wash, and a show of the same word again leaves it
 // standing.
 import { SquareValue } from "../../grid/parts/SquareValue";
+import { PLACE } from "../../grid/corners";
 import { UNIT } from "../../grid/units";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -404,10 +405,10 @@ function WordSquares({
             )}
             {i === 0 && (
               <text
-                x={2}
-                y={10}
-                fontSize={10}
-                fontWeight={700}
+                x={PLACE.number.x}
+                y={PLACE.number.y}
+                fontSize={PLACE.number.size}
+                fontWeight={PLACE.number.weight}
                 fill="var(--clue-number)"
               >
                 {number}
