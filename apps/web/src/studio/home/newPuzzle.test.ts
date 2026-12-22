@@ -44,6 +44,12 @@ describe("a new puzzle", () => {
     });
   });
 
+  it("spells an accented letter as a plain one, and never drops it (INV-1)", () => {
+    const { answers } = makePuzzle({ ...puzzle, theme: "Café\nSMØRREBRØD" });
+    expect(Object.keys(answers)).toEqual(["CAFE", "SMORREBROD"]);
+    expect(answers["CAFE"]!.answer).toBe("Cafe");
+  });
+
   it("names a theme entry with no room", () => {
     expect(tooLong({ ...puzzle, theme: "a circadian rhythm" })).toBe(
       "a circadian rhythm",

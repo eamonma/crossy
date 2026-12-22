@@ -3,6 +3,7 @@
 import { isBlank, shownClue as shownOf } from "@crossy/studio";
 import { spell, wordsOf } from "../definitions/meaning";
 import type { Definition } from "../definitions/types";
+import { plain } from "../written";
 import type { AnswerRecord, Answers, Clue, EntryView, Letters } from "./model";
 
 export const hasText = (clue: Clue): boolean => !isBlank(clue);
@@ -100,7 +101,7 @@ export function readWrittenForm(
   letters: Letters,
   typed: string,
 ): { readonly ok: true; readonly answer: string | null } | { ok: false } {
-  const text = typed.trim().replace(/\s+/g, " ");
+  const text = plain(typed).trim().replace(/\s+/g, " ");
   if (text === "") return { ok: true, answer: null };
   return spell(text) === letters ? { ok: true, answer: text } : { ok: false };
 }

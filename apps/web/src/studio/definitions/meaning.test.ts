@@ -44,7 +44,8 @@ describe("the letters a written form spells", () => {
     ["it’s", "ITS"],
     ["café", "CAFE"],
     ["Catch-22", "CATCH22"],
-    ["ß", ""],
+    ["straße", "STRASSE"],
+    ["¿?", ""],
   ])("INV-S14: %s spells %s, with ASCII casing only (INV-1)", (text, letters) =>
     expect(spell(text)).toBe(letters),
   );

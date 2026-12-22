@@ -1,5 +1,7 @@
 // From a definition file's record to a Definition, and the rules for showing one: which senses come
 // first and what the entry is a form of. Pure: staticSource.ts fetches, definitionText.ts words.
+import { lettersOf } from "@crossy/studio";
+import { plain } from "../written";
 import type {
   Caution,
   Definition,
@@ -66,10 +68,7 @@ const CAUTIONS: readonly Caution[] = [
 
 /** The letters a written form spells: A to Z and 0 to 9, accents dropped, ASCII casing (INV-1). */
 export function spell(written: string): string {
-  return written
-    .normalize("NFD")
-    .replace(/[^A-Za-z0-9]/g, "")
-    .toUpperCase();
+  return lettersOf(plain(written));
 }
 
 /** The letters of each word in a written form. An apostrophe does not end a word. */
