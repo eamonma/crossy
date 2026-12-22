@@ -13,10 +13,8 @@ export function shouldUseSupabase(config: AppConfig): boolean {
 }
 
 export function createIdentity(config: AppConfig): Identity {
-  const identity = adapterFor(config);
   // Before anyone else listens, so a fresh sign-in finds its account unmarked.
-  deletingAccounts.clearOnSignIn(identity);
-  return identity;
+  return deletingAccounts.clearOnSignIn(adapterFor(config));
 }
 
 function adapterFor(config: AppConfig): Identity {

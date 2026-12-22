@@ -8,6 +8,10 @@ function storage() {
     getItem: (key: string) => kept.get(key) ?? null,
     setItem: (key: string, value: string) => void kept.set(key, value),
     removeItem: (key: string) => void kept.delete(key),
+    key: (i: number) => [...kept.keys()][i] ?? null,
+    get length() {
+      return kept.size;
+    },
   };
 }
 const person = (userId: string) => ({
@@ -45,12 +49,13 @@ describe("an account being deleted on this device", () => {
 
   it("is cleared by that account signing in afresh, and by nothing else", async () => {
     const accounts = createDeletingAccounts(storage());
-    const identity = createMockIdentity({
-      initialSession: person("mock-account"),
-      meDisplayName: "A",
-      features: ["studio"],
-    });
-    accounts.clearOnSignIn(identity);
+    const identity = accounts.clearOnSignIn(
+      createMockIdentity({
+        initialSession: person("mock-account"),
+        features: ["studio"],
+      }),
+    );
+    await identity.load();
     accounts.mark("mock-account");
     accounts.mark("someone-else");
     await identity.loadProfile(); // a refresh of the session that stands
@@ -60,5 +65,26 @@ describe("an account being deleted on this device", () => {
     await identity.signInWithProvider("discord");
     expect(accounts.has("mock-account")).toBe(false);
     expect(accounts.has("someone-else")).toBe(true);
+  });
+
+  it("stays up through a reload, and goes when a sign-in brings the maker back to a new page", async () => {
+    const kept = storage();
+    /** A page opening with this session, as the vendor restores one or completes a redirect. */
+    const page = async (userId: string | null) => {
+      const accounts = createDeletingAccounts(kept);
+      const initialSession = userId === null ? null : person(userId);
+      await accounts
+        .clearOnSignIn(createMockIdentity({ initialSession }))
+        .load();
+      return accounts;
+    };
+    (await page("a")).mark("a");
+    expect((await page("a")).has("a")).toBe(true);
+    expect((await page(null)).has("a")).toBe(true);
+    expect((await page("a")).has("a")).toBe(false);
+    // Another account in between is a sign-out too.
+    (await page("a")).mark("a");
+    expect((await page("b")).has("a")).toBe(true);
+    expect((await page("a")).has("a")).toBe(false);
   });
 });

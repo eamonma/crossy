@@ -221,9 +221,10 @@ describe("an open puzzle that is in the account", () => {
 
 describe("when a deletion of the account fails", () => {
   function deviceOf() {
-    const identity = createMockIdentity({ features: ["studio"] });
     const deleting = createDeletingAccounts(null);
-    deleting.clearOnSignIn(identity);
+    const identity = deleting.clearOnSignIn(
+      createMockIdentity({ features: ["studio"] }),
+    );
     const session = createSessionSource({
       identity,
       deleting,
