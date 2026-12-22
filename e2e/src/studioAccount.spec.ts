@@ -185,7 +185,7 @@ test("a puzzle made on one device opens on the other, letters and clue included"
   for (let col = 0; col < SIDE; col += 1) await press(page, 2, col);
   await page.getByRole("radio", { name: "Type letters" }).click();
   await expect(letters(page)).toHaveText("HELLO");
-  await page.getByRole("radio", { name: "Clues", exact: true }).click();
+  await page.getByRole("radio", { name: /^Clues,/ }).click();
   await page.getByRole("button", { name: "Next without a clue" }).click();
   await page.getByRole("textbox", { name: /^Clue for / }).click();
   await page.keyboard.type("A greeting");
@@ -202,7 +202,7 @@ test("a puzzle made on one device opens on the other, letters and clue included"
     .first()
     .click();
   await expect(letters(other)).toHaveText("HELLO");
-  await other.getByRole("radio", { name: "Clues", exact: true }).click();
+  await other.getByRole("radio", { name: /^Clues,/ }).click();
   await expect(other.getByText("A greeting").first()).toBeVisible();
   await page.close();
   await other.close();

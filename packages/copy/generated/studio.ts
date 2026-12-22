@@ -354,11 +354,6 @@ export const studio = {
      */
     loading: "Opening the puzzle…",
     /**
-     * {filled} of {total} entries filled
-     * Note: Under the title in the top bar. total is how many entries the grid has.
-     */
-    progress: (args: { filled: number; total: number }): string => integer.format(args.filled) + " of " + integer.format(args.total) + " entries filled",
-    /**
      * Saved
      * Note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.
      */

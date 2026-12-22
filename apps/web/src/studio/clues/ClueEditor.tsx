@@ -1,7 +1,7 @@
 // The clue editor: the list, one entry's page, and what crosses it, over the open puzzle's store.
 // It fits the room it has: three columns with the grid in the last, two beside a grid of its own,
 // or one, where the definition and crossing entries are a row of cards and the list is a sheet.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { ListBulletIcon } from "@radix-ui/react-icons";
