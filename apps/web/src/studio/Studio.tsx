@@ -1,22 +1,40 @@
-// The Studio (/studio): making crosswords. An empty page for now, behind the studio feature
-// (ANALYTICS.md, "Feature flags"). App loads this module only for an account that has it, so
+// The Studio (/studio): making crosswords. App loads this module only when someone opens it, so
 // everything the Studio needs is imported from here down and nothing outside imports it.
+import { useEffect } from "react";
+import type { ComponentType } from "react";
 import { Copy } from "@crossy/copy/studio";
-import { SidebarTrigger } from "@/components/ui/sidebar";
+import type { Navigate } from "../nav";
 import { PageTitle } from "../ui/primitives";
 
-export default function Studio() {
-  return (
-    <div className="h-full min-w-0 p-4 md:p-3 md:pl-0">
-      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border bg-panel shadow-sm">
-        {/* The sidebar toggle, anchored as on home. Desktop only; the phone header owns it there. */}
-        <div className="hidden shrink-0 px-3 pt-2 md:block">
-          <SidebarTrigger />
-        </div>
-        <div className="px-4 pt-4 md:pt-2">
-          <PageTitle>{Copy.studio.title}</PageTitle>
-        </div>
-      </div>
-    </div>
-  );
+/** While the Studio is open the page is kept out of search engines, and out of analytics whole:
+ * the class on the body covers its menus and dialogs, which are drawn outside its own element. */
+function usePrivatePage(): void {
+  useEffect(() => {
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex";
+    document.head.append(robots);
+    document.body.classList.add("ph-no-capture");
+    return () => {
+      robots.remove();
+      document.body.classList.remove("ph-no-capture");
+    };
+  }, []);
 }
+
+export interface StudioProps {
+  /** The open puzzle; absent on the list of them. */
+  puzzleId: string | undefined;
+  params: URLSearchParams;
+  navigate: Navigate;
+}
+
+const Studio: ComponentType<StudioProps> = () => {
+  usePrivatePage();
+  return (
+    <main className="ph-no-capture min-h-dvh bg-background p-4">
+      <PageTitle>{Copy.studio.list.title}</PageTitle>
+    </main>
+  );
+};
+export default Studio;

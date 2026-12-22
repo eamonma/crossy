@@ -1,0 +1,51 @@
+// A panel: one tool beside the grid. The Studio's frame places panels, sizes them, tabs them and
+// saves where they are; a panel only draws. It is mounted once while the puzzle is open and is
+// never moved in the page, so its scroll position, focus and half-typed text survive any layout
+// change. A panel that is behind a tab stays mounted and is hidden.
+import type { ComponentType } from "react";
+import type { DefinitionSource } from "./definitions";
+import type { FillPort } from "./fill";
+import type { LayoutControls, PanelId } from "./layout";
+import type { PreferenceStore } from "./preferences";
+import type { PublishPort } from "./publish";
+import type { StudioStore } from "./store";
+
+/** What the Studio's screens reach beside the puzzle itself. */
+export interface StudioServices {
+  readonly fill: FillPort;
+  readonly definitions: DefinitionSource;
+  readonly publish: PublishPort;
+  readonly preferences: PreferenceStore;
+}
+
+export interface PanelProps {
+  readonly studio: StudioStore;
+  readonly services: StudioServices;
+  readonly layout: LayoutControls;
+  /** `phone`: one tab under the grid, with no moving or sizing. */
+  readonly form: "desktop" | "phone";
+}
+
+/** Width and height in points. */
+export type PanelSize = readonly [width: number, height: number];
+
+export interface PanelDefinition {
+  readonly id: PanelId;
+  /** Ids it had before a rename. A saved layout that names one still finds it. */
+  readonly was?: readonly string[];
+  /** "Errors and warnings". */
+  readonly title: string;
+  /** The short form for a tab, such as "Stats". The title when absent. */
+  readonly tab?: string;
+  /** One line: what is in it. Shown where the panel is offered. */
+  readonly about: string;
+  /** Below this it is collapsed, not squeezed. */
+  readonly minSize: PanelSize;
+  /** `narrow` suits a list. `wide` suits prose or a row of squares. */
+  readonly idealSize: "narrow" | "wide";
+  /** The side of the grid it joins when it is added. */
+  readonly side: "left" | "right";
+  /** `none`: not shown on a phone. */
+  readonly phone: "tab" | "none";
+  readonly Component: ComponentType<PanelProps>;
+}

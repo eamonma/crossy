@@ -6,9 +6,16 @@ const integer = /* @__PURE__ */ new Intl.NumberFormat("en");
 export const studio = {
   /**
    * Studio
-   * Note: The page's title. The Studio is the part of Crossy for making crosswords.
+   * Note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
    */
   title: "Studio",
+  list: {
+    /**
+     * Your puzzles
+     * Note: The heading of the Studio's first page, which lists the puzzles the person is making.
+     */
+    title: "Your puzzles",
+  },
 } as const;
 
 export const studioClues = {

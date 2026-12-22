@@ -18,7 +18,7 @@ import { contrastRatio as cr } from "./checkVote/voteView";
 import { CrosswordGrid } from "./CrosswordGrid";
 import type { PresenceEntry } from "./CrosswordGrid";
 import { IDENTITY_ROSTER } from "./identityRoster";
-import { SHADE_ALPHA } from "./ShadedCircle";
+import { SHADE_ALPHA } from "../grid/parts/ShadedCircle";
 import { PALETTES, PALETTE_MODES } from "./themeModel";
 
 const noop = () => {};
