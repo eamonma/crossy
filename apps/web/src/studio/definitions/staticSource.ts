@@ -11,10 +11,20 @@ export const DEFINITION_FILES = "/definitions/sample-1";
 type Shard = "o" | "w" | "n" | "r";
 const SHARDS: readonly Shard[] = ["o", "w", "n", "r"];
 interface Index extends DefinitionCoverage {
+  /** Where the entries behind some first letters are many, they are in parts, "CO-1", "CO-2" and so
+   * on, the same in every folder. Each part after the first starts at one of these, in ASCII order. */
+  readonly cuts?: Readonly<Record<string, readonly string[]>>;
   /** How many first letters name a file, and which files exist. `len` 0 is one file, "all". */
   readonly shards: Partial<
     Record<Shard, { readonly len: number; readonly files: readonly string[] }>
   >;
+}
+
+/** The file that would hold `letters`, given the first letters that name it. */
+function fileFor(letters: string, first: string, cuts: Index["cuts"]): string {
+  const starts = cuts?.[first];
+  if (starts === undefined) return first;
+  return `${first}-${1 + starts.filter((start) => start <= letters).length}`;
 }
 
 export function createStaticDefinitionSource({
@@ -41,12 +51,15 @@ export function createStaticDefinitionSource({
 
   return {
     async lookup(letters) {
-      const { shards } = await index();
+      const { shards, cuts } = await index();
       const found = await Promise.all(
         SHARDS.map(async (shard): Promise<readonly [Shard, unknown] | null> => {
           const about = shards[shard];
           if (about === undefined || letters.length <= about.len) return null;
-          const name = about.len === 0 ? "all" : letters.slice(0, about.len);
+          const name =
+            about.len === 0
+              ? "all"
+              : fileFor(letters, letters.slice(0, about.len), cuts);
           if (!about.files.includes(name)) return null;
           const file = await read(`${shard}/${name}.json`);
           const entries = file as Record<string, unknown>;

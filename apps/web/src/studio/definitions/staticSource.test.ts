@@ -27,6 +27,18 @@ const files: Record<string, unknown> = {
   },
   "/d/o/TO.json": { TO: { g: [["to", "r", "", [["toward"]]]] } },
   "/d/r/all.json": { ONTHEGO: "on the go" },
+  // CO is in three parts: up to COL, up to CON, and the rest.
+  "/s/index.json": {
+    complete: true,
+    words: 3,
+    cuts: { CO: ["COL", "CON"] },
+    shards: { o: { len: 2, files: ["CO-1", "CO-3"] } },
+  },
+  "/s/o/CO-1.json": { COD: { g: [["cod", "n", "", [["a fish"]]]] } },
+  "/s/o/CO-3.json": {
+    CON: { g: [["con", "v", "", [["deceive"]]]] },
+    COZY: { g: [["cozy", "a", "", [["snug"]]]] },
+  },
 };
 const fake = () =>
   vi.fn((url: string) =>
@@ -87,6 +99,21 @@ describe("what a request says", () => {
     expect(await source.lookup("TO")).toBeNull();
     const asked = load.mock.calls.map(([url]) => url);
     expect(asked).toEqual(["/d/index.json", "/d/o/TA.json", "/d/r/all.json"]);
+  });
+
+  it("names a part of the first letters where they are many (INV-S11)", async () => {
+    const load = fake();
+    const source = createStaticDefinitionSource({ base: "/s", load });
+    for (const word of ["COD", "CON", "COZY"])
+      expect((await source.lookup(word))?.found).toBe(true);
+    // Its part, the second, has no file.
+    expect(await source.lookup("COMET")).toBeNull();
+    const asked = load.mock.calls.map(([url]) => url);
+    expect(asked).toEqual([
+      "/s/index.json",
+      "/s/o/CO-1.json",
+      "/s/o/CO-3.json",
+    ]);
   });
 
   it("asks for a file once", async () => {
