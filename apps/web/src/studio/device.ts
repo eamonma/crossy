@@ -1,5 +1,6 @@
 // What the Studio uses of this browser: storage, tabs, locks, the clock. Made once, the first time
 // the Studio opens, and handed down, so nothing below reads a global.
+import { merge } from "@crossy/studio";
 import type { PuzzleRepository, DeviceServices } from "./contracts";
 import { deletingAccounts } from "../identity";
 import type { Identity } from "../identity";
@@ -76,8 +77,7 @@ export function createStudioDevice(server?: StudioServer): StudioDevice {
           },
           signedIn: () => server.identity.getSession()?.userId ?? null,
         }),
-      // Every overlap is a clash until two sets of changes can be joined.
-      merge: () => ({ status: "clash" }),
+      merge,
       session: createSessionSource({
         identity: server.identity,
         deleting: deletingAccounts,

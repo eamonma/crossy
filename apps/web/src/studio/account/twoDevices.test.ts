@@ -3,16 +3,12 @@
 // puzzle is deleted and brought back, or the whole account is. Whatever happens, everything a maker typed is somewhere: on a
 // device, in the account, or in a version. Every schedule comes from its number, so a failure can
 // be run again alone.
-import { apply, diff } from "@crossy/studio";
+import { apply, derive, diff, merge } from "@crossy/studio";
 import { fromFill } from "@crossy/protocol/studio";
 import { describe, expect, it } from "vitest";
 import { drawn } from "../contracts/fakes";
 import type { Command, Merge, StudioDocument, SyncRecord } from "../contracts";
-import {
-  alwaysClash,
-  byAddress,
-  createMemoryAccount,
-} from "./memoryAccount.test-util";
+import { alwaysClash, createMemoryAccount } from "./memoryAccount.test-util";
 import type { Carry } from "./memoryAccount.test-util";
 import { randomFrom } from "./random.test-util";
 import { runSync } from "./runSync";
@@ -20,7 +16,20 @@ import type { RunningSync } from "./runSync";
 
 const SCHEDULES = 250;
 const STEPS = 60;
-const SQUARES = 6;
+/** Two corners that meet in the middle, so entries are short and some are shared. */
+const GRID = [
+  "....#....",
+  "....#....",
+  "....#....",
+  "....#....",
+  "##.....##",
+  "....#....",
+  "....#....",
+  "....#....",
+  "....#....",
+];
+const SIDE = GRID.length;
+const ANSWERS = ["OAK", "ELM", "ASH"];
 
 /** Time that passes only when told to. */
 function clock() {
@@ -57,25 +66,31 @@ function clock() {
   };
 }
 
-/** Everything typed that a document holds. Each letter and clue typed here is one of a kind. */
-function typedIn(document: StudioDocument): string[] {
+/** Everything typed that a document holds. Each letter, clue and title typed here is one of a
+ * kind. */
+function typedIn({ grid, answers, meta }: StudioDocument): string[] {
   return [
-    ...document.grid.squares.flatMap((square) =>
+    ...grid.squares.flatMap((square) =>
       square.kind === "open" && square.fill !== undefined
         ? [fromFill(square.fill)]
         : [],
     ),
-    ...Object.values(document.answers).flatMap(({ clues }) =>
-      clues.map(({ id }) => id),
-    ),
+    ...Object.values(answers).flatMap(({ clues }) => clues.map(({ id }) => id)),
+    ...(meta.title === "" ? [] : [meta.title]),
   ];
 }
 
-async function live(seed: number, merge: Merge) {
+async function live(seed: number, merging: Merge) {
+  let merges = 0;
+  const merge: Merge = (...three) => {
+    const answer = merging(...three);
+    if (answer.status === "merged") merges += 1;
+    return answer;
+  };
   const random = randomFrom(seed);
   const time = clock();
   const account = createMemoryAccount(time.now);
-  const blank = drawn([".".repeat(SQUARES)]);
+  const blank = drawn(GRID);
   account.puzzles.set("p", {
     owner: "me",
     revision: 1,
@@ -91,7 +106,7 @@ async function live(seed: number, merge: Merge) {
   const typed = new Set<string>();
   let calm = false;
 
-  function device() {
+  function device(corner: 0 | 1) {
     let kept = { document: blank, at: 1 };
     let record: SyncRecord = {
       base: { revision: 1, document: blank },
@@ -187,26 +202,60 @@ async function live(seed: number, merge: Merge) {
         ...(record.sent === null ? [] : typedIn(record.sent.document)),
       ],
       edit(): void {
-        const thing = `T${++things}`;
-        const square = [random.under(SQUARES)];
-        const clues = working.answers.CAT?.clues ?? [];
-        const kind = random.under(10);
-        if (kind === 0) return run({ type: "clear", squares: square });
-        if (kind === 1 && clues.length > 0)
+        const { squares } = working.grid;
+        const newThing = (): string => {
+          const thing = `T${++things}`;
+          typed.add(thing);
+          unsaved.add(thing);
+          return thing;
+        };
+        // Mostly in a corner of its own, as two devices left at different work are.
+        const place = (): number =>
+          random.chance(0.8)
+            ? (corner * 5 + random.under(4)) * SIDE +
+              (corner * 5 + random.under(4))
+            : random.under(squares.length);
+        const square = place();
+        const through = derive(working).entries.filter((e) =>
+          e.squares.includes(square),
+        );
+        const entry = through[random.under(2)]?.squares ?? [square];
+        const letters = random.chance(0.7)
+          ? ["OAK", "ELM"][corner]!
+          : ANSWERS[random.under(ANSWERS.length)]!;
+        const clues = working.answers[letters]?.clues ?? [];
+        const some = clues[random.under(clues.length)];
+        const kind = random.under(20);
+        if (kind === 0) return run({ type: "clear", squares: entry });
+        if (kind === 1)
           return run({
-            type: "removeClue",
-            letters: "CAT",
-            clueId: clues[random.under(clues.length)]!.id,
+            type:
+              squares[square]!.kind === "block" ? "removeBlock" : "addBlock",
+            squares: [square],
           });
-        typed.add(thing);
-        unsaved.add(thing);
-        if (kind < 4)
+        if (kind === 2)
+          return run({ type: "setMeta", meta: { title: newThing() } });
+        if (kind === 3 && some !== undefined)
+          return run({ type: "removeClue", letters, clueId: some.id });
+        if (kind === 4 && some !== undefined)
+          return run({ type: "setFinalClue", letters, clueId: some.id });
+        if (kind === 5 && some !== undefined)
+          return run({
+            type: "editClue",
+            letters,
+            clueId: some.id,
+            parts: [{ t: `again ${things}` }],
+          });
+        if (kind < 11)
           return run({
             type: "addClue",
-            letters: "CAT",
-            clue: { id: thing, parts: [{ t: thing }], source: "maker" },
+            letters,
+            clue: { id: newThing(), parts: [{ t: "?" }], source: "maker" },
           });
-        run({ type: "fill", squares: square, values: [thing] });
+        // A word at a time, or one letter.
+        const at = random.chance(0.5) ? entry : [square];
+        if (squares[square]!.kind !== "open") return;
+        run({ type: "fill", squares: at, values: at.map(newThing) });
       },
       /** The page ends without a word, and is opened again. */
       crash(): void {
@@ -217,7 +266,7 @@ async function live(seed: number, merge: Merge) {
     };
   }
 
-  const devices = [device(), device()];
+  const devices = [device(0), device(1)];
   const inAccount = (): string[] => {
     const kept = account.puzzles.get("p");
     return kept === undefined
@@ -284,7 +333,7 @@ async function live(seed: number, merge: Merge) {
       at,
     ).toEqual(["gone", "gone"]);
     expect(missing(), at).toEqual([]);
-    return { versions: 0, ended };
+    return { versions: 0, merges, ended };
   }
   const { document, versions } = account.puzzles.get("p")!;
   expect(
@@ -295,25 +344,28 @@ async function live(seed: number, merge: Merge) {
   const there = new Set(inAccount());
   const lost = [...typed].filter((t) => !there.has(t) && !letGo.has(t));
   expect(lost, at).toEqual([]);
-  return { versions: versions.length, ended };
+  return { versions: versions.length, merges, ended };
 }
 
 describe("two devices and a poor network", () => {
   it.each([
     ["a merge that always clashes", alwaysClash],
-    ["a merge that joins different addresses", byAddress],
+    ["the real merge", merge],
   ])(
     "INV-S6: nothing typed is lost, with %s",
-    async (_name, merge) => {
+    async (_name, merging) => {
       let versions = 0;
+      let merges = 0;
       let ends = 0;
       for (let seed = 1; seed <= SCHEDULES; seed += 1) {
-        const lived = await live(seed, merge);
+        const lived = await live(seed, merging);
         versions += lived.versions;
+        merges += lived.merges;
         if (lived.ended) ends += 1;
       }
-      // The schedules do reach clashes, and accounts that end.
+      // The schedules do reach clashes and merges, and accounts that end.
       expect(versions).toBeGreaterThan(SCHEDULES / 10);
+      if (merging === merge) expect(merges).toBeGreaterThan(SCHEDULES);
       expect(ends).toBeGreaterThan(SCHEDULES / 100);
     },
     120_000,

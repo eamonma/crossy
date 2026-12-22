@@ -1,5 +1,6 @@
 // An open puzzle and the account: what a page shows and sends, from the store down to the account.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { merge } from "@crossy/studio";
 import { drawing, drawn } from "../contracts/fakes";
 import type { Command, SessionSource } from "../contracts";
 import { createMockIdentity } from "../../identity";
@@ -7,11 +8,7 @@ import { createDeletingAccounts } from "../../identity/deletingAccount";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { ME, NOBODY, openBrowser } from "./browser.test-util";
 import type { Browser } from "./browser.test-util";
-import {
-  alwaysClash,
-  byAddress,
-  createMemoryAccount,
-} from "./memoryAccount.test-util";
+import { alwaysClash, createMemoryAccount } from "./memoryAccount.test-util";
 import type { MemoryAccount } from "./memoryAccount.test-util";
 import { createSessionSource } from "./session";
 
@@ -74,9 +71,9 @@ async function pass(ms: number): Promise<void> {
 }
 
 /** A puzzle in the account and open in a browser. */
-async function begin(merge = alwaysClash) {
-  const here = browser(ME, merge);
-  const id = await here.puzzles.create(drawn(["..."]));
+async function begin(merging = alwaysClash, rows = ["..."]) {
+  const here = browser(ME, merging);
+  const id = await here.puzzles.create(drawn(rows));
   const puzzle = await page(here, id);
   await editable(puzzle);
   await until(() => expect(status(puzzle)).toBe("saved"));
@@ -95,20 +92,24 @@ describe("an open puzzle that is in the account", () => {
   });
 
   it("INV-S6: merges another device's changes into the page, and ends its undo steps", async () => {
-    const { here, id, puzzle } = await begin(byAddress);
-    const phone = await page(browser(ME, byAddress), id);
+    const { here, id, puzzle } = await begin(merge, ["...", "###", "..."]);
+    const phone = await page(browser(ME, merge), id);
     await editable(phone);
     puzzle.store.run(letter(0, "C"));
-    phone.store.run(letter(2, "T"));
-    await until(() => expect(there(id)).toBe("C.T"));
+    phone.store.run(letter(8, "T"));
+    const both = ["C..", "###", "..T"];
+    await until(() =>
+      expect(drawing(account.puzzles.get(id)!.document)).toEqual(both),
+    );
     here.tell("look");
-    await until(() => expect(row(puzzle)).toBe("C.T"));
+    const shown = (page: OpenedPuzzle) => drawing(page.store.read().document);
+    await until(() => expect(shown(puzzle)).toEqual(both));
     expect(puzzle.store.read().canUndo).toBe(false);
     expect(puzzle.notice.read().account!.clashes).toBe(0);
     // A reload finds what the page showed.
     puzzle.close();
     const again = await page(here, id);
-    expect(row(again)).toBe("C.T");
+    expect(shown(again)).toEqual(both);
   });
 
   it("INV-S6: a clash keeps what is on this page, the other copy as a version, and says so once", async () => {

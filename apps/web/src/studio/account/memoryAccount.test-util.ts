@@ -1,7 +1,7 @@
 // For tests: the accounts of a server that is not there. It keeps the rules the real one keeps:
 // a save names the revision it replaces, the same document again is already saved, and a puzzle in
 // the trash takes no save.
-import { canonical, diff, patch } from "@crossy/studio";
+import { canonical } from "@crossy/studio";
 import type {
   AccountPort,
   ListedPuzzle,
@@ -126,14 +126,3 @@ export type MemoryAccount = ReturnType<typeof createMemoryAccount>;
 
 /** The merge that merges nothing. */
 export const alwaysClash: Merge = () => ({ status: "clash" });
-
-/** Joins changes to different addresses. The real merge asks more; this one is enough to send
- * every road through the loop. */
-export const byAddress: Merge = (base, mine, theirs) => {
-  const there = new Map(diff(base, theirs).map((c) => [c.path, c.after]));
-  const here = diff(base, mine).filter(
-    (c) => !(there.has(c.path) && there.get(c.path) === c.after),
-  );
-  if (here.some((c) => there.has(c.path))) return { status: "clash" };
-  return { status: "merged", document: patch(theirs, here) };
-};
