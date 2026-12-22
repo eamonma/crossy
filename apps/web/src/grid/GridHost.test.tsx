@@ -6,8 +6,9 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GridHost, useGrid, useGridSource } from "./GridHost";
+import { GridHost, useGrid } from "./GridHost";
 import type { Tool } from "./GridHost";
+import { useSource } from "./source";
 import { HOLD_MS } from "./gestures";
 import type { Gesture, Wants } from "./gestures";
 
@@ -205,7 +206,7 @@ describe("GridHost: what its layers read", () => {
       return null;
     }
     function Hovered() {
-      const square = useGridSource(useGrid().hover);
+      const square = useSource(useGrid().hover);
       return <g data-hover={square ?? "off"} />;
     }
     mount(
@@ -230,7 +231,7 @@ describe("GridHost: what its layers read", () => {
   it("the scale is pixels a unit, measured before the first paint", () => {
     const seen: number[] = [];
     function Scale() {
-      seen.push(useGridSource(useGrid().scale));
+      seen.push(useSource(useGrid().scale));
       return null;
     }
     mount(undefined, <Scale />);

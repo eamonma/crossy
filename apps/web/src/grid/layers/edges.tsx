@@ -51,7 +51,7 @@ export const Rails = memo(function Rails({
       d={d}
       fill="none"
       stroke={paint}
-      strokeWidth={1.4}
+      strokeWidth={1.2}
       strokeLinecap="round"
     />
   );
