@@ -25,6 +25,8 @@ export type ToWorker =
   | { type: "stop"; call: number; quietly: boolean };
 
 export type FromWorker =
+  /** How much of the word list has come, 0 to 1. */
+  | { type: "loading"; share: number }
   | { type: "ready" }
   | { type: "loadFailed"; detail: string }
   | { type: "said"; call: number; items: unknown[] }

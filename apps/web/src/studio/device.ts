@@ -1,6 +1,6 @@
 // What the Studio uses of this browser: storage, tabs, locks, the clock. Made once, the first time
 // the Studio opens, and handed down, so nothing below reads a global.
-import type { PuzzleRepository, StudioServices } from "./contracts";
+import type { PuzzleRepository, DeviceServices } from "./contracts";
 import { publishNotAvailable } from "./contracts";
 import { createDeviceRepository } from "./storage/deviceRepository";
 import { createPreferenceStore } from "./storage/preferences";
@@ -14,7 +14,7 @@ import { openFill } from "./fill";
 
 export interface StudioDevice {
   repository: PuzzleRepository;
-  services: StudioServices;
+  services: DeviceServices;
   channel: TabChannel;
   locks: Locks | null;
   storage: Storage | null;

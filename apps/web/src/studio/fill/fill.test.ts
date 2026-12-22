@@ -14,6 +14,7 @@ import {
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createFillClient, type FillStatus, type WorkerLike } from "./client";
 import { createHost } from "./host";
+import type { HostOptions } from "./host";
 import { loadWordList } from "./loadWordList";
 import type { FromWorker, ToWorker } from "./messages";
 import { FillError } from "../contracts/fill";
@@ -35,7 +36,7 @@ class HostWorker implements WorkerLike {
   readonly heard: ToWorker[] = [];
   private readonly hear: (m: ToWorker) => void;
 
-  constructor(load: (url: string) => Promise<Lexicon>) {
+  constructor(load: HostOptions["load"]) {
     this.hear = createHost({
       post: (m, transfer) => {
         const data = structuredClone(m, { transfer });
@@ -62,7 +63,7 @@ class HostWorker implements WorkerLike {
   }
 }
 
-function setUp(load: (url: string) => Promise<Lexicon> = async () => lexicon) {
+function setUp(load: HostOptions["load"] = async () => lexicon) {
   const workers: HostWorker[] = [];
   const client = createFillClient({
     spawn: () => {
@@ -114,6 +115,19 @@ describe("the fill port", () => {
       ["loading", false],
       ["ready", false],
     ]);
+  });
+
+  test("everyone waiting for the word list hears how much has come", async () => {
+    const { client } = setUp(async (_, heard) => {
+      heard(0.5);
+      return lexicon;
+    });
+    const shares: number[] = [];
+    await Promise.all([
+      client.ready((share) => shares.push(share)),
+      client.ready((share) => shares.push(share)),
+    ]);
+    expect(shares).toEqual([0.5, 0.5]);
   });
 
   test("autofill yields progress, then one result", async () => {
@@ -277,6 +291,17 @@ describe("loadWordList", () => {
   test("unzips and indexes the file", async () => {
     answer(new Uint8Array(file), { status: 200 });
     expect((await loadWordList("/words")).size).toBe(WORD_LISTS[0]!.words);
+  });
+
+  test("says how much of it has come", async () => {
+    answer(new Uint8Array(file), {
+      status: 200,
+      headers: { "content-length": String(file.byteLength) },
+    });
+    const heard: number[] = [];
+    await loadWordList("/words", (share) => heard.push(share));
+    expect(heard.at(-1)).toBe(1);
+    expect(heard).toEqual([...heard].sort((a, b) => a - b));
   });
 
   test("a missing file is an error, also when the app's page comes back for it", async () => {

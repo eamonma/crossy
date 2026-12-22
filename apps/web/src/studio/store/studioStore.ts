@@ -32,6 +32,8 @@ export interface OpenPuzzle {
 /** The store with the ends its owner holds. Panels are handed it as a plain `StudioStore`. */
 export interface OwnedStudioStore extends StudioStore {
   history(): History;
+  /** Hear of a change by the maker just before it is made, while the puzzle can still be edited. */
+  before(listener: () => void): () => void;
   setSave(save: SaveState): void;
   setEditable(editable: boolean): void;
   /** Take a copy saved by another tab. Undo steps come with it, since they are for that copy. */
@@ -43,6 +45,7 @@ export function createStudioStore(
   now: () => number,
 ): OwnedStudioStore {
   const listeners = createListeners();
+  const before = createListeners();
   let history = readHistory(puzzle.history);
   const view = derive(puzzle.document);
   let state: StudioState = {
@@ -80,6 +83,7 @@ export function createStudioStore(
     back: boolean,
   ): void {
     if (!state.editable) return;
+    before.tell();
     const taken = turn(history);
     if (taken === null) return;
     let document: StudioDocument;
@@ -99,6 +103,7 @@ export function createStudioStore(
     session,
     run(command, options) {
       if (!state.editable) return;
+      before.tell();
       const document = apply(state.document, command);
       const changes = diff(state.document, document);
       if (changes.length === 0) return;
@@ -115,9 +120,12 @@ export function createStudioStore(
     undo: () => move(stepBack, true),
     redo: () => move(stepForward, false),
     history: () => history,
+    before: before.subscribe,
     setSave: (save) => put({ save }),
     setEditable(editable) {
-      if (editable !== state.editable) put({ editable });
+      if (editable === state.editable) return;
+      if (!editable) before.tell();
+      put({ editable });
     },
     replace: (document, stored) => putDocument(document, readHistory(stored)),
   };

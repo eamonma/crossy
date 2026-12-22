@@ -18,8 +18,8 @@ const SLICE_MS = 8;
 
 export interface HostOptions {
   post(message: FromWorker, transfer: ArrayBuffer[]): void;
-  /** Fetch and index a word list. */
-  load(url: string): Promise<Lexicon>;
+  /** Fetch and index a word list, saying how much of it has come, 0 to 1. */
+  load(url: string, heard: (share: number) => void): Promise<Lexicon>;
   clock(): number;
   /** Run this after any waiting message has been heard. */
   later(run: () => void): void;
@@ -94,7 +94,7 @@ export function createHost({ post, load, clock, later }: HostOptions) {
 
   return function hear(m: ToWorker): void {
     if (m.type === "load") {
-      load(m.url).then(
+      load(m.url, (share) => post({ type: "loading", share }, [])).then(
         (l) => {
           lexicon = l;
           post({ type: "ready" }, []);

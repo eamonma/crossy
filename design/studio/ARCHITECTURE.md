@@ -965,8 +965,8 @@ else changes:
 
 ```ts
 interface FillPort {
-  /** Download and index the word list. */
-  ready(): Promise<void>;
+  /** Download and index the word list, saying how much of it has come, 0 to 1. */
+  ready(heard?: (share: number) => void): Promise<void>;
   /** Counts and possible letters per entry and square; names the entry at fault if none fit. */
   survey(req: FillRequest): Promise<Survey>;
   /** Words that fit one entry, each tried against the rest of the grid. A word may be reported
@@ -1010,6 +1010,14 @@ interface FillRequest {
 ```
 
 A void is written "#". List it in `locked` when asking for fixes, so that none offers to remove it.
+
+**One session for each open puzzle.** Screens do not call the port. The session
+(`apps/web/src/studio/contracts/autofill.ts`) asks every question for one puzzle: it surveys the
+grid as it changes, runs one search at a time, and puts the result in the puzzle as one undo step.
+A search that ends with a full grid can be drawn before the puzzle has it. Its letters then wait,
+and go in by themselves before an edit, another run, or the page closing, so they are never lost
+and never replace what the maker typed. Changing the grid while a search runs ends the search,
+since its answer would be for a grid that has gone.
 
 **What a search says about itself.** `trace` asks for a record of what the search did, sent in
 batches with each progress: every step of an autofill (`packages/fill/src/trace.ts`), and for a
