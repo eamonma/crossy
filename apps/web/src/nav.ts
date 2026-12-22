@@ -142,6 +142,16 @@ function puzzlesRoute(params: URLSearchParams): Route {
     : { kind: "puzzles" };
 }
 
+/** One segment of an address, decoded; null when it is missing or not a valid encoding ("%"). */
+function decoded(segment: string | undefined): string | null {
+  if (segment === undefined) return null;
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Parse a location into a Route. Legacy query keys win over the path so an old-style URL
  * renders the right surface on the very first paint, before `canonicalHref` cleans the
@@ -167,9 +177,10 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (segments[0] === "new") return { kind: "create" };
   if (segments[0] === "settings") return { kind: "settings" };
   if (segments[0] === "studio") {
-    return segments[1] === undefined
+    const puzzleId = decoded(segments[1]);
+    return puzzleId === null
       ? { kind: "studio" }
-      : { kind: "studio", puzzleId: decodeURIComponent(segments[1]) };
+      : { kind: "studio", puzzleId };
   }
   // The magic-link landing (`/auth/confirm`): the token_hash and type ride the query string, read
   // in the view. It renders for signed-out and signed-in alike (a link clicked while already signed

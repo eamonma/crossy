@@ -28,6 +28,8 @@ describe("parseRoute (paths select the surface)", () => {
       kind: "studio",
       puzzleId: "a/b",
     });
+    // An address that cannot be decoded is the list, never a page that fails to render.
+    expect(parseRoute("/studio/%", p(""))).toEqual({ kind: "studio" });
     expect(parseRoute("/game/g-1", p(""))).toEqual({
       kind: "game",
       gameId: "g-1",
