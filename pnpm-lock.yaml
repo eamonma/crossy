@@ -59,6 +59,9 @@ importers:
       '@crossy/share-card':
         specifier: workspace:*
         version: link:../../packages/share-card
+      '@crossy/studio':
+        specifier: workspace:*
+        version: link:../../packages/studio
       '@hono/node-server':
         specifier: ^1.13.0
         version: 1.19.14(hono@4.12.28)

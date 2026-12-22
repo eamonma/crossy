@@ -303,6 +303,47 @@
     ]
   },
   {
+    "name": "counts are on and the maker's own count is blank",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "enumeration": " () "
+        }
+      },
+      "rules": {
+        "enumerations": true
+      },
+      "meta": {
+        "title": "Pets"
+      }
+    },
+    "then": [
+      {
+        "code": "ANSWER_FORM_GUESSED",
+        "entries": [
+          {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
     "name": "counts are on, with the answer as written or a count",
     "given": {
       "grid": ["CAT", "###", "DOG"],

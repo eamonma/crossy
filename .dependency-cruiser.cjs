@@ -116,7 +116,7 @@ module.exports = {
       },
       to: {
         pathNot:
-          "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol/studio)$)",
+          "^(packages/(studio|protocol|engine)/src|@crossy/(engine|protocol(/studio)?)$)",
       },
     },
     {
@@ -143,6 +143,24 @@ module.exports = {
       from: { path: "^apps/session/" },
       to: {
         path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
+        reachable: true,
+      },
+    },
+    {
+      name: "solving-api-never-reads-the-studio",
+      comment:
+        "INV-S10: no module of the API that answers solvers can reach the Studio's code or its " +
+        "repository, by any chain of imports; identity is among them, and is handed its cleanup " +
+        "instead. Only app.ts, which composes the modules, index.ts and server.ts reach it. Test " +
+        "files build the whole app, so they are left out.",
+      severity: "error",
+      from: {
+        path: "^apps/api/src/",
+        pathNot:
+          "(^apps/api/src/(studio/|(app|index|server)\\.ts$)|\\.test\\.ts$)",
+      },
+      to: {
+        path: "^(apps/api/src/studio/|packages/studio/|@crossy/studio(/|$))",
         reachable: true,
       },
     },

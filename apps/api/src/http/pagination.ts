@@ -35,3 +35,33 @@ export function parseBefore(raw: string | undefined): BeforeCursor {
   if (Number.isNaN(ms)) return { ok: false };
   return { ok: true, before: new Date(ms) };
 }
+
+/**
+ * Where a page ended: the time its rows are ordered by, and the last row's id, which settles rows of
+ * the same instant. Its wire form is opaque to a client, which only hands it back.
+ */
+export interface Cursor {
+  readonly at: Date;
+  readonly id: string;
+}
+
+export const writeCursor = (cursor: Cursor | null): string | null =>
+  cursor === null
+    ? null
+    : Buffer.from(`${cursor.at.toISOString()} ${cursor.id}`).toString(
+        "base64url",
+      );
+
+/** Null for the first page. A cursor this did not write is a client error, never a first page. */
+export function parseCursor(
+  raw: string | undefined,
+): Cursor | null | "malformed" {
+  if (raw === undefined || raw === "") return null;
+  const [at, id, ...rest] = Buffer.from(raw, "base64url").toString().split(" ");
+  const time = new Date(at ?? "");
+  return rest.length === 0 &&
+    /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id ?? "") &&
+    !Number.isNaN(time.getTime())
+    ? { at: time, id: id! }
+    : "malformed";
+}

@@ -14,8 +14,15 @@
 import { eq } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import type { AppDeps } from "../context";
+import type { DbTx } from "../db/client";
 import { notifyMembership } from "./notify";
 import { succeedHost } from "./succession";
+
+/**
+ * What another module does when an account is deleted, inside the deletion's transaction. This module
+ * calls what it is given (`app.ts` composes the list) and imports none of the modules behind it.
+ */
+export type AccountCleanup = (tx: DbTx, userId: string) => Promise<void>;
 
 export interface DeleteAccountResult {
   /** Games where a remaining solver was promoted to host. */
@@ -28,7 +35,8 @@ export interface DeleteAccountResult {
 
 /**
  * Delete `userId`'s account: succeed or auto-abandon every game they host, remove their
- * membership and denylist rows, tombstone the mirror row, then remove the vendor identity.
+ * membership and denylist rows, run the other modules' `cleanups`, tombstone the mirror row, then
+ * remove the vendor identity.
  * The DB writes are one transaction. Auto-abandons are signaled before the vendor call so a
  * vendor fault cannot strand an unadministrable game. A configured vendor port that throws
  * propagates, so the caller surfaces INTERNAL; an absent port (M3a local) is a skip.
@@ -44,6 +52,7 @@ export interface DeleteAccountResult {
 export async function deleteAccount(
   deps: AppDeps,
   userId: string,
+  cleanups: readonly AccountCleanup[] = [],
 ): Promise<DeleteAccountResult> {
   // Games the user currently hosts, by the authoritative membership role (not games.created_by,
   // which stays the historical creator).
@@ -74,6 +83,7 @@ export async function deleteAccount(
     await tx
       .delete(schema.gameDenylist)
       .where(eq(schema.gameDenylist.userId, userId));
+    for (const cleanup of cleanups) await cleanup(tx, userId);
     // Tombstone: scrub PII, keep the stable id. cell_events is left untouched (DESIGN.md §9).
     await tx
       .update(schema.users)

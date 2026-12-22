@@ -5,10 +5,12 @@ import {
   check,
   index,
   integer,
+  json,
   jsonb,
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -742,6 +744,128 @@ export const screenPairings = pgTable(
     check(
       "screen_pairings_poll_secret_hash_hex",
       sql`${t.pollSecretHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+/**
+ * `studio_puzzles` (writer: API). A puzzle being made in the Studio, one row each
+ * (design/studio/ARCHITECTURE.md section 9). The whole document is read and written at once, letters
+ * included, so no other service and no browser role has any grant here (INV-S10).
+ *
+ * `document` is `json`, not `jsonb`: no query looks inside it, and `json` keeps every string a
+ * document can hold, where `jsonb` refuses a NUL or half of a surrogate pair and would turn a save
+ * away. The columns after `digest` are copied from the document for the list, so listing never
+ * reads one.
+ */
+export const studioPuzzles = pgTable(
+  "studio_puzzles",
+  {
+    // Minted by the maker's device, so a puzzle can start offline.
+    puzzleId: uuid("puzzle_id").primaryKey(),
+    // Users are tombstoned, never deleted (DESIGN.md §8): account deletion removes these rows itself.
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // The save counter: plus one on every accepted save (INV-S6).
+    revision: integer("revision").notNull(),
+    schemaVersion: integer("schema_version").notNull(),
+    document: json("document").notNull(),
+    // The size and the SHA-256 of the document's canonical JSON. Equal digests are equal documents.
+    documentBytes: integer("document_bytes").notNull(),
+    digest: text("digest").notNull(),
+    title: text("title").notNull(),
+    preset: text("preset").notNull(),
+    rows: smallint("rows").notNull(),
+    cols: smallint("cols").notNull(),
+    // `{squares, filled, entries, clued}`: counts, no letters.
+    progress: jsonb("progress").notNull(),
+    // One character for each square: # a block, _ a void, o a square with a letter, . one without.
+    picture: text("picture").notNull(),
+    // When the last automatic version was taken, or the puzzle was made.
+    checkpointAt: timestamp("checkpoint_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    // Set while the puzzle is in the trash.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    // A maker's list, read backwards for the latest first. Also their trash, their count and their
+    // account's deletion.
+    index("studio_puzzles_owner_id_updated_at_idx").on(
+      t.ownerId,
+      t.updatedAt,
+      t.puzzleId,
+    ),
+    // The purge: puzzles that have been in the trash long enough.
+    index("studio_puzzles_deleted_at_idx")
+      .on(t.deletedAt)
+      .where(sql`deleted_at IS NOT NULL`),
+    check("studio_puzzles_revision_positive", sql`${t.revision} >= 1`),
+  ],
+);
+
+/**
+ * `studio_snapshots` (writer: API). An unchanging copy of a document. The API holds no UPDATE grant
+ * (INV-S8), and the same content of one puzzle is stored once. A snapshot lives while a version
+ * points at it.
+ */
+export const studioSnapshots = pgTable(
+  "studio_snapshots",
+  {
+    snapshotId: uuid("snapshot_id").primaryKey().defaultRandom(),
+    puzzleId: uuid("puzzle_id")
+      .notNull()
+      .references(() => studioPuzzles.puzzleId, { onDelete: "cascade" }),
+    ownerId: uuid("owner_id").notNull(),
+    schemaVersion: integer("schema_version").notNull(),
+    document: json("document").notNull(),
+    digest: text("digest").notNull(),
+    progress: jsonb("progress").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    unique("studio_snapshots_puzzle_id_digest_key").on(t.puzzleId, t.digest),
+  ],
+);
+
+/**
+ * `studio_versions` (writer: API). The versions a maker can see, each a pointer to a snapshot, the
+ * reason it was kept, and the revision the puzzle was at. Only its name can change, and with it its
+ * kind: a version that is given a name is a named one.
+ */
+export const studioVersions = pgTable(
+  "studio_versions",
+  {
+    versionId: uuid("version_id").primaryKey().defaultRandom(),
+    puzzleId: uuid("puzzle_id")
+      .notNull()
+      .references(() => studioPuzzles.puzzleId, { onDelete: "cascade" }),
+    ownerId: uuid("owner_id").notNull(),
+    snapshotId: uuid("snapshot_id")
+      .notNull()
+      .references(() => studioSnapshots.snapshotId, { onDelete: "no action" }),
+    kind: text("kind").notNull(),
+    name: text("name"),
+    revision: integer("revision").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    // A puzzle's versions, read backwards for the newest first.
+    index("studio_versions_puzzle_id_created_at_idx").on(
+      t.puzzleId,
+      t.createdAt,
+      t.versionId,
+    ),
+    // Whether anything still points at a snapshot.
+    index("studio_versions_snapshot_id_idx").on(t.snapshotId),
+    check(
+      "studio_versions_kind",
+      sql`${t.kind} IN ('automatic', 'named', 'clash', 'restore', 'edition')`,
+    ),
+    check(
+      "studio_versions_name",
+      sql`(${t.kind} = 'named') = (${t.name} IS NOT NULL)`,
     ),
   ],
 );

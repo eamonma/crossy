@@ -565,24 +565,28 @@ with no room, or none at all, says so where the maker is looking.
 
 ### 4.4 Versions the maker can see
 
-A version is a named pointer to a snapshot. Kinds:
+A version is a pointer to a snapshot. Kinds:
 
-| Kind      | Made when                                                                                                | Kept                                                                                   |
-| --------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| automatic | a save arrives and the last automatic one is over ten minutes old; it records the state before that save | thinned: all for a day, hourly for a week, daily for a month, weekly after, 50 at most |
-| named     | the maker names the current state                                                                        | until the maker deletes it                                                             |
-| clash     | two devices clashed                                                                                      | until the maker deletes it                                                             |
-| restore   | just before a restore, the state being left                                                              | as automatic                                                                           |
-| edition   | at each publish                                                                                          | for the edition's life                                                                 |
+| Kind      | Made when                                                                                                                      | Kept                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| automatic | a save arrives more than ten minutes after the last automatic, clash or restore version; it records the state before that save | thinned: all for a day, hourly for a week, daily for a month, weekly after, 50 at most (below) |
+| named     | the maker names the current state                                                                                              | until the maker deletes it                                                                     |
+| clash     | two devices clashed                                                                                                            | until the maker deletes it; past 200 the oldest goes, since a save is never refused for it     |
+| restore   | just before a restore, the state being left                                                                                    | as automatic                                                                                   |
+| edition   | at each publish                                                                                                                | for the edition's life                                                                         |
 
+- **Thinning** keeps the newest of each hour, day or week. A maker at work all day makes more than
+  50, and dropping the oldest would then cost the months before for the sake of this morning. So past
+  50 every span is halved until few enough are left, and only then do the oldest go. It runs in the
+  transaction that adds a version, on that puzzle alone, so nothing has to go looking for old ones.
+- **A name** given to a version of any kind makes it a named one.
 - **Restore** writes a new revision whose content is the version's. It needs `If-Match`.
 - **Compare** is `diff` of two snapshots, shown on the grid and the clue list.
 - **Copy** makes a new puzzle from a version.
 - **"Try another corner" three ways.** Name the starting point. Fill the corner, name it A.
   Restore the start, fill, name it B. Again for C. Compare A, B and C; restore the one to keep.
   To keep A's corner with B's centre, `merge(start, A, B)` joins them when they do not overlap.
-  No branch concept is shown to the maker. Each snapshot records its parent so a tree can be
-  drawn later.
+  No branch concept is shown to the maker.
 
 ### 4.5 Schema versions
 
@@ -624,16 +628,26 @@ transaction the API:
    | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID` | a room cannot play it yet                                |
 
    Ingestion's `REBUS_TOO_LONG` and `UNSOLVABLE_CELL` cannot arise: check D3 keeps such letters
-   out of a document.
+   out of a document. Its `DEGENERATE_GRID` can, for a grid of black squares only; step 4 catches
+   it.
 
    Rule breaks from the preset are warnings: `NOT_SYMMETRIC`, `TOO_MANY_WORDS`,
    `ENTRY_TOO_SHORT`, `SQUARE_UNCHECKED` and `NOT_CONNECTED`. So are `REPEATED_ANSWER`,
    `REPEATED_WORD`, `THEME_ENTRY_NOT_IN_GRID` (one the maker marked required) and
    `REFERENCE_CHANGED` (a clue names an entry whose answer is another now).
 
-3. Compiles to a `ServerPuzzle` plus title and byline. This function is the only place a `Fill`
-   becomes a `Solution`. It reads a fixed list of fields; private notes, clue sources and
-   candidates that are not final cannot reach it.
+3. Compiles to what an accepted upload hands to the puzzle library: a `ServerPuzzle`, its
+   features, and the title and byline. `compile` is the only place a `Fill` becomes a `Solution`,
+   and it throws when step 2 finds an error. It reads a fixed list of fields; private notes, clue
+   sources and candidates no entry shows cannot reach the result.
+   - The clue published is the one the entry shows: the final one, else the first the maker
+     accepted. An entry does not need a final clue.
+   - A clue's text and runs follow the run laws of PROTOCOL.md section 12. A reference becomes
+     today's number in the text.
+   - With counts on, the count goes at the end of the clue, unless the clue ends with it already.
+     A space in the written answer is a comma, a hyphen a hyphen, and other marks count for nothing.
+   - A shaded square is one of `shadedCircles`. Its colour stays in the Studio, and so do the
+     editor, copyright, note to solvers and date: a room has no place for them yet.
 4. Runs the catalog's own domain checks and digest, the same code ingestion runs.
 5. Inserts the snapshot, the `puzzles` row (or finds the maker's identical one, by the existing
    per-account digest), the edition and an edition version. Marks the previous edition's
@@ -822,12 +836,12 @@ tried to break it (section 13).
 | INV-S4  | Every command returns a document that passes every check, and is pure and deterministic                                                      | vectors `studio/commands`; spike P1                                  |
 | INV-S5  | Undo then redo returns the same bytes, including after a reload                                                                              | property; spike P5                                                   |
 | INV-S6  | Every save is conditional. A save either becomes the head, or is merged into it whole, or its rival is kept as a version                     | model test of the save path; spike P7                                |
-| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals replaying both when replay has one answer                        | property; vectors `studio/merge`; spike P6a to P6d                   |
+| INV-S7  | A merge never leaves one entry holding changes from two devices, and equals doing both sides' edits in turn when their order does not matter | property; vectors `studio/merge`; spike P6a to P6d                   |
 | INV-S8  | Snapshots and editions are never updated                                                                                                     | grants: insert, select, delete only; integration test                |
 | INV-S9  | Every schema version upgrades to the latest with letters, blocks, clues and marks intact; an older client never writes over a newer document | fixture vectors `studio/migrate`; spike P8                           |
 | INV-S10 | A maker's letters reach only that maker, on Studio routes; no solving payload type contains `Fill`                                           | type golden; boundary rules; grants; owner-scope integration test    |
 | INV-S11 | Nothing of a puzzle that is not published reaches logs or analytics                                                                          | log and event allow-list tests                                       |
-| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | publish vectors; spike P10                                           |
+| INV-S12 | A suggested letter or an unaccepted clue is never published                                                                                  | property; vectors `studio/publish`; spike P10                        |
 | INV-S13 | Layout and preferences are never in a document, a snapshot or an edition                                                                     | the document's type has no such field; publishing reads a fixed list |
 | INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                                  |
 | INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                   |
@@ -843,7 +857,7 @@ for publishing, so a space just typed is kept; lists are sorted and unique, no r
 ## 9. Tables and operations
 
 Seven tables, all written by the API alone (INV-7). The session role gets no grant on any of
-them. Row-level security is deny-all, as on every other table. Every migration is a pure
+them, and neither has `authenticated`. Row-level security is deny-all, as on every other table. Every migration is a pure
 addition. `puzzles` gains one nullable column, `retired_at`, written at publish and withdraw and
 left out of `GET /puzzles`.
 
@@ -851,27 +865,27 @@ left out of `GET /puzzles`.
 
 **`studio_puzzles`**: the working copy. One row per puzzle.
 
-| Column                     | Type                                         | Notes                                           |
-| -------------------------- | -------------------------------------------- | ----------------------------------------------- |
-| `puzzle_id`                | uuid, primary key                            | minted by the device                            |
-| `owner_id`                 | uuid not null, references `users`, no action |                                                 |
-| `revision`                 | integer not null, check >= 1                 | plus one on every accepted save                 |
-| `schema_version`           | integer not null                             |                                                 |
-| `document`                 | jsonb not null                               | the whole document                              |
-| `document_bytes`           | integer not null                             | size of the canonical JSON                      |
-| `digest`                   | text not null                                | sha256 of the canonical JSON; server-only       |
-| `title`                    | text                                         | list column, copied from the document           |
-| `preset`                   | text not null                                | list column                                     |
-| `rows`, `cols`             | smallint not null                            | list columns                                    |
-| `progress`                 | jsonb not null                               | `{squares, filled, entries, clued}`; no letters |
-| `mask`                     | text not null                                | the grid pattern, `#` and `.`                   |
-| `checkpoint_at`            | timestamptz                                  | when the last automatic version was taken       |
-| `created_at`, `updated_at` | timestamptz not null                         |                                                 |
-| `deleted_at`               | timestamptz                                  | set while in trash                              |
+| Column                     | Type                                         | Notes                                                                                            |
+| -------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `puzzle_id`                | uuid, primary key                            | minted by the device                                                                             |
+| `owner_id`                 | uuid not null, references `users`, no action |                                                                                                  |
+| `revision`                 | integer not null, check >= 1                 | plus one on every accepted save                                                                  |
+| `schema_version`           | integer not null                             |                                                                                                  |
+| `document`                 | json not null                                | the whole document; `jsonb` refuses a NUL or half a surrogate pair, and no query looks inside it |
+| `document_bytes`           | integer not null                             | size of the canonical JSON                                                                       |
+| `digest`                   | text not null                                | sha256 of the canonical JSON; server-only                                                        |
+| `title`                    | text not null                                | list column, copied from the document                                                            |
+| `preset`                   | text not null                                | list column                                                                                      |
+| `rows`, `cols`             | smallint not null                            | list columns                                                                                     |
+| `progress`                 | jsonb not null                               | `{squares, filled, entries, clued}`; no letters                                                  |
+| `picture`                  | text not null                                | one character a square: `#` a block, `_` a void, `o` with a letter, `.` without                  |
+| `checkpoint_at`            | timestamptz not null                         | when the last automatic version was taken, or the puzzle was made                                |
+| `created_at`, `updated_at` | timestamptz not null                         | the API's clock                                                                                  |
+| `deleted_at`               | timestamptz                                  | set while in trash                                                                               |
 
-Indexes: `(owner_id, updated_at desc, puzzle_id) where deleted_at is null` for the list;
-`(deleted_at) where deleted_at is not null` for the purge. Grants: select, insert, update,
-delete to `crossy_api`.
+Indexes: `(owner_id, updated_at, puzzle_id)` for the list, the trash, the count and an account's
+deletion; `(deleted_at) where deleted_at is not null` for the purge. Grants to `crossy_api`: select,
+insert, delete, and update by column, never the id, the owner or `created_at`.
 
 **`studio_snapshots`**: unchanging copies.
 
@@ -879,21 +893,23 @@ delete to `crossy_api`.
 | ---------------- | --------------------------------------------------- | ------------------------------------------------------------- |
 | `snapshot_id`    | uuid, primary key                                   |                                                               |
 | `puzzle_id`      | uuid not null, references `studio_puzzles`, cascade |                                                               |
-| `owner_id`       | uuid not null                                       | for owner-scoped reads and deletion                           |
+| `owner_id`       | uuid not null                                       | for owner-scoped reads                                        |
 | `schema_version` | integer not null                                    |                                                               |
-| `document`       | jsonb not null                                      |                                                               |
+| `document`       | json not null                                       |                                                               |
 | `digest`         | text not null                                       | `unique (puzzle_id, digest)`: the same content is stored once |
-| `revision`       | integer not null                                    | the revision it was, or 0 for a copy a device sent            |
-| `parent_id`      | uuid                                                | the snapshot it grew from                                     |
+| `progress`       | jsonb not null                                      | copied from the puzzle's row, for the list of versions        |
 | `created_at`     | timestamptz not null                                |                                                               |
 
-Grants: select, insert, delete. No update (INV-S8).
+Grants: select, insert, delete. No update (INV-S8). A snapshot goes when the last version that
+points at it does. A parent, to draw a tree from, is a column to add when something draws one.
 
-**`studio_versions`**: named pointers to snapshots.
+**`studio_versions`**: pointers to snapshots.
 `version_id` uuid primary key; `puzzle_id` uuid not null, cascade; `owner_id` uuid not null;
 `snapshot_id` uuid not null references `studio_snapshots`; `kind` text check in (`automatic`,
-`named`, `clash`, `restore`, `edition`); `name` text; `created_at`. Index
-`(puzzle_id, created_at desc)`.
+`named`, `clash`, `restore`, `edition`); `name` text, set exactly when the
+kind is `named`; `revision` integer not null, here and not on the snapshot, because the same content
+can be at several revisions; `created_at`. Indexes `(puzzle_id, created_at, version_id)` and
+`(snapshot_id)`. Grants: select, insert, delete, and update of `kind` and `name` alone.
 
 **`studio_editions`**: published copies.
 `edition_id` uuid primary key; `puzzle_id` uuid not null, no foreign key, because an edition
@@ -922,15 +938,15 @@ null, at most 1,000; `parts` jsonb; `from_puzzle` uuid; `from_edition` integer; 
 
 ### 9.2 Queries
 
-| Query                   | Statement shape                                                                                                                                                                                         | Index                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| List my puzzles         | `where owner_id = $1 and deleted_at is null order by updated_at desc limit 51`, list columns only                                                                                                       | the list index        |
-| Open one                | `where puzzle_id = $1 and owner_id = $2`                                                                                                                                                                | primary key           |
-| Save                    | `update ... set document, revision = revision + 1 ... where puzzle_id = $1 and owner_id = $2 and revision = $3 returning revision`; no row means a re-read to tell 404, 412 and "already applied" apart | primary key           |
-| Versions of one         | `where puzzle_id = $1 and owner_id = $2 order by created_at desc`                                                                                                                                       | versions index        |
-| Publish                 | one transaction: lock the puzzle row, insert snapshot, upsert `puzzles` by the existing digest index, insert edition and version, retire the previous `puzzles` row                                     | primary keys          |
-| Sync my words           | `where owner_id = $1 and n > $2 order by n limit 1000`                                                                                                                                                  | `(owner_id, n)`       |
-| Clue book for an answer | `where owner_id = $1 and letters = $2`                                                                                                                                                                  | `(owner_id, letters)` |
+| Query                   | Statement shape                                                                                                                                                                                                  | Index                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| List my puzzles         | `where owner_id = $1 and deleted_at is null order by updated_at desc limit 51`, list columns only                                                                                                                | the list index        |
+| Open one                | `where puzzle_id = $1 and owner_id = $2`                                                                                                                                                                         | primary key           |
+| Save                    | `select ... where puzzle_id = $1 and owner_id = $2 for update`, then the pure `decideSave` answers 404, 409, 412, "already applied" or write, then the `update`; the row lock puts writes to one puzzle in order | primary key           |
+| Versions of one         | `where puzzle_id = $1 and owner_id = $2 order by created_at desc`                                                                                                                                                | versions index        |
+| Publish                 | one transaction: lock the puzzle row, insert snapshot, upsert `puzzles` by the existing digest index, insert edition and version, retire the previous `puzzles` row                                              | primary keys          |
+| Sync my words           | `where owner_id = $1 and n > $2 order by n limit 1000`                                                                                                                                                           | `(owner_id, n)`       |
+| Clue book for an answer | `where owner_id = $1 and letters = $2`                                                                                                                                                                           | `(owner_id, letters)` |
 
 The document column is read and written whole. No query looks inside it.
 
@@ -964,8 +980,8 @@ instead of whole documents; the save contract already allows it (section 14).
   copy, which saves itself on the next visit; versions; trash for 30 days; then the database's
   point-in-time restore into a side database, from which one row is copied back. The last is an
   owner-run step.
-- **Jobs.** Thin automatic versions; purge trash after 30 days. Both run in the API on a timer
-  and are safe to run twice.
+- **Jobs.** Purge trash after 30 days, with the versions. It runs in each API instance every hour
+  and is safe to run twice or on two at once.
 - **Observability.** Per route: counts, status, duration, document bytes, schema version. Per
   save: merged, clash or plain. Publish errors by code. Version and snapshot counts per puzzle as
   a gauge.
@@ -1083,8 +1099,9 @@ imports `derive`; `merge` imports `changes` and `derive`; `publish` imports `der
 imports `commands` from `derive` or `publish`.
 
 **Boundary rules.** `studio-is-pure`, `session-never-sees-the-studio` and
-`studio-document-stays-in-the-studio` (section 5.3) are in `.dependency-cruiser.cjs`; the rest go in
-with the code they guard:
+`studio-document-stays-in-the-studio` (section 5.3) are in `.dependency-cruiser.cjs`, with
+`solving-api-never-reads-the-studio`: only the API's `app.ts` and `server.ts` reach its Studio
+module. The rest go in with the code they guard:
 
 ```js
 { name: "studio-is-pure", severity: "error",
@@ -1102,10 +1119,6 @@ with the code they guard:
   comment: "INV-S10: a maker's letters never reach the service that serves solvers.",
   from: { path: "^apps/session/" },
   to: { path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$)|packages/protocol/src/studio/)", reachable: true } },
-{ name: "solving-api-never-reads-the-studio", severity: "error",
-  comment: "INV-S10: the modules that answer solvers cannot reach Studio code or its repository.",
-  from: { path: "^apps/api/src/(games|share|archive|screens|invite-host|puzzles)/" },
-  to: { path: "^apps/api/src/studio/", reachable: true } },
 { name: "studio-is-a-leaf", severity: "error",
   comment: "The solve screen never imports the Studio; the Studio may import shared grid pieces.",
   from: { path: "^apps/web/src/(ui|store|input|endgame|party)/" },

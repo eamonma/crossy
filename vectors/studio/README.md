@@ -21,6 +21,7 @@ Numbering has its own family, `vectors/v1/numbering`, which every board shares.
 | `check.json` | `check`: the errors that stop publishing, by code |
 | `warnings.json` | `warnings`: broken rules and repeats, by code |
 | `merge.json` | `merge`: two devices' edits as one document, or a clash (INV-S7) |
+| `publish.json` | `publishProblems` and `compile`: what stops a puzzle, and what a room is given (INV-S12) |
 
 ## A document, drawn
 
@@ -64,4 +65,6 @@ An expected object constrains the fields it lists; a list is exact (the rule in
 - **`merge.json`**: `mine` and `theirs` are the commands each side ran on `given`. `then.status` is
   `merged` or `clash`; the other fields of `then` are the document, as in `commands.json`. Every
   case holds with its sides swapped.
+- **`publish.json`**: `then.errors` and `then.warnings` are whole lists, empty when left out.
+  `then.compiled` is exact, a field left out included. A case without it is one `compile` refuses.
 - **`check.json`** and **`warnings.json`**: `then` is the whole list, in order, exactly.

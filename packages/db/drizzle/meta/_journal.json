@@ -141,6 +141,13 @@
       "when": 1797706853200,
       "tag": "0019_reaction_events",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797920718643,
+      "tag": "0020_studio_puzzles",
+      "breakpoints": true
     }
   ]
 }
