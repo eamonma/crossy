@@ -616,8 +616,8 @@ because they wrote them, which is a matter for the room, not the types (section 
 
 - **Shared lists** are files, not rows: a text file per version at an unchanging address, and a
   catalog in the repo giving each list's id, name, licence, notice, version, size and score
-  scale. The first is the Collaborative Word List (MIT), 248,760 words at score 50 and up,
-  3.6 MB. The notice is shown wherever the list is named.
+  scale. The first is the Collaborative Word List (MIT), 248,615 words at score 50 and up,
+  767 KB as served. The notice is shown wherever the list is named.
 - **The maker's own edits** are rows: a word with a score, or excluded for good, with the
   written form if they gave one. They sit above every list in priority. Each edit takes the next
   number of a per-maker counter, which is both the cursor for syncing devices and the "own words
@@ -920,29 +920,51 @@ merge, import and export, and autofill in a worker. **In the API:** saving with 
 versions, publishing, word edits, the clue book, preferences. **In the session service:**
 nothing. **A new service:** none.
 
-**Autofill and what would move it.** The filler runs in a web worker today. Any of these would
-move it to a server: phones cannot hold the word list in memory (about 184 MB in node, not
-measured in a phone browser); open grids need minutes on many cores; a licensed list may not be
-sent to browsers. It would then be a worker service of its own, because a 60-second search must
-not share a process with request handling. The port is written so nothing else changes:
+**Autofill and what would move it.** The filler runs in a web worker today. Either of these would
+move it to a server: open grids need minutes on many cores; a licensed list may not be sent to
+browsers. (Memory is no longer a reason: the word index takes about 12 MB, because the words are
+kept as bytes and not as strings.) It would then be a worker service of its own, because a
+60-second search must not share a process with request handling. The port is written so nothing
+else changes:
 
 ```ts
 interface FillPort {
+  /** Download and index the word list. */
+  ready(): Promise<void>;
   /** Counts and possible letters per entry and square; names the entry at fault if none fit. */
   survey(req: FillRequest): Promise<Survey>;
-  /** Words that fit one entry, each tried against the rest of the grid. */
+  /** Words that fit one entry, each tried against the rest of the grid. A word may be reported
+   * again when a longer look settles it: the later report replaces the earlier. */
   candidates(
-    req: FillRequest & { entry: Place; limit: number },
+    req: FillRequest & { entry: Place; limit: number; proveMs?: number },
   ): AsyncIterable<Candidate>;
   /** A fill of the grid or of the given squares. Yields progress, then a result. */
   autofill(
-    req: FillRequest & { squares?: number[]; budgetMs: number; seed: number },
+    req: FillRequest & {
+      squares?: number[];
+      budgetMs: number;
+      seed: number;
+      trace?: boolean;
+    },
   ): AsyncIterable<FillProgress | FillResult>;
+  /** Go on with the last autofill, from where it ran out of time or was stopped. */
+  resume(
+    requestId: string,
+    budgetMs: number,
+  ): AsyncIterable<FillProgress | FillResult>;
+  /** Changes that would let a stuck grid be filled, each tried first. */
+  suggestFixes(req: FixesRequest): AsyncIterable<SuggestedFix>;
+  /** A whole grid around theme entries: their places, the black squares and every other word. */
+  buildAround(
+    req: BuildAroundRequest,
+  ): AsyncIterable<BuildProgress | BuildResult>;
+  /** Stop. A search ends with a result of "stopped" that keeps what it had. */
   cancel(requestId: string): void;
 }
 interface FillRequest {
   requestId: string;
   pattern: string[]; // rows of ".", "#" and letters: the filler knows no document types
+  rebus?: [square: number, letters: string][]; // squares holding more than one letter
   locked: number[];
   wordLists: WordListRef[];
   minScore: number;
@@ -950,6 +972,18 @@ interface FillRequest {
   ownWords: number;
 }
 ```
+
+A void is written "#". List it in `locked` when asking for fixes, so that none offers to remove it.
+
+**What a search says about itself.** `trace` asks for a record of what the search did, sent in
+batches with each progress: every step of an autofill (`packages/fill/src/trace.ts`), and for a
+build the states it held (`buildTrace.ts`). It is off by default, never changes a decision, costs a
+few percent, and is plain numbers, so a run can be drawn live or kept and played again. A drawing
+must be made from the trace and claim no more than it holds.
+
+**The first word list** is a file in `packages/fill/words`, beside its licence, which also travels
+inside the file. A script builds it from a pinned download and leaves out slurs, listed as hashes.
+It is served under a name with a content hash and fetched only when a puzzle opens.
 
 Requests and results are plain data, so the port runs over `postMessage` today and over HTTP
 with a stream later. The filler never changes a document. It returns letters, and the document
@@ -963,7 +997,7 @@ filler, and only there, an entry's place is called a slot.
 | `packages/protocol/src/studio` | the document's types and the Studio wire types                                                     | nothing; it is the contract                                   | nothing in the workspace                                                                      |
 | `packages/studio`              | the document's rules: check, derive, commands, changes, merge, upgrade, publish checks and compile | how entries are found, how a merge decides, every past schema | `protocol`, `engine`                                                                          |
 | `packages/studio-formats`      | reading and writing ipuz, .puz, .jpz, .xd                                                          | each format's bytes                                           | `studio`, `protocol`                                                                          |
-| `packages/fill`                | search: survey, candidates, autofill                                                               | the algorithm, the word index                                 | nothing; the clock is passed in                                                               |
+| `packages/fill`                | search: survey, candidates, autofill, fixes, building around theme entries                         | the algorithm, the word index                                 | nothing; the clock and the seed are passed in                                                 |
 | `apps/api/src/studio`          | routes, the one repository, publishing                                                             | SQL, the tables                                               | `packages/studio`, `protocol`, `db`, and the API's `puzzles` module for its checks and digest |
 | `apps/web/src/studio`          | the Studio's screens, its store, device storage, sync, the fill worker                             | IndexedDB, the save loop                                      | the three packages above and shared grid pieces                                               |
 
