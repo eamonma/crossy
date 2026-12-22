@@ -15,6 +15,8 @@ export type { Problem, ProblemCode, Warning, WarningCode } from "./check";
 export { createDocument, presetRules } from "./create";
 export type { NewPuzzleOptions } from "./create";
 export { derive, numberAt } from "./derive";
+export { merge } from "./merge";
+export type { Merged } from "./merge";
 export type {
   EntryView,
   GridSlices,

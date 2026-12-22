@@ -1,7 +1,7 @@
 // The one form every edit takes once it is made (ARCHITECTURE.md, section 4.1): a set of
-// addresses, each with its value before and after. Undo, compare and a later merge all use it.
+// addresses, each with its value before and after. Undo, compare and merge all use it.
 //
-//   schemaVersion  type  grid/rows  grid/cols
+//   schemaVersion  type  grid/rows  grid/cols  grid/{field}
 //   sq/{row}/{col}/kind
 //   sq/{row}/{col}/letter          fill, suggested, run, locked and given: one value, because half
 //                                  of it from one device and half from another means nothing
@@ -36,8 +36,9 @@ const NOT_TOP = new Set<string>(["grid", "answers", ...SECTIONS]);
 
 /** The rest of the document, as if it were one part. */
 function topOf(document: StudioDocument): Json {
-  const top: Json = { "grid/rows": document.grid.rows };
-  top["grid/cols"] = document.grid.cols;
+  const top: Json = {};
+  for (const [key, value] of Object.entries(document.grid))
+    if (key !== "squares") top[`grid/${key}`] = value;
   for (const [key, value] of Object.entries(document))
     if (!NOT_TOP.has(key)) top[key] = value;
   return top;
@@ -189,10 +190,12 @@ export function patch(
     if (values.size === 0) parts.delete(path);
     else parts.set(path, partFrom(path, values));
 
-  const rows = top.get("grid/rows") as number;
-  const cols = top.get("grid/cols") as number;
-  top.delete("grid/rows");
-  top.delete("grid/cols");
+  const grid: Json = {};
+  for (const [key, value] of [...top]) {
+    if (!key.startsWith("grid/")) continue;
+    grid[key.slice("grid/".length)] = value;
+    top.delete(key);
+  }
   const touches = (kind: string): boolean =>
     changes.some(({ path }) => path.startsWith(kind));
   const next: Json = {
@@ -208,12 +211,13 @@ export function patch(
       ),
     );
   if (touches("sq/") || touches("grid/")) {
+    const { rows, cols } = grid as { rows: number; cols: number };
     const squares = Array.from({ length: rows * cols }, (_, i) =>
       parts.get(`sq/${Math.floor(i / cols)}/${i % cols}`),
     );
     if (squares.includes(undefined))
       throw new ChangeDoesNotFit("the changes leave a square out of the grid");
-    next.grid = { ...document.grid, rows, cols, squares };
+    next.grid = { ...grid, squares };
   }
   return next as unknown as StudioDocument;
 }
