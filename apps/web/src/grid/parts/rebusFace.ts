@@ -3,9 +3,7 @@
 // one line, a step smaller each. Five to ten break onto two lines, the longer on top, so ten
 // letters stand about 9 units tall instead of a 5-unit thread. Pure, so the solve board, the TV's
 // board and clue view, and the endgame's boards all read one answer.
-
-/** The square's side, in its own units (CrosswordGrid's module). */
-export const CELL = 36;
+import { UNIT } from "../units";
 
 /** The width a line of letters may fill: the square less a 2-unit margin each side. */
 export const INK_WIDTH = 32;
@@ -124,7 +122,7 @@ function split(value: string): string[] {
 /**
  * The face of a square holding `value`. `narrow` when a friend's puck stands in the corner: the
  * lines fit the narrower width and centre on it. A single letter keeps its size either way, since
- * its step clear of the puck is the board's (CrosswordGrid's LETTER_SHIFT). `weight` is the font
+ * its step clear of the puck is the board's (corners.ts LETTER_STEP). `weight` is the font
  * weight the board draws at.
  */
 export function rebusFace(
@@ -133,13 +131,13 @@ export function rebusFace(
 ): RebusFace {
   const n = Math.min(value.length, LADDER.length - 1);
   if (n === 0)
-    return { lines: [], size: 0, baselines: [], x: CELL / 2, tracking: 0 };
+    return { lines: [], size: 0, baselines: [], x: UNIT / 2, tracking: 0 };
   if (n === 1)
     return {
       lines: [value],
       size: GLYPH,
       baselines: [GLYPH_BASELINE],
-      x: CELL / 2,
+      x: UNIT / 2,
       tracking: 0,
     };
   const lines = split(value);
@@ -154,7 +152,7 @@ export function rebusFace(
   // middle half a pitch either side.
   const firstMiddle = CENTRE_Y - ((lines.length - 1) * pitch) / 2;
   const baselines = lines.map((_, i) => firstMiddle + i * pitch + cap / 2);
-  const x = narrow ? 2 + NARROW_INK_WIDTH / 2 : CELL / 2;
+  const x = narrow ? 2 + NARROW_INK_WIDTH / 2 : UNIT / 2;
   return { lines, size, baselines, x, tracking: size * TRACKING };
 }
 

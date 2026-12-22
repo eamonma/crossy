@@ -1,7 +1,7 @@
 // Small pieces of type the column shares: a pick's sentences as headline and deck, a person
 // as a dot and a name, a clue's tag and name, the board's squares as a strip.
 import { RebusText } from "../ui/RebusText";
-import { rebusScale } from "../ui/rebusFace";
+import { rebusScale } from "../grid/parts/rebusFace";
 import { Copy } from "@crossy/copy/web";
 import { memo, useMemo } from "react";
 import type { GridWord, RowWord } from "./logRows";

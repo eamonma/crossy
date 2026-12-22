@@ -19,7 +19,7 @@ const restFetchFence = {
 const COPY_ATTRS =
   "/^(aria-label|aria-description|aria-roledescription|aria-valuetext|aria-placeholder|title|placeholder|alt|label|description|ariaLabel|intro|footer)$/";
 const COPY_MESSAGE =
-  "User-facing text comes from the copy catalog (copy/*.yaml, read through @crossy/copy/web). Add or reuse a key, run `pnpm copy:gen`, and read the accessor here.";
+  "User-facing text comes from the copy catalog (copy/*.yaml, read through @crossy/copy/web, or @crossy/copy/studio in the Studio). Add or reuse a key, run `pnpm copy:gen`, and read the accessor here.";
 const copyRatchet = [
   "JSXText[value=/[A-Za-z]/]",
   "JSXElement > JSXExpressionContainer > Literal[value=/[A-Za-z]/]",

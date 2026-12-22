@@ -42,7 +42,7 @@ mechanically.
 | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------- |
 | `copy/<surface>.yaml`                                                                                                     | the catalog, one file per surface                            | people    |
 | `packages/copy/src/`                                                                                                      | parser, lint, emitters, drift check (TypeScript)             | people    |
-| `packages/copy/generated/{web,extension,server}.ts`                                                                       | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
+| `packages/copy/generated/{web,studio,extension,server}.ts`                                                                | typed English tables, imported as `@crossy/copy/web` etc.    | generator |
 | `apps/ios/Sources/CrossyCopy/Copy.swift`                                                                                  | Swift accessors (target `CrossyCopy`)                        | generator |
 | `apps/ios/Sources/CrossyCopy/Resources/en.lproj/*`                                                                        | `<Surface>.strings`, plus `<Surface>.stringsdict` if plurals | generator |
 | `apps/ios/Crossy/CrossyWidgets/Copy/WidgetCopy.swift`                                                                     | the widget extension's Swift accessors (`widgets`)           | generator |
@@ -245,7 +245,16 @@ notes live in `copy/*.yaml`, and `as const` still shows a plain string's English
 `pnpm typecheck` enforces. The names avoid the case trap: nothing new sits beside
 `apps/web/src/ui/settings/copy.ts`.
 
-**Web typography.** The web table and the web pages' heads set every apostrophe in the catalog's
+**The Studio's table.** The web has a second table, `@crossy/copy/studio`, for the surfaces of the
+crossword maker: `studio`, and any whose name is `studio` and a capital (`studioClues`). `Copy` is
+one object, which a bundler keeps whole, so in the web's table the Studio's words would reach
+everyone who only solves. The name decides, so a new Studio surface cannot land in the wrong table
+by omission (`isStudioSurface`, `packages/copy/src/generate.ts`). Its `Copy` reads the same way,
+its text takes the web's overrides and typography, and Studio code imports both tables where it
+shares a word (`solve.clueName`). dependency-cruiser fails an import of it from outside
+`apps/web/src/studio`.
+
+**Web typography.** The web's two tables and the web pages' heads set every apostrophe in the catalog's
 own words as the typographic one (’, U+2019), as a printed page would (`emit/typography.ts`). The
 catalog keeps the plain `'`: it is what a person types, and it reads the same to every tool and
 platform, so iOS, Android, the extension and the servers are untouched. An argument is the
@@ -397,8 +406,9 @@ A developer tool for finding text that is not from the catalog and text that can
 before any translation exists. Nothing it produces is committed or shipped.
 
 - **Web.** `pnpm --filter @crossy/web dev:pseudo` runs `pnpm copy:gen --pseudo`, which writes
-  `packages/copy/generated/pseudo/web.ts` (gitignored, outside the drift check), then starts Vite
-  with `CROSSY_COPY_PSEUDO=1`, which aliases `@crossy/copy/web` to that table. Every message is
+  `packages/copy/generated/pseudo/web.ts` and `studio.ts` (gitignored, outside the drift check),
+  then starts Vite with `CROSSY_COPY_PSEUDO=1`, which aliases `@crossy/copy/web` and
+  `@crossy/copy/studio` to those tables. Every message is
   accented (ASCII letters only; digits, punctuation and emoji untouched), bracketed at both ends,
   and padded with plain words to about 35 percent longer, at least three characters for a short
   string, with every arg, `#`, plural, select and branch key kept exactly

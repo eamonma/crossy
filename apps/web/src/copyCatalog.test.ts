@@ -1,6 +1,7 @@
 // The generated web table resolves through the accessors the UI will call (docs/design/
 // copy-catalog.md, "Web"): plain, placeholder, plural and select, plus the web override and the
 // type-level absence of a key web does not ship. `pnpm typecheck` enforces the @ts-expect-error.
+import { Copy as Studio } from "@crossy/copy/studio";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 
@@ -48,7 +49,14 @@ describe("the copy catalog on web", () => {
     expect(Copy.shell.nav.rooms).toBeUndefined();
   });
 
-  it("reads every surface from one table", () => {
+  it("holds none of the Studio's words, which have a table only the Studio loads", () => {
+    expect(Object.keys(Copy).filter((key) => /^studio/i.test(key))).toEqual([]);
+    expect(Studio.studio.title).toBe("Studio");
+    // @ts-expect-error the Studio's surfaces are in @crossy/copy/studio
+    expect(Copy.studio).toBeUndefined();
+  });
+
+  it("reads every other surface from one table", () => {
     expect(Copy.arrival.code.hint({ email: "ada@example.com" })).toBe(
       "We sent a code to ada@example.com.",
     );
@@ -94,6 +102,7 @@ describe("the copy catalog on web", () => {
       }
     };
     walk(Copy, "Copy");
+    walk(Studio, "Studio");
     expect(straight).toEqual([]);
     expect(Copy.arrival.welcome.signInFailed).toBe(
       "Sign-in didn’t finish. Try again.",
