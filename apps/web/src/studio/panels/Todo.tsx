@@ -81,7 +81,12 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
           <button
             type="button"
             className="sw-row"
-            onClick={() => layout.show("problems")}
+            // On a computer the list of them is a step, Review. Nothing is added to this layout.
+            onClick={() =>
+              form === "desktop"
+                ? layout.select("review")
+                : layout.show("problems")
+            }
           >
             {text.problems({ count: others })}
           </button>
