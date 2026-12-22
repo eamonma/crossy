@@ -43,8 +43,9 @@ export type {
 } from "@crossy/fill";
 
 export interface FillPort {
-  /** Download and index the word list. Resolves when words can be asked for. */
-  ready(): Promise<void>;
+  /** Download and index the word list. Resolves when words can be asked for. `heard` is told how
+   * much of the file has come, 0 to 1. */
+  ready(heard?: (share: number) => void): Promise<void>;
   /** Counts and possible letters; names an entry at fault if one has no words. */
   survey(request: FillRequest): Promise<Survey>;
   /** Words that fit one entry, each tried against the rest of the grid. A word may come again when

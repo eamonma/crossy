@@ -3,6 +3,7 @@
 export type * from "./document";
 export type * from "./views";
 export * from "./fill";
+export type * from "./autofill";
 export type * from "./definitions";
 export type * from "./layout";
 export type * from "./panel";

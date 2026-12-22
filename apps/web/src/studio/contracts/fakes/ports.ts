@@ -8,6 +8,7 @@ import type { PreferenceStore, StudioPreferences } from "../preferences";
 import { publishNotAvailable } from "../publish";
 import type { LayoutControls, LayoutState } from "../layout";
 import type { StudioServices } from "../panel";
+import { fakeAutofill } from "./autofill";
 
 const outOfTime = (requestId: string): FillResult => ({
   type: "result",
@@ -91,6 +92,7 @@ export function fakeServices(
 ): StudioServices {
   return {
     fill: fakeFill(),
+    autofill: fakeAutofill(),
     definitions: fakeDefinitions,
     publish: publishNotAvailable,
     preferences: fakePreferences(),

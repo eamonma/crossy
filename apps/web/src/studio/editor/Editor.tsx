@@ -39,6 +39,7 @@ import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
+import { useAutofill } from "../autofill";
 import { StudioBoard } from "../board";
 import { BOOK, panelTitle } from "../panels";
 import type { OpenedPuzzle } from "../store/openPuzzle";
@@ -158,7 +159,11 @@ export function Editor({
     }),
     [layouts, timeline],
   );
-  const { services } = device as { services: StudioServices };
+  const autofill = useAutofill(store, device);
+  const services = useMemo<StudioServices>(
+    () => ({ ...device.services, autofill }),
+    [device, autofill],
+  );
   const context = useMemo<ActionContext>(
     () => ({ studio, services, layout: controls }),
     [studio, services, controls],

@@ -75,6 +75,7 @@ export function createFillClient({
   let loaded: Promise<void> | null = null;
   let settle: { done(): void; fail(e: FillError): void } | null = null;
   let status: FillStatus = "idle";
+  const hearing = new Set<(share: number) => void>();
   let crashes = 0;
   let calls = 0;
   const open = new Map<number, Answers>();
@@ -142,6 +143,9 @@ export function createFillClient({
 
   function hear(m: FromWorker) {
     switch (m.type) {
+      case "loading":
+        for (const heard of [...hearing]) heard(m.share);
+        return;
       case "ready":
         settle?.done();
         settle = null;
@@ -166,11 +170,13 @@ export function createFillClient({
     }
   }
 
-  function ready(): Promise<void> {
-    if (loaded) return loaded;
+  function ready(heard?: (share: number) => void): Promise<void> {
     // A person asking again is a fresh start.
-    crashes = 0;
-    return start();
+    if (!loaded) crashes = 0;
+    const loading = loaded ?? start();
+    if (heard === undefined) return loading;
+    hearing.add(heard);
+    return loading.finally(() => hearing.delete(heard));
   }
 
   async function* ask(
