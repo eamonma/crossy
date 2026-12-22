@@ -557,6 +557,49 @@
     }
   },
   {
+    "name": "one black square on its own, when that is what is asked, leaves its partner",
+    "given": {
+      "grid": ["#..", "...", "..#"],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "removeBlock",
+        "squares": [0],
+        "alone": true
+      }
+    ],
+    "then": {
+      "grid": ["...", "...", "..#"]
+    }
+  },
+  {
+    "name": "added on its own, it goes in beside a locked partner",
+    "given": {
+      "grid": ["...", "...", "..A"],
+      "squares": {
+        "8": {
+          "locked": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [0],
+        "alone": true
+      }
+    ],
+    "then": {
+      "grid": ["#..", "...", "..A"]
+    }
+  },
+  {
     "name": "a black square carries nothing: its letter, marks and bars go",
     "given": {
       "grid": ["AB", "C."],
@@ -1821,6 +1864,250 @@
           "themeEntry": true
         }
       }
+    }
+  },
+  {
+    "name": "a clue moves to a place in the maker's order, and the final clue stays final",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Lion"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Jazz fan"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "moveClue",
+        "letters": "CAT",
+        "clueId": "c3",
+        "to": 0
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Jazz fan"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Lion"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      },
+      "changes": ["ans/CAT/order"]
+    }
+  },
+  {
+    "name": "a place past the end is the end",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Lion"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Jazz fan"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "moveClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "to": 9
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Lion"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Jazz fan"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "a clue moved to where it is, or that is not there, changes nothing",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Lion"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c3",
+              "parts": [
+                {
+                  "t": "Jazz fan"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "moveClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "to": -3
+      },
+      {
+        "type": "moveClue",
+        "letters": "CAT",
+        "clueId": "c9",
+        "to": 1
+      },
+      {
+        "type": "moveClue",
+        "letters": "DOG",
+        "clueId": "c1",
+        "to": 1
+      }
+    ],
+    "then": {
+      "unchanged": true
     }
   },
   {

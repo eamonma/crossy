@@ -426,14 +426,15 @@ command and one undo step. Commands use the glossary's verbs:
 
 `fill`, `clear`, `accept`, `lock`, `unlock`, `addBlock`, `removeBlock`, `setVoid`, `setBar`,
 `setCircle`, `setShade`, `setGiven`, `resize`, `acceptAutofill`, `addClue`, `editClue`,
-`acceptClue`, `setFinalClue`, `removeClue`, `setAnswer`, `removeAnswer`, `addThemeEntry`,
-`removeThemeEntry`, `exclude`, `allow`, `setAutofill`, `setRule`, `setMeta`, `setNotes`.
+`acceptClue`, `setFinalClue`, `removeClue`, `moveClue`, `setAnswer`, `removeAnswer`,
+`addThemeEntry`, `removeThemeEntry`, `exclude`, `allow`, `setAutofill`, `setRule`, `setMeta`,
+`setNotes`.
 
 A command the document cannot take, or that changes nothing, gives the same document back.
 `vectors/studio/commands.json` pins each one. Four rules it settles:
 
 - A black square and its partners go in together or not at all, so a lock on one of them stops
-  all of them.
+  all of them. With `alone` the maker means this one square: its partners stay as they are.
 - Typing over a suggestion makes the letter the maker's, even when it is the same letter.
 - `removeThemeEntry` takes the record out when nothing else was written about the answer and the
   grid does not spell it. Otherwise only the mark goes.

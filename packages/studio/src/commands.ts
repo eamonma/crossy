@@ -23,8 +23,8 @@ export type GridCommand =
   /** Keep suggested letters. */
   | ({ type: "accept" } & Squares)
   | ({ type: "lock" | "unlock" } & Squares)
-  /** Black squares, with their partners under the puzzle's symmetry. */
-  | ({ type: "addBlock" | "removeBlock" } & Squares)
+  /** Black squares, with their partners under the puzzle's symmetry unless they are to go `alone`. */
+  | ({ type: "addBlock" | "removeBlock"; alone?: boolean } & Squares)
   | ({ type: "setVoid" | "setCircle" | "setGiven"; on: boolean } & Squares)
   | ({ type: "setShade"; shade: string | null } & Squares)
   | {
@@ -69,6 +69,8 @@ export type AnswerCommand =
   /** The clue must be accepted and have text. Null: back to a draft. */
   | { type: "setFinalClue"; letters: Letters; clueId: string | null }
   | { type: "removeClue"; letters: Letters; clueId: string }
+  /** Put a clue at a place in the maker's order, from 0. */
+  | { type: "moveClue"; letters: Letters; clueId: string; to: number }
   /** What the maker says about an answer. Null or "" takes a field out. */
   | {
       type: "setAnswer";
