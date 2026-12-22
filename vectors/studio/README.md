@@ -17,6 +17,10 @@ Numbering has its own family, `vectors/v1/numbering`, which every board shares.
 | `document.json` | `validate`: checks D1 to D10 of section 8, each broken once              |
 | `derive.json`   | `derive`: entries, their clue, offers, partners, slices (INV-S1, INV-S3) |
 
+| `commands.json` | `apply`: what each command does, and what it refuses (INV-S2, S4, S12, S14) |
+| `check.json` | `check`: the errors that stop publishing, by code |
+| `warnings.json` | `warnings`: broken rules and repeats, by code |
+
 ## A document, drawn
 
 `given` is a drawing, so a case reads like a grid:
@@ -51,3 +55,9 @@ An expected object constrains the fields it lists; a list is exact (the rule in
 - **`derive.json`**: `then` is the view. A set is a list, a map an object by square, and
   `slices.partners` is the answer of `partnersOf` for each square in turn. `slices.numbers` is the
   number in each square that has one.
+- **`commands.json`**: `when` is a list of commands, run in order. In `then`, `grid` is the drawing
+  afterwards; `squares`, `answers`, `meta` and each field of `autofill` are exact where listed;
+  `notes: null` means there are none. `changes` lists every address `diff` finds, in order.
+  `unchanged: true` means `apply` gave the same document back. Every case also holds that the
+  result is sound and that `given` was not touched.
+- **`check.json`** and **`warnings.json`**: `then` is the whole list, in order, exactly.

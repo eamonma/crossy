@@ -424,8 +424,19 @@ command and one undo step. Commands use the glossary's verbs:
 
 `fill`, `clear`, `accept`, `lock`, `unlock`, `addBlock`, `removeBlock`, `setVoid`, `setBar`,
 `setCircle`, `setShade`, `setGiven`, `resize`, `acceptAutofill`, `addClue`, `editClue`,
-`acceptClue`, `setFinalClue`, `removeClue`, `setAnswer`, `addThemeEntry`, `removeThemeEntry`,
-`exclude`, `allow`, `setRule`, `setMeta`.
+`acceptClue`, `setFinalClue`, `removeClue`, `setAnswer`, `removeAnswer`, `addThemeEntry`,
+`removeThemeEntry`, `exclude`, `allow`, `setAutofill`, `setRule`, `setMeta`, `setNotes`.
+
+A command the document cannot take, or that changes nothing, gives the same document back.
+`vectors/studio/commands.json` pins each one. Four rules it settles:
+
+- A black square and its partners go in together or not at all, so a lock on one of them stops
+  all of them.
+- Typing over a suggestion makes the letter the maker's, even when it is the same letter.
+- `removeThemeEntry` takes the record out when nothing else was written about the answer and the
+  grid does not spell it. Otherwise only the mark goes.
+- A final clue emptied to be typed again stays final. It counts as a missing clue until it has
+  text, and no other candidate shows in its place.
 
 `diff(before, after)` gives the changes at these addresses:
 
@@ -438,6 +449,7 @@ ans/{LETTERS}/{field}        answer, final, themeEntry, ...
 ans/{LETTERS}/order          the clue ids, in order
 ans/{LETTERS}/clue/{id}/{field}
 meta/{field}  rules/{field}  autofill/{field}
+notes                        and any other part of the document, whole
 ```
 
 ### 4.2 Undo and redo
@@ -541,17 +553,24 @@ transaction the API:
 1. Reads the row, checks the revision, upgrades the document to the latest schema.
 2. Runs the publish checks. Errors stop it, each naming entries or squares:
 
-   | Code                                                                                            | Meaning                                                  |
-   | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-   | `SQUARE_EMPTY`                                                                                  | a square has no letter                                   |
-   | `SUGGESTION_NOT_ACCEPTED`                                                                       | a letter is still a suggestion                           |
-   | `CLUE_MISSING`                                                                                  | an entry has no clue                                     |
-   | `CLUE_NOT_ACCEPTED`                                                                             | an entry's clue came from elsewhere and was not accepted |
-   | `ANSWER_FORM_GUESSED`                                                                           | counts are on and a written answer is only a guess       |
-   | `TITLE_MISSING`                                                                                 | no title                                                 |
-   | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID`, `REBUS_TOO_LONG`, `UNSOLVABLE_CELL` | a room cannot play it yet                                |
+   | Code                                                       | Meaning                                                  |
+   | ---------------------------------------------------------- | -------------------------------------------------------- |
+   | `SQUARE_EMPTY`                                             | a square has no letter                                   |
+   | `SUGGESTION_NOT_ACCEPTED`                                  | a letter is still a suggestion                           |
+   | `CLUE_MISSING`                                             | a filled entry has no clue                               |
+   | `CLUE_NOT_ACCEPTED`                                        | an entry's clue came from elsewhere and was not accepted |
+   | `CLUE_REFERENCE_MISSING`                                   | a clue names an entry that has gone                      |
+   | `ANSWER_FORM_GUESSED`                                      | counts are on and a written answer is only a guess       |
+   | `TITLE_MISSING`                                            | no title                                                 |
+   | `NOT_PLAYABLE_BARS`, `NOT_PLAYABLE_GIVEN`, `OVERSIZE_GRID` | a room cannot play it yet                                |
 
-   Rule breaks from the preset (symmetry, word count, repeats, unchecked squares) are warnings.
+   Ingestion's `REBUS_TOO_LONG` and `UNSOLVABLE_CELL` cannot arise: check D3 keeps such letters
+   out of a document.
+
+   Rule breaks from the preset are warnings: `NOT_SYMMETRIC`, `TOO_MANY_WORDS`,
+   `ENTRY_TOO_SHORT`, `SQUARE_UNCHECKED` and `NOT_CONNECTED`. So are `REPEATED_ANSWER`,
+   `REPEATED_WORD`, `THEME_ENTRY_NOT_IN_GRID` (one the maker marked required) and
+   `REFERENCE_CHANGED` (a clue names an entry whose answer is another now).
 
 3. Compiles to a `ServerPuzzle` plus title and byline. This function is the only place a `Fill`
    becomes a `Solution`. It reads a fixed list of fields; private notes, clue sources and
@@ -971,7 +990,9 @@ Inside `packages/studio`: `derive` imports nothing but `protocol` and `engine`; 
 imports `derive`; `merge` imports `changes` and `derive`; `publish` imports `derive`; nothing
 imports `commands` from `derive` or `publish`.
 
-**Boundary rules**, to add to `.dependency-cruiser.cjs`:
+**Boundary rules.** `studio-is-pure`, `session-never-sees-the-studio` and
+`studio-document-stays-in-the-studio` (section 5.3) are in `.dependency-cruiser.cjs`; the rest go in
+with the code they guard:
 
 ```js
 { name: "studio-is-pure", severity: "error",
@@ -1158,7 +1179,7 @@ live puzzle behind that actor, which is a change of writer under INV-7 and the c
 document format does not change. Estimate, a judgment: six to ten pull requests.
 
 **The same answer twice, clued two ways.** Needs an optional place on an answer record and a
-schema version. Until then both entries show one clue and the repeated-word error.
+schema version. Until then both entries show one clue and a repeated-answer warning.
 
 **A clue before its answer is in the grid** is written in the Theme entries panel, by answer.
 A clue for an entry that is half filled has nowhere to live. If makers ask for it, a record

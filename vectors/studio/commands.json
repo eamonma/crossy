@@ -1,0 +1,2360 @@
+[
+  {
+    "name": "fill puts one value in each square",
+    "given": {
+      "grid": ["...", "..."]
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0, 1, 2],
+        "values": ["C", "A", "T"]
+      }
+    ],
+    "then": {
+      "grid": ["CAT", "..."],
+      "changes": ["sq/0/0/letter", "sq/0/1/letter", "sq/0/2/letter"]
+    }
+  },
+  {
+    "name": "INV-1: a letter is stored in ASCII upper case, and anything else is dropped",
+    "given": {
+      "grid": ["..."]
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0, 1, 2],
+        "values": ["i", "ı", "é"]
+      }
+    ],
+    "then": {
+      "grid": ["I.."]
+    }
+  },
+  {
+    "name": "more than one letter is a rebus, ten at most",
+    "given": {
+      "grid": [".."]
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0, 1],
+        "values": ["heart", "abcdefghijkl"]
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "HEART"
+        },
+        "1": {
+          "kind": "open",
+          "fill": "ABCDEFGHIJ"
+        }
+      }
+    }
+  },
+  {
+    "name": "typing over a suggestion makes the letter the maker's, even the same letter",
+    "given": {
+      "grid": ["AB"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        },
+        "1": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 1,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0, 1],
+        "values": ["A", "X"]
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A"
+        },
+        "1": {
+          "kind": "open",
+          "fill": "X"
+        }
+      },
+      "autofill": {
+        "runs": {}
+      },
+      "changes": ["autofill/runs", "sq/0/0/letter", "sq/0/1/letter"]
+    }
+  },
+  {
+    "name": "typing the letter that is there changes nothing",
+    "given": {
+      "grid": ["AB"],
+      "squares": {
+        "0": {
+          "given": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0, 1],
+        "values": ["a", "B"]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "a new letter is no longer given, and the square keeps its marks",
+    "given": {
+      "grid": ["A"],
+      "squares": {
+        "0": {
+          "given": true,
+          "circle": true,
+          "shade": "gray"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0],
+        "values": ["B"]
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "B",
+          "circle": true,
+          "shade": "gray"
+        }
+      }
+    }
+  },
+  {
+    "name": "a locked letter stays, and the rest of the word goes in",
+    "given": {
+      "grid": ["A.."],
+      "squares": {
+        "0": {
+          "locked": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0, 1, 2],
+        "values": ["B", "O", "B"]
+      }
+    ],
+    "then": {
+      "grid": ["AOB"],
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A",
+          "locked": true
+        }
+      }
+    }
+  },
+  {
+    "name": "black squares, squares outside the grid and squares that do not exist take no letter",
+    "given": {
+      "grid": ["#_"]
+    },
+    "when": [
+      {
+        "type": "fill",
+        "squares": [0, 1, 2, -1],
+        "values": ["A", "A", "A", "A"]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "clear empties squares and keeps their marks",
+    "given": {
+      "grid": ["AB."],
+      "squares": {
+        "0": {
+          "circle": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clear",
+        "squares": [0, 1, 2]
+      }
+    ],
+    "then": {
+      "grid": ["..."],
+      "squares": {
+        "0": {
+          "kind": "open",
+          "circle": true
+        }
+      }
+    }
+  },
+  {
+    "name": "clear leaves a locked letter",
+    "given": {
+      "grid": ["A"],
+      "squares": {
+        "0": {
+          "locked": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clear",
+        "squares": [0]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "clearing the last letter of a run forgets the run",
+    "given": {
+      "grid": ["AB"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        },
+        "1": {
+          "suggested": true,
+          "run": 2
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 1,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          },
+          "2": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 2,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "clear",
+        "squares": [0]
+      }
+    ],
+    "then": {
+      "grid": [".B"],
+      "autofill": {
+        "runs": {
+          "2": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 2,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "accept keeps a suggestion, and the run that placed it",
+    "given": {
+      "grid": ["AB"],
+      "squares": {
+        "0": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 1,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "accept",
+        "squares": [0, 1]
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A",
+          "run": 1
+        },
+        "1": {
+          "kind": "open",
+          "fill": "B"
+        }
+      },
+      "changes": ["sq/0/0/letter"]
+    }
+  },
+  {
+    "name": "lock locks letters, accepts suggestions and skips empty squares",
+    "given": {
+      "grid": ["AB."],
+      "squares": {
+        "1": {
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 1,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "lock",
+        "squares": [0, 1, 2]
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A",
+          "locked": true
+        },
+        "1": {
+          "kind": "open",
+          "fill": "B",
+          "run": 1,
+          "locked": true
+        },
+        "2": {
+          "kind": "open"
+        }
+      }
+    }
+  },
+  {
+    "name": "unlock leaves the letter the maker's",
+    "given": {
+      "grid": ["A"],
+      "squares": {
+        "0": {
+          "locked": true,
+          "given": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "unlock",
+        "squares": [0]
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A",
+          "given": true
+        }
+      }
+    }
+  },
+  {
+    "name": "a black square takes its partner with it, in one step",
+    "given": {
+      "grid": ["ABC", "DEF", "GHI"],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [1]
+      }
+    ],
+    "then": {
+      "grid": ["A#C", "DEF", "G#I"],
+      "changes": [
+        "sq/0/1/kind",
+        "sq/0/1/letter",
+        "sq/2/1/kind",
+        "sq/2/1/letter"
+      ]
+    }
+  },
+  {
+    "name": "a quarter turn takes three partners",
+    "given": {
+      "grid": ["...", "...", "..."],
+      "rules": {
+        "symmetry": "quarterTurn"
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [0]
+      }
+    ],
+    "then": {
+      "grid": ["#.#", "...", "#.#"]
+    }
+  },
+  {
+    "name": "removing a black square removes its partner",
+    "given": {
+      "grid": ["#..", "...", "..#"],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "removeBlock",
+        "squares": [8]
+      }
+    ],
+    "then": {
+      "grid": ["...", "...", "..."]
+    }
+  },
+  {
+    "name": "adding where the partner is already black adds the one that is missing",
+    "given": {
+      "grid": ["#..", "...", "..."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [8]
+      }
+    ],
+    "then": {
+      "grid": ["#..", "...", "..#"]
+    }
+  },
+  {
+    "name": "a black square and its partner go in together or not at all: a lock on either stops both",
+    "given": {
+      "grid": ["A..", "...", "..."],
+      "squares": {
+        "0": {
+          "locked": true
+        }
+      },
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [8, 1]
+      }
+    ],
+    "then": {
+      "grid": ["A#.", "...", ".#."]
+    }
+  },
+  {
+    "name": "a black square carries nothing: its letter, marks and bars go",
+    "given": {
+      "grid": ["AB", "C."],
+      "squares": {
+        "0": {
+          "circle": true,
+          "barRight": true,
+          "barBelow": true
+        },
+        "1": {
+          "barBelow": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [1]
+      }
+    ],
+    "then": {
+      "grid": ["A#", "C."],
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A",
+          "circle": true,
+          "barBelow": true
+        },
+        "1": {
+          "kind": "block"
+        }
+      },
+      "changes": [
+        "sq/0/0/barRight",
+        "sq/0/1/barBelow",
+        "sq/0/1/kind",
+        "sq/0/1/letter"
+      ]
+    }
+  },
+  {
+    "name": "INV-S2: a black square in a clued entry leaves the answer and its clue",
+    "given": {
+      "grid": ["TEMPO"],
+      "answers": {
+        "TEMPO": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Speed"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [2]
+      }
+    ],
+    "then": {
+      "grid": ["TE#PO"],
+      "answers": {
+        "TEMPO": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Speed"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    }
+  },
+  {
+    "name": "a square outside the grid is not made black",
+    "given": {
+      "grid": ["_."]
+    },
+    "when": [
+      {
+        "type": "addBlock",
+        "squares": [0]
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "setVoid takes squares out of the grid, one by one",
+    "given": {
+      "grid": ["A#."],
+      "rules": {
+        "symmetry": "rotational"
+      }
+    },
+    "when": [
+      {
+        "type": "setVoid",
+        "squares": [0, 1],
+        "on": true
+      }
+    ],
+    "then": {
+      "grid": ["__."]
+    }
+  },
+  {
+    "name": "setVoid off opens the square, and leaves others alone",
+    "given": {
+      "grid": ["_#A"]
+    },
+    "when": [
+      {
+        "type": "setVoid",
+        "squares": [0, 1, 2],
+        "on": false
+      }
+    ],
+    "then": {
+      "grid": [".#A"]
+    }
+  },
+  {
+    "name": "a locked letter is not taken out of the grid",
+    "given": {
+      "grid": ["A."],
+      "squares": {
+        "0": {
+          "locked": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setVoid",
+        "squares": [0],
+        "on": true
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "a bar needs an open square on both sides",
+    "given": {
+      "grid": ["..#"]
+    },
+    "when": [
+      {
+        "type": "setBar",
+        "square": 0,
+        "side": "barRight",
+        "on": true
+      },
+      {
+        "type": "setBar",
+        "square": 1,
+        "side": "barRight",
+        "on": true
+      },
+      {
+        "type": "setBar",
+        "square": 0,
+        "side": "barBelow",
+        "on": true
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "barRight": true
+        },
+        "1": {
+          "kind": "open"
+        }
+      }
+    }
+  },
+  {
+    "name": "a bar comes off",
+    "given": {
+      "grid": [".."],
+      "squares": {
+        "0": {
+          "barRight": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setBar",
+        "square": 0,
+        "side": "barRight",
+        "on": false
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open"
+        }
+      },
+      "changes": ["sq/0/0/barRight"]
+    }
+  },
+  {
+    "name": "circles and shades go on and off open squares",
+    "given": {
+      "grid": ["..#"],
+      "squares": {
+        "1": {
+          "circle": true,
+          "shade": "gray"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setCircle",
+        "squares": [0, 2],
+        "on": true
+      },
+      {
+        "type": "setShade",
+        "squares": [0, 2],
+        "shade": "gray"
+      },
+      {
+        "type": "setCircle",
+        "squares": [1],
+        "on": false
+      },
+      {
+        "type": "setShade",
+        "squares": [1],
+        "shade": null
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "circle": true,
+          "shade": "gray"
+        },
+        "1": {
+          "kind": "open"
+        },
+        "2": {
+          "kind": "block"
+        }
+      }
+    }
+  },
+  {
+    "name": "only a letter can be given",
+    "given": {
+      "grid": ["A."]
+    },
+    "when": [
+      {
+        "type": "setGiven",
+        "squares": [0, 1],
+        "on": true
+      }
+    ],
+    "then": {
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A",
+          "given": true
+        },
+        "1": {
+          "kind": "open"
+        }
+      }
+    }
+  },
+  {
+    "name": "a wider, shorter grid keeps the top left corner",
+    "given": {
+      "grid": ["AB", "CD"],
+      "squares": {
+        "0": {
+          "barBelow": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "resize",
+        "rows": 1,
+        "cols": 3
+      }
+    ],
+    "then": {
+      "grid": ["AB."],
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "A"
+        }
+      },
+      "changes": [
+        "grid/cols",
+        "grid/rows",
+        "sq/0/0/barBelow",
+        "sq/0/2/kind",
+        "sq/1/0/kind",
+        "sq/1/0/letter",
+        "sq/1/1/kind",
+        "sq/1/1/letter"
+      ]
+    }
+  },
+  {
+    "name": "a size outside 1 to 50 is brought inside",
+    "given": {
+      "grid": ["AB"]
+    },
+    "when": [
+      {
+        "type": "resize",
+        "rows": 0,
+        "cols": 2
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "INV-S12: autofill's letters arrive as suggestions, with the run that placed them",
+    "given": {
+      "grid": ["C.."]
+    },
+    "when": [
+      {
+        "type": "acceptAutofill",
+        "squares": [0, 1, 2],
+        "values": ["C", "A", "T"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "crossy-fill 1",
+          "seed": 7,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["CAT"],
+      "squares": {
+        "0": {
+          "kind": "open",
+          "fill": "C"
+        },
+        "1": {
+          "kind": "open",
+          "fill": "A",
+          "suggested": true,
+          "run": 1
+        },
+        "2": {
+          "kind": "open",
+          "fill": "T",
+          "suggested": true,
+          "run": 1
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 7,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      },
+      "changes": ["autofill/runs", "sq/0/1/letter", "sq/0/2/letter"]
+    }
+  },
+  {
+    "name": "autofill replaces its own suggestions, never the maker's letters",
+    "given": {
+      "grid": ["ABC"],
+      "squares": {
+        "1": {
+          "suggested": true,
+          "run": 1
+        },
+        "2": {
+          "locked": true
+        }
+      },
+      "autofill": {
+        "runs": {
+          "1": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 1,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "acceptAutofill",
+        "squares": [0, 1, 2],
+        "values": ["X", "Y", "Z"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "crossy-fill 1",
+          "seed": 2,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "grid": ["AYC"],
+      "squares": {
+        "1": {
+          "kind": "open",
+          "fill": "Y",
+          "suggested": true,
+          "run": 2
+        }
+      },
+      "autofill": {
+        "runs": {
+          "2": {
+            "at": "2026-12-21T00:00:00Z",
+            "engine": "crossy-fill 1",
+            "seed": 2,
+            "wordLists": [
+              {
+                "id": "cwl",
+                "version": "1"
+              }
+            ],
+            "minScore": 50,
+            "ownWords": 0
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "an autofill that places nothing records nothing",
+    "given": {
+      "grid": ["AB"]
+    },
+    "when": [
+      {
+        "type": "acceptAutofill",
+        "squares": [0, 1],
+        "values": ["X", "Y"],
+        "run": {
+          "at": "2026-12-21T00:00:00Z",
+          "engine": "crossy-fill 1",
+          "seed": 2,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ],
+          "minScore": 50,
+          "ownWords": 0
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "a maker's clue is accepted from the start, and remembers where it was written",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "when": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "Pet"
+            }
+          ],
+          "source": "maker"
+        },
+        "at": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "lastEntry": {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        }
+      },
+      "changes": [
+        "ans/CAT/clue/c1/accepted",
+        "ans/CAT/clue/c1/parts",
+        "ans/CAT/clue/c1/source",
+        "ans/CAT/lastEntry",
+        "ans/CAT/order"
+      ]
+    }
+  },
+  {
+    "name": "a clue from elsewhere waits to be accepted, and says where it came from",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "when": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "Feline"
+            }
+          ],
+          "source": "dictionary",
+          "from": {
+            "name": "Wiktionary"
+          }
+        }
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Feline"
+                }
+              ],
+              "source": "dictionary",
+              "accepted": false,
+              "from": {
+                "name": "Wiktionary"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "a clue id is used once in a document",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "DOG": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "Pet"
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "INV-1: a clue is not kept under letters that are not letters",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "when": [
+      {
+        "type": "addClue",
+        "letters": "cat",
+        "clue": {
+          "id": "c1",
+          "parts": [],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "clue text is kept in its one form",
+    "given": {
+      "grid": ["CAT"]
+    },
+    "when": [
+      {
+        "type": "addClue",
+        "letters": "CAT",
+        "clue": {
+          "id": "c1",
+          "parts": [
+            {
+              "t": "A "
+            },
+            {
+              "t": ""
+            },
+            {
+              "t": "small",
+              "s": ["i", "b"]
+            },
+            {
+              "t": " one",
+              "s": ["b", "i"]
+            },
+            {
+              "ref": {
+                "dir": "down",
+                "row": 0,
+                "col": 0
+              }
+            }
+          ],
+          "source": "maker"
+        }
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "A "
+                },
+                {
+                  "t": "small one",
+                  "s": ["b", "i"]
+                },
+                {
+                  "ref": {
+                    "dir": "down",
+                    "row": 0,
+                    "col": 0
+                  }
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "editing a clue from elsewhere marks it edited and does not accept it",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Feline"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "parts": [
+          {
+            "t": "Feline friend"
+          }
+        ]
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Feline friend"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false,
+              "edited": true
+            }
+          ]
+        }
+      },
+      "changes": ["ans/CAT/clue/c1/edited", "ans/CAT/clue/c1/parts"]
+    }
+  },
+  {
+    "name": "editing the maker's own clue leaves it theirs, and final",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "parts": [
+          {
+            "t": "House pet"
+          }
+        ],
+        "difficulty": null,
+        "ignoredWarnings": ["LONG"]
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "House pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "ignoredWarnings": ["LONG"]
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    }
+  },
+  {
+    "name": "an edit that changes nothing is no change, wherever it was made",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "parts": [
+          {
+            "t": "Pet"
+          }
+        ],
+        "at": {
+          "dir": "across",
+          "row": 0,
+          "col": 0
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "a final clue being typed again can be empty for a moment, and stays final",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c1",
+        "parts": []
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    }
+  },
+  {
+    "name": "a clue that is not accepted cannot be final",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Feline"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setFinalClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "accepted, it can",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Feline"
+                }
+              ],
+              "source": "suggested",
+              "accepted": false
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "acceptClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      },
+      {
+        "type": "setFinalClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Feline"
+                }
+              ],
+              "source": "suggested",
+              "accepted": true
+            }
+          ],
+          "final": "c1"
+        }
+      },
+      "changes": ["ans/CAT/clue/c1/accepted", "ans/CAT/final"]
+    }
+  },
+  {
+    "name": "a blank clue cannot be final",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": " "
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setFinalClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "no final clue: back to a draft",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setFinalClue",
+        "letters": "CAT",
+        "clueId": null
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ]
+        }
+      },
+      "changes": ["ans/CAT/final"]
+    }
+  },
+  {
+    "name": "removing the last clue removes the empty record, and leaves the others",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1",
+          "lastEntry": {
+            "dir": "across",
+            "row": 0,
+            "col": 0
+          }
+        },
+        "DOG": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      }
+    ],
+    "then": {
+      "answers": {
+        "DOG": {
+          "clues": [
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "a record that still says something stays when its clues go",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            },
+            {
+              "id": "c2",
+              "parts": [
+                {
+                  "t": "Lion"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "final": "c1",
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeClue",
+        "letters": "CAT",
+        "clueId": "c2"
+      },
+      {
+        "type": "removeClue",
+        "letters": "CAT",
+        "clueId": "c1"
+      }
+    ],
+    "then": {
+      "answers": {
+        "CAT": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    }
+  },
+  {
+    "name": "a command for a record or a clue that is not there does nothing",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "acceptClue",
+        "letters": "DOG",
+        "clueId": "c1"
+      },
+      {
+        "type": "editClue",
+        "letters": "CAT",
+        "clueId": "c9",
+        "parts": []
+      },
+      {
+        "type": "removeClue",
+        "letters": "CAT",
+        "clueId": "c9"
+      },
+      {
+        "type": "setFinalClue",
+        "letters": "CAT",
+        "clueId": "c9"
+      },
+      {
+        "type": "removeThemeEntry",
+        "letters": "DOG"
+      },
+      {
+        "type": "removeAnswer",
+        "letters": "DOG"
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "INV-S14: an answer as written spells the letters it is kept under",
+    "given": {
+      "grid": ["..."]
+    },
+    "when": [
+      {
+        "type": "setAnswer",
+        "letters": "ICECREAM",
+        "fields": {
+          "answer": "ice cream",
+          "note": "dessert",
+          "explanation": "Frozen",
+          "enumeration": "3,5"
+        }
+      },
+      {
+        "type": "setAnswer",
+        "letters": "ICECREAM",
+        "fields": {
+          "answer": "ice dream"
+        }
+      }
+    ],
+    "then": {
+      "answers": {
+        "ICECREAM": {
+          "clues": [],
+          "answer": "ice cream",
+          "note": "dessert",
+          "explanation": "Frozen",
+          "enumeration": "3,5"
+        }
+      }
+    }
+  },
+  {
+    "name": "a field set to null or to nothing comes out, and an empty record with it",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "ICECREAM": {
+          "clues": [],
+          "answer": "ice cream",
+          "note": "dessert"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setAnswer",
+        "letters": "ICECREAM",
+        "fields": {
+          "answer": null,
+          "note": ""
+        }
+      }
+    ],
+    "then": {
+      "answers": {}
+    }
+  },
+  {
+    "name": "a revealer is marked and unmarked",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "SUNDAE": {
+          "clues": [],
+          "themeEntry": true
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "setAnswer",
+        "letters": "SUNDAE",
+        "fields": {
+          "revealer": true,
+          "required": false
+        }
+      }
+    ],
+    "then": {
+      "answers": {
+        "SUNDAE": {
+          "clues": [],
+          "themeEntry": true,
+          "revealer": true,
+          "required": false
+        }
+      }
+    }
+  },
+  {
+    "name": "a theme entry is kept as written, under its letters",
+    "given": {
+      "grid": ["..."]
+    },
+    "when": [
+      {
+        "type": "addThemeEntry",
+        "answer": " Hot dog ",
+        "required": true
+      }
+    ],
+    "then": {
+      "answers": {
+        "HOTDOG": {
+          "clues": [],
+          "themeEntry": true,
+          "answer": "Hot dog",
+          "required": true
+        }
+      },
+      "changes": [
+        "ans/HOTDOG/answer",
+        "ans/HOTDOG/order",
+        "ans/HOTDOG/required",
+        "ans/HOTDOG/themeEntry"
+      ]
+    }
+  },
+  {
+    "name": "marking an answer a theme entry keeps its clues and its written form",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "HOTDOG": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Frank"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "hot dog"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "addThemeEntry",
+        "answer": "HOTDOG"
+      }
+    ],
+    "then": {
+      "answers": {
+        "HOTDOG": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Frank"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "hot dog",
+          "themeEntry": true
+        }
+      }
+    }
+  },
+  {
+    "name": "an answer of fewer than two letters is not kept",
+    "given": {
+      "grid": ["..."]
+    },
+    "when": [
+      {
+        "type": "addThemeEntry",
+        "answer": "a!"
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "a theme entry removed before it was placed leaves nothing behind",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "HOTDOG": {
+          "clues": [],
+          "themeEntry": true,
+          "revealer": true,
+          "required": true,
+          "answer": "hot dog"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeThemeEntry",
+        "letters": "HOTDOG"
+      }
+    ],
+    "then": {
+      "answers": {}
+    }
+  },
+  {
+    "name": "one that is in the grid keeps its written form",
+    "given": {
+      "grid": ["HOTDOG"],
+      "answers": {
+        "HOTDOG": {
+          "clues": [],
+          "themeEntry": true,
+          "answer": "hot dog"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeThemeEntry",
+        "letters": "HOTDOG"
+      }
+    ],
+    "then": {
+      "answers": {
+        "HOTDOG": {
+          "clues": [],
+          "answer": "hot dog"
+        }
+      }
+    }
+  },
+  {
+    "name": "one with a clue keeps its record",
+    "given": {
+      "grid": ["..."],
+      "answers": {
+        "HOTDOG": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Frank"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "themeEntry": true,
+          "answer": "hot dog"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeThemeEntry",
+        "letters": "HOTDOG"
+      }
+    ],
+    "then": {
+      "answers": {
+        "HOTDOG": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Frank"
+                }
+              ],
+              "source": "maker",
+              "accepted": true
+            }
+          ],
+          "answer": "hot dog"
+        }
+      }
+    }
+  },
+  {
+    "name": "removeAnswer deletes everything written about an answer",
+    "given": {
+      "grid": ["CAT"],
+      "answers": {
+        "CAT": {
+          "clues": [
+            {
+              "id": "c1",
+              "parts": [
+                {
+                  "t": "Pet"
+                }
+              ],
+              "source": "maker",
+              "accepted": true,
+              "difficulty": 2
+            }
+          ],
+          "final": "c1"
+        }
+      }
+    },
+    "when": [
+      {
+        "type": "removeAnswer",
+        "letters": "CAT"
+      }
+    ],
+    "then": {
+      "answers": {}
+    }
+  },
+  {
+    "name": "excluded words are kept in order, once each",
+    "given": {
+      "grid": ["."],
+      "autofill": {
+        "excluded": ["ERNE"]
+      }
+    },
+    "when": [
+      {
+        "type": "exclude",
+        "word": "ab et"
+      },
+      {
+        "type": "exclude",
+        "word": "erne"
+      },
+      {
+        "type": "exclude",
+        "word": "x"
+      }
+    ],
+    "then": {
+      "autofill": {
+        "excluded": ["ABET", "ERNE"]
+      },
+      "changes": ["autofill/excluded"]
+    }
+  },
+  {
+    "name": "allow takes a word off the list",
+    "given": {
+      "grid": ["."],
+      "autofill": {
+        "excluded": ["ABET", "ERNE"]
+      }
+    },
+    "when": [
+      {
+        "type": "allow",
+        "word": "abet"
+      }
+    ],
+    "then": {
+      "autofill": {
+        "excluded": ["ERNE"]
+      }
+    }
+  },
+  {
+    "name": "the word lists and the minimum score",
+    "given": {
+      "grid": ["."]
+    },
+    "when": [
+      {
+        "type": "setAutofill",
+        "settings": {
+          "minScore": 60,
+          "wordLists": [
+            {
+              "id": "cwl",
+              "version": "1"
+            }
+          ]
+        }
+      }
+    ],
+    "then": {
+      "autofill": {
+        "minScore": 60,
+        "wordLists": [
+          {
+            "id": "cwl",
+            "version": "1"
+          }
+        ]
+      },
+      "changes": ["autofill/minScore", "autofill/wordLists"]
+    }
+  },
+  {
+    "name": "changing the symmetry moves no black square",
+    "given": {
+      "grid": ["#.."]
+    },
+    "when": [
+      {
+        "type": "setRule",
+        "rules": {
+          "symmetry": "rotational",
+          "maxWordCount": 78
+        }
+      }
+    ],
+    "then": {
+      "grid": ["#.."],
+      "rules": {
+        "symmetry": "rotational",
+        "maxWordCount": 78
+      },
+      "changes": ["rules/maxWordCount", "rules/symmetry"]
+    }
+  },
+  {
+    "name": "a rule value that makes no sense is not taken",
+    "given": {
+      "grid": ["."]
+    },
+    "when": [
+      {
+        "type": "setRule",
+        "rules": {
+          "symmetry": "spiral",
+          "minEntryLength": 0,
+          "maxWordCount": -1
+        }
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
+    "name": "an optional line set to nothing comes out; the title stays, empty",
+    "given": {
+      "grid": ["."],
+      "meta": {
+        "title": "Draft",
+        "byline": "Ada",
+        "editor": "Grace"
+      }
+    },
+    "when": [
+      {
+        "type": "setMeta",
+        "meta": {
+          "title": "",
+          "editor": "",
+          "date": "2026-12-21"
+        }
+      }
+    ],
+    "then": {
+      "meta": {
+        "title": "",
+        "byline": "Ada",
+        "date": "2026-12-21"
+      },
+      "changes": ["meta/date", "meta/editor", "meta/title"]
+    }
+  },
+  {
+    "name": "private notes, set and taken out",
+    "given": {
+      "grid": ["."],
+      "notes": "old"
+    },
+    "when": [
+      {
+        "type": "setNotes",
+        "notes": "new"
+      },
+      {
+        "type": "setNotes",
+        "notes": ""
+      }
+    ],
+    "then": {
+      "notes": null,
+      "changes": ["notes"]
+    }
+  }
+]
