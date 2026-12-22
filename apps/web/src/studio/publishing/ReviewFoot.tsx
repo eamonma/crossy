@@ -68,9 +68,7 @@ function Foot({
   );
 }
 
-const errorsToFix = (count: number): ReactNode => (
-  <p className="sp-line">{words.publish.fix({ count })}</p>
-);
+const ErrorsToFix = () => <p className="sp-line">{words.publish.fix}</p>;
 
 function Stage({
   view,
@@ -88,7 +86,7 @@ function Stage({
     case "unknown":
       return null;
     case "notReady":
-      return errorsToFix(view.errors.length);
+      return <ErrorsToFix />;
     case "cannot":
       // The line over it has said the same, about the press that has just come to nothing.
       return state.stop?.why === view.hurdle ? null : (
@@ -130,9 +128,7 @@ function Stage({
             })}
           </p>
           {view.errors.length > 0 ? (
-            <p className="sp-line">
-              {words.published.fixChanges({ count: view.errors.length })}
-            </p>
+            <p className="sp-line">{words.published.fixChanges}</p>
           ) : (
             <Main label={words.published.publishChanges} onClick={publish} />
           )}
@@ -150,7 +146,7 @@ function Stage({
           </Heading>
           <p className="sp-line sp-quiet">{words.published.withdrawnBody}</p>
           {view.errors.length > 0 ? (
-            errorsToFix(view.errors.length)
+            <ErrorsToFix />
           ) : (
             <Main label={words.publish.action} onClick={publish} />
           )}

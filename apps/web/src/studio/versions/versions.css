@@ -63,11 +63,14 @@
   flex-direction: column;
   gap: var(--spacing-1);
 }
+/* In a list as narrow as this one can be, the button goes under the field. */
 .sv-name {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-2);
 }
 .sv-name input {
+  flex: 1 1 10rem;
   height: 2.25rem;
 }
 .sv-named:empty {

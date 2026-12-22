@@ -10,6 +10,8 @@ export interface SavedListProps extends PanelProps {
 export interface ClashWaysProps extends PanelProps {
   /** Open the saved line's list, from any layout. Open already, it stays. */
   readonly openSavedList: () => void;
+  /** The clash is settled: put the line away. */
+  readonly onSettled: () => void;
 }
 export interface FrameSlots {
   /** The foot of Errors and warnings, where Review ends. It stays in view under the list. */

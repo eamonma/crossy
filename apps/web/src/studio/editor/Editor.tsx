@@ -408,6 +408,7 @@ export function Editor({
     [studio, services, controls],
   );
   const close = (): void => setDialog(null);
+  const { ClashWays } = slots;
   return (
     <main ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
@@ -470,13 +471,15 @@ export function Editor({
       <Banners
         puzzle={puzzle}
         clashWays={
-          slots.ClashWays && (
-            <slots.ClashWays
+          ClashWays &&
+          ((settled) => (
+            <ClashWays
               {...panelProps}
               form={form}
               openSavedList={openSavedList}
+              onSettled={settled}
             />
-          )
+          ))
         }
         onOpenCopy={(id) => navigate(studioHref(params, id))}
         onSaveToAccount={() =>

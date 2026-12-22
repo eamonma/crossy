@@ -17,8 +17,7 @@ messages:
     text: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing."
     note: "Over that button."
   studioPublish.publish.fix:
-    text: "{count, plural, one {# error to fix} other {# errors to fix}} before you can publish."
-    args: { count: number }
+    text: "Fix the errors above, then you can publish."
     note: "In place of the button while there are errors. The list over it names them."
   studioPublish.publish.saving:
     text: "Saving your changes…"
@@ -106,8 +105,7 @@ messages:
     text: "Publish the changes"
     note: "The filled button when a published puzzle has changed."
   studioPublish.published.fixChanges:
-    text: "{count, plural, one {# error to fix} other {# errors to fix}} before you can publish the changes."
-    args: { count: number }
+    text: "Fix the errors above, then you can publish the changes."
     note: "In place of that button while there are errors."
   studioPublish.published.withdrawn:
     text: "Withdrawn {ago}"
@@ -166,7 +164,7 @@ messages:
 
   # Deleting a puzzle that is published
   studioPublish.delete.title:
-    text: 'Delete "{title}"?'
+    text: "Delete “{title}”?"
     args: { title: string }
     note: "Heading of the question when a published puzzle is deleted. title is the puzzle's title."
   studioPublish.delete.body:

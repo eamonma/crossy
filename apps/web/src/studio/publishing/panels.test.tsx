@@ -118,9 +118,9 @@ const square = (name: string): Element | undefined =>
   );
 
 describe("the foot of Errors and warnings", () => {
-  it("counts what is left, and has no button until there is nothing", async () => {
+  it("says there are errors to fix, and has no button until there is nothing", async () => {
     const { puzzle } = await show(ready(""));
-    await reads(publish.publish.fix({ count: 1 }));
+    await reads(publish.publish.fix);
     expect(filled()).toEqual([]);
     await doing(() =>
       puzzle.store.run({ type: "setMeta", meta: { title: "Pets" } }),

@@ -3845,17 +3845,10 @@ export const studioPublish = {
      */
     ready: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing.",
     /**
-     * {count, plural, one {# error to fix} other {# errors to fix}} before you can publish.
+     * Fix the errors above, then you can publish.
      * Note: In place of the button while there are errors. The list over it names them.
      */
-    fix: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " error to fix before you can publish.";
-        default:
-          return integer.format(args.count) + " errors to fix before you can publish.";
-      }
-    },
+    fix: "Fix the errors above, then you can publish.",
     /**
      * Saving your changes…
      * Note: After Publish puzzle is pressed, while the last changes are saved.
@@ -3988,17 +3981,10 @@ export const studioPublish = {
      */
     publishChanges: "Publish the changes",
     /**
-     * {count, plural, one {# error to fix} other {# errors to fix}} before you can publish the changes.
+     * Fix the errors above, then you can publish the changes.
      * Note: In place of that button while there are errors.
      */
-    fixChanges: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " error to fix before you can publish the changes.";
-        default:
-          return integer.format(args.count) + " errors to fix before you can publish the changes.";
-      }
-    },
+    fixChanges: "Fix the errors above, then you can publish the changes.",
     /**
      * Withdrawn {ago}
      * Note: Heading for a puzzle that was published and taken back. ago is a relative time.
@@ -4081,10 +4067,10 @@ export const studioPublish = {
   },
   delete: {
     /**
-     * Delete "{title}"?
+     * Delete “{title}”?
      * Note: Heading of the question when a published puzzle is deleted. title is the puzzle's title.
      */
-    title: (args: { title: string }): string => "Delete \"" + args.title + "\"?",
+    title: (args: { title: string }): string => "Delete “" + args.title + "”?",
     /**
      * This puzzle is published. What you published stays: people can go on solving it, and start new rooms on it.
      * Note: Under that heading.

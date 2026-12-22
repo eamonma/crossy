@@ -11,6 +11,7 @@ import type {
   StudioStore,
 } from "../contracts";
 import { createStudioStore } from "../store/studioStore";
+import "../motion/motion.css";
 import { differences } from "./differences";
 
 export function VersionBoard({
@@ -40,5 +41,12 @@ export function VersionBoard({
       }),
     [document, puzzle],
   );
-  return <StudioBoard {...props} studio={version} marks={marks} />;
+  return (
+    // The boxes autofill's board stands in, so the grid is where it was and as large.
+    <div className="st-autofill-board ph-no-capture" data-form={props.form}>
+      <div className="st-autofill-grid">
+        <StudioBoard {...props} studio={version} marks={marks} />
+      </div>
+    </div>
+  );
 }

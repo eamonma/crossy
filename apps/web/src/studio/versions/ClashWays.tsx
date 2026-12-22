@@ -6,21 +6,39 @@ import type { ClashWaysProps, Versions } from "../contracts";
 
 const words = Copy.studioVersions.clash;
 
-export function ClashWays({ services, openSavedList }: ClashWaysProps) {
+export function ClashWays({
+  services,
+  openSavedList,
+  onSettled,
+}: ClashWaysProps) {
   const { online } = services;
   return online === undefined ? null : (
-    <Ways versions={online.versions} openSavedList={openSavedList} />
+    <Ways
+      versions={online.versions}
+      openSavedList={openSavedList}
+      onSettled={onSettled}
+    />
   );
 }
 
 function Ways({
   versions,
   openSavedList,
+  onSettled,
 }: {
   versions: Versions;
   /** The other copy is the one the list will show. */
   openSavedList: () => void;
+  onSettled: () => void;
 }) {
+  const useIt = async (): Promise<void> => {
+    await versions.chooseClash();
+    await versions.use();
+    const { stop, chosen } = versions.read();
+    if (stop === null && chosen === null) onSettled();
+    // What went wrong is said in the list.
+    else openSavedList();
+  };
   const { busy } = useSyncExternalStore(versions.subscribe, versions.read);
   return (
     <>
@@ -37,7 +55,7 @@ function Ways({
       <Button
         variant="secondary"
         disabled={busy !== null}
-        onClick={() => void versions.chooseClash().then(() => versions.use())}
+        onClick={() => void useIt()}
       >
         {words.use}
       </Button>
