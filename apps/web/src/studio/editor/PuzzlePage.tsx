@@ -40,10 +40,23 @@ export function PuzzlePage({
       close();
     };
   }, [puzzleId, device, tries]);
+  // Whoever is here now may not be the one whose puzzle this is.
+  useEffect(
+    () =>
+      device.account?.onSession(() => {
+        void device.repository.open(puzzleId).then(
+          (stored) => {
+            if (stored === null) setTries((n) => n + 1);
+          },
+          () => {},
+        );
+      }),
+    [puzzleId, device],
+  );
 
   if (result === null)
     return <div role="status" aria-label={Copy.studio.editor.loading} />;
-  const { damaged, notFound, newer, storage } = Copy.studio;
+  const { damaged, notFound, newer, storage, unreachable } = Copy.studio;
   switch (result.status) {
     case "open":
       return (
@@ -64,6 +77,8 @@ export function PuzzlePage({
       return (
         <Stopped {...damaged} onAction={() => navigate(studioHref(params))} />
       );
+    case "unreachable":
+      return <Stopped {...unreachable} onAction={() => setTries(tries + 1)} />;
     case "failed":
       return (
         <Stopped

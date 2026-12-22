@@ -22,9 +22,24 @@ export const studio = {
     home: "Back to Crossy",
     /**
      * Your puzzles are saved in this browser, on this device.
-     * Note: Line under the heading of the list of puzzles. Nothing is saved to an account yet, so another browser or device does not show them.
+     * Note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
      */
     kept: "Your puzzles are saved in this browser, on this device.",
+    /**
+     * New puzzles are saved to your account.
+     * Note: The same line for someone signed in whose new puzzles go to their account. A puzzle made before, or signed out, may still be on this device only.
+     */
+    keptInAccount: "New puzzles are saved to your account.",
+    /**
+     * Not in your account
+     * Note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
+     */
+    goneFromAccount: "Not in your account",
+    /**
+     * Your account can't be reached. Check your connection, then try again.
+     * Note: Shown when deleting, restoring or copying a puzzle that is only in the account fails.
+     */
+    unreachable: "Your account can’t be reached. Check your connection, then try again.",
     /**
      * No puzzles yet.
      * Note: Shown in place of the list when the person has made no puzzle.
@@ -345,7 +360,7 @@ export const studio = {
     progress: (args: { filled: number; total: number }): string => integer.format(args.filled) + " of " + integer.format(args.total) + " entries filled",
     /**
      * Saved
-     * Note: Beside the title once the last change is saved on this device.
+     * Note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.
      */
     saved: "Saved",
     /**
@@ -353,6 +368,11 @@ export const studio = {
      * Note: Beside the title while a change is being saved.
      */
     saving: "Saving…",
+    /**
+     * Saved on this device
+     * Note: Beside the title, in place of Saved, when the change is on this device and not in the person's account.
+     */
+    savedHere: "Saved on this device",
     /**
      * Not saved
      * Note: Beside the title when the last change could not be saved.
@@ -424,6 +444,23 @@ export const studio = {
      * Note: Button that goes to the list of puzzles.
      */
     action: "Your puzzles",
+  },
+  unreachable: {
+    /**
+     * This puzzle can't be opened right now.
+     * Note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
+     */
+    title: "This puzzle can’t be opened right now.",
+    /**
+     * It isn't on this device, and your account can't be reached. Check your connection, then try again.
+     * Note: Under that heading.
+     */
+    body: "It isn’t on this device, and your account can’t be reached. Check your connection, then try again.",
+    /**
+     * Try again
+     * Note: Button that opens the puzzle again.
+     */
+    action: "Try again",
   },
   newer: {
     /**
@@ -499,6 +536,53 @@ export const studio = {
      * Note: Button beside that line. It brings the puzzle back with what is on screen.
      */
     action: "Restore puzzle",
+  },
+  account: {
+    /**
+     * Save to your account
+     * Note: Button and menu item that puts a puzzle that is on this device only in the person's account too.
+     */
+    save: "Save to your account",
+    /**
+     * This puzzle was also changed on another device. That copy is saved as a version.
+     * Note: A line over the grid when two devices changed the same part. What is on screen stays, and the other copy is kept.
+     */
+    clash: "This puzzle was also changed on another device. That copy is saved as a version.",
+    /**
+     * This puzzle was deleted on another device. Your copy is still here.
+     * Note: A line over the grid. The button beside it is Restore puzzle.
+     */
+    deleted: "This puzzle was deleted on another device. Your copy is still here.",
+    /**
+     * This puzzle is no longer in your account. It's saved on this device only.
+     * Note: A line over the grid. The button beside it is Save to your account.
+     */
+    gone: "This puzzle is no longer in your account. It’s saved on this device only.",
+    /**
+     * Sign in again to save to your account. Your changes are saved on this device.
+     * Note: A line over the grid when the account does not accept the person's sign-in.
+     */
+    signIn: "Sign in again to save to your account. Your changes are saved on this device.",
+    /**
+     * Reload the page to keep saving to your account. Your changes are saved on this device.
+     * Note: A line over the grid when the page is older than the account's copy. The button beside it is Reload.
+     */
+    newer: "Reload the page to keep saving to your account. Your changes are saved on this device.",
+    /**
+     * This puzzle is too large to save to your account. It's saved on this device only.
+     * Note: A line over the grid.
+     */
+    tooLarge: "This puzzle is too large to save to your account. It’s saved on this device only.",
+    /**
+     * Your account is full, so this puzzle is on this device only. Delete one you don't need, then try again.
+     * Note: A line over the grid. The button beside it is Try again.
+     */
+    tooMany: "Your account is full, so this puzzle is on this device only. Delete one you don’t need, then try again.",
+    /**
+     * This puzzle can't be saved to your account. It's saved on this device only.
+     * Note: A line over the grid.
+     */
+    refused: "This puzzle can’t be saved to your account. It’s saved on this device only.",
   },
   panels: {
     grid: {

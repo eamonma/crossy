@@ -102,6 +102,10 @@ export function Editor({
   navigate: Navigate;
 }) {
   const { store } = puzzle;
+  const { account } = useSyncExternalStore(
+    puzzle.notice.subscribe,
+    puzzle.notice.read,
+  );
   useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
@@ -334,6 +338,7 @@ export function Editor({
     <main ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
         studio={studio}
+        account={account}
         layouts={{ ...layouts, reset: controls.reset }}
         layout={layout}
         form={form}
@@ -362,6 +367,9 @@ export function Editor({
       <Banners
         puzzle={puzzle}
         onOpenCopy={(id) => navigate(studioHref(params, id))}
+        onSaveToAccount={() =>
+          void device.account?.saveToAccount(store.read().id).catch(() => {})
+        }
       />
       <Workspace
         layouts={layouts}

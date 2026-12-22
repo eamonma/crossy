@@ -495,10 +495,24 @@ is unanswered.
      changed on another device. That copy is saved as a version." with Compare and Use that one.
    - **Deleted elsewhere.** A save to a puzzle in the trash is refused (`409 PUZZLE_DELETED`). The
      device keeps its copy and offers to restore the puzzle.
-5. A response that never arrives is safe. A write whose body equals the stored document is
-   answered `200` (RFC 9110 section 13.1.1 allows this for a change already applied). If the
-   maker typed on, the device sees that the server holds exactly what it sent, takes that as its
-   base and saves the rest.
+5. A response that never arrives is safe. The device writes down what it sends before sending it,
+   and sends exactly that again until it is answered, even after a reload and even if the maker
+   typed on. A write whose body equals the stored document is answered `200` (RFC 9110 section
+   13.1.1 allows this for a change already applied). The device takes that as its base and saves
+   the rest.
+6. The base is written down only after the working copy beside it. A base that is ahead of its
+   working copy would read as the maker having deleted the difference. An older one costs a
+   needless merge at worst.
+
+**A puzzle the account no longer has** (`404`, after it was there) is never created again by the
+device: the account may have been deleted from another device, or the puzzle purged from the trash.
+Syncing stops, the copy stays on the device for the same maker and nobody else, and the page says
+so. Saving it to the account again is the maker's choice. One case is accepted: a first save that
+landed, was never answered, and whose account was then deleted elsewhere is sent again, since the
+device cannot tell it from one that never arrived. When an account is deleted on this device, syncing stops before the request is sent, and starts again for that account only after a fresh sign-in or an answer that the request was never accepted.
+
+**With no base** (a create that landed unheard, then a save from another device) there is nothing to
+merge from, so it is a clash.
 
 **What counts as overlapping.** Changes both sides made identically are set aside. Then the two
 sides clash if they changed the same address, if one resized the grid and the other changed any
@@ -535,8 +549,16 @@ puzzle at a time; the other shows it read-only with "Edit here". The tab that le
 first. A tab that does not answer in 1.5 seconds loses the lock, and if it saves too, the copy that
 lost is kept as a puzzle of its own.
 
-**Today.** Everything is on the device: steps 2 to 5 wait for the API. A deleted puzzle can be
-restored for 30 days. A browser with no room, or none at all, says so where the maker is looking.
+**Whose puzzle it is.** A puzzle made signed in, with the `studio` feature, belongs to that account
+and is saved there by itself. Only its maker sees it in that browser, and a copy of it is theirs
+too, even after the feature or the account's own copy is gone. Any other puzzle is nobody's: it is on
+the device, listed to whoever uses the browser, until a maker with the feature presses "Save to your
+account". Signing out deletes nothing. Whether anything is sent is decided in one place,
+`apps/web/src/studio/account/session.ts`.
+
+**What the maker reads.** "Saved" means the account has it, for a maker whose puzzles go there.
+Work that is on this device only says so. A deleted puzzle can be restored for 30 days. A browser
+with no room, or none at all, says so where the maker is looking.
 
 **Noticing a change made elsewhere.** A conditional `GET` when the tab regains focus and every
 30 seconds while open. There is no push channel.

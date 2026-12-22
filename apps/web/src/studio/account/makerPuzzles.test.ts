@@ -1,0 +1,311 @@
+// A maker's puzzles, on this device and in their account: who sees which, and that everything
+// reaches the account by itself, with IndexedDB (in memory) and a server that is not there.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawing, drawn } from "../contracts/fakes";
+import type { MakerSession } from "../contracts";
+import { ME, NOBODY, openBrowser } from "./browser.test-util";
+import type { Browser } from "./browser.test-util";
+import type { MakerPuzzles } from "./makerPuzzles";
+import { createMemoryAccount } from "./memoryAccount.test-util";
+import type { MemoryAccount } from "./memoryAccount.test-util";
+
+const CAT = drawn(["CAT"]);
+const DOG = drawn(["DOG"]);
+
+let account: MemoryAccount;
+let open: Browser[] = [];
+beforeEach(() => {
+  account = createMemoryAccount();
+  open = [];
+});
+afterEach(() => {
+  for (const { puzzles } of open) puzzles.close();
+});
+function browser(first: MakerSession = ME): Browser {
+  const made = openBrowser(account, first);
+  open.push(made);
+  return made;
+}
+
+const inAccount = (id: string): string | undefined => {
+  const kept = account.puzzles.get(id);
+  return kept && drawing(kept.document)[0];
+};
+const row = async (from: MakerPuzzles, id: string): Promise<string> =>
+  drawing((await from.open(id))!.document)[0]!;
+
+describe("a maker's puzzles", () => {
+  it("saves a new puzzle to the account by itself, and what is typed in it later", async () => {
+    const { puzzles } = browser();
+    const id = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await puzzles.save(id, DOG, 1);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+    expect(account.puzzles.get(id)!.revision).toBe(2);
+  });
+
+  it("lists a puzzle made on another device, and opens it here", async () => {
+    const [laptop, phone] = [browser(), browser()];
+    const id = await laptop.puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    phone.tell("look");
+    await vi.waitFor(async () => expect(await phone.titles()).toContain(id));
+    expect(await row(phone.puzzles, id)).toBe("CAT");
+    // It is on this device from now on, and nothing about it is waiting to be sent.
+    phone.online.is = false;
+    expect(await row(phone.puzzles, id)).toBe("CAT");
+    expect((await phone.device.rows())[0]!.account!.saved).toBe(1);
+  });
+
+  it("says the account cannot be reached, and not that there is no such puzzle", async () => {
+    const { puzzles, online } = browser();
+    await expect(puzzles.open("nowhere")).resolves.toBeNull();
+    online.is = false;
+    await expect(puzzles.open("nowhere")).rejects.toMatchObject({
+      name: "AccountUnreachable",
+    });
+  });
+
+  it("INV-S6: keeps working offline, and sends everything once back", async () => {
+    const { puzzles, online, tell } = browser();
+    online.is = false;
+    const id = await puzzles.create(CAT);
+    await puzzles.save(id, DOG, 1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.puzzles.size).toBe(0);
+    online.is = true;
+    tell("online");
+    await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+  });
+
+  it("leaves a puzzle alone while a tab has it open", async () => {
+    const { puzzles, locks, tell } = browser();
+    const id = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    let close = (): void => {};
+    void locks.request(`crossy-studio:${id}`, {}, () => {
+      return new Promise<void>((resolve) => (close = resolve));
+    });
+    await puzzles.save(id, DOG, 1);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(inAccount(id)).toBe("CAT");
+    close();
+    tell("look");
+    await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+  });
+});
+
+describe("whose puzzle it is", () => {
+  it("keeps a puzzle made signed out on the device until its maker says otherwise", async () => {
+    const { puzzles, signIn } = browser(NOBODY);
+    const id = await puzzles.create(CAT);
+    expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
+    signIn(ME);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.puzzles.size).toBe(0);
+    expect((await puzzles.list())[0]).toMatchObject({
+      id,
+      canSaveToAccount: true,
+    });
+    await puzzles.saveToAccount(id);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
+  });
+
+  it("does not show one maker's puzzles to another, or to nobody, and drops none", async () => {
+    const { puzzles, signIn, online, device } = browser();
+    online.is = false;
+    const mine = await puzzles.create(CAT);
+    const other = { account: "other", mayStart: true };
+    for (const someone of [NOBODY, other]) {
+      signIn(someone);
+      expect(await puzzles.list()).toEqual([]);
+      expect(await puzzles.listDeleted()).toEqual([]);
+      if (someone === NOBODY) expect(await puzzles.open(mine)).toBeNull();
+    }
+    online.is = true;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.puzzles.size).toBe(0);
+    expect(await puzzles.open(mine)).toBeNull();
+    expect(await device.rows()).toHaveLength(1);
+    signIn(ME);
+    expect((await puzzles.list()).map((p) => p.id)).toEqual([mine]);
+    await vi.waitFor(() => expect(inAccount(mine)).toBe("CAT"));
+    expect(account.puzzles.get(mine)!.owner).toBe("me");
+  });
+
+  it("changes nothing for a maker without the feature, until it is on for them", async () => {
+    const without: MakerSession = { account: "me", mayStart: false };
+    const { puzzles, signIn } = browser(without);
+    const id = await puzzles.create(CAT);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.puzzles.size).toBe(0);
+    for (const someone of [without, NOBODY]) {
+      signIn(someone);
+      const [listed] = await puzzles.list();
+      expect(listed!.id).toBe(id);
+      expect(listed).not.toHaveProperty("canSaveToAccount");
+    }
+    signIn(ME);
+    expect((await puzzles.list())[0]).toMatchObject({
+      id,
+      canSaveToAccount: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(account.puzzles.size).toBe(0);
+  });
+
+  it("INV-S10: a copy of a puzzle belongs to whoever the puzzle does", async () => {
+    const { puzzles, signIn, device } = browser();
+    const id = await puzzles.create(CAT);
+    signIn({ account: "me", mayStart: false });
+    const copy = await puzzles.create(CAT, id);
+    expect((await device.record(copy))!.owner).toBe("me");
+    signIn(NOBODY);
+    expect(await puzzles.list()).toEqual([]);
+  });
+
+  it("when the feature goes, new puzzles stay here and the ones there still save", async () => {
+    const { puzzles, signIn } = browser();
+    const old = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(old)).toBe("CAT"));
+    signIn({ account: "me", mayStart: false });
+    const fresh = await puzzles.create(CAT);
+    await puzzles.save(old, DOG, 1);
+    await vi.waitFor(() => expect(inAccount(old)).toBe("DOG"));
+    expect(inAccount(fresh)).toBeUndefined();
+    const listed = await puzzles.list();
+    expect(listed.map((p) => p.id).sort()).toEqual([old, fresh].sort());
+    expect(listed.some((p) => "canSaveToAccount" in p)).toBe(false);
+  });
+});
+
+describe("deleting a puzzle that is in the account", () => {
+  it("deletes it there and on the other devices, and brings it back everywhere", async () => {
+    const [laptop, phone] = [browser(), browser()];
+    const id = await laptop.puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await phone.puzzles.open(id);
+    laptop.online.is = false;
+    await laptop.puzzles.remove(id);
+    expect(await laptop.titles()).toEqual([]);
+    laptop.online.is = true;
+    laptop.tell("online");
+    await vi.waitFor(() =>
+      expect(account.puzzles.get(id)!.deletedAt).not.toBeNull(),
+    );
+    phone.tell("look");
+    await vi.waitFor(async () => expect(await phone.titles()).toEqual([]));
+    expect((await phone.puzzles.listDeleted()).map((p) => p.id)).toEqual([id]);
+
+    await phone.puzzles.restore(id);
+    await vi.waitFor(() =>
+      expect(account.puzzles.get(id)!.deletedAt).toBeNull(),
+    );
+    laptop.tell("look");
+    await vi.waitFor(async () => expect(await laptop.titles()).toEqual([id]));
+  });
+
+  it("deletes and restores one that is only in the account", async () => {
+    const [laptop, phone] = [browser(), browser()];
+    const id = await laptop.puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    phone.tell("look");
+    await vi.waitFor(async () => expect(await phone.titles()).toEqual([id]));
+    await phone.puzzles.remove(id);
+    expect(await phone.titles()).toEqual([]);
+    expect((await phone.puzzles.listDeleted()).map((p) => p.id)).toEqual([id]);
+    await phone.puzzles.restore(id);
+    expect(await phone.titles()).toEqual([id]);
+    phone.online.is = false;
+    await expect(phone.puzzles.remove(id)).rejects.toMatchObject({
+      name: "AccountUnreachable",
+    });
+  });
+
+  it("INV-S6: a puzzle with work the account lacks is not deleted here with it", async () => {
+    const { puzzles, online, tell, titles } = browser();
+    const id = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    online.is = false;
+    await puzzles.save(id, DOG, 1);
+    account.puzzles.get(id)!.deletedAt = Date.now();
+    online.is = true;
+    tell("online");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await titles()).toEqual([id]);
+    expect(await row(puzzles, id)).toBe("DOG");
+  });
+});
+
+describe("an account that is deleted", () => {
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  it("is not given its puzzles back by a device whose sign-in still works", async () => {
+    const { puzzles, device, tell } = browser();
+    const [edited, trashed, still] = [
+      await puzzles.create(CAT),
+      await puzzles.create(CAT),
+      await puzzles.create(CAT),
+    ];
+    await vi.waitFor(() => expect(account.puzzles.size).toBe(3));
+    await puzzles.remove(trashed);
+    await vi.waitFor(() =>
+      expect(account.puzzles.get(trashed)!.deletedAt).not.toBeNull(),
+    );
+    account.puzzles.clear(); // on another device
+    await puzzles.save(edited, DOG, 1);
+    await puzzles.restore(trashed);
+    tell("look");
+    await pause();
+    tell("online");
+    await pause();
+    expect(account.puzzles.size).toBe(0);
+    // They are all still here, and those that asked are in no account.
+    expect(await row(puzzles, edited)).toBe("DOG");
+    const here = new Map((await puzzles.list()).map((p) => [p.id, p]));
+    expect([...here.keys()].sort()).toEqual([edited, trashed, still].sort());
+    for (const id of [edited, trashed]) {
+      expect(here.get(id)).toMatchObject({
+        canSaveToAccount: true,
+        goneFromAccount: true,
+      });
+      expect((await device.record(id))!.gone).toBe(true);
+    }
+    await puzzles.saveToAccount(edited);
+    await vi.waitFor(() => expect(inAccount(edited)).toBe("DOG"));
+    expect(account.puzzles.size).toBe(1);
+  });
+
+  it("hears nothing more from this device, from the moment it signs out", async () => {
+    const { puzzles, signIn, tell, hold } = browser();
+    const ids = [await puzzles.create(CAT), await puzzles.create(CAT)];
+    await vi.waitFor(() => expect(account.puzzles.size).toBe(2));
+    for (const id of ids) await puzzles.save(id, DOG, 1);
+    // A round is at its first puzzle, with another to go, when it happens.
+    const calls = hold();
+    await vi.waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    signIn(NOBODY);
+    const asked = calls.length;
+    for (const call of [...calls]) call();
+    tell("online");
+    await pause();
+    expect(calls.length).toBe(asked);
+  });
+
+  it("hears nothing more when the sign-out comes while its list is being read", async () => {
+    const { puzzles, signIn, tell, hold, online } = browser();
+    online.is = false;
+    await puzzles.create(CAT);
+    await pause();
+    online.is = true;
+    const calls = hold();
+    tell("look");
+    await vi.waitFor(() => expect(calls.length).toBe(2));
+    signIn(NOBODY);
+    for (const call of [...calls]) call();
+    await pause();
+    expect(calls.length).toBe(2);
+    expect(account.puzzles.size).toBe(0);
+  });
+});

@@ -22,6 +22,8 @@ export interface EditLock {
 export const HAND_OVER_MS = 1500;
 /** How long a tab that let go waits before asking again, so the tab that asked is served first. */
 const STEP_BACK_MS = 400;
+/** Whoever holds the lock by this name may change the puzzle. */
+export const lockName = (id: string): string => `crossy-studio:${id}`;
 
 export function createEditLock({
   id,
@@ -38,7 +40,7 @@ export function createEditLock({
   letGo(): Promise<void>;
   changed(state: LockState): void;
 }): EditLock {
-  const name = `crossy-studio:${id}`;
+  const name = lockName(id);
   let state: LockState = "asking";
   let closed = false;
   let release: (() => void) | null = null;

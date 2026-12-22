@@ -103,7 +103,7 @@ async function open(rows: readonly string[]): Promise<void> {
   );
   await act(async () => grid().focus());
 }
-let notice = { elsewhere: false, copyId: null };
+let notice = { elsewhere: false, copyId: null, account: null };
 const grid = () => document.querySelector<HTMLElement>('[role="grid"]')!;
 const looks = () => drawing(store.read().document);
 const key = (name: string, held: KeyboardEventInit = {}) =>

@@ -24,7 +24,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useStudio } from "../contracts";
-import type { SaveState, StudioStore } from "../contracts";
+import type { SaveState, StudioStore, SyncNotice } from "../contracts";
 import { LayoutPicture } from "../layout/LayoutPicture";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { PRESETS } from "../layout/presets";
@@ -36,6 +36,7 @@ const canHover = (): boolean => !window.matchMedia("(hover: none)").matches;
 
 export interface TopBarProps {
   studio: StudioStore;
+  account: SyncNotice | null;
   layouts: LayoutStore;
   layout: DeskState;
   form: "desktop" | "phone";
@@ -67,7 +68,11 @@ export function TopBar(props: TopBarProps) {
       <IconButton label={words.back} onClick={props.onBack}>
         <ArrowLeftIcon />
       </IconButton>
-      <PuzzleTitle studio={props.studio} field={props.title} />
+      <PuzzleTitle
+        studio={props.studio}
+        account={props.account}
+        field={props.title}
+      />
       {form === "phone" ? (
         undo
       ) : (
@@ -123,18 +128,22 @@ function IconButton({
   );
 }
 
-const saveWords = (save: SaveState): string =>
-  save.status === "saved"
-    ? words.saved
-    : save.status === "saving"
-      ? words.saving
-      : words.notSaved;
+/** The device first, then the account. "Saved" is never said of work the account should have and
+ * does not. */
+const saveWords = (save: SaveState, account: SyncNotice | null): string => {
+  if (save.status === "failed") return words.notSaved;
+  const there = account?.status.status ?? save.status;
+  if (save.status === "saving" || there === "saving") return words.saving;
+  return there === "saved" ? words.saved : words.savedHere;
+};
 
 function PuzzleTitle({
   studio,
+  account,
   field,
 }: {
   studio: StudioStore;
+  account: SyncNotice | null;
   field: RefObject<HTMLInputElement | null>;
 }) {
   const title = useStudio(studio, (s) => s.document.meta.title);
@@ -171,7 +180,7 @@ function PuzzleTitle({
         </span>
         {editable && (
           <span data-failed={save.status === "failed" || undefined}>
-            {saveWords(save)}
+            {saveWords(save, account)}
           </span>
         )}
       </span>

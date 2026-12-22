@@ -18,6 +18,10 @@ export interface PuzzleSummary {
   readonly savedAt: number;
   /** When it was deleted. It can be restored for 30 days after. */
   readonly deletedAt?: number;
+  /** On this device only, and the maker can save it to their account. */
+  readonly canSaveToAccount?: true;
+  /** It was in this maker's account and is not any more. */
+  readonly goneFromAccount?: true;
 }
 
 export interface StoredPuzzle {
@@ -44,6 +48,11 @@ export class StorageFailed extends Error {
   }
 }
 
+/** Thrown when a puzzle is in the account and not on this device, and the account cannot be asked. */
+export class AccountUnreachable extends Error {
+  override readonly name = "AccountUnreachable";
+}
+
 export interface PuzzleRepository {
   /** Newest first, without deleted ones. */
   list(): Promise<PuzzleSummary[]>;
@@ -58,8 +67,8 @@ export interface PuzzleRepository {
     baseRevision: number,
     history?: unknown,
   ): Promise<SaveResult>;
-  /** The new puzzle's id. */
-  create(document: StudioDocument): Promise<string>;
+  /** The new puzzle's id. `copyOf`: the puzzle it was made from, whose owner it keeps. */
+  create(document: StudioDocument, copyOf?: string): Promise<string>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;
   /** Called when a puzzle is created, saved, deleted or restored, here or in another tab. */

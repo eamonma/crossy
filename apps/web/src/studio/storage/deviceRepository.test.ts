@@ -2,7 +2,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { drawing, drawn } from "../contracts/fakes";
-import type { PuzzleRepository } from "../contracts";
+import type { DeviceRepository, SyncRecord } from "../contracts";
 import type { TabChannel } from "./changes";
 import { createDeviceRepository, KEEP_DELETED_MS } from "./deviceRepository";
 import { tabRow } from "./testTabs";
@@ -11,7 +11,7 @@ let now = 0;
 let ids = 0;
 let device: IDBFactory;
 let openTab: () => TabChannel;
-const tab = (over: object = {}): PuzzleRepository =>
+const tab = (over: object = {}): DeviceRepository =>
   createDeviceRepository({
     indexedDB: device,
     now: () => now,
@@ -185,9 +185,170 @@ describe("puzzles on this device", () => {
   });
 });
 
-function openRaw(): Promise<IDBDatabase> {
+describe("what this device remembers of the account", () => {
+  const DOG = drawn(["DOG", "#..", "..."]);
+  const record: SyncRecord = {
+    base: { revision: 7, document: CAT },
+    sent: { document: DOG, from: 7, keepPrevious: false },
+  };
+
+  it("keeps every puzzle, with its undo steps, when the storage gains room for it", async () => {
+    const old = await openRaw(1, (db) => {
+      for (const name of ["summaries", "documents", "histories"])
+        db.createObjectStore(name, { keyPath: "id" });
+    });
+    const summary = {
+      title: "Pets",
+      rows: 3,
+      cols: 3,
+      blocks: [3],
+      filled: [0, 1, 2],
+      openSquares: 8,
+      createdAt: 5,
+      savedAt: 6,
+    };
+    const writing = old.transaction(
+      ["summaries", "documents", "histories"],
+      "readwrite",
+    );
+    writing.objectStore("summaries").put({ id: "a", ...summary, revision: 4 });
+    writing.objectStore("documents").put({ id: "a", document: CAT });
+    writing.objectStore("histories").put({ id: "a", history: { undo: [1] } });
+    writing
+      .objectStore("summaries")
+      .put({ id: "b", ...summary, revision: 1, deletedAt: 900 });
+    writing.objectStore("documents").put({ id: "b", document: DOG });
+    await new Promise((resolve) => (writing.oncomplete = resolve));
+    old.close();
+
+    const puzzles = tab();
+    expect(await puzzles.list()).toEqual([{ id: "a", ...summary }]);
+    expect(await puzzles.open("a")).toEqual({
+      id: "a",
+      document: CAT,
+      revision: 4,
+      savedAt: 6,
+      history: { undo: [1] },
+    });
+    await puzzles.restore("b");
+    expect((await puzzles.open("b"))?.document).toEqual(DOG);
+    // None of them belongs to an account until its maker says so.
+    expect(await puzzles.record("a")).toBeNull();
+    expect((await puzzles.rows()).every((row) => !("account" in row))).toBe(
+      true,
+    );
+  });
+
+  it("remembers it across a reload and through saves on the device", async () => {
+    const puzzles = tab();
+    const id = await puzzles.create(CAT);
+    await puzzles.give(id, "me");
+    expect(await puzzles.record(id)).toEqual({
+      owner: "me",
+      gone: false,
+      record: { base: null, sent: null },
+    });
+    expect(await puzzles.keep(id, 1, record, true)).toBe(true);
+    await puzzles.save(id, DOG, 1);
+    const later = tab();
+    expect(await later.record(id)).toEqual({
+      owner: "me",
+      gone: false,
+      record,
+    });
+    expect((await later.rows())[0]).toMatchObject({
+      revision: 2,
+      account: { owner: "me", revision: 7, saved: 1, deleted: false },
+    });
+    // The list a screen reads says nothing of it.
+    expect((await later.list())[0]).not.toHaveProperty("account");
+  });
+
+  it("INV-S6: refuses what a tab remembers once another tab has saved the puzzle", async () => {
+    const [here, there] = [tab(), tab()];
+    const id = await here.create(CAT);
+    await here.give(id, "me");
+    await there.save(id, DOG, 1);
+    expect(await here.keep(id, 1, record, true)).toBe(false);
+    expect((await here.record(id))!.record.base).toBeNull();
+  });
+
+  it("leaves a puzzle with the account it belongs to", async () => {
+    const puzzles = tab();
+    const id = await puzzles.create(CAT);
+    await puzzles.give(id, "me");
+    await puzzles.keep(id, 1, record, false);
+    await puzzles.give(id, "someone else");
+    expect(await puzzles.record(id)).toEqual({
+      owner: "me",
+      gone: false,
+      record,
+    });
+  });
+
+  it("puts a puzzle from the account here, and never over one that is here", async () => {
+    const puzzles = tab();
+    const times = { createdAt: 10, savedAt: 20 };
+    await puzzles.put("a", "me", { revision: 7, document: CAT }, times);
+    expect(await puzzles.open("a")).toMatchObject({ revision: 1, savedAt: 20 });
+    expect((await puzzles.rows())[0]!.account).toEqual({
+      owner: "me",
+      revision: 7,
+      saved: 1,
+      deleted: false,
+    });
+    await puzzles.save("a", DOG, 1);
+    await puzzles.put("a", "me", { revision: 8, document: CAT }, times);
+    expect((await puzzles.open("a"))!.document).toEqual(DOG);
+    expect((await puzzles.record("a"))!.record.base!.revision).toBe(7);
+  });
+
+  it("notes that the account deleted a puzzle, and forgets one it lost", async () => {
+    const puzzles = tab();
+    await puzzles.put(
+      "a",
+      "me",
+      { revision: 7, document: CAT },
+      { createdAt: 1, savedAt: 1 },
+    );
+    await puzzles.accountDeleted("a", true, { deletedAt: 900 });
+    expect(await puzzles.open("a")).toBeNull();
+    expect((await puzzles.rows())[0]).toMatchObject({
+      deletedAt: 900,
+      account: { deleted: true },
+    });
+    await puzzles.accountDeleted("a", false, {});
+    expect(await puzzles.open("a")).not.toBeNull();
+    await puzzles.forgetAccount("a");
+    expect(await puzzles.record("a")).toEqual({
+      owner: "me",
+      gone: true,
+      record: { base: null, sent: null },
+    });
+    expect((await puzzles.open("a"))!.document).toEqual(CAT);
+    // It is still its maker's. They may save it to their account again, from the start.
+    expect((await puzzles.rows())[0]!.account).toMatchObject({
+      owner: "me",
+      gone: true,
+    });
+    await puzzles.give("a", "someone else");
+    expect((await puzzles.record("a"))!.gone).toBe(true);
+    await puzzles.give("a", "me");
+    expect(await puzzles.record("a")).toEqual({
+      owner: "me",
+      gone: false,
+      record: { base: null, sent: null },
+    });
+  });
+});
+
+function openRaw(
+  version?: number,
+  upgrade?: (db: IDBDatabase) => void,
+): Promise<IDBDatabase> {
   return new Promise((resolve) => {
-    const request = device.open("crossy-studio");
+    const request = device.open("crossy-studio", version);
+    request.onupgradeneeded = () => upgrade?.(request.result);
     request.onsuccess = () => resolve(request.result);
   });
 }

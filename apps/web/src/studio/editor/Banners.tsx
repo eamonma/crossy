@@ -1,17 +1,20 @@
 // Lines between the bar and the grid, for as long as they are true: another tab is editing, the
-// puzzle is not being saved, it was deleted, or two tabs saved it.
+// puzzle is not being saved, it was deleted, two tabs saved it, or the account does not have it.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "../contracts";
+import type { SyncStatus } from "../contracts";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 
 export function Banners({
   puzzle,
   onOpenCopy,
+  onSaveToAccount,
 }: {
   puzzle: OpenedPuzzle;
   onOpenCopy: (id: string) => void;
+  onSaveToAccount: () => void;
 }) {
   const copy = Copy.studio;
   const notice = useSyncExternalStore(
@@ -21,7 +24,9 @@ export function Banners({
   const save = useStudio(puzzle.store, (state) => state.save);
   const elsewhere = useLasting(notice.elsewhere);
   const [seenCopy, setSeenCopy] = useState<string | null>(null);
+  const [seenClashes, setSeenClashes] = useState(0);
   const failed = save.status === "failed" ? save.reason : null;
+  const { account } = notice;
   return (
     <div role="status">
       {elsewhere && (
@@ -51,6 +56,19 @@ export function Banners({
           onAction={() => void puzzle.save()}
         />
       )}
+      {account !== null && failed === null && (
+        <AccountBanner
+          status={account.status}
+          puzzle={puzzle}
+          onSaveToAccount={onSaveToAccount}
+        />
+      )}
+      {account !== null && account.clashes > seenClashes && (
+        <Banner
+          text={copy.account.clash}
+          onDismiss={() => setSeenClashes(account.clashes)}
+        />
+      )}
       {notice.copyId !== null && notice.copyId !== seenCopy && (
         <Banner
           text={copy.kept.body}
@@ -61,6 +79,68 @@ export function Banners({
       )}
     </div>
   );
+}
+
+/** Why the account does not have what is on this device, when waiting will not mend it. */
+function AccountBanner({
+  status,
+  puzzle,
+  onSaveToAccount,
+}: {
+  status: SyncStatus;
+  puzzle: OpenedPuzzle;
+  onSaveToAccount: () => void;
+}) {
+  const copy = Copy.studio.account;
+  switch (status.status) {
+    case "here":
+    case "saved":
+    case "saving":
+    case "offline":
+      return null;
+    case "deleted":
+      return (
+        <Banner
+          tone="problem"
+          text={copy.deleted}
+          action={Copy.studio.gone.action}
+          onAction={() => void puzzle.restore().catch(() => {})}
+        />
+      );
+    case "gone":
+      return (
+        <Banner
+          text={copy.gone}
+          action={copy.save}
+          onAction={onSaveToAccount}
+        />
+      );
+    case "notSignedIn":
+      return <Banner tone="problem" text={copy.signIn} />;
+    case "tooNew":
+      return (
+        <Banner
+          tone="problem"
+          text={copy.newer}
+          action={Copy.studio.newer.action}
+          onAction={() => window.location.reload()}
+        />
+      );
+    case "refused":
+      return status.reason === "tooMany" ? (
+        <Banner
+          tone="problem"
+          text={copy.tooMany}
+          action={Copy.studio.storage.retry}
+          onAction={() => void puzzle.save()}
+        />
+      ) : (
+        <Banner
+          tone="problem"
+          text={status.reason === "tooLarge" ? copy.tooLarge : copy.refused}
+        />
+      );
+  }
 }
 
 /** True once something has been true for a moment. A puzzle has to ask before it may be edited, and
@@ -83,17 +163,19 @@ function Banner({
   tone = "plain",
 }: {
   text: string;
-  action: string;
-  onAction: () => void;
+  action?: string;
+  onAction?: () => void;
   onDismiss?: () => void;
   tone?: "plain" | "problem";
 }) {
   return (
     <div className="st-banner" data-tone={tone}>
       <span className="min-w-0">{text}</span>
-      <Button variant="secondary" onClick={onAction}>
-        {action}
-      </Button>
+      {action !== undefined && (
+        <Button variant="secondary" onClick={onAction}>
+          {action}
+        </Button>
+      )}
       {onDismiss !== undefined && (
         <Button variant="ghost" onClick={onDismiss}>
           {Copy.studio.kept.dismiss}
