@@ -101,10 +101,10 @@ messages:
     text: On-page button hidden here.
     note: Quiet line in the popup on a crossword site where the person hid the Play in Crossy button the extension adds to the page.
   browserExtension.popup.pillHidden.show:
-    text: Show it
+    text: Show the button
     note: Link after the line above that brings the page's button back.
   browserExtension.popup.pillHidden.shown:
-    text: Shown. Reload the page to see it.
+    text: Shown. Reload the page to see the button.
     note: Replaces the line and its link once the button is set to show again. It appears when the page loads.
 
   # The popup: access to crossword sites
@@ -116,7 +116,7 @@ messages:
     text: Turn on
     note: Link after the line above. It asks the browser for access to the crossword sites.
   browserExtension.popup.siteAccess.granted:
-    text: Access on. Reload the crossword page to add it.
+    text: Access on. Reload the crossword page to add the crossword.
     note: Replaces the line and its link once access is granted. A page already open needs a reload before the extension can read it.
   browserExtension.popup.siteAccess.declined:
     text: Still off. Allow Crossy for these sites, then tap again.
@@ -134,7 +134,7 @@ messages:
     text: On the page
     note: Heading over the switches for the Play in Crossy button the extension adds to crossword pages.
   browserExtension.options.pill.lede:
-    text: Supported crossword pages show a small Play in Crossy button. Hide it per site here, or from the button itself.
+    text: Supported crossword pages show a small Play in Crossy button. Hide the button per site here, or from the button itself.
     note: Line under On the page. Play in Crossy is the button's label (pill.play); keep the two the same.
   browserExtension.options.pill.show:
     text: "{site, select, guardian {Show Play in Crossy on The Guardian} nyt {Show Play in Crossy on The New York Times} other {Show Play in Crossy on this site}}"

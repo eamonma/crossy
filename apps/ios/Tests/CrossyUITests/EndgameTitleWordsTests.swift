@@ -140,12 +140,12 @@ final class EndgameTitleVectorTests: XCTestCase {
                 "The spark",
                 "For the letter in 12 Across that ended one minute without a new square. Then 24 more followed in the next minute.",
             ],
-            ["The saboteur", "For wiping 10 squares we already had right. We got them back in nine seconds."],
+            ["The saboteur", "For wiping 10 squares we already had right. Back in nine seconds."],
             ["The proofreader", "For fixing six of our wrong letters in one pass."],
-            ["The referee", "For calling a check 19 minutes in. It caught three wrong squares."],
+            ["The referee", "For calling a check 19 minutes in. The check caught three wrong squares."],
             ["The house sitter", "For filling in 31 squares alone while everyone else was away."],
-            ["The bloodhound", "For finding the one wrong square in a full grid. It took three minutes."],
-            ["The closer", "For getting the very last square, in 14 Across. It held out for two minutes."],
+            ["The bloodhound", "For finding the one wrong square in a full grid, in three minutes."],
+            ["The closer", "For getting the very last square, in 14 Across. That square held out for two minutes."],
             ["The safecracker", "For cracking one square in 14 Down on try number five."],
             [
                 "The cavalry",
@@ -163,18 +163,18 @@ final class EndgameTitleVectorTests: XCTestCase {
             ["The two for one", "For finishing 17 Across and 4 Down with a single letter."],
             ["The dominoes", "For finishing five answers in eight seconds, one after another."],
             ["All hands", "Every one of us put a letter in 18 Across."],
-            ["The hunt", "The grid was full and four squares were wrong. We found them in two minutes."],
-            ["The second wind", "We came back 44 hours later and finished it."],
+            ["The hunt", "The grid was full and four squares were wrong. We found them all in two minutes."],
+            ["The second wind", "We came back 44 hours later and finished the puzzle."],
             ["The slow cooker", "We sat down five times over three days."],
             ["The blitz", "All 186 squares in nine minutes."],
             ["The rush hour", "In one minute, four of us filled in 43 squares."],
             ["The conga line", "A square each from four of us, one after another, in three seconds."],
             ["The marathon", "One sitting lasted 52 minutes."],
             ["The whole gang", "All eight of us got a square on the board."],
-            ["The veto", "A check was called 19 minutes in. We voted no and finished it anyway."],
+            ["The veto", "A check was called 19 minutes in. We voted no and finished the puzzle anyway."],
         ],
         "alone, the room's lines take you for we": [
-            ["The second wind", "You came back seven hours later and finished it."],
+            ["The second wind", "You came back seven hours later and finished the puzzle."],
             ["The slow cooker", "You sat down four times over three hours."],
             ["The sprinter", "For rattling off 10 squares in nine seconds."],
         ],
@@ -267,7 +267,7 @@ final class EndgameTitleVectorTests: XCTestCase {
             referee["time"] = .object(["time": .number(c.seconds)])
             XCTAssertEqual(
                 W.say(EndgameSentence(key: "referee.line", args: referee)),
-                "For calling a check \(span) in. It caught three wrong squares.")
+                "For calling a check \(span) in. The check caught three wrong squares.")
         }
     }
 }

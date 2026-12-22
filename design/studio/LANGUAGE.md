@@ -103,7 +103,7 @@ step to step. Each says how many things it has left: "Fill, 71 left", "Fill, not
 ## Rules for messages
 
 1. **Thing, fact, next step.** Name what the message is about, say what is true, say what to do.
-   "51 Down can't be filled. No word matches ??TL?N. Change one of its letters."
+   "51 Down can't be filled. No word matches ??TL?N. Change a letter in 51 Down."
 2. **One message, one idea, two sentences or three.** The first sentence must make sense alone.
 3. **Buttons are a verb and an object.** Autofill grid. Add black square. Lock entry. Short
    everyday buttons stay as they are: Undo, Done, Cancel, Close.
@@ -124,9 +124,9 @@ step to step. Each says how many things it has left: "Fill, 71 left", "Fill, not
 
 | Case                        | Write                                                                                                         | Not                                                                                      |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| An entry with no words      | 51 Down can't be filled. No word matches ??TL?N. Change one of its letters.                                   | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
+| An entry with no words      | 51 Down can't be filled. No word matches ??TL?N. Change a letter in 51 Down.                                  | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
 | A grid that can't be filled | This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix. | No fill from here. Every slot still has words, yet they cannot all agree. Proved in 2 s. |
-| Autofill ran out of time    | Autofill ran out of time. It filled 61 of 78 entries. Keep them, or try for longer.                           | Not settled in 10 s. It reached 61 of 78 words and proved nothing either way.            |
+| Autofill ran out of time    | Autofill ran out of time with 61 of 78 entries filled. Keep the new words, or try for longer.                 | Not settled in 10 s. It reached 61 of 78 words and proved nothing either way.            |
 | A fix and its cost          | Clear TEMPO. 12 words would then fit 51 Down. This removes a theme entry.                                     | Clear TEMPO. Its E is at fault. TEMPO is one of yours.                                   |
 | A warning                   | 14 Across also uses "tennis" in its clue, and crosses this entry. [Ignore warning]                            | Tennis is also in 14-Across, which crosses this word. [Let it stand]                     |
 | A missing clue              | 12 entries need clues                                                                                         | 12 clues still to write                                                                  |

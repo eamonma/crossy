@@ -117,7 +117,7 @@ describe("values are formatted by their type", () => {
     );
     expect(r?.parts).toEqual([
       { user: "odd", name: "{clue} \u00000\u0000" },
-      { text: " erased it." },
+      { text: " erased the wrong letter." },
     ]);
   });
 
@@ -176,13 +176,13 @@ describe("values are formatted by their type", () => {
         pick([{ key: "writtenOver.rightAgain", args: args(1) }]),
         nameOf,
       )?.text,
-    ).toBe("It was right again within 0:08.");
+    ).toBe("The square was right again within 0:08.");
     expect(
       renderPick(
         pick([{ key: "writtenOver.rightAgain", args: args(3) }]),
         nameOf,
       )?.text,
-    ).toBe("They were right again within 0:08.");
+    ).toBe("The squares were right again within 0:08.");
   });
 
   it("a number prints as digits and selects nothing", () => {

@@ -191,7 +191,7 @@
 "settings.solving.swipe.padIdle" = "Swipe anywhere on the pad.";
 
 /* Prompt on the test pad while the finger is down. */
-"settings.solving.swipe.padDuring" = "Lift to see if it counts.";
+"settings.solving.swipe.padDuring" = "Lift to see if the swipe counts.";
 
 /* Result of a test swipe that would move to the next clue. */
 "settings.solving.swipe.verdict.nextClue" = "Next clue.";
@@ -212,7 +212,7 @@
 "settings.solving.swipe.verdict.tooDiagonal" = "Too diagonal for %1$@.";
 
 /* Explanation under the swipe sensitivity section. */
-"settings.solving.swipe.footer" = "How long and straight a swipe on the grid must be to move to the next clue or switch direction. A quick flick can count even when it's short.";
+"settings.solving.swipe.footer" = "How long and straight a swipe on the grid must be to move to the next clue or switch direction. Even a short, quick flick can count.";
 
 /* Section title for how the grid marks cursors and words. */
 "settings.solving.board.title" = "Board";

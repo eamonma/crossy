@@ -146,6 +146,6 @@ messages:
     platforms: [server]
     note: Heading of the page a share link opens when it was turned off or never existed; the page gives no other reason on purpose. Also the whole plain-text page a browser shows if it opens the card image of such a link.
   share.page.notFound.body:
-    text: The link may have been turned off, or it never existed.
+    text: The link may have been turned off, or may never have existed.
     platforms: [server]
     note: Line under This share link isn't available. The person who shared it can turn a link off. Followed by Open Crossy (share.page.openApp).

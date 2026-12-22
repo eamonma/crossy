@@ -10,7 +10,7 @@
     <!-- Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label. -->
     <string name="join_field">Invite code or link</string>
     <!-- Shown in place of the camera view when Crossy may not use the camera, in Join a room and in Show on a TV. Settings is the phone's own settings app, not Crossy's. Open Settings (join.openSettings) follows it. -->
-    <string name="join_scan_denied">The camera\'s off for Crossy. Type the code, or turn it on in Settings.</string>
+    <string name="join_scan_denied">The camera\'s off for Crossy. Type the code, or turn the camera on in Settings.</string>
     <!-- Button under join.scanDenied, in Join a room and Show on a TV. It opens the phone's Settings app at Crossy's page, where the camera can be turned on. Settings is the name Apple and Android give that app. -->
     <string name="join_open_settings">Open Settings</string>
     <!-- Spoken label of the camera view in Join a room and Show on a TV. The view zooms with a pinch or a double-tap; a screen reader adjusts it instead (swipe up or down on iOS, the volume keys or a swipe on Android). Its value is join.zoom.factor. -->

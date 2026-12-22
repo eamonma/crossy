@@ -307,7 +307,7 @@ object Copy {
 
             object error {
                 /**
-                 * That code didn't work. Check it and try again, or resend.
+                 * That code didn't work. Check the code and try again, or resend.
                  * Note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
                  */
                 val verifyFailed: String get() = CopyRuntime.string(R.string.arrival_code_error_verify_failed)
@@ -322,7 +322,7 @@ object Copy {
             val title: String get() = CopyRuntime.string(R.string.arrival_name_title)
 
             /**
-             * This is how you show up in a room. You can change it later.
+             * Your name is how you show up in a room. You can change it later.
              * Note: Line under the title of the name prompt. A room is a shared game.
              */
             val hint: String get() = CopyRuntime.string(R.string.arrival_name_hint)
@@ -860,50 +860,50 @@ object Copy {
                 fun stood(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_pick_wrong_letter_stood, clue, span)
 
                 /**
-                 * {count, plural, one {# letter was typed in the words through it before {user} replaced it.} other {# letters were typed in the words through it before {user} replaced it.}}
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
+                 * {count, plural, one {# letter was typed in the words through that square before {user} replaced the wrong letter.} other {# letters were typed in the words through that square before {user} replaced the wrong letter.}}
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
                  */
                 fun passedReplaced(count: Int, user: String): String = CopyRuntime.plural(R.plurals.endgame_pick_wrong_letter_passed_replaced, count, count, user)
 
                 /**
-                 * {count, plural, one {# letter was typed in the words through it before {user} erased it.} other {# letters were typed in the words through it before {user} erased it.}}
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it.
+                 * {count, plural, one {# letter was typed in the words through that square before {user} erased the wrong letter.} other {# letters were typed in the words through that square before {user} erased the wrong letter.}}
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user erased it.
                  */
                 fun passedErased(count: Int, user: String): String = CopyRuntime.plural(R.plurals.endgame_pick_wrong_letter_passed_erased, count, count, user)
 
                 /**
-                 * {user} replaced it.
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it.
+                 * {user} replaced the wrong letter.
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. user typed a different letter over it.
                  */
                 fun replaced(user: String): String = CopyRuntime.string(R.string.endgame_pick_wrong_letter_replaced, user)
 
                 /**
-                 * {user} erased it.
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it.
+                 * {user} erased the wrong letter.
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20. user erased it.
                  */
                 fun erased(user: String): String = CopyRuntime.string(R.string.endgame_pick_wrong_letter_erased, user)
 
                 /**
-                 * {count, plural, one {# letter was typed in the words through it before it was replaced.} other {# letters were typed in the words through it before it was replaced.}}
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+                 * {count, plural, one {# letter was typed in the words through that square before the wrong letter was replaced.} other {# letters were typed in the words through that square before the wrong letter was replaced.}}
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
                  */
                 fun passedReplacedPlain(count: Int): String = CopyRuntime.plural(R.plurals.endgame_pick_wrong_letter_passed_replaced_plain, count, count)
 
                 /**
-                 * {count, plural, one {# letter was typed in the words through it before it was erased.} other {# letters were typed in the words through it before it was erased.}}
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+                 * {count, plural, one {# letter was typed in the words through that square before the wrong letter was erased.} other {# letters were typed in the words through that square before the wrong letter was erased.}}
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
                  */
                 fun passedErasedPlain(count: Int): String = CopyRuntime.plural(R.plurals.endgame_pick_wrong_letter_passed_erased_plain, count, count)
 
                 /**
-                 * It was replaced.
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter.
+                 * The wrong letter was replaced.
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody.
                  */
                 val replacedPlain: String get() = CopyRuntime.string(R.string.endgame_pick_wrong_letter_replaced_plain)
 
                 /**
-                 * It was erased.
-                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter.
+                 * The wrong letter was erased.
+                 * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody.
                  */
                 val erasedPlain: String get() = CopyRuntime.string(R.string.endgame_pick_wrong_letter_erased_plain)
 
@@ -928,14 +928,14 @@ object Copy {
                 fun squaresOf(user: String, count: Int, owner: String): String = CopyRuntime.plural(R.plurals.endgame_pick_written_over_squares_of, count, user, count, owner)
 
                 /**
-                 * {count, plural, one {It was right again within {span}.} other {They were right again within {span}.}}
-                 * Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
+                 * {count, plural, one {The square was right again within {span}.} other {The squares were right again within {span}.}}
+                 * Note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
                  */
                 fun rightAgain(count: Int, span: String): String = CopyRuntime.plural(R.plurals.endgame_pick_written_over_right_again, count, count, span)
 
                 /**
-                 * {count, plural, one {It stayed wrong for {span}.} other {They stayed wrong for {span}.}}
-                 * Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
+                 * {count, plural, one {The square stayed wrong for {span}.} other {The squares stayed wrong for {span}.}}
+                 * Note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
                  */
                 fun wrongFor(count: Int, span: String): String = CopyRuntime.plural(R.plurals.endgame_pick_written_over_wrong_for, count, count, span)
             }
@@ -992,13 +992,13 @@ object Copy {
                 fun markedSquares(count: Int): String = CopyRuntime.plural(R.plurals.endgame_pick_check_marked_squares, count, count)
 
                 /**
-                 * {count, plural, one {It was right {span} later.} other {All # were right {span} later.}}
+                 * {count, plural, one {The square was right {span} later.} other {All # were right {span} later.}}
                  * Note: Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41.
                  */
                 fun rightLater(count: Int, span: String): String = CopyRuntime.plural(R.plurals.endgame_pick_check_right_later, count, count, span)
 
                 /**
-                 * {user} called it.
+                 * {user} called the check.
                  * Note: Last line of a room check that went to a vote. user proposed the check.
                  */
                 fun calledIt(user: String): String = CopyRuntime.string(R.string.endgame_pick_check_called_it, user)
@@ -1006,14 +1006,14 @@ object Copy {
 
             object vote {
                 /**
-                 * It failed.
-                 * Note: Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved.
+                 * The vote failed.
+                 * Note: Last sentence of a moment about a check vote that did not get enough approvals. Follows a sentence like 1 of 3 approved.
                  */
                 val failed: String get() = CopyRuntime.string(R.string.endgame_pick_vote_failed)
 
                 /**
-                 * It was cancelled.
-                 * Note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
+                 * The vote was cancelled.
+                 * Note: Last sentence of a moment about a check vote that was called off before it closed. Follows a sentence like 1 of 2 approved.
                  */
                 val cancelled: String get() = CopyRuntime.string(R.string.endgame_pick_vote_cancelled)
 
@@ -1316,7 +1316,7 @@ object Copy {
                 val name: String get() = CopyRuntime.string(R.string.endgame_title_saboteur_name)
 
                 /**
-                 * {count, plural, one {For wiping {amount} square we already had right. We got it back in {span}.} other {For wiping {amount} squares we already had right. We got them back in {span}.}}
+                 * {count, plural, one {For wiping {amount} square we already had right. Back in {span}.} other {For wiping {amount} squares we already had right. Back in {span}.}}
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
                  */
                 fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_saboteur_line, count, count, amount, span)
@@ -1344,7 +1344,7 @@ object Copy {
                 val name: String get() = CopyRuntime.string(R.string.endgame_title_referee_name)
 
                 /**
-                 * {count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}
+                 * {count, plural, one {For calling a check {time}. The check caught {amount} wrong square.} other {For calling a check {time}. The check caught {amount} wrong squares.}}
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                  */
                 fun line(time: String, count: Int, amount: String): String = CopyRuntime.plural(R.plurals.endgame_title_referee_line, count, time, count, amount)
@@ -1372,7 +1372,7 @@ object Copy {
                 val name: String get() = CopyRuntime.string(R.string.endgame_title_bloodhound_name)
 
                 /**
-                 * {count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}
+                 * {count, plural, one {For finding the one wrong square in a full grid, in {span}.} other {For finding all {amount} wrong squares in a full grid, in {span}.}}
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
                  */
                 fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_bloodhound_line, count, count, amount, span)
@@ -1386,7 +1386,7 @@ object Copy {
                 val name: String get() = CopyRuntime.string(R.string.endgame_title_closer_name)
 
                 /**
-                 * For getting the very last square, in {clue}. It held out for {span}.
+                 * For getting the very last square, in {clue}. That square held out for {span}.
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second.
                  */
                 fun line(clue: String, span: String): String = CopyRuntime.string(R.string.endgame_title_closer_line, clue, span)
@@ -1538,7 +1538,7 @@ object Copy {
                 val name: String get() = CopyRuntime.string(R.string.endgame_title_hunt_name)
 
                 /**
-                 * {count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}
+                 * {count, plural, one {The grid was full and one square was wrong. We found the square in {span}.} other {The grid was full and {amount} squares were wrong. We found them all in {span}.}}
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
                  */
                 fun line(count: Int, amount: String, span: String): String = CopyRuntime.plural(R.plurals.endgame_title_hunt_line, count, count, amount, span)
@@ -1552,13 +1552,13 @@ object Copy {
                 val name: String get() = CopyRuntime.string(R.string.endgame_title_second_wind_name)
 
                 /**
-                 * We came back {span} later and finished it.
+                 * We came back {span} later and finished the puzzle.
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
                  */
                 fun line(span: String): String = CopyRuntime.string(R.string.endgame_title_second_wind_line, span)
 
                 /**
-                 * You came back {span} later and finished it.
+                 * You came back {span} later and finished the puzzle.
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
                  */
                 fun lineSolo(span: String): String = CopyRuntime.string(R.string.endgame_title_second_wind_line_solo, span)
@@ -1662,7 +1662,7 @@ object Copy {
                 val name: String get() = CopyRuntime.string(R.string.endgame_title_veto_name)
 
                 /**
-                 * A check was called {time}. We voted no and finished it anyway.
+                 * A check was called {time}. We voted no and finished the puzzle anyway.
                  * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in.
                  */
                 fun line(time: String): String = CopyRuntime.string(R.string.endgame_title_veto_line, time)
@@ -2259,7 +2259,7 @@ object Copy {
         val field: String get() = CopyRuntime.string(R.string.join_field)
 
         /**
-         * The camera's off for Crossy. Type the code, or turn it on in Settings.
+         * The camera's off for Crossy. Type the code, or turn the camera on in Settings.
          * Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and in Show on a TV. Settings is the phone's own settings app, not Crossy's. Open Settings (join.openSettings) follows it.
          */
         val scanDenied: String get() = CopyRuntime.string(R.string.join_scan_denied)
@@ -2325,7 +2325,7 @@ object Copy {
         val loading: String get() = CopyRuntime.string(R.string.puzzles_loading)
 
         /**
-         * No puzzles yet. Upload one on the web and it shows up here.
+         * No puzzles yet. Puzzles you upload on the web show up here.
          * Note: Shown in place of the library when the person has uploaded no puzzles.
          */
         val empty: String get() = CopyRuntime.string(R.string.puzzles_empty)
@@ -2390,7 +2390,7 @@ object Copy {
             val codeLabel: String get() = CopyRuntime.string(R.string.remote_tv_code_label)
 
             /**
-             * Open Crossy on the TV, then scan the code it shows or type it.
+             * Open Crossy on the TV, then scan or type the code shown there.
              * Note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
              */
             val codeHint: String get() = CopyRuntime.string(R.string.remote_tv_code_hint)
@@ -3422,7 +3422,7 @@ object Copy {
                 val padIdle: String get() = CopyRuntime.string(R.string.settings_solving_swipe_pad_idle)
 
                 /**
-                 * Lift to see if it counts.
+                 * Lift to see if the swipe counts.
                  * Note: Prompt on the test pad while the finger is down.
                  */
                 val padDuring: String get() = CopyRuntime.string(R.string.settings_solving_swipe_pad_during)
@@ -3466,7 +3466,7 @@ object Copy {
                 }
 
                 /**
-                 * How long and straight a swipe on the grid must be to move to the next clue or switch direction. A quick flick can count even when it's short.
+                 * How long and straight a swipe on the grid must be to move to the next clue or switch direction. Even a short, quick flick can count.
                  * Note: Explanation under the swipe sensitivity section.
                  */
                 val footer: String get() = CopyRuntime.string(R.string.settings_solving_swipe_footer)

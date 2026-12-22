@@ -13,7 +13,7 @@ describe("the steps of a run, as a list", () => {
     const { head, left, tail } = read("small").lines(100);
     expect(left).toBe(0);
     expect(tail).toEqual([]);
-    expect(head[0]).toMatch(/ is next\. /);
+    expect(head[0]).toMatch(/ is next, with /);
     expect(head.at(-1)).toBe("Every entry is filled.");
     expect(head.every((line) => /\.$/.test(line))).toBe(true);
   });

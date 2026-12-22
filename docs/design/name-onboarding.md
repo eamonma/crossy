@@ -746,7 +746,7 @@ nameless; see edge cases).
 `DialogContent className="sm:max-w-sm"`, containing:
 
 - `DialogHeader` -> `DialogTitle` ("What should we call you?", `font-display`) +
-  `DialogDescription` ("This is how you show up in a room. You can change it later.",
+  `DialogDescription` ("Your name is how you show up in a room. You can change it later.",
   `text-2 text-muted-foreground`).
 - **Live preview**: an `Avatar size="lg"` with `AvatarFallback className="bg-gold-4
 text-gold-11"` whose initial is `draft.slice(0,1).toUpperCase()`, layered with
@@ -822,17 +822,17 @@ same logic against the same vector, so client and server agree.
 
 `static func`)
 
-| key                          | value                                                         |
-| ---------------------------- | ------------------------------------------------------------- |
-| `displayNameTitle`           | "What should we call you?"                                    |
-| `displayNameOnboardingHint`  | "This is how you show up in a room. You can change it later." |
-| `displayNameFieldPrompt`     | "Your name"                                                   |
-| `displayNameSave`            | "Continue"                                                    |
-| `settingsNameTitle`          | "Name"                                                        |
-| `settingsNameSubtitle`       | "How you show up in a room"                                   |
-| `settingsNameSave`           | "Save"                                                        |
-| `settingsNameCancel`         | "Cancel"                                                      |
-| `displayNameError(forCode:)` | code-keyed (below)                                            |
+| key                          | value                                                              |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `displayNameTitle`           | "What should we call you?"                                         |
+| `displayNameOnboardingHint`  | "Your name is how you show up in a room. You can change it later." |
+| `displayNameFieldPrompt`     | "Your name"                                                        |
+| `displayNameSave`            | "Continue"                                                         |
+| `settingsNameTitle`          | "Name"                                                             |
+| `settingsNameSubtitle`       | "How you show up in a room"                                        |
+| `settingsNameSave`           | "Save"                                                             |
+| `settingsNameCancel`         | "Cancel"                                                           |
+| `displayNameError(forCode:)` | code-keyed (below)                                                 |
 
 `displayNameError(forCode:)` returns:
 
@@ -852,15 +852,15 @@ named user never shows it.
 
 `emailOtpReasonOf`)
 
-| key / usage                   | value                                                         |
-| ----------------------------- | ------------------------------------------------------------- |
-| onboarding title              | "What should we call you?"                                    |
-| onboarding description        | "This is how you show up in a room. You can change it later." |
-| field placeholder             | "Your name"                                                   |
-| submit label                  | "Continue"                                                    |
-| settings row label            | "Name"                                                        |
-| settings row description      | "How you show up in a room"                                   |
-| settings save / cancel / edit | "Save" / "Cancel" / "Edit"                                    |
+| key / usage                   | value                                                              |
+| ----------------------------- | ------------------------------------------------------------------ |
+| onboarding title              | "What should we call you?"                                         |
+| onboarding description        | "Your name is how you show up in a room. You can change it later." |
+| field placeholder             | "Your name"                                                        |
+| submit label                  | "Continue"                                                         |
+| settings row label            | "Name"                                                             |
+| settings row description      | "How you show up in a room"                                        |
+| settings save / cancel / edit | "Save" / "Cancel" / "Edit"                                         |
 
 `displayNameErrorOf(reason)`:
 

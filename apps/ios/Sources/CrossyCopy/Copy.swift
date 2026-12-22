@@ -206,7 +206,7 @@ public enum Copy {
             public static var resending: String { CopyTable.string("arrival.code.resending", "Arrival") }
 
             public enum error {
-                /// That code didn't work. Check it and try again, or resend.
+                /// That code didn't work. Check the code and try again, or resend.
                 /// Note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
                 public static var verifyFailed: String { CopyTable.string("arrival.code.error.verifyFailed", "Arrival") }
             }
@@ -217,7 +217,7 @@ public enum Copy {
             /// Note: Title of the first-run prompt that asks for the name other players see.
             public static var title: String { CopyTable.string("arrival.name.title", "Arrival") }
 
-            /// This is how you show up in a room. You can change it later.
+            /// Your name is how you show up in a room. You can change it later.
             /// Note: Line under the title of the name prompt. A room is a shared game.
             public static var hint: String { CopyTable.string("arrival.name.hint", "Arrival") }
 
@@ -581,48 +581,48 @@ public enum Copy {
                     CopyTable.format("endgame.pick.wrongLetter.stood", "Endgame", clue, span)
                 }
 
-                /// {count, plural, one {# letter was typed in the words through it before {user} replaced it.} other {# letters were typed in the words through it before {user} replaced it.}}
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
+                /// {count, plural, one {# letter was typed in the words through that square before {user} replaced the wrong letter.} other {# letters were typed in the words through that square before {user} replaced the wrong letter.}}
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
                 public static func passedReplaced(count: Int, user: String) -> String {
                     CopyTable.format("endgame.pick.wrongLetter.passedReplaced", "Endgame", count, user)
                 }
 
-                /// {count, plural, one {# letter was typed in the words through it before {user} erased it.} other {# letters were typed in the words through it before {user} erased it.}}
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it.
+                /// {count, plural, one {# letter was typed in the words through that square before {user} erased the wrong letter.} other {# letters were typed in the words through that square before {user} erased the wrong letter.}}
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user erased it.
                 public static func passedErased(count: Int, user: String) -> String {
                     CopyTable.format("endgame.pick.wrongLetter.passedErased", "Endgame", count, user)
                 }
 
-                /// {user} replaced it.
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it.
+                /// {user} replaced the wrong letter.
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20. user typed a different letter over it.
                 public static func replaced(user: String) -> String {
                     CopyTable.format("endgame.pick.wrongLetter.replaced", "Endgame", user)
                 }
 
-                /// {user} erased it.
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it.
+                /// {user} erased the wrong letter.
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20. user erased it.
                 public static func erased(user: String) -> String {
                     CopyTable.format("endgame.pick.wrongLetter.erased", "Endgame", user)
                 }
 
-                /// {count, plural, one {# letter was typed in the words through it before it was replaced.} other {# letters were typed in the words through it before it was replaced.}}
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+                /// {count, plural, one {# letter was typed in the words through that square before the wrong letter was replaced.} other {# letters were typed in the words through that square before the wrong letter was replaced.}}
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
                 public static func passedReplacedPlain(count: Int) -> String {
                     CopyTable.format("endgame.pick.wrongLetter.passedReplacedPlain", "Endgame", count)
                 }
 
-                /// {count, plural, one {# letter was typed in the words through it before it was erased.} other {# letters were typed in the words through it before it was erased.}}
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+                /// {count, plural, one {# letter was typed in the words through that square before the wrong letter was erased.} other {# letters were typed in the words through that square before the wrong letter was erased.}}
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
                 public static func passedErasedPlain(count: Int) -> String {
                     CopyTable.format("endgame.pick.wrongLetter.passedErasedPlain", "Endgame", count)
                 }
 
-                /// It was replaced.
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter.
+                /// The wrong letter was replaced.
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody.
                 public static var replacedPlain: String { CopyTable.string("endgame.pick.wrongLetter.replacedPlain", "Endgame") }
 
-                /// It was erased.
-                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter.
+                /// The wrong letter was erased.
+                /// Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody.
                 public static var erasedPlain: String { CopyTable.string("endgame.pick.wrongLetter.erasedPlain", "Endgame") }
 
                 /// {count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}
@@ -645,14 +645,14 @@ public enum Copy {
                     CopyTable.format("endgame.pick.writtenOver.squaresOf", "Endgame", user, count, owner)
                 }
 
-                /// {count, plural, one {It was right again within {span}.} other {They were right again within {span}.}}
-                /// Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
+                /// {count, plural, one {The square was right again within {span}.} other {The squares were right again within {span}.}}
+                /// Note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
                 public static func rightAgain(count: Int, span: String) -> String {
                     CopyTable.format("endgame.pick.writtenOver.rightAgain", "Endgame", count, span)
                 }
 
-                /// {count, plural, one {It stayed wrong for {span}.} other {They stayed wrong for {span}.}}
-                /// Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
+                /// {count, plural, one {The square stayed wrong for {span}.} other {The squares stayed wrong for {span}.}}
+                /// Note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
                 public static func wrongFor(count: Int, span: String) -> String {
                     CopyTable.format("endgame.pick.writtenOver.wrongFor", "Endgame", count, span)
                 }
@@ -709,13 +709,13 @@ public enum Copy {
                     CopyTable.format("endgame.pick.check.markedSquares", "Endgame", count)
                 }
 
-                /// {count, plural, one {It was right {span} later.} other {All # were right {span} later.}}
+                /// {count, plural, one {The square was right {span} later.} other {All # were right {span} later.}}
                 /// Note: Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41.
                 public static func rightLater(count: Int, span: String) -> String {
                     CopyTable.format("endgame.pick.check.rightLater", "Endgame", count, span)
                 }
 
-                /// {user} called it.
+                /// {user} called the check.
                 /// Note: Last line of a room check that went to a vote. user proposed the check.
                 public static func calledIt(user: String) -> String {
                     CopyTable.format("endgame.pick.check.calledIt", "Endgame", user)
@@ -723,12 +723,12 @@ public enum Copy {
             }
 
             public enum vote {
-                /// It failed.
-                /// Note: Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved.
+                /// The vote failed.
+                /// Note: Last sentence of a moment about a check vote that did not get enough approvals. Follows a sentence like 1 of 3 approved.
                 public static var failed: String { CopyTable.string("endgame.pick.vote.failed", "Endgame") }
 
-                /// It was cancelled.
-                /// Note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
+                /// The vote was cancelled.
+                /// Note: Last sentence of a moment about a check vote that was called off before it closed. Follows a sentence like 1 of 2 approved.
                 public static var cancelled: String { CopyTable.string("endgame.pick.vote.cancelled", "Endgame") }
 
                 /// Check voted down.
@@ -1015,7 +1015,7 @@ public enum Copy {
                 /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A tease among friends: this person wiped, in one go, squares someone else had already solved, and they came back. The catalogue alternate is The gremlin.
                 public static var name: String { CopyTable.string("endgame.title.saboteur.name", "Endgame") }
 
-                /// {count, plural, one {For wiping {amount} square we already had right. We got it back in {span}.} other {For wiping {amount} squares we already had right. We got them back in {span}.}}
+                /// {count, plural, one {For wiping {amount} square we already had right. Back in {span}.} other {For wiping {amount} squares we already had right. Back in {span}.}}
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
                 public static func line(count: Int, amount: String, span: String) -> String {
                     CopyTable.format("endgame.title.saboteur.line", "Endgame", count, amount, span)
@@ -1039,7 +1039,7 @@ public enum Copy {
                 /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person called a check the room agreed to, and it caught wrong squares. The catalogue alternate is The inspector.
                 public static var name: String { CopyTable.string("endgame.title.referee.name", "Endgame") }
 
-                /// {count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}
+                /// {count, plural, one {For calling a check {time}. The check caught {amount} wrong square.} other {For calling a check {time}. The check caught {amount} wrong squares.}}
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
                 public static func line(time: String, count: Int, amount: String) -> String {
                     CopyTable.format("endgame.title.referee.line", "Endgame", time, count, amount)
@@ -1063,7 +1063,7 @@ public enum Copy {
                 /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with something wrong in it, and this person put all of it right. The catalogue alternate is The lost and found.
                 public static var name: String { CopyTable.string("endgame.title.bloodhound.name", "Endgame") }
 
-                /// {count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}
+                /// {count, plural, one {For finding the one wrong square in a full grid, in {span}.} other {For finding all {amount} wrong squares in a full grid, in {span}.}}
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
                 public static func line(count: Int, amount: String, span: String) -> String {
                     CopyTable.format("endgame.title.bloodhound.line", "Endgame", count, amount, span)
@@ -1075,7 +1075,7 @@ public enum Copy {
                 /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got the very last square after it held out. The catalogue alternate is The last word.
                 public static var name: String { CopyTable.string("endgame.title.closer.name", "Endgame") }
 
-                /// For getting the very last square, in {clue}. It held out for {span}.
+                /// For getting the very last square, in {clue}. That square held out for {span}.
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second.
                 public static func line(clue: String, span: String) -> String {
                     CopyTable.format("endgame.title.closer.line", "Endgame", clue, span)
@@ -1207,7 +1207,7 @@ public enum Copy {
                 /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The grid was full with squares wrong, and more than one person put them right. Names the whole room. The catalogue alternate is The needle in the haystack.
                 public static var name: String { CopyTable.string("endgame.title.hunt.name", "Endgame") }
 
-                /// {count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}
+                /// {count, plural, one {The grid was full and one square was wrong. We found the square in {span}.} other {The grid was full and {amount} squares were wrong. We found them all in {span}.}}
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
                 public static func line(count: Int, amount: String, span: String) -> String {
                     CopyTable.format("endgame.title.hunt.line", "Endgame", count, amount, span)
@@ -1219,13 +1219,13 @@ public enum Copy {
                 /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The room came back after a long break and finished. Names the whole room. The catalogue alternate is The sequel.
                 public static var name: String { CopyTable.string("endgame.title.secondWind.name", "Endgame") }
 
-                /// We came back {span} later and finished it.
+                /// We came back {span} later and finished the puzzle.
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
                 public static func line(span: String) -> String {
                     CopyTable.format("endgame.title.secondWind.line", "Endgame", span)
                 }
 
-                /// You came back {span} later and finished it.
+                /// You came back {span} later and finished the puzzle.
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
                 public static func lineSolo(span: String) -> String {
                     CopyTable.format("endgame.title.secondWind.lineSolo", "Endgame", span)
@@ -1315,7 +1315,7 @@ public enum Copy {
                 /// Note: The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. A check was called and voted down. Names nobody, the caller included. The catalogue alternate is The no thanks.
                 public static var name: String { CopyTable.string("endgame.title.veto.name", "Endgame") }
 
-                /// A check was called {time}. We voted no and finished it anyway.
+                /// A check was called {time}. We voted no and finished the puzzle anyway.
                 /// Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in.
                 public static func line(time: String) -> String {
                     CopyTable.format("endgame.title.veto.line", "Endgame", time)
@@ -1572,7 +1572,7 @@ public enum Copy {
             /// Note: Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail.
             public static var name: String { CopyTable.string("endgame.moments.name", "Endgame") }
 
-            /// The replay is for people who were in the room when it was solved.
+            /// The replay is for people who were in the room when the puzzle was solved.
             /// Note: One quiet line at the foot of the list of moments, shown only to a person who joined the room after its puzzle was solved. They see the finished board in each solver's colour and the moments as a list, but no replay, which only the people in the room at the finish can play. It explains the missing replay; it never blames or names anyone.
             public static var replayKept: String { CopyTable.string("endgame.moments.replayKept", "Endgame") }
         }
@@ -1846,7 +1846,7 @@ public enum Copy {
         /// Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
         public static var field: String { CopyTable.string("join.field", "Join") }
 
-        /// The camera's off for Crossy. Type the code, or turn it on in Settings.
+        /// The camera's off for Crossy. Type the code, or turn the camera on in Settings.
         /// Note: Shown in place of the camera view when Crossy may not use the camera, in Join a room and in Show on a TV. Settings is the phone's own settings app, not Crossy's. Open Settings (join.openSettings) follows it.
         public static var scanDenied: String { CopyTable.string("join.scanDenied", "Join") }
 
@@ -1906,7 +1906,7 @@ public enum Copy {
         /// Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
         public static var loading: String { CopyTable.string("puzzles.loading", "Puzzles") }
 
-        /// No puzzles yet. Upload one on the web and it shows up here.
+        /// No puzzles yet. Puzzles you upload on the web show up here.
         /// Note: Shown in place of the library when the person has uploaded no puzzles.
         public static var empty: String { CopyTable.string("puzzles.empty", "Puzzles") }
 
@@ -1957,7 +1957,7 @@ public enum Copy {
             /// Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
             public static var codeLabel: String { CopyTable.string("remote.tv.codeLabel", "Remote") }
 
-            /// Open Crossy on the TV, then scan the code it shows or type it.
+            /// Open Crossy on the TV, then scan or type the code shown there.
             /// Note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
             public static var codeHint: String { CopyTable.string("remote.tv.codeHint", "Remote") }
 
@@ -2723,7 +2723,7 @@ public enum Copy {
                 /// Note: Prompt on a test pad before the person swipes.
                 public static var padIdle: String { CopyTable.string("settings.solving.swipe.padIdle", "Settings") }
 
-                /// Lift to see if it counts.
+                /// Lift to see if the swipe counts.
                 /// Note: Prompt on the test pad while the finger is down.
                 public static var padDuring: String { CopyTable.string("settings.solving.swipe.padDuring", "Settings") }
 
@@ -2759,7 +2759,7 @@ public enum Copy {
                     }
                 }
 
-                /// How long and straight a swipe on the grid must be to move to the next clue or switch direction. A quick flick can count even when it's short.
+                /// How long and straight a swipe on the grid must be to move to the next clue or switch direction. Even a short, quick flick can count.
                 /// Note: Explanation under the swipe sensitivity section.
                 public static var footer: String { CopyTable.string("settings.solving.swipe.footer", "Settings") }
             }
@@ -3250,7 +3250,7 @@ public enum Copy {
             /// Note: Spoken label of the key that turns pencil on and off. While it is on, typed letters are guesses, drawn lighter for everyone in the room. The key shows a pencil; the system says whether it is on.
             public static var name: String { CopyTable.string("solve.pencil.name", "Solve") }
 
-            /// Letters you type while it is on are guesses.
+            /// Letters you type while the pencil is on are guesses.
             /// Note: VoiceOver hint on the pencil key.
             public static var hint: String { CopyTable.string("solve.pencil.hint", "Solve") }
         }
