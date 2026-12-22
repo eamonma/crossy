@@ -244,6 +244,43 @@ module.exports = {
       },
     },
     {
+      name: "grid-maths-is-pure",
+      comment:
+        "The web grid's maths (design/studio/GRID.md section 13) runs anywhere: units, paths, the " +
+        "corner rule, the pointer model and the key maps import each other and packages/engine, " +
+        "and nothing else: no DOM library, no React at runtime, no app code. Types are allowed.",
+      severity: "error",
+      from: {
+        path: "^apps/web/src/grid/(units|paths|corners|gestures|keys)\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(apps/web/src/grid/(units|paths|corners|gestures|keys)\\.ts$|packages/engine/src/|@crossy/engine$)",
+        dependencyTypesNot: ["type-only"],
+      },
+    },
+    {
+      name: "grid-knows-no-board",
+      comment:
+        "Shared grid pieces know no screen: nothing from the solve room, the endgame, party mode, " +
+        "the Studio, a store or the component library. A board imports the grid, never the " +
+        "reverse. The second path is the bare alias, so an unresolved import fails too.",
+      severity: "error",
+      from: { path: "^apps/web/src/grid/" },
+      to: { path: "^(apps/web/src/|@/)", pathNot: "^apps/web/src/grid/" },
+    },
+    {
+      name: "grid-never-reads-the-document",
+      comment:
+        "The grid receives views and sends gestures. It cannot reach the Studio's document, its " +
+        "file formats or its filler (design/studio/GRID.md section 14).",
+      severity: "error",
+      from: { path: "^apps/web/src/grid/" },
+      to: {
+        path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$))",
+      },
+    },
+    {
       name: "studio-is-a-leaf",
       severity: "error",
       comment:

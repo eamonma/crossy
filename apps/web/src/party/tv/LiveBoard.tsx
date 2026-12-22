@@ -8,6 +8,8 @@ import type { CSSProperties } from "react";
 import type { GameStore } from "../../store/gameStore";
 import type { Puzzle } from "../../domain/types";
 import { CrosswordGrid } from "../../ui/CrosswordGrid";
+import { runRect } from "../../grid/paths";
+import { UNIT, viewBoxOf, xOf, yOf } from "../../grid/units";
 import type {
   BoardFlare,
   FlashEntry,
@@ -15,8 +17,6 @@ import type {
 } from "../../ui/CrosswordGrid";
 import type { NewestWord } from "./words";
 
-/** One square in the grid's SVG units (CrosswordGrid's convention). */
-const CELL = 36;
 /** Each next person on the same word sits this much further inside. */
 const INSET_STEP = 3.4;
 const NOOP = (): void => {};
@@ -105,16 +105,12 @@ function WordLayer({
   resting: ReadonlySet<string>;
   colorOf: (userId: string) => string;
 }) {
-  const { cols, rows } = puzzle;
   const shapes = useMemo(
     () =>
       words.map((w) => {
         const first = w.cells[0] ?? w.cell;
         const last = w.cells[w.cells.length - 1] ?? w.cell;
-        const x0 = (first % cols) * CELL;
-        const y0 = Math.floor(first / cols) * CELL;
-        const x1 = (last % cols) * CELL + CELL;
-        const y1 = Math.floor(last / cols) * CELL + CELL;
+        const run = runRect(puzzle, first, last);
         const inset = 1.6 + w.inset * INSET_STEP;
         return (
           <g
@@ -125,31 +121,27 @@ function WordLayer({
           >
             <rect
               className="tv-word-cell"
-              x={(w.cell % cols) * CELL + 3}
-              y={Math.floor(w.cell / cols) * CELL + 3}
-              width={CELL - 6}
-              height={CELL - 6}
+              x={xOf(puzzle, w.cell) + 3}
+              y={yOf(puzzle, w.cell) + 3}
+              width={UNIT - 6}
+              height={UNIT - 6}
               rx={2.5}
             />
             <rect
               className="tv-word"
-              x={x0 + inset}
-              y={y0 + inset}
-              width={Math.max(0, x1 - x0 - inset * 2)}
-              height={Math.max(0, y1 - y0 - inset * 2)}
+              x={run.x + inset}
+              y={run.y + inset}
+              width={Math.max(0, run.width - inset * 2)}
+              height={Math.max(0, run.height - inset * 2)}
               rx={4}
             />
           </g>
         );
       }),
-    [words, cols, colorOf, resting],
+    [words, puzzle, colorOf, resting],
   );
   return (
-    <svg
-      className="tv-overlay"
-      viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
-      aria-hidden
-    >
+    <svg className="tv-overlay" viewBox={viewBoxOf(puzzle)} aria-hidden>
       {shapes}
     </svg>
   );

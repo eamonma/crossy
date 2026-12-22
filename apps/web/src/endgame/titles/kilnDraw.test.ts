@@ -2,7 +2,7 @@
 // The kiln board's letters (design/solve/REBUS.md R20, R21, R24): a rebus sets on the solve
 // board's ladder, on the flat board and on a tile, and a single letter draws exactly as it did.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { schibstedAdvances } from "../../ui/schibsted.test-util";
+import { schibstedAdvances } from "../../grid/parts/schibsted.test-util";
 import type { KilnFrame, KilnTile } from "./fired";
 import { KilnPainter } from "./kilnDraw";
 import type { Paint, TileStills } from "./kilnDraw";

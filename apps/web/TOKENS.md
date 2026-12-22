@@ -747,7 +747,7 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
   square is theirs.
 - `--stroke`, `--board-frame`: the lattice and the outer rule.
 - `--letter`, `--clue-number`, `--circle`: the marks inside a cell. A shaded circle is
-  `--clue-number` at 18 percent over the square (`src/ui/ShadedCircle.tsx`).
+  `--clue-number` at 18 percent over the square (`src/grid/parts/ShadedCircle.tsx`).
 - `--letter-pencil`: a pencil letter and pencil mode's underline on the current square
   (D33). Graphite, never a tint on the square.
 - `--presence-avatar-fg`, `--presence-badge`: a teammate's marker.
