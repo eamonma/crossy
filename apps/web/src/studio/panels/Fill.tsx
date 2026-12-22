@@ -22,6 +22,7 @@ import { DefinitionLine, useDefinitions } from "../definitions";
 import { AutofillOptions, AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
 import { FillWords } from "./FillWords";
+import { noGridYet, themeEntriesOf } from "./theme";
 import {
   goToEntry,
   nameOf,
@@ -56,10 +57,7 @@ export function Fill(props: PanelProps) {
     ({ document, view: { notInGrid, numbers } }) =>
       numbers.blackSquares === 0 &&
       numbers.filledSquares === 0 &&
-      notInGrid.some((letters) => {
-        const answer = document.answers[letters];
-        return answer?.themeEntry === true || answer?.revealer === true;
-      }),
+      themeEntriesOf(document).some((letters) => notInGrid.includes(letters)),
   );
   const listed = !waiting && (filled === null || others === filled);
   const place =
@@ -269,17 +267,14 @@ function Foot({
           (square) => !view.slices.letters.has(square),
         );
   const full = openSquares > 0 && filledSquares === openSquares && !busy;
-  // One filled button on screen: the step's own. Where clues are written it is theirs, and on a new
-  // puzzle with theme entries it is Build a grid.
-  const { blackSquares } = view.numbers;
-  const fresh =
-    blackSquares * 20 < openSquares + blackSquares && filledSquares === 0;
-  const leads =
-    form === "phone" ||
-    (step === "theme"
-      ? !fresh
-      : step !== "clues" && step !== "review" && step !== "allClueTools");
-  const lead = leads ? "default" : "secondary";
+  // One filled button on screen: the step's own. Where the clues lead it is theirs, and beside Theme
+  // entries it is Build a grid until there is one.
+  const others =
+    step === "clues" ||
+    step === "review" ||
+    step === "allClueTools" ||
+    (step === "theme" && noGridYet(view.numbers));
+  const lead = form === "desktop" && others ? "secondary" : "default";
   const act = {
     fill: {
       name: full ? text.fill.autofillAgain : text.fill.autofill,

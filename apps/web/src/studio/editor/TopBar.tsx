@@ -45,10 +45,10 @@ import type {
 } from "../contracts";
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
-import { PRESETS, STEPS } from "../layout/presets";
+import { MORE_LAYOUTS, PRESETS, STEPS, keyOfStep } from "../layout/presets";
 import { useFindings } from "../panels/findings";
 import { nothingLeft, stepsLeft } from "./steps";
-import type { StepId, StepsLeft } from "./steps";
+import type { StepsLeft } from "./steps";
 import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.editor;
@@ -238,10 +238,15 @@ function StepRow({
   const copy = Copy.studio.layout;
   const row = useRef<HTMLDivElement>(null);
   const mac = useMemo(() => isMacPlatform(navigator.userAgent), []);
-  const others = PRESETS.filter(({ step }) => !step);
-  const other = [...others, ...layout.saved].find(
+  const other = [...MORE_LAYOUTS, ...layout.saved].find(
     ({ id }) => id === layout.current,
   );
+  const said = (name: string, count: number | null): string =>
+    count === null
+      ? name
+      : count === 0
+        ? copy.nothingLeft({ name })
+        : copy.left({ name, count });
   return (
     <div className="st-bar-group">
       <div
@@ -253,17 +258,20 @@ function StepRow({
           const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
           if (by === undefined) return;
           e.preventDefault();
+          // With none of them chosen, the keys start from either end.
           const i = STEPS.findIndex((one) => one.id === layout.current);
-          const next = STEPS[(i + by + STEPS.length) % STEPS.length]!;
+          const from = i < 0 && by < 0 ? 0 : i;
+          const next = STEPS[(from + by + STEPS.length) % STEPS.length]!;
           layouts.select(next.id);
           row.current
             ?.querySelector<HTMLElement>(`[data-layout="${next.id}"]`)
             ?.focus();
         }}
       >
-        {STEPS.map(({ id, name, key }, index) => {
+        {STEPS.map((step, index) => {
+          const { id, name, about } = step;
           const current = id === layout.current;
-          const count = left[id as StepId];
+          const count = left[id];
           return (
             <Tooltip key={id}>
               <TooltipTrigger asChild>
@@ -274,11 +282,9 @@ function StepRow({
                   className="st-segment st-step"
                   aria-checked={current}
                   aria-label={
-                    count === null
-                      ? name
-                      : count === 0
-                        ? copy.nothingLeft({ name })
-                        : copy.left({ name, count })
+                    current && layout.changed
+                      ? copy.current({ name: said(name, count) })
+                      : said(name, count)
                   }
                   tabIndex={
                     current || (other !== undefined && index === 0) ? 0 : -1
@@ -298,12 +304,8 @@ function StepRow({
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
                 <span className="st-tip">
-                  {Copy.studio.layouts[id].about}
-                  {key !== undefined && (
-                    <kbd>
-                      {keyText({ key, alt: true, code: `Digit${key}` }, mac)}
-                    </kbd>
-                  )}
+                  {about}
+                  <kbd>{keyText(keyOfStep(step), mac)}</kbd>
                 </span>
               </TooltipContent>
             </Tooltip>
@@ -334,7 +336,7 @@ function StepRow({
             onValueChange={(id) => layouts.select(id)}
           >
             <DropdownMenuLabel>{copy.tools}</DropdownMenuLabel>
-            {others.map(({ id, name }) => (
+            {MORE_LAYOUTS.map(({ id, name }) => (
               <DropdownMenuRadioItem key={id} value={id}>
                 {name}
               </DropdownMenuRadioItem>

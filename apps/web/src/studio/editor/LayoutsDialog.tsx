@@ -17,6 +17,8 @@ import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { PRESETS } from "../layout/presets";
 
 const words = Copy.studio.layout;
+/** No layout has this id. */
+const FIRST_STEP = "";
 
 export function LayoutsDialog({
   open,
@@ -96,9 +98,12 @@ export function LayoutsDialog({
           <Label htmlFor={`${id}-home`}>{words.forNew}</Label>
           <Select
             id={`${id}-home`}
-            value={state.home}
-            onChange={(e) => layouts.setHome(e.target.value)}
+            value={state.home ?? FIRST_STEP}
+            onChange={({ target: { value } }) =>
+              layouts.setHome(value === FIRST_STEP ? null : value)
+            }
           >
+            <option value={FIRST_STEP}>{words.firstStep}</option>
             {all.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}

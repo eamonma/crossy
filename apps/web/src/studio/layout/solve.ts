@@ -93,9 +93,7 @@ function sizesOn(desk: Desk) {
   const grid = Math.min(gridMinimum(desk.gridSize), Math.max(300, desk.height));
   const min = (id: PanelId): readonly [number, number] =>
     id === "grid" ? [grid, grid] : (desk.panels.get(id)?.minSize ?? [200, 160]);
-  const wide = (id: PanelId): boolean =>
-    id === "grid" || desk.panels.get(id)?.idealSize === "wide";
-  return { min, wide };
+  return { min };
 }
 
 /** The width a column takes until someone sets one. */

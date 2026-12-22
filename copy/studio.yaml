@@ -458,12 +458,6 @@ messages:
   studio.layouts.fill.about:
     text: Fill the grid, with a list of what's left.
     note: What the Fill layout is for.
-  studio.layouts.fillAndTodo.name:
-    text: Fill and to do
-    note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.fillAndTodo.about:
-    text: Fill the grid with a list of what's left.
-    note: What the Fill and to do layout is for.
   studio.layouts.allFillTools.name:
     text: All fill tools
     note: "The name of a layout: a set of panels for one step of making a puzzle."
@@ -490,13 +484,13 @@ messages:
     note: What the Review layout is for.
   studio.layout.title:
     text: Layouts
-    note: Heading of the box that lists the layouts, and the spoken label of the row of them in the top bar.
+    note: Heading of the box that lists the layouts.
   studio.layout.description:
     text: Switch at any time. Your puzzle stays the same.
     note: Under the Layouts heading.
   studio.layout.all:
     text: All layouts
-    note: Spoken label of the button that opens the list of layouts.
+    note: Last row of the Layouts menu. It opens the box that lists every layout with what it is for.
   studio.layout.steps:
     text: Steps
     note: "Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review."
@@ -514,6 +508,16 @@ messages:
     text: "{name}, nothing left"
     args: { name: string }
     note: Spoken label of a step with nothing left to do.
+  studio.layout.earlier:
+    text: "Earlier {name}"
+    args: { name: string }
+    note: "Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill or Review."
+  studio.layout.fillAndTodo:
+    text: Fill and to do
+    note: The same, for a layout the Studio no longer has.
+  studio.layout.firstStep:
+    text: The first step with something left
+    note: "In the choice of layout for new puzzles, the first of the list: no fixed layout, but the step the puzzle needs first."
   studio.layout.yours:
     text: Your layouts
     note: Heading over the layouts a person saved, in the Layouts menu.
@@ -568,7 +572,7 @@ messages:
   studio.layout.current:
     text: "{name}, changed"
     args: { name: string }
-    note: Spoken after the name of a layout the person has changed.
+    note: "Spoken label of the step or layout in use when the person has changed its panels. name can hold what is left too: Fill, 71 left."
 
   # Moving and sizing panels
   studio.panel.menu:

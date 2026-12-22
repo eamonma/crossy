@@ -14,8 +14,10 @@ export type PanelId =
 /** What a phone has in front under the grid: the letter keys, or a panel. */
 export type PhoneTab = PanelId | "keyboard";
 
-export type PresetId =
-  "theme" | "fill" | "clues" | "review" | "allFillTools" | "allClueTools";
+/** The steps of making a puzzle, in the order of the work. Each is a layout, and the four share one
+ * frame. */
+export type StepId = "theme" | "fill" | "clues" | "review";
+export type PresetId = StepId | "allFillTools" | "allClueTools";
 
 export interface LayoutState {
   /** A preset, or the id of a layout the person saved. */

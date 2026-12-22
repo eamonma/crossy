@@ -3,7 +3,7 @@
 import { Copy } from "@crossy/copy/studio";
 import type { StudioAction } from "../contracts";
 import type { LayoutStore } from "../layout/layoutStore";
-import { PRESETS } from "../layout/presets";
+import { PRESETS, STEPS, keyOfStep } from "../layout/presets";
 import { PANELS } from "../panels";
 import { words as controls } from "./words";
 import type { Timeline } from "./timeline";
@@ -71,15 +71,12 @@ export function frameActions({
       checked: ({ studio }) => studio.session.read().tool === "blackSquares",
       run: ({ studio }) => studio.session.set({ tool: "blackSquares" }),
     },
-    ...PRESETS.map(({ id, name, key }): StudioAction => ({
+    ...PRESETS.map(({ id, name }): StudioAction => ({
       id: `layout.use.${id}`,
       title: words.useLayout({ name }),
       group: "layout",
       target: "layout",
-      // A plain number is a letter to the grid, so a step takes Option or Alt with it.
-      ...(key !== undefined && {
-        keys: [{ key, alt: true as const, code: `Digit${key}` }],
-      }),
+      keys: STEPS.filter((step) => step.id === id).map(keyOfStep),
       applies: roomy,
       enabled: () => true,
       checked: ({ layout }) => layout.read().current === id,

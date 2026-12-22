@@ -774,18 +774,6 @@ export const studio = {
        */
       about: "Fill the grid, with a list of what’s left.",
     },
-    fillAndTodo: {
-      /**
-       * Fill and to do
-       * Note: The name of a layout: a set of panels for one step of making a puzzle.
-       */
-      name: "Fill and to do",
-      /**
-       * Fill the grid with a list of what's left.
-       * Note: What the Fill and to do layout is for.
-       */
-      about: "Fill the grid with a list of what’s left.",
-    },
     allFillTools: {
       /**
        * All fill tools
@@ -838,7 +826,7 @@ export const studio = {
   layout: {
     /**
      * Layouts
-     * Note: Heading of the box that lists the layouts, and the spoken label of the row of them in the top bar.
+     * Note: Heading of the box that lists the layouts.
      */
     title: "Layouts",
     /**
@@ -848,7 +836,7 @@ export const studio = {
     description: "Switch at any time. Your puzzle stays the same.",
     /**
      * All layouts
-     * Note: Spoken label of the button that opens the list of layouts.
+     * Note: Last row of the Layouts menu. It opens the box that lists every layout with what it is for.
      */
     all: "All layouts",
     /**
@@ -876,6 +864,21 @@ export const studio = {
      * Note: Spoken label of a step with nothing left to do.
      */
     nothingLeft: (args: { name: string }): string => args.name + ", nothing left",
+    /**
+     * Earlier {name}
+     * Note: Name of a layout the person had changed before the Studio's layouts became steps. It is kept with the ones they saved. name is what the layout was called: Theme, Fill or Review.
+     */
+    earlier: (args: { name: string }): string => "Earlier " + args.name,
+    /**
+     * Fill and to do
+     * Note: The same, for a layout the Studio no longer has.
+     */
+    fillAndTodo: "Fill and to do",
+    /**
+     * The first step with something left
+     * Note: In the choice of layout for new puzzles, the first of the list: no fixed layout, but the step the puzzle needs first.
+     */
+    firstStep: "The first step with something left",
     /**
      * Your layouts
      * Note: Heading over the layouts a person saved, in the Layouts menu.
@@ -958,7 +961,7 @@ export const studio = {
     dragHint: "Drag a panel by its name to move it. Drag a line between panels to resize.",
     /**
      * {name}, changed
-     * Note: Spoken after the name of a layout the person has changed.
+     * Note: Spoken label of the step or layout in use when the person has changed its panels. name can hold what is left too: Fill, 71 left.
      */
     current: (args: { name: string }): string => args.name + ", changed",
   },

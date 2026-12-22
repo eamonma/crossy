@@ -17,6 +17,7 @@ import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { plain } from "../written";
 import { AutofillOptionsButton } from "./AutofillOptions";
 import { FillRun } from "./FillRun";
+import { noGridYet, themeEntriesOf } from "./theme";
 import { placesFor } from "./themePlaces";
 import type { ThemePlace } from "./themePlaces";
 import { goToEntry, nameOf } from "./useSelected";
@@ -30,12 +31,10 @@ export function ThemeEntries(props: PanelProps) {
   const fillBeside = useSyncExternalStore(layout.subscribe, () =>
     layout.read().panels.includes("fill"),
   );
-  const answers = useStudio(studio, (s) => s.document.answers);
+  const document = useStudio(studio, (s) => s.document);
   const editable = useStudio(studio, (s) => s.editable);
   const view = useStudio(studio, (s) => s.view);
-  const theme = Object.keys(answers).filter(
-    (letters) => answers[letters]!.themeEntry || answers[letters]!.revealer,
-  );
+  const theme = themeEntriesOf(document);
   return (
     <div className="sw-panel" data-form={form}>
       <div className="sw-top">
@@ -350,10 +349,7 @@ function Build({ studio, services }: PanelProps) {
   const { autofill } = services;
   const document = useStudio(studio, (s) => s.document);
   const editable = useStudio(studio, (s) => s.editable);
-  const { blackSquares, openSquares, filledSquares } = useStudio(
-    studio,
-    (s) => s.view.numbers,
-  );
+  const fresh = noGridYet(useStudio(studio, (s) => s.view.numbers));
   const run = useSource(autofill.run);
   const ready = useSource(autofill.survey, (s) => s.status === "ready");
   const busy =
@@ -361,9 +357,6 @@ function Build({ studio, services }: PanelProps) {
   // Asked again for each version of the document, which is what the answer depends on.
   void document;
   const why = autofill.cannotBuild();
-  // Fewer than one black square in twenty is a grid nobody has made yet.
-  const fresh =
-    blackSquares * 20 < openSquares + blackSquares && filledSquares === 0;
   return (
     <div className="sw-foot">
       <Button

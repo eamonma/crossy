@@ -4,7 +4,7 @@
 // every step, and a step changes only the list and the tab in front. The others show more panels
 // at once. A preset never changes: a person's version of one is kept beside it.
 import { Copy } from "@crossy/copy/studio";
-import type { PanelId, PresetId } from "../contracts";
+import type { KeyBinding, PanelId, PresetId, StepId } from "../contracts";
 import { LAYOUT_VERSION, collapsePanel, panelsIn } from "./format";
 import type { Layout, LayoutColumn, PanelBook } from "./format";
 
@@ -13,12 +13,20 @@ export interface Preset {
   readonly name: string;
   /** What it is for. */
   readonly about: string;
-  /** With Option or Alt, the number key that opens it. Steps only. */
-  readonly key?: string;
-  /** One of the steps, shown by name in the top bar. */
-  readonly step: boolean;
   readonly layout: Layout;
 }
+export interface Step extends Preset {
+  readonly id: StepId;
+  /** The number key that opens it, with Option or Alt. */
+  readonly key: string;
+}
+/** A plain number is a letter to the grid, so a step takes Option or Alt with it. Option changes
+ * what the key types, so it is known by its place. */
+export const keyOfStep = ({ key }: Step): KeyBinding => ({
+  key,
+  alt: true,
+  code: `Digit${key}`,
+});
 
 const column = (...panels: PanelId[]): LayoutColumn => ({
   w: null,
@@ -30,43 +38,43 @@ const entry = (on: "fill" | "clues"): LayoutColumn => ({
   w: null,
   cells: [{ h: null, tabs: ["fill", "clues"], on }],
 });
-function preset(
-  id: PresetId,
-  key: string | undefined,
-  ...cols: LayoutColumn[]
-): Preset {
-  const { name, about } = Copy.studio.layouts[id];
-  return {
-    id,
-    name,
-    about,
-    ...(key !== undefined && { key }),
-    step: key !== undefined,
-    layout: { v: LAYOUT_VERSION, from: id, cols },
-  };
-}
+const preset = <Id extends PresetId>(id: Id, ...cols: LayoutColumn[]) => ({
+  id,
+  name: Copy.studio.layouts[id].name,
+  about: Copy.studio.layouts[id].about,
+  layout: { v: LAYOUT_VERSION, from: id, cols } satisfies Layout,
+});
 
-export const PRESETS: readonly Preset[] = [
-  preset("theme", "1", column("themeEntries"), main("grid"), entry("fill")),
-  preset("fill", "2", column("todo"), main("grid"), entry("fill")),
-  preset("clues", "3", column("todo"), main("grid"), entry("clues")),
-  preset("review", "4", column("problems"), main("grid"), entry("clues")),
+/** The steps, in the order people work. */
+export const STEPS: readonly Step[] = [
+  {
+    key: "1",
+    ...preset("theme", column("themeEntries"), main("grid"), entry("fill")),
+  },
+  { key: "2", ...preset("fill", column("todo"), main("grid"), entry("fill")) },
+  {
+    key: "3",
+    ...preset("clues", column("todo"), main("grid"), entry("clues")),
+  },
+  {
+    key: "4",
+    ...preset("review", column("problems"), main("grid"), entry("clues")),
+  },
+];
+/** The ones that show more panels at once. */
+export const MORE_LAYOUTS: readonly Preset[] = [
   preset(
     "allFillTools",
-    undefined,
     column("todo", "wordList"),
     main("grid"),
     column("fill", "statistics"),
   ),
-  preset("allClueTools", undefined, column("grid", "fill"), main("clues")),
+  preset("allClueTools", column("grid", "fill"), main("clues")),
 ];
-export const STEPS: readonly Preset[] = PRESETS.filter(({ step }) => step);
-export const FIRST_LAYOUT: PresetId = "fill";
-/** Layouts that were presets once, and the one that took each one's place. */
-export const RETIRED: Readonly<Record<string, PresetId>> = {
-  fillAndTodo: "fill",
-};
+export const PRESETS: readonly Preset[] = [...STEPS, ...MORE_LAYOUTS];
 
+export const isStep = (id: string): id is StepId =>
+  STEPS.some((step) => step.id === id);
 export const presetById = (id: string): Preset | undefined =>
   PRESETS.find((p) => p.id === id);
 
