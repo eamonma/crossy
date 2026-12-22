@@ -11,6 +11,7 @@ enum class VectorFamily(val dir: String) {
     NAVIGATION("navigation"),
     COMPLETION("completion"),
     CHECK("check"),
+    NUMBERING("numbering"),
     CLIENT_STORE("client-store"),
     CLUE_RUNS("clue-runs"),
     ;

@@ -24,6 +24,7 @@ enum VectorFamily: String, CaseIterable, Sendable {
     case navigation
     case completion
     case check
+    case numbering
     case clientStore = "client-store"
     case clueRuns = "clue-runs"
 }

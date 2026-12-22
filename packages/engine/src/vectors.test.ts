@@ -37,6 +37,7 @@ import {
   DEFAULT_NAVIGATION_PREFS,
   getNextCell,
   matches,
+  numberGrid,
   reduce,
   spaceTarget,
   tabTarget,
@@ -56,6 +57,7 @@ import type {
   ExpireCheckVote,
   Grid,
   NavigationPrefs,
+  Pattern,
   Solution,
   Toward,
   VoteCommand,
@@ -71,6 +73,7 @@ const FAMILIES = [
   "navigation",
   "completion",
   "check",
+  "numbering",
   "client-store",
   "clue-runs",
 ] as const;
@@ -92,6 +95,7 @@ const bindings: Record<Family, ((vectorCase: JsonObject) => void) | null> = {
   // sections 6, 10; DESIGN.md D32) and unbound check. Wave 15.2 implemented the vote state
   // machine (applyWithVote) and rebinds check to it here, draining it from vectors.skip.json.
   check: runCheck,
+  numbering: runNumbering,
   "client-store": null,
   "clue-runs": null,
 };
@@ -144,6 +148,14 @@ function isSolutionMap(x: unknown): boolean {
   if (!isObject(x)) return false;
   return Object.entries(x).every(
     ([key, value]) => /^\d+$/.test(key) && isString(value) && value.length > 0,
+  );
+}
+
+/** Sparse map of decimal square index to an integer (numbering). */
+function isIntMap(x: unknown): x is Record<string, number> {
+  if (!isObject(x)) return false;
+  return Object.entries(x).every(
+    ([key, value]) => /^\d+$/.test(key) && isInt(value),
   );
 }
 
@@ -679,12 +691,65 @@ function clueRunsShapeProblems(c: JsonObject): string[] {
   return problems;
 }
 
+/** Numbering cases are closed shapes, like navigation's (vectors/README.md). */
+const NUMBERING_GIVEN_KEYS = ["cols", "rows", "blocks", "voids", "bars"];
+
+function numberingShapeProblems(c: JsonObject): string[] {
+  const problems = unknownKeys(c, ["name", "given", "then"], "case");
+  if (!isString(c.name)) problems.push("name: string required");
+  if (!isObject(c.given)) {
+    problems.push("given: object required");
+  } else {
+    const g = c.given;
+    problems.push(...unknownKeys(g, NUMBERING_GIVEN_KEYS, "given"));
+    if (!isInt(g.cols) || g.cols < 0)
+      problems.push("given.cols: non-negative integer required");
+    if (!isInt(g.rows) || g.rows < 0)
+      problems.push("given.rows: non-negative integer required");
+    if (!isIntArray(g.blocks)) problems.push("given.blocks: int[] required");
+    if (g.voids !== undefined && !isIntArray(g.voids))
+      problems.push("given.voids: int[] when present");
+    if (
+      g.bars !== undefined &&
+      !(
+        isIntMap(g.bars) &&
+        Object.values(g.bars).every((b) => b === 1 || b === 2 || b === 3)
+      )
+    )
+      problems.push("given.bars: sparse map of square index to 1, 2 or 3");
+  }
+  if (!isObject(c.then)) {
+    problems.push("then: object required");
+    return problems;
+  }
+  const t = c.then;
+  problems.push(...unknownKeys(t, ["numbers", "across", "down"], "then"));
+  if (!isIntMap(t.numbers))
+    problems.push("then.numbers: sparse map of square index to integer");
+  for (const direction of ["across", "down"] as const) {
+    const entries = t[direction];
+    if (
+      !Array.isArray(entries) ||
+      !entries.every(
+        (e) =>
+          isObject(e) &&
+          isInt(e.number) &&
+          isIntArray(e.squares) &&
+          Object.keys(e).length === 2,
+      )
+    )
+      problems.push(`then.${direction}: array of { number, squares }`);
+  }
+  return problems;
+}
+
 const shapeProblems: Record<Family, (c: JsonObject) => string[]> = {
   reducer: reducerShapeProblems,
   comparator: comparatorShapeProblems,
   navigation: navigationShapeProblems,
   completion: completionShapeProblems,
   check: checkShapeProblems,
+  numbering: numberingShapeProblems,
   "client-store": clientStoreShapeProblems,
   "clue-runs": clueRunsShapeProblems,
 };
@@ -1036,6 +1101,42 @@ function runNavigation(c: JsonObject): void {
     }
     default:
       throw new Error(`unknown navigation op "${op}"`);
+  }
+}
+
+/**
+ * Numbering runner: number the pattern and assert all of it. `then.numbers` is complete: a
+ * square it does not list has no number (vectors/README.md). `entryAt` is held to the same
+ * lists, so a square's entry can never disagree with them.
+ */
+function runNumbering(c: JsonObject): void {
+  const given = c.given as JsonObject;
+  const pattern: Pattern = {
+    ...buildGrid(given),
+    voids: new Set((given.voids as number[] | undefined) ?? []),
+    bars: new Map(
+      Object.entries(
+        (given.bars as Record<string, 1 | 2 | 3> | undefined) ?? {},
+      ).map(([square, sides]) => [Number(square), sides]),
+    ),
+  };
+  const structure = numberGrid(pattern);
+  const then = c.then as JsonObject;
+  expect(
+    Object.fromEntries(structure.numbers),
+    "then.numbers is every number",
+  ).toEqual(then.numbers);
+  for (const direction of ["across", "down"] as const) {
+    const entries = structure[direction];
+    expect(
+      entries.map(({ number, squares }) => ({ number, squares })),
+      `then.${direction}`,
+    ).toEqual(then[direction]);
+    for (let square = 0; square < pattern.cols * pattern.rows; square += 1)
+      expect(
+        structure.entryAt(square, direction),
+        `entryAt(${square}, ${direction})`,
+      ).toBe(entries.find((e) => e.squares.includes(square)));
   }
 }
 

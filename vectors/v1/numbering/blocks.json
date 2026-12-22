@@ -1,0 +1,314 @@
+[
+  {
+    "name": "a 5 by 5 with black corners",
+    "given": {
+      "cols": 5,
+      "rows": 5,
+      "blocks": [0, 4, 20, 24]
+    },
+    "then": {
+      "numbers": {
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "5": 4,
+        "9": 5,
+        "10": 6,
+        "15": 7,
+        "21": 8
+      },
+      "across": [
+        {
+          "number": 1,
+          "squares": [1, 2, 3]
+        },
+        {
+          "number": 4,
+          "squares": [5, 6, 7, 8, 9]
+        },
+        {
+          "number": 6,
+          "squares": [10, 11, 12, 13, 14]
+        },
+        {
+          "number": 7,
+          "squares": [15, 16, 17, 18, 19]
+        },
+        {
+          "number": 8,
+          "squares": [21, 22, 23]
+        }
+      ],
+      "down": [
+        {
+          "number": 1,
+          "squares": [1, 6, 11, 16, 21]
+        },
+        {
+          "number": 2,
+          "squares": [2, 7, 12, 17, 22]
+        },
+        {
+          "number": 3,
+          "squares": [3, 8, 13, 18, 23]
+        },
+        {
+          "number": 4,
+          "squares": [5, 10, 15]
+        },
+        {
+          "number": 5,
+          "squares": [9, 14, 19]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a grid that is not square, with two-square entries",
+    "given": {
+      "cols": 5,
+      "rows": 4,
+      "blocks": [2, 6, 13]
+    },
+    "then": {
+      "numbers": {
+        "0": 1,
+        "3": 2,
+        "4": 3,
+        "7": 4,
+        "10": 5,
+        "11": 6,
+        "15": 7
+      },
+      "across": [
+        {
+          "number": 1,
+          "squares": [0, 1]
+        },
+        {
+          "number": 2,
+          "squares": [3, 4]
+        },
+        {
+          "number": 4,
+          "squares": [7, 8, 9]
+        },
+        {
+          "number": 5,
+          "squares": [10, 11, 12]
+        },
+        {
+          "number": 7,
+          "squares": [15, 16, 17, 18, 19]
+        }
+      ],
+      "down": [
+        {
+          "number": 1,
+          "squares": [0, 5, 10, 15]
+        },
+        {
+          "number": 2,
+          "squares": [3, 8]
+        },
+        {
+          "number": 3,
+          "squares": [4, 9, 14, 19]
+        },
+        {
+          "number": 4,
+          "squares": [7, 12, 17]
+        },
+        {
+          "number": 6,
+          "squares": [11, 16]
+        }
+      ]
+    }
+  },
+  {
+    "name": "an unchecked square belongs to one entry and starts none of its own",
+    "given": {
+      "cols": 3,
+      "rows": 3,
+      "blocks": [3, 5]
+    },
+    "then": {
+      "numbers": {
+        "0": 1,
+        "1": 2,
+        "6": 3
+      },
+      "across": [
+        {
+          "number": 1,
+          "squares": [0, 1, 2]
+        },
+        {
+          "number": 3,
+          "squares": [6, 7, 8]
+        }
+      ],
+      "down": [
+        {
+          "number": 2,
+          "squares": [1, 4, 7]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a one-square run has no number and is not an entry",
+    "given": {
+      "cols": 4,
+      "rows": 2,
+      "blocks": [1, 4, 5]
+    },
+    "then": {
+      "numbers": {
+        "2": 1,
+        "3": 2,
+        "6": 3
+      },
+      "across": [
+        {
+          "number": 1,
+          "squares": [2, 3]
+        },
+        {
+          "number": 3,
+          "squares": [6, 7]
+        }
+      ],
+      "down": [
+        {
+          "number": 1,
+          "squares": [2, 6]
+        },
+        {
+          "number": 2,
+          "squares": [3, 7]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a two-square run is an entry and has a number",
+    "given": {
+      "cols": 2,
+      "rows": 1,
+      "blocks": []
+    },
+    "then": {
+      "numbers": {
+        "0": 1
+      },
+      "across": [
+        {
+          "number": 1,
+          "squares": [0, 1]
+        }
+      ],
+      "down": []
+    }
+  },
+  {
+    "name": "a grid one square wide has down entries only",
+    "given": {
+      "cols": 1,
+      "rows": 3,
+      "blocks": []
+    },
+    "then": {
+      "numbers": {
+        "0": 1
+      },
+      "across": [],
+      "down": [
+        {
+          "number": 1,
+          "squares": [0, 1, 2]
+        }
+      ]
+    }
+  },
+  {
+    "name": "a one by one grid has no entries",
+    "given": {
+      "cols": 1,
+      "rows": 1,
+      "blocks": []
+    },
+    "then": {
+      "numbers": {},
+      "across": [],
+      "down": []
+    }
+  },
+  {
+    "name": "no black squares: an entry never runs on to the next row",
+    "given": {
+      "cols": 3,
+      "rows": 2,
+      "blocks": []
+    },
+    "then": {
+      "numbers": {
+        "0": 1,
+        "1": 2,
+        "2": 3,
+        "3": 4
+      },
+      "across": [
+        {
+          "number": 1,
+          "squares": [0, 1, 2]
+        },
+        {
+          "number": 4,
+          "squares": [3, 4, 5]
+        }
+      ],
+      "down": [
+        {
+          "number": 1,
+          "squares": [0, 3]
+        },
+        {
+          "number": 2,
+          "squares": [1, 4]
+        },
+        {
+          "number": 3,
+          "squares": [2, 5]
+        }
+      ]
+    }
+  },
+  {
+    "name": "all black squares: no numbers and no entries",
+    "given": {
+      "cols": 3,
+      "rows": 2,
+      "blocks": [0, 1, 2, 3, 4, 5]
+    },
+    "then": {
+      "numbers": {},
+      "across": [],
+      "down": []
+    }
+  },
+  {
+    "name": "no square touches another: no numbers and no entries",
+    "given": {
+      "cols": 3,
+      "rows": 3,
+      "blocks": [1, 3, 5, 7]
+    },
+    "then": {
+      "numbers": {},
+      "across": [],
+      "down": []
+    }
+  }
+]
