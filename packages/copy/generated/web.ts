@@ -315,10 +315,10 @@ export const arrival = {
     differentEmail: "Use a different email",
     error: {
       /**
-       * That code didn't work. Check it and try again, or resend.
+       * That code didn't work. Check the code and try again, or resend.
        * Note: Shown on the code step when the code was not accepted. On web, also on the email link page when the link's code was not accepted.
        */
-      verifyFailed: "That code didn’t work. Check it and try again, or resend.",
+      verifyFailed: "That code didn’t work. Check the code and try again, or resend.",
       /**
        * That code has expired. Send a new one.
        * Note: Shown on the code step, or the email link page, when the code is too old.
@@ -373,10 +373,10 @@ export const arrival = {
        */
       title: "Link incomplete",
       /**
-       * This sign-in link is missing part of its address. Open it again from your email, or start over.
+       * This sign-in link is missing part of its address. Open the link again from your email, or start over.
        * Note: Line under Link incomplete.
        */
-      body: "This sign-in link is missing part of its address. Open it again from your email, or start over.",
+      body: "This sign-in link is missing part of its address. Open the link again from your email, or start over.",
     },
     /**
      * That didn't go through
@@ -396,10 +396,10 @@ export const arrival = {
      */
     title: "What should we call you?",
     /**
-     * This is how you show up in a room. You can change it later.
+     * Your name is how you show up in a room. You can change it later.
      * Note: Line under the title of the name prompt. A room is a shared game.
      */
-    hint: "This is how you show up in a room. You can change it later.",
+    hint: "Your name is how you show up in a room. You can change it later.",
     /**
      * Continue
      * Note: Button that saves the name and enters the app. Also its spoken label while the save is in flight.
@@ -1350,73 +1350,73 @@ export const endgame = {
        */
       stood: (args: { clue: string; span: string }): string => "A wrong letter stood in " + args.clue + " for " + args.span + ".",
       /**
-       * {count, plural, one {# letter was typed in the words through it before {user} replaced it.} other {# letters were typed in the words through it before {user} replaced it.}}
-       * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
+       * {count, plural, one {# letter was typed in the words through that square before {user} replaced the wrong letter.} other {# letters were typed in the words through that square before {user} replaced the wrong letter.}}
+       * Note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user typed a different letter over it.
        */
       passedReplaced: (args: { count: number; user: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " letter was typed in the words through it before " + args.user + " replaced it.";
+            return integer.format(args.count) + " letter was typed in the words through that square before " + args.user + " replaced the wrong letter.";
           default:
-            return integer.format(args.count) + " letters were typed in the words through it before " + args.user + " replaced it.";
+            return integer.format(args.count) + " letters were typed in the words through that square before " + args.user + " replaced the wrong letter.";
         }
       },
       /**
-       * {count, plural, one {# letter was typed in the words through it before {user} erased it.} other {# letters were typed in the words through it before {user} erased it.}}
-       * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it.
+       * {count, plural, one {# letter was typed in the words through that square before {user} erased the wrong letter.} other {# letters were typed in the words through that square before {user} erased the wrong letter.}}
+       * Note: Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user erased it.
        */
       passedErased: (args: { count: number; user: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " letter was typed in the words through it before " + args.user + " erased it.";
+            return integer.format(args.count) + " letter was typed in the words through that square before " + args.user + " erased the wrong letter.";
           default:
-            return integer.format(args.count) + " letters were typed in the words through it before " + args.user + " erased it.";
+            return integer.format(args.count) + " letters were typed in the words through that square before " + args.user + " erased the wrong letter.";
         }
       },
       /**
-       * {user} replaced it.
-       * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it.
+       * {user} replaced the wrong letter.
+       * Note: Follows A wrong letter stood in 21 Across for 7:20. user typed a different letter over it.
        */
-      replaced: (args: { user: string }): string => args.user + " replaced it.",
+      replaced: (args: { user: string }): string => args.user + " replaced the wrong letter.",
       /**
-       * {user} erased it.
-       * Note: Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it.
+       * {user} erased the wrong letter.
+       * Note: Follows A wrong letter stood in 21 Across for 7:20. user erased it.
        */
-      erased: (args: { user: string }): string => args.user + " erased it.",
+      erased: (args: { user: string }): string => args.user + " erased the wrong letter.",
       /**
-       * {count, plural, one {# letter was typed in the words through it before it was replaced.} other {# letters were typed in the words through it before it was replaced.}}
-       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+       * {count, plural, one {# letter was typed in the words through that square before the wrong letter was replaced.} other {# letters were typed in the words through that square before the wrong letter was replaced.}}
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
        */
       passedReplacedPlain: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " letter was typed in the words through it before it was replaced.";
+            return integer.format(args.count) + " letter was typed in the words through that square before the wrong letter was replaced.";
           default:
-            return integer.format(args.count) + " letters were typed in the words through it before it was replaced.";
+            return integer.format(args.count) + " letters were typed in the words through that square before the wrong letter was replaced.";
         }
       },
       /**
-       * {count, plural, one {# letter was typed in the words through it before it was erased.} other {# letters were typed in the words through it before it was erased.}}
-       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood.
+       * {count, plural, one {# letter was typed in the words through that square before the wrong letter was erased.} other {# letters were typed in the words through that square before the wrong letter was erased.}}
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood.
        */
       passedErasedPlain: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " letter was typed in the words through it before it was erased.";
+            return integer.format(args.count) + " letter was typed in the words through that square before the wrong letter was erased.";
           default:
-            return integer.format(args.count) + " letters were typed in the words through it before it was erased.";
+            return integer.format(args.count) + " letters were typed in the words through that square before the wrong letter was erased.";
         }
       },
       /**
-       * It was replaced.
-       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter.
+       * The wrong letter was replaced.
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody.
        */
-      replacedPlain: "It was replaced.",
+      replacedPlain: "The wrong letter was replaced.",
       /**
-       * It was erased.
-       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter.
+       * The wrong letter was erased.
+       * Note: Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody.
        */
-      erasedPlain: "It was erased.",
+      erasedPlain: "The wrong letter was erased.",
       /**
        * {count, plural, one {# word through that square finished within {window}.} other {# words through that square finished within {window}.}}
        * Note: Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00.
@@ -1456,27 +1456,27 @@ export const endgame = {
         }
       },
       /**
-       * {count, plural, one {It was right again within {span}.} other {They were right again within {span}.}}
-       * Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
+       * {count, plural, one {The square was right again within {span}.} other {The squares were right again within {span}.}}
+       * Note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08.
        */
       rightAgain: (args: { count: number; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "It was right again within " + args.span + ".";
+            return "The square was right again within " + args.span + ".";
           default:
-            return "They were right again within " + args.span + ".";
+            return "The squares were right again within " + args.span + ".";
         }
       },
       /**
-       * {count, plural, one {It stayed wrong for {span}.} other {They stayed wrong for {span}.}}
-       * Note: Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
+       * {count, plural, one {The square stayed wrong for {span}.} other {The squares stayed wrong for {span}.}}
+       * Note: Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35.
        */
       wrongFor: (args: { count: number; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "It stayed wrong for " + args.span + ".";
+            return "The square stayed wrong for " + args.span + ".";
           default:
-            return "They stayed wrong for " + args.span + ".";
+            return "The squares stayed wrong for " + args.span + ".";
         }
       },
     },
@@ -1559,34 +1559,34 @@ export const endgame = {
         }
       },
       /**
-       * {count, plural, one {It was right {span} later.} other {All # were right {span} later.}}
+       * {count, plural, one {The square was right {span} later.} other {All # were right {span} later.}}
        * Note: Follows The check marked 3 squares. count is the same squares; span is how long until every one was right, as clock digits like 0:41.
        */
       rightLater: (args: { count: number; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "It was right " + args.span + " later.";
+            return "The square was right " + args.span + " later.";
           default:
             return "All " + integer.format(args.count) + " were right " + args.span + " later.";
         }
       },
       /**
-       * {user} called it.
+       * {user} called the check.
        * Note: Last line of a room check that went to a vote. user proposed the check.
        */
-      calledIt: (args: { user: string }): string => args.user + " called it.",
+      calledIt: (args: { user: string }): string => args.user + " called the check.",
     },
     vote: {
       /**
-       * It failed.
-       * Note: Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved.
+       * The vote failed.
+       * Note: Last sentence of a moment about a check vote that did not get enough approvals. Follows a sentence like 1 of 3 approved.
        */
-      failed: "It failed.",
+      failed: "The vote failed.",
       /**
-       * It was cancelled.
-       * Note: Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved.
+       * The vote was cancelled.
+       * Note: Last sentence of a moment about a check vote that was called off before it closed. Follows a sentence like 1 of 2 approved.
        */
-      cancelled: "It was cancelled.",
+      cancelled: "The vote was cancelled.",
       /**
        * Check voted down.
        * Note: The whole beat when a vote to check the puzzle failed.
@@ -1961,15 +1961,15 @@ export const endgame = {
        */
       name: "The saboteur",
       /**
-       * {count, plural, one {For wiping {amount} square we already had right. We got it back in {span}.} other {For wiping {amount} squares we already had right. We got them back in {span}.}}
+       * {count, plural, one {For wiping {amount} square we already had right. Back in {span}.} other {For wiping {amount} squares we already had right. Back in {span}.}}
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The saboteur, a tease. The squares this person wiped in one go, and how soon the room had them all right again. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
        */
       line: (args: { count: number; amount: string; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "For wiping " + args.amount + " square we already had right. We got it back in " + args.span + ".";
+            return "For wiping " + args.amount + " square we already had right. Back in " + args.span + ".";
           default:
-            return "For wiping " + args.amount + " squares we already had right. We got them back in " + args.span + ".";
+            return "For wiping " + args.amount + " squares we already had right. Back in " + args.span + ".";
         }
       },
     },
@@ -1999,15 +1999,15 @@ export const endgame = {
        */
       name: "The referee",
       /**
-       * {count, plural, one {For calling a check {time}. It caught {amount} wrong square.} other {For calling a check {time}. It caught {amount} wrong squares.}}
+       * {count, plural, one {For calling a check {time}. The check caught {amount} wrong square.} other {For calling a check {time}. The check caught {amount} wrong squares.}}
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The referee. time is a moment on the solve clock in rounded prose, like 19 minutes in. The count is the wrong squares standing when the check ran. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits).
        */
       line: (args: { time: string; count: number; amount: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "For calling a check " + args.time + ". It caught " + args.amount + " wrong square.";
+            return "For calling a check " + args.time + ". The check caught " + args.amount + " wrong square.";
           default:
-            return "For calling a check " + args.time + ". It caught " + args.amount + " wrong squares.";
+            return "For calling a check " + args.time + ". The check caught " + args.amount + " wrong squares.";
         }
       },
     },
@@ -2037,15 +2037,15 @@ export const endgame = {
        */
       name: "The bloodhound",
       /**
-       * {count, plural, one {For finding the one wrong square in a full grid. It took {span}.} other {For finding all {amount} wrong squares in a full grid. It took {span}.}}
+       * {count, plural, one {For finding the one wrong square in a full grid, in {span}.} other {For finding all {amount} wrong squares in a full grid, in {span}.}}
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The bloodhound. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
        */
       line: (args: { count: number; amount: string; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "For finding the one wrong square in a full grid. It took " + args.span + ".";
+            return "For finding the one wrong square in a full grid, in " + args.span + ".";
           default:
-            return "For finding all " + args.amount + " wrong squares in a full grid. It took " + args.span + ".";
+            return "For finding all " + args.amount + " wrong squares in a full grid, in " + args.span + ".";
         }
       },
     },
@@ -2056,10 +2056,10 @@ export const endgame = {
        */
       name: "The closer",
       /**
-       * For getting the very last square, in {clue}. It held out for {span}.
+       * For getting the very last square, in {clue}. That square held out for {span}.
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second.
        */
-      line: (args: { clue: string; span: string }): string => "For getting the very last square, in " + args.clue + ". It held out for " + args.span + ".",
+      line: (args: { clue: string; span: string }): string => "For getting the very last square, in " + args.clue + ". That square held out for " + args.span + ".",
     },
     safecracker: {
       /**
@@ -2228,15 +2228,15 @@ export const endgame = {
        */
       name: "The hunt",
       /**
-       * {count, plural, one {The grid was full and one square was wrong. We found it in {span}.} other {The grid was full and {amount} squares were wrong. We found them in {span}.}}
+       * {count, plural, one {The grid was full and one square was wrong. We found the square in {span}.} other {The grid was full and {amount} squares were wrong. We found them all in {span}.}}
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The hunt, the whole room's. The count is the wrong squares in the full grid; span is from the grid filling up to the finish. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second.
        */
       line: (args: { count: number; amount: string; span: string }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return "The grid was full and one square was wrong. We found it in " + args.span + ".";
+            return "The grid was full and one square was wrong. We found the square in " + args.span + ".";
           default:
-            return "The grid was full and " + args.amount + " squares were wrong. We found them in " + args.span + ".";
+            return "The grid was full and " + args.amount + " squares were wrong. We found them all in " + args.span + ".";
         }
       },
     },
@@ -2247,15 +2247,15 @@ export const endgame = {
        */
       name: "The second wind",
       /**
-       * We came back {span} later and finished it.
+       * We came back {span} later and finished the puzzle.
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
        */
-      line: (args: { span: string }): string => "We came back " + args.span + " later and finished it.",
+      line: (args: { span: string }): string => "We came back " + args.span + " later and finished the puzzle.",
       /**
-       * You came back {span} later and finished it.
+       * You came back {span} later and finished the puzzle.
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second.
        */
-      lineSolo: (args: { span: string }): string => "You came back " + args.span + " later and finished it.",
+      lineSolo: (args: { span: string }): string => "You came back " + args.span + " later and finished the puzzle.",
     },
     slowCooker: {
       /**
@@ -2376,10 +2376,10 @@ export const endgame = {
        */
       name: "The veto",
       /**
-       * A check was called {time}. We voted no and finished it anyway.
+       * A check was called {time}. We voted no and finished the puzzle anyway.
        * Note: The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in.
        */
-      line: (args: { time: string }): string => "A check was called " + args.time + ". We voted no and finished it anyway.",
+      line: (args: { time: string }): string => "A check was called " + args.time + ". We voted no and finished the puzzle anyway.",
     },
   },
   /**
@@ -2970,10 +2970,10 @@ export const join = {
      */
     bodyGuest: "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
     /**
-     * This link opens a room, but it doesn't carry an invite. Sign in to open it if you've already joined. If you haven't, ask your friends for the invite link.
+     * This link opens a room, but there is no invite in the link. Sign in to open the room if you've already joined. If you haven't, ask your friends for the invite link.
      * Note: Line under the heading when the link carries no invite code, so only a person already in the room can open it. The sign-in buttons follow it.
      */
-    bodyWithoutCode: "This link opens a room, but it doesn’t carry an invite. Sign in to open it if you’ve already joined. If you haven’t, ask your friends for the invite link.",
+    bodyWithoutCode: "This link opens a room, but there is no invite in the link. Sign in to open the room if you’ve already joined. If you haven’t, ask your friends for the invite link.",
     /**
      * Get the Crossy app
      * Note: Main button on the invite page on an iPhone or iPad. It opens the page for installing the app. Crossy is the app's name.
@@ -3365,10 +3365,10 @@ export const party = {
      */
     codeLabel: (args: { code: string }): string => "Code " + args.code,
     /**
-     * Or scan it from Show on a TV.
+     * Or scan the code from Show on a TV.
      * Note: Line beside the pairing code's QR code. The QR holds the same code, for a phone already in the room. Scanning it with the phone's own camera does not put the room on the TV.
      */
-    scan: "Or scan it from Show on a TV.",
+    scan: "Or scan the code from Show on a TV.",
     /**
      * Getting a code…
      * Note: Shown in place of the pairing code while the TV asks for one.
@@ -3391,20 +3391,20 @@ export const party = {
    */
   opening: "Opening the room…",
   /**
-   * The room is quiet. It comes back when someone opens it.
+   * The room is quiet. The board comes back when someone opens the room.
    * Note: Under the board on a TV that showed a room nobody has had open for a while. The TV keeps the last board and tries again by itself.
    */
-  idle: "The room is quiet. It comes back when someone opens it.",
+  idle: "The room is quiet. The board comes back when someone opens the room.",
   /**
    * The room is showing on another screen.
    * Note: Shown on a TV when the same TV link was opened somewhere else, which took the room over.
    */
   elsewhere: "The room is showing on another screen.",
   /**
-   * Show it here
+   * Show the room here
    * Note: Button under party.elsewhere. Puts the room back on this screen.
    */
-  showHere: "Show it here",
+  showHere: "Show the room here",
   controls: {
     /**
      * Controls
@@ -3581,10 +3581,10 @@ export const puzzles = {
      */
     dismiss: "Not now",
     /**
-     * That puzzle isn't in your library. If you just added it, check that you're signed in to the same account.
+     * That puzzle isn't in your library. If you just added the puzzle, check that you're signed in to the same account.
      * Note: Shown above the library when the link names a puzzle this account does not have.
      */
-    missing: "That puzzle isn’t in your library. If you just added it, check that you’re signed in to the same account.",
+    missing: "That puzzle isn’t in your library. If you just added the puzzle, check that you’re signed in to the same account.",
     /**
      * Dismiss
      * Note: Button that hides the line saying the puzzle isn't in the library.
@@ -3643,7 +3643,7 @@ export const remote = {
   first: "Press play and every screen follows.",
   mover: {
     /**
-     * {verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} show {{name} showed a word} close {{name} closed the word} other {{name} is moving it}}
+     * {verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved the replay} show {{name} showed a word} close {{name} closed the word} other {{name} is moving the replay}}
      * Note: Second line of the band, naming the member who last moved the room's replay; on the TV, the line beside its clock. verb is play, pause, move (they dragged it somewhere), show (they put a word up on the TV), close (they took that word down) or moving (they are dragging it now). name is their display name.
      */
     them: (args: { verb: string; name: string }): string => {
@@ -3653,17 +3653,17 @@ export const remote = {
         case "pause":
           return args.name + " paused";
         case "move":
-          return args.name + " moved it";
+          return args.name + " moved the replay";
         case "show":
           return args.name + " showed a word";
         case "close":
           return args.name + " closed the word";
         default:
-          return args.name + " is moving it";
+          return args.name + " is moving the replay";
       }
     },
     /**
-     * {verb, select, play {You pressed play} pause {You paused} move {You moved it} show {You showed a word} close {You closed the word} other {You're moving it}}
+     * {verb, select, play {You pressed play} pause {You paused} move {You moved the replay} show {You showed a word} close {You closed the word} other {You're moving the replay}}
      * Note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere), show (put a word up on the TV), close (took that word down) or moving (dragging it now).
      */
     you: (args: { verb: string }): string => {
@@ -3673,13 +3673,13 @@ export const remote = {
         case "pause":
           return "You paused";
         case "move":
-          return "You moved it";
+          return "You moved the replay";
         case "show":
           return "You showed a word";
         case "close":
           return "You closed the word";
         default:
-          return "You’re moving it";
+          return "You’re moving the replay";
       }
     },
   },
@@ -3764,10 +3764,10 @@ export const remote = {
      */
     show: "Show on a TV",
     /**
-     * On the TV, open {address}, then type the code it shows.
+     * On the TV, open {address}, then type the code shown there.
      * Note: The line under the title of the web's Show on a TV dialog, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three.
      */
-    openOnTv: (args: { address: string }): string => "On the TV, open " + args.address + ", then type the code it shows.",
+    openOnTv: (args: { address: string }): string => "On the TV, open " + args.address + ", then type the code shown there.",
     /**
      * Use this screen instead
      * Note: Row at the foot of the web's Show on a TV dialog. Opens Party mode on this screen, the other way to show the room big, for a laptop plugged into a TV or a projector.
@@ -3779,10 +3779,10 @@ export const remote = {
      */
     codeLabel: "Code on the TV",
     /**
-     * Open Crossy on the TV and type the code it shows.
+     * Open Crossy on the TV and type the code shown there.
      * Note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
      */
-    codeHint: "Open Crossy on the TV and type the code it shows.",
+    codeHint: "Open Crossy on the TV and type the code shown there.",
     /**
      * Show the room
      * Note: Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends.
@@ -4924,20 +4924,20 @@ export const settings = {
        */
       jumpsOverFilled: "The cursor jumps over the filled S.",
       /**
-       * At the end it moves to the next clue, leaving the C blank.
+       * At the end the cursor moves to the next clue, leaving the C blank.
        * Note: Last sentence of the diagram description when Next clue is selected. Keep C as is.
        */
-      endNextClue: "At the end it moves to the next clue, leaving the C blank.",
+      endNextClue: "At the end the cursor moves to the next clue, leaving the C blank.",
       /**
-       * At the end it stays on the last square.
+       * At the end the cursor stays on the last square.
        * Note: Last sentence of the diagram description when the word is full.
        */
-      endStays: "At the end it stays on the last square.",
+      endStays: "At the end the cursor stays on the last square.",
       /**
-       * At the end it goes back to the blank C.
+       * At the end the cursor goes back to the blank C.
        * Note: Last sentence of the diagram description when Back to first blank is selected. Keep C as is.
        */
-      endBackToBlank: "At the end it goes back to the blank C.",
+      endBackToBlank: "At the end the cursor goes back to the blank C.",
     },
     hop: {
       /**

@@ -251,10 +251,10 @@ export const share = {
        */
       title: "This share link isn't available",
       /**
-       * The link may have been turned off, or it never existed.
+       * The link may have been turned off, or may never have existed.
        * Note: Line under This share link isn't available. The person who shared it can turn a link off. Followed by Open Crossy (share.page.openApp).
        */
-      body: "The link may have been turned off, or it never existed.",
+      body: "The link may have been turned off, or may never have existed.",
     },
   },
 } as const;

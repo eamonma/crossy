@@ -73,7 +73,7 @@ rule guesses in the hard cases (an entry split in two, two merged into one).
 _Choice._ (e), made durable. The document holds a map from letters to an answer record: the
 answer as written, its clues, its theme entry mark. An entry shows the record whose key equals
 its letters exactly. Nothing is bound by position. A record also remembers where the maker last
-worked on it, used only to offer it back ("This entry was TOES. Use its clue?").
+worked on it, used only to offer it back ("This entry was TOES. Use the earlier clue?").
 
 _Why._ Three guarantees fall out without any re-attaching code. A clue is never shown against
 letters it was not written for. No grid edit can lose a clue, since grid edits do not write to

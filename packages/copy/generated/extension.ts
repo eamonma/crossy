@@ -61,13 +61,13 @@ export const browserExtension = {
     },
     pillHidden: {
       status: "On-page button hidden here.",
-      show: "Show it",
-      shown: "Shown. Reload the page to see it.",
+      show: "Show the button",
+      shown: "Shown. Reload the page to see the button.",
     },
     siteAccess: {
       prompt: "Let Crossy read crossword sites to add puzzles.",
       turnOn: "Turn on",
-      granted: "Access on. Reload the crossword page to add it.",
+      granted: "Access on. Reload the crossword page to add the crossword.",
       declined: "Still off. Allow Crossy for these sites, then tap again.",
     },
   },
@@ -76,7 +76,7 @@ export const browserExtension = {
     lede: "The extension talks to Crossy production, and you sign in from the popup.",
     pill: {
       heading: "On the page",
-      lede: "Supported crossword pages show a small Play in Crossy button. Hide it per site here, or from the button itself.",
+      lede: "Supported crossword pages show a small Play in Crossy button. Hide the button per site here, or from the button itself.",
       show: (args: { site: string }): string => {
         switch (args.site) {
           case "guardian":

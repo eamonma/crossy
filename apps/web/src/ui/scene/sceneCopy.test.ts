@@ -23,7 +23,7 @@ describe("the Scene pages' copy", () => {
       "Your friends have this puzzle open. Sign in to join them, or watch as a guest.",
     );
     expect(Copy.join.invite.bodyWithoutCode).toBe(
-      "This link opens a room, but it doesn’t carry an invite. Sign in to open it if you’ve already joined. If you haven’t, ask your friends for the invite link.",
+      "This link opens a room, but there is no invite in the link. Sign in to open the room if you’ve already joined. If you haven’t, ask your friends for the invite link.",
     );
     // @ts-expect-error no eyebrow over the invite's heading
     expect(Copy.join.invite.kicker).toBeUndefined();

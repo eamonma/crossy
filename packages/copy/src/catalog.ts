@@ -729,6 +729,9 @@ function houseRules(
       "no exclamation marks (a bare ! that names a key is fine)",
     );
   }
+  if (any((s) => /(^|[.?…]\s)It(['’]s)?\s/.test(s))) {
+    report("loose-it", "no sentence opens with It; name the thing");
+  }
   if (any((s) => s.includes("..."))) {
     report("three-dots", "no three-dot ellipsis; write … and mark the entry");
   }

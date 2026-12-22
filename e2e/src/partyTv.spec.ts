@@ -347,7 +347,7 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   await b.mouse.move(log.x + log.width / 2, log.y + log.height / 2);
   // One step: the 5 by 5's log is short, and the scrub should leave the room mid-replay.
   await b.mouse.wheel(0, 120);
-  await expect(tv.locator(".tv-mover")).toHaveText("Bo moved it", {
+  await expect(tv.locator(".tv-mover")).toHaveText("Bo moved the replay", {
     timeout: 20_000,
   });
   // The TV rests exactly where the room was let go, in the shared row index, paused with it.

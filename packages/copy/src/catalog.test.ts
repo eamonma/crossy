@@ -620,6 +620,27 @@ describe("house rules", () => {
     expect(diagnostics).toEqual([]);
   });
 
+  it("loose-it: no sentence opens with It, which sends the reader back to find what it is", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: It failed.
+    note: A.
+  settings.b:
+    text: The puzzle is too large. It's saved on this device only.
+    note: B.
+  settings.c:
+    text: "{count, plural, one {It was right again.} other {They were right again.}}"
+    args: { count: number }
+    note: C.
+  settings.d:
+    text: Undo the word if it doesn't fit. Italic is on.
+    note: It is fine here.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["loose-it", "loose-it", "loose-it"]);
+  });
+
   it("three-dots: no three-dot ellipsis, marked or not", () => {
     const { diagnostics } = parseCatalog([
       settings(`

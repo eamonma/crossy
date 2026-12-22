@@ -56,12 +56,12 @@ messages:
     platforms: [web]
     note: Second line of the band while Together is on and nobody has pressed play yet.
   remote.mover.them:
-    text: "{verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved it} show {{name} showed a word} close {{name} closed the word} other {{name} is moving it}}"
+    text: "{verb, select, play {{name} pressed play} pause {{name} paused} move {{name} moved the replay} show {{name} showed a word} close {{name} closed the word} other {{name} is moving the replay}}"
     args: { verb: string, name: string }
     platforms: [web]
     note: Second line of the band, naming the member who last moved the room's replay; on the TV, the line beside its clock. verb is play, pause, move (they dragged it somewhere), show (they put a word up on the TV), close (they took that word down) or moving (they are dragging it now). name is their display name.
   remote.mover.you:
-    text: "{verb, select, play {You pressed play} pause {You paused} move {You moved it} show {You showed a word} close {You closed the word} other {You're moving it}}"
+    text: "{verb, select, play {You pressed play} pause {You paused} move {You moved the replay} show {You showed a word} close {You closed the word} other {You're moving the replay}}"
     args: { verb: string }
     platforms: [web]
     note: Second line of the band when the person reading it moved the room's replay last. verb is play, pause, move (dragged it somewhere), show (put a word up on the TV), close (took that word down) or moving (dragging it now).
@@ -132,7 +132,7 @@ messages:
     text: Show on a TV
     note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
   remote.tv.openOnTv:
-    text: "On the TV, open {address}, then type the code it shows."
+    text: "On the TV, open {address}, then type the code shown there."
     args: { address: string }
     platforms: [web]
     note: The line under the title of the web's Show on a TV dialog, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three.
@@ -144,14 +144,14 @@ messages:
     text: Code on the TV
     note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
   remote.tv.codeHint:
-    text: Open Crossy on the TV and type the code it shows.
+    text: Open Crossy on the TV and type the code shown there.
     note: Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them.
     overrides:
       ios:
-        text: Open Crossy on the TV, then scan the code it shows or type it.
+        text: Open Crossy on the TV, then scan or type the code shown there.
         why: The iPhone has a camera over the field, so scanning comes first and typing is the fallback.
       android:
-        text: Open Crossy on the TV, then scan the code it shows or type it.
+        text: Open Crossy on the TV, then scan or type the code shown there.
         why: The phone has a camera over the field, so scanning comes first and typing is the fallback.
   remote.tv.connect:
     text: Show the room
