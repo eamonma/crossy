@@ -100,14 +100,21 @@ function sizesOn(desk: Desk) {
 function defaultWidth(layout: Layout, index: number, desk: Desk): number {
   const { windowWidth, windowHeight } = desk;
   const main = mainColumn(layout);
-  const beside = clamp(0.305 * windowWidth, 352, 440);
-  if (index === main + 1) return beside;
+  // Every list left of the grid takes the same width, so the grid stays where it is from one step to
+  // the next.
+  const list = clamp(0.17 * windowWidth, 232, 264);
+  if (index === main + 1) {
+    const beside = clamp(0.305 * windowWidth, 352, 440);
+    // The app's sidebar takes its icons' width from the window. The grid keeps the column it has
+    // without them, as far as it can use one so wide, and this gives the difference.
+    const taken = windowWidth - desk.width;
+    const short = desk.height - (desk.width - list - beside);
+    return Math.max(352, beside - clamp(short, 0, taken));
+  }
   const ids = layout.cols[index]!.cells.flatMap((cell) => cell.tabs);
   if (index < main && ids.includes("grid"))
     return clamp(Math.min(0.34 * windowWidth, windowHeight - 372), 336, 500);
-  // Every list left of the grid takes the same width, so the grid stays where it is from one step to
-  // the next.
-  return clamp(0.17 * windowWidth, 232, 264);
+  return list;
 }
 
 /** Heights for a column's open cells. */
