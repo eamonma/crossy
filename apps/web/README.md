@@ -101,6 +101,8 @@ repo's, never anything else on those ports.
   puzzle, `storage/` what is kept on the device, `layout/` where panels go, `editor/` the frame,
   `home/` the list of puzzles. A panel is one entry in `panels/index.ts`; a command is one
   `StudioAction` in the registry.
+- `src/studio/autofill/` - the one session that asks the filler anything about the open puzzle. A
+  panel or a command reaches it as `services.autofill`, never the filler itself.
 - `src/studio/board/` - the Studio's grid, built on those layers. See it alone at
   `?demo=studio-grid` in development.
 - `src/ui/`, `src/domain/` - the SVG grid (DESIGN section 10 constants), fake board

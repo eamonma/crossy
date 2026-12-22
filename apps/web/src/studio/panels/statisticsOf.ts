@@ -1,5 +1,5 @@
 // The numbers the Statistics panel shows beyond the plain counts. Pure.
-import type { PuzzleView } from "../contracts";
+import type { EntryView, PuzzleView } from "../contracts";
 
 export interface Statistics {
   /** To one decimal place, or null with no entries. */
@@ -45,5 +45,36 @@ export function statisticsOf({
           })),
     letters,
     unused: letters.filter((l) => l.count === 0).map((l) => l.letter),
+  };
+}
+
+export interface Scores {
+  /** Of the filled entries in the word list, to a whole number. Null with none. */
+  average: number | null;
+  /** The lowest first, words the list does not have before them. */
+  lowest: readonly { entry: EntryView; score: number | null }[];
+}
+/** Entries listed as the lowest scored. */
+const LOWEST = 6;
+
+/** What filled entries score. Theme entries are the maker's own and are not judged. */
+export function scoresOf(
+  entries: readonly EntryView[],
+  scores: ReadonlyMap<string, number | null>,
+): Scores {
+  const known = entries.flatMap((entry) => {
+    if (entry.letters === null || entry.themeEntry || entry.revealer) return [];
+    const score = scores.get(entry.letters);
+    return score === undefined ? [] : [{ entry, score }];
+  });
+  const listed = known.flatMap(({ score }) => score ?? []);
+  return {
+    average:
+      listed.length === 0
+        ? null
+        : Math.round(listed.reduce((a, b) => a + b, 0) / listed.length),
+    lowest: known
+      .sort((a, b) => (a.score ?? -1) - (b.score ?? -1))
+      .slice(0, LOWEST),
   };
 }

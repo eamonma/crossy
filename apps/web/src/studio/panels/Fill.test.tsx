@@ -115,6 +115,19 @@ describe("autofill", () => {
   });
 });
 
+test("a phone keeps one row of actions, and the rest behind a menu", async () => {
+  panel = await openPanel(Fill, { form: "phone" });
+  await panel.until(() => words().length > 0);
+  const foot = [...panel.host.querySelectorAll(".sw-foot button")].map(
+    (b) => b.getAttribute("aria-label") ?? b.textContent,
+  );
+  expect(foot).toEqual([
+    "Autofill grid",
+    "Go to hardest entry",
+    "More ways to fill",
+  ]);
+});
+
 test("what is typed in the filter is a pattern as long as the entry", () => {
   expect(patternOf("ca", 5)).toBe("CA???");
   expect(patternOf(".a.e", 5)).toBe("?A?E?");

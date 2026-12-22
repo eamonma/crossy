@@ -38,6 +38,10 @@
   height: auto;
   min-height: 100%;
 }
+.sw-panel[data-form="phone"] > .sw-top {
+  gap: var(--spacing-2);
+  padding-block: var(--spacing-3) var(--spacing-2);
+}
 .sw-panel[data-form="phone"] > .sw-scroll {
   overflow: visible;
 }
@@ -45,6 +49,9 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
+  flex-wrap: nowrap;
+  gap: var(--spacing-4);
+  padding-block: var(--spacing-2);
   background: var(--color-panel);
 }
 
@@ -246,4 +253,23 @@
   .sw-word-means {
     order: 2;
   }
+}
+
+/* ---- Theme entries ---- */
+.sw-theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-4);
+}
+
+/* ---- Errors and warnings ---- */
+.sw-finding {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-3);
+  align-items: baseline;
+  line-height: 1.25rem;
 }

@@ -1290,9 +1290,14 @@ export const studioClues = {
     },
     /**
      * Every entry has a clue
-     * Note: Heading of the clue list when no filled entry is missing a clue.
+     * Note: Heading of the clue list when every entry is filled and has a clue.
      */
     allWritten: "Every entry has a clue",
+    /**
+     * Every filled entry has a clue
+     * Note: Heading of the clue list when no filled entry is missing a clue and some entries are not filled yet.
+     */
+    allFilledWritten: "Every filled entry has a clue",
     /**
      * No entries are filled yet. Fill an entry to write its clue.
      * Note: Shown in place of the clue list's heading line when no entry in the grid has all its letters.
@@ -2906,13 +2911,18 @@ export const studioWords = {
      */
     goHardest: "Go to hardest entry",
     /**
+     * More ways to fill
+     * Note: Button on a phone that opens a menu of the actions there is no room for.
+     */
+    moreActions: "More ways to fill",
+    /**
      * Every square is filled.
      * Note: In place of the buttons that fill the grid.
      */
     gridFilled: "Every square is filled.",
     /**
      * Minimum score
-     * Note: Label of a choice of 50, 60, 70 or 80.
+     * Note: Label of a choice of 50, 60 or 80.
      */
     minScore: "Minimum score",
     /**
@@ -3069,11 +3079,6 @@ export const studioWords = {
      * Note: Button beside an ignored warning.
      */
     unignore: "Stop ignoring",
-    /**
-     * New: {text}
-     * Note: Spoken once when an error or warning appears.
-     */
-    announce: (args: { text: string }): string => "New: " + args.text,
     error: {
       /**
        * {count, plural, one {# square is empty.} other {# squares are empty.}}
@@ -3383,6 +3388,11 @@ export const studioWords = {
       add: "Exclude",
     },
     /**
+     * Where it comes from
+     * Note: Link to the word list's own page.
+     */
+    source: "Where it comes from",
+    /**
      * {name}, {count} words. {copyright}. {licence} licence.
      * Note: Which word list is in use. The notice must stay.
      */
@@ -3419,6 +3429,11 @@ export const studioWords = {
      * Note: What was typed was added before.
      */
     already: (args: { answer: string }): string => args.answer + " is already a theme entry.",
+    /**
+     * Your theme entries
+     * Note: The list's name for a screen reader.
+     */
+    list: "Your theme entries",
     /**
      * How {answer} is written
      * Note: Label of a field that holds the answer with its spaces and accents.
@@ -3459,6 +3474,11 @@ export const studioWords = {
      * Note: Button. It stops being a theme entry. Its letters stay in the grid.
      */
     remove: (args: { answer: string }): string => "Remove " + args.answer,
+    /**
+     * Remove
+     * Note: The same button, as it is drawn on the entry's own row.
+     */
+    removeShort: "Remove",
     /**
      * Find a place
      * Note: Button on a theme entry that is not in the grid.
@@ -3553,10 +3573,10 @@ export const studioWords = {
   },
   scores: {
     /**
-     * Average score
-     * Note: A count in the Statistics panel, from the word list.
+     * The average is {score}.
+     * Note: Under the lowest-scored entries: the average score of every filled entry.
      */
-    average: "Average score",
+    averageIs: (args: { score: number }): string => "The average is " + integer.format(args.score) + ".",
     /**
      * Lowest-scored entries
      * Note: Heading in the Statistics panel.

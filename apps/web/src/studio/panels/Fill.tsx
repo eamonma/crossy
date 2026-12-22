@@ -1,7 +1,14 @@
 // The Fill panel: the selected entry, the words that fit it, and autofill for the rest.
 import { useEffect, useId, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/studio";
+import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
@@ -64,7 +71,10 @@ export function Fill(props: PanelProps) {
                 {text.entry.length({ count: entry.squares.length })}
               </span>
             </h2>
-            <EntrySquares {...{ studio, entry, view }} />
+            {/* On a phone the grid is right above, and the words need the room. */}
+            {props.form === "desktop" && (
+              <EntrySquares {...{ studio, entry, view }} />
+            )}
           </>
         )}
         <FillRun {...{ studio, autofill }} />
@@ -215,7 +225,7 @@ function Score({ score }: { score: number }) {
   );
 }
 
-const SCORES = ["50", "60", "70", "80"] as const;
+const SCORES = ["50", "60", "80"] as const;
 
 /** What fills the rest: the whole grid, the part round this entry, and the hardest place to go. */
 function Foot({
@@ -238,63 +248,113 @@ function Foot({
       : squaresAround(view, entry).filter(
           (square) => !view.slices.letters.has(square),
         );
+  const full = openSquares > 0 && filledSquares === openSquares && !busy;
+  const act = {
+    fill: {
+      name: full ? text.fill.autofillAgain : text.fill.autofill,
+      can: ready,
+      run: () => autofill.start(),
+    },
+    around: entry !== undefined &&
+      around.length > 0 && {
+        name: text.fill.autofillEntry({ entry: nameOf(entry) }),
+        can: ready,
+        run: () => autofill.start({ squares: around }),
+      },
+    hardest: !full && {
+      name: text.fill.goHardest,
+      can: hardest !== null,
+      run: () => hardest !== null && goToEntry(studio, hardest),
+    },
+    accept: suggestedSquares > 0 && {
+      name: text.fill.acceptAll,
+      can: editable,
+      run: () =>
+        studio.run({ type: "accept", squares: [...view.slices.suggested] }),
+    },
+  };
+  const again = suggestedSquares > 0;
+  if (form === "phone") {
+    // One row, so the words have the room. What does not fit in it is a tap further.
+    const first = full ? act.accept : act.fill;
+    const rest = [
+      full && again && act.fill,
+      act.around,
+      !full && act.accept,
+    ].filter((action) => action !== false);
+    return (
+      <div className="sw-foot">
+        {first === false ? (
+          <p className="m-0 text-ui text-text-muted">{text.fill.gridFilled}</p>
+        ) : (
+          <Act {...first} variant="default" />
+        )}
+        {act.hardest !== false && <Act {...act.hardest} variant="quietLink" />}
+        {rest.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-auto"
+                aria-label={text.fill.moreActions}
+              >
+                <DotsHorizontalIcon aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {rest.map(({ name, can, run }) => (
+                <DropdownMenuItem key={name} disabled={!can} onSelect={run}>
+                  {name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="sw-foot">
-      {openSquares > 0 && filledSquares === openSquares && !busy ? (
-        <p className="m-0 mr-auto text-ui text-text-muted">
-          {text.fill.gridFilled}
-        </p>
+      {full ? (
+        <>
+          <p className="m-0 mr-auto text-ui text-text-muted">
+            {text.fill.gridFilled}
+          </p>
+          {act.accept !== false && <Act {...act.accept} variant="default" />}
+          {again && <Act {...act.fill} variant="secondary" />}
+        </>
       ) : (
         <>
-          <Button size="lg" disabled={!ready} onClick={() => autofill.start()}>
-            {text.fill.autofill}
-          </Button>
-          {entry !== undefined && around.length > 0 && (
-            <Button
-              variant="secondary"
-              size="lg"
-              disabled={!ready}
-              onClick={() => autofill.start({ squares: around })}
-            >
-              {text.fill.autofillEntry({ entry: nameOf(entry) })}
-            </Button>
+          <Act {...act.fill} variant="default" />
+          {act.around !== false && <Act {...act.around} variant="secondary" />}
+          {act.hardest !== false && (
+            <span className="ml-auto">
+              <Act {...act.hardest} variant="quietLink" />
+            </span>
           )}
-          <Button
-            variant="quietLink"
-            className="ml-auto"
-            disabled={hardest === null}
-            onClick={() => hardest !== null && goToEntry(studio, hardest)}
-          >
-            {text.fill.goHardest}
-          </Button>
         </>
       )}
-      {suggestedSquares > 0 && filledSquares === openSquares && !busy && (
-        <>
-          <Button
-            size="lg"
-            disabled={!editable}
-            onClick={() =>
-              studio.run({
-                type: "accept",
-                squares: [...view.slices.suggested],
-              })
-            }
-          >
-            {text.fill.acceptAll}
-          </Button>
-          <Button
-            variant="secondary"
-            size="lg"
-            disabled={!ready}
-            onClick={() => autofill.start()}
-          >
-            {text.fill.autofillAgain}
-          </Button>
-        </>
-      )}
-      {form === "desktop" && <MinScore studio={studio} />}
+      <MinScore studio={studio} />
     </div>
+  );
+}
+
+function Act({
+  name,
+  can,
+  run,
+  variant,
+}: {
+  name: string;
+  can: boolean;
+  run: () => void;
+  variant: "default" | "secondary" | "quietLink";
+}) {
+  return (
+    <Button variant={variant} size="lg" disabled={!can} onClick={run}>
+      {name}
+    </Button>
   );
 }
 

@@ -2,14 +2,17 @@
 // how long the entries run, and which letters are in the grid.
 import { useMemo } from "react";
 import { Copy } from "@crossy/copy/studio";
+import { useSource } from "../../grid/source";
 import { cx } from "../../ui/primitives";
 import { useStudio } from "../contracts";
 import type { PanelProps } from "../contracts";
-import { statisticsOf } from "./statisticsOf";
+import { goToEntry, tagOf } from "./useSelected";
+import { scoresOf, statisticsOf } from "./statisticsOf";
 
 const words = Copy.studio.stats;
+const scoreWords = Copy.studioWords.scores;
 
-export function Statistics({ studio }: PanelProps) {
+export function Statistics({ studio, services }: PanelProps) {
   const view = useStudio(studio, (state) => state.view);
   const limit = useStudio(studio, (s) => s.document.rules.maxWordCount);
   const { numbers, entries, slices } = view;
@@ -48,6 +51,8 @@ export function Statistics({ studio }: PanelProps) {
           value={String(numbers.uncheckedSquares)}
         />
       </dl>
+
+      <Scores {...{ studio, services }} />
 
       {lengths.length > 0 && (
         <section>
@@ -105,6 +110,49 @@ export function Statistics({ studio }: PanelProps) {
         )}
       </section>
     </div>
+  );
+}
+
+/** What the filled entries score, from the word list. */
+function Scores({ studio, services }: Pick<PanelProps, "studio" | "services">) {
+  const entries = useStudio(studio, (state) => state.view.entries);
+  const scores = useSource(services.autofill.scores);
+  const { average, lowest } = useMemo(
+    () => scoresOf(entries, scores),
+    [entries, scores],
+  );
+  if (lowest.length === 0) return null;
+  return (
+    <section>
+      <h3 className="st-stats-head">{scoreWords.lowest}</h3>
+      <ul>
+        {lowest.map(({ entry, score }) => (
+          <li key={`${entry.dir}-${entry.number}`}>
+            <button
+              type="button"
+              className="sw-row"
+              onClick={() => goToEntry(studio, entry)}
+            >
+              <span className="font-medium tabular-nums">{tagOf(entry)}</span>
+              <span className="min-w-0 truncate font-mono text-caption">
+                {entry.letters}
+              </span>
+              <span className="ml-auto text-caption text-text-muted tabular-nums">
+                {score ?? scoreWords.none}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 mb-0 text-caption text-text-muted">
+        {average !== null && (
+          <span className="text-text">
+            {scoreWords.averageIs({ score: average })}{" "}
+          </span>
+        )}
+        {scoreWords.hint}
+      </p>
+    </section>
   );
 }
 

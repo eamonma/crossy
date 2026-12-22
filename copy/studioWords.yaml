@@ -218,12 +218,15 @@ messages:
   studioWords.fill.goHardest:
     text: "Go to hardest entry"
     note: "Button. Selects the unfilled entry with the fewest words that fit."
+  studioWords.fill.moreActions:
+    text: "More ways to fill"
+    note: "Button on a phone that opens a menu of the actions there is no room for."
   studioWords.fill.gridFilled:
     text: "Every square is filled."
     note: "In place of the buttons that fill the grid."
   studioWords.fill.minScore:
     text: "Minimum score"
-    note: "Label of a choice of 50, 60, 70 or 80."
+    note: "Label of a choice of 50, 60 or 80."
   studioWords.fill.minScoreHint:
     text: "The lowest score autofill may use. A higher one gives better words and makes the grid harder to fill."
     note: "Explains Minimum score."
@@ -305,10 +308,6 @@ messages:
   studioWords.problems.unignore:
     text: "Stop ignoring"
     note: "Button beside an ignored warning."
-  studioWords.problems.announce:
-    text: "New: {text}"
-    args: { text: string }
-    note: "Spoken once when an error or warning appears."
   studioWords.problems.error.squareEmpty:
     text: "{count, plural, one {# square is empty.} other {# squares are empty.}}"
     args: { count: number }
@@ -453,6 +452,9 @@ messages:
   studioWords.wordList.excluded.add:
     text: "Exclude"
     note: "Button beside that field."
+  studioWords.wordList.source:
+    text: "Where it comes from"
+    note: "Link to the word list's own page."
   studioWords.wordList.about:
     text: "{name}, {count} words. {copyright}. {licence} licence."
     args: { name: string, count: string, copyright: string, licence: string }
@@ -478,6 +480,9 @@ messages:
     text: "{answer} is already a theme entry."
     args: { answer: string }
     note: "What was typed was added before."
+  studioWords.theme.list:
+    text: "Your theme entries"
+    note: "The list's name for a screen reader."
   studioWords.theme.written:
     text: "How {answer} is written"
     args: { answer: string }
@@ -506,6 +511,9 @@ messages:
     text: "Remove {answer}"
     args: { answer: string }
     note: "Button. It stops being a theme entry. Its letters stay in the grid."
+  studioWords.theme.removeShort:
+    text: "Remove"
+    note: "The same button, as it is drawn on the entry's own row."
   studioWords.theme.find:
     text: "Find a place"
     note: "Button on a theme entry that is not in the grid."
@@ -557,9 +565,10 @@ messages:
     note: "Why Build a grid is off."
 
   # Statistics
-  studioWords.scores.average:
-    text: "Average score"
-    note: "A count in the Statistics panel, from the word list."
+  studioWords.scores.averageIs:
+    text: "The average is {score}."
+    args: { score: number }
+    note: "Under the lowest-scored entries: the average score of every filled entry."
   studioWords.scores.lowest:
     text: "Lowest-scored entries"
     note: "Heading in the Statistics panel."

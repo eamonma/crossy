@@ -613,6 +613,16 @@ export function createAutofillSession({
     words,
     scores,
     askWords: (question) => void lookForWords(question),
+    surveyWith: ({ letters, without }) =>
+      fill.survey({
+        ...gridRequest(
+          studio.read().document,
+          new Set(without),
+          rules(),
+          letters,
+        ),
+        requestId: newId("with"),
+      }),
     findWords: (pattern, limit) =>
       fill.findWords({
         ...wordsRequest(studio.read().document, pattern, limit, rules()),
@@ -623,9 +633,9 @@ export function createAutofillSession({
     cannotBuild: () => cannotBuild(studio.read().document),
     resume,
     stop() {
-      const state = run.read();
-      if (state.status !== "working" || current === null) return;
-      fill.cancel(current.id);
+      // Its letters may be waiting to be drawn: whoever presses Stop wants to be done.
+      current?.place?.();
+      if (run.read().status === "working") fill.cancel(current!.id);
     },
     findFixes() {
       if (fixes.read().status !== "idle") return;

@@ -5,6 +5,7 @@ import type { DefinitionSource } from "../definitions";
 import type { FillPort, FillRequest, FillResult } from "../fill";
 import { DEFAULT_PREFERENCES } from "../preferences";
 import type { PreferenceStore, StudioPreferences } from "../preferences";
+import { createIgnoredWarnings } from "../../storage/ignoredWarnings";
 import { createOwnWords } from "../../storage/ownWords";
 import { publishNotAvailable } from "../publish";
 import type { LayoutControls, LayoutState } from "../layout";
@@ -102,6 +103,7 @@ export function fakeServices(
   return {
     fill: fakeFill(),
     ownWords: createOwnWords(null),
+    ignored: createIgnoredWarnings(null),
     autofill: fakeAutofill(),
     definitions: fakeDefinitions,
     publish: publishNotAvailable,

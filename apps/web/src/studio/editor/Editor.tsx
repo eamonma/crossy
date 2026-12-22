@@ -42,6 +42,7 @@ import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
 import { StudioBoard } from "../board";
 import { BOOK, panelTitle } from "../panels";
+import { ProblemsAnnouncer } from "../panels/Problems";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
 import { baseActions } from "./baseActions";
@@ -307,6 +308,7 @@ export function Editor({
       <span className="sr-only" role="status">
         {said}
       </span>
+      <ProblemsAnnouncer studio={studio} services={services} />
       <Notice
         message={notice}
         onDone={useCallback(() => setNotice(null), [])}
