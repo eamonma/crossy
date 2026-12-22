@@ -2,13 +2,7 @@
   "growthReason": "type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
   "apps/web/src/App.tsx": {
     "raw-color": {
-      "#3e63dd": 2,
       "#b9a88d": 1
-    }
-  },
-  "apps/web/src/LiveApp.tsx": {
-    "raw-color": {
-      "#3e63dd": 2
     }
   },
   "apps/web/src/crosstopher/Crosstopher.tsx": {
