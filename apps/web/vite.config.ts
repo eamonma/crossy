@@ -6,13 +6,18 @@ import { defineConfig } from "vitest/config";
 
 // The copy catalog's pseudo-locale (docs/design/copy-catalog.md §6): with CROSSY_COPY_PSEUDO=1
 // (`pnpm dev:pseudo`), the web app reads the accented, lengthened table that
-// `pnpm copy:gen --pseudo` writes in place of @crossy/copy/web, so text that is not from the
-// catalog and text that truncates show up before any translation exists. Never in a build or test.
-const pseudoTable = fileURLToPath(
-  new URL("../../packages/copy/generated/pseudo/web.ts", import.meta.url),
-);
+// `pnpm copy:gen --pseudo` writes in place of @crossy/copy/web and @crossy/copy/studio, so text
+// that is not from the catalog and text that truncates show up before any translation exists.
+// Never in a build or test.
+const pseudoTable = (table: "web" | "studio"): string =>
+  fileURLToPath(
+    new URL(
+      `../../packages/copy/generated/pseudo/${table}.ts`,
+      import.meta.url,
+    ),
+  );
 const pseudo = process.env.CROSSY_COPY_PSEUDO === "1";
-if (pseudo && !existsSync(pseudoTable))
+if (pseudo && !existsSync(pseudoTable("studio")))
   throw new Error(
     "No pseudo-locale table: run `pnpm copy:gen --pseudo` first.",
   );
@@ -32,7 +37,13 @@ export default defineConfig({
         replacement: fileURLToPath(new URL("./src", import.meta.url)),
       },
       ...(pseudo
-        ? [{ find: /^@crossy\/copy\/web$/, replacement: pseudoTable }]
+        ? [
+            { find: /^@crossy\/copy\/web$/, replacement: pseudoTable("web") },
+            {
+              find: /^@crossy\/copy\/studio$/,
+              replacement: pseudoTable("studio"),
+            },
+          ]
         : []),
     ],
   },

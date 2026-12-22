@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./web": "./generated/web.ts",
+    "./studio": "./generated/studio.ts",
     "./extension": "./generated/extension.ts",
     "./server": "./generated/server.ts",
     "./meta": "./src/meta.ts"
