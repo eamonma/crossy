@@ -37,11 +37,17 @@ import {
 import { isMacPlatform } from "../../shortcuts/chords";
 import { keyHint } from "../actions/rows";
 import { useStudio } from "../contracts";
-import type { SaveState, StudioStore, SyncNotice } from "../contracts";
+import type {
+  PuzzleOnline,
+  SaveState,
+  StudioStore,
+  SyncNotice,
+} from "../contracts";
 import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { MORE_LAYOUTS, PRESETS, STEPS, keyOfStep } from "../layout/presets";
 import { findingsOf } from "../panels/findings";
+import { PublishButton } from "../publishing/PublishButton";
 import { stepsLeft } from "./steps";
 import type { StepsLeft } from "./steps";
 import { ToolSwitch } from "./ToolSwitch";
@@ -53,6 +59,8 @@ const canHover = (): boolean => !window.matchMedia("(hover: none)").matches;
 export interface TopBarProps {
   studio: StudioStore;
   account: SyncNotice | null;
+  /** What was published of it. Absent where nothing can be. */
+  online: PuzzleOnline | undefined;
   /** The row of commands under the bar is showing, and has the switch for what a click does. */
   toolbar: boolean;
   layouts: LayoutStore;
@@ -129,16 +137,13 @@ export function TopBar(props: TopBarProps) {
             </IconButton>
           </div>
           {!props.toolbar && <ToolSwitch studio={props.studio} />}
-          <Button
-            variant={
-              // A warning never makes publishing wait.
-              errors || props.publishInReview ? "secondary" : "default"
-            }
-            size="lg"
+          <PublishButton
+            studio={props.studio}
+            online={props.online}
+            // A warning never makes publishing wait.
+            waits={errors || props.publishInReview}
             onClick={props.onPublish}
-          >
-            {words.publish}
-          </Button>
+          />
         </>
       )}
       <IconButton

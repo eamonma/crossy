@@ -28,6 +28,7 @@ import {
 } from "./findings";
 import { namer } from "./useSelected";
 import { readClues, writeClue } from "../clues/view";
+import { useStanding } from "../publishing/standing";
 import { goToPanel } from "./goToPanel";
 import "./panels.css";
 import { Figures } from "../Figures";
@@ -48,6 +49,7 @@ export function Problems({ Foot, ...props }: PanelProps) {
   const { errors, warnings, ignored, clues } = useFindings(studio, services);
   const wrong = errors.filter(isWrong);
   const unfinished = errors.filter((error) => !isWrong(error));
+  const { standing, known } = useStanding(studio, services.online);
   const clear = warnings.length === 0 && clues === 0;
   const [showIgnored, setShowIgnored] = useState(false);
   const setIgnored = (warning: Warning, on: boolean): void =>
@@ -92,15 +94,26 @@ export function Problems({ Foot, ...props }: PanelProps) {
     <div className="sw-panel" data-form={form}>
       <div className="sw-top">
         <Verdict
-          left={errors.length}
           kind={
             wrong.length > 0
               ? "wrong"
               : unfinished.length > 0
                 ? "unfinished"
-                : "ready"
+                : standing === "published"
+                  ? "published"
+                  : "ready"
           }
-          clear={clear}
+          line={
+            errors.length > 0
+              ? text.toDoFirst({ count: errors.length })
+              : standing !== "published"
+                ? clear
+                  ? text.clear
+                  : text.readyWithWarnings
+                : known
+                  ? Copy.studioPublish.published.nothingNew
+                  : null
+          }
         />
       </div>
       <div className="sw-scroll flex flex-col gap-5 text-ui">
@@ -140,33 +153,37 @@ export function Problems({ Foot, ...props }: PanelProps) {
   );
 }
 
-/** Whether the puzzle can be published, and if not, how many things are in the way. */
+/** Whether the puzzle can be published, and if not, how many things are in the way. Published and not
+ * changed since, there is nothing to publish. */
 function Verdict({
-  left,
   kind,
-  clear,
+  line,
 }: {
-  left: number;
-  kind: "wrong" | "unfinished" | "ready";
-  clear: boolean;
+  kind: "wrong" | "unfinished" | "ready" | "published";
+  line: string | null;
 }) {
+  const done = kind === "ready" || kind === "published";
   return (
     // Keyed so that "Ready to publish" arrives, and a count that moves does not.
-    <div className="sw-verdict" data-kind={kind} key={String(kind === "ready")}>
-      <Mark kind={kind} />
+    <div
+      className="sw-verdict"
+      data-kind={done ? "ready" : kind}
+      key={String(done)}
+    >
+      <Mark kind={done ? "ready" : kind} />
       <div className="min-w-0">
         <h2 className="m-0 text-lead font-semibold">
-          {kind === "ready" ? text.ready : text.notReady}
+          {kind === "published"
+            ? Copy.studioPublish.published.now
+            : kind === "ready"
+              ? text.ready
+              : text.notReady}
         </h2>
-        <p className="m-0 text-ui text-text-muted">
-          {kind !== "ready" ? (
-            <Figures>{text.toDoFirst({ count: left })}</Figures>
-          ) : clear ? (
-            text.clear
-          ) : (
-            text.readyWithWarnings
-          )}
-        </p>
+        {line !== null && (
+          <p className="m-0 text-ui text-text-muted">
+            <Figures>{line}</Figures>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -402,8 +419,12 @@ export function ProblemsAnnouncer({
   services,
 }: {
   studio: StudioStore;
-  services: Pick<StudioServices, "autofill" | "ignored" | "definitions">;
+  services: Pick<
+    StudioServices,
+    "autofill" | "ignored" | "definitions" | "online"
+  >;
 }) {
+  const { standing } = useStanding(studio, services.online);
   const view = useStudio(studio, (s) => s.view);
   const { errors, warnings } = useFindings(studio, services);
   const trouble = useSource(services.autofill.survey, (s) =>
@@ -413,7 +434,7 @@ export function ProblemsAnnouncer({
     ...(trouble === null ? [] : [troubleText(trouble, namer(view))]),
     // What every puzzle has until it is done is not news. That it is done is.
     ...errors.filter(isWrong).map(errorLine),
-    ...(errors.length === 0 ? [text.ready] : []),
+    ...(errors.length === 0 && standing !== "published" ? [text.ready] : []),
     ...warnings.map(warningLine),
   ];
   const now = lines.join("\n");

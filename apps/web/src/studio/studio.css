@@ -386,9 +386,13 @@
   }
 }
 
+/* The narrowest window that is not a phone, beside the app's sidebar. */
 @container st-bar (max-width: 45rem) {
   .st-title {
-    min-width: 6rem;
+    min-width: 5.5rem;
+  }
+  .st-step {
+    padding: 0 var(--spacing-1);
   }
 }
 

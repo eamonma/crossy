@@ -70,3 +70,21 @@
   line-height: 1.25rem;
   cursor: pointer;
 }
+
+/* ---- The bar's button ---- */
+.sp-standing {
+  display: grid;
+  justify-items: center;
+}
+.sp-standing > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  gap: var(--spacing-1);
+  align-items: center;
+}
+.sp-standing > [aria-hidden] {
+  visibility: hidden;
+}
+.sp-standing svg {
+  color: var(--color-success-text);
+}

@@ -4,11 +4,21 @@
 import { NotPublishable, canonical, compile, migrate } from "@crossy/studio";
 import type { PuzzleView, StudioDocument } from "../contracts";
 
+/** Once for each version of the puzzle, however many places ask. */
+const known = new WeakMap<StudioDocument, string | null>();
 /** Null when the puzzle has errors, so there is nothing people would solve. */
 export function printOf(
   document: StudioDocument,
   view?: PuzzleView,
 ): string | null {
+  let print = known.get(document);
+  if (print === undefined) {
+    print = made(document, view);
+    known.set(document, print);
+  }
+  return print;
+}
+function made(document: StudioDocument, view?: PuzzleView): string | null {
   try {
     return hash(canonical(compile(migrate(document), view)));
   } catch (error) {

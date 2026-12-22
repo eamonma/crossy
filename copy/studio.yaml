@@ -238,9 +238,6 @@ messages:
   studio.editor.notSaved:
     text: Not saved
     note: Beside the title when the last change could not be saved.
-  studio.editor.publish:
-    text: Publish puzzle
-    note: Button in the top bar. It leads to Errors and warnings, where the puzzle is published.
   studio.editor.publishLeft:
     text: This puzzle isn't ready to publish. Errors and warnings lists what is left.
     note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.

@@ -426,6 +426,7 @@ export function Editor({
       <TopBar
         studio={studio}
         account={account}
+        online={online}
         toolbar={showToolbar}
         layouts={{
           ...layouts,

@@ -3,7 +3,7 @@
 // published again. Against the real API, session service and Postgres. Nothing waits for a time.
 
 import { chromium, expect, test } from "@playwright/test";
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 
@@ -29,7 +29,7 @@ test.afterAll(async () => {
 const ROWS = ["CAT", "ORE", "WED"];
 const says = (page: Page, text: string | RegExp) =>
   expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
-const button = (page: Page, name: string) =>
+const button = (page: Page | Locator, name: string) =>
   page.getByRole("button", { name, exact: true });
 
 /** Start a room from Publish, and open it as the friend does, from the link the maker copies. */
@@ -78,12 +78,21 @@ test("a puzzle is made, published, solved by a friend, corrected and published a
   }
 
   await page.getByRole("radio", { name: /^Review,/ }).click();
-  // The bar's button of the same name only leads here.
-  await page
-    .locator('[data-panel="problems"]')
-    .getByRole("button", { name: "Publish puzzle", exact: true })
-    .click();
+  // The bar's button of the same name only leads here. It says where the puzzle stands, and the
+  // steps beside it do not move for what it says.
+  const panel = page.locator('[data-panel="problems"]');
+  const bar = (name: string) =>
+    page.locator(".st-bar").getByRole("button", { name, exact: true });
+  const steps = () => page.getByRole("radiogroup", { name: "Steps" });
+  await expect(bar("Publish puzzle")).toBeVisible();
+  const at = await steps().boundingBox();
+  await button(panel, "Publish puzzle").click();
   await says(page, /^Published just now$/);
+  await expect(bar("Published")).toBeVisible();
+  await expect(panel.getByRole("heading", { level: 2 })).toHaveText(
+    "Published",
+  );
+  expect(await steps().boundingBox()).toEqual(at);
 
   const first = await room(page);
   await says(first, "Clue number 1");
@@ -114,8 +123,11 @@ test("a puzzle is made, published, solved by a friend, corrected and published a
   await page.keyboard.type(", put right");
   await page.getByRole("radio", { name: /^Review,/ }).click();
   await says(page, "Changed since you published");
-  await button(page, "Publish the changes").click();
+  await expect(bar("Publish the changes")).toBeVisible();
+  expect(await steps().boundingBox()).toEqual(at);
+  await button(panel, "Publish the changes").click();
   await says(page, /^Published just now$/);
+  await expect(bar("Published")).toBeVisible();
 
   const second = await room(page);
   await says(second, /, put right/);

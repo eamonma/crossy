@@ -107,7 +107,11 @@ counts what stops the puzzle being published, by the rows of its list. A warning
 
 The list in Review says first whether the puzzle can be published: Ready to publish, or Not ready to
 publish and how many things to do first. Then come Errors, To finish and Warnings, in that order. An
-unfinished puzzle has nothing wrong in it, so a missing clue is never called an error on screen.
+unfinished puzzle has nothing wrong in it, so a missing clue is never called an error on screen. With
+no changes since it was published, the first line is Published.
+
+The button in the top bar says where the puzzle stands, and leads to Review: Publish puzzle,
+Published, or Publish the changes.
 
 ## Rules for messages
 

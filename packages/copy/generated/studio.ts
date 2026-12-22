@@ -374,11 +374,6 @@ export const studio = {
      */
     notSaved: "Not saved",
     /**
-     * Publish puzzle
-     * Note: Button in the top bar. It leads to Errors and warnings, where the puzzle is published.
-     */
-    publish: "Publish puzzle",
-    /**
      * This puzzle isn't ready to publish. Errors and warnings lists what is left.
      * Note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
      */
@@ -3841,7 +3836,7 @@ export const studioPublish = {
   publish: {
     /**
      * Publish puzzle
-     * Note: The one filled button when nothing is left to fix. It puts a copy of the puzzle where people can solve it.
+     * Note: The one filled button when nothing is left to fix. The button in the top bar says so too until the puzzle is published, and leads to Review. It puts a copy of the puzzle where people can solve it.
      */
     action: "Publish puzzle",
     /**
@@ -3851,9 +3846,19 @@ export const studioPublish = {
     ready: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing.",
     /**
      * Fix the errors above, then you can publish.
-     * Note: In place of the button while there are errors. The list over it names them.
+     * Note: In place of the button while there are errors and everything else is finished. The list over the line names them.
      */
     fix: "Fix the errors above, then you can publish.",
+    /**
+     * Finish what is above, then you can publish.
+     * Note: In place of the button while nothing is wrong and something is not done yet, such as a clue. The list over the line is headed To finish.
+     */
+    finish: "Finish what is above, then you can publish.",
+    /**
+     * Fix the errors above and finish the rest, then you can publish.
+     * Note: In place of the button while there are both errors and things to finish.
+     */
+    fixAndFinish: "Fix the errors above and finish the rest, then you can publish.",
     /**
      * Saving your changes…
      * Note: After Publish puzzle is pressed, while the last changes are saved.
@@ -3982,14 +3987,19 @@ export const studioPublish = {
     changedBody: (args: { ago: string }): string => "New rooms still get the puzzle you published " + args.ago + ". Rooms already playing keep the puzzle they started with.",
     /**
      * Publish the changes
-     * Note: The filled button when a published puzzle has changed.
+     * Note: The filled button when a published puzzle has changed. The button in the top bar says so too, and leads to Review.
      */
     publishChanges: "Publish the changes",
     /**
-     * Fix the errors above, then you can publish the changes.
-     * Note: In place of that button while there are errors.
+     * Published
+     * Note: What the button in the top bar says, and the heading of the panel in Review, while what people solve is the puzzle as it stands. The button leads to Review.
      */
-    fixChanges: "Fix the errors above, then you can publish the changes.",
+    now: "Published",
+    /**
+     * There are no changes to publish.
+     * Note: Under that heading in Review.
+     */
+    nothingNew: "There are no changes to publish.",
     /**
      * Withdrawn {ago}
      * Note: Heading for a puzzle that was published and taken back. ago is a relative time.

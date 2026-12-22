@@ -20,12 +20,13 @@ import { useStudio } from "../contracts";
 import type {
   CannotPublish,
   PanelProps,
+  Problem,
   PublishStop,
   PublishingState,
   PuzzleOnline,
   StudioStore,
 } from "../contracts";
-import { findingsOf } from "../panels/findings";
+import { findingsOf, isWrong } from "../panels/findings";
 import { printOf } from "./print";
 import { viewOf } from "./view";
 import type { PublishView } from "./view";
@@ -68,7 +69,16 @@ function Foot({
   );
 }
 
-const ErrorsToFix = () => <p className="sp-line">{words.publish.fix}</p>;
+/** In the words of the list over it: errors, or what is only not finished. */
+function InTheWay({ errors }: { errors: readonly Problem[] }) {
+  const { fix, finish, fixAndFinish } = words.publish;
+  const line = errors.every(isWrong)
+    ? fix
+    : errors.some(isWrong)
+      ? fixAndFinish
+      : finish;
+  return <p className="sp-line">{line}</p>;
+}
 
 function Stage({
   view,
@@ -86,7 +96,7 @@ function Stage({
     case "unknown":
       return null;
     case "notReady":
-      return <ErrorsToFix />;
+      return <InTheWay errors={view.errors} />;
     case "cannot":
       // The line over it has said the same, about the press that has just come to nothing.
       return state.stop?.why === view.hurdle ? null : (
@@ -128,7 +138,7 @@ function Stage({
             })}
           </p>
           {view.errors.length > 0 ? (
-            <p className="sp-line">{words.published.fixChanges}</p>
+            <InTheWay errors={view.errors} />
           ) : (
             <Main label={words.published.publishChanges} onClick={publish} />
           )}
@@ -146,7 +156,7 @@ function Stage({
           </Heading>
           <p className="sp-line sp-quiet">{words.published.withdrawnBody}</p>
           {view.errors.length > 0 ? (
-            <ErrorsToFix />
+            <InTheWay errors={view.errors} />
           ) : (
             <Main label={words.publish.action} onClick={publish} />
           )}

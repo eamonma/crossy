@@ -12,8 +12,11 @@ import type { Command, PublishingPort, StudioDocument } from "../contracts";
 import { NOBODY } from "../account/browser.test-util";
 import { VersionList } from "../versions/VersionList";
 import { withVersions } from "../versions/WithVersions";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Problems } from "../panels/Problems";
 import { DeletePublished } from "./DeletePublished";
 import { openPanels } from "./panels.test-util";
+import { PublishButton } from "./PublishButton";
 import { ReviewFoot } from "./ReviewFoot";
 
 type Opened = Awaited<ReturnType<typeof openPanels>>;
@@ -118,9 +121,9 @@ const square = (name: string): Element | undefined =>
   );
 
 describe("the foot of Errors and warnings", () => {
-  it("says there are errors to fix, and has no button until there is nothing", async () => {
+  it("says what is to finish, and has no button until there is nothing", async () => {
     const { puzzle } = await show(ready(""));
-    await reads(publish.publish.fix);
+    await reads(publish.publish.finish);
     expect(filled()).toEqual([]);
     await doing(() =>
       puzzle.store.run({ type: "setMeta", meta: { title: "Pets" } }),
@@ -181,6 +184,123 @@ describe("the foot of Errors and warnings", () => {
     await reads(publish.cannot.signedOut);
     expect(filled()).toEqual([]);
     expect(button(publish.cannot.signIn)).toBeDefined();
+  });
+});
+
+/** CAT's clue names an entry the grid does not have. */
+const lost: Command = {
+  type: "editClue",
+  letters: "CAT",
+  clueId: "CAT",
+  parts: [{ t: "See " }, { ref: { dir: "across", row: 8, col: 8 } }],
+};
+const titled = (title: string): Command => ({
+  type: "setMeta",
+  meta: { title },
+});
+
+describe("what is in the way, in the foot's words", () => {
+  it.each([
+    ["an error", "Pets", [lost], publish.publish.fix],
+    ["what is not finished", "", [], publish.publish.finish],
+    ["both", "", [lost], publish.publish.fixAndFinish],
+  ])("names %s", async (_what, title, commands, line) => {
+    const { puzzle } = await show(ready(title));
+    await doing(() => commands.forEach((one) => puzzle.store.run(one)));
+    await reads(line);
+  });
+
+  it("says the same of changes to what is published", async () => {
+    const { puzzle } = await show();
+    await press(publish.publish.action);
+    await reads(publish.published.body);
+    await doing(() => puzzle.store.run(titled("")));
+    await reads(publish.published.changed);
+    await reads(publish.publish.finish);
+  });
+});
+
+describe("where the puzzle stands", () => {
+  /** Its words are every label it can have, so `press` finds the button in the foot. */
+  const bar = () => document.querySelector<HTMLElement>("header button")!;
+  const verdict = () =>
+    document.querySelector(".sw-verdict")?.textContent?.trim();
+  /** The bar's button and Review, as the frame has them. */
+  async function both(puzzle = ready()): Promise<Opened & { go: () => void }> {
+    opened = await openPanels(puzzle);
+    const { props, online } = opened;
+    const go = vi.fn();
+    await doing(() =>
+      root.render(
+        <TooltipProvider>
+          <header>
+            <PublishButton
+              studio={props.studio}
+              online={online}
+              waits={false}
+              onClick={go}
+            />
+          </header>
+          <Problems {...props} Foot={ReviewFoot} />
+        </TooltipProvider>,
+      ),
+    );
+    return { ...opened, go };
+  }
+  const barReads = (name: string) =>
+    vi.waitFor(async () => {
+      await doing(() => {});
+      expect(bar().getAttribute("aria-label")).toBe(name);
+    });
+
+  it("is in the bar and in Review's first line: not published, published, changed since", async () => {
+    const { puzzle, go } = await both();
+    expect(bar().getAttribute("aria-label")).toBe(publish.publish.action);
+    expect(verdict()).toMatch(/^Ready to publish/);
+
+    await press(publish.publish.action);
+    await barReads(publish.published.now);
+    expect(bar().dataset["variant"]).toBe("secondary");
+    expect(verdict()).toBe(
+      `${publish.published.now}${publish.published.nothingNew}`,
+    );
+
+    await doing(() => puzzle.store.run(says("It purrs")));
+    await barReads(publish.published.publishChanges);
+    expect(bar().dataset["variant"]).toBe("default");
+    expect(verdict()).toMatch(/^Ready to publish/);
+    // Taken back, there is nothing to publish again.
+    await doing(() => puzzle.store.undo());
+    await barReads(publish.published.now);
+
+    await doing(() => puzzle.store.run(titled("")));
+    await barReads(publish.published.publishChanges);
+    expect(verdict()).toMatch(/^Not ready to publish/);
+
+    await doing(() => bar().click());
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not published again once it is withdrawn", async () => {
+    const { online } = await both();
+    await press(publish.publish.action);
+    await barReads(publish.published.now);
+    await doing(() => online.publishing.withdraw());
+    await barReads(publish.publish.action);
+    expect(verdict()).toMatch(/^Ready to publish/);
+  });
+
+  it("the button keeps one width: every label it can have is laid out in it", async () => {
+    await both();
+    const laid = [...bar().querySelectorAll(".sp-standing > span")];
+    expect(laid.map((one) => one.textContent)).toEqual([
+      publish.publish.action,
+      publish.published.now,
+      publish.published.publishChanges,
+    ]);
+    expect(laid.filter((one) => !one.hasAttribute("aria-hidden"))).toHaveLength(
+      1,
+    );
   });
 });
 
