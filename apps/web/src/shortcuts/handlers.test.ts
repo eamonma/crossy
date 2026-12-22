@@ -75,6 +75,17 @@ const HANDLERS: Record<string, Entry> = {
   "endgame/EndgameBar.tsx": {
     widget: "The Story scrubber, a slider: its arrows step it.",
   },
+  "studio/clues/ClueField.tsx": {
+    widget:
+      "The Studio's clue field: italic, and the puzzle's own undo and redo in place of the browser's.",
+  },
+  "studio/clues/ClueList.tsx": {
+    widget: "The Studio's clue list: arrows move between entries.",
+  },
+  "studio/clues/EntryPage.tsx": {
+    widget:
+      "An entry's page in the Studio: Enter moves on, and its own chords mark a clue final, start a draft and show the definition, drawn beside their buttons.",
+  },
   "ui/MomentumRibbon.tsx": {
     widget: "The replay scrubber, a slider: arrows, Home and End seek.",
   },

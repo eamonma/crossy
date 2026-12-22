@@ -24,6 +24,13 @@ export const studioClues = {
    * Note: Title of the panel and the screen where clues are written.
    */
   title: "Clues",
+  view: {
+    /**
+     * Write
+     * Note: Choice beside studioClues.review.title. The view where clues are written.
+     */
+    write: "Write",
+  },
   list: {
     /**
      * Clue list
@@ -140,10 +147,17 @@ export const studioClues = {
       }
     },
     /**
-     * Add as suggestions
-     * Note: Button after studioClues.list.offer. Adds each saved clue to its entry, for the maker to accept or change.
+     * {count, plural, one {Add it as a suggestion} other {Add them as suggestions}}
+     * Note: Button after studioClues.list.offer, with the same count. Adds each saved clue to its entry, for the maker to accept or change.
      */
-    useSaved: "Add as suggestions",
+    useSaved: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Add it as a suggestion";
+        default:
+          return "Add them as suggestions";
+      }
+    },
   },
   state: {
     /**
@@ -495,10 +509,10 @@ export const studioClues = {
      */
     forThis: "From your saved clues",
     /**
-     * Add as draft
-     * Note: Button beside a saved clue. Adds it to the entry.
+     * Add as suggestion
+     * Note: Button beside a saved clue. Adds it to the entry, for the maker to accept or change.
      */
-    add: "Add as draft",
+    add: "Add as suggestion",
     /**
      * Search by answer
      * Note: Label of the search field in the list of saved clues.

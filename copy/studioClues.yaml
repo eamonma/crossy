@@ -17,6 +17,10 @@ messages:
     text: Clues
     note: Title of the panel and the screen where clues are written.
 
+  studioClues.view.write:
+    text: Write
+    note: Choice beside studioClues.review.title. The view where clues are written.
+
   # The clue list
 
   studioClues.list.label:
@@ -71,8 +75,9 @@ messages:
     args: { count: number }
     note: Shown over the clue list when the maker has used an answer before. count is how many entries without a clue have a saved one. The button after it is studioClues.list.useSaved.
   studioClues.list.useSaved:
-    text: Add as suggestions
-    note: Button after studioClues.list.offer. Adds each saved clue to its entry, for the maker to accept or change.
+    text: "{count, plural, one {Add it as a suggestion} other {Add them as suggestions}}"
+    args: { count: number }
+    note: Button after studioClues.list.offer, with the same count. Adds each saved clue to its entry, for the maker to accept or change.
 
   # The state of an entry's clue
 
@@ -280,8 +285,8 @@ messages:
     text: From your saved clues
     note: Heading over saved clues for the answer on the page.
   studioClues.saved.add:
-    text: Add as draft
-    note: Button beside a saved clue. Adds it to the entry.
+    text: Add as suggestion
+    note: Button beside a saved clue. Adds it to the entry, for the maker to accept or change.
   studioClues.saved.search:
     text: Search by answer
     note: Label of the search field in the list of saved clues.

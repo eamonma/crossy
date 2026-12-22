@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- The clue editor on an invented puzzle: `pnpm --filter @crossy/web dev`, then
+     /src/studio/clues/lab/index.html. The dev server alone serves this page; no build holds it.
+     `?view=review` opens the review, `?empty` starts with no clues, `?locked` shows the puzzle
+     open in another tab, `?theme=dark` is dark, `?at=35A` picks an entry,
+     `?ask` hides definitions until asked, `?panel=820` is the Clues panel at that width. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Clues lab</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./ClueLab.tsx"></script>
+  </body>
+</html>

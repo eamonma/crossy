@@ -1,0 +1,338 @@
+/* The clue screens. Sizes and shapes that no utility names; colour and type stay on the tokens.
+   The page is laid out by its own width, not the window's: it stands in a panel, a column or a
+   phone. */
+
+.sc-editor {
+  container-type: size;
+  container-name: editor;
+}
+
+/* Under a finger every control is 44px tall, past the face it draws. */
+@media (pointer: coarse) {
+  .sc-editor,
+  .sc-sheet {
+    & [data-slot="button"],
+    & [data-slot="label"] {
+      position: relative;
+    }
+    & [data-slot="button"]::after,
+    & [data-slot="label"]::after {
+      content: "";
+      position: absolute;
+      inset: 50% 0 auto;
+      height: max(100%, var(--grid-touch-target));
+      transform: translateY(-50%);
+    }
+  }
+}
+
+.sc-desk {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr) 20rem;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+@container editor (max-width: 72rem) {
+  .sc-desk {
+    grid-template-columns: 18rem minmax(0, 1fr) 16rem;
+  }
+}
+.sc-desk[data-columns="2"] {
+  grid-template-columns: 18rem minmax(0, 1fr);
+}
+
+.sc-page {
+  container-type: inline-size;
+  container-name: page;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: 1.5rem 1.5rem 2.5rem;
+}
+@container editor (max-width: 40rem) {
+  .sc-page {
+    gap: 1rem;
+    padding: 0.75rem 1rem 1.5rem;
+  }
+}
+
+/* The clue and its warnings: side by side where there is room, so the warnings are beside the
+   words they are about. */
+.sc-write-row {
+  display: grid;
+  gap: 0.75rem 1.5rem;
+}
+.sc-notes {
+  min-width: 0;
+}
+@container page (min-width: 38rem) {
+  .sc-write-row {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+  }
+  .sc-notes {
+    padding-top: 2.5rem;
+  }
+}
+@container page (min-width: 30rem) {
+  .sc-difficulty {
+    margin-left: auto;
+  }
+}
+
+.sc-write {
+  min-width: 0;
+}
+.sc-field {
+  min-height: 5.5rem;
+  margin-top: 0.25rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.sc-field[data-empty]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.sc-warning {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.sc-warning > .sc-state {
+  margin-top: 0.3rem;
+}
+
+/* The answer in squares. They shrink together so the longest answer stays on one line. */
+.sc-answer {
+  display: flex;
+}
+.sc-answer > span {
+  flex: 0 1 2.25rem;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: var(--cell-default);
+  border: 1px solid var(--stroke);
+  margin-left: -1px;
+  color: var(--letter);
+  font-weight: 600;
+  line-height: 1;
+}
+.sc-answer > span:first-child {
+  margin-left: 0;
+}
+.sc-answer > span[data-gap] {
+  margin-left: 0.5rem;
+}
+
+/* A clue's state, told by shape first: a ring, a dashed ring, half, full, a square. */
+.sc-state {
+  display: inline-block;
+  flex: none;
+  position: relative;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: var(--radius-pill);
+}
+.sc-state[data-state="notFilled"] {
+  border-color: var(--color-border-dashed);
+  height: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.sc-state[data-state="suggested"] {
+  border-style: dashed;
+}
+.sc-state[data-state="draft"] {
+  background: linear-gradient(
+    90deg,
+    var(--color-text-muted) 50%,
+    transparent 50%
+  );
+}
+.sc-state[data-state="final"] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+}
+.sc-state[data-state="warning"] {
+  border-color: var(--color-focus-ring);
+  border-radius: var(--radius-2);
+  background: var(--color-focus-ring);
+}
+
+/* One tick for each entry, in the list's order. */
+.sc-ticks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4px, 1fr));
+  gap: 2px;
+}
+.sc-ticks > i {
+  height: 0.625rem;
+  border-radius: 1px;
+  background: var(--color-sand-4);
+}
+.sc-ticks > i[data-state="draft"],
+.sc-ticks > i[data-state="suggested"] {
+  background: var(--color-sand-8);
+}
+.sc-ticks > i[data-state="warning"] {
+  background: var(--color-focus-ring);
+}
+.sc-ticks > i[data-state="final"] {
+  background: var(--color-text);
+}
+.sc-ticks > i[data-current] {
+  outline: 1.5px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.sc-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+.sc-pips > i {
+  width: 3px;
+  height: 0.625rem;
+  border-radius: 1px;
+  background: var(--color-text-muted);
+}
+
+/* An entry in a list: mark, name, answer, difficulty, and the clue under them. */
+.sc-entry {
+  display: grid;
+  grid-template-columns: 0.75rem 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 2.75rem;
+}
+.sc-entry-clue {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-row {
+  min-height: 2.75rem;
+}
+.sc-segment {
+  height: 1.875rem;
+}
+@media (pointer: coarse) {
+  .sc-segment {
+    height: 2.75rem;
+  }
+}
+
+.sc-about {
+  display: grid;
+  gap: 1rem 1.5rem;
+  border-top: 1px dashed var(--color-border-dashed);
+  padding-top: 1.25rem;
+}
+@container page (min-width: 38rem) {
+  .sc-about {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.sc-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  grid-column: 1 / -1;
+}
+
+/* The phone's row of cards. A card's edge shows, which says there is more to the right. */
+.sc-cards {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: none;
+}
+.sc-card > .sc-entry {
+  align-content: start;
+}
+.sc-card {
+  flex: 0 0 62%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* A phone's keyboard takes half the screen: while a clue is typed, the grid makes room. */
+.sc-editor:has(.sc-field:focus) .sc-board {
+  display: none;
+}
+
+/* Keys are drawn where there is a keyboard to press them on. */
+.sc-keys {
+  display: none;
+}
+@media (pointer: fine) {
+  .sc-keys {
+    display: inline-flex;
+    gap: 2px;
+  }
+}
+@container editor (max-width: 40rem) {
+  .sc-wide-only {
+    display: none;
+  }
+}
+
+.sc-review {
+  container-type: inline-size;
+  container-name: review;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+}
+.sc-columns {
+  display: grid;
+  gap: 2rem 3rem;
+}
+@container review (min-width: 44rem) {
+  .sc-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.sc-review-line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.sc-review-more {
+  padding-left: 2.75rem;
+}
+
+.sc-sheet {
+  min-height: 0;
+  max-height: 75dvh;
+  overflow-y: auto;
+}
+/* The clue list scrolls under its own heading. */
+.sc-sheet[data-sheet="list"] {
+  height: 75dvh;
+  overflow: hidden;
+}
+[data-side="right"] > .sc-sheet {
+  height: auto;
+  max-height: none;
+  flex: 1;
+}

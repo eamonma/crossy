@@ -356,7 +356,9 @@ Where the written form comes from, in order:
 - **Repeats.** The repeated-word warning compares the words of written answers, so HOT DOG and
   HOT TUB are caught as well as two identical entries. A repeat that rests on a guess is worded
   as a maybe.
-- **Looking up a definition.** The written form is what is looked up.
+- **Looking up a definition.** Definitions are files on this site, keyed by an answer's letters and
+  named by its first letters, so a request never names the word (INV-S11). They carry the written
+  form too, which is the fourth source: after a word list's, before a guess.
 - **Import and export.** ipuz carries `answer` and `enumeration` per clue; .jpz a word's
   `solution="Big Ben"` and a clue's `format`; .xd the letters only; .puz nothing.
 
