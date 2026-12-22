@@ -110,6 +110,19 @@ cursor. The clue-bar keep-clear rescue stays single-cell: a wrapped clue's talle
 pans only the selected cell clear (above), never the whole word. (Retired 2026-12-05,
 Home Row: the clue slot no longer covers the board, so there is nothing to rescue.)
 
+**The board makes room** (owner direction 2026-12-20; `design/solve/SALIENCE.md` is the rule,
+`vectors/salience/` pins it). While your clue names another clue and a friend is on the
+board, friends' marks and the stickers give up half their strength, and the entry it names
+takes your color at 0.20 in both mark styles, up from 0.07: louder than your word, quieter
+than your square. Pencil on it deepens only as far as 4.5:1 needs. In the outlined style a
+friend's ring stands and only the hairline round their word steps back, unless every square
+of that word is forward. Three pure pieces decide (`Salience`, `SalienceClock`,
+`SaliencePaint`); the grid tells the clock and paints the answer, and draws extra frames
+only through the two legs. `BoardLayer` gives every layer the board paints a tier, and each
+paint call names its layer, so a new mark fails a test until it has one. A call to the room
+(`BoardDuck`) is separate and goes deeper; the deeper wins. The grid takes `makesRoom`, on
+by default. Still owed: the clue list's spoken line for a linked row (Y20).
+
 **Board marks: tint by default, outlines on request** (owner ruling 2026-12-05,
 17.3). #366 shipped "cursor by shape" (below) as the only grammar. Seen on a phone,
 and after a workshop of ten alternatives, the owner reverted it: "I think we should

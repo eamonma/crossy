@@ -230,6 +230,7 @@ struct DemoRoomView: View {
             // composes this room, else the cache-backed fallback.
             reactionSets: reactionSets ?? fallbackReactionSets,
             prefersOutlinedMarks: (typingPrefs ?? fallbackTypingPrefs).outlinedBoardMarks,
+            makesRoom: !ProcessInfo.processInfo.arguments.contains("-demoSalienceOff"),
             // The call's quiet lines (design/solve/FLARE.md F3, F5) on the room's notice.
             onNotice: { notice.post($0) }
         )
