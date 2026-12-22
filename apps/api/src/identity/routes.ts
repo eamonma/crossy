@@ -7,16 +7,20 @@ import { Hono } from "hono";
 import type { AppDeps, ApiEnv } from "../context";
 import { authMiddleware } from "../auth/middleware";
 import { deleteAccount } from "./deletion";
+import type { AccountCleanup } from "./deletion";
 
-/** Build the identity routes bound to the app's ports. */
-export function identityRoutes(deps: AppDeps): Hono<ApiEnv> {
+/** Build the identity routes bound to the app's ports, and to what other modules clean up. */
+export function identityRoutes(
+  deps: AppDeps,
+  cleanups: readonly AccountCleanup[] = [],
+): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   app.use("*", authMiddleware(deps));
 
   // DELETE /account: delete the caller's own account (tombstone + vendor identity + succession).
   app.delete("/", async (c) => {
     const identity = c.get("identity");
-    const result = await deleteAccount(deps, identity.userId);
+    const result = await deleteAccount(deps, identity.userId, cleanups);
     return c.json({
       userId: identity.userId,
       tombstoned: true,

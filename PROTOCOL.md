@@ -854,7 +854,7 @@ The Studio is where people make crosswords. A puzzle being made is one JSON docu
 | `GET /studio/puzzles/{id}/versions` | `{versions, next}`, newest first, each `{id, kind, name, revision, createdAt, progress}`; `limit` and `cursor` as above |
 | `POST /studio/puzzles/{id}/versions` | `{name, revision}` keeps what is saved now under a name; `201` with the version; `412` if the puzzle has moved past `revision` |
 | `GET /studio/puzzles/{id}/versions/{versionId}` | the version with its `document` |
-| `PATCH /studio/puzzles/{id}/versions/{versionId}` | `{name}`; `200` with the version; an automatic version that is given a name becomes a named one |
+| `PATCH /studio/puzzles/{id}/versions/{versionId}` | `{name}`; `200` with the version; a version that is given a name becomes a `named` one |
 | `DELETE /studio/puzzles/{id}/versions/{versionId}` | `204` |
 | `POST /studio/puzzles/{id}/restore` with `If-Match` | `{versionId}`; writes a new revision equal to that version and keeps what it replaced as a `restore` version; `200 {revision, updatedAt}` |
 
@@ -878,9 +878,9 @@ A save whose document equals the stored one is answered `200` with the current r
 
 **The trash.** A deleted puzzle can be restored for 30 days, and is then removed with its versions. While it is there, every route on it but `DELETE` and `undelete` answers `409 PUZZLE_DELETED`. A save is refused this way so that work done on another device is not lost without a word: that device keeps its copy and can restore the puzzle.
 
-**Versions.** `kind` is why a version was kept: `automatic` as the maker worked, `named`, `clash`, or `restore`. The server makes an automatic one when a save arrives more than ten minutes after the last, of the puzzle as it was before that save. Automatic and restore versions are thinned as they age; named and clash ones stay until the maker deletes them. A name is 1 to 200 characters after trimming. Naming the same content the same way twice answers the version that exists, `200`.
+**Versions.** `kind` is why a version was kept: `automatic` as the maker worked, `named`, `clash`, or `restore`. The server makes an automatic one when a save arrives more than ten minutes after the last automatic, clash or restore version, of the puzzle as it was before that save. Automatic and restore versions are thinned as they age, to 50 at most for a puzzle. Named ones stay until the maker deletes them. So do clash ones, up to 200 for a puzzle: past that the oldest goes, so a save that settles a clash is never refused for want of room. A name is 1 to 200 characters after trimming. Naming the same content the same way twice answers the version that exists, `200`.
 
-**Limits.** A request body is at most 1 MB (1,048,576 bytes), refused with `413 DOCUMENT_TOO_LARGE` before it is parsed. An account holds at most 500 puzzles outside the trash, and a puzzle at most 200 named and clash versions; past either is `422 LIMIT_REACHED` with `limit` (`puzzles` or `versions`) and `max`, and nothing is written. Each account may make 60 writes and 600 reads a minute, then gets `429 RATE_LIMITED` with `Retry-After`.
+**Limits.** A request body is at most 1 MB (1,048,576 bytes), refused with `413 DOCUMENT_TOO_LARGE` before it is parsed. An account holds at most 500 puzzles outside the trash (create and undelete), and a puzzle at most 200 named versions (naming one); past either is `422 LIMIT_REACHED` with `limit` (`puzzles` or `versions`) and `max`, and nothing is written. A save is never refused for a count. Each account may make 60 writes and 600 reads a minute, then gets `429 RATE_LIMITED` with `Retry-After`.
 
 **Errors.** Section 12's body, `{error, message}`, with these codes added. The API logs codes and counts, never a document, an address in one, or a title (INV-S11).
 

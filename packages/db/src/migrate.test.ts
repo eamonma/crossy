@@ -1108,6 +1108,153 @@ describe("reaction_events: the replay's reaction log, session appends, API reads
   });
 });
 
+describe("the Studio's tables: a maker's letters, the API's alone (0020; INV-S8, INV-S10; design/studio/ARCHITECTURE.md section 9)", () => {
+  const TABLES = [
+    "studio_puzzles",
+    "studio_snapshots",
+    "studio_versions",
+  ] as const;
+  const puzzleId = randomUUID();
+  const snapshotId = randomUUID();
+  const versionId = randomUUID();
+
+  /** One puzzle with one automatic version, written as the API writes them. */
+  async function seedPuzzle(): Promise<void> {
+    await asRole("crossy_api", async (c) => {
+      await c.query(
+        `insert into studio_puzzles
+           (puzzle_id, owner_id, revision, schema_version, document, document_bytes, digest, title,
+            preset, rows, cols, progress, picture, checkpoint_at, created_at, updated_at)
+         values ($1, $2, 1, 1, '{}', 2, $3, '', 'mini', 1, 1, '{}', '.', now(), now(), now())`,
+        [puzzleId, seed.userId, "a".repeat(64)],
+      );
+      await c.query(
+        `insert into studio_snapshots
+           (snapshot_id, puzzle_id, owner_id, schema_version, document, digest, progress, created_at)
+         values ($1, $2, $3, 1, '{}', $4, '{}', now())`,
+        [snapshotId, puzzleId, seed.userId, "a".repeat(64)],
+      );
+      await c.query(
+        `insert into studio_versions
+           (version_id, puzzle_id, owner_id, snapshot_id, kind, revision, created_at)
+         values ($1, $2, $3, $4, 'automatic', 1, now())`,
+        [versionId, puzzleId, seed.userId, snapshotId],
+      );
+    });
+  }
+  const refused = async (
+    role: string,
+    statement: string,
+    values: unknown[] = [],
+  ): Promise<void> => {
+    await expect(
+      asRole(role, (c) => c.query(statement, values)),
+      `${role}: ${statement}`,
+    ).rejects.toThrow(/permission denied/i);
+  };
+
+  it("INV-S10: the session holds no privilege of any kind on them, nor does a browser's own role", async () => {
+    for (const role of ["crossy_session", "authenticated"])
+      for (const table of TABLES) {
+        const { rows } = await pool.query<{ held: boolean }>(
+          `select bool_or(has_any_column_privilege($1, $2, privilege)) as held
+             from unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) as privilege`,
+          [role, `public.${table}`],
+        );
+        expect(rows[0]?.held, `${role} on ${table}`).toBe(false);
+        await refused(role, `select count(*) from ${table}`);
+        await refused(role, `delete from ${table}`);
+      }
+  });
+
+  it("carries the deny-all RLS tripwire on each (§7)", async () => {
+    const { rows } = await pool.query<{ relname: string }>(
+      "select relname from pg_class where relrowsecurity and relname = any($1) order by relname",
+      [TABLES],
+    );
+    expect(rows.map((r) => r.relname)).toEqual([...TABLES]);
+  });
+
+  it("INV-S8: the api role adds and deletes a snapshot and never changes one, nor a puzzle's owner, nor what a version points at", async () => {
+    await seedPuzzle();
+    await refused("crossy_api", "update studio_snapshots set document = '[]'");
+    await refused(
+      "crossy_api",
+      "update studio_puzzles set owner_id = gen_random_uuid()",
+    );
+    await refused(
+      "crossy_api",
+      "update studio_versions set snapshot_id = gen_random_uuid()",
+    );
+    await asRole("crossy_api", (c) =>
+      c.query(
+        "update studio_versions set kind = 'named', name = 'Before' where version_id = $1",
+        [versionId],
+      ),
+    );
+    // A snapshot a version still points at stays.
+    await expect(
+      asRole("crossy_api", (c) => c.query("delete from studio_snapshots")),
+    ).rejects.toThrow(/studio_versions_snapshot_id/);
+  });
+
+  it("keeps one snapshot of the same content, and a name on named versions alone", async () => {
+    await expect(
+      pool.query(
+        `insert into studio_snapshots
+           (puzzle_id, owner_id, schema_version, document, digest, progress, created_at)
+         values ($1, $2, 1, '{}', $3, '{}', now())`,
+        [puzzleId, seed.userId, "a".repeat(64)],
+      ),
+    ).rejects.toThrow(/studio_snapshots_puzzle_id_digest_key/);
+    for (const [kind, name] of [
+      ["named", null],
+      ["clash", "Mine"],
+      ["edition", "Mine"],
+      ["other", null],
+    ])
+      await expect(
+        pool.query(
+          `insert into studio_versions
+             (puzzle_id, owner_id, snapshot_id, kind, name, revision, created_at)
+           values ($1, $2, $3, $4, $5, 1, now())`,
+          [puzzleId, seed.userId, snapshotId, kind, name],
+        ),
+        `${kind} called ${name}`,
+      ).rejects.toThrow(/studio_versions_(kind|name)/);
+  });
+
+  it("keeps text a jsonb column would refuse, exactly as sent", async () => {
+    const document = '{"notes":"a\\u0000b \\ud800","b":1,"a":2}';
+    await asRole("crossy_api", (c) =>
+      c.query("update studio_puzzles set document = $1 where puzzle_id = $2", [
+        document,
+        puzzleId,
+      ]),
+    );
+    const { rows } = await pool.query<{ kept: string }>(
+      "select document::text as kept from studio_puzzles where puzzle_id = $1",
+      [puzzleId],
+    );
+    expect(rows[0]?.kept).toBe(document);
+  });
+
+  it("deletes a puzzle's snapshots and versions with it, and never a maker's puzzles with the maker (§8)", async () => {
+    const { rows } = await pool.query<{ confdeltype: string }>(
+      `select confdeltype from pg_constraint
+        where contype = 'f' and conrelid = 'studio_puzzles'::regclass`,
+    );
+    expect(rows.map((r) => r.confdeltype)).toEqual(["a"]);
+    await asRole("crossy_api", (c) =>
+      c.query("delete from studio_puzzles where puzzle_id = $1", [puzzleId]),
+    );
+    for (const table of TABLES) {
+      const left = await pool.query(`select 1 from ${table}`);
+      expect(left.rowCount, table).toBe(0);
+    }
+  });
+});
+
 describe("deny-all RLS tripwire (DESIGN.md §7)", () => {
   it("enables row-level security with zero policies on every table (§7)", async () => {
     const { rows } = await pool.query<{

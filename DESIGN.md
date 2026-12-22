@@ -79,8 +79,9 @@ Two services, one database, one bought identity provider.
 | Puzzle catalog        | supporting  | API module (owns the ingestion ACL) |
 | Identity & membership | supporting  | API module + auth port              |
 | Archive & read models | supporting  | API module                          |
+| The Studio            | supporting  | API module + the web app            |
 
-Services do not map one-to-one onto contexts; the API hosts three contexts as modules on purpose. Module boundaries inside the API are enforced by lint rules, not network hops.
+Services do not map one-to-one onto contexts; the API hosts four contexts as modules on purpose. Module boundaries inside the API are enforced by lint rules, not network hops.
 
 ## 4. Layering and repo
 
@@ -161,7 +162,7 @@ Navigation carries five per-device, client-local preferences: skip-filled-within
 
 ## 7. Core API
 
-Modules: identity & membership, puzzle catalog, games, archive.
+Modules: identity & membership, puzzle catalog, games, archive, the Studio (a maker's own puzzles, PROTOCOL.md section 12c; no other module reaches it, INV-S10).
 
 **Puzzle catalog owns the anti-corruption layer.** Ingestion translates XWord Info JSON into the internal Puzzle model exactly once, at the boundary. Nothing downstream ever parses the external format.
 
