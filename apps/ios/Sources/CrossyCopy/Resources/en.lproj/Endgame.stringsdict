@@ -71,7 +71,7 @@
 			<string>%1$@ placed the next in %2$@, and %3$lld squares went in within %4$@.</string>
 		</dict>
 	</dict>
-	<!-- Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user typed a different letter over it. -->
+	<!-- Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user typed a different letter over it. -->
 	<key>endgame.pick.wrongLetter.passedReplaced</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -83,12 +83,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld letter was typed in the words through it before %2$@ replaced it.</string>
+			<string>%1$lld letter was typed in the words through that square before %2$@ replaced the wrong letter.</string>
 			<key>other</key>
-			<string>%1$lld letters were typed in the words through it before %2$@ replaced it.</string>
+			<string>%1$lld letters were typed in the words through that square before %2$@ replaced the wrong letter.</string>
 		</dict>
 	</dict>
-	<!-- Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. user erased it. -->
+	<!-- Follows A wrong letter stood in 21 Across for 7:20. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. user erased it. -->
 	<key>endgame.pick.wrongLetter.passedErased</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -100,12 +100,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld letter was typed in the words through it before %2$@ erased it.</string>
+			<string>%1$lld letter was typed in the words through that square before %2$@ erased the wrong letter.</string>
 			<key>other</key>
-			<string>%1$lld letters were typed in the words through it before %2$@ erased it.</string>
+			<string>%1$lld letters were typed in the words through that square before %2$@ erased the wrong letter.</string>
 		</dict>
 	</dict>
-	<!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. -->
+	<!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. -->
 	<key>endgame.pick.wrongLetter.passedReplacedPlain</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -117,12 +117,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld letter was typed in the words through it before it was replaced.</string>
+			<string>%1$lld letter was typed in the words through that square before the wrong letter was replaced.</string>
 			<key>other</key>
-			<string>%1$lld letters were typed in the words through it before it was replaced.</string>
+			<string>%1$lld letters were typed in the words through that square before the wrong letter was replaced.</string>
 		</dict>
 	</dict>
-	<!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter, and the words through it are the across and down words that cross its square. count is how many letters anyone typed in those words while it stood. -->
+	<!-- Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. The words through that square are the across and down words the wrong letter is in. count is how many letters anyone typed in those words while it stood. -->
 	<key>endgame.pick.wrongLetter.passedErasedPlain</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -134,9 +134,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%1$lld letter was typed in the words through it before it was erased.</string>
+			<string>%1$lld letter was typed in the words through that square before the wrong letter was erased.</string>
 			<key>other</key>
-			<string>%1$lld letters were typed in the words through it before it was erased.</string>
+			<string>%1$lld letters were typed in the words through that square before the wrong letter was erased.</string>
 		</dict>
 	</dict>
 	<!-- Last sentence of a moment about a wrong letter, after it was replaced or erased. count is how many of the words crossing its square, 1 or 2, were completed in the stretch that followed. window is how long that stretch is, as clock digits like 1:00. -->
@@ -190,7 +190,7 @@
 			<string>%1$@ wrote over %2$lld finished squares that %3$@ placed.</string>
 		</dict>
 	</dict>
-	<!-- Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08. -->
+	<!-- Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 0:08. -->
 	<key>endgame.pick.writtenOver.rightAgain</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -202,12 +202,12 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>It was right again within %2$@.</string>
+			<string>The square was right again within %2$@.</string>
 			<key>other</key>
-			<string>They were right again within %2$@.</string>
+			<string>The squares were right again within %2$@.</string>
 		</dict>
 	</dict>
-	<!-- Follows a sentence like Bo wrote over 3 finished squares. It or They are those squares. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35. -->
+	<!-- Follows a sentence like Bo wrote over 3 finished squares. The square or squares are those. count is how many squares, the same number as in the sentence before, and it is not printed here. It only picks the form that agrees. span is how long until every one held its correct letter again, as clock digits like 1:35. -->
 	<key>endgame.pick.writtenOver.wrongFor</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -219,9 +219,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>It stayed wrong for %2$@.</string>
+			<string>The square stayed wrong for %2$@.</string>
 			<key>other</key>
-			<string>They stayed wrong for %2$@.</string>
+			<string>The squares stayed wrong for %2$@.</string>
 		</dict>
 	</dict>
 	<!-- The whole of a moment when two people kept replacing each other's letter in the same square. first and second are the two people. count is how many times the square changed hands. clue is the word that square is in, like 9 Down. The square is always one, so 1 is written in the sentence. -->
@@ -491,7 +491,7 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>It was right %2$@ later.</string>
+			<string>The square was right %2$@ later.</string>
 			<key>other</key>
 			<string>All %1$lld were right %2$@ later.</string>
 		</dict>
@@ -627,9 +627,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For wiping %2$@ square we already had right. We got it back in %3$@.</string>
+			<string>For wiping %2$@ square we already had right. Back in %3$@.</string>
 			<key>other</key>
-			<string>For wiping %2$@ squares we already had right. We got them back in %3$@.</string>
+			<string>For wiping %2$@ squares we already had right. Back in %3$@.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The proofreader. Never says whose letters they were: our is the whole room's, and the letters were other people's. English reads the same in both forms; your language may not. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -661,9 +661,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For calling a check %1$@. It caught %3$@ wrong square.</string>
+			<string>For calling a check %1$@. The check caught %3$@ wrong square.</string>
 			<key>other</key>
-			<string>For calling a check %1$@. It caught %3$@ wrong squares.</string>
+			<string>For calling a check %1$@. The check caught %3$@ wrong squares.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The house sitter: the squares this person solved in a sitting nobody else typed in. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -695,9 +695,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>For finding the one wrong square in a full grid. It took %3$@.</string>
+			<string>For finding the one wrong square in a full grid, in %3$@.</string>
 			<key>other</key>
-			<string>For finding all %2$@ wrong squares in a full grid. It took %3$@.</string>
+			<string>For finding all %2$@ wrong squares in a full grid, in %3$@.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The safecracker. clue is a word, like 17 Across. The count is the tries. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). -->
@@ -814,9 +814,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>The grid was full and one square was wrong. We found it in %3$@.</string>
+			<string>The grid was full and one square was wrong. We found the square in %3$@.</string>
 			<key>other</key>
-			<string>The grid was full and %2$@ squares were wrong. We found them in %3$@.</string>
+			<string>The grid was full and %2$@ squares were wrong. We found them all in %3$@.</string>
 		</dict>
 	</dict>
 	<!-- The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The slow cooker, the whole room's. The count is the sittings; span is the first keystroke to the last, like three days. count picks the plural and is not printed; amount is the same number, already written out (one to nine as words, 10 and up as digits). span is a duration in rounded prose, like two minutes or under a second. -->

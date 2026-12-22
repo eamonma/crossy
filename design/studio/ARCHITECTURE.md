@@ -73,7 +73,7 @@ rule guesses in the hard cases (an entry split in two, two merged into one).
 _Choice._ (e), made durable. The document holds a map from letters to an answer record: the
 answer as written, its clues, its theme entry mark. An entry shows the record whose key equals
 its letters exactly. Nothing is bound by position. A record also remembers where the maker last
-worked on it, used only to offer it back ("This entry was TOES. Use its clue?").
+worked on it, used only to offer it back ("This entry was TOES. Use the earlier clue?").
 
 _Why._ Three guarantees fall out without any re-attaching code. A clue is never shown against
 letters it was not written for. No grid edit can lose a clue, since grid edits do not write to
@@ -582,7 +582,10 @@ A version is a pointer to a snapshot. Kinds:
   transaction that adds a version, on that puzzle alone, so nothing has to go looking for old ones.
 - **A name** given to a version of any kind makes it a named one.
 - **Restore** writes a new revision whose content is the version's. It needs `If-Match`.
-- **Compare** is `diff` of two snapshots, shown on the grid and the clue list.
+  The device saves first, restores what the account then holds, and shows it once it has it.
+- **Compare** shows a version in the grid, read only, with the squares that differ now outlined and
+  the clues that differ listed. It compares what a person would see: a note or a lock is no
+  difference. Nothing can be typed until the puzzle is back in the grid.
 - **Copy** makes a new puzzle from a version.
 - **"Try another corner" three ways.** Name the starting point. Fill the corner, name it A.
   Restore the start, fill, name it B. Again for C. Compare A, B and C; restore the one to keep.
@@ -658,6 +661,17 @@ transaction the API:
 
 The maker then starts a room on it as on any puzzle. An identical republish creates nothing and
 returns the current edition.
+
+**A press of Publish, on the device.** What is published is what the account holds, so the device
+saves first and publishes that revision. If the puzzle changes in between, by the maker's own typing
+or from another device, the press comes to nothing and says so: half a word typed after it is not to
+be published. The press is written down with its `Idempotency-Key` before it is sent, and asked again
+with that key until there is an answer, on the next page if this one ends. Starting a room has no
+key, so a lost answer is never asked again: the device looks for the room among the maker's own.
+
+**Changed since you published** compares what would be published now with what was, by one hash of
+`compile`'s result, so a private note is not a change. The device keeps the hash of what it published
+last; another device works it out from the version kept with the edition.
 
 **The same puzzle** is what the digest says it is: grid, letters, marks and clue text. It leaves out the
 title, the byline and the styling of clues. A change to those alone is not an edition. Publishing it

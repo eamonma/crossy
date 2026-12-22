@@ -140,7 +140,7 @@
     <!-- Prompt on a test pad before the person swipes. -->
     <string name="settings_solving_swipe_pad_idle">Swipe anywhere on the pad.</string>
     <!-- Prompt on the test pad while the finger is down. -->
-    <string name="settings_solving_swipe_pad_during">Lift to see if it counts.</string>
+    <string name="settings_solving_swipe_pad_during">Lift to see if the swipe counts.</string>
     <!-- Result of a test swipe that would move to the next clue. -->
     <string name="settings_solving_swipe_verdict_next_clue">Next clue.</string>
     <!-- Result of a test swipe that would move to the previous clue. -->
@@ -154,7 +154,7 @@
     <!-- Result of a test swipe that was too slanted to count. preset is Relaxed, Standard or Precise. -->
     <string name="settings_solving_swipe_verdict_too_diagonal">Too diagonal for %1$s.</string>
     <!-- Explanation under the swipe sensitivity section. -->
-    <string name="settings_solving_swipe_footer">How long and straight a swipe on the grid must be to move to the next clue or switch direction. A quick flick can count even when it\'s short.</string>
+    <string name="settings_solving_swipe_footer">How long and straight a swipe on the grid must be to move to the next clue or switch direction. Even a short, quick flick can count.</string>
     <!-- Section title for how the grid marks cursors and words. -->
     <string name="settings_solving_board_title">Board</string>
     <!-- Switch. When on, cursors and the current word are drawn as outlines instead of tints. -->

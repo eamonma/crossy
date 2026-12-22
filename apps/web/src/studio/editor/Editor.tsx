@@ -8,15 +8,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Copy } from "@crossy/copy/studio";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { CommandMenu } from "../../commands/CommandMenu";
 import { useCommandMenu } from "../../commands/CommandMenuProvider";
 import { createSource, useSource } from "../../grid/source";
@@ -28,6 +19,7 @@ import { usePreferences, useSession, useStudio } from "../contracts";
 import type {
   ActionContext,
   FrameSlots,
+  PuzzleOnline,
   LayoutControls,
   MenuRequest,
   PhoneTab,
@@ -60,6 +52,7 @@ import { words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { readClues, writeClue } from "../clues/view";
 import { boardMarks } from "./boardMarks";
+import { withVersions } from "../versions/WithVersions";
 import { SLOTS } from "./slots";
 import { firstStep, stepsLeft } from "./steps";
 import { TopBar } from "./TopBar";
@@ -104,14 +97,21 @@ function showCluesFor(layout: string, studio: StudioStore): void {
   else if (layout === "clues") writeClue(studio);
 }
 
+const NOWHERE: FrameSlots = {};
+/** Autofill's board, or the version being looked at. */
+const BoardOrVersion = withVersions(AutofillBoard);
+
 export function Editor({
   puzzle,
   device,
   params,
   navigate,
-  slots = SLOTS,
+  online,
+  slots: places = online === undefined ? NOWHERE : SLOTS,
 }: {
   puzzle: OpenedPuzzle;
+  /** Publishing and versions. Absent where nothing can be sent. */
+  online?: PuzzleOnline | undefined;
   device: StudioDevice;
   params: URLSearchParams;
   navigate: Navigate;
@@ -122,6 +122,13 @@ export function Editor({
     puzzle.notice.subscribe,
     puzzle.notice.read,
   );
+  // Versions are the account's. For a puzzle that is in none, the saved line is only a line.
+  const slots = useMemo((): FrameSlots => {
+    if (online === undefined || account !== null) return places;
+    const others = { ...places };
+    delete (others as { SavedList?: unknown }).SavedList;
+    return others;
+  }, [places, online, account === null]);
   useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
@@ -140,7 +147,7 @@ export function Editor({
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [dialog, setDialog] = useState<
-    "layouts" | "publish" | "settings" | "autofill" | "shortcuts" | null
+    "layouts" | "settings" | "autofill" | "shortcuts" | null
   >(null);
   /** The menu on the grid. */
   const [asked, setAsked] = useState<MenuRequest | null>(null);
@@ -284,8 +291,12 @@ export function Editor({
   }, [phone, layouts, studio]);
   const autofill = useAutofill(store, device);
   const services = useMemo<StudioServices>(
-    () => ({ ...device.services, autofill }),
-    [device, autofill],
+    () => ({
+      ...device.services,
+      autofill,
+      ...(online !== undefined && { online }),
+    }),
+    [device, autofill, online],
   );
   const context = useMemo<ActionContext>(
     () => ({ studio, services, layout: controls }),
@@ -363,20 +374,14 @@ export function Editor({
     };
   }, [puzzle, store]);
 
-  const publish = async (): Promise<void> => {
+  /** Publishing is where Review ends: this leads there, and what is at its foot does it. */
+  const publish = (): void => {
     const { document, view } = store.read();
-    const { errors } = findingsOf(document, view);
-    // Publishing is where Review ends: this leads there, and what is at its foot does it.
-    if (errors.length > 0 || slots.ReviewFoot !== undefined) {
-      if (!isPhone()) layouts.select("review");
-      // Even in Review the list may be folded away or closed.
-      controls.show("problems");
-      if (errors.length > 0)
-        setNotice({ text: Copy.studio.editor.publishLeft });
-      return;
-    }
-    const result = await services.publish.publish(store.read().document);
-    if (result.status === "notAvailable") setDialog("publish");
+    if (!isPhone()) layouts.select("review");
+    // Even in Review the list may be folded away or closed.
+    controls.show("problems");
+    if (findingsOf(document, view).errors.length > 0)
+      setNotice({ text: Copy.studio.editor.publishLeft });
   };
   // ---- the grid's menu, its marks, and the bar beside an area
   const [reviewing] = useState(() => createSource(false));
@@ -415,6 +420,7 @@ export function Editor({
     [studio, services, controls],
   );
   const close = (): void => setDialog(null);
+  const { ClashWays } = slots;
   return (
     <Main ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
@@ -445,7 +451,7 @@ export function Editor({
               }
         }
         onCommands={menu.openMenu}
-        onPublish={() => void publish()}
+        onPublish={publish}
         publishInReview={
           slots.ReviewFoot !== undefined && layout.current === "review"
         }
@@ -476,13 +482,15 @@ export function Editor({
       <Banners
         puzzle={puzzle}
         clashWays={
-          slots.ClashWays && (
-            <slots.ClashWays
+          ClashWays &&
+          ((settled) => (
+            <ClashWays
               {...panelProps}
               form={form}
               openSavedList={openSavedList}
+              onSettled={settled}
             />
-          )
+          ))
         }
         onOpenCopy={(id) => navigate(studioHref(params, id))}
         onSaveToAccount={() =>
@@ -491,7 +499,7 @@ export function Editor({
       />
       <Workspace
         layouts={layouts}
-        Board={AutofillBoard}
+        Board={BoardOrVersion}
         panelProps={panelProps}
         slots={slots}
         savedList={savedList}
@@ -571,24 +579,6 @@ export function Editor({
         state={layout}
         roomy={!phone}
       />
-      <Dialog
-        open={dialog === "publish"}
-        onOpenChange={(open) => !open && close()}
-      >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{Copy.studio.editor.publishSoon.title}</DialogTitle>
-            <DialogDescription>
-              {Copy.studio.editor.publishSoon.body}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="secondary" size="lg" onClick={close}>
-              {Copy.studio.editor.publishSoon.close}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Main>
   );
 }

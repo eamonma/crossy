@@ -1018,7 +1018,7 @@ record's running line.
 **The voice: a name over a line** (ruling 42). The name is the kind's one fixed name
 (ruling 48), set large: "The sprinter", "The hunt". The line is the counted fact, said the
 way a person would say it aloud: a feat's starts with For ("For rattling off 14 squares in
-28 seconds."), a room's speaks as we ("We came back two days later and finished it."), and
+28 seconds."), a room's speaks as we ("We came back two days later and finished the puzzle."), and
 alone a room's line takes you for we. The rules the names and lines keep:
 
 - **The name says the deed.** Someone who has never seen this table reads the name and the
@@ -1052,12 +1052,12 @@ in". The play log keeps the clock digits of 6.2.
 | `headliner`    | The one-liner    | For filling in all 15 squares of 17 Across in 12 seconds.                                                                         |
 | `ice-breaker`  | The ice breaker  | For the letter in 37 Across that ended three minutes without a single new square.                                                 |
 | `can-opener`   | The spark        | For the letter in 12 Across that ended one minute without a new square. Then 24 more followed in the next minute.                 |
-| `saboteur`     | The saboteur     | For wiping 10 squares we already had right. We got them back in nine seconds.                                                     |
+| `saboteur`     | The saboteur     | For wiping 10 squares we already had right. Back in nine seconds.                                                                 |
 | `proofreader`  | The proofreader  | For fixing six of our wrong letters in one pass.                                                                                  |
-| `referee`      | The referee      | For calling a check 19 minutes in. It caught three wrong squares.                                                                 |
+| `referee`      | The referee      | For calling a check 19 minutes in. The check caught three wrong squares.                                                          |
 | `house-sitter` | The house sitter | For filling in 31 squares alone while everyone else was away.                                                                     |
-| `bloodhound`   | The bloodhound   | For finding the one wrong square in a full grid. It took three minutes.                                                           |
-| `closer`       | The closer       | For getting the very last square, in 14 Across. It held out for two minutes.                                                      |
+| `bloodhound`   | The bloodhound   | For finding the one wrong square in a full grid, in three minutes.                                                                |
+| `closer`       | The closer       | For getting the very last square, in 14 Across. That square held out for two minutes.                                             |
 | `safecracker`  | The safecracker  | For cracking one square in 14 Down on try number five.                                                                            |
 | `cavalry`      | The cavalry      | For turning up 12 minutes in, after half the grid was done, and filling in 23 squares.                                            |
 | `seesaw`       | The seesaw       | For taking turns on 37 Down, back and forth four times. (Every square: For taking turns on every square of 31 Across.)            |
@@ -1067,15 +1067,15 @@ in". The play log keeps the clock digits of 6.2.
 | `hinge`        | The two for one  | For finishing 17 Across and 4 Down with a single letter.                                                                          |
 | `dominoes`     | The dominoes     | For finishing five answers in eight seconds, one after another.                                                                   |
 | `all-hands`    | All hands        | Every one of us put a letter in 18 Across.                                                                                        |
-| `hunt`         | The hunt         | The grid was full and four squares were wrong. We found them in two minutes.                                                      |
-| `second-wind`  | The second wind  | We came back 44 hours later and finished it.                                                                                      |
+| `hunt`         | The hunt         | The grid was full and four squares were wrong. We found them all in two minutes.                                                  |
+| `second-wind`  | The second wind  | We came back 44 hours later and finished the puzzle.                                                                              |
 | `slow-cooker`  | The slow cooker  | We sat down five times over three days.                                                                                           |
 | `blitz`        | The blitz        | All 186 squares in nine minutes.                                                                                                  |
 | `rush-hour`    | The rush hour    | In one minute, four of us filled in 43 squares.                                                                                   |
 | `wave`         | The conga line   | A square each from four of us, one after another, in three seconds.                                                               |
 | `slow-burn`    | The marathon     | One sitting lasted 52 minutes.                                                                                                    |
 | `full-house`   | The whole gang   | All eight of us got a square on the board.                                                                                        |
-| `veto`         | The veto         | A check was called 19 minutes in. We voted no and finished it anyway.                                                             |
+| `veto`         | The veto         | A check was called 19 minutes in. We voted no and finished the puzzle anyway.                                                     |
 
 A kind's key is the wire's and never changes; its name is the catalog's. Seven kinds wear a name
 that is not their key's words: `headliner` The one-liner, `can-opener` The spark, `jinx` Great
@@ -1232,48 +1232,48 @@ obvious ones unless noted: `{user}`, `{owner}` a `user`; `{clue}` a `clue`; `{sp
 `{window}` a `duration`; `{time}` a `time`; `{count}` a `count`; `{sitting}`,
 `{approvals}`, `{electorate}` a `number`.
 
-| Kind           | Key                               | Text                                                                                  |
-| -------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
-| `first-letter` | `opening.square`                  | {user} placed the first square in {clue}.                                             |
-| `first-square` | `opening.square`                  | the same                                                                              |
-| retired        | `opening.word`                    | The first word, {clue}, was finished at {time}.                                       |
-| `silence`      | `silence.gap`                     | Nobody typed for {span}.                                                              |
-|                | `silence.next`                    | {user} typed next in {clue}.                                                          |
-|                | `silence.nextFollowed`            | {user} typed next in {clue}, and {count} squares went in within {window}.             |
-|                | `silence.erased`                  | {user} erased a letter next in {clue}.                                                |
-|                | `silence.erasedFollowed`          | {user} erased a letter next in {clue}, and {count} squares went in within {window}.   |
-| `no-placement` | `noPlacement.gap`                 | No square was placed for {span}, across {count} letters typed.                        |
-|                | `noPlacement.next`                | {user} placed the next in {clue}.                                                     |
-|                | `noPlacement.nextFollowed`        | {user} placed the next in {clue}, and {count} squares went in within {window}.        |
-| `wrong-letter` | `wrongLetter.stood`               | A wrong letter stood in {clue} for {span}.                                            |
-|                | `wrongLetter.passedReplaced`      | {count} letters were typed in the words through it before {user} replaced it.         |
-|                | `wrongLetter.passedErased`        | {count} letters were typed in the words through it before {user} erased it.           |
-|                | `wrongLetter.replaced`            | {user} replaced it.                                                                   |
-|                | `wrongLetter.erased`              | {user} erased it.                                                                     |
-|                | `wrongLetter.passedReplacedPlain` | {count} letters were typed in the words through it before it was replaced.            |
-|                | `wrongLetter.passedErasedPlain`   | {count} letters were typed in the words through it before it was erased.              |
-|                | `wrongLetter.replacedPlain`       | It was replaced.                                                                      |
-|                | `wrongLetter.erasedPlain`         | It was erased.                                                                        |
-|                | `wrongLetter.finished`            | {count} words through that square finished within {window}.                           |
-| `written-over` | `writtenOver.squares`             | {user} wrote over {count} finished squares.                                           |
-|                | `writtenOver.squaresOf`           | {user} wrote over {count} finished squares that {owner} placed.                       |
-|                | `writtenOver.rightAgain`          | They were right again within {span}.                                                  |
-|                | `writtenOver.wrongFor`            | They stayed wrong for {span}.                                                         |
-| `traded`       | `traded`                          | {first} and {second} wrote over each other {count} times in 1 square in {clue}.       |
-| `run`          | `run.placed`                      | {user} placed {count} squares in {span}.                                              |
-|                | `run.finished`                    | That finished {count} words.                                                          |
-| `check`        | `check.called`                    | {user} called a check vote at {time}.                                                 |
-|                | `check.tally`                     | {approvals} of {electorate} approved.                                                 |
-|                | `check.plain`                     | The puzzle was checked at {time}.                                                     |
-|                | `check.marked`                    | {count} squares were marked, and all were replaced within {span}.                     |
-| `vote`         | `vote.failed`                     | It failed.                                                                            |
-|                | `vote.cancelled`                  | It was cancelled.                                                                     |
-| `break`        | `sittingBreak.stopped`            | The room stopped for {span}.                                                          |
-|                | `sittingBreak.first`              | {user} typed first in sitting {sitting}.                                              |
-|                | `sittingBreak.firstFollowed`      | {user} typed first in sitting {sitting}, and {count} squares went in within {window}. |
-| `last-square`  | `finish.two`                      | {user} placed the last square at {time}, finishing {first} and {second}.              |
-|                | `finish.one`                      | {user} placed the last square at {time}, finishing {clue}.                            |
-|                | `finish.plain`                    | {user} placed the last square in {clue}, at {time}.                                   |
+| Kind           | Key                               | Text                                                                                                 |
+| -------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `first-letter` | `opening.square`                  | {user} placed the first square in {clue}.                                                            |
+| `first-square` | `opening.square`                  | the same                                                                                             |
+| retired        | `opening.word`                    | The first word, {clue}, was finished at {time}.                                                      |
+| `silence`      | `silence.gap`                     | Nobody typed for {span}.                                                                             |
+|                | `silence.next`                    | {user} typed next in {clue}.                                                                         |
+|                | `silence.nextFollowed`            | {user} typed next in {clue}, and {count} squares went in within {window}.                            |
+|                | `silence.erased`                  | {user} erased a letter next in {clue}.                                                               |
+|                | `silence.erasedFollowed`          | {user} erased a letter next in {clue}, and {count} squares went in within {window}.                  |
+| `no-placement` | `noPlacement.gap`                 | No square was placed for {span}, across {count} letters typed.                                       |
+|                | `noPlacement.next`                | {user} placed the next in {clue}.                                                                    |
+|                | `noPlacement.nextFollowed`        | {user} placed the next in {clue}, and {count} squares went in within {window}.                       |
+| `wrong-letter` | `wrongLetter.stood`               | A wrong letter stood in {clue} for {span}.                                                           |
+|                | `wrongLetter.passedReplaced`      | {count} letters were typed in the words through that square before {user} replaced the wrong letter. |
+|                | `wrongLetter.passedErased`        | {count} letters were typed in the words through that square before {user} erased the wrong letter.   |
+|                | `wrongLetter.replaced`            | {user} replaced the wrong letter.                                                                    |
+|                | `wrongLetter.erased`              | {user} erased the wrong letter.                                                                      |
+|                | `wrongLetter.passedReplacedPlain` | {count} letters were typed in the words through that square before the wrong letter was replaced.    |
+|                | `wrongLetter.passedErasedPlain`   | {count} letters were typed in the words through that square before the wrong letter was erased.      |
+|                | `wrongLetter.replacedPlain`       | The wrong letter was replaced.                                                                       |
+|                | `wrongLetter.erasedPlain`         | The wrong letter was erased.                                                                         |
+|                | `wrongLetter.finished`            | {count} words through that square finished within {window}.                                          |
+| `written-over` | `writtenOver.squares`             | {user} wrote over {count} finished squares.                                                          |
+|                | `writtenOver.squaresOf`           | {user} wrote over {count} finished squares that {owner} placed.                                      |
+|                | `writtenOver.rightAgain`          | The squares were right again within {span}.                                                          |
+|                | `writtenOver.wrongFor`            | The squares stayed wrong for {span}.                                                                 |
+| `traded`       | `traded`                          | {first} and {second} wrote over each other {count} times in 1 square in {clue}.                      |
+| `run`          | `run.placed`                      | {user} placed {count} squares in {span}.                                                             |
+|                | `run.finished`                    | That finished {count} words.                                                                         |
+| `check`        | `check.called`                    | {user} called a check vote at {time}.                                                                |
+|                | `check.tally`                     | {approvals} of {electorate} approved.                                                                |
+|                | `check.plain`                     | The puzzle was checked at {time}.                                                                    |
+|                | `check.marked`                    | {count} squares were marked, and all were replaced within {span}.                                    |
+| `vote`         | `vote.failed`                     | The vote failed.                                                                                     |
+|                | `vote.cancelled`                  | The vote was cancelled.                                                                              |
+| `break`        | `sittingBreak.stopped`            | The room stopped for {span}.                                                                         |
+|                | `sittingBreak.first`              | {user} typed first in sitting {sitting}.                                                             |
+|                | `sittingBreak.firstFollowed`      | {user} typed first in sitting {sitting}, and {count} squares went in within {window}.                |
+| `last-square`  | `finish.two`                      | {user} placed the last square at {time}, finishing {first} and {second}.                             |
+|                | `finish.one`                      | {user} placed the last square at {time}, finishing {clue}.                                           |
+|                | `finish.plain`                    | {user} placed the last square in {clue}, at {time}.                                                  |
 
 In `traded`, `{first}` and `{second}` are each a `user`; in `finish.two`, each a `clue`.
 Every `{count}` is an ICU plural with whole-sentence branches, also where English never
@@ -1326,7 +1326,7 @@ and every pick carries its short form on the wire (7.2). Types as above; `{first
 |                        | `wiped.beat`              | {user} wiped {count} squares, back in {span}.                                |
 | `check`                | `check.markedSquares`     | The check marked {count} squares.                                            |
 |                        | `check.rightLater`        | All {count} were right {span} later.                                         |
-|                        | `check.calledIt`          | {user} called it.                                                            |
+|                        | `check.calledIt`          | {user} called the check.                                                     |
 | `vote`                 | `vote.down`               | Check voted down.                                                            |
 |                        | `vote.off`                | Check called off.                                                            |
 | `break`                | `sittingBreak.back`       | Back after {span}.                                                           |
@@ -1348,8 +1348,8 @@ typist fixed (6.1). They take no `{user}`.
 Every `{count}` of a written-over sentence is the distinct squares written over, not the
 keystrokes that did it. `rightAgain` and `wrongFor` take that same `{count}`, which
 selects their form and is not printed, so the second sentence agrees with the first
-(default 19). Their `one` branches read "It was right again within {span}." and "It
-stayed wrong for {span}."
+(default 19). Their `one` branches read "The square was right again within {span}." and "The
+square stayed wrong for {span}."
 
 ### 6.4 Which sentences a pick yields
 

@@ -12,7 +12,7 @@
     <!-- Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label. -->
     <string name="remote_tv_code_label">Code on the TV</string>
     <!-- Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them. -->
-    <string name="remote_tv_code_hint">Open Crossy on the TV, then scan the code it shows or type it.</string>
+    <string name="remote_tv_code_hint">Open Crossy on the TV, then scan or type the code shown there.</string>
     <!-- Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends. -->
     <string name="remote_tv_connect">Show the room</string>
     <!-- Shown while the code is on its way. On web it is the code's button; on iOS it is the line under the squares. -->

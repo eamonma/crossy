@@ -17,6 +17,8 @@ export interface BoardMarks {
   readonly wrong?: ReadonlySet<number>;
   /** In Review alone: squares still empty, and where an entry that needs a clue starts. */
   readonly unfinished?: ReadonlySet<number>;
+  /** Squares of a version that are not so in the puzzle now. */
+  readonly changed?: ReadonlySet<number>;
 }
 
 /** Where a menu was asked for, and what for. */

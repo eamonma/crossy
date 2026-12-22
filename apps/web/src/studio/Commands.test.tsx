@@ -85,6 +85,8 @@ async function open(
       subscribe: () => () => {},
     },
     editHere: () => {},
+    look: () => {},
+    hold: () => {},
     save: () => Promise.resolve(),
     leaving: () => {},
     restore: () => Promise.resolve(),
@@ -324,15 +326,19 @@ describe("Publish puzzle", () => {
   const filled = () =>
     named("Publish puzzle", "button")!.dataset["variant"] === "default";
 
-  it("is the filled button once nothing is left, and says that publishing is not available", async () => {
+  it("is the filled button once nothing is left, and leads to where a puzzle is published", async () => {
     await open(["CAT", "ORE", "WED"], DONE);
     expect(
       named("Review, nothing left", '[role="radio"][aria-checked="true"]'),
     ).toBeDefined();
     expect(filled()).toBe(true);
     await press("Publish puzzle");
-    expect(named("Publishing isn’t available yet.", "h2")).toBeDefined();
-    expect(text()).toContain("Nothing was sent.");
+    await vi.waitFor(async () => {
+      await frame();
+      expect(document.activeElement?.closest("[data-panel]")).toBe(
+        document.querySelector('[data-panel="problems"]'),
+      );
+    });
   });
 
   it("is filled with warnings left, which are not in the way and Review does not count", async () => {
@@ -466,7 +472,12 @@ describe("the places the frame keeps", () => {
   it("the line about a clash can open the list, from any layout and while one is edited", async () => {
     notice = {
       ...notice,
-      account: { status: { status: "saved" }, clashes: 1 },
+      account: {
+        status: { status: "saved" },
+        clashes: 1,
+        there: true,
+        held: null,
+      },
     };
     const ClashWays: FrameSlots["ClashWays"] = ({ openSavedList }) => (
       <button onClick={openSavedList}>Way out</button>

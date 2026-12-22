@@ -591,7 +591,8 @@ describe("the rates", () => {
     expect(theirs.status).toBe(200);
     h.clock.now += MINUTE;
     expect((await remove()).status).toBe(204);
-  });
+    // 660 requests: 0.4 s alone, over 5 s beside every other package's tests.
+  }, 30_000);
 });
 
 describe("deleting the account", () => {

@@ -90,7 +90,7 @@ messages:
     args: { code: string }
     note: Spoken name of the pairing code, for screen readers. code is its six characters, spaced so each is read alone.
   party.pair.scan:
-    text: Or scan it from Show on a TV.
+    text: Or scan the code from Show on a TV.
     note: Line beside the pairing code's QR code. The QR holds the same code, for a phone already in the room. Scanning it with the phone's own camera does not put the room on the TV.
   party.pair.asking:
     text: Getting a code…
@@ -108,13 +108,13 @@ messages:
     inProgress: true
     note: Shown on the TV once a member typed its code, until the room appears.
   party.idle:
-    text: The room is quiet. It comes back when someone opens it.
+    text: The room is quiet. The board comes back when someone opens the room.
     note: Under the board on a TV that showed a room nobody has had open for a while. The TV keeps the last board and tries again by itself.
   party.elsewhere:
     text: The room is showing on another screen.
     note: Shown on a TV when the same TV link was opened somewhere else, which took the room over.
   party.showHere:
-    text: Show it here
+    text: Show the room here
     note: Button under party.elsewhere. Puts the room back on this screen.
   party.controls.name:
     text: Controls

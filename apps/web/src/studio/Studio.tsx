@@ -63,6 +63,7 @@ export default function Studio({
             <PuzzleList
               repository={device.repository}
               account={device.account}
+              publishing={device.online?.publishing}
               params={params}
               navigate={navigate}
               now={device.now}

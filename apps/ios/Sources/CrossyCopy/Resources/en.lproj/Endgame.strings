@@ -21,17 +21,17 @@
 /* First sentence of a moment about a wrong letter that stayed in the grid. clue is the word it was in, like 21 Across. span is how long it stayed, as clock digits like 7:20. Never say who typed it. */
 "endgame.pick.wrongLetter.stood" = "A wrong letter stood in %1$@ for %2$@.";
 
-/* Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user typed a different letter over it. */
-"endgame.pick.wrongLetter.replaced" = "%1$@ replaced it.";
+/* Follows A wrong letter stood in 21 Across for 7:20. user typed a different letter over it. */
+"endgame.pick.wrongLetter.replaced" = "%1$@ replaced the wrong letter.";
 
-/* Follows A wrong letter stood in 21 Across for 7:20. It is that wrong letter. user erased it. */
-"endgame.pick.wrongLetter.erased" = "%1$@ erased it.";
+/* Follows A wrong letter stood in 21 Across for 7:20. user erased it. */
+"endgame.pick.wrongLetter.erased" = "%1$@ erased the wrong letter.";
 
-/* Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. It is that wrong letter. */
-"endgame.pick.wrongLetter.replacedPlain" = "It was replaced.";
+/* Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also replaced it. Passive on purpose, so it names nobody. */
+"endgame.pick.wrongLetter.replacedPlain" = "The wrong letter was replaced.";
 
-/* Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. It is that wrong letter. */
-"endgame.pick.wrongLetter.erasedPlain" = "It was erased.";
+/* Follows A wrong letter stood in 21 Across for 7:20, when the person who typed the wrong letter also erased it. Passive on purpose, so it names nobody. */
+"endgame.pick.wrongLetter.erasedPlain" = "The wrong letter was erased.";
 
 /* First sentence of a moment about a vote to check the puzzle, which marks every wrong square. user proposed the vote. time is when, on the solve clock, as clock digits like 12:04. */
 "endgame.pick.check.called" = "%1$@ called a check vote at %2$@.";
@@ -42,11 +42,11 @@
 /* First sentence of a moment about a check of the puzzle when there was no vote to tell, as when one person solves alone. time is when, on the solve clock, as clock digits like 12:04. It names nobody. */
 "endgame.pick.check.plain" = "The puzzle was checked at %1$@.";
 
-/* Last sentence of a moment about a check vote that did not get enough approvals. It is the vote. Follows a sentence like 1 of 3 approved. */
-"endgame.pick.vote.failed" = "It failed.";
+/* Last sentence of a moment about a check vote that did not get enough approvals. Follows a sentence like 1 of 3 approved. */
+"endgame.pick.vote.failed" = "The vote failed.";
 
-/* Last sentence of a moment about a check vote that was called off before it closed. It is the vote. Follows a sentence like 1 of 2 approved. */
-"endgame.pick.vote.cancelled" = "It was cancelled.";
+/* Last sentence of a moment about a check vote that was called off before it closed. Follows a sentence like 1 of 2 approved. */
+"endgame.pick.vote.cancelled" = "The vote was cancelled.";
 
 /* First sentence of a moment about a long break in the solve. The room is everyone solving together. span is how long nobody typed, as clock digits like 1:30:00. A sitting is one stretch of solving. A gap of 30 minutes or more starts the next. */
 "endgame.pick.sittingBreak.stopped" = "The room stopped for %1$@.";
@@ -82,7 +82,7 @@
 "endgame.pick.wiped.back" = "Back in %1$@.";
 
 /* Last line of a room check that went to a vote. user proposed the check. */
-"endgame.pick.check.calledIt" = "%1$@ called it.";
+"endgame.pick.check.calledIt" = "%1$@ called the check.";
 
 /* The whole beat when a vote to check the puzzle failed. */
 "endgame.pick.vote.down" = "Check voted down.";
@@ -148,7 +148,7 @@
 "endgame.title.closer.name" = "The closer";
 
 /* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The closer. clue is a word, like 17 Across. span is how long one square was left. span is a duration in rounded prose, like two minutes or under a second. */
-"endgame.title.closer.line" = "For getting the very last square, in %1$@. It held out for %2$@.";
+"endgame.title.closer.line" = "For getting the very last square, in %1$@. That square held out for %2$@.";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. This person got one square right after many tries at it. The catalogue alternate is The locksmith. */
 "endgame.title.safecracker.name" = "The safecracker";
@@ -199,10 +199,10 @@
 "endgame.title.secondWind.name" = "The second wind";
 
 /* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, the whole room's. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second. */
-"endgame.title.secondWind.line" = "We came back %1$@ later and finished it.";
+"endgame.title.secondWind.line" = "We came back %1$@ later and finished the puzzle.";
 
 /* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The second wind, for a solver alone. span is the break, like two days. span is a duration in rounded prose, like two minutes or under a second. */
-"endgame.title.secondWind.lineSolo" = "You came back %1$@ later and finished it.";
+"endgame.title.secondWind.lineSolo" = "You came back %1$@ later and finished the puzzle.";
 
 /* The name of a title in the endgame's reveal, set large: first the name, then its line, a beat, then who it is (on a solver alone, the line then the name). Sentence case, no full stop. One fixed name for the kind, so a group can say it again tomorrow. Fond, never a ranking. The puzzle took many sittings. Names the whole room. The catalogue alternate is The saga. */
 "endgame.title.slowCooker.name" = "The slow cooker";
@@ -232,7 +232,7 @@
 "endgame.title.veto.name" = "The veto";
 
 /* The line under a title's name in the reveal, read aloud by the room. A counted fact, said like a person would. Under The veto. Names nobody. time is a moment on the solve clock in rounded prose, like 19 minutes in. */
-"endgame.title.veto.line" = "A check was called %1$@. We voted no and finished it anyway.";
+"endgame.title.veto.line" = "A check was called %1$@. We voted no and finished the puzzle anyway.";
 
 /* A number under ten written as a word, set inside the line under a title, like For putting six wrong letters right in one pass. digit is d and the number's one digit, d0 to d9, a select case and never shown. Lower case, as in the middle of a sentence. The other branch is never shown. */
 "endgame.numeral#d0" = "zero";
@@ -347,7 +347,7 @@
 "endgame.moments.name" = "Moments";
 
 /* One quiet line at the foot of the list of moments, shown only to a person who joined the room after its puzzle was solved. They see the finished board in each solver's colour and the moments as a list, but no replay, which only the people in the room at the finish can play. It explains the missing replay; it never blames or names anyone. */
-"endgame.moments.replayKept" = "The replay is for people who were in the room when it was solved.";
+"endgame.moments.replayKept" = "The replay is for people who were in the room when the puzzle was solved.";
 
 /* Button in a word's detail that goes back to the log. Keep it to one short word. */
 "endgame.word.back" = "Log";

@@ -16,7 +16,7 @@
 "remote.tv.codeLabel" = "Code on the TV";
 
 /* Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them. */
-"remote.tv.codeHint" = "Open Crossy on the TV, then scan the code it shows or type it.";
+"remote.tv.codeHint" = "Open Crossy on the TV, then scan or type the code shown there.";
 
 /* Button that sends the typed code, so the TV starts showing this room. iOS has no button; the sixth square sends. */
 "remote.tv.connect" = "Show the room";

@@ -4,6 +4,7 @@ import { DocumentUnreadable, SchemaTooNew, migrate } from "@crossy/studio";
 import type {
   AccountPort,
   AccountStorage,
+  Held,
   Merge,
   StudioDocument,
   SyncNotice,
@@ -78,7 +79,13 @@ export function runSync({
 }): RunningSync {
   const told = createListeners();
   let state = start(record, copy.read(), now());
-  let notice: SyncNotice = { status: statusOf(state), clashes: 0 };
+  const held = (): Held | null => (allSaved(state) ? state.base : null);
+  let notice: SyncNotice = {
+    status: statusOf(state),
+    clashes: 0,
+    there: state.base !== null,
+    held: held(),
+  };
   let stopped = false;
   let cancel: (() => void) | null = null;
   let resting: (() => void)[] = [];
@@ -143,10 +150,12 @@ export function runSync({
     if (
       clashes === notice.clashes &&
       status.status === notice.status.status &&
-      status.status !== "refused"
+      status.status !== "refused" &&
+      (state.base !== null) === notice.there &&
+      held()?.revision === notice.held?.revision
     )
       return;
-    notice = { status, clashes };
+    notice = { status, clashes, there: state.base !== null, held: held() };
     told.tell();
   }
   function plan(): void {

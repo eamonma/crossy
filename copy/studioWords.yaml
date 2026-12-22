@@ -39,7 +39,7 @@ messages:
     args: { percent: number }
     note: "How much of the word list has come."
   studioWords.list.loadingHint:
-    text: "You can type while it loads."
+    text: "You can type while the word list loads."
     note: "Under Loading the word list…."
   studioWords.list.retry:
     text: "Try again"
@@ -93,7 +93,7 @@ messages:
     text: "No words fit"
     note: "In place of the count of words that fit."
   studioWords.fill.matching:
-    text: "{count, plural, one {# word matches its letters.} other {# words match their letters.}}"
+    text: "{count, plural, one {# word matches the letters in this entry.} other {# words match the letters in this entry.}}"
     args: { count: number }
     note: "Under the count of words that fit, when more match the entry's own letters but don't work with the crossing entries."
   studioWords.fill.looking:
@@ -115,11 +115,11 @@ messages:
     args: { entry: string }
     note: "The list's name for a screen reader."
   studioWords.fill.blocked:
-    text: "These words match its letters. Whether they work can't be checked until {entry} can be filled."
+    text: "These words match the letters in this entry. Whether they work can't be checked until {entry} can be filled."
     args: { entry: string }
     note: "Over the list when another entry in the grid has no words. entry is its name."
   studioWords.fill.noneWork:
-    text: "None of the words that match its letters works with the crossing entries. Change one of them."
+    text: "No word that matches these letters works with the crossing entries. Change one of the letters."
     note: "In place of the list."
   studioWords.fill.leaves:
     text: "{count, plural, one {Leaves {entry} # word} other {Leaves {entry} # words}}"
@@ -187,7 +187,7 @@ messages:
     text: "Suggested"
     note: "Beside an entry whose word autofill put in and nobody has accepted."
   studioWords.fill.word.notListed:
-    text: "{word} isn't in the word list. If it's spelled right, you can keep it."
+    text: "{word} isn't in the word list. If the spelling is right, you can keep the word."
     args: { word: string }
     note: "Under an entry the person filled."
   studioWords.fill.word.accept:
@@ -203,7 +203,7 @@ messages:
     text: "Show other words"
     note: "Button on a filled entry. Lists words that could stand in its place."
   studioWords.fill.word.locked:
-    text: "Locked. Autofill and fixes won't change it."
+    text: "Locked. Autofill and fixes won't change this entry."
     note: "Under an entry that is locked."
   studioWords.fill.autofill:
     text: "Autofill grid"
@@ -515,7 +515,7 @@ messages:
     text: "Exclude"
     note: "Button beside that field."
   studioWords.wordList.source:
-    text: "Where it comes from"
+    text: "Where the word list comes from"
     note: "Link to the word list's own page."
   studioWords.wordList.about:
     text: "{name}, {count} words. {copyright}. {licence} licence."
@@ -550,7 +550,7 @@ messages:
     args: { answer: string }
     note: "Label of a field that holds the answer with its spaces and accents."
   studioWords.theme.writtenWrong:
-    text: "That spells {typed}. It must spell {answer}."
+    text: "That spells {typed}. The letters must spell {answer}."
     args: { typed: string, answer: string }
     note: "The written form has other letters than the answer."
   studioWords.theme.inGrid:
@@ -584,14 +584,14 @@ messages:
     inProgress: true
     note: "While places are being tried."
   studioWords.theme.place:
-    text: "Put it at {entry}"
+    text: "Place at {entry}"
     args: { entry: string }
     note: "Button. entry is an entry's name, such as 20 Across."
   studioWords.theme.placeWorks:
     text: "Every other entry still has words that fit."
     note: "Beside a place for a theme entry."
   studioWords.theme.placeFails:
-    text: "The grid can't be filled with it here."
+    text: "The grid can't be filled with the theme entry here."
     note: "Beside a place for a theme entry."
   studioWords.theme.placeClears:
     text: "{count, plural, one {Replaces # letter.} other {Replaces # letters.}}"
@@ -611,13 +611,13 @@ messages:
     text: "Places your theme entries, adds black squares and fills the rest."
     note: "Under Build a grid."
   studioWords.theme.buildReplaces:
-    text: "This replaces everything in the grid. You can undo it."
+    text: "This replaces everything in the grid. You can undo the change."
     note: "Under Build another grid."
   studioWords.theme.cannot.notSquare:
     text: "Building works only when the grid is as wide as it is tall."
     note: "Why Build a grid is off."
   studioWords.theme.cannot.symmetry:
-    text: "Building works only with rotational symmetry or none. Change it in puzzle settings."
+    text: "Building works only with rotational symmetry or none. Change the symmetry in puzzle settings."
     note: "Why Build a grid is off."
   studioWords.theme.cannot.shape:
     text: "Building works only on a grid with no bars and no missing squares."

@@ -124,6 +124,8 @@ describe("an open puzzle that is in the account", () => {
       expect(puzzle.notice.read().account).toEqual({
         status: { status: "saved" },
         clashes: 1,
+        there: true,
+        held: expect.objectContaining({ revision: 3 }),
       }),
     );
     expect(account.puzzles.get(id)!.versions.map((v) => drawing(v)[0])).toEqual(
@@ -187,6 +189,29 @@ describe("an open puzzle that is in the account", () => {
     await here.puzzles.saveToAccount(id);
     await until(() => expect(there(id)).toBe("CA."));
     await until(() => expect(status(puzzle)).toBe("saved"));
+  });
+
+  it("starts when the puzzle is saved there while it was being found not to be", async () => {
+    const here = browser(NOBODY);
+    const id = await here.puzzles.create(drawn(["CAT"]));
+    here.signIn(ME);
+    // Each answer to "is it in the account?" is slow to come, and as old as the question.
+    const { follow } = here.puzzles;
+    const waiting: (() => void)[] = [];
+    let slow = true;
+    here.puzzles.follow = async (...of) => {
+      const answer = await follow(...of);
+      if (slow) await new Promise<void>((resolve) => waiting.push(resolve));
+      return answer;
+    };
+    const puzzle = await page(here, id);
+    await until(() => expect(waiting).toHaveLength(1));
+    await here.puzzles.saveToAccount(id);
+    await pass(100);
+    slow = false;
+    waiting[0]!();
+    await until(() => expect(status(puzzle)).toBe("saved"));
+    expect(there(id)).toBe("CAT");
   });
 
   it("starts when its maker signs in and saves it there, and stops at a sign-out", async () => {

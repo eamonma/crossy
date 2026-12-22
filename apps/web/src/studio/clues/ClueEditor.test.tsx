@@ -228,10 +228,10 @@ describe("a clue whose answer changed", () => {
     );
     expect(answer("STAR")?.clues).toHaveLength(1);
     expect(text()).toContain(
-      "This entry was STAR. Its clue is kept, and comes back if STAR does.",
+      "This entry was STAR. The clue for STAR is kept, and comes back if STAR does.",
     );
     expect(text()).not.toMatch(/remove/i);
-    await press("Use its clue");
+    await press("Use the earlier clue");
     expect(answer("STAB")?.clues[0]?.parts).toEqual([
       { t: "Lead in the cast" },
     ]);

@@ -38,7 +38,8 @@ import {
 import { isPlainKey } from "./input/plainKey";
 import type { Selection } from "./input/actions";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
-import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
+import type { FlashEntry } from "./ui/CrosswordGrid";
+import { boardColor, boardPresence } from "./ui/boardPresence";
 import { useReactions } from "./reactions/useReactions";
 import { usePersonalReactionSet } from "./reactions/useReactionSet";
 import { ReactionTray } from "./reactions/ReactionTray";
@@ -497,6 +498,7 @@ function DemoApp({
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+  const isDark = theme === "dark";
 
   useEffect(() => {
     gridRef.current?.focus();
@@ -507,13 +509,12 @@ function DemoApp({
   useEffect(
     () =>
       store.subscribeFlash(({ cell, by }) => {
-        const color =
-          store.participants.find((p) => p.userId === by)?.color ?? "#3e63dd";
+        const color = boardColor(store.participants, by, isDark);
         flashNonce.current += 1;
         const nonce = flashNonce.current;
         setFlashes((prev) => new Map(prev).set(cell, { color, nonce }));
       }),
-    [store],
+    [store, isDark],
   );
 
   const onFlashEnd = useCallback((cell: number, nonce: number) => {
@@ -539,25 +540,13 @@ function DemoApp({
 
   const presence = useMemo(() => {
     void version;
-    const byCell = new Map<number, PresenceEntry[]>();
-    for (const cursor of store.cursors.values()) {
-      if (cursor.userId === (store.selfUserId ?? SELF_USER_ID)) continue;
-      const participant = store.participants.find(
-        (p) => p.userId === cursor.userId,
-      );
-      const entry: PresenceEntry = {
-        userId: cursor.userId,
-        initial: participant?.displayName.charAt(0) ?? "?",
-        avatarUrl: participant?.avatarUrl ?? null,
-        color: participant?.color ?? "#3e63dd",
-        direction: cursor.direction,
-      };
-      const list = byCell.get(cursor.cell);
-      if (list === undefined) byCell.set(cursor.cell, [entry]);
-      else list.push(entry);
-    }
-    return byCell;
-  }, [store, version]);
+    return boardPresence(
+      store.cursors.values(),
+      store.participants,
+      store.selfUserId ?? SELF_USER_ID,
+      isDark,
+    );
+  }, [store, version, isDark]);
 
   // The completion overlay's roster, the LiveApp mapping on the fake session's
   // participants, so "Complete game" exercises the real celebration surface here.

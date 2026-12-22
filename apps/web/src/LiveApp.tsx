@@ -51,7 +51,8 @@ import type { Mutation, Selection } from "./input/actions";
 import { useRebusEntry } from "./input/useRebusEntry";
 import { RebusLens } from "./ui/RebusLens";
 import { CrosswordGrid } from "./ui/CrosswordGrid";
-import type { FlashEntry, PresenceEntry } from "./ui/CrosswordGrid";
+import type { FlashEntry } from "./ui/CrosswordGrid";
+import { boardColor, boardPresence } from "./ui/boardPresence";
 import { cellHold, hudHold, useReactions } from "./reactions/useReactions";
 import { usePersonalReactionSet } from "./reactions/useReactionSet";
 import { ReactionTray, TRAY_ROW } from "./reactions/ReactionTray";
@@ -865,16 +866,17 @@ export function LiveGame({
     gridRef.current?.focus();
   }, []);
 
+  const isDark = useTheme().theme === "dark";
+
   useEffect(
     () =>
       store.subscribeFlash(({ cell, by }) => {
-        const color =
-          store.participants.find((p) => p.userId === by)?.color ?? "#3e63dd";
+        const color = boardColor(store.participants, by, isDark);
         flashNonce.current += 1;
         const nonce = flashNonce.current;
         setFlashes((prev) => new Map(prev).set(cell, { color, nonce }));
       }),
-    [store],
+    [store, isDark],
   );
 
   // Broadcast the local cursor to the room whenever the selection (cell or direction) changes in
@@ -1009,25 +1011,13 @@ export function LiveGame({
 
   const presence = useMemo(() => {
     void version;
-    const byCell = new Map<number, PresenceEntry[]>();
-    for (const cursor of store.cursors.values()) {
-      if (cursor.userId === store.selfUserId) continue;
-      const participant = store.participants.find(
-        (p) => p.userId === cursor.userId,
-      );
-      const entry: PresenceEntry = {
-        userId: cursor.userId,
-        initial: participant?.displayName.charAt(0) ?? "?",
-        avatarUrl: participant?.avatarUrl ?? null,
-        color: participant?.color ?? "#3e63dd",
-        direction: cursor.direction,
-      };
-      const list = byCell.get(cursor.cell);
-      if (list === undefined) byCell.set(cursor.cell, [entry]);
-      else list.push(entry);
-    }
-    return byCell;
-  }, [store, version]);
+    return boardPresence(
+      store.cursors.values(),
+      store.participants,
+      store.selfUserId,
+      isDark,
+    );
+  }, [store, version, isDark]);
 
   const members: StackMember[] = useMemo(() => {
     void version;
@@ -1367,7 +1357,6 @@ export function LiveGame({
   // one character: a blink while he is up on the board is dropped, and a finish cuts a blink short
   // (crosstopher/spotlight.ts).
   const reduceMotion = useReducedMotion();
-  const isDark = useTheme().theme === "dark";
   // Calling the room (design/solve/FLARE.md): the button and key, the line over the reaction row,
   // the marks and the duck on the board. Only going or coming back moves your cursor (F12, F13).
   const selfParticipant = store.participants.find(

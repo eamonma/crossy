@@ -33,7 +33,7 @@ describe("autofill's endings", () => {
     expect(
       endingText(result({ ending: "ranOutOfTime" }), nameEntry, false),
     ).toBe(
-      "Autofill ran out of time. It filled 61 of 78 entries. Keep them, or try for longer.",
+      "Autofill ran out of time with 61 of 78 entries filled. Keep the new words, or try for longer.",
     );
   });
 
@@ -45,7 +45,7 @@ describe("autofill's endings", () => {
         false,
       );
     expect(say({ kind: "noWords", entry: down, letters: "??TL?N" })).toBe(
-      "51 Down can’t be filled. No word matches ??TL?N. Change one of its letters.",
+      "51 Down can’t be filled. No word matches ??TL?N. Change a letter in 51 Down.",
     );
     expect(say({ kind: "tried", entry: down })).toBe(
       "This grid can’t be filled. Every entry has words that fit, but they don’t work together. Try a suggested fix.",
@@ -59,7 +59,7 @@ describe("autofill's endings", () => {
         nameEntry,
       ),
     ).toBe(
-      "OREO is the only word that fits 51 Down, and 14 Across uses it already. Change a letter in one of them.",
+      "OREO is the only word that fits 51 Down, and 14 Across is already OREO. Change a letter in one of them.",
     );
   });
 });

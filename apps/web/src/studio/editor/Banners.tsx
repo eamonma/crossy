@@ -12,12 +12,12 @@ export function Banners({
   puzzle,
   onOpenCopy,
   onSaveToAccount,
-  clashWays = null,
+  clashWays,
 }: {
   puzzle: OpenedPuzzle;
   onOpenCopy: (id: string) => void;
-  /** What can be done about a clash. */
-  clashWays?: ReactNode;
+  /** What can be done about a clash. `settled` puts the line away. */
+  clashWays?: ((settled: () => void) => ReactNode) | undefined;
   onSaveToAccount: () => void;
 }) {
   const copy = Copy.studio;
@@ -72,7 +72,7 @@ export function Banners({
           text={copy.account.clash}
           onDismiss={() => setSeenClashes(account.clashes)}
         >
-          {clashWays}
+          {clashWays?.(() => setSeenClashes(account.clashes))}
         </Banner>
       )}
       {notice.copyId !== null && notice.copyId !== seenCopy && (

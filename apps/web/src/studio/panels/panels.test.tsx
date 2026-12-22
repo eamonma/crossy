@@ -140,7 +140,9 @@ describe("Theme entries", () => {
     const field = input("How COW is written");
     await panel.act(() => field.focus());
     await panel.type(field, "bow");
-    expect(panel.text()).toContain("That spells BOW. It must spell COW.");
+    expect(panel.text()).toContain(
+      "That spells BOW. The letters must spell COW.",
+    );
     await panel.type(field, "c.o.w.");
     await panel.act(() => field.blur());
     expect(panel.studio.read().document.answers["COW"]?.answer).toBe("c.o.w.");
@@ -154,9 +156,9 @@ describe("Theme entries", () => {
     expect(panel.text()).toContain("Not in the grid yet");
     await panel.press("Find a place");
     await panel.until(() =>
-      panel.button(/^Put it at 1 Across/)?.textContent?.includes("Every other"),
+      panel.button(/^Place at 1 Across/)?.textContent?.includes("Every other"),
     );
-    await panel.press(/^Put it at 1 Across/);
+    await panel.press(/^Place at 1 Across/);
     expect(panel.looks()[0]).toBe("CAT");
     expect(panel.text()).toContain("In the grid at 1 Across");
     await panel.act(() => panel.studio.undo());

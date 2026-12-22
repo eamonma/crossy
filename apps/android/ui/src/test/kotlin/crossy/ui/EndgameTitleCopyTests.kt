@@ -50,18 +50,18 @@ class EndgameTitleCopyTests {
             say("sprinter.line", "count" to WireValue.Count(14), "amount" to WireValue.Numeral(14), "span" to WireValue.Duration(28.4)),
         )
         assertEquals(
-            "For calling a check 19 minutes in. It caught three wrong squares.",
+            "For calling a check 19 minutes in. The check caught three wrong squares.",
             say("referee.line", "time" to WireValue.Time(1115.0), "count" to WireValue.Count(3), "amount" to WireValue.Numeral(3)),
         )
         assertEquals(
-            "For getting the very last square, in 14 Across. It held out for two minutes.",
+            "For getting the very last square, in 14 Across. That square held out for two minutes.",
             say("closer.line", "clue" to WireValue.Clue(ClueRef(14, Direction.ACROSS)), "span" to WireValue.Duration(120.0)),
         )
         assertEquals(
             "All 186 squares in nine minutes.",
             say("blitz.line", "squares" to WireValue.Number(186), "span" to WireValue.Duration(540.0)),
         )
-        assertEquals("We came back 44 hours later and finished it.", say("secondWind.line", "span" to WireValue.Duration(158400.0)))
+        assertEquals("We came back 44 hours later and finished the puzzle.", say("secondWind.line", "span" to WireValue.Duration(158400.0)))
         assertEquals("For chipping in on 33 Across, one letter each.", say("potluck.lineOneEach", "clue" to WireValue.Clue(ClueRef(33, Direction.ACROSS))))
     }
 

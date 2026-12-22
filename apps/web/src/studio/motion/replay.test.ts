@@ -101,7 +101,7 @@ describe("a replay in hand", () => {
     replay.next();
     const { sentence, playing } = replay.state.read();
     expect(playing).toBe(false);
-    expect(sentence).toMatch(/ is next\. [\d,]+ words fit it\.$/);
+    expect(sentence).toMatch(/ is next, with [\d,]+ words that fit\.$/);
     for (let i = 0; i < 200; i++) replay.tick(16);
     expect(replay.state.read().sentence).toBe(sentence);
     replay.next();

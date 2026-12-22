@@ -54,6 +54,8 @@ others need nothing.
 | draft, final              | A clue you are still writing, a clue you are done with                            |         |                                                   | inked, let stand        |              |         |
 | error, to finish, warning | Wrong, and stops publishing. Not done yet, and stops publishing. Can be ignored   |         | Crosshare splits errors and warnings the same way | flag, note, the check   | `isWrong`    |         |
 | step                      | A stage of making a puzzle: Theme, Fill, Clues, Review. All four are open at once |         | mode, stage                                       | phase, mode, stage      | `StepId`     |         |
+| version                   | A kept copy of the puzzle as it was, to look at or go back to                     |         |                                                   | revision, snapshot      | `version`    |         |
+| room                      | Where people solve a published puzzle together, as in the rest of Crossy          |         |                                                   | game                    | `room`       |         |
 | title                     | The puzzle's name                                                                 |         |                                                   | name                    | `title`      |         |
 
 ### Actions
@@ -69,6 +71,8 @@ others need nothing.
 | exclude, allow | Stop autofill from using a word, or let it again   | 8       | reject (3), ban (1), blocklist (1)     | never use, rule out       |
 | review         | Read the puzzle through before publishing          |         | review clues (Crossword Compiler)      | proof, read through       |
 | publish        | Make the puzzle ready to solve and share           | 10      |                                        | finish, let it go         |
+| withdraw       | Take a published puzzle back: no new rooms on it   |         | unpublish                              | recall, retract           |
+| use            | Put a version in the place of the puzzle           |         | restore, revert                        | roll back                 |
 
 "Check puzzle" already means "are my letters right?" when solving, so the Studio never uses it
 for errors and warnings.
@@ -108,7 +112,7 @@ unfinished puzzle has nothing wrong in it, so a missing clue is never called an 
 ## Rules for messages
 
 1. **Thing, fact, next step.** Name what the message is about, say what is true, say what to do.
-   "51 Down can't be filled. No word matches ??TL?N. Change one of its letters."
+   "51 Down can't be filled. No word matches ??TL?N. Change a letter in 51 Down."
 2. **One message, one idea, two sentences or three.** The first sentence must make sense alone.
 3. **Buttons are a verb and an object.** Autofill grid. Add black square. Lock entry. Short
    everyday buttons stay as they are: Undo, Done, Cancel, Close.
@@ -129,9 +133,9 @@ unfinished puzzle has nothing wrong in it, so a missing clue is never called an 
 
 | Case                        | Write                                                                                                         | Not                                                                                      |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| An entry with no words      | 51 Down can't be filled. No word matches ??TL?N. Change one of its letters.                                   | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
+| An entry with no words      | 51 Down can't be filled. No word matches ??TL?N. Change a letter in 51 Down.                                  | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
 | A grid that can't be filled | This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix. | No fill from here. Every slot still has words, yet they cannot all agree. Proved in 2 s. |
-| Autofill ran out of time    | Autofill ran out of time. It filled 61 of 78 entries. Keep them, or try for longer.                           | Not settled in 10 s. It reached 61 of 78 words and proved nothing either way.            |
+| Autofill ran out of time    | Autofill ran out of time with 61 of 78 entries filled. Keep the new words, or try for longer.                 | Not settled in 10 s. It reached 61 of 78 words and proved nothing either way.            |
 | A fix and its cost          | Clear TEMPO. 12 words would then fit 51 Down. This removes a theme entry.                                     | Clear TEMPO. Its E is at fault. TEMPO is one of yours.                                   |
 | A warning                   | 14 Across also uses "tennis" in its clue, and crosses this entry. [Ignore warning]                            | Tennis is also in 14-Across, which crosses this word. [Let it stand]                     |
 | A missing clue              | 12 entries need clues                                                                                         | 12 clues still to write                                                                  |

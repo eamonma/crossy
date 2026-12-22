@@ -36,7 +36,7 @@ final class EndgameTitlesRevealTests: XCTestCase {
             said("sprinter", ["u1"], cells: [0, 1, 2, 3]),
             said("seesaw", ["u2", "u3"], cells: [20, 21, 22], name: "The seesaw", line: "For taking turns on 37 Down, back and forth four times."),
             said("rush-hour", [], cells: [40, 41], name: "The rush hour", line: "In one minute, four of us filled in 43 squares."),
-            said("closer", ["u4"], cells: [60], name: "The closer", line: "For getting the very last square, in 14 Across. It held out for two minutes."),
+            said("closer", ["u4"], cells: [60], name: "The closer", line: "For getting the very last square, in 14 Across. That square held out for two minutes."),
         ]
     }
 
