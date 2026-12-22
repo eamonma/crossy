@@ -1,0 +1,53 @@
+---
+status: normative
+---
+
+# Studio vectors
+
+The rules of a puzzle being made (`design/studio/ARCHITECTURE.md`): what a sound document is, what
+is worked out from it, and what each command does. Written before the code they pin.
+`packages/studio` runs them today; the API will run the same package. They sit outside
+`vectors/v1/`, so the engine's, iOS's and Android's closed runners never read them.
+
+Numbering has its own family, `vectors/v1/numbering`, which every board shares.
+
+| File            | Pins                                                                     |
+| --------------- | ------------------------------------------------------------------------ |
+| `create.json`   | `createDocument`: the presets and an empty puzzle                        |
+| `document.json` | `validate`: checks D1 to D10 of section 8, each broken once              |
+| `derive.json`   | `derive`: entries, their clue, offers, partners, slices (INV-S1, INV-S3) |
+
+## A document, drawn
+
+`given` is a drawing, so a case reads like a grid:
+
+```json
+{
+  "grid": ["AB#", "C_."],
+  "squares": { "1": { "fill": "HEART", "circle": true } },
+  "answers": {},
+  "rules": { "symmetry": "rotational" }
+}
+```
+
+- In `grid`, `.` is an empty square, `#` a black square, `_` a square that is not part of the
+  grid, and anything else is that letter.
+- `squares` adds fields to a square, by index, row by row from 0. A rebus is written here.
+- `rules`, `meta` and `autofill` replace single fields. Left out: the `custom` preset with no
+  symmetry, entries of 2 or more, unchecked squares allowed, no connection rule, no word limit, no
+  counts; an empty title and byline; no word lists, a minimum score of 50, nothing excluded, no
+  runs.
+
+## Cases
+
+An expected object constrains the fields it lists; a list is exact (the rule in
+[`vectors/README.md`](../README.md)). Exceptions are named here.
+
+- **`create.json`**: `when` is the options. `then` is the document; `answers`, when listed, is
+  exact.
+- **`document.json`**: `edit` changes the drawn document before it is checked, since most broken
+  documents cannot be drawn. Each edit puts `value` at a path, or takes out what is there when it
+  has no `value`. `then` lists every broken rule and its address, exactly.
+- **`derive.json`**: `then` is the view. A set is a list, a map an object by square, and
+  `slices.partners` is the answer of `partnersOf` for each square in turn. `slices.numbers` is the
+  number in each square that has one.

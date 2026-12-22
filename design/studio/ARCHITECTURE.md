@@ -164,8 +164,9 @@ browser. Nothing of the Studio is in the session service. Section 10 gives the m
 Types are TypeScript, as they would be written in `packages/protocol/src/studio/`.
 
 ```ts
-/** A letter or letters in a square. Opaque: it is not assignable to string (section 7). */
-type Fill = { readonly __fill: unique symbol };
+/** A letter or letters in a square. Opaque: it is not assignable to string (section 5.3). */
+declare const fillBrand: unique symbol;
+type Fill = { readonly [fillBrand]: true };
 type Letters = string; // an answer's letters: A-Z and 0-9, ASCII upper case, length >= 2
 type Dir = "across" | "down";
 type Place = { dir: Dir; row: number; col: number }; // an entry's first square
@@ -222,7 +223,7 @@ interface Clue {
 }
 type CluePart =
   | { t: string; s?: ("b" | "i" | "sub" | "sup")[] } // the runs PROTOCOL.md section 12 defines
-  | { ref: Place; was?: Letters }; // "17 Across", read with today's number
+  | { ref: Place; was?: Letters; short?: true }; // "17 Across", read with today's number; short: "17"
 
 interface Meta {
   title: string;
@@ -582,7 +583,8 @@ Studio routes.** Six layers hold it, the first three at compile time:
 
 1. **An opaque type.** `Fill` is not a string. It cannot be assigned to a `string` field, so a
    letter cannot ride out in a clue or a label by accident. Reading one takes a named function
-   that only Studio code may import (an ESLint import rule).
+   (`fromFill`) that only Studio code may import (the `studio-document-stays-in-the-studio`
+   boundary rule).
 2. **Boundaries.** dependency-cruiser forbids the session service, the solving folders of the
    web app, and the API's games, share, archive and screens modules from importing Studio
    document code (section 10).
@@ -768,13 +770,13 @@ tried to break it (section 13).
 | INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                               |
 | INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                |
 
-The document checks behind INV-S4, run by the server on every save: grid size and length (D1);
+The document checks behind INV-S4 (`validate`), run by the server on every save: grid size and length (D1);
 a block or void carries only its kind (D2); a fill is 1 to 10 letters of the alphabet, and
 suggested, locked and given need a fill (D3); a run names an existing autofill run (D4); a bar
 has an open square on both sides (D5); an answer key is valid letters and its written form spells
 it (D6); clue ids are unique, a final clue exists and is accepted, a maker's clue is accepted
-(D7); clue parts follow the run laws of PROTOCOL.md section 12 (D8); lists are sorted and unique,
-no record is empty (D9); sizes are within limits (D10).
+(D7); clue parts follow run laws 3 to 5 of PROTOCOL.md section 12 (D8), while the space laws wait
+for publishing, so a space just typed is kept; lists are sorted and unique, no record is empty (D9); sizes are within limits (D10).
 
 ## 9. Tables and operations
 
@@ -1013,8 +1015,9 @@ document side owes it.
 **Views come in slices, by concern.** The pattern, the structure, the letters, the suggestions
 and each kind of mark are separate values, and each keeps its identity until its own content
 changes. A keystroke replaces the letters and nothing else. One record per square was the first
-shape here; it would make every layer of the board walk every square on every edit. `derive`
-returns the slices, since a command knows which addresses it touched.
+shape here; it would make every layer of the board walk every square on every edit. `derive(document, previous?)`
+returns the slices. Given the last view, it keeps every part whose content is the same, so the
+result cannot go stale and does not depend on which command ran.
 
 **The grid never touches the document.** It reports gestures. The Studio's board turns them into
 the named commands of section 4.1, each taking squares or an entry's place. The grid's folder
@@ -1046,10 +1049,11 @@ interface EntryView {
   themeEntry: boolean;
   revealer: boolean;
   clue: {
-    text: string;
-    state: "none" | "draft" | "final";
+    id: string;
+    text: string; // references read with today's number, "? Across" when the entry has gone
+    state: "draft" | "final";
     accepted: boolean;
-  } | null;
+  } | null; // null: no clue, or only a blank one
   offers: readonly string[]; // letters of records offered under R3
 }
 ```
