@@ -28,7 +28,7 @@ import {
   warnings,
 } from "./index";
 import type { Command, GridCommand } from "./index";
-import { openSquare, plainView } from "./testing";
+import { plainView } from "./testing";
 
 const SIDE = 5;
 const RUNS = { numRuns: 300 };
@@ -319,10 +319,12 @@ describe("the laws of a puzzle document", () => {
 
   it("INV-S1: change a letter and the clue steps aside and is offered; change it back and it returns", () => {
     fc.assert(
-      fc.property(document, (d) => {
-        const entry = derive(d).entries.find((e) => e.letters !== null);
-        fc.pre(entry !== undefined && entry.letters !== null);
-        const { letters, squares: covered } = entry;
+      fc.property(document, fc.nat(), (d, n) => {
+        const { entries } = derive(d);
+        fc.pre(entries.length > 0);
+        const entry = entries[n % entries.length]!;
+        const covered = entry.squares;
+        const letters = "Q".repeat(covered.length);
         const at = { dir: entry.dir, row: entry.row, col: entry.col };
         const [first] = covered;
         const sameEntry = (doc: StudioDocument) =>
@@ -331,6 +333,7 @@ describe("the laws of a puzzle document", () => {
           )!;
         const clued = runAll(d, [
           { type: "unlock", squares: covered },
+          { type: "fill", squares: covered, values: [...letters] },
           {
             type: "addClue",
             letters,
@@ -339,7 +342,6 @@ describe("the laws of a puzzle document", () => {
           },
           { type: "setFinalClue", letters, clueId: "probe" },
         ]);
-        const old = String(openSquare(clued, first!).fill);
         const changed = apply(clued, {
           type: "fill",
           squares: [first!],
@@ -351,7 +353,7 @@ describe("the laws of a puzzle document", () => {
         const back = apply(changed, {
           type: "fill",
           squares: [first!],
-          values: [old],
+          values: ["Q"],
         });
         expect(sameEntry(back).clue).toMatchObject({
           id: "probe",

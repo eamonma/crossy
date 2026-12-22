@@ -756,6 +756,23 @@
     }
   },
   {
+    "name": "a bar where it cannot go changes nothing",
+    "given": {
+      "grid": ["..#"]
+    },
+    "when": [
+      {
+        "type": "setBar",
+        "square": 1,
+        "side": "barRight",
+        "on": true
+      }
+    ],
+    "then": {
+      "unchanged": true
+    }
+  },
+  {
     "name": "a bar comes off",
     "given": {
       "grid": [".."],
