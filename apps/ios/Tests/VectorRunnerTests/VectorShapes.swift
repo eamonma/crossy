@@ -370,6 +370,70 @@ struct NavigationCase: Decodable {
     }
 }
 
+// MARK: - Numbering
+
+/// A grid pattern and every number and entry it has. A closed shape, like navigation's.
+struct NumberingCase: Decodable {
+    let name: String
+    let given: NumberingGiven
+    let then: NumberingResult
+    let caseKeys: [String]
+    let givenKeys: [String]
+    let thenKeys: [String]
+
+    var label: String { name }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, given, then
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decode(String.self, forKey: .name)
+        given = try container.decode(NumberingGiven.self, forKey: .given)
+        then = try container.decode(NumberingResult.self, forKey: .then)
+        caseKeys = try ObjectKeys(from: decoder).keys
+        givenKeys = try container.decode(ObjectKeys.self, forKey: .given).keys
+        thenKeys = try container.decode(ObjectKeys.self, forKey: .then).keys
+    }
+
+    func shapeProblems() -> [String] {
+        var problems = unknownKeyProblems(caseKeys, allowed: ["name", "given", "then"], "case")
+        problems += unknownKeyProblems(
+            givenKeys, allowed: ["cols", "rows", "blocks", "voids", "bars"], "given")
+        problems += unknownKeyProblems(thenKeys, allowed: ["numbers", "across", "down"], "then")
+        if given.cols < 0 { problems.append("given.cols: non-negative integer required") }
+        if given.rows < 0 { problems.append("given.rows: non-negative integer required") }
+        for (key, sides) in given.bars ?? [:] where !isDecimalKey(key) || !(1...3).contains(sides) {
+            problems.append("given.bars: sparse map of square index to 1, 2 or 3")
+        }
+        for key in then.numbers.keys where !isDecimalKey(key) {
+            problems.append("then.numbers: key \"\(key)\" is not a decimal square index")
+        }
+        return problems
+    }
+}
+
+struct NumberingGiven: Decodable {
+    let cols: Int
+    let rows: Int
+    let blocks: [Int]
+    let voids: [Int]?
+    /// A bar on a square's right edge (1), its bottom edge (2), or both (3).
+    let bars: [String: Int]?
+}
+
+struct NumberingResult: Decodable {
+    let numbers: [String: Int]
+    let across: [NumberedEntry]
+    let down: [NumberedEntry]
+}
+
+struct NumberedEntry: Decodable {
+    let number: Int
+    let squares: [Int]
+}
+
 struct NavigationGiven: Decodable {
     let cols: Int
     let rows: Int

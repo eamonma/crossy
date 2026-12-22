@@ -1,4 +1,5 @@
-// INV-6: solutions never leave the server. DESIGN.md §4 requires a serialization golden proving no
+// INV-6 and INV-S10: solutions never leave the server, and a maker's letters (the Studio's opaque
+// Fill) never enter a solving payload. DESIGN.md §4 requires a serialization golden proving no
 // client-facing payload type carries a solution-typed field. This file is that golden in two
 // layers: a compile-time structural proof (a leak is a tsc error under `pnpm typecheck`) and a
 // runtime proof that a serialized ClientPuzzle contains no solution.
@@ -13,43 +14,51 @@ import type {
   ScreensNotice,
   SeatWelcomeMessage,
 } from "./seat";
+import { toFill, type Fill, type StudioDocument } from "./studio";
 
 // --- Compile-time structural proof ---
 //
-// ContainsSolution<T> is true iff a Solution-branded value appears anywhere in T, transitively
-// through objects and arrays (so a leak "embedded in clue structures" is caught too). Because
-// Solution is branded, a plain string never matches; only a real solution does.
-type ContainsSolution<T> = T extends Solution
+// ContainsAnswers<T> is true iff a Solution or a Fill appears anywhere in T, transitively through
+// objects and arrays (so a leak "embedded in clue structures" is caught too). Both are branded, so
+// a plain string never matches; only a real solution or a maker's letter does.
+type ContainsAnswers<T> = T extends Solution | Fill
   ? true
   : T extends readonly (infer U)[]
-    ? ContainsSolution<U>
+    ? ContainsAnswers<U>
     : T extends object
-      ? true extends ContainsSolutionInObject<T>
+      ? true extends ContainsAnswersInObject<T>
         ? true
         : false
       : false;
-type ContainsSolutionInObject<T> = {
-  [K in keyof T]-?: ContainsSolution<T[K]>;
+type ContainsAnswersInObject<T> = {
+  [K in keyof T]-?: ContainsAnswers<T[K]>;
 }[keyof T];
 
 // These aliases turn a leak into a type error: IsFalse<true> is `never`, so `= true` fails to
-// compile the moment a client-facing payload gains a Solution-typed field.
+// compile the moment a client-facing payload gains a Solution or Fill field.
 type IsFalse<T> = [T] extends [false] ? true : never;
 type IsTrue<T> = [T] extends [true] ? true : never;
 
 // Checked by `pnpm typecheck`; the runtime body is a formality. Every client-facing payload is
-// asserted solution-free; ServerPuzzle is the positive control proving the detector bites.
+// asserted answer-free; ServerPuzzle and StudioDocument are the positive controls proving the
+// detector bites on each brand.
 function structuralProof(): void {
-  const clientPuzzle: IsFalse<ContainsSolution<ClientPuzzle>> = true;
-  const board: IsFalse<ContainsSolution<Board>> = true;
-  const serverMessage: IsFalse<ContainsSolution<ServerMessage>> = true;
-  const clientMessage: IsFalse<ContainsSolution<ClientMessage>> = true;
+  const clientPuzzle: IsFalse<ContainsAnswers<ClientPuzzle>> = true;
+  const board: IsFalse<ContainsAnswers<Board>> = true;
+  const serverMessage: IsFalse<ContainsAnswers<ServerMessage>> = true;
+  const clientMessage: IsFalse<ContainsAnswers<ClientMessage>> = true;
   // What a screen seat is sent (PROTOCOL.md §12b): a TV reads what a member reads, no more.
-  const seatWelcome: IsFalse<ContainsSolution<SeatWelcomeMessage>> = true;
-  const screensNotice: IsFalse<ContainsSolution<ScreensNotice>> = true;
-  const screenPoll: IsFalse<ContainsSolution<ScreenPollResponse>> = true;
-  const screenList: IsFalse<ContainsSolution<ScreenSeatList>> = true;
-  const serverPuzzleControl: IsTrue<ContainsSolution<ServerPuzzle>> = true;
+  const seatWelcome: IsFalse<ContainsAnswers<SeatWelcomeMessage>> = true;
+  const screensNotice: IsFalse<ContainsAnswers<ScreensNotice>> = true;
+  const screenPoll: IsFalse<ContainsAnswers<ScreenPollResponse>> = true;
+  const screenList: IsFalse<ContainsAnswers<ScreenSeatList>> = true;
+  const serverPuzzleControl: IsTrue<ContainsAnswers<ServerPuzzle>> = true;
+  const studioControl: IsTrue<ContainsAnswers<StudioDocument>> = true;
+  // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
+  // @ts-expect-error a Fill is not a string
+  const text: string = toFill("CAT");
+  // @ts-expect-error a string is not a Fill
+  const fill: Fill = "CAT";
   void [
     clientPuzzle,
     board,
@@ -60,6 +69,9 @@ function structuralProof(): void {
     screenPoll,
     screenList,
     serverPuzzleControl,
+    studioControl,
+    text,
+    fill,
   ];
 }
 
@@ -81,7 +93,7 @@ function sampleServerPuzzle(): ServerPuzzle {
 }
 
 describe("no solution leak (INV-6, DESIGN.md §4, §7)", () => {
-  it("INV-6: the structural proof compiles, so no client-facing payload carries a Solution field", () => {
+  it("INV-6, INV-S10: the structural proof compiles, so no client-facing payload carries a Solution or a Fill", () => {
     // The guarantee is the successful typecheck; calling it here keeps the symbol live.
     expect(structuralProof).not.toThrow();
   });
