@@ -107,7 +107,7 @@ const HANDLERS: Record<string, Entry> = {
   },
   "studio/editor/Editor.tsx": {
     widget:
-      "The Studio's commands (studio/editor/registry.ts): each lists its own key, and the Studio's command menu shows it.",
+      "The Studio's commands (studio/actions/registry.ts): each lists its own key, and the Studio's command menu shows it.",
   },
   "studio/editor/Workspace.tsx": {
     widget:

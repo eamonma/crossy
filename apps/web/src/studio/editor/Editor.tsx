@@ -43,15 +43,15 @@ import { StudioBoard } from "../board";
 import { BOOK, panelTitle } from "../panels";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 import { Banners } from "./Banners";
-import { baseActions } from "./baseActions";
+import { frameActions } from "../actions/frameActions";
 import { LayoutsDialog } from "./LayoutsDialog";
 import {
   GROUP_ORDER,
   actionForKey,
   createActionRegistry,
   titleOf,
-} from "./registry";
-import { createTimeline } from "./timeline";
+} from "../actions/registry";
+import { createTimeline } from "../actions/timeline";
 import { TopBar } from "./TopBar";
 import { Workspace } from "./Workspace";
 import type { PhoneTab } from "./PhoneTabs";
@@ -174,7 +174,7 @@ export function Editor({
   const [registry] = useState(() => {
     const made = createActionRegistry();
     made.add(
-      baseActions({
+      frameActions({
         timeline,
         layouts,
         roomy: () => !isPhone(),

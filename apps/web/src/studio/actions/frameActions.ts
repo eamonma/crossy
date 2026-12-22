@@ -9,7 +9,7 @@ import type { Timeline } from "./timeline";
 
 const words = Copy.studio.actions;
 
-export function baseActions({
+export function frameActions({
   timeline,
   layouts,
   roomy,
