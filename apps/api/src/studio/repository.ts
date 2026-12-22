@@ -18,6 +18,8 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import { schema } from "@crossy/db";
 import type {
   AccountPuzzle,
+  Edition,
+  EditionChange,
   Preset,
   PuzzleOpened,
   PuzzleProgress,
@@ -31,7 +33,8 @@ import type { Cursor } from "../http/pagination";
 import type { ReadyDocument } from "./document";
 import type { Dated } from "./thinning";
 
-const { studioPuzzles, studioSnapshots, studioVersions } = schema;
+const { studioEditions, studioPuzzles, studioSnapshots, studioVersions } =
+  schema;
 
 /** What a write has to know about the puzzle it is for. */
 export interface StoredPuzzle {
@@ -186,15 +189,15 @@ const oneVersion = (
 ): SQL | undefined =>
   and(ownVersions(ownerId, puzzleId), eq(studioVersions.versionId, versionId));
 
-/** Delete versions of a puzzle, and the snapshots nothing points at any more. How many went. */
+/** Delete versions of a puzzle, and the snapshots nothing points at any more. */
 export async function deleteVersions(
   tx: DbTx,
   ownerId: string,
   puzzleId: string,
   versionIds: readonly string[],
-): Promise<number> {
-  if (versionIds.length === 0) return 0;
-  const gone = await tx
+): Promise<void> {
+  if (versionIds.length === 0) return;
+  await tx
     .delete(studioVersions)
     .where(
       and(
@@ -214,7 +217,6 @@ export async function deleteVersions(
       ),
     ),
   );
-  return gone.rowCount ?? 0;
 }
 
 /** The puzzle's versions of some kinds, newest first: their ids and when they were made. */
@@ -404,7 +406,7 @@ export async function readStanding(
 }
 
 export async function readPuzzle(
-  db: Db,
+  db: Db | DbTx,
   ownerId: string,
   puzzleId: string,
 ): Promise<PuzzleOpened | null> {
@@ -445,6 +447,13 @@ export async function listPuzzles(
       progress: studioPuzzles.progress,
       picture: studioPuzzles.picture,
       revision: studioPuzzles.revision,
+      // Written out, because the query builder leaves a column's table off here, and inside these
+      // `puzzle_id` alone would be the edition's own.
+      editions: sql<number>`(select count(*)::int from studio_editions e
+        where e.owner_id = studio_puzzles.owner_id and e.puzzle_id = studio_puzzles.puzzle_id)`,
+      published: sql<boolean>`coalesce((select e.withdrawn_at is null from studio_editions e
+        where e.owner_id = studio_puzzles.owner_id and e.puzzle_id = studio_puzzles.puzzle_id
+        order by e.number desc limit 1), false)`,
       createdAt: studioPuzzles.createdAt,
       updatedAt: studioPuzzles.updatedAt,
       deletedAt: studioPuzzles.deletedAt,
@@ -482,11 +491,170 @@ export async function listPuzzles(
   };
 }
 
+/** One of the maker's publishes or withdrawals at a time, until the transaction ends. */
+export async function lockPublishing(tx: DbTx, ownerId: string): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`studio_publishing:${ownerId}`}, 0))`,
+  );
+}
+
+const ownEditions = (ownerId: string, puzzleId: string): SQL | undefined =>
+  and(
+    eq(studioEditions.ownerId, ownerId),
+    eq(studioEditions.puzzleId, puzzleId),
+  );
+const editionColumns = {
+  number: studioEditions.number,
+  puzzleId: studioEditions.catalogPuzzleId,
+  change: studioEditions.change,
+  revision: studioEditions.revision,
+  publishedAt: studioEditions.publishedAt,
+  withdrawnAt: studioEditions.withdrawnAt,
+};
+const asEdition = (row: {
+  number: number;
+  puzzleId: string;
+  change: string;
+  revision: number;
+  publishedAt: Date;
+  withdrawnAt: Date | null;
+}): Edition => ({
+  number: row.number,
+  puzzleId: row.puzzleId,
+  change: row.change as EditionChange,
+  revision: row.revision,
+  publishedAt: row.publishedAt.toISOString(),
+  withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
+});
+
+/** A puzzle's editions, latest first, whether or not the puzzle is still there. */
+export async function listEditions(
+  db: Db | DbTx,
+  ownerId: string,
+  puzzleId: string,
+  most?: number,
+): Promise<Edition[]> {
+  const query = db
+    .select(editionColumns)
+    .from(studioEditions)
+    .where(ownEditions(ownerId, puzzleId))
+    .orderBy(desc(studioEditions.number));
+  const rows = await (most === undefined ? query : query.limit(most));
+  return rows.map(asEdition);
+}
+
+export const latestEdition = async (
+  db: Db | DbTx,
+  ownerId: string,
+  puzzleId: string,
+): Promise<Edition | null> =>
+  (await listEditions(db, ownerId, puzzleId, 1))[0] ?? null;
+
+export async function readEdition(
+  tx: DbTx,
+  ownerId: string,
+  puzzleId: string,
+  number: number,
+): Promise<Edition | null> {
+  const [row] = await tx
+    .select(editionColumns)
+    .from(studioEditions)
+    .where(
+      and(ownEditions(ownerId, puzzleId), eq(studioEditions.number, number)),
+    );
+  return row === undefined ? null : asEdition(row);
+}
+
+/** The edition the maker's request with this key made, and the Studio puzzle it is of. */
+export async function editionByKey(
+  tx: DbTx,
+  ownerId: string,
+  key: string,
+): Promise<{ studioPuzzleId: string; edition: Edition } | null> {
+  const [row] = await tx
+    .select({ studioPuzzleId: studioEditions.puzzleId, ...editionColumns })
+    .from(studioEditions)
+    .where(
+      and(
+        eq(studioEditions.ownerId, ownerId),
+        eq(studioEditions.idempotencyKey, key),
+      ),
+    );
+  return row === undefined
+    ? null
+    : { studioPuzzleId: row.studioPuzzleId, edition: asEdition(row) };
+}
+
+export async function insertEdition(
+  tx: DbTx,
+  ownerId: string,
+  puzzleId: string,
+  key: string,
+  edition: Edition,
+): Promise<void> {
+  await tx.insert(studioEditions).values({
+    ownerId,
+    puzzleId,
+    number: edition.number,
+    catalogPuzzleId: edition.puzzleId,
+    change: edition.change,
+    revision: edition.revision,
+    idempotencyKey: key,
+    publishedAt: new Date(edition.publishedAt),
+  });
+}
+
+export async function setWithdrawnAt(
+  tx: DbTx,
+  ownerId: string,
+  puzzleId: string,
+  number: number,
+  at: Date,
+): Promise<void> {
+  await tx
+    .update(studioEditions)
+    .set({ withdrawnAt: at })
+    .where(
+      and(ownEditions(ownerId, puzzleId), eq(studioEditions.number, number)),
+    );
+}
+
+/** Whether a puzzle in the library is the latest edition, not withdrawn, of any Studio puzzle. */
+export async function isLatestOfAny(
+  tx: DbTx,
+  ownerId: string,
+  libraryPuzzleId: string,
+): Promise<boolean> {
+  const { rows } = await tx.execute(sql`
+    select 1 from studio_editions e
+     where e.owner_id = ${ownerId} and e.catalog_puzzle_id = ${libraryPuzzleId}
+       and e.withdrawn_at is null
+       and not exists (
+         select 1 from studio_editions later
+          where later.owner_id = e.owner_id and later.puzzle_id = e.puzzle_id
+            and later.number > e.number)
+     limit 1`);
+  return rows.length > 0;
+}
+
+/** Every puzzle in the library that an edition of the maker's points at. */
+export async function publishedPuzzleIds(
+  tx: DbTx,
+  ownerId: string,
+): Promise<string[]> {
+  const rows = await tx
+    .selectDistinct({ puzzleId: studioEditions.catalogPuzzleId })
+    .from(studioEditions)
+    .where(eq(studioEditions.ownerId, ownerId));
+  return rows.map((row) => row.puzzleId);
+}
+
 /** Everything the maker has in the Studio, inside the deletion of their account. */
 export async function deleteEverythingOf(
   tx: DbTx,
   ownerId: string,
 ): Promise<void> {
+  await tx.delete(studioEditions).where(eq(studioEditions.ownerId, ownerId));
   // Snapshots and versions go with their puzzle.
   await tx.delete(studioPuzzles).where(eq(studioPuzzles.ownerId, ownerId));
 }

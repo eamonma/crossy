@@ -464,7 +464,13 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     const found = await deps.db
       .select({ data: schema.puzzles.data })
       .from(schema.puzzles)
-      .where(eq(schema.puzzles.puzzleId, puzzleId))
+      .where(
+        and(
+          eq(schema.puzzles.puzzleId, puzzleId),
+          // An edition that was withdrawn or replaced starts no new game (PROTOCOL.md §12c).
+          isNull(schema.puzzles.retiredAt),
+        ),
+      )
       .limit(1);
     if (found.length === 0) {
       return fail(c, "PUZZLE_NOT_FOUND", "no such puzzle");

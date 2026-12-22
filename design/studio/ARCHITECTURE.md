@@ -134,7 +134,8 @@ by 25). Publishing names each one as an error; export still works.
 ### D5. Snapshots and editions never change; names and pointers do
 
 _Choice._ Git's split. A snapshot row is written once. Versions are named pointers to
-snapshots. An edition points to the snapshot it was compiled from and to its `puzzles` row.
+snapshots. An edition names the revision it was compiled from, whose snapshot an `edition` version
+keeps, and points to its `puzzles` row.
 Restore writes a new revision equal to an old snapshot; it never rewinds.
 
 _Price._ Storage grows with kept versions; automatic ones are thinned (section 9).
@@ -613,7 +614,8 @@ A version is a pointer to a snapshot. Kinds:
 `POST /studio/puzzles/{id}/editions` with the revision to publish and an idempotency key. In one
 transaction the API:
 
-1. Reads the row, checks the revision, upgrades the document to the latest schema.
+1. Locks the maker's publishing and the puzzle's row, checks the revision, upgrades the document to
+   the latest schema, and mends text a column would refuse (a NUL, half of a surrogate pair).
 2. Runs the publish checks. Errors stop it, each naming entries or squares:
 
    | Code                                                       | Meaning                                                  |
@@ -648,13 +650,18 @@ transaction the API:
      A space in the written answer is a comma, a hyphen a hyphen, and other marks count for nothing.
    - A shaded square is one of `shadedCircles`. Its colour stays in the Studio, and so do the
      editor, copyright, note to solvers and date: a room has no place for them yet.
-4. Runs the catalog's own domain checks and digest, the same code ingestion runs.
-5. Inserts the snapshot, the `puzzles` row (or finds the maker's identical one, by the existing
-   per-account digest), the edition and an edition version. Marks the previous edition's
-   `puzzles` row retired so the library shows one row per puzzle.
+4. Hands that to the puzzles module (`apps/api/src/puzzles/library.ts`), which runs its domain
+   checks and digest and inserts a `puzzles` row, or finds the maker's row with the same content.
+   Uploads go through the same function.
+5. Adds an `edition` version and the edition, and retires the previous edition's `puzzles` row, so the
+   library shows one row per puzzle.
 
 The maker then starts a room on it as on any puzzle. An identical republish creates nothing and
 returns the current edition.
+
+**The same puzzle** is what the digest says it is: grid, letters, marks and clue text. It leaves out the
+title, the byline and the styling of clues. A change to those alone is not an edition. Publishing it
+brings the `puzzles` row up to date, so new rooms get the styling and every room the title.
 
 ### 5.2 Corrections, withdrawing
 
@@ -662,10 +669,18 @@ returns the current edition.
   they started with, because a game copies its puzzle at creation and treats it as fixed. Each
   edition records whether it changed clues only or the grid as well, so clue-only fixes could be
   sent to rooms in flight later (section 15, question 1).
-- **A title or byline fix alone** updates the `puzzles` row's display columns, which rooms read
-  on their next fetch. The puzzle's content does not change.
 - **Withdraw** marks the edition and retires its `puzzles` row: no new rooms, rooms in flight
-  finish, nothing is deleted.
+  finish, nothing is deleted. The edition before does not come back. Publishing again, changed or not,
+  is a new edition.
+- **Going back** to an earlier puzzle is a new edition that points at the earlier one's row, which
+  comes out of retirement.
+
+**When a row is retired.** Two editions can share a row, in one Studio puzzle or in two. So a row is
+retired only when it is no puzzle's latest edition, and one lock for each maker's publishing keeps
+that answer true until it is acted on. A row the maker uploaded is never retired. The two meet by the
+digest: publishing what was uploaded points at the upload, and uploading what was published makes that
+row an upload from then on, retired or not. A retired row is left out of `GET /puzzles`, and
+`POST /games` does not find it.
 
 ### 5.3 INV-6 for two products
 
@@ -696,10 +711,13 @@ because they wrote them, which is a matter for the room, not the types (section 
 ### 5.4 Deleting
 
 - **A puzzle** goes to trash for 30 days, then it, its snapshots and its versions are deleted.
-  Its editions and their `puzzles` rows stay, since rooms may be playing them.
+  Its editions and their `puzzles` rows stay, since rooms may be playing them. They can be listed and
+  withdrawn while the puzzle is in the trash and after it is gone. If a device saves the puzzle again
+  under its id, the numbers go on.
 - **An account.** In the deletion transaction every Studio row of that maker is deleted: puzzles,
   snapshots, versions, word edits, clue book, preferences. Published `puzzles` rows stay and
-  their byline is cleared; the edition rows go. A room in the middle of that puzzle plays on: it
+  their byline is cleared; the edition rows go. `deleteMakersWork` in `apps/api/src/studio/publishing.ts`
+  is the one place that says so. A room in the middle of that puzzle plays on: it
   holds its own copy, and host succession already covers a departing host.
 
 ## 6. Around the document
@@ -782,8 +800,8 @@ candidates, the sources or the history; the Studio's own JSON export carries the
 
 ## 7. The API
 
-PROTOCOL.md section 12c owns the routes that are built: create, save, open, list, the trash, versions
-and restore, with their errors and limits. This section keeps the reasons, and the routes still to
+PROTOCOL.md section 12c owns the routes that are built: create, save, open, list, the trash, versions,
+restore and editions, with their errors and limits. This section keeps the reasons, and the routes still to
 come. All of them are under the core API, bearer-authenticated, full accounts only
 (`FULL_ACCOUNT_REQUIRED`).
 
@@ -791,33 +809,21 @@ come. All of them are under the core API, bearer-authenticated, full accounts on
 that read or save work that already exists are never guarded by it: owning the puzzle is the
 entitlement. A flag service that is down for a minute must not stop anyone saving.
 
-| Route                                                  | Flag               | Behaviour                                                                                                                                                                                                                              |
-| ------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /studio/puzzles/{id}/editions`                   | first edition only | `{revision}` and an `Idempotency-Key` header; `201 {edition: {number, puzzleId, change}}`, `200` with `unchanged: true` when nothing a solver sees differs, or `422 NOT_PUBLISHABLE {errors}`; a repeated key returns the first answer |
-| `GET /studio/puzzles/{id}/editions`                    | no                 | `{editions: [{number, puzzleId, change, publishedAt, withdrawnAt}]}`                                                                                                                                                                   |
-| `POST /studio/puzzles/{id}/editions/{number}/withdraw` | no                 | idempotent                                                                                                                                                                                                                             |
-| `GET /studio/word-lists`                               | no                 | the shared lists' catalog                                                                                                                                                                                                              |
-| `GET /studio/words?after={n}`                          | no                 | the maker's own word edits after counter `n`, with removals; `{words: [{letters, score, excluded, answer, n, removed}], next}`                                                                                                         |
-| `PUT`, `DELETE /studio/words/{letters}`                | no                 | set or remove one; `PUT` takes `{score?, excluded?, answer?}`                                                                                                                                                                          |
-| `POST /studio/words/batch`                             | no                 | up to 1,000 edits                                                                                                                                                                                                                      |
-| `GET /studio/clues?letters=`                           | no                 | the clue book for those letters, or all of it, paged                                                                                                                                                                                   |
-| `PUT`, `DELETE /studio/clues/{clueId}`                 | no                 | save or remove a clue book entry                                                                                                                                                                                                       |
-| `GET`, `PUT /studio/preferences`                       | no                 | saved layouts and preferences, whole, with `ETag` and `If-Match`                                                                                                                                                                       |
+| Route                                   | Flag | Behaviour                                                                                                                      |
+| --------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /studio/word-lists`                | no   | the shared lists' catalog                                                                                                      |
+| `GET /studio/words?after={n}`           | no   | the maker's own word edits after counter `n`, with removals; `{words: [{letters, score, excluded, answer, n, removed}], next}` |
+| `PUT`, `DELETE /studio/words/{letters}` | no   | set or remove one; `PUT` takes `{score?, excluded?, answer?}`                                                                  |
+| `POST /studio/words/batch`              | no   | up to 1,000 edits                                                                                                              |
+| `GET /studio/clues?letters=`            | no   | the clue book for those letters, or all of it, paged                                                                           |
+| `PUT`, `DELETE /studio/clues/{clueId}`  | no   | save or remove a clue book entry                                                                                               |
+| `GET`, `PUT /studio/preferences`        | no   | saved layouts and preferences, whole, with `ETag` and `If-Match`                                                               |
 
-`GET /me` already reports `features`. `GET /puzzles` gains nothing: an edition appears there as
-any puzzle does, and retired ones are left out.
-
-**Errors still to come**, in the `{error, message}` body of PROTOCOL.md section 12:
-
-| Code                     | HTTP | Meaning                                |
-| ------------------------ | ---- | -------------------------------------- |
-| `NOT_PUBLISHABLE`        | 422  | publish errors, as in section 5.1      |
-| `EDITION_NOT_FOUND`      | 404  |                                        |
-| `IDEMPOTENCY_KEY_REUSED` | 422  | the key was used with a different body |
+`GET /me` already reports `features`.
 
 **Limits.** PROTOCOL.md section 12c has the request size, the counts and the rates. What one document
-may hold is `LIMITS` in `packages/studio/src/letters.ts`. Still to come: own word edits 100,000; 20
-publishes an hour; 600 word and clue writes a minute.
+may hold is `LIMITS` in `packages/studio/src/letters.ts`. Still to come: own word edits 100,000; 600
+word and clue writes a minute.
 
 **Idempotency.** Create is idempotent by its id and its content. Save, restore and naming a version are
 idempotent by content. Publish by its key, stored on the edition row for the edition's life. Deletes,
@@ -912,13 +918,14 @@ can be at several revisions; `created_at`. Indexes `(puzzle_id, created_at, vers
 `(snapshot_id)`. Grants: select, insert, delete, and update of `kind` and `name` alone.
 
 **`studio_editions`**: published copies.
-`edition_id` uuid primary key; `puzzle_id` uuid not null, no foreign key, because an edition
-outlives its puzzle; `owner_id` uuid not null; `number` integer not null,
-`unique (puzzle_id, number)`; `snapshot_id` uuid references `studio_snapshots`, set null on
-delete; `catalog_puzzle_id` uuid not null references `puzzles`, restrict, unique;
-`change` text check in (`first`, `clues`, `grid`); `purpose` text not null default `release`;
-`idempotency_key` uuid not null, `unique (owner_id, idempotency_key)`; `published_at`;
-`withdrawn_at`. Grants: select, insert, update (`withdrawn_at` only), delete.
+`owner_id` uuid not null references `users`, no action; `puzzle_id` uuid not null, no foreign key,
+because an edition outlives its puzzle; `number` integer; primary key
+`(owner_id, puzzle_id, number)`; `catalog_puzzle_id` uuid not null references `puzzles`, restrict, not
+unique, because editions with the same content share a row; `change` text check in (`first`, `none`,
+`clues`, `grid`); `revision` integer not null, which with `puzzle_id` finds the `edition` version and
+its snapshot; `idempotency_key` uuid not null, `unique (owner_id, idempotency_key)`; `published_at`;
+`withdrawn_at`. Index `(catalog_puzzle_id)`. Grants: select, insert, update (`withdrawn_at` only),
+delete. A `purpose`, for test solves, is a column to add with them.
 
 **`studio_words`**: the maker's own word edits.
 `owner_id` uuid; `letters` text check `^[A-Z0-9]{2,50}$`; primary key `(owner_id, letters)`;
@@ -938,15 +945,15 @@ null, at most 1,000; `parts` jsonb; `from_puzzle` uuid; `from_edition` integer; 
 
 ### 9.2 Queries
 
-| Query                   | Statement shape                                                                                                                                                                                                  | Index                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| List my puzzles         | `where owner_id = $1 and deleted_at is null order by updated_at desc limit 51`, list columns only                                                                                                                | the list index        |
-| Open one                | `where puzzle_id = $1 and owner_id = $2`                                                                                                                                                                         | primary key           |
-| Save                    | `select ... where puzzle_id = $1 and owner_id = $2 for update`, then the pure `decideSave` answers 404, 409, 412, "already applied" or write, then the `update`; the row lock puts writes to one puzzle in order | primary key           |
-| Versions of one         | `where puzzle_id = $1 and owner_id = $2 order by created_at desc`                                                                                                                                                | versions index        |
-| Publish                 | one transaction: lock the puzzle row, insert snapshot, upsert `puzzles` by the existing digest index, insert edition and version, retire the previous `puzzles` row                                              | primary keys          |
-| Sync my words           | `where owner_id = $1 and n > $2 order by n limit 1000`                                                                                                                                                           | `(owner_id, n)`       |
-| Clue book for an answer | `where owner_id = $1 and letters = $2`                                                                                                                                                                           | `(owner_id, letters)` |
+| Query                   | Statement shape                                                                                                                                                                                                                            | Index                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| List my puzzles         | `where owner_id = $1 and deleted_at is null order by updated_at desc limit 51`, list columns only                                                                                                                                          | the list index             |
+| Open one                | `where puzzle_id = $1 and owner_id = $2`                                                                                                                                                                                                   | primary key                |
+| Save                    | `select ... where puzzle_id = $1 and owner_id = $2 for update`, then the pure `decideSave` answers 404, 409, 412, "already applied" or write, then the `update`; the row lock puts writes to one puzzle in order                           | primary key                |
+| Versions of one         | `where puzzle_id = $1 and owner_id = $2 order by created_at desc`                                                                                                                                                                          | versions index             |
+| Publish                 | one transaction: lock the maker's publishing (an advisory lock), then the puzzle row; insert the `puzzles` row or find it by the digest index; insert version and edition; retire the previous `puzzles` row unless it is a latest edition | primary keys, digest index |
+| Sync my words           | `where owner_id = $1 and n > $2 order by n limit 1000`                                                                                                                                                                                     | `(owner_id, n)`            |
+| Clue book for an answer | `where owner_id = $1 and letters = $2`                                                                                                                                                                                                     | `(owner_id, letters)`      |
 
 The document column is read and written whole. No query looks inside it.
 

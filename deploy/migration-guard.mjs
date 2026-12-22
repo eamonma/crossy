@@ -150,6 +150,15 @@ export const ALLOWLIST = new Map([
       "(PROTOCOL.md section 12c).",
   ],
   [
+    "0021_studio_editions.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's " +
+      "column-level UPDATE grant on studio_editions, the known false positive of 0020 and those " +
+      "before it. With its GRANT lines removed the file trips no rule. It adds one table, two FKs, " +
+      "one index, two CHECKs, one nullable column on puzzles, the API's grants and RLS; it drops, " +
+      "renames, retypes and backfills nothing. The API needs UPDATE to withdraw an edition. " +
+      "Reviewed as expand-only 2026-12-21 (PROTOCOL.md section 12c).",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +

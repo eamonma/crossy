@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type {
+  EditionList,
   PuzzleList,
   PuzzleSaved,
   VersionList,
@@ -18,7 +19,10 @@ import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import { readDocument } from "./document";
 import { faultForLog, isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
+import { publishPuzzle, withdrawEdition } from "./publishing";
 import {
+  latestEdition,
+  listEditions,
   listPuzzles,
   listVersions,
   openVersion,
@@ -37,6 +41,7 @@ import { deleteVersion, nameVersion, renameVersion } from "./versions";
 const BODY_MAX_BYTES = 1_048_576;
 const WRITES_A_MINUTE = 60;
 const READS_A_MINUTE = 600;
+const PUBLISHES_AN_HOUR = 20;
 const NAME_MAX = 200;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -82,17 +87,18 @@ export function studioRoutes(deps: AppDeps): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   const { db } = deps;
   const clock = deps.clock ?? ((): Date => new Date());
-  const perMinute = (limit: number): MiddlewareHandler<ApiEnv> =>
+  const atMost = (limit: number, minutes: number): MiddlewareHandler<ApiEnv> =>
     rateLimit(
       createRateLimiter({
         limit,
-        windowMs: 60_000,
+        windowMs: minutes * 60_000,
         now: () => clock().getTime(),
       }),
       (c) => c.get("identity").userId,
     );
-  const reads = perMinute(READS_A_MINUTE);
-  const writes = perMinute(WRITES_A_MINUTE);
+  const reads = atMost(READS_A_MINUTE, 1);
+  const writes = atMost(WRITES_A_MINUTE, 1);
+  const publishes = atMost(PUBLISHES_AN_HOUR, 60);
   const studioFeature = requireFeature(deps, "studio");
 
   app.onError((error, c) => {
@@ -313,6 +319,50 @@ export function studioRoutes(deps: AppDeps): Hono<ApiEnv> {
       c,
       await restoreVersion(db, userId, id, revision, versionId, clock()),
     );
+  });
+
+  // Publish. Only a puzzle's first edition asks for the feature.
+  app.post(
+    "/puzzles/:id/editions",
+    async (c, next) => {
+      const { userId } = c.get("identity");
+      const has = await latestEdition(db, userId, c.req.param("id"));
+      return has === null ? studioFeature(c, next) : next();
+    },
+    publishes,
+    async (c) => {
+      const { userId } = c.get("identity");
+      const key = c.req.header("idempotency-key") ?? "";
+      if (!UUID.test(key))
+        return fail(c, "VALIDATION", "send an Idempotency-Key, a UUID");
+      const revision = (await readBody(c))?.revision;
+      if (typeof revision !== "number" || !Number.isInteger(revision))
+        return fail(c, "VALIDATION", "name the revision to publish");
+      const wanted = { puzzleId: c.req.param("id"), revision, key };
+      const result = await publishPuzzle(db, userId, wanted, clock());
+      if (isRefusal(result)) return refuse(c, result);
+      return c.json(result, result.unchanged ? 200 : 201);
+    },
+  );
+
+  // Editions outlive the puzzle, so listing and withdrawing do not ask where it is.
+  app.get("/puzzles/:id/editions", async (c) => {
+    const { userId } = c.get("identity");
+    const id = c.req.param("id");
+    const body: EditionList = { editions: await listEditions(db, userId, id) };
+    if (body.editions.length === 0 && !(await readStanding(db, userId, id)))
+      return refuse(c, { error: "STUDIO_PUZZLE_NOT_FOUND" });
+    return c.json(body);
+  });
+
+  app.post("/puzzles/:id/editions/:number/withdraw", async (c) => {
+    const { userId } = c.get("identity");
+    const { id, number } = c.req.param();
+    if (!/^[1-9]\d{0,8}$/.test(number))
+      return refuse(c, { error: "EDITION_NOT_FOUND" });
+    const now = clock();
+    const result = await withdrawEdition(db, userId, id, Number(number), now);
+    return isRefusal(result) ? refuse(c, result) : c.json(result);
   });
 
   return app;

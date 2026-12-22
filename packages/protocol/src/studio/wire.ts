@@ -1,6 +1,6 @@
 // The Studio's routes on the core API (PROTOCOL.md section 12c): what each takes and answers.
 // Times are ISO 8601 strings. Only the maker who owns a puzzle is ever sent any of this (INV-S10).
-import type { Preset, StudioDocument } from "./document";
+import type { Place, Preset, StudioDocument } from "./document";
 
 // Saving
 
@@ -51,6 +51,10 @@ export interface AccountPuzzle {
    * and `.` one without. */
   picture: string[];
   revision: number;
+  /** How many editions it has, withdrawn ones included. */
+  editions: number;
+  /** Its latest edition is not withdrawn, so a room can be started on it. */
+  published: boolean;
   createdAt: string;
   updatedAt: string;
   /** Only in the trash's list. */
@@ -68,9 +72,10 @@ export interface PuzzleList {
 
 /**
  * Why a version was kept: `automatic` as the maker worked, `named` by them, `clash` when two
- * devices clashed, `restore` just before a restore.
+ * devices clashed, `restore` just before a restore, `edition` as it was published.
  */
-export type VersionKind = "automatic" | "named" | "clash" | "restore";
+export type VersionKind =
+  "automatic" | "named" | "clash" | "restore" | "edition";
 
 /** One version in `GET /studio/puzzles/{id}/versions`. */
 export interface PuzzleVersion {
@@ -111,6 +116,67 @@ export interface RestoreRequest {
   versionId: string;
 }
 
+// Publishing
+
+/** `POST /studio/puzzles/{id}/editions`, with an `Idempotency-Key`: publish what is saved. */
+export interface PublishRequest {
+  revision: number;
+}
+
+/**
+ * What an edition changed from the one before it: `first`, `clues` alone, the `grid` (its letters
+ * and marks included, whatever else changed), or `none`, a withdrawn puzzle published again.
+ */
+export type EditionChange = "first" | "none" | "clues" | "grid";
+
+/** One published copy, which never changes but to be withdrawn. */
+export interface Edition {
+  /** 1, 2, 3 in one puzzle. The highest is the one new rooms play, unless it is withdrawn. */
+  number: number;
+  /** The puzzle in the maker's library (`GET /puzzles`), and what `POST /games` takes. Two editions
+   * with the same content share one. */
+  puzzleId: string;
+  change: EditionChange;
+  /** The revision that was published. */
+  revision: number;
+  publishedAt: string;
+  withdrawnAt: string | null;
+}
+
+/** What publishing answers. */
+export interface Published {
+  edition: Edition;
+  /** The latest edition is this puzzle already, so none was added. */
+  unchanged?: true;
+}
+
+/** `GET /studio/puzzles/{id}/editions`, latest first. */
+export interface EditionList {
+  editions: Edition[];
+}
+
+/** What stops a puzzle being published. */
+export type PublishErrorCode =
+  | "SQUARE_EMPTY"
+  | "SUGGESTION_NOT_ACCEPTED"
+  | "CLUE_MISSING"
+  | "CLUE_NOT_ACCEPTED"
+  | "CLUE_REFERENCE_MISSING"
+  | "ANSWER_FORM_GUESSED"
+  | "TITLE_MISSING"
+  | "NOT_PLAYABLE_BARS"
+  | "NOT_PLAYABLE_GIVEN"
+  | "OVERSIZE_GRID"
+  /** No square takes a letter. */
+  | "DEGENERATE_GRID";
+
+/** One for each code, with every square or entry it is about, and no letters. */
+export interface PublishError {
+  code: PublishErrorCode;
+  squares?: readonly number[];
+  entries?: readonly Place[];
+}
+
 // Errors
 
 /** The codes these routes add to section 12's. */
@@ -125,6 +191,10 @@ export type StudioErrorCode =
   | "SCHEMA_TOO_OLD"
   | "SCHEMA_UNKNOWN"
   | "VERSION_NOT_FOUND"
+  | "VERSION_PUBLISHED"
+  | "NOT_PUBLISHABLE"
+  | "EDITION_NOT_FOUND"
+  | "IDEMPOTENCY_KEY_REUSED"
   | "LIMIT_REACHED";
 
 /** An error's body. The fields after `message` come only with the code they are named under. */
@@ -138,6 +208,8 @@ export interface StudioErrorBody {
    * letters, so it is for the maker's screen and never for a log (INV-S11).
    */
   problems?: { rule: string; at: string }[];
+  /** `NOT_PUBLISHABLE`: what to put right first. */
+  errors?: PublishError[];
   /** `LIMIT_REACHED`: which limit, and how many it allows. */
   limit?: "puzzles" | "versions";
   max?: number;

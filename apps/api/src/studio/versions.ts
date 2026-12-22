@@ -87,7 +87,7 @@ export function nameVersion(
   });
 }
 
-/** Name a version of any kind, which makes it a named one. */
+/** Name a version, which makes it a named one. An edition's stays as it was published. */
 export function renameVersion(
   db: Db,
   ownerId: string,
@@ -98,6 +98,7 @@ export function renameVersion(
   return inPuzzle(db, ownerId, puzzleId, async (tx) => {
     const version = await readVersion(tx, ownerId, puzzleId, versionId);
     if (version === null) return { error: "VERSION_NOT_FOUND" };
+    if (version.kind === "edition") return { error: "VERSION_PUBLISHED" };
     if (version.kind !== "named" && (await isFull(tx, ownerId, puzzleId)))
       return FULL;
     await setVersionName(tx, ownerId, puzzleId, versionId, name);
@@ -111,9 +112,11 @@ export function deleteVersion(
   puzzleId: string,
   versionId: string,
 ): Promise<{ deleted: true } | Refusal> {
-  return inPuzzle(db, ownerId, puzzleId, async (tx) =>
-    (await deleteVersions(tx, ownerId, puzzleId, [versionId])) === 0
-      ? { error: "VERSION_NOT_FOUND" }
-      : { deleted: true },
-  );
+  return inPuzzle(db, ownerId, puzzleId, async (tx) => {
+    const version = await readVersion(tx, ownerId, puzzleId, versionId);
+    if (version === null) return { error: "VERSION_NOT_FOUND" };
+    if (version.kind === "edition") return { error: "VERSION_PUBLISHED" };
+    await deleteVersions(tx, ownerId, puzzleId, [versionId]);
+    return { deleted: true };
+  });
 }

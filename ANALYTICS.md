@@ -80,9 +80,9 @@ PostHog holds the rules; the API reads them and nothing else does. Clients read 
 from `GET /me` (PROTOCOL.md section 12, "Features"), so the server and the client agree,
 an ad blocker cannot hide a feature, and the API can refuse a gated route.
 
-| Flag     | Turns on                                                                                                                                                                                      |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `studio` | making a new puzzle in an account (PROTOCOL.md section 12c). Reading and saving one that exists never ask for it, and the page itself is open to anyone with its address ("The Studio" above) |
+| Flag     | Turns on                                                                                                                                                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `studio` | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself is open to anyone with its address ("The Studio" above) |
 
 - **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's
   name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`

@@ -12,7 +12,7 @@ import {
 } from "vitest";
 import type { Analytics } from "../analytics/analytics";
 import type { Db } from "../db/client";
-import { BOOT_TIMEOUT_MS, puzzle, startHarness } from "./testing";
+import { BOOT_TIMEOUT_MS, finished, puzzle, startHarness } from "./testing";
 import type { Harness } from "./testing";
 
 let h: Harness;
@@ -126,12 +126,28 @@ describe("INV-S11: a Studio request leaves no content in any log line", () => {
       headers: from(2),
       body: { versionId: MARK },
     });
+    // Publishing: not ready, then ready, then corrected and withdrawn.
+    const publish = (revision: number) =>
+      send("POST", `/${id}/editions`, {
+        headers: { "idempotency-key": randomUUID() },
+        body: { revision },
+      });
+    await publish(2);
+    const words = ["ZQ", "XJ", "XK", "ZX", "QJ", "QK"];
+    const clues = Object.fromEntries(words.map((word) => [word, MARK]));
+    for (const [i, letters] of ["ZQXJ", "ZQXK"].entries()) {
+      const document = finished(letters, { title: MARK, byline: MARK, clues });
+      await send("PUT", `/${id}`, { headers: from(2 + i), body: { document } });
+      await publish(3 + i);
+    }
+    await send("GET", `/${id}/editions`);
+    await send("POST", `/${id}/editions/2/withdraw`);
     await send("DELETE", `/${id}`);
     await send("GET", `/${id}`);
     await send("POST", `/${id}/undelete`);
     expect(statuses).toEqual([
       201, 200, 200, 200, 412, 422, 422, 400, 413, 201, 200, 200, 200, 400, 404,
-      204, 409, 200,
+      422, 200, 201, 200, 201, 200, 200, 204, 409, 200,
     ]);
     expect(log.heard()).not.toContain(MARK);
     expect(JSON.stringify(captured)).not.toContain(MARK);

@@ -488,6 +488,8 @@ describe("GET /studio/puzzles", () => {
       progress: { squares: 25, filled: 0, entries: 10, clued: 0 },
       picture: [".....", ".....", ".....", ".....", "....."],
       revision: 1,
+      editions: 0,
+      published: false,
       createdAt,
       updatedAt: createdAt,
     });
