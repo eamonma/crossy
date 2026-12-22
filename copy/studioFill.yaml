@@ -1,0 +1,119 @@
+# Autofill in the Studio: what it says while it works, how it ends, why a grid can't be filled, and
+# the fixes it suggests. The words and the patterns for messages: design/studio/LANGUAGE.md.
+# apps/web/src/studio/fill/wording.ts turns the filler's answers into these.
+# "Can't be filled" is only for a search that finished. When time ran out, say so.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+surface: studioFill
+platforms: [web]
+banned:
+  slot: Say entry. A slot is the filler's own word for one.
+  candidate: Say words that fit.
+  cell: Say square.
+  engine: Leave out how it works.
+  dictionary: Say word list.
+messages:
+  studioFill.loading:
+    text: Loading the word list…
+    inProgress: true
+    note: Shown while the word list downloads, the first time a puzzle opens. Usually under a second.
+
+  studioFill.progress.label:
+    text: Autofilling the grid…
+    inProgress: true
+    note: Shown while autofill works.
+  studioFill.progress.count:
+    text: "{filled} of {entries} entries filled so far"
+    args: { filled: number, entries: number }
+    note: Beside Autofilling the grid…. filled is the most entries filled at once so far, entries is how many the grid or area has.
+
+  studioFill.ending.filled:
+    text: "{count, plural, one {Autofill filled # square.} other {Autofill filled # squares.}}"
+    args: { count: number }
+    note: Autofill finished and every square has a letter. count is how many squares it put letters in.
+  studioFill.ending.filledNext:
+    text: Accept the words you want to keep.
+    note: Follows the line that says how many squares autofill filled. The words are suggestions until they are accepted.
+  studioFill.ending.nothingToFill:
+    text: There are no empty squares to fill.
+    note: Autofill was started on a grid or area that is already filled.
+  studioFill.ending.cannotBeFilled:
+    text: This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix.
+    note: Autofill tried every possibility with this word list and minimum score. Suggested fixes are listed beside it.
+  studioFill.ending.ranOutOfTime:
+    text: Autofill ran out of time. It filled {filled} of {entries} entries. Keep them, or try for longer.
+    args: { filled: number, entries: number }
+    note: The time limit passed before autofill finished. The grid might still be possible to fill, so this must not say it can't be. filled is the most entries it filled at once, and entries is how many there are.
+  studioFill.ending.stopped:
+    text: Autofill stopped. It filled {filled} of {entries} entries. Keep them, or carry on.
+    args: { filled: number, entries: number }
+    note: The person stopped autofill. It can go on from where it was.
+
+  studioFill.trouble.noWords:
+    text: "{entry} can't be filled. No word matches {letters}. Change one of its letters."
+    args: { entry: string, letters: string }
+    note: entry is an entry's name, such as 51 Down. letters is its letters with ? for each blank, such as ??TL?N.
+  studioFill.trouble.crossing:
+    text: "{entry} and {crossing} can't both be filled. No letter works where they cross. Change a letter in one of them."
+    args: { entry: string, crossing: string }
+    note: Each entry has words that fit, but none that put the same letter in the square they share. entry and crossing are entries' names, such as 51 Down.
+  studioFill.trouble.repeated:
+    text: "{word} is the only word that fits {entry}, and {other} uses it already. Change a letter in one of them."
+    args: { word: string, entry: string, other: string }
+    note: A grid may not hold the same word twice. word is in capitals. entry and other are entries' names, such as 51 Down.
+
+  studioFill.fix.clearEntry:
+    text: Clear {word}.
+    args: { word: string }
+    note: A suggested fix. word is an entry's answer in capitals. Clearing takes its letters out, apart from those a crossing entry also uses.
+  studioFill.fix.clearSquare:
+    text: Clear the {letter} in {entry}.
+    args: { letter: string, entry: string }
+    note: A suggested fix that empties one square. letter is the one capital letter in it. entry is an entry's name, such as 51 Down.
+  studioFill.fix.clearArea:
+    text: Clear every letter around {entry}.
+    args: { entry: string }
+    note: A suggested fix that empties an entry and the entries that cross it. entry is an entry's name, such as 51 Down.
+  studioFill.fix.clearSuggestions:
+    text: Remove every suggestion.
+    note: A suggested fix. A suggestion is a word autofill put in that has not been accepted.
+  studioFill.fix.addBlackSquares:
+    text: "{count, plural, one {Add # black square to {entry}.} other {Add # black squares, one of them in {entry}.}}"
+    args: { count: number, entry: string }
+    note: A suggested fix. With symmetry, one black square brings another. entry is an entry's name, such as 51 Down.
+  studioFill.fix.removeBlackSquares:
+    text: "{count, plural, one {Remove # black square beside {entry}.} other {Remove # black squares, one of them beside {entry}.}}"
+    args: { count: number, entry: string }
+    note: A suggested fix that makes an entry longer. With symmetry, one black square brings another. entry is an entry's name, such as 51 Down.
+  studioFill.fix.lowerMinScore:
+    text: Lower the minimum score to {score}.
+    args: { score: number }
+    note: A suggested fix. Autofill may then use words with a lower score.
+  studioFill.fix.works:
+    text: The grid can then be filled.
+    note: Follows a suggested fix that was tried and led to a full grid.
+  studioFill.fix.wordsThatFit:
+    text: "{count, plural, one {# word would then fit {entry}.} other {# words would then fit {entry}.}}"
+    args: { count: number, entry: string }
+    note: Follows a suggested fix when it is not known that the whole grid can be filled. entry is the entry in trouble, such as 51 Down.
+
+  studioFill.build.progress:
+    text: Building a grid around your theme entries…
+    inProgress: true
+    note: Shown while the Studio looks for places for the theme entries, black squares and every other word.
+  studioFill.build.cannotBeFilled:
+    text: No grid of this size can hold these theme entries. Remove one, or try a larger grid.
+    note: Every arrangement of the theme entries was tried, within the most black squares allowed and with this word list.
+  studioFill.build.ranOutOfTime:
+    text: No grid was found in time. One might still exist. Try again, or remove a theme entry.
+    note: The time limit passed before a grid was found, which does not mean that there is none. Trying again starts in different places.
+
+  studioFill.error.wordListUnavailable:
+    text: The word list didn't load. Check your connection and try again.
+    note: The word list file could not be downloaded, so autofill and the lists of words can't work yet.
+  studioFill.error.restarted:
+    text: Autofill stopped working and was started again. Nothing in your grid changed. Try again.
+    note: A fault, often too little memory. The puzzle itself is safe.
+  studioFill.error.unavailable:
+    text: Autofill isn't working. Reload the page to try again.
+    note: Autofill failed several times in a row and was not started again.

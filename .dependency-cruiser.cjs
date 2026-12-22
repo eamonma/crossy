@@ -79,6 +79,30 @@ module.exports = {
       to: { pathNot: "^(packages/(party|protocol)/src|@crossy/protocol$)" },
     },
     {
+      name: "fill-is-pure",
+      comment:
+        "packages/fill is autofill's search (design/studio/ARCHITECTURE.md section 10): it knows " +
+        "no document types, and the clock and the seed are passed in. It imports nothing outside " +
+        "itself, so the same code can run in a browser worker or on a server. INV-9's posture. " +
+        "Test files may import vitest, node builtins and the package's own scripts and fixtures.",
+      severity: "error",
+      from: { path: "^packages/fill/src", pathNot: "\\.test\\.ts$" },
+      to: { pathNot: "^packages/fill/src" },
+    },
+    {
+      name: "fill-only-in-the-studio",
+      comment:
+        "Only the Studio's autofill folder imports packages/fill, so a page a person solves on " +
+        "never loads the filler or its word list. The rest of the Studio asks through FillPort, " +
+        "whose types come from the package (contracts/fill.ts).",
+      severity: "error",
+      from: {
+        pathNot:
+          "^(packages/fill/|apps/web/src/studio/(fill/|contracts/fill\\.ts$))",
+      },
+      to: { path: "^(packages/fill/|@crossy/fill(/|$))" },
+    },
+    {
       name: "studio-is-pure",
       comment:
         "packages/studio is the rules of a puzzle being made (design/studio/ARCHITECTURE.md): " +

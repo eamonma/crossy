@@ -188,6 +188,9 @@ importers:
       '@crossy/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@crossy/fill':
+        specifier: workspace:*
+        version: link:../../packages/fill
       '@crossy/party':
         specifier: workspace:*
         version: link:../../packages/party
@@ -415,6 +418,21 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.2
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/fill:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.0
       typescript:
         specifier: ^5.8.0
         version: 5.9.3

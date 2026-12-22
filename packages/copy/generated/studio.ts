@@ -1262,6 +1262,184 @@ export const studio = {
   },
 } as const;
 
+export const studioFill = {
+  /**
+   * Loading the word list…
+   * Note: Shown while the word list downloads, the first time a puzzle opens. Usually under a second.
+   */
+  loading: "Loading the word list…",
+  progress: {
+    /**
+     * Autofilling the grid…
+     * Note: Shown while autofill works.
+     */
+    label: "Autofilling the grid…",
+    /**
+     * {filled} of {entries} entries filled so far
+     * Note: Beside Autofilling the grid…. filled is the most entries filled at once so far, entries is how many the grid or area has.
+     */
+    count: (args: { filled: number; entries: number }): string => integer.format(args.filled) + " of " + integer.format(args.entries) + " entries filled so far",
+  },
+  ending: {
+    /**
+     * {count, plural, one {Autofill filled # square.} other {Autofill filled # squares.}}
+     * Note: Autofill finished and every square has a letter. count is how many squares it put letters in.
+     */
+    filled: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Autofill filled " + integer.format(args.count) + " square.";
+        default:
+          return "Autofill filled " + integer.format(args.count) + " squares.";
+      }
+    },
+    /**
+     * Accept the words you want to keep.
+     * Note: Follows the line that says how many squares autofill filled. The words are suggestions until they are accepted.
+     */
+    filledNext: "Accept the words you want to keep.",
+    /**
+     * There are no empty squares to fill.
+     * Note: Autofill was started on a grid or area that is already filled.
+     */
+    nothingToFill: "There are no empty squares to fill.",
+    /**
+     * This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix.
+     * Note: Autofill tried every possibility with this word list and minimum score. Suggested fixes are listed beside it.
+     */
+    cannotBeFilled: "This grid can’t be filled. Every entry has words that fit, but they don’t work together. Try a suggested fix.",
+    /**
+     * Autofill ran out of time. It filled {filled} of {entries} entries. Keep them, or try for longer.
+     * Note: The time limit passed before autofill finished. The grid might still be possible to fill, so this must not say it can't be. filled is the most entries it filled at once, and entries is how many there are.
+     */
+    ranOutOfTime: (args: { filled: number; entries: number }): string => "Autofill ran out of time. It filled " + integer.format(args.filled) + " of " + integer.format(args.entries) + " entries. Keep them, or try for longer.",
+    /**
+     * Autofill stopped. It filled {filled} of {entries} entries. Keep them, or carry on.
+     * Note: The person stopped autofill. It can go on from where it was.
+     */
+    stopped: (args: { filled: number; entries: number }): string => "Autofill stopped. It filled " + integer.format(args.filled) + " of " + integer.format(args.entries) + " entries. Keep them, or carry on.",
+  },
+  trouble: {
+    /**
+     * {entry} can't be filled. No word matches {letters}. Change one of its letters.
+     * Note: entry is an entry's name, such as 51 Down. letters is its letters with ? for each blank, such as ??TL?N.
+     */
+    noWords: (args: { entry: string; letters: string }): string => args.entry + " can’t be filled. No word matches " + args.letters + ". Change one of its letters.",
+    /**
+     * {entry} and {crossing} can't both be filled. No letter works where they cross. Change a letter in one of them.
+     * Note: Each entry has words that fit, but none that put the same letter in the square they share. entry and crossing are entries' names, such as 51 Down.
+     */
+    crossing: (args: { entry: string; crossing: string }): string => args.entry + " and " + args.crossing + " can’t both be filled. No letter works where they cross. Change a letter in one of them.",
+    /**
+     * {word} is the only word that fits {entry}, and {other} uses it already. Change a letter in one of them.
+     * Note: A grid may not hold the same word twice. word is in capitals. entry and other are entries' names, such as 51 Down.
+     */
+    repeated: (args: { word: string; entry: string; other: string }): string => args.word + " is the only word that fits " + args.entry + ", and " + args.other + " uses it already. Change a letter in one of them.",
+  },
+  fix: {
+    /**
+     * Clear {word}.
+     * Note: A suggested fix. word is an entry's answer in capitals. Clearing takes its letters out, apart from those a crossing entry also uses.
+     */
+    clearEntry: (args: { word: string }): string => "Clear " + args.word + ".",
+    /**
+     * Clear the {letter} in {entry}.
+     * Note: A suggested fix that empties one square. letter is the one capital letter in it. entry is an entry's name, such as 51 Down.
+     */
+    clearSquare: (args: { letter: string; entry: string }): string => "Clear the " + args.letter + " in " + args.entry + ".",
+    /**
+     * Clear every letter around {entry}.
+     * Note: A suggested fix that empties an entry and the entries that cross it. entry is an entry's name, such as 51 Down.
+     */
+    clearArea: (args: { entry: string }): string => "Clear every letter around " + args.entry + ".",
+    /**
+     * Remove every suggestion.
+     * Note: A suggested fix. A suggestion is a word autofill put in that has not been accepted.
+     */
+    clearSuggestions: "Remove every suggestion.",
+    /**
+     * {count, plural, one {Add # black square to {entry}.} other {Add # black squares, one of them in {entry}.}}
+     * Note: A suggested fix. With symmetry, one black square brings another. entry is an entry's name, such as 51 Down.
+     */
+    addBlackSquares: (args: { count: number; entry: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Add " + integer.format(args.count) + " black square to " + args.entry + ".";
+        default:
+          return "Add " + integer.format(args.count) + " black squares, one of them in " + args.entry + ".";
+      }
+    },
+    /**
+     * {count, plural, one {Remove # black square beside {entry}.} other {Remove # black squares, one of them beside {entry}.}}
+     * Note: A suggested fix that makes an entry longer. With symmetry, one black square brings another. entry is an entry's name, such as 51 Down.
+     */
+    removeBlackSquares: (args: { count: number; entry: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Remove " + integer.format(args.count) + " black square beside " + args.entry + ".";
+        default:
+          return "Remove " + integer.format(args.count) + " black squares, one of them beside " + args.entry + ".";
+      }
+    },
+    /**
+     * Lower the minimum score to {score}.
+     * Note: A suggested fix. Autofill may then use words with a lower score.
+     */
+    lowerMinScore: (args: { score: number }): string => "Lower the minimum score to " + integer.format(args.score) + ".",
+    /**
+     * The grid can then be filled.
+     * Note: Follows a suggested fix that was tried and led to a full grid.
+     */
+    works: "The grid can then be filled.",
+    /**
+     * {count, plural, one {# word would then fit {entry}.} other {# words would then fit {entry}.}}
+     * Note: Follows a suggested fix when it is not known that the whole grid can be filled. entry is the entry in trouble, such as 51 Down.
+     */
+    wordsThatFit: (args: { count: number; entry: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " word would then fit " + args.entry + ".";
+        default:
+          return integer.format(args.count) + " words would then fit " + args.entry + ".";
+      }
+    },
+  },
+  build: {
+    /**
+     * Building a grid around your theme entries…
+     * Note: Shown while the Studio looks for places for the theme entries, black squares and every other word.
+     */
+    progress: "Building a grid around your theme entries…",
+    /**
+     * No grid of this size can hold these theme entries. Remove one, or try a larger grid.
+     * Note: Every arrangement of the theme entries was tried, within the most black squares allowed and with this word list.
+     */
+    cannotBeFilled: "No grid of this size can hold these theme entries. Remove one, or try a larger grid.",
+    /**
+     * No grid was found in time. One might still exist. Try again, or remove a theme entry.
+     * Note: The time limit passed before a grid was found, which does not mean that there is none. Trying again starts in different places.
+     */
+    ranOutOfTime: "No grid was found in time. One might still exist. Try again, or remove a theme entry.",
+  },
+  error: {
+    /**
+     * The word list didn't load. Check your connection and try again.
+     * Note: The word list file could not be downloaded, so autofill and the lists of words can't work yet.
+     */
+    wordListUnavailable: "The word list didn’t load. Check your connection and try again.",
+    /**
+     * Autofill stopped working and was started again. Nothing in your grid changed. Try again.
+     * Note: A fault, often too little memory. The puzzle itself is safe.
+     */
+    restarted: "Autofill stopped working and was started again. Nothing in your grid changed. Try again.",
+    /**
+     * Autofill isn't working. Reload the page to try again.
+     * Note: Autofill failed several times in a row and was not started again.
+     */
+    unavailable: "Autofill isn’t working. Reload the page to try again.",
+  },
+} as const;
+
 export const studioGrid = {
   /**
    * {cols} by {rows} grid
@@ -1372,6 +1550,6 @@ export const studioGrid = {
 } as const;
 
 /** Every studio string, in English. */
-export const Copy = { studio, studioGrid } as const;
+export const Copy = { studio, studioFill, studioGrid } as const;
 
 export type CopyTable = typeof Copy;

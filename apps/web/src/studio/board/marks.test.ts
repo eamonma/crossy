@@ -29,6 +29,7 @@ const survey = (over: Partial<Survey>): Survey => ({
   letters: Array.from({ length: 9 }, () => first(26)),
   fillable: "notSure",
   stuck: null,
+  trouble: null,
   ...over,
 });
 
@@ -50,11 +51,12 @@ describe("surveyMarks: a survey, on the grid", () => {
       { place: { dir: "down", row: 0, col: 0 }, squares: [0, 3, 6] },
       { place: { dir: "across", row: 2, col: 0 }, squares: [6, 7, 8] },
     ] as const;
+    const stuck = { remaining: null, only: null };
     const { errors, counts } = surveyMarks(
       survey({
         entries: [
-          { ...entries[0], wordsThatFit: 0 },
-          { ...entries[1], wordsThatFit: 4 },
+          { ...entries[0], ...stuck, wordsThatFit: 0 },
+          { ...entries[1], ...stuck, wordsThatFit: 4 },
         ],
       }),
       slicesOf(ROWS),

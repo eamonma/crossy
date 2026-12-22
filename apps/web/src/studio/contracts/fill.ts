@@ -1,103 +1,90 @@
-// Autofill (ARCHITECTURE.md, section 10). Requests and results are plain data, so the port runs
-// over a worker's messages today and could run over a network later. It knows no document: it reads
-// a pattern and gives back letters, and `acceptAutofill` puts them in the puzzle.
-import type { Place, WordListRef } from "./document";
+// Autofill as the Studio asks for it (design/studio/ARCHITECTURE.md, section 10). Requests and
+// answers are plain data, so this runs over a worker's messages today and could run over a network
+// later. The filler knows no document: it reads a pattern and gives back letters, and
+// `acceptAutofill` puts them in the puzzle. Write a void as "#", and list it in `locked` when asking
+// for fixes, so that none offers to take it out.
+//
+// The shapes are packages/fill's own, so there is one copy of each. These are types and one error:
+// nothing here loads the filler. `studio/fill` has the port that works.
+import type {
+  AutofillRequest,
+  BuildAroundRequest,
+  BuildProgress,
+  BuildResult,
+  Candidate,
+  CandidatesRequest,
+  FillProgress,
+  FillRequest,
+  FillResult,
+  FixesRequest,
+  SuggestedFix,
+  Survey,
+} from "@crossy/fill";
 
-export interface FillRequest {
-  requestId: string;
-  /** One string a row: "." for an empty square, "#" for a black square or a void, else a letter. A
-   * rebus square is written as its first letter and listed in `rebus`. */
-  pattern: readonly string[];
-  /** Squares holding more than one letter, by index. */
-  rebus?: readonly (readonly [square: number, letters: string])[];
-  locked: readonly number[];
-  wordLists: readonly WordListRef[];
-  minScore: number;
-  excluded: readonly string[];
-  /** The revision of the maker's own word edits. */
-  ownWords: number;
-}
-
-/** Yes, no, or time ran out before we knew. */
-export type Fillable = "yes" | "no" | "notSure";
-
-export interface EntrySurvey {
-  place: Place;
-  squares: readonly number[];
-  /** Words that match its letters. */
-  wordsThatFit: number;
-}
-export interface Survey {
-  requestId: string;
-  entries: readonly EntrySurvey[];
-  /** One per square: the letters that can still go there, A as bit 0. 0 for a black square. */
-  letters: readonly number[];
-  fillable: Fillable;
-  /** An entry with no words, when there is one. */
-  stuck: Place | null;
-}
-
-export interface Candidate {
-  word: string;
-  score: number;
-  /** With this word in, can the rest of the grid be filled? */
-  works: Fillable;
-  /** When it does not work: the entry it leaves with no words. */
-  stuck?: Place;
-}
-
-/** Letters by square, one value a square. */
-export type FilledSquares = readonly (readonly [
-  square: number,
-  value: string,
-])[];
-
-export interface FillProgress {
-  type: "progress";
-  requestId: string;
-  /** Entries filled at best so far, of how many. */
-  filled: number;
-  entries: number;
-  /** The letters it is trying now, for drawing. */
-  trying: FilledSquares;
-}
-export interface FillResult {
-  type: "result";
-  requestId: string;
-  /** The glossary's three endings, and a stop the maker asked for. */
-  ending: "filled" | "cannotBeFilled" | "ranOutOfTime" | "stopped";
-  /** Every square it filled. After running out of time, the best it reached. */
-  squares: FilledSquares;
-  filled: number;
-  entries: number;
-}
-
-/** Clear something, and what that would do. */
-export interface SuggestedFix {
-  clear: readonly number[];
-  entry: Place;
-  /** The entry it frees, and how many words would then fit. */
-  frees: Place;
-  wordsThatFit: number;
-}
+export type {
+  AutofillRequest,
+  BuildAroundRequest,
+  BuildProgress,
+  BuildResult,
+  BuildTraceChunk,
+  Candidate,
+  CandidatesRequest,
+  EntrySurvey,
+  Fillable,
+  FilledSquares,
+  FillProgress,
+  FillRequest,
+  FillResult,
+  FixesRequest,
+  SuggestedFix,
+  Survey,
+  TraceChunk,
+  Trouble,
+} from "@crossy/fill";
 
 export interface FillPort {
-  /** Download the word list. Resolves when words can be asked for. */
+  /** Download and index the word list. Resolves when words can be asked for. */
   ready(): Promise<void>;
   /** Counts and possible letters; names an entry at fault if one has no words. */
   survey(request: FillRequest): Promise<Survey>;
-  /** Words that fit one entry, each tried against the rest of the grid. */
-  candidates(
-    request: FillRequest & { entry: Place; limit: number },
-  ): AsyncIterable<Candidate>;
+  /** Words that fit one entry, each tried against the rest of the grid. A word may come again when
+   * a longer look settles it: the later one replaces the earlier. */
+  candidates(request: CandidatesRequest): AsyncIterable<Candidate>;
   /** Fill the grid, or the given squares. Yields progress, then one result. */
-  autofill(
-    request: FillRequest & {
-      squares?: readonly number[];
-      budgetMs: number;
-      seed: number;
-    },
+  autofill(request: AutofillRequest): AsyncIterable<FillProgress | FillResult>;
+  /** Go on with the last autofill, from where it ran out of time or was stopped. Its trace carries
+   * on from the last one, with no new opening. */
+  resume(
+    requestId: string,
+    budgetMs: number,
   ): AsyncIterable<FillProgress | FillResult>;
-  suggestFixes(request: FillRequest): Promise<SuggestedFix[]>;
+  /** Changes that would let a stuck grid be filled, each tried first. */
+  suggestFixes(request: FixesRequest): AsyncIterable<SuggestedFix>;
+  /** A whole grid around theme entries. Yields progress, then one result. */
+  buildAround(
+    request: BuildAroundRequest,
+  ): AsyncIterable<BuildProgress | BuildResult>;
+  /** Stop. A search ends with a result of "stopped" that keeps what it had. Leaving a `for await`
+   * early does the same without the result. */
   cancel(requestId: string): void;
+}
+
+export type FillErrorCode =
+  /** The word list did not download, or this browser can't read it. Asking again tries again. */
+  | "wordListUnavailable"
+  /** Autofill stopped working and was started again. What was asked is lost: ask again. */
+  | "restarted"
+  /** It kept stopping, and was not started again. */
+  | "unavailable"
+  /** The request made no sense: no such entry, or nothing to go on with. */
+  | "badRequest";
+
+export class FillError extends Error {
+  constructor(
+    readonly code: FillErrorCode,
+    detail?: string,
+  ) {
+    super(detail ?? code);
+    this.name = "FillError";
+  }
 }
