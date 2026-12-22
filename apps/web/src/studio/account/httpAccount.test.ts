@@ -122,6 +122,8 @@ describe("a maker's account over HTTP", () => {
       progress: { squares: 4, filled: 1, entries: 1, clued: 0 },
       picture: ["o.#", "_.."],
       revision: 4,
+      editions: 0,
+      published: false,
       createdAt: T,
       updatedAt: T,
     };
