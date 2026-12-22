@@ -2,7 +2,7 @@
 // everything the Studio needs is imported from here down and nothing outside imports it.
 import { useEffect } from "react";
 import type { ComponentType } from "react";
-import { Copy } from "@crossy/copy/web";
+import { Copy } from "@crossy/copy/studio";
 import type { Navigate } from "../nav";
 import { PageTitle } from "../ui/primitives";
 

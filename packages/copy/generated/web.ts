@@ -5560,21 +5560,6 @@ export const solve = {
   },
 } as const;
 
-export const studio = {
-  /**
-   * Studio
-   * Note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
-   */
-  title: "Studio",
-  list: {
-    /**
-     * Your puzzles
-     * Note: The heading of the Studio's first page, which lists the puzzles the person is making.
-     */
-    title: "Your puzzles",
-  },
-} as const;
-
 export const titles = {
   saboteur: {
     /**
@@ -5860,6 +5845,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, solve, studio, titles } as const;
+export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

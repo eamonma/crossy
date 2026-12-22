@@ -1,4 +1,4 @@
-// The TypeScript table (web, extension, server): one module per platform, an English object
+// The TypeScript tables (web, studio, extension, server): one module each, an English object
 // literal whose parameterized entries are functions. No runtime library: plural categories come
 // from Intl.PluralRules and integers from Intl.NumberFormat, both built into every target.
 import type { Catalog, Message, Platform } from "../catalog";
@@ -28,8 +28,14 @@ const HELPERS = new Set(["plural", "integer"]);
  * every comment inside an object literal, and a content script runs in a publisher's page, so
  * the notes would ride along as dead weight; `as const` still shows each plain string's English
  * on hover, and the notes live in copy/*.yaml.
+ *
+ * `table` names the table where a platform has more than one (generate.ts, TS_TABLES).
  */
-export function emitTypeScript(catalog: Catalog, platform: Platform): string {
+export function emitTypeScript(
+  catalog: Catalog,
+  platform: Platform,
+  table: string = platform,
+): string {
   const tree = treeFor(catalog, platform);
   const needs = {
     plural: false,
@@ -61,7 +67,7 @@ export function emitTypeScript(catalog: Catalog, platform: Platform): string {
   const names = [...tree.children.keys()];
   lines.push(
     ...surfaces,
-    ...(needs.docs ? [`/** Every ${platform} string, in English. */`] : []),
+    ...(needs.docs ? [`/** Every ${table} string, in English. */`] : []),
     `export const Copy = ${names.length === 0 ? "{}" : `{ ${names.join(", ")} }`} as const;`,
     "",
     "export type CopyTable = typeof Copy;",
