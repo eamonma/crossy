@@ -96,11 +96,13 @@ internal fun clueBarSpeech(clue: ActiveClue?): String = Copy.solve.speech.clue(
     clue = clue?.text.orEmpty(),
 )
 
-/** A clue list row's spoken line: the same message as the bar's, so a row names its direction too. */
-internal fun clueRowSpeech(row: ClueBrowserRow): String = Copy.solve.speech.clue(
-    label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross)),
-    clue = row.text,
-)
+/** A clue list row's spoken line: the same message as the bar's, so a row names its direction too. A row
+ *  the current clue names says so, which its tint says to everyone else (design/solve/SALIENCE.md Y20). */
+internal fun clueRowSpeech(row: ClueBrowserRow): String {
+    val label = Copy.solve.clueName(number = row.number, direction = directionCode(row.isAcross))
+    return if (row.isReferenced) Copy.solve.speech.linkedClue(label = label, clue = row.text)
+    else Copy.solve.speech.clue(label = label, clue = row.text)
+}
 
 /** A clue list row's spoken state: the clue the cursor is in, a filled clue, or nothing. */
 internal fun clueRowState(row: ClueBrowserRow): String? = when {
