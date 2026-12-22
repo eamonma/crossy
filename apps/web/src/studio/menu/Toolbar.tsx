@@ -66,6 +66,7 @@ export function Toolbar({
   const grid = pick(GRID, actions, context).map((action) =>
     rowOf(action, context, actions),
   );
+  const more = area === null || !areaBar;
   const first = rows[0]?.id;
 
   /** One stop for Tab, and arrows along it (the toolbar pattern). */
@@ -112,7 +113,7 @@ export function Toolbar({
               tabIndex={row.id === first ? 0 : -1}
             />
           ))}
-          {!(area !== null && areaBar) && (
+          {more && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -140,7 +141,10 @@ export function Toolbar({
           <span className="st-caps" aria-hidden>
             {words.tools.grid}
           </span>
-          <ToolSwitch studio={context.studio} />
+          <ToolSwitch
+            studio={context.studio}
+            inToolbar={{ stop: first === undefined && !more }}
+          />
           {grid.map((row) => (
             <ActionButton
               key={row.id}

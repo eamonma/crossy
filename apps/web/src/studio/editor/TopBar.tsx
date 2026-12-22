@@ -71,8 +71,12 @@ export interface TopBarProps {
   onRedo: () => void;
   onBack: () => void;
   onLayouts: () => void;
+  /** The saved line opens and closes a list. Null: there is none. */
+  savedList: { readonly open: boolean; readonly toggle: () => void } | null;
   onCommands: (from: HTMLElement) => void;
   onPublish: () => void;
+  /** Review is open and publishes from its own foot, so the filled button is there. */
+  publishInReview: boolean;
 }
 
 /** What each step has left, as the puzzle stands. */
@@ -111,6 +115,7 @@ export function TopBar(props: TopBarProps) {
         studio={props.studio}
         account={props.account}
         field={props.title}
+        list={props.savedList}
       />
       {form === "phone" ? (
         undo
@@ -129,7 +134,11 @@ export function TopBar(props: TopBarProps) {
           </div>
           {!props.toolbar && <ToolSwitch studio={props.studio} />}
           <Button
-            variant={nothingLeft(left) ? "default" : "secondary"}
+            variant={
+              nothingLeft(left) && !props.publishInReview
+                ? "default"
+                : "secondary"
+            }
             size="lg"
             onClick={props.onPublish}
           >
@@ -184,14 +193,17 @@ function PuzzleTitle({
   studio,
   account,
   field,
+  list,
 }: {
   studio: StudioStore;
   account: SyncNotice | null;
   field: RefObject<HTMLInputElement | null>;
+  list: TopBarProps["savedList"];
 }) {
   const title = useStudio(studio, (s) => s.document.meta.title);
   const editable = useStudio(studio, (s) => s.editable);
   const save = useStudio(studio, (s) => s.save);
+  const failed = save.status === "failed" || undefined;
   return (
     <div className="st-title">
       <input
@@ -214,11 +226,21 @@ function PuzzleTitle({
         }}
       />
       <span className="st-title-facts">
-        {editable && (
-          <span data-failed={save.status === "failed" || undefined}>
-            {saveWords(save, account)}
-          </span>
-        )}
+        {editable &&
+          (list === null ? (
+            <span data-failed={failed}>{saveWords(save, account)}</span>
+          ) : (
+            <button
+              type="button"
+              className="st-saved"
+              data-failed={failed}
+              aria-expanded={list.open}
+              onClick={list.toggle}
+            >
+              {saveWords(save, account)}
+              <ChevronDownIcon aria-hidden />
+            </button>
+          ))}
       </span>
     </div>
   );

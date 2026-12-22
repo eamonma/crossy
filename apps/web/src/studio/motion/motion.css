@@ -18,6 +18,7 @@
 }
 @container (min-height: 600px) {
   .st-autofill-board[data-form="desktop"] .st-autofill-grid {
+    --room-kept: 1;
     height: calc(100% - 56px);
   }
   .st-autofill-board[data-form="desktop"] .board-fit {

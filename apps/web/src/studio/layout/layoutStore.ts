@@ -72,8 +72,6 @@ export interface LayoutStore extends LayoutControls {
   read(): DeskState;
   /** Take a changed layout. Null, from a change that is not allowed, does nothing. */
   change(next: Layout | null, options?: { join?: string }): boolean;
-  /** Bring a panel in front. Kept, but not something to undo. */
-  front(panel: PanelId): void;
   edit(editing: boolean): void;
   /** Keep the present arrangement under a name. False when the name is taken. */
   saveAs(name: string): boolean;

@@ -37,6 +37,8 @@ export interface LayoutControls {
   /** Bring a panel on screen, adding it if it is not in the layout, and move focus to it, or to its
    * first field. */
   show(panel: PanelId, focus?: "field"): void;
+  /** Bring a panel the layout has in front of its tabs. The focus stays where it is. */
+  front(panel: PanelId): void;
   close(panel: PanelId): void;
   maximize(panel: PanelId | null): void;
   reset(): void;

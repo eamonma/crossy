@@ -152,8 +152,8 @@ function useRoomForBar(root: React.RefObject<HTMLDivElement | null>) {
     const bar = el?.querySelector<HTMLElement>(".st-autofill");
     if (el == null || grid == null || bar == null) return;
     const fit = () => {
-      // On a computer a grid with a column to itself always keeps the room under it (motion.css).
-      if (el.dataset["form"] === "desktop" && el.clientHeight >= 600) {
+      // A grid with a column to itself always keeps the room under it (motion.css).
+      if (getComputedStyle(grid).getPropertyValue("--room-kept") !== "") {
         grid.style.transform = "";
         return;
       }

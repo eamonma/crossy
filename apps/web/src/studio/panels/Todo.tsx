@@ -15,7 +15,8 @@ import {
   useSelected,
   useSurvey,
 } from "./useSelected";
-import { askForClue } from "../clues/asked";
+import { clueView } from "../clues/view";
+import { goToPanel } from "./goToPanel";
 import "./panels.css";
 
 const text = Copy.studioWords.todo;
@@ -33,11 +34,11 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
   const go = (entry: EntryView, group: TodoGroup): void => {
     goToEntry(studio, entry);
     if (group === "noClue") {
-      askForClue();
-      if (form === "desktop") layout.show("clues");
-    } else if (form === "desktop" && layout.read().panels.includes("fill"))
-      // The words that fit come to the front where the layout has them. Nothing is added.
-      layout.show("fill");
+      clueView(studio).set("write");
+      goToPanel({ layout, form }, "clues");
+    } else if (form === "desktop")
+      // Its words, beside the list. The list keeps the keyboard, to go on down it.
+      layout.front("fill");
   };
   return (
     <div className="sw-panel" data-form={form}>
@@ -81,12 +82,7 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
           <button
             type="button"
             className="sw-row"
-            // On a computer the list of them is a step, Review. Nothing is added to this layout.
-            onClick={() =>
-              form === "desktop"
-                ? layout.select("review")
-                : layout.show("problems")
-            }
+            onClick={() => goToPanel({ layout, form }, "problems")}
           >
             {text.problems({ count: others })}
           </button>

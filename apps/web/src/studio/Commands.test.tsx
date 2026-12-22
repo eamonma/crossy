@@ -17,7 +17,12 @@ import {
   fakeServices,
   fakeStudio,
 } from "./contracts/fakes";
-import type { PreferenceStore } from "./contracts";
+import type {
+  FrameSlots,
+  PreferenceStore,
+  SavedListProps,
+  StudioDocument,
+} from "./contracts";
 import type { StudioDevice } from "./device";
 import { Editor } from "./editor/Editor";
 import type { OpenedPuzzle } from "./store/openPuzzle";
@@ -62,8 +67,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function open(rows: readonly string[]): Promise<void> {
-  store = fakeStudio(drawn(rows, { symmetry: "rotational" }));
+async function open(
+  rows: readonly string[],
+  over: Partial<StudioDocument> = {},
+  slots: FrameSlots = {},
+): Promise<void> {
+  store = fakeStudio({ ...drawn(rows, { symmetry: "rotational" }), ...over });
   const puzzle: OpenedPuzzle = {
     store,
     notice: {
@@ -94,6 +103,7 @@ async function open(rows: readonly string[]): Promise<void> {
                 device={device}
                 params={new URLSearchParams()}
                 navigate={() => {}}
+                slots={slots}
               />
             </TooltipProvider>
           </CommandMenuProvider>
@@ -190,13 +200,28 @@ describe("a command's key", () => {
 });
 
 describe("the toolbar", () => {
-  it("follows what is selected, and can be hidden and brought back", async () => {
+  const bar = () => named("Commands", '[role="toolbar"]');
+  const about = () => bar()?.querySelector(".st-tools-name")?.textContent;
+  it("names what is selected, with its first commands, and can be hidden and brought back", async () => {
     await open(["CAT", "..."]);
-    const bar = () => named("Commands", '[role="toolbar"]');
-    expect(bar()?.textContent).toContain("Write clue");
+    expect(about()).toBe("1 AcrossCAT");
+    expect(bar()?.textContent).toContain("Clear entry");
+    expect(bar()?.textContent).toContain("Lock entry");
+    await key("Enter");
+    expect(about()).toBe("4 Across???");
+    expect(bar()?.textContent).not.toContain("Lock entry");
+    // An area's commands are here only when the bar beside it has no place to stand, as on a page
+    // with no size.
     await key("ArrowRight", { shiftKey: true });
-    expect(bar()?.textContent).toContain("Lock");
-    expect(bar()?.textContent).not.toContain("Write clue");
+    expect(about()).toBe("2 squares selected");
+    expect(bar()?.textContent).toContain("Clear");
+    const size = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 1440, 848));
+    await key("ArrowRight", { shiftKey: true });
+    expect(about()).toBe("3 squares selected");
+    expect(bar()?.textContent).not.toContain("Clear");
+    size.mockRestore();
     await key("Escape");
     await press("Hide toolbar");
     expect(bar()).toBeUndefined();
@@ -206,10 +231,156 @@ describe("the toolbar", () => {
     await vi.waitFor(() => expect(bar()).toBeDefined());
   });
 
+  it("ends its commands with the menu a right click opens, for the same entry", async () => {
+    await open(["CAT", "..."]);
+    await press("More");
+    const menu = named(/^Commands for 1 Across, C A T/, '[role="menu"]');
+    expect(menu?.textContent).toContain("Write clue");
+  });
+
+  it("is one stop for Tab, and arrows go along it and choose nothing", async () => {
+    await open(["CAT", "..."]);
+    const stops = () =>
+      [...bar()!.querySelectorAll<HTMLElement>("button")].filter(
+        ({ tabIndex }) => tabIndex === 0,
+      );
+    expect(stops().map(({ textContent }) => textContent)).toEqual([
+      "Clear entry",
+    ]);
+    await act(async () => named("Type letters", '[role="radio"]')!.focus());
+    await key("ArrowRight");
+    expect(document.activeElement?.textContent).toBe("Add black squares");
+    expect(store.session.read().tool).toBe("select");
+    await press("Add black squares", '[role="radio"]');
+    expect(store.session.read().tool).toBe("blackSquares");
+    await act(async () => grid().focus());
+    await key("ArrowRight", { shiftKey: true });
+    expect(stops()).toHaveLength(1);
+  });
+
   it("is not on a phone", async () => {
     width = 390;
     await open(["CAT", "..."]);
     expect(document.querySelector(".st-tools")).toBeNull();
+  });
+});
+
+describe("Publish puzzle", () => {
+  /** CAT over ORE over WED, and what reads down it, each with a clue. */
+  const DONE = {
+    answers: Object.fromEntries(
+      ["CAT", "ORE", "WED", "COW", "ARE", "TED"].map((word) => [
+        word,
+        {
+          clues: [
+            { id: word, parts: [{ t: word }], origin: "typed", accepted: true },
+          ],
+          final: word,
+        },
+      ]),
+    ) as unknown as StudioDocument["answers"],
+    meta: { title: "Pets", byline: "" } as StudioDocument["meta"],
+  };
+  const filled = () =>
+    named("Publish puzzle", "button")!.dataset["variant"] === "default";
+
+  it("is the filled button once nothing is left, and says that publishing is not available", async () => {
+    await open(["CAT", "ORE", "WED"], DONE);
+    expect(
+      named("Review, nothing left", '[role="radio"][aria-checked="true"]'),
+    ).toBeDefined();
+    expect(filled()).toBe(true);
+    await press("Publish puzzle");
+    expect(named("Publishing isn’t available yet.", "h2")).toBeDefined();
+    expect(text()).toContain("Nothing was sent.");
+  });
+
+  it("only leads to Review once its foot can publish, and leaves the filled button to it", async () => {
+    await open(["CAT", "ORE", "WED"], DONE, { ReviewFoot: () => null });
+    expect(filled()).toBe(false);
+    await press(/^Fill/, '[role="radio"]');
+    expect(filled()).toBe(true);
+    await press("Publish puzzle");
+    expect(
+      named(/^Review/, '[role="radio"][aria-checked="true"]'),
+    ).toBeDefined();
+    expect(filled()).toBe(false);
+    expect(named("Publishing isn’t available yet.", "h2")).toBeUndefined();
+    expect(text()).not.toContain("isn’t ready to publish");
+  });
+
+  it("is quiet while anything is left, and leads to it", async () => {
+    await open(["CAT", "ORE", "WE."], DONE);
+    expect(filled()).toBe(false);
+    await press("Publish puzzle");
+    expect(
+      named(/^Review/, '[role="radio"][aria-checked="true"]'),
+    ).toBeDefined();
+  });
+});
+
+describe("the places the frame keeps", () => {
+  const list = () => document.querySelector<HTMLElement>(".st-saved-list");
+  const panel = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-panel="${id}"]`)!;
+  const slots: FrameSlots = {
+    ReviewFoot: () => <p>The foot</p>,
+    SavedList: ({ onClose }: SavedListProps) => (
+      <button onClick={onClose}>The list</button>
+    ),
+  };
+
+  it("leave no trace while nothing is in them", async () => {
+    await open(["CAT", "..."]);
+    expect(document.querySelector(".st-saved")).toBeNull();
+    await press(/^Review/, '[role="radio"]');
+    expect(panel("problems").querySelector(".sw-foot")).toBeNull();
+  });
+
+  it("the foot of Errors and warnings holds what is given", async () => {
+    await open(["CAT", "..."], {}, slots);
+    await press(/^Review/, '[role="radio"]');
+    expect(panel("problems").querySelector(".sw-foot")?.textContent).toBe(
+      "The foot",
+    );
+  });
+
+  it("the saved line opens a list in the place of the one beside the grid, and closes it", async () => {
+    await open(["CAT", "..."], {}, slots);
+    const at = (element: HTMLElement) => {
+      const { left, top, width: w, height } = element.style;
+      return [left, top, w, height].join();
+    };
+    const [was, gridWas] = [at(panel("todo")), at(panel("grid"))];
+    const line = () => document.querySelector<HTMLElement>(".st-saved")!;
+    await act(async () => line().click());
+    expect(at(list()!)).toBe(was);
+    expect(at(panel("grid"))).toBe(gridWas);
+    expect(panel("todo").hidden).toBe(true);
+    expect(document.activeElement).toBe(list());
+    await key("Escape");
+    expect(list()).toBeNull();
+    expect(panel("todo").hidden).toBe(false);
+    expect(document.activeElement).toBe(line());
+    // A step is another thing asked for its place.
+    await act(async () => line().click());
+    await press(/^Review/, '[role="radio"]');
+    expect(list()).toBeNull();
+    expect(panel("problems").hidden).toBe(false);
+  });
+
+  it("on a phone it has the place of the tab in front, until another is chosen", async () => {
+    width = 390;
+    await open(["CAT", "..."], {}, slots);
+    await press("Fill", '[role="tab"]');
+    const at = panel("fill").style.top;
+    await act(async () =>
+      document.querySelector<HTMLElement>(".st-saved")!.click(),
+    );
+    expect(list()!.style.top).toBe(at);
+    expect(panel("fill").hidden).toBe(true);
+    await press("Theme", '[role="tab"]');
+    expect(list()).toBeNull();
   });
 });
 

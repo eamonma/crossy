@@ -245,6 +245,33 @@
 .st-title-facts [data-failed] {
   color: var(--color-danger-text);
 }
+/* The saved line when it opens a list. The finger's target is taller than the words, and does not
+   reach the title over them. */
+.st-saved {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.st-saved::after {
+  content: "";
+  position: absolute;
+  inset: 0 -8px -12px;
+}
+.st-saved[aria-expanded="true"] {
+  color: var(--color-text);
+}
+.st-saved:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
 .st-bar-group {
   display: flex;
   flex: none;

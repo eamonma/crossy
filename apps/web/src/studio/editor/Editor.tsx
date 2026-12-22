@@ -27,6 +27,7 @@ import type { Step } from "@crossy/studio";
 import { usePreferences, useSession, useStudio } from "../contracts";
 import type {
   ActionContext,
+  FrameSlots,
   LayoutControls,
   MenuRequest,
   PhoneTab,
@@ -56,7 +57,9 @@ import { whereIs } from "../actions/where";
 import { whereChanged } from "../actions/whereChanged";
 import { words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
+import { clueView } from "../clues/view";
 import { boardMarks } from "./boardMarks";
+import { SLOTS } from "./slots";
 import { firstStep, stepsLeft } from "./steps";
 import { TopBar } from "./TopBar";
 import { GRID, Workspace, focusGrid } from "./Workspace";
@@ -98,11 +101,13 @@ export function Editor({
   device,
   params,
   navigate,
+  slots = SLOTS,
 }: {
   puzzle: OpenedPuzzle;
   device: StudioDevice;
   params: URLSearchParams;
   navigate: Navigate;
+  slots?: FrameSlots;
 }) {
   const { store } = puzzle;
   const { account } = useSyncExternalStore(
@@ -112,12 +117,15 @@ export function Editor({
   useEffect(fetchTheRest, []);
   const phone = useSyncExternalStore(watchPhone, isPhone);
   const form = phone ? "phone" : "desktop";
-  // A phone opens on what the puzzle needs first: its theme entries when they are waiting for a grid.
-  const [phoneTab, setPhoneTab] = useState<PhoneTab>(() => {
+  /** What the puzzle needs first, as it opens. */
+  const [first] = useState(() => {
     const { document, view } = store.read();
-    const left = stepsLeft(document, view, findingsOf(document, view));
-    return firstStep(left) === "theme" ? "themeEntries" : "keyboard";
+    return firstStep(stepsLeft(document, view, findingsOf(document, view)));
   });
+  // A phone has the letter keys in front, unless theme entries are waiting for a grid.
+  const [phoneTab, setPhoneTab] = useState<PhoneTab>(
+    first === "theme" ? "themeEntries" : "keyboard",
+  );
   const main = useRef<HTMLElement>(null);
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
@@ -136,18 +144,24 @@ export function Editor({
   const titleField = useRef<HTMLInputElement>(null);
   const menu = useCommandMenu();
 
-  const [layouts] = useState(() => {
-    const { document, view } = store.read();
-    return createLayoutStore({
+  const [layouts] = useState(() =>
+    createLayoutStore({
       puzzleId: store.read().id,
-      first: firstStep(stepsLeft(document, view, findingsOf(document, view))),
+      first,
       panels: BOOK,
       storage: device.storage,
       now: device.now,
       newId: device.newId,
-    });
-  });
+    }),
+  );
   const layout = useSyncExternalStore(layouts.subscribe, layouts.read);
+
+  // The saved line's list goes when anything else is asked for its place.
+  const [savedList, setSavedList] = useState(false);
+  useEffect(
+    () => setSavedList(false),
+    [layout.current, layout.editing, phoneTab],
+  );
 
   /** Take a step back or forward, and the cursor to what it changed. */
   const followed = (step: Step | undefined, take: () => void): void => {
@@ -212,6 +226,7 @@ export function Editor({
     () => ({
       ...layouts,
       show(panel, focus) {
+        setSavedList(false);
         if (isPhone()) setPhoneTab(panel);
         else layouts.show(panel);
         requestAnimationFrame(() => {
@@ -233,6 +248,13 @@ export function Editor({
     }),
     [layouts, timeline],
   );
+  // Review is one thing: in its step the clues open to be read through, and in the Clues step to be
+  // written. Either can be had in the other. A phone has no steps.
+  useEffect(() => {
+    if (phone) return;
+    if (layout.current === "review") clueView(studio).set("review");
+    else if (layout.current === "clues") clueView(studio).set("write");
+  }, [phone, layout.current, studio]);
   const autofill = useAutofill(store, device);
   const services = useMemo<StudioServices>(
     () => ({ ...device.services, autofill }),
@@ -316,11 +338,15 @@ export function Editor({
 
   const publish = async (): Promise<void> => {
     const { document, view } = store.read();
-    // Publishing is where Review ends. With errors left, it shows them.
-    if (findingsOf(document, view).errors.length > 0) {
-      if (isPhone()) setPhoneTab("problems");
-      else layouts.select("review");
-      return setNotice({ text: Copy.studio.editor.publishLeft });
+    const { errors } = findingsOf(document, view);
+    // Publishing is where Review ends: this leads there, and what is at its foot does it.
+    if (errors.length > 0 || slots.ReviewFoot !== undefined) {
+      if (!isPhone()) layouts.select("review");
+      // Even in Review the list may be folded away or closed.
+      controls.show("problems");
+      if (errors.length > 0)
+        setNotice({ text: Copy.studio.editor.publishLeft });
+      return;
     }
     const result = await services.publish.publish(store.read().document);
     if (result.status === "notAvailable") setDialog("publish");
@@ -368,8 +394,22 @@ export function Editor({
         onRedo={timeline.redo}
         onBack={goBack}
         onLayouts={() => setDialog("layouts")}
+        savedList={
+          slots.SavedList === undefined
+            ? null
+            : {
+                open: savedList,
+                toggle: () => {
+                  layouts.maximize(null);
+                  setSavedList(!savedList);
+                },
+              }
+        }
         onCommands={menu.openMenu}
         onPublish={() => void publish()}
+        publishInReview={
+          slots.ReviewFoot !== undefined && layout.current === "review"
+        }
       />
       {!phone && !layout.editing && (showToolbar || (hasArea && !placed)) && (
         <Toolbar
@@ -405,6 +445,12 @@ export function Editor({
         layouts={layouts}
         Board={AutofillBoard}
         panelProps={panelProps}
+        slots={slots}
+        savedList={savedList}
+        onSavedListClose={() => {
+          setSavedList(false);
+          document.querySelector<HTMLElement>(".st-saved")?.focus();
+        }}
         registry={registry}
         form={form}
         phoneTab={phoneTab}

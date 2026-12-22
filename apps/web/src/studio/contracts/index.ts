@@ -6,6 +6,7 @@ export * from "./fill";
 export type * from "./autofill";
 export type * from "./definitions";
 export type * from "./layout";
+export type * from "./slots";
 export type * from "./panel";
 export type * from "./actions";
 export type * from "./board";

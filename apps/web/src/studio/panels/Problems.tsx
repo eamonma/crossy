@@ -21,7 +21,8 @@ import {
   warningLine,
 } from "./findings";
 import { namer } from "./useSelected";
-import { askForClue } from "../clues/asked";
+import { clueView } from "../clues/view";
+import { goToPanel } from "./goToPanel";
 import "./panels.css";
 import { Figures } from "../Figures";
 
@@ -35,7 +36,7 @@ const ABOUT_CLUES: ReadonlySet<string> = new Set([
   "REFERENCE_CHANGED",
 ]);
 
-export function Problems(props: PanelProps) {
+export function Problems({ Foot, ...props }: PanelProps) {
   const { studio, services, form } = props;
   const id = useStudio(studio, (s) => s.id);
   const { errors, warnings, ignored } = useFindings(studio, services.ignored);
@@ -105,6 +106,11 @@ export function Problems(props: PanelProps) {
           </section>
         )}
       </div>
+      {Foot !== undefined && (
+        <div className="sw-foot">
+          <Foot {...props} />
+        </div>
+      )}
     </div>
   );
 }
@@ -140,7 +146,7 @@ function Finding({
         .querySelector<HTMLInputElement>(".st-title-field")
         ?.focus();
     if (finding.code === "THEME_ENTRY_NOT_IN_GRID")
-      return layout.show("themeEntries");
+      return goToPanel({ layout, form }, "themeEntries");
     const next = at === null || at + 1 >= places.length ? 0 : at + 1;
     const place = places[next];
     if (place === undefined) return;
@@ -151,8 +157,8 @@ function Finding({
       ...(place.dir !== undefined && { direction: place.dir }),
     });
     if (ABOUT_CLUES.has(finding.code)) {
-      askForClue();
-      if (form === "desktop") layout.show("clues");
+      clueView(studio).set("write");
+      goToPanel({ layout, form }, "clues");
     }
   };
   const shows =
