@@ -1,18 +1,7 @@
-// The definitions that ship with the site, as files named by first letters.
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+// Reading definitions from files named by first letters. definitionPack.test.ts reads the real ones.
 import { describe, expect, it, vi } from "vitest";
-import { createStaticDefinitionSource, DEFINITION_FILES } from "./staticSource";
+import { createStaticDefinitionSource } from "./staticSource";
 
-const root = fileURLToPath(new URL("../../../public", import.meta.url));
-const fromDisk = (url: string): Promise<Response> => {
-  const path = `${root}${url}`;
-  return Promise.resolve(
-    existsSync(path)
-      ? new Response(readFileSync(path, "utf8"))
-      : new Response("", { status: 404 }),
-  );
-};
 const files: Record<string, unknown> = {
   "/d/index.json": {
     complete: true,
@@ -27,6 +16,18 @@ const files: Record<string, unknown> = {
   },
   "/d/o/TO.json": { TO: { g: [["to", "r", "", [["toward"]]]] } },
   "/d/r/all.json": { ONTHEGO: "on the go" },
+  // CO is in three parts: up to COL, up to CON, and the rest.
+  "/s/index.json": {
+    complete: true,
+    words: 3,
+    cuts: { CO: ["COL", "CON"] },
+    shards: { o: { len: 2, files: ["CO-1", "CO-3"] } },
+  },
+  "/s/o/CO-1.json": { COD: { g: [["cod", "n", "", [["a fish"]]]] } },
+  "/s/o/CO-3.json": {
+    CON: { g: [["con", "v", "", [["deceive"]]]] },
+    COZY: { g: [["cozy", "a", "", [["snug"]]]] },
+  },
 };
 const fake = () =>
   vi.fn((url: string) =>
@@ -37,47 +38,6 @@ const fake = () =>
     ),
   );
 
-describe("the files on this site", () => {
-  const source = createStaticDefinitionSource({ load: fromDisk });
-
-  it("define an entry", async () => {
-    const tarot = await source.lookup("TAROT");
-    expect(tarot?.groups[0]).toMatchObject({
-      headword: "tarot",
-      kind: "noun",
-      source: "wordnet",
-    });
-  });
-
-  it("find a headword for a form, a name for a title, and spaces for a phrase", async () => {
-    expect((await source.lookup("TOES"))?.groups[0]).toMatchObject({
-      form: "plural",
-      headword: "toe",
-    });
-    expect((await source.lookup("THEOFFICE"))?.names[0]?.title).toBe(
-      "The Office",
-    );
-    expect((await source.lookup("LOSTPOWER"))?.reading).toEqual({
-      text: "lost power",
-      from: "guess",
-    });
-  });
-
-  it("know nothing of other letters, and say they are a sample", async () => {
-    expect(await source.lookup("QQQQ")).toBeNull();
-    expect(await source.coverage()).toEqual({ complete: false, words: 505 });
-  });
-
-  it("keep their licenses beside them", () => {
-    const text = readFileSync(
-      `${root}${DEFINITION_FILES}/LICENSES.txt`,
-      "utf8",
-    );
-    for (const name of ["Open English WordNet", "Wiktionary", "Wikidata"])
-      expect(text).toContain(name);
-  });
-});
-
 describe("what a request says", () => {
   it("never names the word", async () => {
     const load = fake();
@@ -87,6 +47,21 @@ describe("what a request says", () => {
     expect(await source.lookup("TO")).toBeNull();
     const asked = load.mock.calls.map(([url]) => url);
     expect(asked).toEqual(["/d/index.json", "/d/o/TA.json", "/d/r/all.json"]);
+  });
+
+  it("names a part of the first letters where they are many (INV-S11)", async () => {
+    const load = fake();
+    const source = createStaticDefinitionSource({ base: "/s", load });
+    for (const word of ["COD", "CON", "COZY"])
+      expect((await source.lookup(word))?.found).toBe(true);
+    // Its part, the second, has no file.
+    expect(await source.lookup("COMET")).toBeNull();
+    const asked = load.mock.calls.map(([url]) => url);
+    expect(asked).toEqual([
+      "/s/index.json",
+      "/s/o/CO-1.json",
+      "/s/o/CO-3.json",
+    ]);
   });
 
   it("asks for a file once", async () => {
