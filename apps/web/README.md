@@ -103,6 +103,10 @@ repo's, never anything else on those ports.
   `StudioAction` in the registry.
 - `src/studio/board/` - the Studio's grid, built on those layers. See it alone at
   `?demo=studio-grid` in development.
+- `src/studio/motion/` - what the grid shows while autofill works: the first search, later fills,
+  replay and "How autofill works", all drawn from the filler's trace. See it on recorded runs at
+  `/src/studio/motion/lab/index.html` on the dev server; `src/studio/fill/recordRuns.ts` records
+  them.
 - `src/ui/`, `src/domain/` - the SVG grid (DESIGN section 10 constants), fake board
   fixtures, and derived numbering.
 

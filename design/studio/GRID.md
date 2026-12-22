@@ -714,6 +714,20 @@ In the bench the stream and the same letters passed as a React prop cost the sam
 bench's React tree is only the grid, while in the app sixty updates a second through the
 Studio's store would also wake every panel that reads it.
 
+**Autofill's animation is a canvas over the board** (`apps/web/src/studio/motion`). Letters that
+only swap are the stream layer's work. In the animation every square may fade, every letter cool
+and the theme entries travel at once, so nearly the whole grid is damage on every frame, and there
+one canvas costs less than hundreds of nodes. It lies over the SVG in the grid's own units
+(`StudioBoard`'s `over`), is there only while something moves, takes no press, and is hidden from a
+screen reader. When it is done the same letters are in the document and it fades from over them.
+The board does not render while it plays. On a 21 by 21 with the processor slowed four times it
+holds 57 to 60 frames a second in headless Chromium.
+
+It draws only what is in the filler's trace. While a search runs it shows arrangements the search
+has been through, one at a time, and says how many there were; when it ends, the black squares that
+lasted, in the order they went in, and every step of the fill, quickly where a word was taken out
+and slowly where a letter stayed.
+
 ## 11. Access
 
 **A grid that is read** (the TV, the share card, the stage at rest) is a picture:
@@ -756,8 +770,12 @@ person listening.
 - **The Studio's own tokens:** `cell-area`, `cell-theme`, `cell-shaded`, `cell-error`,
   `letter-preview`, `lock`, `note`, `error-ink`, `warning`, `warning-ink`, `area-edge`.
   `letter-pencil` serves a suggestion's gray.
-- **Reduced motion.** The board leaves the stream layer out. Autofill at work then shows its
-  progress in words, and its letters when it ends and they are in the puzzle.
+- **Autofill's own:** `autofill-light` on an entry just filled, an apricot that is neither the
+  cursor's yellow nor an error's pink in any look, and `autofill-heat` and `autofill-ring` for the
+  heat map. `studio/motion/motionPaint.test.ts` holds them apart.
+- **Reduced motion.** The board leaves the stream layer out and nothing is drawn over it. Autofill
+  at work then shows its progress in words, its letters when it ends and they are in the puzzle,
+  and what it did as a list of steps in place of a replay.
 - **Print and export.** The board is an SVG, so it prints. A print or export board is a fourth
   kind of board: the same pure paths and placements with literal paints in place of tokens,
   rendered to a string. It is not built here; nothing in the design blocks it.

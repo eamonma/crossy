@@ -54,6 +54,8 @@ export interface StudioBoardExtras {
   /** The letters autofill is trying now; empty when it is not at work. They are written straight to
    * the page, many times a second, and are never in the puzzle. */
   readonly searching?: Source<ReadonlyMap<number, string>>;
+  /** Drawn over the grid, corner to corner with it, and taking no presses: autofill's animation. */
+  readonly over?: ReactNode;
 }
 
 const noMarks: Source<BoardMarks> = createSource(NO_MARKS);
@@ -66,6 +68,7 @@ export function StudioBoard({
   onMenu,
   marks: marksSource = noMarks,
   searching,
+  over,
 }: StudioBoardProps & StudioBoardExtras) {
   const slices = useStudio(studio, (s) => s.view.slices);
   const entries = useStudio(studio, (s) => s.view.entries);
@@ -264,6 +267,11 @@ export function StudioBoard({
             <Frame pattern={pattern} />
           </GridHost>
         </AccessGrid>
+        {over !== undefined && (
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {over}
+          </div>
+        )}
         {composing !== undefined && (
           <div className="board-wrap pointer-events-none absolute inset-0">
             <RebusLens
