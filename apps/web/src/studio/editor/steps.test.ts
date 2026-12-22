@@ -5,7 +5,7 @@ import { derive } from "@crossy/studio";
 import type { StudioDocument } from "../contracts";
 import { drawn } from "../contracts/fakes";
 import { findingsOf } from "../panels/findings";
-import { firstStep, nothingLeft, stepsLeft } from "./steps";
+import { firstStep, stepsLeft } from "./steps";
 import type { StepsLeft } from "./steps";
 
 const answer = (over: object = {}) => ({ clues: [], ...over });
@@ -26,15 +26,15 @@ const puzzle = (
     meta: { ...document.meta, title },
   };
 };
-const left = (document: StudioDocument): StepsLeft => {
+const left = (document: StudioDocument, clues = 0): StepsLeft => {
   const view = derive(document);
-  return stepsLeft(document, view, findingsOf(document, view));
+  return stepsLeft(document, view, { ...findingsOf(document, view), clues });
 };
 /** The same once the maker has ignored every warning. */
 const errorsLeft = (document: StudioDocument): StepsLeft => {
   const view = derive(document);
   const { errors } = findingsOf(document, view);
-  return stepsLeft(document, view, { errors, warnings: [] });
+  return stepsLeft(document, view, { errors, warnings: [], clues: 0 });
 };
 /** CAT over ORE over WED: six entries, every one with a clue. */
 const WORDS = ["CAT", "ORE", "WED", "COW", "ARE", "TED"];
@@ -58,9 +58,12 @@ describe("what a step has left", () => {
   });
 
   it("is nothing at all on a finished one", () => {
-    const done = left(puzzle(SQUARE, DONE));
-    expect(done).toEqual({ theme: null, fill: 0, clues: 0, review: 0 });
-    expect(nothingLeft(done)).toBe(true);
+    expect(left(puzzle(SQUARE, DONE))).toEqual({
+      theme: null,
+      fill: 0,
+      clues: 0,
+      review: 0,
+    });
   });
 
   it("Theme: theme entries with no place yet, and no count for a puzzle without any", () => {
@@ -122,7 +125,18 @@ describe("what a step has left", () => {
     });
   });
 
-  it("is never nothing while an error would stop publishing", () => {
+  it("Review: clues with warnings are one thing, however many there are", () => {
+    // They are one row in Errors and warnings, and Clues has what is still to be written.
+    expect(left(puzzle(SQUARE, DONE), 4)).toEqual({
+      theme: null,
+      fill: 0,
+      clues: 0,
+      review: 1,
+    });
+    expect(left(puzzle(SQUARE, DONE, ""), 1).review).toBe(2);
+  });
+
+  it("is never nothing in every step while an error would stop publishing", () => {
     for (const rows of [
       SQUARE,
       ["CAT", "O..", "WED"],
@@ -134,7 +148,9 @@ describe("what a step has left", () => {
         for (const title of ["", "Pets"]) {
           const document = puzzle(rows, answers, title);
           const { errors } = findingsOf(document, derive(document));
-          if (nothingLeft(errorsLeft(document))) expect(errors).toEqual([]);
+          const all = Object.values(errorsLeft(document) as object);
+          if (errors.length > 0)
+            expect(Math.max(...(all as number[]))).toBeGreaterThan(0);
         }
   });
 });

@@ -11,10 +11,11 @@ const STEP_WITH = {
 export function goToPanel(
   { layout, form }: Pick<PanelProps, "layout" | "form">,
   panel: keyof typeof STEP_WITH,
+  step: StepId = STEP_WITH[panel],
 ): void {
   // On a phone every panel has a tab.
   if (form === "desktop" && !layout.read().panels.includes(panel))
-    layout.select(STEP_WITH[panel]);
+    layout.select(step);
   // Even in its own step it may be folded away or closed.
   layout.show(panel);
 }

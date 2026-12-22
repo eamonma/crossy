@@ -265,6 +265,15 @@ describe("the toolbar", () => {
   });
 });
 
+/** Clues the checks have nothing to say about. */
+const CLUES: Record<string, string> = {
+  CAT: "Purring pet",
+  ORE: "Mine find",
+  WED: "Tie the knot",
+  COW: "Farm animal",
+  ARE: "Exist",
+  TED: "Talk series",
+};
 describe("Publish puzzle", () => {
   /** CAT over ORE over WED, and what reads down it, each with a clue. */
   const DONE = {
@@ -273,7 +282,12 @@ describe("Publish puzzle", () => {
         word,
         {
           clues: [
-            { id: word, parts: [{ t: word }], origin: "typed", accepted: true },
+            {
+              id: word,
+              parts: [{ t: CLUES[word] }],
+              source: "maker",
+              accepted: true,
+            },
           ],
           final: word,
         },
@@ -293,6 +307,39 @@ describe("Publish puzzle", () => {
     await press("Publish puzzle");
     expect(named("Publishing isn’t available yet.", "h2")).toBeDefined();
     expect(text()).toContain("Nothing was sent.");
+  });
+
+  it("is filled with warnings left, which Review still counts", async () => {
+    const { CAT, ...rest } = DONE.answers;
+    const small = {
+      ...CAT!,
+      clues: [{ ...CAT!.clues[0]!, parts: [{ t: "small pet" }] }],
+    };
+    await open(["CAT", "ORE", "WED"], {
+      ...DONE,
+      answers: { ...rest, CAT: small },
+    });
+    expect(
+      named("Review, 1 left", '[role="radio"][aria-checked="true"]'),
+    ).toBeDefined();
+    expect(filled()).toBe(true);
+    const panel = document.querySelector('[data-panel="problems"]')!;
+    expect(panel.textContent).toContain("ready to publish");
+    const row = [...panel.querySelectorAll("li")].find((li) =>
+      li.textContent?.startsWith("1 clue has warnings."),
+    )!;
+    await act(async () => row.querySelector("button")!.click());
+    await vi.waitFor(async () => {
+      await frame();
+      expect(
+        named("Warnings (1)", '[role="radio"][aria-checked="true"]'),
+      ).toBeDefined();
+    });
+    // Opened again, Review reads every clue.
+    await press(/^Review, /, '[role="radio"]');
+    expect(
+      named("All (6)", '[role="radio"][aria-checked="true"]'),
+    ).toBeDefined();
   });
 
   it("only leads to Review once its foot can publish, and leaves the filled button to it", async () => {

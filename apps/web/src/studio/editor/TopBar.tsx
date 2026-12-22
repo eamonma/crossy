@@ -38,8 +38,8 @@ import { isMacPlatform } from "../../shortcuts/chords";
 import { keyText } from "../actions/rows";
 import { useStudio } from "../contracts";
 import type {
-  IgnoredWarnings,
   SaveState,
+  StudioServices,
   StudioStore,
   SyncNotice,
 } from "../contracts";
@@ -47,7 +47,7 @@ import { Figures } from "../Figures";
 import type { DeskState, LayoutStore } from "../layout/layoutStore";
 import { MORE_LAYOUTS, PRESETS, STEPS, keyOfStep } from "../layout/presets";
 import { useFindings } from "../panels/findings";
-import { nothingLeft, stepsLeft } from "./steps";
+import { stepsLeft } from "./steps";
 import type { StepsLeft } from "./steps";
 import { ToolSwitch } from "./ToolSwitch";
 
@@ -58,7 +58,7 @@ const canHover = (): boolean => !window.matchMedia("(hover: none)").matches;
 export interface TopBarProps {
   studio: StudioStore;
   account: SyncNotice | null;
-  ignored: IgnoredWarnings;
+  services: Pick<StudioServices, "ignored" | "definitions">;
   /** The row of commands under the bar is showing, and has the switch for what a click does. */
   toolbar: boolean;
   layouts: LayoutStore;
@@ -79,23 +79,27 @@ export interface TopBarProps {
   publishInReview: boolean;
 }
 
-/** What each step has left, as the puzzle stands. */
-function useStepsLeft(
-  studio: StudioStore,
-  ignored: IgnoredWarnings,
-): StepsLeft {
+/** What each step has left, as the puzzle stands, and whether an error stops it being published. */
+function useLeft({
+  studio,
+  services,
+}: Pick<TopBarProps, "studio" | "services">): {
+  left: StepsLeft;
+  errors: boolean;
+} {
   const document = useStudio(studio, (s) => s.document);
   const view = useStudio(studio, (s) => s.view);
-  const findings = useFindings(studio, ignored);
-  return useMemo(
+  const findings = useFindings(studio, services);
+  const left = useMemo(
     () => stepsLeft(document, view, findings),
     [document, view, findings],
   );
+  return { left, errors: findings.errors.length > 0 };
 }
 
 export function TopBar(props: TopBarProps) {
   const { form, layout } = props;
-  const left = useStepsLeft(props.studio, props.ignored);
+  const { left, errors } = useLeft(props);
   if (layout.editing && form === "desktop") return <EditingBar {...props} />;
   const undo = (
     <IconButton
@@ -135,9 +139,8 @@ export function TopBar(props: TopBarProps) {
           {!props.toolbar && <ToolSwitch studio={props.studio} />}
           <Button
             variant={
-              nothingLeft(left) && !props.publishInReview
-                ? "default"
-                : "secondary"
+              // A warning never makes publishing wait.
+              errors || props.publishInReview ? "secondary" : "default"
             }
             size="lg"
             onClick={props.onPublish}

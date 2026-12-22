@@ -57,7 +57,7 @@ import { whereIs } from "../actions/where";
 import { whereChanged } from "../actions/whereChanged";
 import { words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
-import { clueView } from "../clues/view";
+import { readClues, writeClue } from "../clues/view";
 import { boardMarks } from "./boardMarks";
 import { SLOTS } from "./slots";
 import { firstStep, stepsLeft } from "./steps";
@@ -99,8 +99,8 @@ const isField = (target: EventTarget | null): boolean =>
 /** Review is one thing: in its step the clues open to be read through, and in the Clues step to be
  * written. Either can be had in the other. */
 function showCluesFor(layout: string, studio: StudioStore): void {
-  if (layout === "review") clueView(studio).set("review");
-  else if (layout === "clues") clueView(studio).set("write");
+  if (layout === "review") readClues(studio, "all");
+  else if (layout === "clues") writeClue(studio);
 }
 
 export function Editor({
@@ -127,7 +127,9 @@ export function Editor({
   /** What the puzzle needs first, as it opens. */
   const [first] = useState(() => {
     const { document, view } = store.read();
-    return firstStep(stepsLeft(document, view, findingsOf(document, view)));
+    // Review is the last there is, so what the clue checks will find there does not matter yet.
+    const findings = { ...findingsOf(document, view), clues: 0 };
+    return firstStep(stepsLeft(document, view, findings));
   });
   // A phone has the letter keys in front, unless theme entries are waiting for a grid.
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(
@@ -263,8 +265,17 @@ export function Editor({
   );
   useEffect(() => {
     // A phone has no steps.
-    if (!phone) showCluesFor(layout.current, studio);
-  }, [phone, layout.current, studio]);
+    if (phone) return;
+    let at: string | null = null;
+    // At once, so whoever opens a step can go on to ask for something else in it.
+    const follow = (): void => {
+      const { current } = layouts.read();
+      if (current !== at) showCluesFor(current, studio);
+      at = current;
+    };
+    follow();
+    return layouts.subscribe(follow);
+  }, [phone, layouts, studio]);
   const autofill = useAutofill(store, device);
   const services = useMemo<StudioServices>(
     () => ({ ...device.services, autofill }),
@@ -392,7 +403,7 @@ export function Editor({
       <TopBar
         studio={studio}
         account={account}
-        ignored={services.ignored}
+        services={services}
         toolbar={showToolbar}
         layouts={{
           ...layouts,

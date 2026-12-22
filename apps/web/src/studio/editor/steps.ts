@@ -10,7 +10,8 @@ import type {
 } from "../contracts";
 import { themeEntriesOf } from "../panels/theme";
 
-/** How many things each step has left. Theme is null for a puzzle with no theme entries. */
+/** How many things each step has left, warnings too: a tick is for nothing at all. Publishing waits
+ * only for the errors. Theme is null for a puzzle with no theme entries. */
 export interface StepsLeft extends Readonly<Record<StepId, number | null>> {
   readonly fill: number;
   readonly clues: number;
@@ -24,6 +25,8 @@ export function stepsLeft(
     readonly errors: readonly Problem[];
     /** Without the ones the maker chose to ignore. */
     readonly warnings: readonly Warning[];
+    /** How many clues have warnings of their own. */
+    readonly clues: number;
   },
 ): StepsLeft {
   const theme = themeEntriesOf(document);
@@ -47,7 +50,9 @@ export function stepsLeft(
     review:
       findings.errors.filter((error) => !counted(error)).length +
       findings.warnings.filter(({ code }) => code !== "THEME_ENTRY_NOT_IN_GRID")
-        .length,
+        .length +
+      // One row in Errors and warnings, however many clues it is about.
+      (findings.clues > 0 ? 1 : 0),
   };
 }
 
@@ -57,6 +62,3 @@ const ORDER: readonly StepId[] = ["theme", "fill", "clues", "review"];
 /** The step a puzzle opens on when nobody has chosen one for it: the first with something left. */
 export const firstStep = (left: StepsLeft): StepId =>
   ORDER.find((step) => (left[step] ?? 0) > 0) ?? "review";
-
-export const nothingLeft = (left: StepsLeft): boolean =>
-  ORDER.every((step) => (left[step] ?? 0) === 0);

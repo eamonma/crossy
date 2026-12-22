@@ -34,7 +34,7 @@ import { ContextCards, CrossingEntries } from "./CrossingEntries";
 import { EntryPage, EntrySteps } from "./EntryPage";
 import { SavedClues } from "./SavedClues";
 import { ClueDeskProvider, useClueDesk, useClueDeskState } from "./useClueDesk";
-import { clueView } from "./view";
+import { cluesShown } from "./view";
 import type { ClueView } from "./view";
 import "./clues.css";
 
@@ -86,7 +86,7 @@ export function ClueEditor({
   /** The grid, drawn by the Studio's board. */
   board?: ReactNode;
 }) {
-  const desk = useClueDeskState(studio, services, clueBook);
+  const desk = useClueDeskState(studio, services, clueBook, view);
   const title = useStudio(studio, (s) => s.document.meta.title);
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [definition, setDefinition] = useState<OpenDefinition>(null);
@@ -114,7 +114,11 @@ export function ClueEditor({
   const body =
     view === "review" ? (
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <ClueReview title={title} onEdit={() => onView("write")} />
+        <ClueReview
+          title={title}
+          filters={cluesShown(studio).filter}
+          onEdit={() => onView("write")}
+        />
       </div>
     ) : columns === 1 ? (
       <div className="flex min-h-0 flex-1 flex-col">
@@ -304,7 +308,7 @@ let deviceBook: ClueBook | null = null;
 
 /** The Clues panel: the editor beside the Studio's own grid, with this device's saved clues. */
 export function CluesPanel({ studio, services, form }: PanelProps) {
-  const shows = clueView(studio);
+  const shows = cluesShown(studio).view;
   const view = useSource(shows);
   deviceBook ??= createClueBook();
   return (

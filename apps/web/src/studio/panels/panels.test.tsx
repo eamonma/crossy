@@ -2,7 +2,7 @@
 // To do, Word list, Theme entries, and Errors and warnings, on a small word list.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { PanelId, PanelProps } from "../contracts";
-import { clueView } from "../clues/view";
+import { cluesShown, readClues } from "../clues/view";
 import { fakeLayout } from "../contracts/fakes";
 import { openPanel } from "./openPanel.test-util";
 import type { OpenPanel } from "./openPanel.test-util";
@@ -55,10 +55,10 @@ describe("To do", () => {
     await panel.until(() => panel.text().includes("Few words fit"));
     await panel.press(/^2D/);
     expect(asked).toEqual(["fill in front"]);
-    clueView(panel.studio).set("review");
+    readClues(panel.studio, "all");
     await panel.press(/^1A/);
     expect(asked).toEqual(["fill in front", "clues"]);
-    expect(clueView(panel.studio).read()).toBe("write");
+    expect(cluesShown(panel.studio).view.read()).toBe("write");
   });
 
   test("on a phone, a row that needs a clue opens the Clues tab, and a word is not in the way", async () => {
@@ -230,6 +230,31 @@ describe("Errors and warnings", () => {
     await panel.act(() => row.querySelector("button")!.click());
     // Never a panel added to this layout: the step that has them.
     expect(asked).toEqual(["open clues", "clues"]);
+  });
+
+  test("clues with warnings are one row, which reads them through", async () => {
+    const { asked, layout } = spy(["problems", "fill"]);
+    panel = await openPanel(Problems, { rows: ["CAT", "ORE", "WED"], layout });
+    // Each starts with a small letter, and no two share a word.
+    const texts = { CAT: "pet", ORE: "find", WED: "marry", COW: "animal" };
+    await panel.act(() => {
+      for (const [letters, t] of Object.entries(texts))
+        panel.studio.run({
+          type: "addClue",
+          letters,
+          clue: { id: letters, parts: [{ t }], source: "maker" },
+          at: panel.studio
+            .read()
+            .view.entries.find((e) => e.letters === letters)!,
+        });
+    });
+    const row = [...panel.host.querySelectorAll("li")].find((li) =>
+      li.textContent?.startsWith("4 clues have warnings."),
+    )!;
+    await panel.act(() => row.querySelector("button")!.click());
+    expect(asked).toEqual(["open review", "clues"]);
+    const { view, filter } = cluesShown(panel.studio);
+    expect([view.read(), filter.read()]).toEqual(["review", "warnings"]);
   });
 
   test("a new one is told to a screen reader once, and what was there already is not", async () => {

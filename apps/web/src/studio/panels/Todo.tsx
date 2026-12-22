@@ -15,7 +15,7 @@ import {
   useSelected,
   useSurvey,
 } from "./useSelected";
-import { clueView } from "../clues/view";
+import { writeClue } from "../clues/view";
 import { goToPanel } from "./goToPanel";
 import "./panels.css";
 
@@ -29,13 +29,13 @@ export function Todo({ studio, services, layout, form }: PanelProps) {
     () => todoOf(view, survey),
     [view, survey],
   );
-  const { errors, warnings } = useFindings(studio, services.ignored);
-  const others = errors.length + warnings.length;
+  const { errors, warnings, clues } = useFindings(studio, services);
+  const others = errors.length + warnings.length + (clues > 0 ? 1 : 0);
   const go = (entry: EntryView, group: TodoGroup): void => {
     goToEntry(studio, entry);
     if (group === "noClue") {
-      clueView(studio).set("write");
       goToPanel({ layout, form }, "clues");
+      writeClue(studio);
     } else if (form === "desktop")
       // Its words, beside the list. The list keeps the keyboard, to go on down it.
       layout.front("fill");

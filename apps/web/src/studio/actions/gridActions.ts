@@ -5,7 +5,7 @@
 import { squaresAround } from "../autofill";
 import { boardInput, locksInTheWay } from "../board";
 import { DEFAULT_NAV_PREFS } from "../../input/prefs";
-import { clueView } from "../clues/view";
+import { writeClue } from "../clues/view";
 import type {
   ActionContext,
   Command,
@@ -598,7 +598,7 @@ export function gridActions({
       enabled: (context) =>
         word(whereIs(context)) === null ? words.not.filled : true,
       run: ({ studio, layout }) => {
-        clueView(studio).set("write");
+        writeClue(studio);
         layout.show("clues", "field");
       },
     },

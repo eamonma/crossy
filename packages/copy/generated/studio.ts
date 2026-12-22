@@ -4389,6 +4389,112 @@ export const studioWords = {
      * Note: Button beside an ignored warning.
      */
     unignore: "Stop ignoring",
+    warning: {
+      /**
+       * {count, plural, one {# clue has warnings.} other {# clues have warnings.}}
+       * Note: A warning. count is how many clues the clue checks have something to say about. Show, beside it, lists them.
+       */
+      clues: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " clue has warnings.";
+          default:
+            return integer.format(args.count) + " clues have warnings.";
+        }
+      },
+      /**
+       * {count, plural, one {# black square has no partner on the other side of the grid.} other {# black squares have no partner on the other side of the grid.}}
+       * Note: A warning. The puzzle asks for symmetry.
+       */
+      notSymmetric: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " black square has no partner on the other side of the grid.";
+          default:
+            return integer.format(args.count) + " black squares have no partner on the other side of the grid.";
+        }
+      },
+      /**
+       * The grid has {count} entries. This kind of puzzle has {max} at most.
+       * Note: A warning.
+       */
+      tooManyWords: (args: { count: number; max: number }): string => "The grid has " + integer.format(args.count) + " entries. This kind of puzzle has " + integer.format(args.max) + " at most.",
+      /**
+       * {count, plural, one {# entry has fewer than {min} letters.} other {# entries have fewer than {min} letters.}}
+       * Note: A warning.
+       */
+      entryTooShort: (args: { count: number; min: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " entry has fewer than " + integer.format(args.min) + " letters.";
+          default:
+            return integer.format(args.count) + " entries have fewer than " + integer.format(args.min) + " letters.";
+        }
+      },
+      /**
+       * {count, plural, one {# square is in only one entry.} other {# squares are in only one entry.}}
+       * Note: A warning.
+       */
+      squareUnchecked: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " square is in only one entry.";
+          default:
+            return integer.format(args.count) + " squares are in only one entry.";
+        }
+      },
+      /**
+       * {count, plural, one {Black squares cut # square off from the rest of the grid.} other {Black squares cut # squares off from the rest of the grid.}}
+       * Note: A warning.
+       */
+      notConnected: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Black squares cut " + integer.format(args.count) + " square off from the rest of the grid.";
+          default:
+            return "Black squares cut " + integer.format(args.count) + " squares off from the rest of the grid.";
+        }
+      },
+      /**
+       * {answer} is in the grid {count} times.
+       * Note: A warning. count is 2 or more.
+       */
+      repeatedAnswer: (args: { answer: string; count: number }): string => args.answer + " is in the grid " + integer.format(args.count) + " times.",
+      /**
+       * {word} is in more than one answer: {answers}.
+       * Note: A warning. answers is a list such as HOTDOG and DOGHOUSE.
+       */
+      repeatedWord: (args: { word: string; answers: string }): string => args.word + " is in more than one answer: " + args.answers + ".",
+      /**
+       * {word} may be in more than one answer: {answers}.
+       * Note: A warning, when it is not certain where the spaces in an answer go.
+       */
+      repeatedWordGuessed: (args: { word: string; answers: string }): string => args.word + " may be in more than one answer: " + args.answers + ".",
+      /**
+       * {count, plural, one {A required theme entry is not in the grid: {answers}.} other {# required theme entries are not in the grid: {answers}.}}
+       * Note: A warning.
+       */
+      themeEntryNotInGrid: (args: { count: number; answers: string }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "A required theme entry is not in the grid: " + args.answers + ".";
+          default:
+            return integer.format(args.count) + " required theme entries are not in the grid: " + args.answers + ".";
+        }
+      },
+      /**
+       * {count, plural, one {# clue mentions an entry whose answer has changed.} other {# clues mention entries whose answers have changed.}}
+       * Note: A warning.
+       */
+      referenceChanged: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " clue mentions an entry whose answer has changed.";
+          default:
+            return integer.format(args.count) + " clues mention entries whose answers have changed.";
+        }
+      },
+    },
     error: {
       /**
        * {count, plural, one {# square is empty.} other {# squares are empty.}}
@@ -4496,100 +4602,6 @@ export const studioWords = {
        * Note: An error.
        */
       oversizeGrid: (args: { cols: number; rows: number; max: number }): string => "The grid is " + integer.format(args.cols) + " by " + integer.format(args.rows) + ". The largest that can be played is " + integer.format(args.max) + " by " + integer.format(args.max) + ".",
-    },
-    warning: {
-      /**
-       * {count, plural, one {# black square has no partner on the other side of the grid.} other {# black squares have no partner on the other side of the grid.}}
-       * Note: A warning. The puzzle asks for symmetry.
-       */
-      notSymmetric: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " black square has no partner on the other side of the grid.";
-          default:
-            return integer.format(args.count) + " black squares have no partner on the other side of the grid.";
-        }
-      },
-      /**
-       * The grid has {count} entries. This kind of puzzle has {max} at most.
-       * Note: A warning.
-       */
-      tooManyWords: (args: { count: number; max: number }): string => "The grid has " + integer.format(args.count) + " entries. This kind of puzzle has " + integer.format(args.max) + " at most.",
-      /**
-       * {count, plural, one {# entry has fewer than {min} letters.} other {# entries have fewer than {min} letters.}}
-       * Note: A warning.
-       */
-      entryTooShort: (args: { count: number; min: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " entry has fewer than " + integer.format(args.min) + " letters.";
-          default:
-            return integer.format(args.count) + " entries have fewer than " + integer.format(args.min) + " letters.";
-        }
-      },
-      /**
-       * {count, plural, one {# square is in only one entry.} other {# squares are in only one entry.}}
-       * Note: A warning.
-       */
-      squareUnchecked: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " square is in only one entry.";
-          default:
-            return integer.format(args.count) + " squares are in only one entry.";
-        }
-      },
-      /**
-       * {count, plural, one {Black squares cut # square off from the rest of the grid.} other {Black squares cut # squares off from the rest of the grid.}}
-       * Note: A warning.
-       */
-      notConnected: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "Black squares cut " + integer.format(args.count) + " square off from the rest of the grid.";
-          default:
-            return "Black squares cut " + integer.format(args.count) + " squares off from the rest of the grid.";
-        }
-      },
-      /**
-       * {answer} is in the grid {count} times.
-       * Note: A warning. count is 2 or more.
-       */
-      repeatedAnswer: (args: { answer: string; count: number }): string => args.answer + " is in the grid " + integer.format(args.count) + " times.",
-      /**
-       * {word} is in more than one answer: {answers}.
-       * Note: A warning. answers is a list such as HOTDOG and DOGHOUSE.
-       */
-      repeatedWord: (args: { word: string; answers: string }): string => args.word + " is in more than one answer: " + args.answers + ".",
-      /**
-       * {word} may be in more than one answer: {answers}.
-       * Note: A warning, when it is not certain where the spaces in an answer go.
-       */
-      repeatedWordGuessed: (args: { word: string; answers: string }): string => args.word + " may be in more than one answer: " + args.answers + ".",
-      /**
-       * {count, plural, one {A required theme entry is not in the grid: {answers}.} other {# required theme entries are not in the grid: {answers}.}}
-       * Note: A warning.
-       */
-      themeEntryNotInGrid: (args: { count: number; answers: string }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "A required theme entry is not in the grid: " + args.answers + ".";
-          default:
-            return integer.format(args.count) + " required theme entries are not in the grid: " + args.answers + ".";
-        }
-      },
-      /**
-       * {count, plural, one {# clue mentions an entry whose answer has changed.} other {# clues mention entries whose answers have changed.}}
-       * Note: A warning.
-       */
-      referenceChanged: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return integer.format(args.count) + " clue mentions an entry whose answer has changed.";
-          default:
-            return integer.format(args.count) + " clues mention entries whose answers have changed.";
-        }
-      },
     },
   },
   wordList: {

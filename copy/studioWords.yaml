@@ -323,6 +323,10 @@ messages:
   studioWords.problems.unignore:
     text: "Stop ignoring"
     note: "Button beside an ignored warning."
+  studioWords.problems.warning.clues:
+    text: "{count, plural, one {# clue has warnings.} other {# clues have warnings.}}"
+    args: { count: number }
+    note: "A warning. count is how many clues the clue checks have something to say about. Show, beside it, lists them."
   studioWords.problems.error.squareEmpty:
     text: "{count, plural, one {# square is empty.} other {# squares are empty.}}"
     args: { count: number }
