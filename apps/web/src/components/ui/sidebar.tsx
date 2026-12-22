@@ -285,7 +285,7 @@ function SidebarTrigger({
       size="icon-sm"
       // The 24px rail toggle keeps its compact look but carries a 44px hit box (hit-target,
       // styles.css) so a thumb catches it without the button visibly inflating.
-      className={cn("hit-target", className)}
+      className={cn("hit-target text-text-subtle hover:text-text", className)}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
@@ -541,6 +541,10 @@ function SidebarMenuButton({
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const Comp = asChild ? Slot.Root : "button";
   const { isMobile, state } = useSidebar();
+  // Only the icons need their names. Beside the open sidebar the tooltip is never mounted: one drawn
+  // hidden is still a layer, and takes the next Escape from the dialog under it.
+  const named = state === "collapsed" && !isMobile;
+  const [tipOpen, setTipOpen] = React.useState(false);
 
   const button = (
     <Comp
@@ -564,14 +568,12 @@ function SidebarMenuButton({
   }
 
   return (
-    <Tooltip>
+    <Tooltip
+      open={tipOpen && named}
+      onOpenChange={(open) => setTipOpen(open && named)}
+    >
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent
-        side="right"
-        align="center"
-        hidden={state !== "collapsed" || isMobile}
-        {...tooltip}
-      />
+      <TooltipContent side="right" align="center" {...tooltip} />
     </Tooltip>
   );
 }

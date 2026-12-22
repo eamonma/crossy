@@ -45,6 +45,25 @@ describe("placing panels", () => {
     expect(widths("fill", laptop)).toEqual([232, 658, 390]);
   });
 
+  it("keeps the grid's column where the app's sidebar takes from the window, and the entry's gives", () => {
+    const beside = (width: number, height: number, sidebar = 48) =>
+      solve(
+        FILL,
+        desk({
+          width: width - sidebar,
+          height: height - 96,
+          windowWidth: width,
+          windowHeight: height,
+        }),
+      ).columns.map((c) => Math.round(c.w));
+    expect(beside(1440, 900, 0)).toEqual([LIST, GRID, ENTRY]);
+    expect(beside(1440, 900)).toEqual([LIST, GRID, ENTRY - 48]);
+    // As far down as the entry goes. The grid there is as tall as the window lets it be.
+    expect(beside(1280, 800)).toEqual([232, 640, 360]);
+    // The grid has more than it can use, so the entry keeps its own.
+    expect(beside(1920, 1080)).toEqual([264, 1168, 440]);
+  });
+
   it("fills the desk exactly, with nothing under its minimum", () => {
     for (const { layout } of PRESETS) {
       const solved = solve(layout, desk());

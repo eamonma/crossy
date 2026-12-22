@@ -5,12 +5,29 @@ import type { GlyphDef } from "../../grid/corners";
 import { PLACE } from "../../grid/corners";
 
 export type StudioGlyph =
-  "number" | "error" | "warning" | "count" | "note" | "lock";
+  | "number"
+  | "error"
+  | "wrong"
+  | "unfinished"
+  | "warning"
+  | "count"
+  | "note"
+  | "lock";
 
 /** At this many letters or fewer, a count is a warning. */
 const FEW = 3;
 const isFew = (text: string | undefined) => Number(text) <= FEW;
 const COUNT = { x: 33.5, y: 9.5, size: 8.5 } as const;
+
+const cross = (x: number, y: number, paint: string) => (
+  <path
+    d={`M${x + 26} ${y + 4}l6 6m0-6l-6 6`}
+    fill="none"
+    stroke={paint}
+    strokeWidth={1.8}
+    strokeLinecap="round"
+  />
+);
 
 export const studioGlyphs: Readonly<
   Record<StudioGlyph, GlyphDef<StudioGlyph>>
@@ -32,14 +49,27 @@ export const studioGlyphs: Readonly<
   },
   error: {
     corner: "signal",
+    rank: 5,
+    draw: (x, y) => cross(x, y, "var(--error-ink)"),
+  },
+  /** An error in Review. Its colour reads on the cursor too, which has no error ground under it. */
+  wrong: {
+    corner: "signal",
+    rank: 4,
+    draw: (x, y) => cross(x, y, "var(--color-danger-border)"),
+  },
+  /** The ring the clue list has beside an entry with no clue. */
+  unfinished: {
+    corner: "signal",
     rank: 3,
     draw: (x, y) => (
-      <path
-        d={`M${x + 26} ${y + 4}l6 6m0-6l-6 6`}
+      <circle
+        cx={x + 30}
+        cy={y + 6.5}
+        r={2.6}
         fill="none"
-        stroke="var(--error-ink)"
-        strokeWidth={1.8}
-        strokeLinecap="round"
+        stroke="var(--letter)"
+        strokeWidth={1}
       />
     ),
   },

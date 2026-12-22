@@ -2,7 +2,7 @@
 // URL and a publishable key; otherwise (Vite dev with nothing set, the e2e static client, a
 // misconfigured deploy) the mock adapter runs so the app shell never depends on a live vendor.
 import type { AppConfig } from "../config/config";
-import { deletingAccounts } from "./deletingAccount";
+import { browserStorage, deletingAccounts } from "./deletingAccount";
 import { createMockIdentity } from "./mockAdapter";
 import { createSupabaseIdentity } from "./supabaseAdapter";
 import type { Identity } from "./types";
@@ -24,6 +24,7 @@ function adapterFor(config: AppConfig): Identity {
       publishableKey: config.supabasePublishableKey,
       apiBase: config.apiBase,
       guestsEnabled: config.guestsEnabled,
+      storage: browserStorage(),
     });
   }
   return createMockIdentity({ guestsEnabled: config.guestsEnabled });

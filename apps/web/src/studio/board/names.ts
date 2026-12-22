@@ -28,7 +28,9 @@ export function squareNames(
       slices.suggested.has(square) && words.square.suggested,
       slices.given.has(square) && words.square.given,
       tried !== undefined && words.square.trying({ letter: spelled(tried) }),
-      marks.errors.has(square) && words.square.error,
+      (marks.errors.has(square) || marks.wrong?.has(square)) &&
+        words.square.error,
+      marks.unfinished?.has(square) && words.square.unfinished,
       marks.warnings.has(square) && words.square.warning,
       count !== undefined && words.square.lettersFit({ count }),
       slices.notes.has(square) && words.square.note,

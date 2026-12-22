@@ -43,8 +43,8 @@ export interface IdentitySession {
   reactionSet?: readonly string[] | null;
   /**
    * The features on for this account (PROTOCOL.md §12, "Features"), adopted from /me like
-   * reactionSet. Absent until /me has named one, which reads as none. Read it through
-   * hooks/useFeature.
+   * reactionSet. Until /me answers they are what it said last time in this browser, and absent when
+   * that was none. Read it through hooks/useFeature.
    */
   features?: readonly Feature[];
 }

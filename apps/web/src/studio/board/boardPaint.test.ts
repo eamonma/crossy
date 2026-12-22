@@ -70,6 +70,22 @@ describe.each(LOOKS)("the Studio's board in $look", ({ scope }) => {
     floor("--error-ink", "--cell-error");
   });
 
+  it("in Review an error's line and the ring for what is to finish read on every ground", () => {
+    for (const mark of ["--color-danger-border", "--letter"])
+      for (const ground of [
+        OPEN,
+        "--cell-theme",
+        "--cell-word",
+        "--cell-current",
+        "--cell-area",
+        "--cell-shaded",
+      ])
+        expect(
+          ratio(mark, ground),
+          `${mark} on ${ground}`,
+        ).toBeGreaterThanOrEqual(3);
+  });
+
   it("a low count is type: 4.5:1 on the open square and in the cursor's entry", () => {
     for (const ground of [OPEN, "--cell-word"])
       expect(ratio("--warning-ink", ground), ground).toBeGreaterThanOrEqual(

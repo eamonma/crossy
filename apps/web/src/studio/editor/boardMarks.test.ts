@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { openPuzzle } from "../board/openPuzzle.test-util";
 import { fakeAutofill } from "../contracts/fakes";
 import type { SurveyState } from "../contracts";
+import { createSource } from "../../grid/source";
+import { findingsOf, nameOfWarning } from "../panels/findings";
+import { createIgnoredWarnings } from "../storage/ignoredWarnings";
 import { boardMarks } from "./boardMarks";
 
 const surveyed = (
@@ -66,5 +69,61 @@ describe("the marks on the board", () => {
     studio.run({ type: "addBlock", squares: [0] });
     autofill.survey.set({ ...before, behind: true } as SurveyState);
     expect(marks.read().errors.size).toBe(0);
+  });
+
+  it("in Review are the panel's own: errors, what is to finish, and warnings", () => {
+    const studio = openPuzzle(["CAT", "...", "CAT"]);
+    const autofill = fakeAutofill();
+    autofill.survey.set(surveyed(studio));
+    const open = createSource(false);
+    const ignored = createIgnoredWarnings(null);
+    const marks = boardMarks(studio, autofill, { open, ignored });
+    const told = vi.fn();
+    marks.subscribe(told);
+    expect(marks.read().counts.size).toBeGreaterThan(0);
+
+    open.set(true);
+    expect(told).toHaveBeenCalled();
+    const { errors, wrong, unfinished, warnings, counts } = marks.read();
+    // Which words fit is the Fill step's to say.
+    expect([errors.size, counts.size]).toEqual([0, 0]);
+    expect(wrong?.size).toBe(0);
+    // Empty squares, and where CAT needs its clue.
+    expect([...unfinished!].sort((a, b) => a - b)).toEqual([0, 3, 4, 5, 6]);
+    // CAT is there twice: a dot where each starts.
+    expect([...warnings]).toEqual([0, 6]);
+    expect(marks.read()).toBe(marks.read());
+
+    const [repeated] = findingsOf(
+      studio.read().document,
+      studio.read().view,
+    ).warnings;
+    ignored.set(studio.read().id, nameOfWarning(repeated!), true);
+    expect(marks.read().warnings.size).toBe(0);
+
+    open.set(false);
+    expect(marks.read().unfinished).toBeUndefined();
+    expect(marks.read().counts.size).toBeGreaterThan(0);
+  });
+
+  it("mark every square of an entry with an error", () => {
+    const studio = openPuzzle(["CAT", "ORE", "WED"]);
+    const cat = studio.read().view.entries[0]!;
+    const { dir, row, col } = cat;
+    studio.run({
+      type: "addClue",
+      letters: "CAT",
+      clue: {
+        id: "c",
+        parts: [{ t: "See " }, { ref: { dir, row: 9, col: 9 } }],
+        source: "maker",
+      },
+      at: { dir, row, col },
+    });
+    const marks = boardMarks(studio, fakeAutofill(), {
+      open: createSource(true),
+      ignored: createIgnoredWarnings(null),
+    });
+    expect([...marks.read().wrong!]).toEqual([0, 1, 2]);
   });
 });

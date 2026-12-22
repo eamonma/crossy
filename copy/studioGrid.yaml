@@ -41,6 +41,9 @@ messages:
   studioGrid.square.error:
     text: error
     note: Spoken for a square in something that must be fixed. The Errors and warnings panel says what.
+  studioGrid.square.unfinished:
+    text: to finish
+    note: Spoken in Review for a square that is empty, or that starts an entry with no clue. The Errors and warnings panel says what is left.
   studioGrid.square.warning:
     text: warning
     note: Spoken for a square with a warning. The Errors and warnings panel says what.

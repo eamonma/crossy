@@ -636,6 +636,16 @@ export const command = {
      */
     puzzlesKeywords: "puzzles library upload crosswords",
     /**
+     * Open the Studio
+     * Note: Row that opens the Studio, the part of Crossy for making crosswords. Only some accounts have it.
+     */
+    studio: "Open the Studio",
+    /**
+     * studio make create construct build crossword puzzle grid clues
+     * Note: Never shown. Words someone might type to find Open the Studio, separated by spaces.
+     */
+    studioKeywords: "studio make create construct build crossword puzzle grid clues",
+    /**
      * Open settings
      * Note: Row that opens Settings.
      */
@@ -5285,6 +5295,11 @@ export const shell = {
      * Note: Name of the screen that lists the puzzles the person uploaded. Label of its tab (iOS, Android) or sidebar item (web, also its tooltip), and the screen's title.
      */
     puzzles: "Puzzles",
+    /**
+     * Studio
+     * Note: Names the part of Crossy for making crosswords. Label of its sidebar item, and its tooltip. Only some accounts have it.
+     */
+    studio: "Studio",
     /**
      * New game
      * Note: Names the page for starting a game from a puzzle. The sidebar item and its tooltip on web, the buttons on the home page and the Puzzles page that open it, and the page's title. On Android, the buttons on the Rooms and Puzzles screens that open it, and its title.

@@ -1588,6 +1588,37 @@ svg[data-lamp="out"] .crossy-lamp {
   }
 }
 
+/* Beside a puzzle open in the Studio the rail stands over the page when it opens: the grid under it
+   keeps its place, and the page the width it has beside the icons (ui/OverPuzzle.tsx). */
+[data-slot="sidebar-wrapper"][data-over] [data-slot="sidebar-gap"] {
+  width: var(--sidebar-width-icon);
+}
+[data-slot="sidebar-wrapper"][data-over]
+  [data-slot="sidebar"][data-state="expanded"]
+  [data-slot="sidebar-container"] {
+  box-shadow: var(--shadow-xl);
+}
+
+/* A row that comes once the page is up opens, so what is under it slides and never jumps. The
+   height is the row's own. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="sidebar-menu-item"][data-arrives] {
+    animation: sidebar-arrives var(--duration-base) var(--ease-out);
+  }
+}
+@keyframes sidebar-arrives {
+  from {
+    height: 0;
+    margin-top: calc(-1 * var(--spacing-1));
+    overflow: clip;
+    opacity: 0;
+  }
+  to {
+    height: var(--spacing-6);
+    overflow: clip;
+  }
+}
+
 /* Rest state, motion or not: at rail width a menu row's label box is fully clipped by
    the 32px square anyway; holding its opacity at 0 is what makes the dissolve/reveal
    above symmetric. Desktop only ([data-collapsible] never applies to the mobile sheet). */

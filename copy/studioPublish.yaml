@@ -12,13 +12,19 @@ messages:
   # Publishing: the foot of Errors and warnings
   studioPublish.publish.action:
     text: "Publish puzzle"
-    note: "The one filled button when nothing is left to fix. It puts a copy of the puzzle where people can solve it."
+    note: "The one filled button when nothing is left to fix. The button in the top bar says so too until the puzzle is published, and leads to Review. It puts a copy of the puzzle where people can solve it."
   studioPublish.publish.ready:
     text: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing."
     note: "Over that button."
   studioPublish.publish.fix:
     text: "Fix the errors above, then you can publish."
-    note: "In place of the button while there are errors. The list over it names them."
+    note: "In place of the button while there are errors and everything else is finished. The list over the line names them."
+  studioPublish.publish.finish:
+    text: "Finish what is above, then you can publish."
+    note: "In place of the button while nothing is wrong and something is not done yet, such as a clue. The list over the line is headed To finish."
+  studioPublish.publish.fixAndFinish:
+    text: "Fix the errors above and finish the rest, then you can publish."
+    note: "In place of the button while there are both errors and things to finish."
   studioPublish.publish.saving:
     text: "Saving your changes…"
     inProgress: true
@@ -103,10 +109,13 @@ messages:
     note: "Under that heading. ago is a relative time."
   studioPublish.published.publishChanges:
     text: "Publish the changes"
-    note: "The filled button when a published puzzle has changed."
-  studioPublish.published.fixChanges:
-    text: "Fix the errors above, then you can publish the changes."
-    note: "In place of that button while there are errors."
+    note: "The filled button when a published puzzle has changed. The button in the top bar says so too, and leads to Review."
+  studioPublish.published.now:
+    text: "Published"
+    note: "What the button in the top bar says, and the heading of the panel in Review, while what people solve is the puzzle as it stands. The button leads to Review."
+  studioPublish.published.nothingNew:
+    text: "There are no changes to publish."
+    note: "Under that heading in Review."
   studioPublish.published.withdrawn:
     text: "Withdrawn {ago}"
     args: { ago: string }

@@ -74,7 +74,7 @@ export function Settings({
         {/* The sidebar toggle, anchored like the home panel. Desktop only; the phone header owns
             the sheet trigger. */}
         <div className="hidden shrink-0 px-3 pt-2 md:block">
-          <SidebarTrigger className="text-text-subtle hover:text-text" />
+          <SidebarTrigger />
         </div>
         {/* The page's one scroller, as on home: the shell and the toggle above stay put. A size
             container so the index can cap itself at this height (cqh); scroll-pt-6 lands every

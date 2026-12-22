@@ -1,6 +1,7 @@
 // The signed-in shell: one sidebar around one content frame, the claude.ai shape on the v2
 // language. Pinned on top: the wordmark (home), New game (the one accent action), Search (the
-// command menu, its chord at the trailing edge) and Puzzles (the library). The middle is the recent-games list off GET /games: live games
+// command menu, its chord at the trailing edge), Puzzles (the library) and, for an account that has it,
+// Studio. The middle is the recent-games list off GET /games: live games
 // first, ordered by when they were last touched (COALESCE(lastActivityAt, createdAt), the
 // same coalesce rule the shelf uses), a small muted check ahead of any finished one; then a
 // collapsed "Solved" disclosure gathers the finished games out of the main flow (completedAt
@@ -11,7 +12,8 @@
 // shell controls `open` (railRest.ts). In a room the rail rests collapsed to its icon strip
 // whatever the stored choice, so the board keeps the room and the room's bar leads with back;
 // ⌘B or Show sidebar opens it for a look until the person leaves the room, without touching the
-// stored choice. Everywhere else an explicit toggle wins and persists in localStorage next to
+// stored choice. Beside a puzzle open in the Studio it rests the same way, and opens over the puzzle
+// (OverPuzzle.tsx). Everywhere else an explicit toggle wins and persists in localStorage next to
 // the theme choice. On phones there is no rail: home surfaces get a slim header that
 // opens the sheet, and the game stays full-bleed with its own back affordance.
 //
@@ -35,6 +37,7 @@ import {
   GearIcon,
   HamburgerMenuIcon,
   MoonIcon,
+  Pencil2Icon,
   PlusIcon,
   SunIcon,
 } from "@radix-ui/react-icons";
@@ -47,12 +50,14 @@ import {
   homeHref,
   puzzlesHref,
   settingsHref,
+  studioHref,
 } from "../nav";
 import { Divider, Logo } from "./primitives";
 import { OnStageProvider, useStageTaken } from "./arrivals/onStage";
 import { cn } from "@/lib/utils";
 import { useRoomClock } from "./useRoomClock";
 import { useTheme } from "./useTheme";
+import { useFeature } from "@/hooks/useFeature";
 import type { Resource } from "./useResource";
 import {
   compactTime,
@@ -64,7 +69,8 @@ import {
   roomState,
 } from "./homeData";
 import { readSkeletonCount, writeSkeletonCount } from "./skeletonCount";
-import { railOpen } from "./railRest";
+import { overPuzzle, railOpen, railRests } from "./railRest";
+import { OverPuzzle } from "./OverPuzzle";
 import { accountMenuEntries } from "./accountMenu";
 import type { SidebarPref } from "./railRest";
 import { ShortcutsOpener } from "../shortcuts/opener";
@@ -132,11 +138,11 @@ export function AppShell({
   reloadGames: () => void;
   children: React.ReactNode;
 }) {
-  // Outside a room the user's explicit toggle (any run) wins, expanded without one. In a room
-  // the rail rests collapsed; a toggle there opens it for a look (`peek`) until the room changes.
+  // Where the rail does not rest, the user's explicit toggle (any run) wins, expanded without one.
+  // In a room, and beside an open puzzle, it rests collapsed; a toggle there opens it for a look (`peek`) until that changes.
   const [pref, setPref] = useState<SidebarPref | null>(() => storedPref());
   const [peek, setPeek] = useState(false);
-  const open = railOpen({ routeKind: route.kind, pref, peek });
+  const open = railOpen({ route, pref, peek });
 
   // Animate only the explicit toggle. onOpenChange fires for exactly those (trigger,
   // cmd+B); a route-driven default flip changes `open` without it. Dropping the flag
@@ -144,20 +150,25 @@ export function AppShell({
   // guarantees the disarm and the width change reach the DOM in one commit, so the
   // browser never paints an armed transition around a navigation.
   const [animate, setAnimate] = useState(false);
-  const routeKey = route.kind === "game" ? `game:${route.gameId}` : route.kind;
+  const routeKey =
+    route.kind === "game"
+      ? `game:${route.gameId}`
+      : route.kind === "studio"
+        ? `studio:${route.puzzleId ?? ""}`
+        : route.kind;
   const [lastRouteKey, setLastRouteKey] = useState(routeKey);
   if (routeKey !== lastRouteKey) {
     setLastRouteKey(routeKey);
     if (animate) setAnimate(false);
-    // Every room opens with the rail at rest.
+    // Every room, and every puzzle, opens with the rail at rest.
     if (peek) setPeek(false);
   }
 
-  const inRoom = route.kind === "game";
+  const rests = railRests(route);
   const onOpenChange = useCallback(
     (next: boolean) => {
       setAnimate(true);
-      if (inRoom) {
+      if (rests) {
         setPeek(next);
         return;
       }
@@ -169,11 +180,13 @@ export function AppShell({
         // Private mode or blocked storage: keep the in-memory choice, skip persistence.
       }
     },
-    [inRoom],
+    [rests],
   );
 
   const activeGameId = route.kind === "game" ? route.gameId : null;
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const studio = useFeature(identity, "studio");
+  const over = overPuzzle(route);
   const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
 
   return (
@@ -181,6 +194,7 @@ export function AppShell({
       open={open}
       onOpenChange={onOpenChange}
       data-animate={animate ? "true" : undefined}
+      data-over={over || undefined}
       className="h-dvh overflow-hidden"
     >
       <TooltipProvider delayDuration={150}>
@@ -188,6 +202,7 @@ export function AppShell({
         <OnStageProvider>
           <CrossySidebar
             route={route}
+            studio={studio}
             params={params}
             navigate={navigate}
             session={identity.getSession()}
@@ -198,6 +213,7 @@ export function AppShell({
           />
           <ShellCommands
             route={route}
+            studio={studio}
             params={params}
             navigate={navigate}
             games={games}
@@ -205,20 +221,24 @@ export function AppShell({
             onShortcuts={openShortcuts}
           />
           <CommandMenu />
-          <ShortcutsDialog
-            open={shortcutsOpen}
-            onOpenChange={setShortcutsOpen}
-            hrefFor={(section) => `${settingsHref(params)}#${section}`}
-            onLink={(section) => {
-              navigate(settingsHref(params));
-              // Settings renders on this navigation; land on the section once it has.
-              requestAnimationFrame(() =>
-                document.getElementById(section)?.scrollIntoView(),
-              );
-            }}
-          />
+          {over && <OverPuzzle />}
+          {/* The Studio has a list of its own over an open puzzle, on the same key. */}
+          {!over && (
+            <ShortcutsDialog
+              open={shortcutsOpen}
+              onOpenChange={setShortcutsOpen}
+              hrefFor={(section) => `${settingsHref(params)}#${section}`}
+              onLink={(section) => {
+                navigate(settingsHref(params));
+                // Settings renders on this navigation; land on the section once it has.
+                requestAnimationFrame(() =>
+                  document.getElementById(section)?.scrollIntoView(),
+                );
+              }}
+            />
+          )}
           <SidebarInset className="h-dvh min-h-0 overflow-hidden">
-            {route.kind !== "game" && (
+            {!rests && (
               <MobileHeader onHome={() => navigate(homeHref(params))} />
             )}
             {/* The room's own panel opens the shortcuts dialog too (GameToolbar's you door). */}
@@ -237,6 +257,7 @@ export function AppShell({
  * state. */
 function ShellCommands({
   route,
+  studio,
   params,
   navigate,
   games,
@@ -244,6 +265,8 @@ function ShellCommands({
   onShortcuts,
 }: {
   route: Route;
+  /** The account has the Studio. */
+  studio: boolean;
   params: URLSearchParams;
   navigate: Navigate;
   games: Resource<GameSummary[]>;
@@ -262,6 +285,8 @@ function ShellCommands({
     () =>
       shellCommands({
         routeKind: route.kind,
+        studio,
+        overPuzzle: overPuzzle(route),
         activeGameId,
         games,
         now,
@@ -273,6 +298,7 @@ function ShellCommands({
           puzzles: () => navigate(puzzlesHref(params)),
           newGame: () => navigate(createHref(params)),
           settings: () => navigate(settingsHref(params)),
+          studio: () => navigate(studioHref(params)),
           room: (gameId) => navigate(gameHref(gameId, params)),
           toggleSidebar,
           theme: setPreference,
@@ -280,7 +306,8 @@ function ShellCommands({
         },
       }),
     [
-      route.kind,
+      route,
+      studio,
       activeGameId,
       games,
       now,
@@ -298,8 +325,8 @@ function ShellCommands({
   return null;
 }
 
-/** The phone header for home surfaces: wordmark plus the sheet trigger. The game screen
- * deliberately has no counterpart; it stays full-bleed and its toolbar leads back home. */
+/** The phone header for home surfaces: wordmark plus the sheet trigger. The game screen and an open
+ * puzzle deliberately have no counterpart; each stays full-bleed and its bar leads back. */
 function MobileHeader({ onHome }: { onHome: () => void }) {
   const { toggleSidebar } = useSidebar();
   const onStage = useStageTaken();
@@ -329,6 +356,7 @@ function MobileHeader({ onHome }: { onHome: () => void }) {
 
 function CrossySidebar({
   route,
+  studio,
   params,
   navigate,
   session,
@@ -338,6 +366,8 @@ function CrossySidebar({
   onSignOut,
 }: {
   route: Route;
+  /** The account has the Studio. */
+  studio: boolean;
   params: URLSearchParams;
   navigate: Navigate;
   session: IdentitySession | null;
@@ -356,6 +386,9 @@ function CrossySidebar({
   );
   const now = useRoomClock();
   const onStage = useStageTaken();
+  // Known already, it is there from the first paint. The one time it is heard of later, the first
+  // visit in this browser, its row opens and what is under it slides.
+  const [studioAtFirst] = useState(studio);
 
   return (
     <Sidebar collapsible="icon">
@@ -425,6 +458,27 @@ function CrossySidebar({
               <span>{Copy.shell.nav.puzzles}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          {studio && (
+            <SidebarMenuItem data-arrives={!studioAtFirst || undefined}>
+              <SidebarMenuButton
+                tooltip={Copy.shell.nav.studio}
+                onClick={() => go(studioHref(params))}
+                isActive={route.kind === "studio"}
+                // Over an open puzzle it leads to the list of them.
+                aria-current={
+                  route.kind !== "studio"
+                    ? undefined
+                    : overPuzzle(route)
+                      ? "true"
+                      : "page"
+                }
+                variant="muted"
+              >
+                <Pencil2Icon />
+                <span>{Copy.shell.nav.studio}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
       </SidebarHeader>
 

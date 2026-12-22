@@ -34,6 +34,8 @@ import type {
 import type { Feature } from "@crossy/protocol";
 import type { Bearer } from "../net/authedFetch";
 import { getMe, setDisplayName, setReactionSet } from "../profile/api";
+import { rememberFeatures, rememberedFeatures } from "./rememberedFeatures";
+import type { FeatureStorage } from "./rememberedFeatures";
 
 /** Refresh the token when it has under a minute left, so REST and the WS hello get a fresh one. */
 const REFRESH_THRESHOLD_SEC = 60;
@@ -66,6 +68,9 @@ export interface SupabaseIdentityDeps {
   createClientFn?: typeof createClient;
   /** Injectable current location for the OAuth redirect default; defaults to window.location. */
   currentUrl?: () => { origin: string; pathAndQuery: string };
+  /** Where the account's features are kept between visits (rememberedFeatures.ts). Absent: a page
+   *  knows none until /me answers. */
+  storage?: FeatureStorage | null;
 }
 
 function defaultCurrentUrl(): { origin: string; pathAndQuery: string } {
@@ -272,13 +277,22 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     options,
   );
 
+  const storage = deps.storage ?? null;
+  /** The session as the vendor has it, with the features the account had here last time. */
+  function withFeatures(session: Session | null): IdentitySession | null {
+    const mapped = toSession(session);
+    if (mapped === null || mapped.isAnonymous) return mapped;
+    const features = rememberedFeatures(storage, mapped.userId);
+    return features.length === 0 ? mapped : { ...mapped, features };
+  }
+
   let current: IdentitySession | null = null;
   const listeners = new Set<
     (s: IdentitySession | null, cause: SessionChangeCause) => void
   >();
 
   supabase.auth.onAuthStateChange((event, session) => {
-    const mapped = toSession(session);
+    const mapped = withFeatures(session);
     const changed = identityChanged(current, mapped);
     // Always keep `current` fresh so getSession reads the latest mapped session, but
     // only notify listeners on a real identity change. Otherwise every token refresh or
@@ -388,6 +402,8 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     if (!reactionSetsEqual(next.reactionSet ?? null, profile.reactionSet)) {
       next = { ...next, reactionSet: profile.reactionSet };
     }
+    if (!profile.isAnonymous)
+      rememberFeatures(storage, profile.userId, profile.features);
     if (!sameFeatures(next.features ?? [], profile.features)) {
       next = { ...next, features: profile.features };
     }
@@ -399,7 +415,7 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
   return {
     async load(): Promise<IdentitySession | null> {
       const { data } = await supabase.auth.getSession();
-      current = toSession(data.session);
+      current = withFeatures(data.session);
       return current;
     },
     getSession(): IdentitySession | null {

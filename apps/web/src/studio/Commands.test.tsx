@@ -341,7 +341,7 @@ describe("Publish puzzle", () => {
     });
   });
 
-  it("is filled with warnings left, which Review still counts", async () => {
+  it("is filled with warnings left, which are not in the way and Review does not count", async () => {
     const { CAT, ...rest } = DONE.answers;
     const small = {
       ...CAT!,
@@ -352,11 +352,11 @@ describe("Publish puzzle", () => {
       answers: { ...rest, CAT: small },
     });
     expect(
-      named("Review, 1 left", '[role="radio"][aria-checked="true"]'),
+      named("Review, nothing left", '[role="radio"][aria-checked="true"]'),
     ).toBeDefined();
     expect(filled()).toBe(true);
     const panel = document.querySelector('[data-panel="problems"]')!;
-    expect(panel.textContent).toContain("ready to publish");
+    expect(panel.textContent).toContain("Ready to publish");
     const row = [...panel.querySelectorAll("li")].find((li) =>
       li.textContent?.startsWith("1 clue has warnings."),
     )!;

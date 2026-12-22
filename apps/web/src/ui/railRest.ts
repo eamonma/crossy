@@ -1,17 +1,26 @@
 // Where the shell's rail rests. In a room it rests collapsed to its icon strip whatever the stored
 // preference, so the board keeps the room and the bar leads with back at every width; ⌘B or Show
 // sidebar in the command menu opens it for a look (`peek`) without changing the stored choice.
-// Everywhere else the stored preference holds, expanded without one.
+// A puzzle open in the Studio is the same. Everywhere else the stored preference holds, expanded
+// without one.
 import type { Route } from "../nav";
 
 export type SidebarPref = "expanded" | "collapsed";
 
+/** A puzzle is open in the Studio. */
+export const overPuzzle = (route: Route): boolean =>
+  route.kind === "studio" && route.puzzleId !== undefined;
+
+/** A grid has this page, so the rail rests as icons. */
+export const railRests = (route: Route): boolean =>
+  route.kind === "game" || overPuzzle(route);
+
 export function railOpen(input: {
-  routeKind: Route["kind"];
+  route: Route;
   pref: SidebarPref | null;
-  /** In a room: the person opened the rail since arriving. */
+  /** Where the rail rests: the person opened it since arriving. */
   peek: boolean;
 }): boolean {
-  if (input.routeKind === "game") return input.peek;
+  if (railRests(input.route)) return input.peek;
   return input.pref !== null ? input.pref === "expanded" : true;
 }

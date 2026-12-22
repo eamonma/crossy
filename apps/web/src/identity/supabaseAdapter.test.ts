@@ -861,6 +861,47 @@ describe("supabase identity adapter", () => {
       }
     });
 
+    it("starts from what the account had here last time, until /me answers", async () => {
+      const kept = new Map<string, string>();
+      const storage = {
+        getItem: (key: string) => kept.get(key) ?? null,
+        setItem: (key: string, value: string) => void kept.set(key, value),
+        removeItem: (key: string) => void kept.delete(key),
+      };
+      const me = { ...(await meResponse("u-me").json()), displayName: null };
+      const answer = (features: string[]) =>
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(() => Promise.resolve(jsonResponse(200, { ...me, features }))),
+        );
+      const visit = async (id: string, over = {}) => {
+        const { deps } = makeDepsWithSession(id, over);
+        const identity = createSupabaseIdentity({ ...deps, storage });
+        await identity.load();
+        return identity;
+      };
+      try {
+        answer(["studio"]);
+        const first = await visit("u-me");
+        expect(first.getSession()?.features).toBeUndefined();
+        await first.loadProfile();
+
+        const second = await visit("u-me");
+        expect(second.getSession()?.features).toEqual(["studio"]);
+        expect((await visit("u-other")).getSession()?.features).toBeUndefined();
+        const guest = await visit("u-me", { is_anonymous: true });
+        expect(guest.getSession()?.features).toBeUndefined();
+
+        answer([]);
+        await second.loadProfile();
+        expect(second.getSession()?.features).toEqual([]);
+        expect((await visit("u-me")).getSession()?.features).toBeUndefined();
+        expect(kept.size).toBe(0);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it("no features is no change, so a guest's first /me re-renders nothing", async () => {
       vi.stubGlobal(
         "fetch",

@@ -28,6 +28,7 @@ import type {
 } from "../contracts";
 import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
+import { useInShell, useMain } from "../inShell";
 import { Notice } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
@@ -134,15 +135,15 @@ export function Editor({
   /** What the puzzle needs first, as it opens. */
   const [first] = useState(() => {
     const { document, view } = store.read();
-    // Review is the last there is, so what the clue checks will find there does not matter yet.
-    const findings = { ...findingsOf(document, view), clues: 0 };
-    return firstStep(stepsLeft(document, view, findings));
+    return firstStep(stepsLeft(document, view, findingsOf(document, view)));
   });
   // A phone has the letter keys in front, unless theme entries are waiting for a grid.
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(
     first === "theme" ? "themeEntries" : "keyboard",
   );
-  const main = useRef<HTMLElement>(null);
+  const Main = useMain();
+  const inShell = useInShell();
+  const main = useRef<HTMLDivElement>(null);
   const typing = useTyping(main, phone);
   const [notice, setNotice] = useState<NoticeMessage | null>(null);
   const [dialog, setDialog] = useState<
@@ -383,14 +384,25 @@ export function Editor({
       setNotice({ text: Copy.studio.editor.publishLeft });
   };
   // ---- the grid's menu, its marks, and the bar beside an area
+  const [reviewing] = useState(() => createSource(false));
+  useEffect(
+    () =>
+      reviewing.set(
+        phone ? phoneTab === "problems" : layout.current === "review",
+      ),
+    [reviewing, phone, phoneTab, layout.current],
+  );
   const boardProps = useMemo(
     () => ({
       onMenu: setAsked,
-      marks: boardMarks(studio, autofill),
+      marks: boardMarks(studio, autofill, {
+        open: reviewing,
+        ignored: services.ignored,
+      }),
       onShowFill: () => controls.show("fill"),
       losing,
     }),
-    [studio, autofill, controls, losing],
+    [studio, autofill, services, reviewing, controls, losing],
   );
   const giveGrid = useCallback(() => focusGrid(document), []);
   const openCommands = (from: HTMLElement | null): void =>
@@ -410,11 +422,11 @@ export function Editor({
   const close = (): void => setDialog(null);
   const { ClashWays } = slots;
   return (
-    <main ref={main} className="st-editor" data-typing={typing || undefined}>
+    <Main ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
         studio={studio}
         account={account}
-        services={services}
+        online={online}
         toolbar={showToolbar}
         layouts={{
           ...layouts,
@@ -543,7 +555,8 @@ export function Editor({
         onAll={() => openCommands(null)}
       />
       <CommandRows context={context} actions={actions} open={menu.open} />
-      <CommandMenu />
+      {/* The app has one, and these commands are in it. */}
+      {!inShell && <CommandMenu />}
       <SettingsDialog
         open={dialog === "settings"}
         onOpenChange={(open) => !open && close()}
@@ -567,6 +580,6 @@ export function Editor({
         state={layout}
         roomy={!phone}
       />
-    </main>
+    </Main>
   );
 }

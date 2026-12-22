@@ -288,31 +288,35 @@ messages:
     note: "Button at the end of the list that opens Errors and warnings."
 
   # Errors and warnings
+  studioWords.problems.notReady:
+    text: "Not ready to publish"
+    note: "Heading of the panel in the Review step while anything stops the puzzle being published."
+  studioWords.problems.toDoFirst:
+    text: "{count, plural, one {# thing to do first.} other {# things to do first.}}"
+    args: { count: number }
+    note: "Under Not ready to publish. count is every error and everything left to finish, each once. The Review step in the top bar shows the same number."
+  studioWords.problems.ready:
+    text: "Ready to publish"
+    note: "The same heading once nothing stops the puzzle being published."
   studioWords.problems.clear:
-    text: "No errors or warnings."
-    note: "In place of the lists."
+    text: "There are no errors or warnings."
+    note: "Under Ready to publish."
+  studioWords.problems.readyWithWarnings:
+    text: "You can publish with warnings."
+    note: "Under Ready to publish, when there are warnings. They are listed below."
   studioWords.problems.errors:
     text: "Errors"
-    note: "Heading over what must be fixed before publishing."
-  studioWords.problems.errorsHint:
-    text: "Fix these before you publish."
-    note: "Under Errors."
+    note: "Heading over what is wrong and stops the puzzle being published. A count stands beside it."
+  studioWords.problems.toFinish:
+    text: "To finish"
+    note: "Heading over what is not done yet and stops the puzzle being published, such as entries with no clue. Nothing in it is wrong. A count stands beside it."
   studioWords.problems.warnings:
     text: "Warnings"
     note: "Heading over what can be ignored."
-  studioWords.problems.warningsHint:
-    text: "You can publish with these."
-    note: "Under Warnings."
-  studioWords.problems.ready:
-    text: "No errors. This puzzle is ready to publish."
-    note: "There are warnings at most."
-  studioWords.problems.show:
-    text: "Show"
-    note: "Button beside an error or warning. Selects the first square or entry it is about, then the next."
   studioWords.problems.showing:
     text: "{index} of {count}"
     args: { index: number, count: number }
-    note: "Beside Show, which place is selected now."
+    note: "At the end of an error or warning once it has been pressed: which of its places is selected now. Pressing again selects the next."
   studioWords.problems.ignore:
     text: "Ignore"
     note: "Button beside a warning."
@@ -326,46 +330,82 @@ messages:
   studioWords.problems.warning.clues:
     text: "{count, plural, one {# clue has warnings.} other {# clues have warnings.}}"
     args: { count: number }
-    note: "A warning. count is how many clues the clue checks have something to say about. Show, beside it, lists them."
+    note: "A warning. count is how many clues the clue checks have something to say about. Pressing the row lists the clues."
   studioWords.problems.error.squareEmpty:
     text: "{count, plural, one {# square is empty.} other {# squares are empty.}}"
     args: { count: number }
-    note: "An error."
+    note: "Something to finish."
   studioWords.problems.error.suggestionNotAccepted:
-    text: "{count, plural, one {# letter is still a suggestion. Accept it or change it.} other {# letters are still suggestions. Accept them or change them.}}"
+    text: "{count, plural, one {# letter is a suggestion.} other {# letters are suggestions.}}"
     args: { count: number }
-    note: "An error."
+    note: "Something to finish. Autofill put the letters in."
   studioWords.problems.error.clueMissing:
     text: "{count, plural, one {# entry needs a clue.} other {# entries need clues.}}"
     args: { count: number }
-    note: "An error."
+    note: "Something to finish."
   studioWords.problems.error.clueNotAccepted:
-    text: "{count, plural, one {# suggested clue has not been accepted.} other {# suggested clues have not been accepted.}}"
+    text: "{count, plural, one {# suggested clue is not accepted.} other {# suggested clues are not accepted.}}"
     args: { count: number }
-    note: "An error."
+    note: "Something to finish."
   studioWords.problems.error.clueReferenceMissing:
     text: "{count, plural, one {# clue mentions an entry that is no longer in the grid.} other {# clues mention entries that are no longer in the grid.}}"
     args: { count: number }
     note: "An error."
   studioWords.problems.error.answerFormGuessed:
-    text: "{count, plural, one {# answer needs its spaces checked, because this puzzle prints word lengths.} other {# answers need their spaces checked, because this puzzle prints word lengths.}}"
+    text: "{count, plural, one {The spaces in # answer need checking.} other {The spaces in # answers need checking.}}"
     args: { count: number }
-    note: "An error."
+    note: "Something to finish."
   studioWords.problems.error.titleMissing:
     text: "The puzzle needs a title."
-    note: "An error."
+    note: "Something to finish."
   studioWords.problems.error.notPlayableBars:
-    text: "{count, plural, one {# square has a bar beside it. Rooms can't show bars yet.} other {# squares have bars beside them. Rooms can't show bars yet.}}"
+    text: "{count, plural, one {# square has a bar.} other {# squares have bars.}}"
     args: { count: number }
-    note: "An error. A room is where people solve a puzzle together."
-  studioWords.problems.error.notPlayableGiven:
-    text: "{count, plural, one {# letter is shown from the start. Rooms can't do that yet.} other {# letters are shown from the start. Rooms can't do that yet.}}"
-    args: { count: number }
-    note: "An error. A room is where people solve a puzzle together."
-  studioWords.problems.error.oversizeGrid:
-    text: "The grid is {cols} by {rows}. The largest that can be played is {max} by {max}."
-    args: { cols: number, rows: number, max: number }
     note: "An error."
+  studioWords.problems.error.notPlayableGiven:
+    text: "{count, plural, one {# letter is shown from the start.} other {# letters are shown from the start.}}"
+    args: { count: number }
+    note: "An error."
+  studioWords.problems.error.oversizeGrid:
+    text: "The grid is {cols} by {rows}, which is too large."
+    args: { cols: number, rows: number }
+    note: "An error."
+  studioWords.problems.fix.squareEmpty:
+    text: "{count, plural, one {Type a letter in the empty square, or autofill the grid.} other {Type a letter in each empty square, or autofill the grid.}}"
+    args: { count: number }
+    note: "Under the line for studioWords.problems.error.squareEmpty: what to do."
+  studioWords.problems.fix.suggestionNotAccepted:
+    text: "{count, plural, one {Accept the suggestion, or type another letter.} other {Accept the suggestions, or type other letters.}}"
+    args: { count: number }
+    note: "Under the line for studioWords.problems.error.suggestionNotAccepted: what to do."
+  studioWords.problems.fix.clueMissing:
+    text: "{count, plural, one {Write a clue for the entry.} other {Write a clue for each entry.}}"
+    args: { count: number }
+    note: "Under the line for studioWords.problems.error.clueMissing: what to do."
+  studioWords.problems.fix.clueNotAccepted:
+    text: "{count, plural, one {Accept the clue, or write another.} other {Accept each clue, or write another.}}"
+    args: { count: number }
+    note: "Under the line for studioWords.problems.error.clueNotAccepted: what to do."
+  studioWords.problems.fix.clueReferenceMissing:
+    text: "{count, plural, one {Change the clue so that every entry named is in the grid.} other {Change each clue so that every entry named is in the grid.}}"
+    args: { count: number }
+    note: "Under the line for studioWords.problems.error.clueReferenceMissing: what to do."
+  studioWords.problems.fix.answerFormGuessed:
+    text: "This puzzle prints word lengths, so the spaces must be right."
+    note: "Under the line for studioWords.problems.error.answerFormGuessed: what to do."
+  studioWords.problems.fix.titleMissing:
+    text: "Type a title at the top of the page."
+    note: "Under the line for studioWords.problems.error.titleMissing: what to do."
+  studioWords.problems.fix.notPlayableBars:
+    text: "Rooms can't show bars yet. Take the bars out of the grid."
+    note: "Under the line for studioWords.problems.error.notPlayableBars: what to do."
+  studioWords.problems.fix.notPlayableGiven:
+    text: "Rooms can't show a letter from the start yet. Hide every letter."
+    note: "Under the line for studioWords.problems.error.notPlayableGiven: what to do."
+  studioWords.problems.fix.oversizeGrid:
+    text: "The largest grid a room can play is {max} by {max}. Make the grid smaller."
+    args: { max: number }
+    note: "Under the line for studioWords.problems.error.oversizeGrid: what to do."
   studioWords.problems.warning.notSymmetric:
     text: "{count, plural, one {# black square has no partner on the other side of the grid.} other {# black squares have no partner on the other side of the grid.}}"
     args: { count: number }

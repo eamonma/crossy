@@ -302,6 +302,7 @@ Four levels. Each imports only the ones above it in this list.
     <StreamLetters source={searching} paint="var(--letter-preview)" />
     <Outline squares={squares} paint="var(--area-edge)" />
     <Frame pattern={pattern} />
+    <Outline squares={marks.wrong} paint="var(--color-danger-border)" />
   </GridHost>
 </AccessGrid>
 ```
@@ -311,7 +312,8 @@ area, which covers the cursor's entry, which covers a theme entry. Changing a pr
 moving a line.
 
 Three sources come from outside the puzzle: `marks` (errors, warnings and letter counts by square,
-which `surveyMarks` makes from a survey), `searching` (autofill's letters while it works) and
+which `surveyMarks` makes from a survey; in Review `reviewMarks` makes them from the list of errors
+and warnings instead, and the survey's stand aside), `searching` (autofill's letters while it works) and
 `losing` (letters the command being pointed at would take out, which fade).
 
 With no Shift key and no drag, Select squares starts an area at the cursor and each tap stretches
@@ -465,13 +467,13 @@ files move to a package unchanged, because they import nothing.
 
 A 36-unit square has four corners. Each answers one question, the same on every board.
 
-| Corner       | Question                       | What may stand there, highest rank first                                             | Size           |
-| ------------ | ------------------------------ | ------------------------------------------------------------------------------------ | -------------- |
-| Top left     | Where am I?                    | The number                                                                           | 10-unit type   |
-| Top right    | What does this square need?    | Error, warning, a teammate's arrow, a count (how many letters still fit), a pick dot | A 7-unit glyph |
-| Its very tip | Is there a note?               | A 5-unit notch, as a spreadsheet marks a comment                                     | 5 units        |
-| Bottom right | Who is here?                   | A count badge, a photo, a puck                                                       | Radius 5 to 7  |
-| Bottom left  | What has the maker fixed here? | A lock tick                                                                          | A 6-unit tick  |
+| Corner       | Question                       | What may stand there, highest rank first                                                                       | Size           |
+| ------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------- |
+| Top left     | Where am I?                    | The number                                                                                                     | 10-unit type   |
+| Top right    | What does this square need?    | Error, not finished (in Review), warning, a teammate's arrow, a count (how many letters still fit), a pick dot | A 7-unit glyph |
+| Its very tip | Is there a note?               | A 5-unit notch, as a spreadsheet marks a comment                                                               | 5 units        |
+| Bottom right | Who is here?                   | A count badge, a photo, a puck                                                                                 | Radius 5 to 7  |
+| Bottom left  | What has the maker fixed here? | A lock tick                                                                                                    | A 6-unit tick  |
 
 The rule:
 
@@ -759,7 +761,8 @@ Keyboard: every action a pointer can do has a key (section 9), including the men
 area. Focus is visible as the gold frame, as today.
 
 Contrast: every new paint is a token in `apps/web/TOKENS.md` and joins the existing contrast
-tests. Colour is never the only signal: an error has a cross, a warning a dot, a lock a rail.
+tests. Colour is never the only signal: an error has a cross, what is not finished a ring, a warning
+a dot, a lock a rail.
 
 Measured: mounting the access grid adds no cost that the bench can see (6.0 against 6.4 ms a
 keystroke on the slow phone profile; 923 nodes against 460). Not verified: any screen reader.

@@ -265,10 +265,189 @@
 }
 
 /* ---- Errors and warnings ---- */
+.sw-verdict {
+  margin-bottom: var(--spacing-1);
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+}
+.sw-verdict > .sw-mark {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+}
+.sw-verdict[data-kind="ready"] {
+  padding: var(--spacing-3);
+  border-radius: var(--radius-4);
+  background: var(--color-green-3);
+}
+/* The marks are the grid's. */
+.sw-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sw-mark[data-kind="wrong"] {
+  & circle {
+    fill: var(--color-danger-border);
+  }
+  & path {
+    stroke: var(--color-panel);
+  }
+}
+.sw-mark[data-kind="ready"] {
+  & circle {
+    fill: var(--color-success-text);
+  }
+  & path {
+    stroke: var(--color-panel);
+  }
+}
+.sw-mark[data-kind="unfinished"] {
+  stroke: var(--color-text);
+}
+.sw-mark[data-kind="warning"] {
+  fill: var(--warning);
+}
+.sw-findings > h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--spacing-2);
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25rem;
+}
+.sw-findings[data-quiet] > h3 {
+  margin-bottom: 0;
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+.sw-findings:empty {
+  display: none;
+}
+.sw-findings li {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.sw-findings li > div {
+  min-height: 0;
+}
+.sw-findings:not([data-quiet]) li:not(:last-child) {
+  padding-bottom: var(--spacing-2);
+}
+/* Dealt with: it closes, and the rest come up. */
+.sw-findings li[data-leaving] {
+  overflow: hidden;
+  animation: sw-leave 200ms var(--ease-out) forwards;
+}
+.sw-findings li[data-leaving] > div {
+  overflow: hidden;
+}
+@keyframes sw-leave {
+  to {
+    grid-template-rows: 0fr;
+    padding-bottom: 0;
+    opacity: 0;
+  }
+}
 .sw-finding {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-1) var(--spacing-3);
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: var(--radius-4);
+}
+.sw-finding[data-kind="wrong"] {
+  background: var(--color-red-3);
+}
+.sw-finding[data-kind="unfinished"] {
+  background: var(--color-fill-quiet);
+}
+.sw-find {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--spacing-3);
+  border-radius: inherit;
+  font-size: var(--text-ui);
   line-height: 1.25rem;
+  text-align: left;
+}
+.sw-find > svg:last-child {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+}
+.sw-find-says {
+  flex: 1;
+  min-width: 0;
+}
+.sw-find-says > span {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+}
+.sw-find-says > small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.125rem;
+}
+.sw-find-at {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+/* A warning can wait: no ground, no weight. */
+.sw-finding[data-kind="warning"] {
+  margin-inline: calc(-1 * var(--spacing-2));
+  & > .sw-find {
+    min-height: 2.25rem;
+    padding: var(--spacing-2);
+  }
+  & .sw-find-says > span {
+    font-weight: var(--font-weight-regular);
+  }
+  /* Under the words, past the mark. */
+  & > [data-slot="button"] {
+    margin: 0 0 var(--spacing-2) calc(16px + 2 * var(--spacing-2));
+  }
+}
+button.sw-find:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  button.sw-find:hover {
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  button.sw-find:hover > svg:last-child {
+    color: var(--color-text);
+  }
+  .sw-finding[data-kind="warning"] > button.sw-find:hover {
+    background: var(--color-fill-quiet);
+    box-shadow: none;
+  }
+}
+@media (pointer: coarse) {
+  .sw-finding[data-kind="warning"] > .sw-find {
+    min-height: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sw-verdict[data-kind="ready"] {
+    animation: sw-ready var(--duration-base) var(--ease-out);
+  }
+}
+@keyframes sw-ready {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }

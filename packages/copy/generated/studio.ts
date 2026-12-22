@@ -374,11 +374,6 @@ export const studio = {
      */
     notSaved: "Not saved",
     /**
-     * Publish puzzle
-     * Note: Button in the top bar. It leads to Errors and warnings, where the puzzle is published.
-     */
-    publish: "Publish puzzle",
-    /**
      * This puzzle isn't ready to publish. Errors and warnings lists what is left.
      * Note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
      */
@@ -660,10 +655,10 @@ export const studio = {
        */
       title: "Errors and warnings",
       /**
-       * Warnings
-       * Note: The name of the Errors and warnings panel on a tab.
+       * Review
+       * Note: The name of the Errors and warnings panel on a tab. It is the list of the Review step.
        */
-      tab: "Warnings",
+      tab: "Review",
       /**
        * What to fix before you publish.
        * Note: What the Errors and warnings panel holds, in one line.
@@ -3436,6 +3431,11 @@ export const studioGrid = {
      */
     error: "error",
     /**
+     * to finish
+     * Note: Spoken in Review for a square that is empty, or that starts an entry with no clue. The Errors and warnings panel says what is left.
+     */
+    unfinished: "to finish",
+    /**
      * warning
      * Note: Spoken for a square with a warning. The Errors and warnings panel says what.
      */
@@ -3836,7 +3836,7 @@ export const studioPublish = {
   publish: {
     /**
      * Publish puzzle
-     * Note: The one filled button when nothing is left to fix. It puts a copy of the puzzle where people can solve it.
+     * Note: The one filled button when nothing is left to fix. The button in the top bar says so too until the puzzle is published, and leads to Review. It puts a copy of the puzzle where people can solve it.
      */
     action: "Publish puzzle",
     /**
@@ -3846,9 +3846,19 @@ export const studioPublish = {
     ready: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing.",
     /**
      * Fix the errors above, then you can publish.
-     * Note: In place of the button while there are errors. The list over it names them.
+     * Note: In place of the button while there are errors and everything else is finished. The list over the line names them.
      */
     fix: "Fix the errors above, then you can publish.",
+    /**
+     * Finish what is above, then you can publish.
+     * Note: In place of the button while nothing is wrong and something is not done yet, such as a clue. The list over the line is headed To finish.
+     */
+    finish: "Finish what is above, then you can publish.",
+    /**
+     * Fix the errors above and finish the rest, then you can publish.
+     * Note: In place of the button while there are both errors and things to finish.
+     */
+    fixAndFinish: "Fix the errors above and finish the rest, then you can publish.",
     /**
      * Saving your changes…
      * Note: After Publish puzzle is pressed, while the last changes are saved.
@@ -3977,14 +3987,19 @@ export const studioPublish = {
     changedBody: (args: { ago: string }): string => "New rooms still get the puzzle you published " + args.ago + ". Rooms already playing keep the puzzle they started with.",
     /**
      * Publish the changes
-     * Note: The filled button when a published puzzle has changed.
+     * Note: The filled button when a published puzzle has changed. The button in the top bar says so too, and leads to Review.
      */
     publishChanges: "Publish the changes",
     /**
-     * Fix the errors above, then you can publish the changes.
-     * Note: In place of that button while there are errors.
+     * Published
+     * Note: What the button in the top bar says, and the heading of the panel in Review, while what people solve is the puzzle as it stands. The button leads to Review.
      */
-    fixChanges: "Fix the errors above, then you can publish the changes.",
+    now: "Published",
+    /**
+     * There are no changes to publish.
+     * Note: Under that heading in Review.
+     */
+    nothingNew: "There are no changes to publish.",
     /**
      * Withdrawn {ago}
      * Note: Heading for a puzzle that was published and taken back. ago is a relative time.
@@ -4826,43 +4841,55 @@ export const studioWords = {
   },
   problems: {
     /**
-     * No errors or warnings.
-     * Note: In place of the lists.
+     * Not ready to publish
+     * Note: Heading of the panel in the Review step while anything stops the puzzle being published.
      */
-    clear: "No errors or warnings.",
+    notReady: "Not ready to publish",
+    /**
+     * {count, plural, one {# thing to do first.} other {# things to do first.}}
+     * Note: Under Not ready to publish. count is every error and everything left to finish, each once. The Review step in the top bar shows the same number.
+     */
+    toDoFirst: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " thing to do first.";
+        default:
+          return integer.format(args.count) + " things to do first.";
+      }
+    },
+    /**
+     * Ready to publish
+     * Note: The same heading once nothing stops the puzzle being published.
+     */
+    ready: "Ready to publish",
+    /**
+     * There are no errors or warnings.
+     * Note: Under Ready to publish.
+     */
+    clear: "There are no errors or warnings.",
+    /**
+     * You can publish with warnings.
+     * Note: Under Ready to publish, when there are warnings. They are listed below.
+     */
+    readyWithWarnings: "You can publish with warnings.",
     /**
      * Errors
-     * Note: Heading over what must be fixed before publishing.
+     * Note: Heading over what is wrong and stops the puzzle being published. A count stands beside it.
      */
     errors: "Errors",
     /**
-     * Fix these before you publish.
-     * Note: Under Errors.
+     * To finish
+     * Note: Heading over what is not done yet and stops the puzzle being published, such as entries with no clue. Nothing in it is wrong. A count stands beside it.
      */
-    errorsHint: "Fix these before you publish.",
+    toFinish: "To finish",
     /**
      * Warnings
      * Note: Heading over what can be ignored.
      */
     warnings: "Warnings",
     /**
-     * You can publish with these.
-     * Note: Under Warnings.
-     */
-    warningsHint: "You can publish with these.",
-    /**
-     * No errors. This puzzle is ready to publish.
-     * Note: There are warnings at most.
-     */
-    ready: "No errors. This puzzle is ready to publish.",
-    /**
-     * Show
-     * Note: Button beside an error or warning. Selects the first square or entry it is about, then the next.
-     */
-    show: "Show",
-    /**
      * {index} of {count}
-     * Note: Beside Show, which place is selected now.
+     * Note: At the end of an error or warning once it has been pressed: which of its places is selected now. Pressing again selects the next.
      */
     showing: (args: { index: number; count: number }): string => integer.format(args.index) + " of " + integer.format(args.count),
     /**
@@ -4890,7 +4917,7 @@ export const studioWords = {
     warning: {
       /**
        * {count, plural, one {# clue has warnings.} other {# clues have warnings.}}
-       * Note: A warning. count is how many clues the clue checks have something to say about. Show, beside it, lists them.
+       * Note: A warning. count is how many clues the clue checks have something to say about. Pressing the row lists the clues.
        */
       clues: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
@@ -4996,7 +5023,7 @@ export const studioWords = {
     error: {
       /**
        * {count, plural, one {# square is empty.} other {# squares are empty.}}
-       * Note: An error.
+       * Note: Something to finish.
        */
       squareEmpty: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
@@ -5007,20 +5034,20 @@ export const studioWords = {
         }
       },
       /**
-       * {count, plural, one {# letter is still a suggestion. Accept it or change it.} other {# letters are still suggestions. Accept them or change them.}}
-       * Note: An error.
+       * {count, plural, one {# letter is a suggestion.} other {# letters are suggestions.}}
+       * Note: Something to finish. Autofill put the letters in.
        */
       suggestionNotAccepted: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " letter is still a suggestion. Accept it or change it.";
+            return integer.format(args.count) + " letter is a suggestion.";
           default:
-            return integer.format(args.count) + " letters are still suggestions. Accept them or change them.";
+            return integer.format(args.count) + " letters are suggestions.";
         }
       },
       /**
        * {count, plural, one {# entry needs a clue.} other {# entries need clues.}}
-       * Note: An error.
+       * Note: Something to finish.
        */
       clueMissing: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
@@ -5031,15 +5058,15 @@ export const studioWords = {
         }
       },
       /**
-       * {count, plural, one {# suggested clue has not been accepted.} other {# suggested clues have not been accepted.}}
-       * Note: An error.
+       * {count, plural, one {# suggested clue is not accepted.} other {# suggested clues are not accepted.}}
+       * Note: Something to finish.
        */
       clueNotAccepted: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " suggested clue has not been accepted.";
+            return integer.format(args.count) + " suggested clue is not accepted.";
           default:
-            return integer.format(args.count) + " suggested clues have not been accepted.";
+            return integer.format(args.count) + " suggested clues are not accepted.";
         }
       },
       /**
@@ -5055,51 +5082,138 @@ export const studioWords = {
         }
       },
       /**
-       * {count, plural, one {# answer needs its spaces checked, because this puzzle prints word lengths.} other {# answers need their spaces checked, because this puzzle prints word lengths.}}
-       * Note: An error.
+       * {count, plural, one {The spaces in # answer need checking.} other {The spaces in # answers need checking.}}
+       * Note: Something to finish.
        */
       answerFormGuessed: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " answer needs its spaces checked, because this puzzle prints word lengths.";
+            return "The spaces in " + integer.format(args.count) + " answer need checking.";
           default:
-            return integer.format(args.count) + " answers need their spaces checked, because this puzzle prints word lengths.";
+            return "The spaces in " + integer.format(args.count) + " answers need checking.";
         }
       },
       /**
        * The puzzle needs a title.
-       * Note: An error.
+       * Note: Something to finish.
        */
       titleMissing: "The puzzle needs a title.",
       /**
-       * {count, plural, one {# square has a bar beside it. Rooms can't show bars yet.} other {# squares have bars beside them. Rooms can't show bars yet.}}
-       * Note: An error. A room is where people solve a puzzle together.
+       * {count, plural, one {# square has a bar.} other {# squares have bars.}}
+       * Note: An error.
        */
       notPlayableBars: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " square has a bar beside it. Rooms can’t show bars yet.";
+            return integer.format(args.count) + " square has a bar.";
           default:
-            return integer.format(args.count) + " squares have bars beside them. Rooms can’t show bars yet.";
+            return integer.format(args.count) + " squares have bars.";
         }
       },
       /**
-       * {count, plural, one {# letter is shown from the start. Rooms can't do that yet.} other {# letters are shown from the start. Rooms can't do that yet.}}
-       * Note: An error. A room is where people solve a puzzle together.
+       * {count, plural, one {# letter is shown from the start.} other {# letters are shown from the start.}}
+       * Note: An error.
        */
       notPlayableGiven: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " letter is shown from the start. Rooms can’t do that yet.";
+            return integer.format(args.count) + " letter is shown from the start.";
           default:
-            return integer.format(args.count) + " letters are shown from the start. Rooms can’t do that yet.";
+            return integer.format(args.count) + " letters are shown from the start.";
         }
       },
       /**
-       * The grid is {cols} by {rows}. The largest that can be played is {max} by {max}.
+       * The grid is {cols} by {rows}, which is too large.
        * Note: An error.
        */
-      oversizeGrid: (args: { cols: number; rows: number; max: number }): string => "The grid is " + integer.format(args.cols) + " by " + integer.format(args.rows) + ". The largest that can be played is " + integer.format(args.max) + " by " + integer.format(args.max) + ".",
+      oversizeGrid: (args: { cols: number; rows: number }): string => "The grid is " + integer.format(args.cols) + " by " + integer.format(args.rows) + ", which is too large.",
+    },
+    fix: {
+      /**
+       * {count, plural, one {Type a letter in the empty square, or autofill the grid.} other {Type a letter in each empty square, or autofill the grid.}}
+       * Note: Under the line for studioWords.problems.error.squareEmpty: what to do.
+       */
+      squareEmpty: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Type a letter in the empty square, or autofill the grid.";
+          default:
+            return "Type a letter in each empty square, or autofill the grid.";
+        }
+      },
+      /**
+       * {count, plural, one {Accept the suggestion, or type another letter.} other {Accept the suggestions, or type other letters.}}
+       * Note: Under the line for studioWords.problems.error.suggestionNotAccepted: what to do.
+       */
+      suggestionNotAccepted: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Accept the suggestion, or type another letter.";
+          default:
+            return "Accept the suggestions, or type other letters.";
+        }
+      },
+      /**
+       * {count, plural, one {Write a clue for the entry.} other {Write a clue for each entry.}}
+       * Note: Under the line for studioWords.problems.error.clueMissing: what to do.
+       */
+      clueMissing: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Write a clue for the entry.";
+          default:
+            return "Write a clue for each entry.";
+        }
+      },
+      /**
+       * {count, plural, one {Accept the clue, or write another.} other {Accept each clue, or write another.}}
+       * Note: Under the line for studioWords.problems.error.clueNotAccepted: what to do.
+       */
+      clueNotAccepted: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Accept the clue, or write another.";
+          default:
+            return "Accept each clue, or write another.";
+        }
+      },
+      /**
+       * {count, plural, one {Change the clue so that every entry named is in the grid.} other {Change each clue so that every entry named is in the grid.}}
+       * Note: Under the line for studioWords.problems.error.clueReferenceMissing: what to do.
+       */
+      clueReferenceMissing: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return "Change the clue so that every entry named is in the grid.";
+          default:
+            return "Change each clue so that every entry named is in the grid.";
+        }
+      },
+      /**
+       * This puzzle prints word lengths, so the spaces must be right.
+       * Note: Under the line for studioWords.problems.error.answerFormGuessed: what to do.
+       */
+      answerFormGuessed: "This puzzle prints word lengths, so the spaces must be right.",
+      /**
+       * Type a title at the top of the page.
+       * Note: Under the line for studioWords.problems.error.titleMissing: what to do.
+       */
+      titleMissing: "Type a title at the top of the page.",
+      /**
+       * Rooms can't show bars yet. Take the bars out of the grid.
+       * Note: Under the line for studioWords.problems.error.notPlayableBars: what to do.
+       */
+      notPlayableBars: "Rooms can’t show bars yet. Take the bars out of the grid.",
+      /**
+       * Rooms can't show a letter from the start yet. Hide every letter.
+       * Note: Under the line for studioWords.problems.error.notPlayableGiven: what to do.
+       */
+      notPlayableGiven: "Rooms can’t show a letter from the start yet. Hide every letter.",
+      /**
+       * The largest grid a room can play is {max} by {max}. Make the grid smaller.
+       * Note: Under the line for studioWords.problems.error.oversizeGrid: what to do.
+       */
+      oversizeGrid: (args: { max: number }): string => "The largest grid a room can play is " + integer.format(args.max) + " by " + integer.format(args.max) + ". Make the grid smaller.",
     },
   },
   wordList: {

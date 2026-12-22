@@ -299,7 +299,7 @@ describe("the frame", () => {
       "Theme",
       "Fill, 30 left",
       "Clues, 30 left",
-      "Review, 1 left",
+      "Review, 2 left",
     ]);
     const at = gridAt();
     for (const [name, list, front] of [
@@ -315,7 +315,7 @@ describe("the frame", () => {
     }
   });
 
-  it("reads the clues through in Review, writes one where Show leads, and reads on when pressed again", async () => {
+  it("reads the clues through in Review, writes one where a row leads, and reads on when pressed again", async () => {
     await newPuzzle();
     document.querySelector<HTMLElement>('[role="grid"]')!.focus();
     for (const letter of "abcdefghijklmno") await key(letter);
@@ -531,7 +531,7 @@ describe("the frame", () => {
       "Fill",
       "To do",
       "Clues",
-      "Warnings",
+      "Review",
       "Word list",
       "Stats",
     ];

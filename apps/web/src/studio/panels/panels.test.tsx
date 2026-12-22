@@ -185,18 +185,102 @@ describe("Theme entries", () => {
 });
 
 describe("Errors and warnings", () => {
-  test("Show goes from place to place", async () => {
+  const row = (line: string): HTMLButtonElement =>
+    [...panel.host.querySelectorAll("li")]
+      .find((li) => li.textContent?.includes(line))!
+      .querySelector("button")!;
+  const headings = (): string[] =>
+    [...panel.host.querySelectorAll("h2, h3")].map((h) => h.textContent ?? "");
+  const count = (n: number) =>
+    `${n} ${n === 1 ? "thing" : "things"} to do first.`;
+  /** CAT over ORE over WED, with a clue each. The one for CAT names an entry the grid has lost. */
+  const written = async (title: string, wrong: boolean): Promise<void> => {
+    const { studio } = panel;
+    await panel.act(() => {
+      for (const { letters, dir, row: r, col } of studio.read().view.entries) {
+        const lost = { ref: { dir: "across", row: 9, col: 9 } } as const;
+        const id = letters!;
+        studio.run({
+          type: "addClue",
+          letters: id,
+          clue: {
+            id,
+            parts: [
+              { t: `Word ${id}` },
+              ...(wrong && id === "CAT" ? [lost] : []),
+            ],
+            source: "maker",
+          },
+          at: { dir, row: r, col },
+        });
+        studio.run({ type: "setFinalClue", letters: id, clueId: id });
+      }
+      studio.run({ type: "setMeta", meta: { title } });
+    });
+  };
+  const SQUARE = ["CAT", "ORE", "WED"];
+
+  test("a puzzle that is not finished is not ready, and has no errors", async () => {
+    panel = await openPanel(Problems, { rows: ["CAT", "...", "..."] });
+    expect(headings()[0]).toBe("Not ready to publish");
+    expect(panel.text()).toContain(count(3));
+    expect(headings()).toContain("To finish3");
+    expect(headings().join()).not.toContain("Errors");
+  });
+
+  test("errors come first, apart from what is not finished, and warnings last", async () => {
+    panel = await openPanel(Problems, { rows: SQUARE });
+    await written("", true);
+    expect(headings()).toEqual([
+      "Not ready to publish",
+      "Errors1",
+      "To finish1",
+      expect.stringMatching(/^Warnings/),
+    ]);
+    expect(panel.text()).toContain(count(2));
+    expect(row("no longer in the grid").textContent).toContain(
+      "Change the clue",
+    );
+  });
+
+  test("with nothing in the way it says so, and a screen reader hears so once", async () => {
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout"],
+      shouldAdvanceTime: true,
+    });
+    const Both = (props: PanelProps) => (
+      <>
+        <Problems {...props} />
+        <ProblemsAnnouncer {...props} />
+      </>
+    );
+    panel = await openPanel(Both, { rows: SQUARE });
+    await written("", false);
+    await panel.act(() => vi.advanceTimersByTime(1500));
+    const spoken = () =>
+      [...panel.host.querySelectorAll('.sr-only[role="status"]')]
+        .map((e) => e.textContent)
+        .join("");
+    expect(spoken()).not.toContain("Ready to publish");
+    await panel.act(() =>
+      panel.studio.run({ type: "setMeta", meta: { title: "Pets" } }),
+    );
+    await panel.act(() => vi.advanceTimersByTime(1500));
+    expect(headings()[0]).toBe("Ready to publish");
+    expect(panel.text()).not.toContain("The puzzle needs a title.");
+    expect(spoken()).toContain("Ready to publish");
+    vi.useRealTimers();
+  });
+
+  test("a press on a row goes to its first place, and the next press to the next", async () => {
     panel = await openPanel(Problems, { rows: ["C#.", "...", "..."] });
-    expect(panel.text()).toContain("7 squares are empty.");
-    const row = [...panel.host.querySelectorAll("li")].find((li) =>
-      li.textContent?.includes("squares are empty"),
-    )!;
-    const show = row.querySelector("button")!;
-    await panel.act(() => show.click());
+    const empty = row("7 squares are empty.");
+    expect(empty.textContent).toContain("Type a letter");
+    await panel.act(() => empty.click());
     expect(panel.studio.session.read().cursor).toBe(2);
-    await panel.act(() => show.click());
+    await panel.act(() => empty.click());
     expect(panel.studio.session.read().cursor).toBe(3);
-    expect(row.textContent).toContain("2 of 7");
+    expect(empty.textContent).toContain("2 of 7");
   });
 
   test("a warning can be ignored, and comes back when it is about something else", async () => {
@@ -217,19 +301,23 @@ describe("Errors and warnings", () => {
       );
     };
     await ignore();
-    expect(panel.text()).not.toContain(line);
+    // It closes, and is gone.
+    await panel.until(() => !panel.text().includes(line));
     await panel.press(/ignored warning/);
     await panel.press("Stop ignoring");
     expect(panel.text()).toContain(line);
   });
 
-  test("a clue that is missing opens the clues", async () => {
+  test("a clue that is missing brings the clues forward and leaves the keyboard on the list", async () => {
+    const beside = spy(["problems", "clues"]);
+    panel = await openPanel(Problems, { rows: SQUARE, layout: beside.layout });
+    await panel.act(() => row("need clues").click());
+    expect(beside.asked).toEqual(["clues in front"]);
+    await panel.close();
+
     const { asked, layout } = spy(["problems", "fill"]);
     panel = await openPanel(Problems, { rows: ["CAT", "ORE", "WED"], layout });
-    const row = [...panel.host.querySelectorAll("li")].find((li) =>
-      li.textContent?.includes("need clues"),
-    )!;
-    await panel.act(() => row.querySelector("button")!.click());
+    await panel.act(() => row("need clues").click());
     // Never a panel added to this layout: the step that has them.
     expect(asked).toEqual(["open clues", "clues"]);
   });
@@ -250,10 +338,7 @@ describe("Errors and warnings", () => {
             .view.entries.find((e) => e.letters === letters)!,
         });
     });
-    const row = [...panel.host.querySelectorAll("li")].find((li) =>
-      li.textContent?.startsWith("4 clues have warnings."),
-    )!;
-    await panel.act(() => row.querySelector("button")!.click());
+    await panel.act(() => row("4 clues have warnings.").click());
     expect(asked).toEqual(["open review", "clues"]);
     const { view, filter } = cluesShown(panel.studio);
     expect([view.read(), filter.read()]).toEqual(["review", "warnings"]);
