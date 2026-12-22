@@ -137,6 +137,8 @@ function Ended({
   const editable = useStudio(studio, (s) => s.editable);
   const nameEntry = namer(view);
   const { ending, kind, result } = run;
+  const { suggested } = view.slices;
+  const toAccept = [...run.letters.keys()].some((q) => suggested.has(q));
   const hardest = result !== null && "hardest" in result ? result.hardest : [];
   const says = run.gridChanged
     ? text.fill.gridChanged
@@ -145,8 +147,8 @@ function Ended({
       : result === null
         ? text.fill.gridChanged
         : "patterns" in result
-          ? buildText(result)
-          : endingText(result, nameEntry);
+          ? buildText(result, toAccept)
+          : endingText(result, nameEntry, toAccept);
   const goesOn =
     ending === "ranOutOfTime" || (ending === "stopped" && !run.gridChanged);
   const names = hardest.slice(0, 3).map(nameEntry).filter(Boolean);

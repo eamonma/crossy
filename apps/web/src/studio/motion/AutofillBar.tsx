@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -15,6 +16,7 @@ import { Copy as Shared } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { useSource } from "../../grid/source";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
+import { useStudio } from "../contracts";
 import type {
   AutofillSession,
   EndedRun,
@@ -23,7 +25,7 @@ import type {
   StudioStore,
   TraceLog,
 } from "../contracts";
-import { buildText, endingText, errorText } from "../fill/wording";
+import { buildText, endingText, errorText, filledText } from "../fill/wording";
 import type { Conductor, Showing } from "./conductor";
 import type { Replay } from "./replay";
 import { StepLog } from "./stepLog";
@@ -48,6 +50,9 @@ export function AutofillBar({
   const run = useSource(session.run);
   const showing = useSource(conductor.showing);
   const still = useReducedMotion();
+  const suggested = useStudio(studio, (s) => s.view.slices.suggested);
+  // As they were when the letters went in: accepting one does not change how many were filled.
+  const filled = useMemo(() => suggestedIn(run, studio), [run, studio]);
   const [closed, setClosed] = useState<RunState | null>(null);
   const steps = useSource(conductor.steps);
   const elsewhere = useSource(conductor.saidElsewhere);
@@ -97,7 +102,10 @@ export function AutofillBar({
       </>
     );
   } else if (mode === "ended" && run.status === "ended") {
-    spoken = endedText(run, studio);
+    spoken = endedText(run, studio, {
+      count: filled.length,
+      toAccept: filled.some((q) => suggested.has(q)),
+    });
     body = (
       <>
         <Said label={spoken} />
@@ -235,16 +243,26 @@ function arriving({ stage }: Extract<Showing, { show: "first" }>): string {
   }
 }
 
-function endedText(run: EndedRun, studio: StudioStore): string {
+/** Which letters a run put in as suggestions. The theme entries in a grid it made are the maker's,
+ * not its own. */
+const suggestedIn = (run: RunState, studio: StudioStore): number[] =>
+  run.status === "ended" && run.placed
+    ? [...run.letters.keys()].filter((q) =>
+        studio.read().view.slices.suggested.has(q),
+      )
+    : [];
+
+function endedText(
+  run: EndedRun,
+  studio: StudioStore,
+  { count, toAccept }: { count: number; toAccept: boolean },
+): string {
   if (run.error !== null) return errorText(run.error);
-  // The theme entries in a grid it made are the maker's letters, not its own.
-  const { suggested } = studio.read().view.slices;
-  const count = [...run.letters.keys()].filter((q) => suggested.has(q)).length;
   if (run.ending === "filled" && count > 0)
-    return `${Copy.studioFill.ending.filled({ count })} ${Copy.studioFill.ending.filledNext}`;
+    return filledText(Copy.studioFill.ending.filled({ count }), toAccept);
   if (run.result === null) return "";
-  if ("pattern" in run.result) return buildText(run.result) ?? "";
-  return endingText(run.result, (place) => nameOf(studio, place));
+  if ("pattern" in run.result) return buildText(run.result, toAccept);
+  return endingText(run.result, (place) => nameOf(studio, place), toAccept);
 }
 
 function nameOf(studio: StudioStore, { dir, row, col }: Place): string {

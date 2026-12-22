@@ -3250,7 +3250,7 @@ export const studioFill = {
     },
     /**
      * Accept the words you want to keep.
-     * Note: Follows the line that says how many squares autofill filled. The words are suggestions until they are accepted.
+     * Note: Follows the line that says autofill filled the grid, or that a grid was built, until no suggestion is left to accept.
      */
     filledNext: "Accept the words you want to keep.",
     /**
@@ -3371,10 +3371,10 @@ export const studioFill = {
      */
     progress: "Building a grid around your theme entries…",
     /**
-     * The grid is built and filled. Accept the words you want to keep.
-     * Note: After Build a grid worked. Every word but the theme entries is a suggestion.
+     * The grid is built and filled.
+     * Note: After Build a grid worked. studioFill.ending.filledNext follows it while there are suggestions to accept.
      */
-    filled: "The grid is built and filled. Accept the words you want to keep.",
+    filled: "The grid is built and filled.",
     /**
      * Building stopped. Your grid is as it was.
      * Note: The person stopped Build a grid before a grid was found.
