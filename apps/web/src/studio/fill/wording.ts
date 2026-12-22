@@ -38,6 +38,9 @@ export function endingText(result: FillResult, nameEntry: NameEntry): string {
 export function troubleText(trouble: Trouble, nameEntry: NameEntry): string {
   switch (trouble.kind) {
     case "noWords":
+      // The word list starts at three letters, so no letter would help.
+      if (trouble.letters.length < 3)
+        return copy.trouble.twoLetters({ entry: nameEntry(trouble.entry) });
       return copy.trouble.noWords({
         entry: nameEntry(trouble.entry),
         letters: trouble.letters,
@@ -84,16 +87,17 @@ export function fixText(
   })}`;
 }
 
-/** How building around theme entries ended. Null when there is nothing to say. */
-export function buildText(result: BuildResult): string | null {
+/** How building around theme entries ended. */
+export function buildText(result: BuildResult): string {
   switch (result.ending) {
     case "cannotBeFilled":
       return copy.build.cannotBeFilled;
     case "ranOutOfTime":
       return copy.build.ranOutOfTime;
     case "filled":
+      return copy.build.filled;
     case "stopped":
-      return null;
+      return copy.build.stopped;
   }
 }
 

@@ -12,11 +12,10 @@ import {
   type Lexicon,
 } from "@crossy/fill";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createFillClient, type FillStatus, type WorkerLike } from "./client";
-import { createHost } from "./host";
+import { createFillClient, type FillStatus } from "./client";
 import type { HostOptions } from "./host";
+import { HostWorker } from "./hostWorker.test-util";
 import { loadWordList } from "./loadWordList";
-import type { FromWorker, ToWorker } from "./messages";
 import { FillError } from "../contracts/fill";
 
 const file = readFileSync(
@@ -26,42 +25,6 @@ const file = readFileSync(
   ),
 );
 const { lexicon } = decodeWordList(gunzipSync(file));
-
-/** A worker made of host.ts, on this thread. */
-class HostWorker implements WorkerLike {
-  onmessage: ((e: MessageEvent<FromWorker>) => void) | null = null;
-  onerror: ((e: ErrorEvent) => void) | null = null;
-  onmessageerror: ((e: MessageEvent) => void) | null = null;
-  terminated = false;
-  readonly heard: ToWorker[] = [];
-  private readonly hear: (m: ToWorker) => void;
-
-  constructor(load: HostOptions["load"]) {
-    this.hear = createHost({
-      post: (m, transfer) => {
-        const data = structuredClone(m, { transfer });
-        setTimeout(() => {
-          if (!this.terminated)
-            this.onmessage?.({ data } as MessageEvent<FromWorker>);
-        });
-      },
-      load,
-      clock: () => performance.now(),
-      later: (run) => void setTimeout(() => !this.terminated && run()),
-    });
-  }
-  postMessage(m: ToWorker) {
-    const data = structuredClone(m);
-    this.heard.push(data);
-    setTimeout(() => !this.terminated && this.hear(data));
-  }
-  terminate() {
-    this.terminated = true;
-  }
-  crash() {
-    this.onerror?.({ message: "out of memory" } as ErrorEvent);
-  }
-}
 
 function setUp(load: HostOptions["load"] = async () => lexicon) {
   const workers: HostWorker[] = [];

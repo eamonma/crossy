@@ -21,7 +21,6 @@ import type {
   FixesRequest,
   FixesState,
   OwnWordsStore,
-  Place,
   PreferenceStore,
   PuzzleView,
   RunProgress,
@@ -33,6 +32,7 @@ import type {
   WordsState,
 } from "../contracts";
 import { FILLER } from "../fill/lists";
+import { samePlace } from "./entries";
 import { builtGrid, fixCommand, placeFill, placeGrid, takes } from "./placing";
 import {
   buildRequest,
@@ -694,9 +694,6 @@ function progressOf(
     patterns: known.patterns ?? before.patterns,
   };
 }
-
-const samePlace = (a: Place, b: Place): boolean =>
-  a.dir === b.dir && a.row === b.row && a.col === b.col;
 
 const codeOf = (error: unknown): FillErrorCode =>
   error instanceof FillError ? error.code : "unavailable";

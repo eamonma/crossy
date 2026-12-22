@@ -270,10 +270,9 @@ describe("the frame", () => {
   it("shows the layout chosen, and its panels by name", async () => {
     await newPuzzle();
     await press("All fill tools", '[role="radio"]');
-    for (const id of ["grid", "statistics"])
+    for (const id of ["grid", "statistics", "fill"])
       expect(panel(id).hidden, id).toBe(false);
-    for (const name of ["Expand Fill", "Expand To do", "Expand Word list"])
-      await find(name);
+    for (const name of ["Expand To do", "Expand Word list"]) await find(name);
     expect(named("Expand Theme entries")).toBeUndefined();
     expect(panel("statistics").textContent).toContain("Word count30");
   });
