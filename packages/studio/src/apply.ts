@@ -344,11 +344,21 @@ function withGrid(
     return document;
 
   const next = { ...document, grid: { ...others, rows, cols, squares } };
+  return withRunsInUse(next, runs);
+}
+
+/** The document with only the runs that still have letters in the grid (D4). */
+export function withRunsInUse(
+  document: StudioDocument,
+  runs = document.autofill.runs,
+): StudioDocument {
   const used = new Set(
-    squares.map((square) => (square.kind === "open" ? square.run : undefined)),
+    document.grid.squares.map((square) =>
+      square.kind === "open" ? square.run : undefined,
+    ),
   );
   const kept = Object.entries(runs).filter(([run]) => used.has(Number(run)));
-  return withAutofill(next, { runs: Object.fromEntries(kept) });
+  return withAutofill(document, { runs: Object.fromEntries(kept) });
 }
 
 // ---------------------------------------------------------------- answers and clues

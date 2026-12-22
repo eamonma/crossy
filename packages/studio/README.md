@@ -15,6 +15,8 @@ The design is `design/studio/ARCHITECTURE.md`; `vectors/studio/` pins the behavi
 - **`diff(before, after)`** and **`patch(document, changes, back?)`**: an edit as addresses with a
   value on each side, put in or taken back out. `patch` throws `ChangeDoesNotFit` if the document
   has moved on.
+- **`merge(base, mine, theirs)`**: two devices' edits as one document, or a clash. The same answer
+  with the sides swapped; what a clash keeps is the caller's to decide.
 - **`record`, `stepBack`, `stepForward`, `readHistory`**: undo and redo as plain data to store.
 - **`check(document, view?)`** and **`warnings(document, view?)`**: what stops publishing, and what
   can be ignored. Codes with facts; the words are the copy catalog's.
