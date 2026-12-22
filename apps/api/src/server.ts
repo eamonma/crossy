@@ -21,6 +21,7 @@ import { buildApp, corsOrigins } from "./app";
 import { createDb } from "./db/client";
 import { createHttpMembershipNotifier } from "./identity/http-notifier";
 import { createSupabaseAdminIdentity } from "./identity/supabase-admin";
+import { purgeTrash, startUpkeep } from "./studio/upkeep";
 
 // The JWK Set shape the auth port expects, named without importing `jose` (a service never
 // imports `jose`; only the auth package does). Deriving it from the port's own config type
@@ -168,6 +169,8 @@ async function main(): Promise<void> {
   const server = serve({ fetch: app.fetch, port });
   console.log(`core API listening on :${port}`);
 
+  const stopUpkeep = startUpkeep(() => purgeTrash(db, new Date()));
+
   // Graceful shutdown: stop accepting connections, flush the analytics buffer, stop the
   // ports. The analytics client buffers events in memory, so exiting on the bare signal
   // (the previous behavior) would drop the unflushed tail.
@@ -179,6 +182,7 @@ async function main(): Promise<void> {
     void (async () => {
       try {
         server.close();
+        stopUpkeep();
         await analytics.shutdown();
         authPort.stop();
         await pool.end();

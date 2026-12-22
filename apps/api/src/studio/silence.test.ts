@@ -113,11 +113,25 @@ describe("INV-S11: a Studio request leaves no content in any log line", () => {
       headers: from(2),
       raw: MARK.repeat(300_000),
     });
+    // A version's name is the maker's words too.
+    const named = await send("POST", `/${id}/versions`, {
+      body: { name: MARK, revision: 2 },
+    });
+    const version = `/${id}/versions/${((await named.json()) as { id: string }).id}`;
+    await send("GET", `/${id}/versions`);
+    await send("GET", version);
+    await send("PATCH", version, { body: { name: `${MARK}2` } });
+    await send("PATCH", version, { body: { name: MARK.repeat(100) } });
+    await send("POST", `/${id}/restore`, {
+      headers: from(2),
+      body: { versionId: MARK },
+    });
     await send("DELETE", `/${id}`);
     await send("GET", `/${id}`);
     await send("POST", `/${id}/undelete`);
     expect(statuses).toEqual([
-      201, 200, 200, 200, 412, 422, 422, 400, 413, 204, 409, 200,
+      201, 200, 200, 200, 412, 422, 422, 400, 413, 201, 200, 200, 200, 400, 404,
+      204, 409, 200,
     ]);
     expect(log.heard()).not.toContain(MARK);
     expect(JSON.stringify(captured)).not.toContain(MARK);

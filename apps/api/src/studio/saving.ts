@@ -1,27 +1,28 @@
-// Creating, saving and the trash (PROTOCOL.md section 12c). What a write comes to is decided by two
+// Creating, saving, restoring and the trash (PROTOCOL.md section 12c). What a write comes to is decided by two
 // pure functions; the rest carries the decision out in one transaction, with the puzzle locked so
 // that the decision still holds when it is written.
 import type { PuzzleSaved } from "@crossy/protocol/studio";
 import type { Db, DbTx } from "../db/client";
+import { readDocument } from "./document";
 import type { ReadyDocument } from "./document";
+import { isRefusal } from "./errors";
 import type { Refusal } from "./errors";
 import {
   countPuzzles,
-  dropOldestClashes,
   insertPuzzle,
-  keepVersion,
   lockPuzzle,
+  openVersion,
   replaceDocument,
   setDeletedAt,
 } from "./repository";
 import type { StoredPuzzle } from "./repository";
+import { keepWhatIsStored } from "./versions";
 
 /** Puzzles an account holds outside the trash. */
 export const PUZZLES_MAX = 500;
 
-/** Clash versions a puzzle keeps. The oldest makes room, because a save that settles a clash must
- * never be refused. */
-const CLASHES_MAX = 200;
+/** A save this long after the last version kept on the way keeps another first. */
+const CHECKPOINT_AFTER_MS = 10 * 60_000;
 
 type Stored = Pick<
   StoredPuzzle,
@@ -110,11 +111,45 @@ export function savePuzzle(
     const decision = decideSave(stored, revision, ready);
     if (decision === "alreadyApplied") return standing(stored);
     if (decision !== "write") return decision;
-    if (keepPrevious !== undefined) {
-      await keepVersion(tx, ownerId, puzzleId, { kind: keepPrevious, at: now });
-      await dropOldestClashes(tx, ownerId, puzzleId, CLASHES_MAX);
-    }
-    return saved(await replaceDocument(tx, ownerId, puzzleId, ready, now), now);
+    const sinceKept = now.getTime() - stored!.checkpointAt.getTime();
+    const kind =
+      keepPrevious ??
+      (sinceKept > CHECKPOINT_AFTER_MS ? "automatic" : undefined);
+    if (kind !== undefined)
+      await keepWhatIsStored(tx, ownerId, puzzleId, kind, now);
+    const kept = kind !== undefined;
+    return saved(
+      await replaceDocument(tx, ownerId, puzzleId, ready, kept, now),
+      now,
+    );
+  });
+}
+
+/** Save a version again, as a new revision. What it replaces is kept, so nothing is lost by it. */
+export function restoreVersion(
+  db: Db,
+  ownerId: string,
+  puzzleId: string,
+  revision: number,
+  versionId: string,
+  now: Date,
+): Promise<PuzzleSaved | Refusal> {
+  return db.transaction(async (tx) => {
+    const stored = await lockPuzzle(tx, ownerId, puzzleId);
+    if (stored === null) return { error: "STUDIO_PUZZLE_NOT_FOUND" };
+    if (stored.deletedAt !== null) return { error: "PUZZLE_DELETED" };
+    const version = await openVersion(tx, ownerId, puzzleId, versionId);
+    if (version === null) return { error: "VERSION_NOT_FOUND" };
+    const ready = readDocument(version.document, { upgraded: true });
+    if (isRefusal(ready)) return ready;
+    const decision = decideSave(stored, revision, ready);
+    if (decision === "alreadyApplied") return standing(stored);
+    if (decision !== "write") return decision;
+    await keepWhatIsStored(tx, ownerId, puzzleId, "restore", now);
+    return saved(
+      await replaceDocument(tx, ownerId, puzzleId, ready, true, now),
+      now,
+    );
   });
 }
 

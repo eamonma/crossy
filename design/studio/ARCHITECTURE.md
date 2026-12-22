@@ -524,24 +524,28 @@ restored for 30 days. A browser with no room, or none at all, says so where the 
 
 ### 4.4 Versions the maker can see
 
-A version is a named pointer to a snapshot. Kinds:
+A version is a pointer to a snapshot. Kinds:
 
-| Kind      | Made when                                                                                                | Kept                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| automatic | a save arrives and the last automatic one is over ten minutes old; it records the state before that save | thinned: all for a day, hourly for a week, daily for a month, weekly after, 50 at most     |
-| named     | the maker names the current state                                                                        | until the maker deletes it                                                                 |
-| clash     | two devices clashed                                                                                      | until the maker deletes it; past 200 the oldest goes, since a save is never refused for it |
-| restore   | just before a restore, the state being left                                                              | as automatic                                                                               |
-| edition   | at each publish                                                                                          | for the edition's life                                                                     |
+| Kind      | Made when                                                                                                                      | Kept                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| automatic | a save arrives more than ten minutes after the last automatic, clash or restore version; it records the state before that save | thinned: all for a day, hourly for a week, daily for a month, weekly after, 50 at most (below) |
+| named     | the maker names the current state                                                                                              | until the maker deletes it                                                                     |
+| clash     | two devices clashed                                                                                                            | until the maker deletes it; past 200 the oldest goes, since a save is never refused for it     |
+| restore   | just before a restore, the state being left                                                                                    | as automatic                                                                                   |
+| edition   | at each publish                                                                                                                | for the edition's life                                                                         |
 
+- **Thinning** keeps the newest of each hour, day or week. A maker at work all day makes more than
+  50, and dropping the oldest would then cost the months before for the sake of this morning. So past
+  50 every span is halved until few enough are left, and only then do the oldest go. It runs in the
+  transaction that adds a version, on that puzzle alone, so nothing has to go looking for old ones.
+- **A name** given to a version of any kind makes it a named one.
 - **Restore** writes a new revision whose content is the version's. It needs `If-Match`.
 - **Compare** is `diff` of two snapshots, shown on the grid and the clue list.
 - **Copy** makes a new puzzle from a version.
 - **"Try another corner" three ways.** Name the starting point. Fill the corner, name it A.
   Restore the start, fill, name it B. Again for C. Compare A, B and C; restore the one to keep.
   To keep A's corner with B's centre, `merge3(start, A, B)` joins them when they do not overlap.
-  No branch concept is shown to the maker. Each snapshot records its parent so a tree can be
-  drawn later.
+  No branch concept is shown to the maker.
 
 ### 4.5 Schema versions
 
@@ -925,8 +929,8 @@ instead of whole documents; the save contract already allows it (section 14).
   copy, which saves itself on the next visit; versions; trash for 30 days; then the database's
   point-in-time restore into a side database, from which one row is copied back. The last is an
   owner-run step.
-- **Jobs.** Thin automatic versions; purge trash after 30 days. Both run in the API on a timer
-  and are safe to run twice.
+- **Jobs.** Purge trash after 30 days, with the versions. It runs in each API instance every hour
+  and is safe to run twice or on two at once.
 - **Observability.** Per route: counts, status, duration, document bytes, schema version. Per
   save: merged, clash or plain. Publish errors by code. Version and snapshot counts per puzzle as
   a gauge.

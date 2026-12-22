@@ -1,6 +1,7 @@
 // The Studio's tables, and the only SQL that touches them (design/studio/ARCHITECTURE.md section 9;
 // single writer, INV-7). Every function takes the maker's id and every statement names it, so there
-// is no way here to read a puzzle by its id alone (INV-S10).
+// is no way here to read a puzzle by its id alone (INV-S10). The one exception reads nothing back:
+// `deleteOldTrash`, which counts what it removes.
 import {
   and,
   count,
@@ -13,18 +14,22 @@ import {
   sql,
 } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { schema } from "@crossy/db";
 import type {
   AccountPuzzle,
   Preset,
   PuzzleOpened,
   PuzzleProgress,
+  PuzzleVersion,
   StudioDocument,
   VersionKind,
+  VersionOpened,
 } from "@crossy/protocol/studio";
 import type { Db, DbTx } from "../db/client";
 import type { Cursor } from "../http/pagination";
 import type { ReadyDocument } from "./document";
+import type { Dated } from "./thinning";
 
 const { studioPuzzles, studioSnapshots, studioVersions } = schema;
 
@@ -40,6 +45,16 @@ export interface StoredPuzzle {
 
 const own = (ownerId: string, puzzleId: string): SQL | undefined =>
   and(eq(studioPuzzles.puzzleId, puzzleId), eq(studioPuzzles.ownerId, ownerId));
+
+/** The rows after a page's last one, in a list ordered by an instant and then an id, both falling. */
+const beforeCursor = (
+  instant: PgColumn,
+  id: PgColumn,
+  after: Cursor | null,
+): SQL | undefined =>
+  after === null
+    ? undefined
+    : sql`(${instant}, ${id}) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`;
 
 /**
  * The puzzle, held until the transaction ends. Every write takes this first, so writes to one puzzle
@@ -103,12 +118,16 @@ export async function insertPuzzle(
   return added.length > 0;
 }
 
-/** Put a document in place of the one stored, as the next revision. Lock the puzzle first. */
+/**
+ * Put a document in place of the one stored, as the next revision. `kept` says that what it replaces
+ * was just kept as a version. Lock the puzzle first.
+ */
 export async function replaceDocument(
   tx: DbTx,
   ownerId: string,
   puzzleId: string,
   ready: ReadyDocument,
+  kept: boolean,
   now: Date,
 ): Promise<number> {
   const [row] = await tx
@@ -117,6 +136,7 @@ export async function replaceDocument(
       ...columnsOf(ready),
       revision: sql`${studioPuzzles.revision} + 1`,
       updatedAt: now,
+      ...(kept && { checkpointAt: now }),
     })
     .where(own(ownerId, puzzleId))
     .returning({ revision: studioPuzzles.revision });
@@ -159,16 +179,29 @@ const ownVersions = (ownerId: string, puzzleId: string): SQL | undefined =>
     eq(studioVersions.ownerId, ownerId),
   );
 
-/** Delete versions of a puzzle, and the snapshots nothing points at any more. */
-async function deleteVersionsWhere(
+const oneVersion = (
+  ownerId: string,
+  puzzleId: string,
+  versionId: string,
+): SQL | undefined =>
+  and(ownVersions(ownerId, puzzleId), eq(studioVersions.versionId, versionId));
+
+/** Delete versions of a puzzle, and the snapshots nothing points at any more. How many went. */
+export async function deleteVersions(
   tx: DbTx,
   ownerId: string,
   puzzleId: string,
-  which: SQL,
+  versionIds: readonly string[],
 ): Promise<number> {
+  if (versionIds.length === 0) return 0;
   const gone = await tx
     .delete(studioVersions)
-    .where(and(ownVersions(ownerId, puzzleId), which));
+    .where(
+      and(
+        ownVersions(ownerId, puzzleId),
+        inArray(studioVersions.versionId, [...versionIds]),
+      ),
+    );
   await tx.delete(studioSnapshots).where(
     and(
       eq(studioSnapshots.puzzleId, puzzleId),
@@ -184,31 +217,150 @@ async function deleteVersionsWhere(
   return gone.rowCount ?? 0;
 }
 
-/** Leave the newest clash versions, this many. */
-export async function dropOldestClashes(
+/** The puzzle's versions of some kinds, newest first: their ids and when they were made. */
+export function datedVersions(
   tx: DbTx,
   ownerId: string,
   puzzleId: string,
-  keep: number,
-): Promise<void> {
-  const oldest = await tx
-    .select({ id: studioVersions.versionId })
+  kinds: readonly VersionKind[],
+): Promise<Dated[]> {
+  return tx
+    .select({
+      id: studioVersions.versionId,
+      createdAt: studioVersions.createdAt,
+    })
     .from(studioVersions)
     .where(
-      and(ownVersions(ownerId, puzzleId), eq(studioVersions.kind, "clash")),
+      and(
+        ownVersions(ownerId, puzzleId),
+        inArray(studioVersions.kind, [...kinds]),
+      ),
+    )
+    .orderBy(desc(studioVersions.createdAt), desc(studioVersions.versionId));
+}
+
+const versionColumns = {
+  id: studioVersions.versionId,
+  kind: studioVersions.kind,
+  name: studioVersions.name,
+  revision: studioVersions.revision,
+  createdAt: studioVersions.createdAt,
+  progress: studioSnapshots.progress,
+};
+const asVersion = (row: {
+  id: string;
+  kind: string;
+  name: string | null;
+  revision: number;
+  createdAt: Date;
+  progress: unknown;
+}): PuzzleVersion => ({
+  id: row.id,
+  kind: row.kind as VersionKind,
+  name: row.name,
+  revision: row.revision,
+  createdAt: row.createdAt.toISOString(),
+  progress: row.progress as PuzzleProgress,
+});
+const itsSnapshot = eq(studioSnapshots.snapshotId, studioVersions.snapshotId);
+
+/** A page of a puzzle's versions, newest first, and where the next one starts. */
+export async function listVersions(
+  db: Db,
+  ownerId: string,
+  puzzleId: string,
+  page: { limit: number; after: Cursor | null },
+): Promise<{ versions: PuzzleVersion[]; next: Cursor | null }> {
+  const { limit, after } = page;
+  const rows = await db
+    .select(versionColumns)
+    .from(studioVersions)
+    .innerJoin(studioSnapshots, itsSnapshot)
+    .where(
+      and(
+        ownVersions(ownerId, puzzleId),
+        beforeCursor(studioVersions.createdAt, studioVersions.versionId, after),
+      ),
     )
     .orderBy(desc(studioVersions.createdAt), desc(studioVersions.versionId))
-    .offset(keep);
-  if (oldest.length > 0)
-    await deleteVersionsWhere(
-      tx,
-      ownerId,
-      puzzleId,
-      inArray(
-        studioVersions.versionId,
-        oldest.map(({ id }) => id),
+    .limit(limit + 1);
+  const shown = rows.slice(0, limit);
+  const last = shown.at(-1);
+  return {
+    versions: shown.map(asVersion),
+    next:
+      rows.length > limit && last !== undefined
+        ? { at: last.createdAt, id: last.id }
+        : null,
+  };
+}
+
+/** One version, without its document. */
+export async function readVersion(
+  tx: DbTx,
+  ownerId: string,
+  puzzleId: string,
+  versionId: string,
+): Promise<PuzzleVersion | null> {
+  const [row] = await tx
+    .select(versionColumns)
+    .from(studioVersions)
+    .innerJoin(studioSnapshots, itsSnapshot)
+    .where(oneVersion(ownerId, puzzleId, versionId));
+  return row === undefined ? null : asVersion(row);
+}
+
+export async function openVersion(
+  db: Db | DbTx,
+  ownerId: string,
+  puzzleId: string,
+  versionId: string,
+): Promise<VersionOpened | null> {
+  const [row] = await db
+    .select({ ...versionColumns, document: studioSnapshots.document })
+    .from(studioVersions)
+    .innerJoin(studioSnapshots, itsSnapshot)
+    .where(oneVersion(ownerId, puzzleId, versionId));
+  return row === undefined
+    ? null
+    : { ...asVersion(row), document: row.document as StudioDocument };
+}
+
+/** The version that already has this name and this content. */
+export async function findNamed(
+  tx: DbTx,
+  ownerId: string,
+  puzzleId: string,
+  name: string,
+  digest: string,
+): Promise<PuzzleVersion | null> {
+  const [row] = await tx
+    .select(versionColumns)
+    .from(studioVersions)
+    .innerJoin(studioSnapshots, itsSnapshot)
+    .where(
+      and(
+        ownVersions(ownerId, puzzleId),
+        eq(studioVersions.name, name),
+        eq(studioSnapshots.digest, digest),
       ),
-    );
+    )
+    .limit(1);
+  return row === undefined ? null : asVersion(row);
+}
+
+/** A version with a name is a named one. */
+export async function setVersionName(
+  tx: DbTx,
+  ownerId: string,
+  puzzleId: string,
+  versionId: string,
+  name: string,
+): Promise<void> {
+  await tx
+    .update(studioVersions)
+    .set({ kind: "named", name })
+    .where(oneVersion(ownerId, puzzleId, versionId));
 }
 
 /** Into the trash at an instant, or out of it with null. */
@@ -304,9 +456,7 @@ export async function listPuzzles(
         trash
           ? isNotNull(studioPuzzles.deletedAt)
           : isNull(studioPuzzles.deletedAt),
-        after === null
-          ? undefined
-          : sql`(${order}, ${studioPuzzles.puzzleId}) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`,
+        beforeCursor(order, studioPuzzles.puzzleId, after),
       ),
     )
     .orderBy(desc(order), desc(studioPuzzles.puzzleId))
@@ -339,4 +489,21 @@ export async function deleteEverythingOf(
 ): Promise<void> {
   // Snapshots and versions go with their puzzle.
   await tx.delete(studioPuzzles).where(eq(studioPuzzles.ownerId, ownerId));
+}
+
+/**
+ * Delete up to `most` puzzles, whoever made them, that went into the trash at `before` or earlier.
+ * How many went. A row another instance is deleting, or its maker is taking out, is passed over.
+ */
+export async function deleteOldTrash(
+  db: Db,
+  before: Date,
+  most: number,
+): Promise<number> {
+  const gone = await db.execute(sql`
+    delete from ${studioPuzzles} where ${studioPuzzles.puzzleId} = any(array(
+      select puzzle_id from ${studioPuzzles}
+       where deleted_at <= ${before.toISOString()}::timestamptz
+       limit ${most} for update skip locked))`);
+  return gone.rowCount ?? 0;
 }
