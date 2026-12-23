@@ -13,11 +13,12 @@ import type {
 import { authMiddleware } from "../auth/middleware";
 import type { ApiEnv, AppDeps } from "../context";
 import { fail } from "../http/errors";
+import { faultForLog } from "../http/fault";
 import { requireFeature } from "../http/features";
 import { parseCursor, parseLimit, writeCursor } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import { readDocument } from "./document";
-import { faultForLog, isRefusal, refuse } from "./errors";
+import { isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
 import { publishPuzzle, withdrawEdition } from "./publishing";
 import {

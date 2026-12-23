@@ -136,7 +136,7 @@ export interface AppDeps {
    */
   readonly starterSeedEnabled?: boolean;
   /**
-   * The clock the screen seats, the Studio and crews read (PROTOCOL.md sections 12b, 12c and 12d):
+   * The clock the screen seats, the Studio, crews and Slop read (PROTOCOL.md sections 12b to 12e):
    * lifetimes, days and rate-limit windows. Omit for the wall clock; tests pin it.
    */
   readonly clock?: () => Date;

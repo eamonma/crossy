@@ -1,0 +1,629 @@
+// What the Slop tables hold, read and written (design/slop/ARCHITECTURE.md section 5). The API writes the
+// waiting rooms, who is in them and the asks, and only reads what the maker writes (INV-7). `lockRoom`
+// comes before a change that a race could spoil: a stop, a join, another try, the turn into a game and
+// the deletion of an account all take the waiting room's lock.
+//
+// INV-6: a job is read by the columns named here. The finished puzzle is in one query of its own,
+// `documentOf`, for the turn into a game, and the maker's unfinished work is in none: the role has no
+// grant on it.
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  notExists,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { schema } from "@crossy/db";
+import type {
+  AskFacts,
+  MakingFacts,
+  Mask,
+  SlopGameFacts,
+  SlopLevel,
+  SlopSize,
+  SlopTry,
+  WaitingPersonFacts,
+} from "@crossy/protocol";
+import { SLOP_TRIES_MAX } from "@crossy/protocol";
+import type { Db, DbTx } from "../db/client";
+import { mintToken } from "../http/secret-link";
+
+const {
+  gameDenylist,
+  gameState,
+  games,
+  memberships,
+  slopAsks: asks,
+  slopJobs: jobs,
+  slopMaker,
+  slopPeople: people,
+  slopRooms: rooms,
+  users,
+} = schema;
+
+export type Reader = Db | DbTx;
+export type RoomRow = typeof rooms.$inferSelect;
+
+const iso = (time: Date | null): string | null => time?.toISOString() ?? null;
+
+// Waiting rooms
+
+export const byId = (roomId: string) => eq(rooms.roomId, roomId);
+export const byToken = (token: string) => eq(rooms.token, token);
+
+export async function readRoom(
+  db: Reader,
+  which: ReturnType<typeof byId>,
+): Promise<RoomRow | null> {
+  const [room] = await db.select().from(rooms).where(which);
+  return room ?? null;
+}
+
+/** Find a waiting room and hold it until the transaction ends. Null when there is none. */
+export async function lockRoom(
+  tx: DbTx,
+  which: ReturnType<typeof byId>,
+): Promise<RoomRow | null> {
+  const [room] = await tx.select().from(rooms).where(which).for("update");
+  return room ?? null;
+}
+
+const inRoom = (roomId: string, userId: string) =>
+  and(eq(people.roomId, roomId), eq(people.userId, userId));
+
+export async function isIn(
+  db: Reader,
+  roomId: string,
+  userId: string,
+): Promise<boolean> {
+  const found = await db
+    .select({ userId: people.userId })
+    .from(people)
+    .where(inRoom(roomId, userId));
+  return found.length > 0;
+}
+
+export async function addRoom(
+  tx: DbTx,
+  hostId: string,
+  now: Date,
+): Promise<string> {
+  const [room] = await tx
+    .insert(rooms)
+    .values({ token: mintToken(), hostId, createdAt: now })
+    .returning({ roomId: rooms.roomId });
+  await addPerson(tx, room!.roomId, hostId, now);
+  return room!.roomId;
+}
+
+export async function removeRoom(tx: DbTx, roomId: string): Promise<void> {
+  await tx.delete(rooms).where(byId(roomId));
+}
+
+/** Somebody who is in it already keeps their place. */
+export async function addPerson(
+  tx: DbTx,
+  roomId: string,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  await tx
+    .insert(people)
+    .values({ roomId, userId, joinedAt: now, seenAt: now })
+    .onConflictDoNothing();
+}
+
+export interface WaitingPerson extends WaitingPersonFacts {
+  readonly isAnonymous: boolean;
+}
+
+/** In the order they came. */
+export async function peopleIn(
+  db: Reader,
+  roomId: string,
+): Promise<readonly WaitingPerson[]> {
+  const found = await db
+    .select({
+      userId: people.userId,
+      name: users.displayName,
+      avatarUrl: users.avatar,
+      isAnonymous: users.isAnonymous,
+      joinedAt: people.joinedAt,
+      seenAt: people.seenAt,
+      startAsk: people.startAsk,
+      startCell: people.startCell,
+    })
+    .from(people)
+    .innerJoin(users, eq(users.userId, people.userId))
+    .where(eq(people.roomId, roomId))
+    .orderBy(asc(people.joinedAt), asc(people.userId));
+  return found.map(({ startAsk, startCell, ...row }) => ({
+    ...row,
+    joinedAt: row.joinedAt.toISOString(),
+    seenAt: row.seenAt.toISOString(),
+    start:
+      startAsk === null || startCell === null
+        ? null
+        : { askId: startAsk, cell: startCell },
+  }));
+}
+
+export async function markSeen(
+  db: Db,
+  roomId: string,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  await db.update(people).set({ seenAt: now }).where(inRoom(roomId, userId));
+}
+
+export async function setStart(
+  db: Db,
+  roomId: string,
+  userId: string,
+  start: { readonly askId: string; readonly cell: number } | null,
+): Promise<void> {
+  await db
+    .update(people)
+    .set({ startAsk: start?.askId ?? null, startCell: start?.cell ?? null })
+    .where(inRoom(roomId, userId));
+}
+
+// Asks, and how far the maker has got
+
+export interface AskRow extends Pick<AskFacts, "words" | "wordsPrivate"> {
+  readonly askId: string;
+  readonly roomId: string;
+  readonly askedBy: string;
+  readonly size: SlopSize;
+  readonly level: SlopLevel;
+  readonly askedAt: Date;
+  readonly endedAt: Date | null;
+  readonly endedHow: AskFacts["ended"];
+  readonly puzzleId: string | null;
+}
+
+/** An ask, and its job once the maker has taken it up. */
+export interface AskWithJob {
+  readonly ask: AskRow;
+  readonly making: MakingFacts | null;
+  readonly finishedAt: Date | null;
+}
+
+const askColumns = {
+  askId: asks.askId,
+  roomId: asks.roomId,
+  askedBy: asks.askedBy,
+  words: asks.words,
+  wordsPrivate: asks.wordsPrivate,
+  size: asks.size,
+  level: asks.level,
+  askedAt: asks.askedAt,
+  endedAt: asks.endedAt,
+  endedHow: asks.endedHow,
+  puzzleId: asks.puzzleId,
+};
+const columns = {
+  ask: askColumns,
+  job: {
+    state: jobs.state,
+    checked: jobs.checked,
+    namesSomeone: jobs.namesSomeone,
+    title: jobs.title,
+    idea: jobs.idea,
+    turned: jobs.turned,
+    // Every pattern tried is kept until a day after, and only the last few are ever shown.
+    patterns: sql<unknown>`case when ${jobs.state} = 'grid'
+      then jsonb_path_query_array(${jobs.patterns}, ${`$[last - ${SLOP_TRIES_MAX - 1} to last]`}::jsonpath)
+      else '[]'::jsonb end`,
+    mask: jobs.mask,
+    failed: jobs.failed,
+    finishedAt: jobs.finishedAt,
+  },
+};
+interface Row {
+  readonly ask: { readonly [K in keyof typeof askColumns]: unknown };
+  readonly job:
+    | {
+        readonly [K in keyof typeof columns.job]: unknown;
+      }
+    | null;
+}
+
+/** A value of jsonb as a pattern, if it has the shape of one. What is in it `isPattern` judges. */
+const maskIn = (value: unknown): Mask | null =>
+  Array.isArray(value) && value.every((row) => typeof row === "string")
+    ? value
+    : null;
+
+const triesIn = (value: unknown): SlopTry[] =>
+  (Array.isArray(value) ? (value as unknown[]) : []).flatMap((one) => {
+    const { n, mask } = (one ?? {}) as { n?: unknown; mask?: unknown };
+    const tried = maskIn(mask);
+    return Number.isInteger(n) && tried !== null
+      ? [{ n: n as number, mask: tried }]
+      : [];
+  });
+
+/** The columns with a CHECK are the strings it lists, so they are read as those. */
+function askFrom({ ask, job }: Row): AskWithJob {
+  return {
+    ask: ask as unknown as AskRow,
+    making:
+      job === null
+        ? null
+        : ({
+            state: job.state,
+            checked: job.checked,
+            namesSomeone: job.namesSomeone,
+            title: job.title,
+            idea: job.idea,
+            turned: job.turned,
+            tries: triesIn(job.patterns),
+            mask: maskIn(job.mask),
+            failed: job.failed,
+          } as MakingFacts),
+    finishedAt: (job?.finishedAt ?? null) as Date | null,
+  };
+}
+
+/** The ask a waiting room is about: its latest, which is the running one if one runs. */
+export async function latestAsk(
+  db: Reader,
+  roomId: string,
+): Promise<AskWithJob> {
+  const [row] = await db
+    .select(columns)
+    .from(asks)
+    .leftJoin(jobs, eq(jobs.askId, asks.askId))
+    .where(eq(asks.roomId, roomId))
+    .orderBy(desc(asks.askedAt), sql`${asks.endedAt} desc nulls first`)
+    .limit(1);
+  // A waiting room is made with an ask in it, and an ask goes only with its waiting room.
+  return askFrom(row!);
+}
+
+export async function runningAsk(
+  db: Reader,
+  userId: string,
+): Promise<AskRow | null> {
+  const [row] = await db
+    .select(askColumns)
+    .from(asks)
+    .where(and(eq(asks.askedBy, userId), isNull(asks.endedAt)));
+  return (row as AskRow | undefined) ?? null;
+}
+
+/** The ask that made a puzzle, and whether the account that asked is still there. */
+export async function askOfPuzzle(
+  db: Reader,
+  puzzleId: string,
+): Promise<
+  (AskWithJob & { readonly name: string | null; readonly gone: boolean }) | null
+> {
+  const [row] = await db
+    .select({
+      ...columns,
+      name: users.displayName,
+      gone: sql<boolean>`${rooms.closedAt} is not null`,
+    })
+    .from(asks)
+    .innerJoin(rooms, eq(rooms.roomId, asks.roomId))
+    .innerJoin(users, eq(users.userId, asks.askedBy))
+    .leftJoin(jobs, eq(jobs.askId, asks.askId))
+    .where(eq(asks.puzzleId, puzzleId))
+    .orderBy(desc(asks.endedAt))
+    .limit(1);
+  return row === undefined
+    ? null
+    : { ...askFrom(row), name: row.name, gone: row.gone };
+}
+
+/** Write an ask down. Null when the person, or the waiting room, has one running already. */
+export async function addAsk(
+  tx: DbTx,
+  ask: typeof asks.$inferInsert,
+): Promise<string | null> {
+  const [added] = await tx
+    .insert(asks)
+    .values(ask)
+    .onConflictDoNothing()
+    .returning({ askId: asks.askId });
+  return added?.askId ?? null;
+}
+
+export async function endAsk(
+  tx: DbTx,
+  askId: string,
+  how: "landed" | "stopped" | "failed",
+  at: Date,
+  puzzleId: string | null = null,
+): Promise<void> {
+  await tx
+    .update(asks)
+    .set({ endedAt: at, endedHow: how, puzzleId })
+    .where(eq(asks.askId, askId));
+}
+
+/** False when there is no such ask of theirs. */
+export async function setWordsPrivate(
+  db: Db,
+  askId: string,
+  userId: string,
+  wordsPrivate: boolean,
+): Promise<boolean> {
+  const { rowCount } = await db
+    .update(asks)
+    .set({ wordsPrivate })
+    .where(and(eq(asks.askId, askId), eq(asks.askedBy, userId)));
+  return rowCount === 1;
+}
+
+// The line
+
+const other = alias(asks, "other");
+const notTakenUp = (ask: typeof asks | typeof other) =>
+  and(
+    isNull(ask.endedAt),
+    sql`not exists (select 1 from ${jobs} where ${jobs.askId} = ${ask.askId})`,
+  );
+
+/** How many asks no maker has taken up. */
+export const inLine = (db: Reader): Promise<number> =>
+  db.$count(asks, notTakenUp(asks));
+
+/** How many of them were asked before this one. */
+export async function aheadOf(
+  db: Reader,
+  { askId, askedAt }: Pick<AskRow, "askId" | "askedAt">,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(other)
+    .where(
+      and(
+        notTakenUp(other),
+        sql`(${other.askedAt}, ${other.askId}) < (${askedAt.toISOString()}::timestamptz, ${askId}::uuid)`,
+      ),
+    );
+  return row!.n;
+}
+
+/** When a maker last said that it is running. */
+export async function lastBeat(db: Reader): Promise<Date | null> {
+  const [row] = await db.select({ at: slopMaker.beatAt }).from(slopMaker);
+  return row?.at ?? null;
+}
+
+/** How many recent puzzles the usual time is taken from, and the fewest that say anything. */
+const RECENT = 20;
+const ENOUGH = 5;
+
+/** The middle time of the last few puzzles of a size, in whole seconds, or null for too few. */
+export async function usualSeconds(
+  db: Reader,
+  size: SlopSize,
+): Promise<number | null> {
+  const recent = db
+    .select({
+      seconds:
+        sql<number>`extract(epoch from ${asks.endedAt} - ${asks.askedAt})`.as(
+          "seconds",
+        ),
+    })
+    .from(asks)
+    .where(and(eq(asks.size, size), eq(asks.endedHow, "landed")))
+    .orderBy(desc(asks.endedAt))
+    .limit(RECENT)
+    .as("recent");
+  const [row] = await db
+    .select({
+      made: sql<number>`count(*)::int`,
+      middle: sql<
+        number | null
+      >`percentile_cont(0.5) within group (order by ${recent.seconds})`,
+    })
+    .from(recent);
+  return row!.made < ENOUGH ? null : Math.round(row!.middle!);
+}
+
+// The turn into a game
+
+/** Waiting rooms whose maker has finished, one way or the other, with nobody having looked since. */
+export async function roomsToSettle(
+  db: Reader,
+  limit: number,
+): Promise<readonly string[]> {
+  const found = await db
+    .select({ roomId: asks.roomId })
+    .from(asks)
+    .innerJoin(jobs, eq(jobs.askId, asks.askId))
+    .where(and(isNull(asks.endedAt), inArray(jobs.state, ["done", "failed"])))
+    .orderBy(asc(jobs.finishedAt))
+    .limit(limit);
+  return found.map((row) => row.roomId);
+}
+
+/** The finished puzzle, answers and clues included. Read once, to become a game (INV-6). */
+export async function documentOf(tx: DbTx, askId: string): Promise<unknown> {
+  const [row] = await tx
+    .select({ document: jobs.document })
+    .from(jobs)
+    .where(eq(jobs.askId, askId));
+  return row?.document;
+}
+
+export async function setGame(
+  tx: DbTx,
+  roomId: string,
+  gameId: string,
+): Promise<void> {
+  await tx.update(rooms).set({ gameId }).where(byId(roomId));
+}
+
+/** The game, and where one person stands in it. */
+export async function gameFactsFor(
+  db: Reader,
+  gameId: string,
+  userId: string,
+): Promise<SlopGameFacts> {
+  const [row] = await db
+    .select({
+      completedAt: gameState.completedAt,
+      abandonedAt: gameState.abandonedAt,
+      seated: sql<boolean>`exists (select 1 from ${memberships}
+        where ${memberships.gameId} = ${games.gameId} and ${memberships.userId} = ${userId})`,
+      barred: sql<boolean>`exists (select 1 from ${gameDenylist}
+        where ${gameDenylist.gameId} = ${games.gameId} and ${gameDenylist.userId} = ${userId})`,
+    })
+    .from(games)
+    .leftJoin(gameState, eq(gameState.gameId, games.gameId))
+    .where(eq(games.gameId, gameId));
+  return {
+    completedAt: iso(row!.completedAt),
+    abandonedAt: iso(row!.abandonedAt),
+    seated: row!.seated,
+    barred: row!.barred,
+  };
+}
+
+/** How a game stands, and the names of who has a seat, or had one when it was solved. */
+export async function gameAndNames(
+  db: Reader,
+  gameId: string,
+): Promise<{
+  readonly game: Pick<SlopGameFacts, "completedAt" | "abandonedAt">;
+  readonly names: readonly (string | null)[];
+}> {
+  const [state] = await db
+    .select({
+      completedAt: gameState.completedAt,
+      abandonedAt: gameState.abandonedAt,
+    })
+    .from(gameState)
+    .where(eq(gameState.gameId, gameId));
+  const completedAt = state?.completedAt ?? null;
+  const seated = await db
+    .select({ name: users.displayName })
+    .from(memberships)
+    .innerJoin(users, eq(users.userId, memberships.userId))
+    .where(
+      and(
+        eq(memberships.gameId, gameId),
+        completedAt === null
+          ? undefined
+          : sql`${memberships.joinedAt} <= ${completedAt.toISOString()}::timestamptz`,
+      ),
+    )
+    .orderBy(asc(memberships.joinedAt), asc(memberships.userId));
+  return {
+    game: {
+      completedAt: iso(completedAt),
+      abandonedAt: iso(state?.abandonedAt ?? null),
+    },
+    names: seated.map((row) => row.name),
+  };
+}
+
+export async function nameOf(
+  db: Reader,
+  userId: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ name: users.displayName })
+    .from(users)
+    .where(eq(users.userId, userId));
+  return row?.name ?? null;
+}
+
+// An account that goes, and time that passes
+
+/** Hold every waiting room a person is in, their own among them, in order of id. */
+export async function lockRoomsOf(tx: DbTx, userId: string): Promise<void> {
+  await tx
+    .select({ roomId: rooms.roomId })
+    .from(rooms)
+    .where(
+      inArray(
+        rooms.roomId,
+        tx
+          .select({ roomId: people.roomId })
+          .from(people)
+          .where(eq(people.userId, userId)),
+      ),
+    )
+    .orderBy(asc(rooms.roomId))
+    .for("update");
+}
+
+/** Take a person out of every waiting room, close the ones they opened and erase what they typed. */
+export async function eraseFrom(
+  tx: DbTx,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  const at = now.toISOString();
+  await tx
+    .update(asks)
+    .set({
+      words: null,
+      endedAt: sql`coalesce(${asks.endedAt}, ${at}::timestamptz)`,
+      endedHow: sql`coalesce(${asks.endedHow}, 'stopped')`,
+    })
+    .where(eq(asks.askedBy, userId));
+  await tx
+    .update(rooms)
+    .set({ closedAt: now })
+    .where(and(eq(rooms.hostId, userId), isNull(rooms.closedAt)));
+  await tx.delete(people).where(eq(people.userId, userId));
+}
+
+/**
+ * Delete some of the waiting rooms with no game whose every ask ended before a time. The rooms are held
+ * first and their asks looked at again after, so one that somebody has just asked in stays.
+ */
+export function deleteOldRooms(
+  db: Db,
+  before: Date,
+  limit: number,
+): Promise<number> {
+  const old = and(
+    isNull(rooms.gameId),
+    lt(rooms.createdAt, before),
+    notExists(
+      db
+        .select({ one: sql`1` })
+        .from(asks)
+        .where(
+          and(
+            eq(asks.roomId, rooms.roomId),
+            sql`(${asks.endedAt} is null or ${asks.endedAt} >= ${before.toISOString()}::timestamptz)`,
+          ),
+        ),
+    ),
+  );
+  return db.transaction(async (tx) => {
+    const found = await tx
+      .select({ roomId: rooms.roomId })
+      .from(rooms)
+      .where(old)
+      .limit(limit)
+      .for("update", { skipLocked: true });
+    if (found.length === 0) return 0;
+    const { rowCount } = await tx.delete(rooms).where(
+      and(
+        inArray(
+          rooms.roomId,
+          found.map((row) => row.roomId),
+        ),
+        old,
+      ),
+    );
+    return rowCount ?? 0;
+  });
+}

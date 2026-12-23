@@ -20,6 +20,8 @@ import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
 import { crewsRoutes } from "./crews/routes";
 import { leaveEveryCrew } from "./crews/people";
 import { hasCrews } from "./crews/repository";
+import { slopRoutes } from "./slop/routes";
+import { forgetPerson } from "./slop/upkeep";
 import { deleteMakersWork } from "./studio/publishing";
 import { studioRoutes } from "./studio/routes";
 
@@ -126,11 +128,14 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   const { crews, invitations } = crewsRoutes(deps);
   app.route("/crews", crews);
   app.route("/invitations", invitations);
+  // Slop (PROTOCOL.md section 12e): asking for a puzzle, waiting for it together, and its one secret link.
+  app.route("/slop", slopRoutes(deps));
   app.route(
     "/account",
     identityRoutes(deps, [
       deleteMakersWork,
       (tx, userId) => leaveEveryCrew(tx, userId, deps.clock?.() ?? new Date()),
+      (tx, userId) => forgetPerson(tx, userId, deps.clock?.() ?? new Date()),
     ]),
   );
   // Self display identity (DESIGN.md name-onboarding, PROTOCOL.md §12): the caller's own name
