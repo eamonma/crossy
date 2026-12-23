@@ -149,8 +149,15 @@
   width: var(--p);
   height: var(--p);
 }
+/* A chair is 0.135 of the board and stands all but wholly outside, so with one on each side the picture is
+   a quarter more than the board. */
 .ng-board[data-places] {
-  --p: min(100cqw - 6.75rem, 100cqh - 5.25rem);
+  --p: min(
+    100cqw - 6.75rem,
+    100cqh - 5.25rem,
+    (100cqw - 1rem) / 1.25,
+    (100cqh - 1rem) / 1.25
+  );
 }
 /* On a wide page the names stand outside the chairs. */
 .ng[data-wide] .ng-board {
@@ -290,6 +297,18 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0.625rem;
+  cursor: pointer;
+}
+/* The radio button is the tile: unseen, and as big as what is pressed, for a finger, a pointer and the
+   frame a screen reader draws round what it is on. */
+.ng-tile > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 .ng-art {

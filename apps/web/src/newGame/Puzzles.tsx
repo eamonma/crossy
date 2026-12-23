@@ -67,7 +67,6 @@ function Tile({
       <input
         type="radio"
         name={name}
-        className="sr-only"
         aria-label={spoken(item)}
         data-puzzle={puzzleId}
         checked={chosen}
