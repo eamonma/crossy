@@ -696,6 +696,13 @@ block. The solving room binds none.
 an open puzzle, beside its store. On a phone the letter keys are a panel of their own, and they
 type through the same one.
 
+**Asked for an entry.** While a clue is written the grid can be asked for an entry to name in it
+(`board/asking.ts`, one an open puzzle, like its input). Until it has one, a press names an entry and
+does not move the cursor, the black square tool is out of hand, and a line stands round the grid.
+Whoever asks keeps the keyboard and hands on the grid's own keys, so arrows and Tab choose, Enter
+names and Escape calls it off, with the caret still in the clue. A square in two entries means the
+one that starts there, else the one that runs the way the asker's does, and the other is offered.
+
 ## 10. State
 
 | State                                                      | Owner                                                    | How the grid gets it          |

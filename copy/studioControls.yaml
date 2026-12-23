@@ -21,6 +21,19 @@ messages:
   studioControls.writeClue:
     text: "Write clue"
     note: "Command. It opens the Clues panel with the keyboard in the clue field."
+  studioControls.nameEntry:
+    text: "Add entry name to clue"
+    note: "Command. The next entry pressed in the grid has its name put in the clue being written, like 17-Across."
+  studioControls.writeSee:
+    text: "Write “{clue}” for {entries}"
+    args: { clue: string, entries: string }
+    note: "Command, on an entry whose clue starts like With 122-Across. clue is the clue it writes, like See 17-Across, and entries are the rest of the answer, like 122 Across."
+  studioControls.star:
+    text: "Star theme clues"
+    note: "Command. Puts an asterisk at the start of the clue of every theme entry but the revealer."
+  studioControls.unstar:
+    text: "Take off the stars"
+    note: "Command. Takes the asterisk off every clue that starts with one."
   studioControls.lockEntry:
     text: "Lock entry"
     note: "Command. Autofill and fixes then leave the entry's letters alone."
@@ -217,6 +230,12 @@ messages:
   studioControls.not.filled:
     text: "This entry isn't filled"
     note: "Why Write clue or Look up cannot run."
+  studioControls.not.themeClues:
+    text: "No theme clues yet"
+    note: "Why Star theme clues cannot run: no theme entry in the grid has a clue."
+  studioControls.not.unstarred:
+    text: "Every theme clue has a star"
+    note: "Why Star theme clues cannot run."
   studioControls.not.gridFilled:
     text: "Every entry is filled"
     note: "Why Go to next unfilled entry or Autofill grid cannot run."

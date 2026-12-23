@@ -363,6 +363,12 @@ Where the written form comes from, in order:
 - **Import and export.** ipuz carries `answer` and `enumeration` per clue; .jpz a word's
   `solution="Big Ben"` and a clue's `format`; .xd the letters only; .puz nothing.
 
+**What a clue says is read from its text and references,** never stored beside it, so it is the same
+whoever typed it. "With 122-Across, …" says the answer goes on in 122 Across; "See 17-Across" and
+nothing more says where the clue is. A star is an asterisk at the start, by the one test solving has
+(DESIGN.md D26). Writing "See 17-Across" is `addClue`, and it goes only where there is no clue.
+Stars are `editClue`. Each is one undo step over several answers.
+
 ### 3.5 Clues from more than one source
 
 A record holds any number of candidate clues. Each says where it came from and whether the maker

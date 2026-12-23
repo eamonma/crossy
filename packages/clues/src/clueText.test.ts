@@ -1,6 +1,7 @@
 // A clue's text: styled runs and references that follow their entries.
 import { describe, expect, it } from "vitest";
 import {
+  asksForEntry,
   insertedRange,
   linkReferences,
   numberLookup,
@@ -124,4 +125,28 @@ describe("tidying when the maker leaves the field", () => {
   it("leaves nothing of a clue that is only spaces", () => {
     expect(tidyParts([{ t: "   " }])).toEqual([]);
   });
+});
+
+describe("words that wait for an entry's name", () => {
+  it.each([
+    "See ",
+    "With ",
+    "*With ",
+    "Night light (see ",
+    "A night sky, with ",
+    "With 5-Across and ",
+    "With 5- and ",
+    "With 5-, ",
+    "With 5-Across & ",
+  ])("%s", (text) => expect(asksForEntry(text)).toBe(true));
+  it.each([
+    "",
+    "See",
+    "Oversee ",
+    "Goes well with ",
+    "With 5-Across, ",
+    "Salt and ",
+    "Class of 1999 and ",
+    "See the ",
+  ])("not %s", (text) => expect(asksForEntry(text)).toBe(false));
 });

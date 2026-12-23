@@ -12,6 +12,8 @@ import {
   unlinkedReferences,
 } from "./clueText";
 import type { Answers, Clue, Dir, EntryView, Letters } from "./model";
+import { restIn, seeIn } from "./splits";
+import { namesStarred, starsIn } from "./stars";
 
 /** `entry` and `entries` are indexes into the puzzle's entries. */
 export type ClueWarning =
@@ -38,6 +40,10 @@ export type ClueWarning =
   | { code: "referenceSelf" }
   | { code: "referenceChanged"; entry: number; was: Letters }
   | { code: "referenceMissing"; number: number; dir: Dir }
+  /** The clue only says "See 17-Across", and the clue there says nothing of this entry. */
+  | { code: "seeUnanswered"; entry: number }
+  /** The clue speaks of the starred clues. `count` theme clues have no star, or no clue has one. */
+  | { code: "starsMissing"; count: number; none: boolean }
   | { code: "endsWithPeriod" }
   | { code: "startsLowerCase" }
   | { code: "themeMark"; missing: boolean }
@@ -252,6 +258,9 @@ export function checkClues(input: ClueCheckInput): ClueWarning[][] {
     const crossing = new Set(entry.crossings);
     const parts = partsOf(entry, answers, definitionOf);
     const found: ClueWarning[] = [...containsAnswer(checked, parts)];
+    // "See 17-Across" says nothing of its own answer, and every part of a long one says it.
+    const sends = seeIn(clue.parts);
+    const says = sends.length === 0;
 
     const twins = (
       byText.get(
@@ -260,7 +269,7 @@ export function checkClues(input: ClueCheckInput): ClueWarning[][] {
           .replace(/[^a-z0-9]+/g, " ")
           .trim(),
       ) ?? []
-    ).filter((i) => i !== index);
+    ).filter((i) => i !== index && says);
     if (twins.length > 0) found.push({ code: "sameClue", entries: twins });
 
     for (const word of distinctive(checked.words)) {
@@ -293,12 +302,15 @@ export function checkClues(input: ClueCheckInput): ClueWarning[][] {
       });
     }
 
-    const always = onlyForm(definition);
+    // Nor is the clue for a whole answer about the part of it that is here.
+    const whole = says && restIn(clue.parts).length === 0;
+    const always = whole ? onlyForm(definition) : null;
     if (always === "plural" && !readsPlural(checked))
       found.push({ code: "notPlural", letters });
     if (always === "past" && !readsPast(checked))
       found.push({ code: "notPast", letters });
     if (
+      whole &&
       (SHORT_FORMS.has(letters) || !/[AEIOUY]/.test(letters)) &&
       !SHORT_HINT.test(text) &&
       !/\babbr\.?\s*$/i.test(text)
@@ -309,6 +321,20 @@ export function checkClues(input: ClueCheckInput): ClueWarning[][] {
     if (lines > PRINT_LINES) found.push({ code: "long", lines });
 
     found.push(...referenceWarnings(checked, entries));
+    for (const { ref } of sends) {
+      const there = all.find((c) => placeKey(c.entry) === placeKey(ref));
+      const back = there?.clue.parts.some(
+        (p) => isReference(p) && placeKey(p.ref) === placeKey(entry),
+      );
+      if (there !== undefined && there !== checked && !back)
+        found.push({ code: "seeUnanswered", entry: there.index });
+    }
+    if (namesStarred(clue.parts)) {
+      const { without, starred } = starsIn(entries, answers);
+      const count = without.filter((w) => w.letters !== letters).length;
+      if (count > 0 || starred.length === 0)
+        found.push({ code: "starsMissing", count, none: starred.length === 0 });
+    }
 
     if (
       /\.\s*$/.test(text) &&
