@@ -188,7 +188,7 @@ messages:
     args: { line: string }
     note: Under the title when Slop would not make a puzzle about the words as typed and made a puzzle about something near instead. line is one sentence saying what the puzzle is about now, written for each puzzle, for example "The puzzle is about bosses in general."
   slop.wait.namesSomeone:
-    text: The words name someone, so only you can read the words. Turn the switch off to let friends read the words too.
+    text: Private because the words name someone. Turn the switch off to let friends read the words.
     note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
 
   slop.wait.change:
@@ -219,7 +219,7 @@ messages:
   # What is being done
 
   slop.line.ahead:
-    text: "{count, plural, one {# puzzle to make first} other {# puzzles to make first}}"
+    text: "{count, plural, one {# puzzle ahead of yours} other {# puzzles ahead of yours}}"
     args: { count: number }
     note: While other people's puzzles are made before the puzzle in the waiting room is started. count is how many.
   slop.line.finding:
@@ -263,7 +263,7 @@ messages:
     text: Slop couldn't finish the puzzle
     note: For everyone, when the puzzle could not be made. Friends also read the line when Slop refused the words, which is never said to friends.
   slop.over.noCrossword:
-    text: Slop found no crossword in the words
+    text: Slop couldn't make a crossword from the words
     note: For everyone, when the words gave nothing a crossword can be made of, such as "the".
   slop.over.refused:
     text: Slop won't make a puzzle from the words
@@ -275,7 +275,7 @@ messages:
     text: Name a person, a place or an event, then ask again.
     note: Under slop.over.noCrossword, for the person who asked.
   slop.over.againBody:
-    text: The words are still here. Everyone can stay in the waiting room.
+    text: Try the same words again, or change the words. Everyone can stay in the waiting room.
     note: Under slop.over.stoppedYou and slop.over.unfinished, for the person who asked.
   slop.over.friendBody:
     text: "{name} can ask again. Stay in the waiting room to see the next puzzle."

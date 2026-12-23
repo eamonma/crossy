@@ -6815,10 +6815,10 @@ export const slop = {
      */
     turned: (args: { line: string }): string => "Slop changed the subject. " + args.line,
     /**
-     * The words name someone, so only you can read the words. Turn the switch off to let friends read the words too.
+     * Private because the words name someone. Turn the switch off to let friends read the words.
      * Note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
      */
-    namesSomeone: "The words name someone, so only you can read the words. Turn the switch off to let friends read the words too.",
+    namesSomeone: "Private because the words name someone. Turn the switch off to let friends read the words.",
     /**
      * Change the words
      * Note: Button for the person who asked. Opens the field with the words in place, to ask for a different puzzle in the same waiting room. At most 24 characters.
@@ -6862,15 +6862,15 @@ export const slop = {
   },
   line: {
     /**
-     * {count, plural, one {# puzzle to make first} other {# puzzles to make first}}
+     * {count, plural, one {# puzzle ahead of yours} other {# puzzles ahead of yours}}
      * Note: While other people's puzzles are made before the puzzle in the waiting room is started. count is how many.
      */
     ahead: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return integer.format(args.count) + " puzzle to make first";
+          return integer.format(args.count) + " puzzle ahead of yours";
         default:
-          return integer.format(args.count) + " puzzles to make first";
+          return integer.format(args.count) + " puzzles ahead of yours";
       }
     },
     /**
@@ -6938,10 +6938,10 @@ export const slop = {
      */
     unfinished: "Slop couldn’t finish the puzzle",
     /**
-     * Slop found no crossword in the words
+     * Slop couldn't make a crossword from the words
      * Note: For everyone, when the words gave nothing a crossword can be made of, such as "the".
      */
-    noCrossword: "Slop found no crossword in the words",
+    noCrossword: "Slop couldn’t make a crossword from the words",
     /**
      * Slop won't make a puzzle from the words
      * Note: For the person who asked and nobody else, when the words ask for something hateful or harmful.
@@ -6958,10 +6958,10 @@ export const slop = {
      */
     noCrosswordBody: "Name a person, a place or an event, then ask again.",
     /**
-     * The words are still here. Everyone can stay in the waiting room.
+     * Try the same words again, or change the words. Everyone can stay in the waiting room.
      * Note: Under slop.over.stoppedYou and slop.over.unfinished, for the person who asked.
      */
-    againBody: "The words are still here. Everyone can stay in the waiting room.",
+    againBody: "Try the same words again, or change the words. Everyone can stay in the waiting room.",
     /**
      * {name} can ask again. Stay in the waiting room to see the next puzzle.
      * Note: For a friend, under the line saying there is no puzzle. name is the person who asked.
