@@ -38,6 +38,7 @@ Each answer:
 - has between ${LEAST[size]} and ${size} letters, not counting spaces and punctuation. No digits.
 - shares no main word with another answer.
 - could be read aloud at breakfast.
+- is spelled the American way.
 Never use a company, a product or a living celebrity unless the request does.
 If the request gives details of a person's life, use those as answers where they are words others could work out from a clue.
 On an easy puzzle every answer is a word or phrase everybody knows.
@@ -70,8 +71,8 @@ export function wordsUser(
 export const PICK = `You read the answers of some crossword grids before anyone writes clues. The answers of all the grids are in one list, under the level the board is to be. An answer is an unbroken run of letters and may be several words (IGIVEUP is "I give up"). Make two lists.
 
 "bad": answers no editor would print. Give a kind for each:
-- "crude": sexual, about toilets or bodies, a slur, drug slang, or a phrase people snigger at (CUTSONE). Read it aloud to a table with a grandmother and a ten-year-old at it.
-- "unpleasant": illness, death, violence, a cruel person from history: it would spoil a breakfast.
+- "crude": sexual, about toilets or bodies, a slur, slang with an ugly history, drug slang, or a phrase people snigger at (CUTSONE). Read it aloud to a table with a grandmother and a ten-year-old at it.
+- "unpleasant": illness and the words doctors have for it, death, violence, a cruel person from history: it would spoil a breakfast.
 - "not a phrase": people do not say or write it as one thing. It is words that happen to stand together (EATSOUP, BLUESHOE), or a verb phrase cut where nobody would cut it.
 - "forced form": a plural, prefix, tense or spelling nobody uses, though the base word is fine.
 - "unknown": a term or an abbreviation that most well-read grown-ups have never met, or have met and could not say what it is (PROTACTINIUM, ETUI). When the board is to be easy, anything a twelve-year-old would not know as well.
