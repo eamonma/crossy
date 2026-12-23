@@ -12,18 +12,20 @@ edit to this file.
 
 ## Event vocabulary v1
 
-| Event               | Emitted by | When                                                                           |
-| ------------------- | ---------- | ------------------------------------------------------------------------------ |
-| `room_created`      | api        | a game is created                                                              |
-| `room_joined`       | session    | a member's first live socket; a reconnect after a full disconnect counts again |
-| `socket_closed`     | session    | a socket closes; skipped for a pre-handshake socket (no identity to key on)    |
-| `solve_completed`   | session    | the actor emits `gameCompleted`                                                |
-| `room_abandoned`    | session    | a game reaches `abandoned`                                                     |
-| `signed_in`         | clients    | an interactive sign-in completes (an OAuth return, a guest sign-in)            |
-| `app_opened`        | clients    | boot, once per open                                                            |
-| `crew_made`         | api        | a crew is made; not when `POST /crews` answers with one that exists            |
-| `crew_joined`       | api        | a person comes into a crew; `by` is `link` or `asked`                          |
-| `crew_game_started` | api        | a game is created for a crew, beside its `room_created`                        |
+| Event               | Emitted by | When                                                                            |
+| ------------------- | ---------- | ------------------------------------------------------------------------------- |
+| `room_created`      | api        | a game is created                                                               |
+| `room_joined`       | session    | a member's first live socket; a reconnect after a full disconnect counts again  |
+| `socket_closed`     | session    | a socket closes; skipped for a pre-handshake socket (no identity to key on)     |
+| `solve_completed`   | session    | the actor emits `gameCompleted`                                                 |
+| `room_abandoned`    | session    | a game reaches `abandoned`                                                      |
+| `signed_in`         | clients    | an interactive sign-in completes (an OAuth return, a guest sign-in)             |
+| `app_opened`        | clients    | boot, once per open                                                             |
+| `crew_made`         | api        | a crew is made; not when `POST /crews` answers with one that exists             |
+| `crew_joined`       | api        | a person comes into a crew; `by` is `link` or `asked`                           |
+| `crew_game_started` | api        | a game is created for a crew, beside its `room_created`                         |
+| `slop_asked`        | api        | somebody asks Slop for a puzzle; carries `size` and `level`                     |
+| `slop_ended`        | api        | that ask ends; `how` is `landed`, `stopped` or `failed`, and `seconds` how long |
 
 Autocapture and pageviews run on the web client alongside this table; they lift
 interaction shape, never content (see the INV-6 posture below).
@@ -77,6 +79,20 @@ room is part of it. Coming into a crew's room is `room_joined`, like any other.
   address before an event is sent, as it does a Studio puzzle's id. That line ships in the same change
   as the page.
 
+## Slop
+
+The two Slop events above carry ids, a size, a level, how it ended and how long it took. The game a
+puzzle becomes is `room_created`, like any other, and coming into it is `room_joined`.
+
+- What somebody typed never rides an event, nor does a title or an idea, which say what was typed.
+- Only that an ask failed is sent, not that the words were refused, turned, kept or named someone. Those
+  are private to the person who asked (PROTOCOL.md section 12e).
+- Nobody waiting sends an event. Who was there is not a question we have.
+- The address of a waiting room's link, `/slop/{token}`, is a secret. The web adapter takes the token off
+  every address before an event is sent, as it does a crew's. That line ships in the same change as the
+  page. The words, the title and the patterns are under `ph-no-capture`.
+- The maker sends no event. What it logs is ids, a step, a code and times (INV-S11).
+
 ## The port standard
 
 Every codebase consumes an Analytics port; the vendor SDK is confined to the adapter
@@ -98,10 +114,12 @@ PostHog holds the rules; the API reads them and nothing else does. Clients read 
 from `GET /me` (PROTOCOL.md section 12, "Features"), so the server and the client agree,
 an ad blocker cannot hide a feature, and the API can refuse a gated route.
 
-| Flag     | Turns on                                                                                                                                                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `studio` | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself is open to anyone with its address ("The Studio" above) |
-| `crews`  | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                                     |
+| Flag         | Turns on                                                                                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `studio`     | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself is open to anyone with its address ("The Studio" above) |
+| `crews`      | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                                     |
+| `slop`       | the gallery and asking for a puzzle (PROTOCOL.md section 12e). Waiting, joining by the link and playing ask for no flag                                                                                                           |
+| `slopmaking` | anything new being made. Off, the gallery stays open and an ask is answered `SLOP_CLOSED`; what is being made finishes                                                                                                            |
 
 - **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's
   name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`

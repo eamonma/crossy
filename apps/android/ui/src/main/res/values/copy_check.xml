@@ -39,10 +39,10 @@
     <!-- What the person who asked sees while the others decide. -->
     <string name="check_vote_waiting">Waiting for the room</string>
     <!-- Button that votes to check the puzzle now. A small button; keep it short. -->
-    <string name="check_vote_check_it">Check it</string>
+    <string name="check_vote_check_it">Check puzzle</string>
     <!-- Button that votes not to check, so the room keeps solving. A small button; keep it short. -->
     <string name="check_vote_keep_solving">Keep solving</string>
-    <!-- Part of the spoken summary of the faces on the vote. names is the people who voted Check it, as a list; count is how many. -->
+    <!-- Part of the spoken summary of the faces on the vote. names is the people who voted Check puzzle, as a list; count is how many. -->
     <plurals name="check_vote_voters_check_it">
         <item quantity="one">%2$s voted check</item>
         <item quantity="other">%2$s voted check</item>
@@ -68,7 +68,7 @@
     <string name="check_vote_closed__rejected">The room keeps solving</string>
     <string name="check_vote_closed__expired">The vote lapsed</string>
     <string name="check_vote_closed__other">Vote ended, the grid changed</string>
-    <!-- Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took. -->
+    <!-- Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took. -->
     <string name="check_vote_tally">%1$,d of %2$,d</string>
     <!-- Announced to the person who asked, when the vote opens. -->
     <string name="check_vote_announce_proposed">Check proposed. Waiting for the room.</string>
@@ -89,7 +89,7 @@
     <string name="check_vote_announce_closed__rejected">The room keeps solving.</string>
     <string name="check_vote_announce_closed__expired">The vote lapsed.</string>
     <string name="check_vote_announce_closed__other">Vote ended, the grid changed.</string>
-    <!-- Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took. -->
+    <!-- Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took. -->
     <string name="check_vote_announce_closed_tally__rejected">The room keeps solving. %2$,d of %3$,d.</string>
     <string name="check_vote_announce_closed_tally__grid_broken">Vote ended, the grid changed. %2$,d of %3$,d.</string>
     <string name="check_vote_announce_closed_tally__other">The vote lapsed. %2$,d of %3$,d.</string>

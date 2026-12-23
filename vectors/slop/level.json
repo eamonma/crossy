@@ -1,0 +1,433 @@
+[
+  {
+    "name": "the board a solver found hard: four hard clues, all joined. Hard, and neither of the others",
+    "given": {
+      "mask": [
+        "....#....",
+        "....#....",
+        "....#....",
+        "#........",
+        "###...###",
+        "........#",
+        "....#....",
+        "....#....",
+        "....#...."
+      ],
+      "across": "oooxoooxooolool",
+      "down": "oooxxoooooooooo",
+      "names": ["12A", "25A", "2D", "3D"]
+    },
+    "measured": {
+      "clues": 30,
+      "once": 24,
+      "hard": 4,
+      "joined": 4,
+      "fewestWaysIn": 5
+    },
+    "then": {
+      "easy": ["tooManyHard", "tooManyJoined"],
+      "medium": ["tooManyAtOnce", "tooManyHard", "tooManyJoined"],
+      "hard": []
+    }
+  },
+  {
+    "name": "the board the same solver found right, a Wednesday's mix: half at once, and none that never came",
+    "given": {
+      "mask": [
+        "....#....",
+        "....#....",
+        "....#....",
+        "........#",
+        "###...###",
+        "#........",
+        "....#....",
+        "....#....",
+        "....#...."
+      ],
+      "across": "olollolllllollo",
+      "down": "lollloooooooooo",
+      "names": ["2D", "8D"]
+    },
+    "measured": {
+      "clues": 30,
+      "once": 16,
+      "hard": 0,
+      "joined": 0,
+      "fewestWaysIn": 4
+    },
+    "then": {
+      "easy": ["tooFewAtOnce"],
+      "medium": [],
+      "hard": ["tooFewHard", "tooFewJoined"]
+    }
+  },
+  {
+    "name": "a Monday: most at once",
+    "given": {
+      "mask": [
+        "....##...",
+        "....#....",
+        "....#....",
+        ".........",
+        "###...###",
+        ".........",
+        "....#....",
+        "....#....",
+        "...##...."
+      ],
+      "across": "loooooloooooooo",
+      "down": "loolooolooooooo",
+      "names": ["18D", "23A"]
+    },
+    "measured": {
+      "clues": 30,
+      "once": 25,
+      "hard": 0,
+      "joined": 0,
+      "fewestWaysIn": 6
+    },
+    "then": {
+      "easy": [],
+      "medium": ["tooManyAtOnce"],
+      "hard": ["tooFewHard", "tooFewJoined"]
+    }
+  },
+  {
+    "name": "seven in ten at once, to the clue, and one hard clue with help all round it: Easy",
+    "given": {
+      "mask": [
+        "....#....",
+        "....#....",
+        "....#....",
+        "........#",
+        "###...###",
+        "#........",
+        "....#....",
+        "....#....",
+        "....#...."
+      ],
+      "across": "oooolollxoooolo",
+      "down": "loooloolooooolo"
+    },
+    "measured": {
+      "clues": 30,
+      "once": 21,
+      "hard": 1,
+      "joined": 1,
+      "fewestWaysIn": 5
+    },
+    "then": {
+      "easy": [],
+      "medium": ["tooManyAtOnce"],
+      "hard": ["tooFewHard", "tooFewJoined"]
+    }
+  },
+  {
+    "name": "the same four, moved apart: no longer as tough as the board they came from, and still too many for the others",
+    "given": {
+      "mask": [
+        "....#....",
+        "....#....",
+        "....#....",
+        "#........",
+        "###...###",
+        "........#",
+        "....#....",
+        "....#....",
+        "....#...."
+      ],
+      "across": "xoxooooooooxoox",
+      "down": "ooooooooooooooo",
+      "names": ["12A", "25A", "2D", "3D"]
+    },
+    "measured": {
+      "clues": 30,
+      "once": 26,
+      "hard": 4,
+      "joined": 1,
+      "fewestWaysIn": 5
+    },
+    "then": {
+      "easy": ["tooManyHard"],
+      "medium": ["tooManyAtOnce", "tooManyHard"],
+      "hard": ["tooFewJoined"]
+    }
+  },
+  {
+    "name": "two names cross: no level takes it, though one of them came at once",
+    "given": {
+      "mask": [
+        "....#....",
+        "....#....",
+        "....#....",
+        "#........",
+        "###...###",
+        "........#",
+        "....#....",
+        "....#....",
+        "....#...."
+      ],
+      "across": "oooxoooxooolool",
+      "down": "oooxxoooooooooo",
+      "names": ["9A", "2D"]
+    },
+    "measured": {
+      "clues": 30,
+      "once": 24,
+      "hard": 4,
+      "joined": 4,
+      "fewestWaysIn": 5
+    },
+    "then": {
+      "easy": ["tooManyHard", "tooManyJoined", "namesCross"],
+      "medium": ["tooManyAtOnce", "tooManyHard", "tooManyJoined", "namesCross"],
+      "hard": ["namesCross"]
+    }
+  },
+  {
+    "name": "a corner with no way in: no level takes it",
+    "given": {
+      "mask": [
+        "....#....",
+        "....#....",
+        "....#....",
+        "#........",
+        "###...###",
+        "........#",
+        "....#....",
+        "....#....",
+        "....#...."
+      ],
+      "across": "oooxoooxllololl",
+      "down": "oooxxoooolllooo",
+      "names": ["12A", "25A", "2D", "3D"]
+    },
+    "measured": {
+      "clues": 30,
+      "once": 18,
+      "hard": 4,
+      "joined": 4,
+      "fewestWaysIn": 0
+    },
+    "then": {
+      "easy": ["tooFewAtOnce", "tooManyHard", "tooManyJoined", "tooFewWaysIn"],
+      "medium": ["tooManyHard", "tooManyJoined", "tooFewWaysIn"],
+      "hard": ["tooFewWaysIn"]
+    }
+  },
+  {
+    "name": "a corner with one way in: enough on Hard alone, and this board is not hard",
+    "given": {
+      "mask": [
+        "....#....",
+        "....#....",
+        "....#....",
+        "........#",
+        "###...###",
+        "#........",
+        "....#....",
+        "....#....",
+        "....#...."
+      ],
+      "across": "ololoooolllollo",
+      "down": "lollloooooolllo"
+    },
+    "measured": {
+      "clues": 30,
+      "once": 16,
+      "hard": 0,
+      "joined": 0,
+      "fewestWaysIn": 1
+    },
+    "then": {
+      "easy": ["tooFewAtOnce", "tooFewWaysIn"],
+      "medium": ["tooFewWaysIn"],
+      "hard": ["tooFewHard", "tooFewJoined"]
+    }
+  },
+  {
+    "name": "15 by 15, a Monday",
+    "given": {
+      "mask": [
+        "...#...#...#...",
+        "...#...#...#...",
+        "...#...#.......",
+        ".....#...#....#",
+        "#........#.....",
+        "##........#....",
+        "###...#....#...",
+        "......###......",
+        "...#....#...###",
+        "....#........##",
+        ".....#........#",
+        "#....#...#.....",
+        ".......#...#...",
+        "...#...#...#...",
+        "...#...#...#..."
+      ],
+      "across": "looooooooooooooooooolooolooooolooooooooooloo",
+      "down": "ooooooloollooooolooloooloooooloxoo"
+    },
+    "measured": {
+      "clues": 78,
+      "once": 65,
+      "hard": 1,
+      "joined": 1,
+      "fewestWaysIn": 4
+    },
+    "then": {
+      "easy": [],
+      "medium": ["tooManyAtOnce"],
+      "hard": ["tooFewHard", "tooFewJoined"]
+    }
+  },
+  {
+    "name": "15 by 15, a Wednesday's mix, two hard clues joined",
+    "given": {
+      "mask": [
+        "#....##....#...",
+        ".....#.....#...",
+        ".....#.....#...",
+        "...#...#.......",
+        "....#.....#...#",
+        "#.............#",
+        "#.......#...###",
+        "#....#...#....#",
+        "###...#.......#",
+        "#.............#",
+        "#...#.....#....",
+        ".......#...#...",
+        "...#.....#.....",
+        "...#.....#.....",
+        "...#....##....#"
+      ],
+      "across": "ollooxlooooxololloooxollolooloollllooll",
+      "down": "ooooolxolooolooloooooooooloooooll"
+    },
+    "measured": {
+      "clues": 72,
+      "once": 45,
+      "hard": 4,
+      "joined": 2,
+      "fewestWaysIn": 3
+    },
+    "then": {
+      "easy": ["tooFewAtOnce", "tooManyJoined"],
+      "medium": [],
+      "hard": ["tooFewHard", "tooFewJoined"]
+    }
+  },
+  {
+    "name": "15 by 15, eight hard clues joined: tough, with a way in everywhere",
+    "given": {
+      "mask": [
+        "#....##....#...",
+        ".....#.....#...",
+        ".....#.....#...",
+        "...#...#.......",
+        "....#.....#...#",
+        "#.............#",
+        "#.......#...###",
+        "#....#...#....#",
+        "###...#.......#",
+        "#.............#",
+        "#...#.....#....",
+        ".......#...#...",
+        "...#.....#.....",
+        "...#.....#.....",
+        "...#....##....#"
+      ],
+      "across": "oloooxlooooxoooxoooooollolooooolooooloo",
+      "down": "olooolxoxoloxoxlxlollxooloolooolo"
+    },
+    "measured": {
+      "clues": 72,
+      "once": 46,
+      "hard": 9,
+      "joined": 8,
+      "fewestWaysIn": 2
+    },
+    "then": {
+      "easy": ["tooFewAtOnce", "tooManyHard", "tooManyJoined", "tooFewWaysIn"],
+      "medium": ["tooManyJoined"],
+      "hard": []
+    }
+  },
+  {
+    "name": "15 by 15, three hard clues joined: as many as Medium takes",
+    "given": {
+      "mask": [
+        "#....##....#...",
+        ".....#.....#...",
+        ".....#.....#...",
+        "...#...#.......",
+        "....#.....#...#",
+        "#.............#",
+        "#.......#...###",
+        "#....#...#....#",
+        "###...#.......#",
+        "#.............#",
+        "#...#.....#....",
+        ".......#...#...",
+        "...#.....#.....",
+        "...#.....#.....",
+        "...#....##....#"
+      ],
+      "across": "lllloxlooooxlloxloolxollolllxoloolololl",
+      "down": "ooooooxoloooloooolooooooolooooool"
+    },
+    "measured": {
+      "clues": 72,
+      "once": 42,
+      "hard": 6,
+      "joined": 3,
+      "fewestWaysIn": 2
+    },
+    "then": {
+      "easy": ["tooFewAtOnce", "tooManyJoined", "tooFewWaysIn"],
+      "medium": [],
+      "hard": ["tooFewHard", "tooFewJoined"]
+    }
+  },
+  {
+    "name": "15 by 15, more than a third of it hard: past what Hard allows",
+    "given": {
+      "mask": [
+        "#....##....#...",
+        ".....#.....#...",
+        ".....#.....#...",
+        "...#...#.......",
+        "....#.....#...#",
+        "#.............#",
+        "#.......#...###",
+        "#....#...#....#",
+        "###...#.......#",
+        "#.............#",
+        "#...#.....#....",
+        ".......#...#...",
+        "...#.....#.....",
+        "...#.....#.....",
+        "...#....##....#"
+      ],
+      "across": "xloxxxxxxxxxxxxxoooooollolooooolooooloo",
+      "down": "xlooolxoxxxxxxxxxxollxooloolooolo"
+    },
+    "measured": {
+      "clues": 72,
+      "once": 32,
+      "hard": 27,
+      "joined": 26,
+      "fewestWaysIn": 1
+    },
+    "then": {
+      "easy": ["tooFewAtOnce", "tooManyHard", "tooManyJoined", "tooFewWaysIn"],
+      "medium": [
+        "tooFewAtOnce",
+        "tooManyHard",
+        "tooManyJoined",
+        "tooFewWaysIn"
+      ],
+      "hard": ["tooManyHard", "tooManyJoined"]
+    }
+  }
+]

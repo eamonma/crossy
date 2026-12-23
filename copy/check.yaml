@@ -3,15 +3,15 @@
 # the calm lines when it fails, and what screen readers announce at each beat.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
-# sentence case; the verbs are Check it and Keep solving, and the word vote nearly disappears
+# sentence case; the verbs are Check puzzle and Keep solving, and the word vote nearly disappears
 # (design/check-vote/UX.md U1); failure lines are collective and calm.
 # Read from other surfaces: an unknown elector's name is room.unnamedPerson, faces past the
 # first few are room.overflow, and lists of names join with common.list.
 surface: check
 platforms: [web, ios, android]
 banned:
-  approve: The ballot reads Check it and Keep solving, never approve or reject (check-vote UX U1).
-  reject: The ballot reads Check it and Keep solving, never approve or reject (check-vote UX U1).
+  approve: The ballot reads Check puzzle and Keep solving, never approve or reject (check-vote UX U1).
+  reject: The ballot reads Check puzzle and Keep solving, never approve or reject (check-vote UX U1).
   cell: Say square, the solver's word.
 messages:
   # The control
@@ -91,7 +91,7 @@ messages:
     text: Waiting for the room
     note: What the person who asked sees while the others decide.
   check.vote.checkIt:
-    text: Check it
+    text: Check puzzle
     note: Button that votes to check the puzzle now. A small button; keep it short.
   check.vote.keepSolving:
     text: Keep solving
@@ -114,7 +114,7 @@ messages:
     text: "{count, plural, one {{names} voted check} other {{names} voted check}}"
     args: { count: number, names: string }
     platforms: [android]
-    note: Part of the spoken summary of the faces on the vote. names is the people who voted Check it, as a list; count is how many.
+    note: Part of the spoken summary of the faces on the vote. names is the people who voted Check puzzle, as a list; count is how many.
   check.vote.voters.keepSolving:
     text: "{count, plural, one {{names} voted keep solving} other {{names} voted keep solving}}"
     args: { count: number, names: string }
@@ -143,7 +143,7 @@ messages:
   check.vote.tally:
     text: "{approvals} of {needed}"
     args: { approvals: number, needed: number }
-    note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+    note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
 
   # What screen readers announce
 
@@ -183,4 +183,4 @@ messages:
     text: "{reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}"
     args: { reason: string, approvals: number, needed: number }
     platforms: [ios, android]
-    note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+    note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
