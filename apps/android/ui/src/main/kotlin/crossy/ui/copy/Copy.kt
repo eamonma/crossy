@@ -444,7 +444,7 @@ object Copy {
             val waiting: String get() = CopyRuntime.string(R.string.check_vote_waiting)
 
             /**
-             * Check it
+             * Check puzzle
              * Note: Button that votes to check the puzzle now. A small button; keep it short.
              */
             val checkIt: String get() = CopyRuntime.string(R.string.check_vote_check_it)
@@ -458,7 +458,7 @@ object Copy {
             object voters {
                 /**
                  * {count, plural, one {{names} voted check} other {{names} voted check}}
-                 * Note: Part of the spoken summary of the faces on the vote. names is the people who voted Check it, as a list; count is how many.
+                 * Note: Part of the spoken summary of the faces on the vote. names is the people who voted Check puzzle, as a list; count is how many.
                  */
                 fun checkIt(count: Int, names: String): String = CopyRuntime.plural(R.plurals.check_vote_voters_check_it, count, count, names)
 
@@ -499,7 +499,7 @@ object Copy {
 
             /**
              * {approvals} of {needed}
-             * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+             * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
              */
             fun tally(approvals: Int, needed: Int): String = CopyRuntime.string(R.string.check_vote_tally, approvals, needed)
 
@@ -552,7 +552,7 @@ object Copy {
 
                 /**
                  * {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
-                 * Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+                 * Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
                  */
                 fun closedTally(reason: String, approvals: Int, needed: Int): String = when (reason) {
                     "rejected" -> CopyRuntime.string(R.string.check_vote_announce_closed_tally__rejected, reason, approvals, needed)

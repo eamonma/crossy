@@ -641,6 +641,30 @@ describe("house rules", () => {
     expect(rules(diagnostics)).toEqual(["loose-it", "loose-it", "loose-it"]);
   });
 
+  it("label-it: a button never ends in it or them, since it is read alone", () => {
+    const { diagnostics } = parseCatalog([
+      settings(`
+  settings.a:
+    text: Check it
+    note: A.
+  settings.b:
+    text: Already have the app? Open it
+    note: B.
+  settings.c:
+    text: "{count, plural, one {Remove it} other {Remove them}}"
+    args: { count: number }
+    note: C.
+  settings.d:
+    text: Undo the word, or keep it.
+    note: A sentence, which names the word first.
+  settings.e:
+    text: Submit
+    note: Ends in the letters and is fine.
+`),
+    ]);
+    expect(rules(diagnostics)).toEqual(["label-it", "label-it", "label-it"]);
+  });
+
   it("three-dots: no three-dot ellipsis, marked or not", () => {
     const { diagnostics } = parseCatalog([
       settings(`
