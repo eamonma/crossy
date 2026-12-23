@@ -65,6 +65,75 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertEqual(route("crossy://game/g-1?code=AB23CD45"), .invite(code: "AB23CD45"))
     }
 
+    // MARK: - A crew's link (PROTOCOL.md section 12d)
+
+    private static let secret = "AbCdEfGhIjKlMnOpQrSt_-"
+
+    func test_aCrewLinkCarriesItsToken_PROTOCOL12d() throws {
+        let token = try XCTUnwrap(CrewToken(Self.secret))
+        XCTAssertEqual(route("crossy://crew/\(Self.secret)"), .crew(token))
+        XCTAssertEqual(route("crossy://crew/\(Self.secret)/"), .crew(token))
+    }
+
+    func test_whatIsNotACrewLinkMeansWhatItDid() {
+        for link in [
+            "crossy://crew", "crossy://crew/", "crossy://crew/short",
+            "crossy://crew/\(Self.secret)x", "crossy://crew/\(Self.secret)/more",
+            // The web's address is not claimed by this app, and a room's host is not a crew's.
+            "https://crossy.party/crew/\(Self.secret)", "crossy://room2/\(Self.secret)",
+        ] {
+            XCTAssertEqual(route(link), .ignore, link)
+        }
+        // A link that names a room by its code is still that room's.
+        XCTAssertEqual(
+            route("crossy://crew/\(Self.secret)?code=AB23CD45"), .invite(code: "AB23CD45"))
+    }
+
+    /// The token is a secret (ANALYTICS.md, "Crews"): nothing that prints the route prints it.
+    func test_theCrewTokenIsNeverPrintedWithItsRoute() {
+        let route = route("crossy://crew/\(Self.secret)")
+        var printed = "\(route) \(String(reflecting: route)) \([route])"
+        dump(route, to: &printed)
+        XCTAssertFalse(printed.contains(Self.secret), printed)
+    }
+
+    private func appSources() throws -> [(name: String, text: String)] {
+        let app = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()  // CrossyUITests
+            .deletingLastPathComponent()  // Tests
+            .deletingLastPathComponent()  // apps/ios
+            .appendingPathComponent("Crossy/Crossy", isDirectory: true)
+        let files = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)
+        let swift = (files?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
+        XCTAssertFalse(swift.isEmpty, "no app sources at \(app.path)")
+        return try swift.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
+    }
+
+    /// Until there is a screen for it, the app does with a crew's link what it does with a link it
+    /// does not know: nothing.
+    func test_theAppRoutesACrewLinkNowhere() throws {
+        let app = try XCTUnwrap(appSources().first { $0.name == "CrossyApp.swift" }).text
+        let handled = try XCTUnwrap(app.range(of: "case .crew, .ignore:")).upperBound
+        let body = app[handled...].split(separator: "\n").first
+        XCTAssertEqual(body?.trimmingCharacters(in: .whitespaces), "break")
+    }
+
+    /// The analytics library can send the address of a link that opened the app, whole. It is never
+    /// asked to, and no address is printed.
+    func test_noOpenedAddressReachesAnalyticsOrALog() throws {
+        for (name, text) in try appSources() {
+            XCTAssertFalse(text.contains("captureDeepLink"), name)
+            for line in text.split(separator: "\n") {
+                let logs = ["print(", "NSLog(", "os_log(", "logger.", "Logger("].contains {
+                    line.contains($0)
+                }
+                let sends = line.contains("capture(")
+                guard logs || sends else { continue }
+                XCTAssertFalse(line.localizedStandardContains("url"), "\(name): \(line)")
+            }
+        }
+    }
+
     func test_anythingElseIsIgnored() {
         XCTAssertEqual(route("https://crossy.party/"), .ignore)
         XCTAssertEqual(route("https://crossy.party/puzzles"), .ignore)
