@@ -82,6 +82,7 @@
   --color-fill-quiet: var(--color-sand-3);
   --color-fill-gold: var(--color-gold-3);
   --color-fill-gold-strong: var(--color-gold-4);
+  --color-fill-waiting: var(--color-gold-4);
   --color-solid: var(--color-gold-deep);
   --color-solid-hover: var(--color-gold-deeper);
   --color-text: var(--color-sand-12);
@@ -304,6 +305,7 @@
   --color-background: var(--color-sand-1);
   --color-panel: var(--color-sand-2);
   --color-panel-feature: var(--color-gold-2);
+  --color-fill-waiting: var(--color-sand-4);
   --color-border-strong: var(--color-sand-9);
   --color-focus-ring: var(--color-gold-10);
   --cell-block: #040408;
@@ -349,6 +351,7 @@
   --color-sand-25: #fffcfc;
   --color-amber-3: #fff7c2;
   --color-panel-feature: var(--color-sand-1);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: var(--color-sand-1);
   --cell-block: var(--color-sand-12);
   --cell-word: var(--color-blue-3);
@@ -371,6 +374,7 @@
   --color-sand-25: var(--color-sand-2);
   --color-amber-3: #433750;
   --color-panel-feature: var(--color-sand-3);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: #472e3a;
   --cell-block: #0a0306;
   --cell-word: #4f425f;
@@ -393,6 +397,7 @@
   --color-sand-25: #fafdf9;
   --color-amber-3: #fff7c2;
   --color-panel-feature: var(--color-sand-1);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: #f9fdf8;
   --cell-block: #0e1914;
   --cell-word: var(--color-blue-3);
@@ -416,6 +421,7 @@
   --color-sand-25: var(--color-sand-2);
   --color-amber-3: #214843;
   --color-panel-feature: var(--color-sand-3);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: #203b30;
   --cell-block: #010704;
   --cell-word: #26524c;
@@ -439,6 +445,7 @@
   --color-sand-25: #f9fdff;
   --color-amber-3: #fff7c2;
   --color-panel-feature: var(--color-sand-1);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: #f1fafe;
   --cell-block: #102743;
   --cell-word: #daecff;
@@ -462,6 +469,7 @@
   --color-sand-25: var(--color-sand-2);
   --color-amber-3: #20465a;
   --color-panel-feature: var(--color-sand-3);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: #1b354a;
   --cell-block: #00021a;
   --cell-word: #174d62;
@@ -485,6 +493,7 @@
   --color-sand-25: #fffdf5;
   --color-amber-3: #fff7c2;
   --color-panel-feature: var(--color-sand-1);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: var(--color-sand-1);
   --cell-block: var(--color-sand-12);
   --cell-word: var(--color-blue-3);
@@ -508,6 +517,7 @@
   --color-sand-25: var(--color-sand-2);
   --color-amber-3: #2d3f52;
   --color-panel-feature: var(--color-sand-3);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: #323328;
   --cell-block: #030302;
   --cell-word: #364b61;
@@ -531,6 +541,7 @@
   --color-sand-25: #fffcf8;
   --color-amber-3: #fff7c2;
   --color-panel-feature: var(--color-sand-1);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: var(--color-sand-1);
   --cell-block: var(--color-sand-12);
   --cell-word: var(--color-blue-3);
@@ -554,6 +565,7 @@
   --color-sand-25: var(--color-sand-2);
   --color-amber-3: #2d3f52;
   --color-panel-feature: var(--color-sand-3);
+  --color-fill-waiting: var(--color-sand-4);
   --cell-default: #3e2e27;
   --cell-block: #040202;
   --cell-word: #364b61;

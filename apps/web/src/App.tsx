@@ -85,6 +85,7 @@ import {
 import { CrewLinkPage } from "./crews/CrewLinkPage";
 import { CrewsRoute } from "./crews/CrewsRoute";
 import { CrewsDeskProvider } from "./crews/desk";
+import { InvitationsProvider } from "./crews/InvitationsProvider";
 
 // Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
@@ -320,24 +321,31 @@ function Router({
       bearer={bearer}
       epoch={routeEpoch}
     >
-      <AppShell
-        route={route}
-        params={params}
-        navigate={navigate}
-        identity={identity}
-        games={games}
-        reloadGames={reloadGames}
+      <InvitationsProvider
+        epoch={routeEpoch}
+        board={route.kind === "game" || overPuzzle(route)}
+        onRoom={(gameId) => navigate(gameHref(gameId, params))}
+        onCrew={(crewId) => navigate(crewHref(crewId, params))}
       >
-        {children}
-      </AppShell>
-      {/* Display-name onboarding: a portal Dialog that opens over the shell when GET /me reports
+        <AppShell
+          route={route}
+          params={params}
+          navigate={navigate}
+          identity={identity}
+          games={games}
+          reloadGames={reloadGames}
+        >
+          {children}
+        </AppShell>
+        {/* Display-name onboarding: a portal Dialog that opens over the shell when GET /me reports
           a nameless permanent account (needsName), and closes once a name lands. It self-manages
           the trigger off the identity session (INV-11: only on a real session), so it rides every
           signed-in shell surface (home, settings, a game in the shell) and never the projector or
           the signed-out gates. The `?token=` dogfood override has no /me identity, so it no-ops. */}
-      {params.get("token") === null && (
-        <DisplayNameOnboarding identity={identity} />
-      )}
+        {params.get("token") === null && (
+          <DisplayNameOnboarding identity={identity} />
+        )}
+      </InvitationsProvider>
     </CrewsDeskProvider>
   );
 
@@ -398,6 +406,11 @@ function Router({
         navigate={navigate}
         params={params}
         inShell={signedIn}
+        // Who the game is with is chosen once, by the link that opened the page.
+        key={`${route.crewId ?? ""}:${route.afterGameId ?? ""}`}
+        crewId={route.crewId}
+        afterGameId={route.afterGameId}
+        games={games}
       />
     );
     return signedIn ? shell(create) : create;
@@ -424,6 +437,7 @@ function Router({
         onCrew={(crewId) => navigate(crewHref(crewId, params))}
         onRoom={(gameId) => navigate(gameHref(gameId, params))}
         onHome={() => navigate(homeHref(params))}
+        onStart={(crewId) => navigate(createHref(params, { crewId }))}
       />,
     );
   }

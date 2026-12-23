@@ -63,6 +63,7 @@ export function CrewTable({
   middle,
   label,
   chairDetails,
+  toggle,
   className,
 }: {
   chairs: readonly Chair[];
@@ -76,6 +77,12 @@ export function CrewTable({
   label?: string;
   /** What a press on a chair opens beside it. Only a table with a label has chairs to press. */
   chairDetails?: (id: string, close: () => void) => ReactNode;
+  /** Chairs that a press takes away and brings back. */
+  toggle?: {
+    readonly can: (id: string) => boolean;
+    readonly label: (id: string, name: string) => string;
+    readonly onToggle: (id: string) => void;
+  };
   className?: string;
 }) {
   const dark = useTheme().theme === "dark";
@@ -120,6 +127,14 @@ export function CrewTable({
                   avatarUrl={chair.avatarUrl}
                 />
               )}
+            {toggle?.can(chair.id) === true && (
+              <button
+                type="button"
+                className="crew-chair-press"
+                aria-label={toggle.label(chair.id, chair.name)}
+                onClick={() => toggle.onToggle(chair.id)}
+              />
+            )}
             {chairDetails !== undefined && (
               <Popover
                 open={open === chair.id}

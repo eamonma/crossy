@@ -76,6 +76,10 @@ export interface EndgameProps {
   finishAt?: number | null | undefined;
   /** The member reading the room: their buzz and their colour at their own name. */
   selfId?: string | null | undefined;
+  /** Under the column, once the titles are over: what comes next (crews/FinishOffer.tsx). */
+  foot?: ReactNode;
+  /** Whether the titles are playing, or may be about to. */
+  onTitles?: ((playing: boolean) => void) | undefined;
   /** A TV is showing the room: it stages the titles, and this page stays quiet. */
   tvInRoom?: boolean | undefined;
 }
@@ -187,6 +191,8 @@ export function Endgame(props: EndgameProps) {
   const reduced = useReducedMotion();
   const [revealing, setRevealing] = useState(true);
   const onRevealed = useCallback(() => setRevealing(false), []);
+  const { onTitles } = props;
+  useEffect(() => onTitles?.(revealing), [onTitles, revealing]);
   // The quiet phone hides the colours until its reveal is over (ENDGAME.md rulings 50 and 52):
   // the board, the log under it and, on a live finish with a TV in the room, the bloom.
   const [scene, setScene] = useState<Scene | null | undefined>(undefined);
@@ -319,6 +325,7 @@ export function Endgame(props: EndgameProps) {
                     quietFinish={live && props.tvInRoom === true}
                     finish={finish}
                     marquee={marquee}
+                    foot={revealing ? null : (props.foot ?? null)}
                   />
                   {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish

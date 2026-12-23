@@ -92,6 +92,7 @@ export function EndgameColumn({
   onClues,
   onCloseClues,
   head = null,
+  foot = null,
 }: {
   form: EndgameForm;
   desktop: boolean;
@@ -111,6 +112,9 @@ export function EndgameColumn({
   /** On a phone, the titles' credits row at the column's top (titles/Marquee.tsx), while the
    * room rests on its finished board: playing, a moment or a word takes the place back. */
   head?: ReactNode;
+  /** What comes after this puzzle, under the page. On a phone it stands only while the room rests on
+   * its finished board, as `head` does. */
+  foot?: ReactNode;
 }) {
   const engine = useMaybeEngine();
   const box = useRef<HTMLDivElement>(null);
@@ -143,76 +147,106 @@ export function EndgameColumn({
   };
   return (
     <div
-      ref={box}
       className="er-column"
       data-part="clues"
       data-fading={fading ? "" : undefined}
       style={vars}
     >
-      <div className="ec-col">
-        {form === "play" && engine ? (
-          <Frame
-            g={g}
-            desktop={desktop}
-            cluesOpen={cluesOpen}
-            onClues={onClues}
-            onCloseClues={onCloseClues}
-          />
-        ) : form === "list" && picks !== null ? (
-          <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
-        ) : form === "loading" ? (
-          // The log on its way: named for a screen reader, nothing set in type.
-          <div
-            role="group"
-            aria-label={Copy.endgame.log.name}
-            aria-busy="true"
-          />
-        ) : null}
+      <div ref={box} className="er-column-page">
+        <div className="ec-col">
+          {form === "play" && engine ? (
+            <Frame
+              g={g}
+              desktop={desktop}
+              cluesOpen={cluesOpen}
+              onClues={onClues}
+              onCloseClues={onCloseClues}
+            />
+          ) : form === "list" && picks !== null ? (
+            <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
+          ) : form === "loading" ? (
+            // The log on its way: named for a screen reader, nothing set in type.
+            <div
+              role="group"
+              aria-label={Copy.endgame.log.name}
+              aria-busy="true"
+            />
+          ) : null}
+        </div>
+        {head !== null && (
+          <Resting
+            className="ec-marquee"
+            shown={
+              !cluesOpen && (form === "list" ? chosen === -1 : form === "play")
+            }
+          >
+            {head}
+          </Resting>
+        )}
+        {handover !== null && (
+          <div className="er-handover er-handover-rail" aria-hidden>
+            {handover}
+          </div>
+        )}
       </div>
-      {head !== null && (
-        <ColumnHead
+      {foot !== null && (
+        // One element at every width, so what is open in it survives a window crossing to a phone's.
+        <Resting
+          className="er-column-foot"
+          always={desktop}
           shown={
-            !cluesOpen && (form === "list" ? chosen === -1 : form === "play")
+            desktop ||
+            (!cluesOpen &&
+              (form === "list" ? chosen === -1 : form !== "loading"))
           }
         >
-          {head}
-        </ColumnHead>
-      )}
-      {handover !== null && (
-        <div className="er-handover er-handover-rail" aria-hidden>
-          {handover}
-        </div>
+          {foot}
+        </Resting>
       )}
     </div>
   );
 }
 
-/** The column's head on a phone: there only while the room rests on its finished board. */
-function ColumnHead({
+/** A phone's place in the column that is there only while the room rests on its finished board: playing,
+ * a moment or a word takes it back. */
+function Resting({
+  className,
   shown,
+  always = false,
   children,
 }: {
+  className: string;
   shown: boolean;
+  /** There whatever the room is doing. */
+  always?: boolean;
   children: ReactNode;
 }) {
   const engine = useMaybeEngine();
   return engine ? (
-    <EngineHead shown={shown}>{children}</EngineHead>
+    <EngineResting className={className} shown={shown} always={always}>
+      {children}
+    </EngineResting>
   ) : shown ? (
-    <div className="ec-marquee">{children}</div>
+    <div className={className}>{children}</div>
   ) : null;
 }
 
-function EngineHead({
+function EngineResting({
+  className,
   shown,
+  always,
   children,
 }: {
+  className: string;
   shown: boolean;
+  always: boolean;
   children: ReactNode;
 }) {
   const snap = useSnap();
   const resting = !snap.playing && snap.storyKey === null && snap.pill === null;
-  return shown && resting ? <div className="ec-marquee">{children}</div> : null;
+  return shown && (always || resting) ? (
+    <div className={className}>{children}</div>
+  ) : null;
 }
 
 function Frame({

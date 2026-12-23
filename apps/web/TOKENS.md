@@ -83,6 +83,9 @@ color:
     fill-quiet: sand-3
     fill-gold: gold-3
     fill-gold-strong: gold-4
+    # An invitation that waits for an answer: warm by day, and by night a step out of the dark,
+    # with the crew's table lit on it (src/crews/crews.css).
+    fill-waiting: [gold-4, sand-4]
     solid: gold-deep
     solid-hover: gold-deeper
     text: sand-12
@@ -292,6 +295,7 @@ palette:
     # a step above the panel by night. The gold primitives themselves are untouched.
     roles:
       panel-feature: [sand-1, sand-3]
+      fill-waiting: sand-4
     paint:
       cell-default: [sand-1, "#472e3a"] # dark: oklch(0.335 0.042 350), the berry square
       cell-block: [sand-12, "#0a0306"] # dark: oklch(0.115 0.020 350)
@@ -322,6 +326,7 @@ palette:
         3: ["#fff7c2", "#214843"] # dark: oklch(0.371 0.045 185)
     roles:
       panel-feature: [sand-1, sand-3]
+      fill-waiting: sand-4
     paint:
       cell-default: ["#f9fdf8", "#203b30"] # oklch(0.990 0.008 139) / oklch(0.327 0.039 166)
       cell-block: ["#0e1914", "#010704"] # oklch(0.201 0.019 165) / oklch(0.116 0.019 165)
@@ -354,6 +359,7 @@ palette:
         3: ["#fff7c2", "#20465a"] # dark: oklch(0.376 0.055 234)
     roles:
       panel-feature: [sand-1, sand-3]
+      fill-waiting: sand-4
     paint:
       cell-default: ["#f1fafe", "#1b354a"] # oklch(0.980 0.011 226) / oklch(0.319 0.050 245)
       cell-block: ["#102743", "#00021a"] # oklch(0.270 0.060 255) / oklch(0.111 0.060 264)
@@ -386,6 +392,7 @@ palette:
         3: ["#fff7c2", "#2d3f52"] # dark: oklch(0.361 0.040 250)
     roles:
       panel-feature: [sand-1, sand-3]
+      fill-waiting: sand-4
     paint:
       cell-default: [sand-1, "#323328"] # dark: oklch(0.316 0.019 112), the olive square
       cell-block: [sand-12, "#030302"] # dark: oklch(0.096 0.005 107)
@@ -416,6 +423,7 @@ palette:
         3: ["#fff7c2", "#2d3f52"] # dark: oklch(0.361 0.040 250)
     roles:
       panel-feature: [sand-1, sand-3]
+      fill-waiting: sand-4
     paint:
       cell-default: [sand-1, "#3e2e27"] # dark: oklch(0.317 0.027 45), the chocolate square
       cell-block: [sand-12, "#040202"] # dark: oklch(0.091 0.008 19)
@@ -640,6 +648,8 @@ Ask for a role, not a primitive. Each role is a Tailwind color (`bg-panel`,
   Use: a selected option, a gold badge, the spectate banner.
 - **fill-gold-strong**: the step above fill-gold.
   Use: avatar fallbacks and the pressed state of a fill-gold control.
+- **fill-waiting**: an invitation that waits for an answer.
+  Use: the band at the top of home, the toast that stays, the card at a finish. Nothing else.
 - **solid**, **solid-hover**: the primary action's fill.
   Use: the one primary button on a surface, and its hover.
   The fill is `gold-deep`, a gold deeper than `gold-9` so a white label clears 4.5:1.

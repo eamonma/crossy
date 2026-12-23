@@ -62,6 +62,7 @@ export default function FlareLab({ params }: { params: URLSearchParams }) {
       })),
       puzzleTitle: null,
       puzzleAuthor: null,
+      crew: null,
     }),
     [room],
   );

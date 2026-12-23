@@ -97,7 +97,9 @@ repo's, never anything else on those ports.
   shares of its own width), a crew's page, the crews on home and in the sidebar, and the page behind
   a crew's link. `api.ts` alone knows a route or a status, `words.ts` alone makes a sentence out of
   names, and `desk.tsx` reads the crews once for every screen, or nothing at all for an account
-  without the feature. `scripts/crewPage.ts` gives the link's page its own head.
+  without the feature. Invitations are one read too: `invitationStore.ts` says when to ask and what an
+  answer does at once, `placeInvitations` (`vectors/crews/placement.json`) says where each shows, and
+  a screen only says where the person is (`useStandAt`): home, a finish, a board or anywhere else. `scripts/crewPage.ts` gives the link's page its own head.
 - `src/grid/` - what every crossword board shares: the 36-unit square, path and hit-test
   maths, the corner rule, one pointer model, and a host with layers for a board built from
   them (`design/studio/GRID.md`). It imports the engine and no screen.

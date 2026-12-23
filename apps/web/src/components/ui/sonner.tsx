@@ -23,6 +23,8 @@ export interface ToastMessage {
   message: string;
   /** How long it stays, in ms. Defaults by tone: a confirmation is brief, an error stays longer. */
   duration?: number;
+  /** One thing to press, which puts the toast away: Undo. Give the toast long enough to be read. */
+  action?: { label: string; onPress: () => void };
 }
 
 const DURATION: Record<ToastTone, number> = {
@@ -31,9 +33,10 @@ const DURATION: Record<ToastTone, number> = {
   error: 4_000,
 };
 
-/** `gap` above the on-screen keys, or above the bottom edge (its safe area) where there are none. */
+/** `gap` above the on-screen keys, or above the bottom edge (its safe area) where there are none, and
+ * above an invitation that stands there until it is pressed (crews/StayingToast.tsx). */
 function above(gap: string): string {
-  return `calc(max(var(--keys-inset, 0px), env(safe-area-inset-bottom)) + ${gap})`;
+  return `calc(max(var(--keys-inset, 0px), env(safe-area-inset-bottom)) + var(--stay-inset, 0px) + ${gap})`;
 }
 
 export function Toaster({ className, ...props }: ToasterProps) {
@@ -81,6 +84,18 @@ export function toast(t: ToastMessage): void {
       <div className="toast-card" data-tone={t.tone}>
         <ToneIcon tone={t.tone} />
         <span className="min-w-0">{t.message}</span>
+        {t.action && (
+          <button
+            type="button"
+            className="toast-action"
+            onClick={() => {
+              sonner.dismiss(t.id);
+              t.action?.onPress();
+            }}
+          >
+            {t.action.label}
+          </button>
+        )}
       </div>
     ),
     { id: t.id, duration: t.duration ?? DURATION[t.tone] },

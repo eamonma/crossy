@@ -581,3 +581,567 @@ button.crew-row,
     --table-size: min(41rem, 92%, 86svh);
   }
 }
+
+/* ---- An invitation ---- */
+
+/* On its ground the table waits, and at night the table that waits is the one that is lit. */
+.crew-band[data-heading="waiting"],
+.crew-stay,
+.crew-finish[data-asks] {
+  background: var(--color-fill-waiting);
+  --crew-ground: var(--color-fill-waiting);
+}
+[data-theme="dark"]
+  :is(.crew-band[data-heading="waiting"], .crew-stay, .crew-finish[data-asks]) {
+  --table-lit: var(--color-sand-12);
+  --table-turned: color-mix(
+    in srgb,
+    var(--color-sand-12) 66%,
+    var(--color-sand-8)
+  );
+  --table-edge: var(--color-sand-11);
+  --silhouette-open: var(--color-sand-12);
+  --silhouette-line: var(--color-sand-11);
+}
+
+.crew-ticket {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-5);
+  --table-size: 9.5rem;
+}
+.crew-ticket-title {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-lead);
+  line-height: 1.75rem;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.crew-ticket-line {
+  max-width: 52ch;
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  line-height: 1.5rem;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.crew-ticket-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+@media (max-width: 63.99rem) {
+  .crew-ticket {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--spacing-3) var(--spacing-4);
+    --table-size: 7.5rem;
+  }
+  .crew-ticket-buttons {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 39.99rem) {
+  .crew-ticket-buttons > button {
+    height: 2.75rem;
+  }
+  .crew-ticket-buttons > button:first-child {
+    flex: 1;
+  }
+}
+
+/* The strip the sidebar's toggle stands in is the band's too (PageFrame). */
+.page-frame-top:has(+ * .crew-band[data-heading="waiting"]) {
+  background: var(--color-fill-waiting);
+}
+/* The top of home. A card that comes in while somebody reads opens its own space. */
+.crew-band {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.crew-band > div {
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--spacing-3) var(--spacing-4) var(--spacing-4);
+}
+.crew-band[data-slides] {
+  animation: crew-band-in 420ms var(--ease-out) both;
+}
+@keyframes crew-band-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+.crew-band[data-heading="away"] {
+  border-bottom: 1px dashed var(--color-border-dashed);
+}
+.crew-band-heading {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+.crew-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crew-lines-group {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-1) 0;
+  --table-size: 5.5rem;
+}
+.crew-lines-group + .crew-lines-group {
+  border-top: 1px solid
+    color-mix(in srgb, var(--color-text) 14%, var(--crew-ground, transparent));
+}
+.crew-line {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  min-height: 3rem;
+  padding: var(--spacing-1) 0;
+}
+.crew-line-words {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.crew-line-buttons {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-1);
+}
+@media (max-width: 47.99rem) {
+  .crew-lines-group {
+    align-items: start;
+    gap: var(--spacing-3);
+    --table-size: 4.25rem;
+  }
+  .crew-line {
+    display: block;
+    padding: var(--spacing-1) 0;
+  }
+  .crew-line-buttons {
+    margin-top: var(--spacing-1);
+  }
+  .crew-line-buttons > button,
+  .crew-stay > button {
+    min-height: 2.75rem;
+  }
+}
+
+.crew-notices {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crew-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-5);
+  --table-size: 5.25rem;
+}
+.crew-notice > .crew-table + div,
+.crew-notice > div:first-child:not(.crew-table) {
+  flex: 1 1 11rem;
+}
+
+.crew-passed .crew-row {
+  border-radius: 0;
+  border-top: 1px solid var(--color-border);
+  --table-size: 3.75rem;
+}
+.crew-passed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.75rem;
+  border-radius: var(--radius-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  text-align: left;
+  outline: none;
+}
+.crew-passed-toggle:hover {
+  color: var(--color-text);
+}
+.crew-passed-toggle:focus-visible,
+.crew-header-count:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+.crew-passed-toggle > svg {
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.crew-passed-toggle[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+
+/* On every other page: over the page, under a sheet or a dialog, and gone while one is open. */
+.crew-stay-region {
+  position: absolute;
+  z-index: 40;
+  inset: auto 0 calc(env(safe-area-inset-bottom) + var(--spacing-5)) 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--spacing-3);
+  pointer-events: none;
+}
+.crew-stay {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  max-width: 100%;
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-3);
+  border: 1px solid
+    color-mix(in srgb, var(--color-text) 12%, var(--color-fill-waiting));
+  border-radius: var(--radius-6);
+  box-shadow: var(--shadow-xl);
+  pointer-events: auto;
+  animation: crew-stay-in 360ms var(--ease-out) both;
+  --table-size: 3.5rem;
+}
+@keyframes crew-stay-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.crew-stay-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 26rem;
+  margin: 0;
+  padding-right: var(--spacing-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+}
+.crew-stay-title {
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.crew-stay-words > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+/* A phone gives the words a line of their own length, and the way in the width of a thumb. */
+@media (max-width: 39.99rem) {
+  .crew-stay-region {
+    padding: 0 var(--spacing-3);
+  }
+  .crew-stay {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--spacing-2) var(--spacing-3);
+    width: 100%;
+    padding: var(--spacing-3);
+    --table-size: 3.25rem;
+  }
+  .crew-stay > button:not(:last-child) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .crew-stay-words {
+    max-width: none;
+  }
+  :root:has(.crew-stay) {
+    --stay-inset: 8.5rem;
+  }
+}
+body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
+  .crew-stay-region {
+  visibility: hidden;
+}
+/* A passing toast stands above it. */
+@media (min-width: 40rem) {
+  :root:has(.crew-stay) {
+    --stay-inset: 5.5rem;
+  }
+}
+
+.crew-count {
+  flex: none;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-background);
+  font-size: var(--text-caption);
+  line-height: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.crew-chair-icon {
+  flex: none;
+  fill: currentColor;
+}
+.crew-chair-icon-top {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.crew-chair-icon-seat {
+  fill: var(--chair-yours);
+}
+.crew-header-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 var(--spacing-2);
+  border-radius: var(--radius-3);
+  outline: none;
+}
+.crew-header-count > svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.crew-rail-count,
+.crew-back-count {
+  position: absolute;
+  z-index: 1;
+  top: -0.25rem;
+  left: 0.875rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  line-height: 1rem;
+  box-shadow: 0 0 0 2px var(--color-panel);
+}
+.crew-rail-count {
+  display: none;
+  top: -0.125rem;
+  left: 1.25rem;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--color-background);
+}
+[data-collapsible="icon"] .crew-rail-count {
+  display: block;
+}
+@media (min-width: 48rem) {
+  .crew-back-count {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crew-band[data-slides],
+  .crew-stay {
+    animation: none;
+  }
+  .crew-passed-toggle > svg {
+    transition: none;
+  }
+}
+
+/* ---- New game: which puzzle, and with whom ---- */
+
+.crew-choice {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.crew-choice > legend {
+  margin-bottom: var(--spacing-1);
+  padding: 0;
+}
+.crew-covers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-1);
+  /* Two rows, and the third looks in. */
+  max-height: 17.5rem;
+  margin: 0 calc(-1 * var(--spacing-2));
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+@media (min-width: 40rem) {
+  .crew-covers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.crew-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+  padding: var(--spacing-2);
+  border-radius: var(--radius-4);
+  cursor: pointer;
+}
+.crew-cover-puzzle {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.crew-cover-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  font-weight: 500;
+}
+.crew-option {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: 3rem;
+  margin: 0 calc(-1 * var(--spacing-2));
+  padding: var(--spacing-1) var(--spacing-2);
+  border-radius: var(--radius-4);
+  cursor: pointer;
+}
+.crew-option > input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--color-text);
+}
+/* The browser draws the button itself, so it has to be told the page is dark. */
+[data-theme="dark"] .crew-option > input {
+  color-scheme: dark;
+}
+.crew-option-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  color: var(--color-text-muted);
+}
+.crew-option-mark > .crew-glyph {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+:is(.crew-cover, .crew-option):has(:checked) {
+  background: var(--color-fill-quiet);
+}
+.crew-cover:has(:checked) {
+  box-shadow: inset 0 0 0 1.5px var(--color-text);
+}
+@media (hover: hover) {
+  :is(label.crew-cover, .crew-option):hover {
+    background: var(--color-fill-quiet);
+  }
+}
+:is(.crew-cover, .crew-option):has(:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.crew-option > input:focus-visible {
+  outline: none;
+}
+
+/* ---- The finish ---- */
+
+.crew-finish {
+  display: grid;
+  align-items: center;
+  padding: var(--spacing-4) var(--spacing-5);
+  background: var(--color-background);
+  --crew-ground: var(--color-background);
+  animation: crew-stay-in 360ms var(--ease-out) both;
+}
+.crew-finish .crew-ticket {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--spacing-2) var(--spacing-4);
+  --table-size: 8.5rem;
+}
+.crew-finish .crew-ticket > .crew-table {
+  grid-row: 1 / 3;
+}
+.crew-finish .crew-ticket > div:nth-child(2) {
+  align-self: end;
+}
+.crew-finish .crew-ticket-buttons {
+  grid-column: 2;
+  align-self: start;
+}
+.crew-finish .crew-ticket-title {
+  font-size: var(--text-body);
+  line-height: 1.5rem;
+}
+.crew-finish .crew-ticket-line {
+  margin-top: 0;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+@media (max-width: 47.99rem) {
+  .crew-finish {
+    padding: var(--spacing-2) var(--spacing-3);
+  }
+  .crew-finish .crew-ticket {
+    gap: var(--spacing-2) var(--spacing-3);
+    --table-size: 4.5rem;
+  }
+  .crew-finish .crew-ticket > .crew-table {
+    grid-row: 1;
+  }
+  .crew-finish .crew-ticket > div:nth-child(2) {
+    align-self: center;
+  }
+  .crew-finish .crew-ticket-buttons {
+    grid-column: 1 / -1;
+  }
+}
+
+.crew-keep {
+  display: grid;
+  gap: var(--spacing-3);
+  min-width: 0;
+  --crew-ground: var(--color-panel);
+}
+@media (min-width: 48rem) {
+  .crew-keep {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-5);
+  }
+}
+.crew-keep > .crew-table {
+  justify-self: center;
+  /* The names at its head and foot stand past the table's own square. */
+  margin-block: 1.75rem;
+  --table-size: min(100%, 22rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew-finish {
+    animation: none;
+  }
+}

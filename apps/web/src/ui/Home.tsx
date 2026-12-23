@@ -8,7 +8,7 @@ import { RoomJoin } from "./RoomJoin";
 import { copyWithToast } from "./copyToast";
 import { Face, SelfSquare } from "./roomFaces";
 import { identityColor } from "./identityRoster";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
 import { cx, CapsLabel } from "./primitives";
@@ -46,6 +46,13 @@ import {
 } from "./homeData";
 import { useCrewsDesk } from "../crews/desk";
 import { HomeCrews } from "../crews/HomeCrews";
+import {
+  CrewNotices,
+  InvitationBand,
+  PassedInvitations,
+  useStandAtHome,
+} from "../crews/HomeInvitations";
+import { useWaitingCount } from "../crews/InvitationsProvider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -232,21 +239,32 @@ function GamesPanel({
   const empty = state.phase === "ready" && state.data.length === 0;
   const desk = useCrewsDesk();
   const crews = desk !== null && (
-    <div className="px-3 pt-3 md:px-5 md:pt-4">
+    <div className="flex flex-col gap-3 px-3 pt-3 md:px-5 md:pt-4">
+      <CrewNotices />
       <HomeCrews desk={desk} onOpen={onCrew} onAll={onAllCrews} />
     </div>
   );
   // An empty home is about its first room, unless there are already people to solve with.
   const crewsLead =
     !empty || (desk?.crews.phase === "ready" && desk.crews.data.length > 0);
+  const page = useRef<HTMLDivElement>(null);
+  useStandAtHome(page);
+  // Join is the page's one gold button while something waits.
+  const waits = useWaitingCount() > 0;
   return (
     <PanelShell
       title={welcome(session)}
+      page={page}
+      top={<InvitationBand />}
       action={
         <div className="flex flex-wrap gap-2">
           <RoomJoin apiBase={apiBase} bearer={bearer} onOpen={onOpen} />
           {!empty && (
-            <Button size="lg" onClick={onCreate}>
+            <Button
+              size="lg"
+              variant={waits ? "secondary" : "default"}
+              onClick={onCreate}
+            >
               <PlusIcon />
               {Copy.shell.nav.newGame}
             </Button>
@@ -274,6 +292,11 @@ function GamesPanel({
         )
       )}
       {!crewsLead && crews}
+      {desk !== null && (
+        <div className="px-3 pt-2 md:px-5">
+          <PassedInvitations />
+        </div>
+      )}
     </PanelShell>
   );
 }

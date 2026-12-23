@@ -78,6 +78,29 @@
   border-radius: var(--radius-5);
 }
 
+.toast-action {
+  position: relative;
+  margin-left: var(--spacing-1);
+  border-radius: var(--radius-2);
+  color: var(--color-text-muted);
+  text-decoration: underline dashed;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  outline: none;
+}
+/* The pill keeps its height and the press gets a thumb's. */
+.toast-action::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.625rem;
+}
+.toast-action:hover {
+  color: var(--color-text);
+}
+.toast-action:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toaster[data-sonner-toaster] [data-sonner-toast] {
     transition: opacity 150ms linear !important;
