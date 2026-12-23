@@ -276,7 +276,7 @@ describe("the waiting room", () => {
         },
       },
     );
-    expect(page.text()).toContain("The words name someone");
+    expect(page.text()).toContain("the words name someone");
     await page.press(page.host.querySelector<HTMLElement>("[role=switch]")!);
     expect(sent).toEqual({ wordsPrivate: false });
     expect(page.text()).toContain(
