@@ -37,6 +37,7 @@ import { CapsLabel, cx, Divider, PageTitle } from "./primitives";
 import { readPuzzleMeta } from "./puzzleMeta";
 import type { PuzzleMeta } from "./puzzleMeta";
 import { Badge } from "@/components/ui/badge";
+import { NewGameSlop } from "../slop/NewGameSlop";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -506,6 +507,7 @@ function CreateForm({
       <DialogHeader title={Copy.shell.nav.newGame}>
         {desk === null ? Copy.create.hint : Copy.crews.newGame.hint}
       </DialogHeader>
+      <NewGameSlop identity={identity} params={params} navigate={navigate} />
 
       <div className="flex flex-col gap-4 px-5 py-4">
         {picking && (

@@ -102,38 +102,48 @@ describe("posthog analytics adapter", () => {
     expect(withoutSecretAddresses(null)).toBeNull();
   });
 
-  it("never sends a crew's link: the token goes from every address an event holds", () => {
-    const token = "Zk3_9-abcdefghijklmnop";
-    const event = {
-      event: "$pageview",
-      properties: {
-        $current_url: `https://crossy.party/crew/${token}?api=x#top`,
-        $pathname: `/crew/${token}`,
-        $prev_pageview_pathname: `/crew/${token}/`,
-        $referrer: `https://crossy.party/crew/${token}`,
-        $elements_chain: `a:href="https://crossy.party/crew/${token}"nth-child="1"`,
-        // A heatmap keys what it saw by the page it was on.
-        $heatmap_data: { [`https://crossy.party/crew/${token}`]: [{ x: 1 }] },
-        back: `https://id.example/authorize?redirect_to=https%3A%2F%2Fcrossy.party%2Fcrew%2F${token}&scope=x`,
-        app: `crossy://crew/${token}`,
-        page: "https://crossy.party/crews/77",
-      },
-      $set_once: { $initial_current_url: `https://crossy.party/crew/${token}` },
-    };
-    const sent = withoutSecretAddresses(event);
-    expect(JSON.stringify(sent)).not.toContain(token);
-    expect(sent.properties.$current_url).toBe(
-      "https://crossy.party/crew?api=x#top",
-    );
-    expect(sent.properties.$heatmap_data).toEqual({
-      "https://crossy.party/crew": [{ x: 1 }],
-    });
-    expect(sent.properties.back).toBe(
-      "https://id.example/authorize?redirect_to=https%3A%2F%2Fcrossy.party%2Fcrew&scope=x",
-    );
-    // A crew's own page is not a secret.
-    expect(sent.properties.page).toBe("https://crossy.party/crews/77");
-  });
+  it.each([
+    ["a crew's", "crew", "crews/77"],
+    ["a waiting room's", "slop", "slop"],
+  ])(
+    "never sends %s link: the token goes from every address an event holds",
+    (_, link, open) => {
+      const token = "Zk3_9-abcdefghijklmnop";
+      const event = {
+        event: "$pageview",
+        properties: {
+          $current_url: `https://crossy.party/${link}/${token}?api=x#top`,
+          $pathname: `/${link}/${token}`,
+          $prev_pageview_pathname: `/${link}/${token}/`,
+          $referrer: `https://crossy.party/${link}/${token}`,
+          $elements_chain: `a:href="https://crossy.party/${link}/${token}"nth-child="1"`,
+          // A heatmap keys what it saw by the page it was on.
+          $heatmap_data: {
+            [`https://crossy.party/${link}/${token}`]: [{ x: 1 }],
+          },
+          back: `https://id.example/authorize?redirect_to=https%3A%2F%2Fcrossy.party%2F${link}%2F${token}&scope=x`,
+          app: `crossy://${link}/${token}`,
+          page: `https://crossy.party/${open}`,
+        },
+        $set_once: {
+          $initial_current_url: `https://crossy.party/${link}/${token}`,
+        },
+      };
+      const sent = withoutSecretAddresses(event);
+      expect(JSON.stringify(sent)).not.toContain(token);
+      expect(sent.properties.$current_url).toBe(
+        `https://crossy.party/${link}?api=x#top`,
+      );
+      expect(sent.properties.$heatmap_data).toEqual({
+        [`https://crossy.party/${link}`]: [{ x: 1 }],
+      });
+      expect(sent.properties.back).toBe(
+        `https://id.example/authorize?redirect_to=https%3A%2F%2Fcrossy.party%2F${link}&scope=x`,
+      );
+      // A crew's own page is not a secret, and nor is where a puzzle is asked for.
+      expect(sent.properties.page).toBe(`https://crossy.party/${open}`);
+    },
+  );
 
   it("asks PostHog for no flags: that request carries a person's first address past before_send", () => {
     const client = makeClient();

@@ -137,7 +137,9 @@ import {
   settingsHref,
   togglePartyHref,
 } from "./nav";
+import { readGameSlop } from "@crossy/protocol";
 import type { CrewBrief } from "@crossy/protocol";
+import type { Arrival } from "./slop/arrival";
 import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
@@ -171,6 +173,8 @@ interface GameView {
   puzzleAuthor?: string | null;
   /** The crew the room is of, for someone in that crew (PROTOCOL.md section 12d). */
   crew?: CrewBrief | null;
+  /** Who asked Slop for the puzzle, for one Slop made (section 12e). */
+  slop?: unknown;
 }
 
 /** Decode a claim off the token payload without a dependency, for both the identity session and
@@ -258,6 +262,7 @@ export function LiveApp({
   inShell = false,
   onWontOpen,
   party = false,
+  arrival,
 }: {
   gameId: string;
   params: URLSearchParams;
@@ -272,6 +277,9 @@ export function LiveApp({
   /** True for the read-only party TV (`?party=1`): reuse this loader, then render the full-bleed
    * PartyTv (party/tv/) instead of the interactive game once the store is ready. */
   party?: boolean;
+  /** The waiting room this room was a moment ago (slop/arrival.ts): it stands until the room is loaded,
+   * and the clues arrive over its board. */
+  arrival?: Arrival | undefined;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   const [authTick, setAuthTick] = useState(0);
@@ -410,7 +418,10 @@ export function LiveApp({
       // Prefer the fields the API now returns (member-only invite code, game name), and fall
       // back to the URL query params so old invite links keep working (expand/contract).
       const resolvedCode = resolveInviteField(view.inviteCode, code);
-      const resolvedName = resolveInviteField(view.name, name);
+      // A room Slop opened has no name of its own, and everyone in it has been reading the title.
+      const resolvedName =
+        resolveInviteField(view.name, name) ??
+        (readGameSlop(view.slop) === null ? null : (view.puzzleTitle ?? null));
       // Resolve a fresh token before every hello (reconnects included) so an expired access token
       // never wedges the reconnect loop. The same bearer resolves it: the ?token= override feeds
       // its fixed string straight back, the identity port refreshes near expiry otherwise.
@@ -488,7 +499,7 @@ export function LiveApp({
   );
 
   if (state.phase === "loading") {
-    return <LoadingGameShell inShell={inShell} />;
+    return arrival?.still ?? <LoadingGameShell inShell={inShell} />;
   }
   if (state.phase === "needs-auth") {
     // A signed-out invitee on iOS almost never has the app: it is TestFlight-only in the beta era,
@@ -608,6 +619,7 @@ export function LiveApp({
       navigate={navigate}
       inShell={inShell}
       params={params}
+      arrival={arrival}
     />
   );
 }
@@ -775,12 +787,14 @@ export function LiveGame({
   navigate,
   inShell,
   params,
+  arrival,
 }: {
   ready: Ready;
   identity: Identity;
   navigate: Navigate;
   inShell: boolean;
   params: URLSearchParams;
+  arrival?: Arrival | undefined;
 }) {
   const { connection, puzzle, apiBase, gameId, code, name } = ready;
   const store = connection.store;
@@ -794,7 +808,7 @@ export function LiveGame({
   );
 
   const [selection, setSelection] = useState<Selection>(() =>
-    initialSelection(grid),
+    initialSelection(grid, arrival?.start),
   );
   const [flashes, setFlashes] = useState<ReadonlyMap<number, FlashEntry>>(
     new Map(),
@@ -1618,6 +1632,8 @@ export function LiveGame({
       // A spectator has no keys, so a phone's board may take their room too (styles.css,
       // .board-fit). Set on the room's frame, so the endgame's board reads it as well.
       style={isSpectator ? { ["--keys-block" as string]: "0px" } : undefined}
+      // The clues come in and the keys come up over a waiting room's board (slop/slop.css).
+      data-arrival={arrival === undefined ? undefined : ""}
     >
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
@@ -1898,7 +1914,10 @@ export function LiveGame({
                   {!showMosaic && (
                     <div
                       className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
-                        awaitingFirstSync ? " opacity-45" : ""
+                        // A board that was there already does not dim while it connects.
+                        awaitingFirstSync && arrival === undefined
+                          ? " opacity-45"
+                          : ""
                       }`}
                       data-duck={flare.duckPhase}
                       data-salience={salience?.stage}

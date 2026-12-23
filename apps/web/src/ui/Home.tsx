@@ -72,6 +72,7 @@ export function Home({
   onCreate,
   onCrew,
   onAllCrews,
+  making,
 }: {
   surface: HomeSurface;
   /** The pending play intent (`?play=<puzzleId>`, D22): the library puzzle to preselect for
@@ -89,6 +90,8 @@ export function Home({
   onCreate: () => void;
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
+  /** The card of a puzzle being made, or nothing (slop/HomeSlop.tsx). */
+  making?: React.ReactNode;
 }) {
   return (
     <PageFrame>
@@ -103,6 +106,7 @@ export function Home({
           onCreate={onCreate}
           onCrew={onCrew}
           onAllCrews={onAllCrews}
+          making={making}
         />
       ) : (
         <PuzzlesPanel
@@ -225,6 +229,7 @@ function GamesPanel({
   onCreate,
   onCrew,
   onAllCrews,
+  making,
 }: {
   apiBase: string;
   bearer: Bearer;
@@ -235,6 +240,7 @@ function GamesPanel({
   onCreate: () => void;
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
+  making: React.ReactNode;
 }) {
   const empty = state.phase === "ready" && state.data.length === 0;
   const desk = useCrewsDesk();
@@ -272,6 +278,9 @@ function GamesPanel({
         </div>
       }
     >
+      <div className="slop-home px-3 pt-3 empty:hidden md:px-5 md:pt-4">
+        {making}
+      </div>
       {crewsLead && crews}
       {state.phase === "error" && (
         <PanelError

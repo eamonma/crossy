@@ -27,37 +27,25 @@ import type {
   JoinedInvitation,
   MakeCrewRequest,
 } from "@crossy/protocol";
+import { answersWith, nothing, WAIT_MS } from "../net/answers";
+import type { Answer as AnswerOf, WhyNotOf } from "../net/answers";
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
 
-/** An answer that has not come by now is not waited for. The call may have landed all the same. */
-const WAIT_MS = 20_000;
+type Code =
+  | CrewErrorCode
+  | "DENIED"
+  | "NAME_TOO_LONG"
+  | "NAME_INVALID"
+  | "PUZZLE_NOT_FOUND";
 
 /** Why a call came to nothing. A code is the server's own word for it (section 12d, "Limits and
- * errors", and the display name's codes for a crew's name). */
-export type WhyNot =
-  | { readonly why: CrewErrorCode; readonly body: Partial<CrewErrorBody> }
-  | {
-      readonly why:
-        | "DENIED"
-        | "NAME_TOO_LONG"
-        | "NAME_INVALID"
-        | "PUZZLE_NOT_FOUND"
-        /** The network, or a server that did not answer. */
-        | "offline"
-        /** Asked too often. */
-        | "busy"
-        | "signedOut"
-        /** The route is not there for this account: only `POST /crews` asks for the feature. */
-        | "notOpen"
-        /** Nothing a screen has words for: a route that is not there, a body that cannot be read. */
-        | "unknown";
-    };
+ * errors", and the display name's codes for a crew's name). `notOpen`: only `POST /crews` asks for the
+ * feature. */
+export type WhyNot = WhyNotOf<Code, CrewErrorBody>;
+export type Answer<T> = AnswerOf<T, WhyNot>;
 
-export type Answer<T> =
-  { readonly ok: true; readonly value: T } | ({ readonly ok: false } & WhyNot);
-
-const KNOWN: ReadonlySet<string> = new Set([
+const { of: answerOf, refusalOf } = answersWith<Code, CrewErrorBody>([
   "CREW_NOT_FOUND",
   "CREW_LINK_NOT_FOUND",
   "INVITATION_NOT_FOUND",
@@ -73,38 +61,6 @@ const KNOWN: ReadonlySet<string> = new Set([
   "NAME_INVALID",
   "PUZZLE_NOT_FOUND",
 ]);
-
-async function refusalOf(response: Response): Promise<WhyNot> {
-  if (response.status === 401) return { why: "signedOut" };
-  if (response.status === 429) return { why: "busy" };
-  if (response.status >= 500) return { why: "offline" };
-  const body = (await response
-    .json()
-    .catch(() => ({}))) as Partial<CrewErrorBody>;
-  return body.error !== undefined && KNOWN.has(body.error)
-    ? { why: body.error, body }
-    : { why: response.status === 404 ? "notOpen" : "unknown" };
-}
-
-/** `read` answers null for a body that is not what the route promises. */
-async function answerOf<T>(
-  asked: Promise<Response>,
-  read: (body: unknown) => T | null,
-): Promise<Answer<T>> {
-  try {
-    const response = await asked;
-    if (!response.ok) return { ok: false, ...(await refusalOf(response)) };
-    const value = read(
-      response.status === 204 ? undefined : await response.json(),
-    );
-    return value === null ? { ok: false, why: "unknown" } : { ok: true, value };
-  } catch {
-    return { ok: false, why: "offline" };
-  }
-}
-
-/** For a route that answers with nothing. */
-const nothing = (): true => true;
 
 const joinedCrew = (body: unknown): JoinedCrew | null =>
   typeof (body as JoinedCrew | null)?.crewId === "string"

@@ -1,10 +1,10 @@
 # Site: how the web app's own static pages describe Crossy to whatever reads their head, never
 # shown inside the app. A search engine's result, a link preview when someone pastes
-# crossy.party, crossy.party/ios, crossy.party/privacy, crossy.party/terms or a crew's link into a
-# chat, and the browser tab. Every entry is read from the served HTML (manifest: true), so the generator writes
+# crossy.party, crossy.party/ios, crossy.party/privacy, crossy.party/terms, a crew's link or a
+# waiting room's link into a chat, and the browser tab. Every entry is read from the served HTML (manifest: true), so the generator writes
 # it between the copy:begin and copy:end markers in apps/web/index.html and apps/web/public/*.html
-# (and a crew's link's own head, apps/web/crew.head.html, which the build puts in place of the
-# index page's) via the shared meta-tag helper (packages/copy/src/meta.ts; docs/design/copy-catalog.md §6).
+# (and the heads of a crew's link and a waiting room's, apps/web/crew.head.html and slop.head.html, which
+# the build puts in place of the index page's) via the shared meta-tag helper (packages/copy/src/meta.ts; docs/design/copy-catalog.md §6).
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 # Read from other surfaces: the home page's title and preview title are common.appName, as is the
@@ -72,4 +72,16 @@ messages:
   site.crew.image.alt:
     text: A wall of white crossword squares. One square is black with two big eyes, and a gold square is pulled out of the wall toward you.
     manifest: true
-    note: The spoken description of the picture in the link preview of a crew's link (og-invite.jpg, the picture of a room's invite link) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
+    note: The spoken description of the picture in the link previews of a crew's link and of a waiting room's link (og-invite.jpg, the picture of a room's invite link) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
+  site.slop.tabTitle:
+    text: Slop · Crossy
+    manifest: true
+    note: The browser tab's title on the page behind a waiting room's link (crossy.party/slop/), before the page has loaded. Slop is the name of the part of Crossy that makes a crossword from a few typed words; keep the name as is. Uses the middle dot separator matching share pages.
+  site.slop.title:
+    text: You're invited to a crossword on Crossy
+    manifest: true
+    note: The title in the link preview of a waiting room's link, sent to a friend while a crossword is being made, and still in the chat once the crossword is being solved or is over. Names nobody, and says nothing of the words the crossword is made from or of the crossword's title, since a preview is read by whole chats and kept by their servers. Previews cut titles past about 60 characters.
+  site.slop.description:
+    text: Slop makes a crossword from a few words. Open the link to join.
+    manifest: true
+    note: The description in the link preview of a waiting room's link. The same for every waiting room. Slop is a name; keep the name as is. Previews cut descriptions past about 150 characters.

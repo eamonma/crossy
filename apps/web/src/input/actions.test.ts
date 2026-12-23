@@ -505,6 +505,21 @@ describe("initial position (DESIGN section 5)", () => {
       direction: "across",
     });
   });
+
+  it("starts on a square picked before the room opened, across where it has a word across", () => {
+    // A square between two black ones is in a word down alone.
+    const walled: Grid = { cols: 5, rows: 4, blocks: new Set([5, 7]) };
+    expect(initialSelection(walled, 12)).toEqual({
+      cell: 12,
+      direction: "across",
+    });
+    expect(initialSelection(walled, 6)).toEqual({ cell: 6, direction: "down" });
+    for (const none of [null, undefined, 5])
+      expect(initialSelection(walled, none)).toEqual({
+        cell: 0,
+        direction: "across",
+      });
+  });
 });
 
 describe("pencil mode (D33): the mode decides each letter's style, Shift inverts it for one", () => {

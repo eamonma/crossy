@@ -6,6 +6,8 @@ import {
   createHref,
   crewHref,
   crewsHref,
+  slopHref,
+  waitingRoomHref,
   gameHref,
   homeHref,
   parseRoute,
@@ -85,6 +87,22 @@ describe("parseRoute (paths select the surface)", () => {
     expect(crewHref("a/b", p("?api=http://a&code=X"))).toBe(
       "/crews/a%2Fb?api=http%3A%2F%2Fa",
     );
+  });
+
+  it("tells where a puzzle is asked for from a waiting room's link", () => {
+    expect(parseRoute("/slop", p(""))).toEqual({ kind: "slop" });
+    expect(parseRoute("/slop/", p(""))).toEqual({ kind: "slop" });
+    expect(parseRoute("/slop/abc", p(""))).toEqual({
+      kind: "slop-link",
+      token: "abc",
+    });
+    // Not an encoding: a link that is no link, and the page says so.
+    expect(parseRoute("/slop/%", p(""))).toEqual({
+      kind: "slop-link",
+      token: "",
+    });
+    expect(slopHref(p("?api=x&code=X"))).toBe("/slop?api=x");
+    expect(waitingRoomHref("a-_b", p("?api=x"))).toBe("/slop/a-_b?api=x");
   });
 
   it("tolerates trailing slashes and falls back to home on unknown paths", () => {

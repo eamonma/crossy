@@ -73,6 +73,21 @@ color:
       # dark to clear 4.5:1 on that tint at rest and on hover (src/tokenContrast.test.ts).
       9: ["#aa0021", "#ffb9b4"]
       11: ["#ce2c31", "#ff9592"] # wrong
+    # Slop's own (src/slop/slop.css), and nothing outside Slop: the gallery's red wall and the cream
+    # that stands on it, the paper a person writes on, and the blues its mascot is drawn in. By night
+    # the wall and the blues go down with the lights. No palette re-points one. src/slop/wall.test.ts
+    # holds the floors.
+    slop:
+      wall: ["#6d0f2c", "#36081a"]
+      wall-deep: ["#560a21", "#260411"]
+      cream: "#fff4e2"
+      paper: ["#fffaf0", sand-2]
+      body: ["#6db1e1", "#3b7197"] # the mascot's square
+      limb: ["#8fc6ec", "#4d86ab"]
+      load: ["#b4d9f2", "#5f97ba"] # what the mascot carries
+      line: ["#12405f", "#e9f5fd"] # the outline round the mascot
+      eye: "#ffffff"
+      pupil: "#12405f"
 
   # Roles: what components ask for. Emitted as --color-<role>, so bg-panel, text-text-muted
   # and border-border exist as utilities. Each one points at a primitive.

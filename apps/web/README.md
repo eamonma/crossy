@@ -99,7 +99,14 @@ repo's, never anything else on those ports.
   names, and `desk.tsx` reads the crews once for every screen, or nothing at all for an account
   without the feature. Invitations are one read too: `invitationStore.ts` says when to ask and what an
   answer does at once, `placeInvitations` (`vectors/crews/placement.json`) says where each shows, and
-  a screen only says where the person is (`useStandAt`): home, a finish, a board or anywhere else. `scripts/crewPage.ts` gives the link's page its own head.
+  a screen only says where the person is (`useStandAt`): home, a finish, a board or anywhere else. `scripts/linkPages.ts` gives the link's page its own head.
+- `src/slop/` - Slop (PROTOCOL.md section 12e): asking for a puzzle, the waiting room, the page behind
+  its link, and the card on home. `SlopPages.tsx` is the one door to its pages and `MakingCard.tsx` to its
+  card, each loaded when opened, with `slop.css`. `waitStore.ts` asks for the waiting room every two
+  seconds while the page can be seen, `waitScreen` (`packages/protocol`, `vectors/slop/wait.json`) says
+  what to draw, `patterns.ts` plays the patterns tried, and `act.ts` says what the mascot does. When there
+  is a game `arrival.ts` hands the room over in place (`LiveApp.tsx`). `lately.ts` remembers the waiting
+  rooms this browser has been in, since no route says yet what a person has running.
 - `src/grid/` - what every crossword board shares: the 36-unit square, path and hit-test
   maths, the corner rule, one pointer model, and a host with layers for a board built from
   them (`design/studio/GRID.md`). It imports the engine and no screen.

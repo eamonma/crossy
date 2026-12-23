@@ -3,8 +3,8 @@ import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
-import { crewLinkPage } from "./scripts/crewPage";
 import { definitions } from "./scripts/definitions";
+import { linkPages } from "./scripts/linkPages";
 
 // The copy catalog's pseudo-locale (docs/design/copy-catalog.md §6): with CROSSY_COPY_PSEUDO=1
 // (`pnpm dev:pseudo`), the web app reads the accented, lengthened table that
@@ -31,7 +31,7 @@ if (pseudo && !existsSync(pseudoTable("studio")))
 // react-dom/server, which is node-clean too. The `@` alias mirrors tsconfig's paths
 // entry; shadcn/ui's generated components import through it.
 export default defineConfig({
-  plugins: [react(), tailwindcss(), definitions(), crewLinkPage()],
+  plugins: [react(), tailwindcss(), definitions(), linkPages()],
   resolve: {
     alias: [
       {

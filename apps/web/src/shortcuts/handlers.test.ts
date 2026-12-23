@@ -112,6 +112,13 @@ const HANDLERS: Record<string, Entry> = {
   "ui/PanelTabs.tsx": {
     widget: "A tab list: arrows move between tabs.",
   },
+  "slop/AskForm.tsx": {
+    widget: "The words' own field: one line, where Enter asks.",
+  },
+  "slop/PatternBoard.tsx": {
+    widget:
+      "A waiting room's empty crossword: the arrows move the square to start on.",
+  },
   "crews/CrewNameForm.tsx": {
     widget: "The field for a crew's name: Escape leaves the name as it was.",
   },

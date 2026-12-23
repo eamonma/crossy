@@ -41,6 +41,7 @@ import {
   Pencil2Icon,
   PlusIcon,
   SunIcon,
+  TableIcon,
 } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import type { Identity, IdentitySession } from "../identity";
@@ -53,6 +54,7 @@ import {
   homeHref,
   puzzlesHref,
   settingsHref,
+  slopHref,
   studioHref,
 } from "../nav";
 import { Divider, Logo } from "./primitives";
@@ -194,6 +196,7 @@ export function AppShell({
   const activeGameId = route.kind === "game" ? route.gameId : null;
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const studio = useFeature(identity, "studio");
+  const slop = useFeature(identity, "slop");
   const over = overPuzzle(route);
   const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
 
@@ -211,6 +214,7 @@ export function AppShell({
           <CrossySidebar
             route={route}
             studio={studio}
+            slop={slop}
             params={params}
             navigate={navigate}
             session={identity.getSession()}
@@ -369,6 +373,7 @@ function MobileHeader({ onHome }: { onHome: () => void }) {
 function CrossySidebar({
   route,
   studio,
+  slop,
   params,
   navigate,
   session,
@@ -380,6 +385,8 @@ function CrossySidebar({
   route: Route;
   /** The account has the Studio. */
   studio: boolean;
+  /** The account has Slop. */
+  slop: boolean;
   params: URLSearchParams;
   navigate: Navigate;
   session: IdentitySession | null;
@@ -401,6 +408,7 @@ function CrossySidebar({
   // Known already, it is there from the first paint. The one time it is heard of later, the first
   // visit in this browser, its row opens and what is under it slides.
   const [studioAtFirst] = useState(studio);
+  const [slopAtFirst] = useState(slop);
 
   return (
     <Sidebar collapsible="icon">
@@ -470,6 +478,20 @@ function CrossySidebar({
               <span>{Copy.shell.nav.puzzles}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          {slop && (
+            <SidebarMenuItem data-arrives={!slopAtFirst || undefined}>
+              <SidebarMenuButton
+                tooltip={Copy.slop.name}
+                onClick={() => go(slopHref(params))}
+                isActive={route.kind === "slop-link"}
+                aria-current={route.kind === "slop-link" ? "true" : undefined}
+                variant="muted"
+              >
+                <TableIcon />
+                <span>{Copy.slop.name}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           {studio && (
             <SidebarMenuItem data-arrives={!studioAtFirst || undefined}>
               <SidebarMenuButton

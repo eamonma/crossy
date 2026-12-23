@@ -9,6 +9,7 @@ import {
   spaceTarget,
   tabTarget,
   typingAdvance,
+  wordBounds,
 } from "@crossy/engine";
 import type { Direction, Grid, Toward } from "@crossy/engine";
 import { DEFAULT_NAV_PREFS, type NavPrefs } from "./prefs";
@@ -222,8 +223,16 @@ export function clueClick(clue: {
   return { cell: clue.cells[0] ?? 0, direction: clue.direction };
 }
 
-/** The initial position: first playable cell, direction across (DESIGN section 5). */
-export function initialSelection(grid: Grid): Selection {
+/** The initial position: first playable cell, direction across (DESIGN section 5). `start` is a square
+ * picked before the room opened, taken across, or down where it is in no word across. */
+export function initialSelection(grid: Grid, start?: number | null): Selection {
+  if (start != null && !grid.blocks.has(start)) {
+    const across = wordBounds(grid, "across", start);
+    return {
+      cell: start,
+      direction: across.start < across.end ? "across" : "down",
+    };
+  }
   return {
     cell: getNextCell(grid, "across", -1, "forward"),
     direction: "across",

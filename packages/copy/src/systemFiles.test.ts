@@ -76,11 +76,13 @@ describe("what the system reads", () => {
     }
   });
 
-  it("a crew's link previews with fixed words, and with no address for a chat to open in its place", () => {
-    const head = readFileSync(join(REPO_ROOT, WEB_PAGES.crew.path), "utf8");
-    expect(head).not.toContain("og:url");
-    for (const key of WEB_PAGES.crew.tags.map((tag) => tag.key))
-      expect(messages.get(key)?.args, key).toEqual([]);
+  it("a secret link previews with fixed words, and with no address for a chat to open in its place", () => {
+    for (const page of [WEB_PAGES.crew, WEB_PAGES.slop]) {
+      const head = readFileSync(join(REPO_ROOT, page.path), "utf8");
+      expect(head).not.toContain("og:url");
+      for (const key of page.tags.map((tag) => tag.key))
+        expect(messages.get(key)?.args, key).toEqual([]);
+    }
   });
 
   it("the Android manifest names only catalog strings marked manifest, and every one that ships to Android", () => {

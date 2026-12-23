@@ -1,0 +1,421 @@
+# Slop: asking for a crossword made from a few typed words, the waiting room where friends gather while
+# the crossword is made, the page behind a waiting room's link, and the ways in from home, the sidebar
+# and New game (PROTOCOL.md section 12e).
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case; a progress label ends in … and its entry says inProgress: true.
+# The web ships these today. The iPhone and Android widen `platforms` as they take each one up.
+# Slop is a name, for the part of Crossy that makes the puzzles and for whoever makes them. Keep the name.
+# "The words" are always what somebody typed. No line promises to tell anyone when a puzzle is ready,
+# since nothing can, and none says how long a puzzle takes but with a time the server measured.
+# Read from other surfaces: names in a list are joined with common.list; a grid's size is
+# common.geometry; network and unknown failures are common.errors; You and Someone are crews.you and
+# crews.someone; a guest's line over the board is room.spectator.signIn. The link's preview is site.slop.
+surface: slop
+platforms: [web]
+banned:
+  it: Name the puzzle, the words, the room or the link.
+  its: Name the puzzle, the words, the room or the link.
+  that: Point at nothing. Name the puzzle, the words, the room or the link.
+  this: Point at nothing. Name the puzzle, the words, the room or the link.
+  these: Point at nothing. Name the words.
+  those: Point at nothing. Name the words.
+  them: Name the people or the words.
+  this one: Name the puzzle.
+  another one: Name the puzzle.
+  prompt: Say the words.
+  generate: Say make.
+  generated: Say made.
+  notify: Nothing can tell a person who has left.
+  notification: Nothing can tell a person who has left.
+  lobby: Say waiting room.
+messages:
+  slop.name:
+    text: Slop
+    note: The name of the part of Crossy that makes crosswords from a few typed words. The heading of the page where someone asks, and the row in the sidebar that opens the page. A name; keep the name as is.
+
+  # Asking
+
+  slop.ask.leave:
+    text: Leave Slop
+    note: Button at the top of the page where someone asks for a puzzle. Goes to the home page.
+  slop.ask.words:
+    text: What should the puzzle be about?
+    note: Label over the field where someone types a few words for the puzzle to be made from. A question; the words typed are the answer.
+  slop.ask.example:
+    text: a pigeon's five year plan
+    note: Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point.
+  slop.ask.about:
+    text: AI writes the puzzle from your words. Nobody sees the answers, including you.
+    note: Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle.
+  slop.ask.count:
+    text: "{count} of {max} characters"
+    args: { count: number, max: number }
+    note: Beside the field as the words come near the limit or go past the limit. max is 140 today.
+  slop.ask.vague:
+    text: One word works. Naming a person, a place or a thing works better.
+    note: Under the field when only one or two words are typed. The three buttons after the sentence add a word to what was typed.
+  slop.ask.vagueWith:
+    text: "{words} with…"
+    args: { words: string }
+    note: Button that adds the word with to what was typed and puts the cursor after, for example "cheese with…". The dots stand for what the person types next.
+    inProgress: true
+  slop.ask.vagueIn:
+    text: "{words} in…"
+    args: { words: string }
+    note: Button that adds the word in to what was typed and puts the cursor after, for example "cheese in…". The dots stand for what the person types next.
+    inProgress: true
+  slop.ask.vagueBut:
+    text: "{words} but…"
+    args: { words: string }
+    note: Button that adds the word but to what was typed and puts the cursor after, for example "cheese but…". The dots stand for what the person types next.
+    inProgress: true
+  slop.ask.size:
+    text: Size
+    note: Label of the choice between 9 by 9 and 15 by 15 squares.
+  slop.ask.level:
+    text: Difficulty
+    note: Label of the choice between Easy, Medium and Hard.
+  slop.ask.easy:
+    text: Easy
+    note: The easiest of three levels of difficulty for a puzzle.
+  slop.ask.medium:
+    text: Medium
+    note: The middle of three levels of difficulty for a puzzle. Chosen to begin with.
+  slop.ask.hard:
+    text: Hard
+    note: The hardest of three levels of difficulty for a puzzle.
+  slop.ask.keep:
+    text: Keep the words private
+    note: Switch, when asking and in the waiting room. On, only the person who typed the words can read the words.
+  slop.ask.keepOn:
+    text: Friends see the puzzle's title and never see the words.
+    note: Under the switch Keep the words private, while the switch is on.
+  slop.ask.keepOff:
+    text: Friends in the waiting room can read the words.
+    note: Under the switch Keep the words private, while the switch is off.
+  slop.ask.make:
+    text: Make the puzzle
+    note: Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters.
+  slop.ask.making:
+    text: Opening the room…
+    note: The button Make the puzzle, once pressed, until the waiting room opens.
+    inProgress: true
+
+  # Why nothing was asked
+
+  slop.no.short:
+    text: Type at least 3 characters.
+    note: Under the field when the words are too short to make a puzzle from.
+  slop.no.long:
+    text: Use 140 characters or fewer.
+    note: Under the field when the words are too long.
+  slop.no.characters:
+    text: The words have a character Crossy can't show. Take the character out and try again.
+    note: Under the field when the words hold a hidden or control character, usually from pasted text.
+  slop.no.busy:
+    text: Slop has too many puzzles to make. Try again in a few minutes. Your words stay in the field.
+    note: Over the field when too many people are waiting for a puzzle and no more are taken for now.
+  slop.no.closed:
+    text: Slop is closed for now. Your words stay in the field.
+    note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
+  slop.no.often:
+    text: You've asked for a lot of puzzles. Try again in a few minutes.
+    note: Over the field when one person has asked more than 10 times in 10 minutes.
+  slop.no.notOpen:
+    text: Your account can't ask Slop for puzzles yet. You can still join a waiting room with a link.
+    note: Over the field when asking is not open to the person's account.
+  slop.no.guest:
+    text: You're using Crossy as a guest. Sign in to ask Slop for a puzzle.
+    note: Over the field when a guest asks. A guest can wait with friends and watch a puzzle being solved.
+
+  # The waiting room
+
+  slop.wait.title:
+    text: Waiting room
+    note: Name of the page where people gather while a puzzle is made, in the bar at the top until the puzzle has a title, and heading of the list of people on the page.
+  slop.wait.loading:
+    text: Opening the waiting room…
+    note: Spoken by a screen reader while the waiting room loads.
+    inProgress: true
+  slop.wait.failed:
+    text: The waiting room didn't load.
+    note: Heading in place of the waiting room when loading failed. A sentence with the reason follows, and a button to try again.
+  slop.wait.retry:
+    text: Try again
+    note: Button that loads the waiting room, or the page behind a waiting room's link, once more.
+  slop.wait.back:
+    text: Go to home page
+    note: Spoken label of the arrow at the start of the bar. Leaves the waiting room for the home page while the puzzle goes on being made.
+  slop.wait.byline:
+    text: "By Slop, for {name}"
+    args: { name: string }
+    note: After the puzzle's title in the bar of the waiting room, as the puzzle's author is credited in the room the puzzle opens in. Slop is the name of the maker; name is the person who asked.
+  slop.wait.copyLink:
+    text: Copy room link
+    note: Button in the bar of the waiting room, always there. Copies the link friends open to wait together. At most 24 characters.
+  slop.wait.linkCopied:
+    text: Link copied
+    note: The button Copy room link, for a moment after the link was copied.
+  slop.wait.alone:
+    text: Only you so far. Send the room link to friends and wait together.
+    note: Under the list of people while nobody else is in the waiting room.
+  slop.wait.here:
+    text: Here
+    note: Beside a person who has the waiting room open.
+  slop.wait.away:
+    text: Away
+    note: Beside a person who came into the waiting room and has closed the page or gone to another tab. They still have a seat when the puzzle is ready.
+  slop.wait.starting:
+    text: "Starting at {number} {direction, select, across {across} other {down}}"
+    args: { number: number, direction: string }
+    note: "Beside a person who picked the square to start on, with the clue the square is in, for example: Starting at 16 across."
+  slop.wait.pick:
+    text: Pick a square to start on
+    note: Over the empty crossword once its pattern of black squares is final. Each person may press a white square, which is where their cursor starts. The clues are still being written.
+  slop.wait.usual:
+    text: "Usually takes about {time}"
+    args: { time: string }
+    note: At the end of the line that says what is being done. time is slop.time, measured from recent puzzles of the same size.
+  slop.wait.long:
+    text: Taking longer than usual
+    note: In place of slop.wait.usual once the wait has been longer than recent puzzles took.
+  slop.wait.offline:
+    text: You're offline. The puzzle is still being made.
+    note: In place of the line that says what is being done, when the connection is lost. The puzzle is made by the server either way.
+  slop.wait.turned:
+    text: "Slop changed the subject. {line}"
+    args: { line: string }
+    note: Under the title when Slop would not make a puzzle about the words as typed and made a puzzle about something near instead. line is one sentence saying what the puzzle is about now, written for each puzzle, for example "The puzzle is about bosses in general."
+  slop.wait.namesSomeone:
+    text: The words name someone, so only you can read the words. Turn the switch off to let friends read the words too.
+    note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
+
+  slop.wait.change:
+    text: Change the words
+    note: Button for the person who asked. Opens the field with the words in place, to ask for a different puzzle in the same waiting room. At most 24 characters.
+  slop.wait.sameWords:
+    text: Try the same words
+    note: Button for the person who asked, after a puzzle was stopped or could not be finished. Asks again with the same words, size and difficulty. At most 24 characters.
+  slop.wait.keepPuzzle:
+    text: Keep the current puzzle
+    note: Button that closes the field opened by Change the words while a puzzle is still being made, with nothing changed. At most 24 characters.
+  slop.wait.cancel:
+    text: Cancel
+    note: Button that closes the field opened by Change the words when no puzzle is being made.
+  slop.wait.changeNote:
+    text: Making a new puzzle stops the puzzle being made now. Everyone stays in the waiting room.
+    note: Over the field opened by Change the words, while a puzzle is still being made.
+  slop.wait.stop:
+    text: Stop making the puzzle
+    note: Button for the person who asked. The puzzle is dropped and everyone stays in the waiting room. At most 24 characters.
+  slop.wait.leave:
+    text: Leave the waiting room
+    note: Button that goes to the home page while the puzzle goes on being made. At most 24 characters.
+  slop.wait.leaveNote:
+    text: The finished puzzle will be in your rooms.
+    note: Beside the button Leave the waiting room. Everyone who came in gets a seat, so the puzzle shows among their rooms on the home page. Never promise to tell the person.
+
+  # What is being done
+
+  slop.line.ahead:
+    text: "{count, plural, one {# puzzle to make first} other {# puzzles to make first}}"
+    args: { count: number }
+    note: While other people's puzzles are made before the puzzle in the waiting room is started. count is how many.
+  slop.line.finding:
+    text: Finding words to fit
+    note: The first step. Slop is looking for answers on the subject. Everyone reads the line.
+  slop.line.placing:
+    text: Placing the black squares
+    note: The second step, before any pattern of black squares has been tried.
+  slop.line.placingTry:
+    text: "Placing the black squares, try {n}"
+    args: { n: number }
+    note: The second step, while patterns of black squares are tried one after another. n counts the patterns.
+  slop.line.writing:
+    text: "{count, plural, one {Writing # clue} other {Writing # clues}}"
+    args: { count: number }
+    note: The third step. count is how many clues the puzzle has.
+  slop.line.checking:
+    text: Checking every clue
+    note: The last step before the puzzle is ready.
+  slop.line.ready:
+    text: The puzzle is ready
+    note: As the clues arrive and the waiting room turns into the puzzle's room.
+  slop.line.asked:
+    text: "{name} asked Slop for a puzzle"
+    args: { name: string }
+    note: Large, on the stage, for a friend, until Slop has read the words and the friend may read the words too.
+  slop.line.kept:
+    text: The words are private
+    note: Large, on the stage, for a friend, when the person who asked keeps the words private. Slop's character stands by reading a note.
+
+  # When there is no puzzle
+
+  slop.over.stopped:
+    text: "{name} stopped the puzzle"
+    args: { name: string }
+    note: For a friend, when the person who asked stopped the puzzle being made.
+  slop.over.stoppedYou:
+    text: You stopped the puzzle
+    note: For the person who asked, after they stopped the puzzle being made.
+  slop.over.unfinished:
+    text: Slop couldn't finish the puzzle
+    note: For everyone, when the puzzle could not be made. Friends also read the line when Slop refused the words, which is never said to friends.
+  slop.over.noCrossword:
+    text: Slop found no crossword in the words
+    note: For everyone, when the words gave nothing a crossword can be made of, such as "the".
+  slop.over.refused:
+    text: Slop won't make a puzzle from the words
+    note: For the person who asked and nobody else, when the words ask for something hateful or harmful.
+  slop.over.refusedBody:
+    text: Ask with different words. Your friends aren't told the reason.
+    note: Under slop.over.refused. Friends read slop.over.unfinished instead.
+  slop.over.noCrosswordBody:
+    text: Name a person, a place or an event, then ask again.
+    note: Under slop.over.noCrossword, for the person who asked.
+  slop.over.againBody:
+    text: The words are still here. Everyone can stay in the waiting room.
+    note: Under slop.over.stoppedYou and slop.over.unfinished, for the person who asked.
+  slop.over.friendBody:
+    text: "{name} can ask again. Stay in the waiting room to see the next puzzle."
+    args: { name: string }
+    note: For a friend, under the line saying there is no puzzle. name is the person who asked.
+
+  # Read aloud, once each
+
+  slop.say.title:
+    text: "Title: {title}"
+    args: { title: string }
+    note: Spoken by a screen reader when the puzzle gets a title. Nothing is shown.
+  slop.say.pattern:
+    text: The pattern is done. Pick a square to start on with the arrow keys.
+    note: Spoken by a screen reader when the pattern of black squares is final. Nothing is shown.
+  slop.say.trying:
+    text: Black squares moving as patterns are tried
+    note: Spoken description of the picture while patterns of black squares are tried.
+  slop.say.board:
+    text: "The empty crossword, {cols} by {rows}. Pick a square to start on with the arrow keys."
+    args: { cols: number, rows: number }
+    note: Spoken description of the finished pattern, which takes the arrow keys to pick a square.
+
+  # A time the server measured
+
+  slop.time.seconds:
+    text: "{count, plural, one {# second} other {# seconds}}"
+    args: { count: number }
+    note: How long recent puzzles took, inside slop.wait.usual, rounded to ten seconds. Under two minutes.
+  slop.time.minutes:
+    text: "{count, plural, one {# minute} other {# minutes}}"
+    args: { count: number }
+    note: How long recent puzzles took, inside slop.wait.usual, from two minutes up.
+
+  # The browser tab
+
+  slop.tab.making:
+    text: Making a puzzle · Crossy
+    note: The browser tab's title while the waiting room is open. Never holds the words or the puzzle's title.
+  slop.tab.ready:
+    text: Puzzle ready · Crossy
+    note: The browser tab's title once the puzzle is ready, until the person looks.
+
+  # The ways in
+
+  slop.card.title:
+    text: Slop is making a puzzle
+    note: Name of the card on the home page before the puzzle has a title.
+  slop.card.label:
+    text: "Open the waiting room for {title}"
+    args: { title: string }
+    note: Spoken label of the card on the home page. title is the puzzle's title, or slop.card.untitled before there is a title.
+  slop.card.untitled:
+    text: the new puzzle
+    note: Inside slop.card.label before the puzzle has a title.
+  slop.card.ready:
+    text: "{title} is ready"
+    args: { title: string }
+    note: Message at the bottom of the home page when the puzzle is finished while the home page is open. A button to open the puzzle is in the message.
+  slop.card.play:
+    text: Open puzzle
+    note: Button in the message slop.card.ready. At most 24 characters.
+  slop.newGame.make:
+    text: Make a puzzle from a few words
+    note: Row in New game that opens Slop, for someone with no crossword of their own to upload.
+
+  # The page behind a waiting room's link
+
+  slop.link.loading:
+    text: Opening the room link…
+    note: Spoken by a screen reader while the page behind a waiting room's link loads.
+    inProgress: true
+  slop.link.making:
+    text: A puzzle is being made
+    note: Heading of the page behind a waiting room's link until the puzzle has a title.
+  slop.link.asked:
+    text: "{name} asked Slop for a crossword."
+    args: { name: string }
+    note: Under the heading. name is a first name. Slop is the name of the part of Crossy that makes crosswords.
+  slop.link.askedAbout:
+    text: "{name} asked Slop for a crossword about “{words}”."
+    args: { name: string, words: string }
+    note: Under the heading, when the words are not private. words is what the person typed.
+  slop.link.waiting:
+    text: "{count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}"
+    args: { names: string, count: number }
+    note: Who is waiting for the puzzle to be made. names is a list of first names.
+  slop.link.solving:
+    text: "{count, plural, one {{names} is solving.} other {{names} are solving.}}"
+    args: { names: string, count: number }
+    note: Who has a seat in the room while the puzzle is being solved. names is a list of first names.
+  slop.link.solved:
+    text: "{count, plural, one {{names} solved the puzzle.} other {{names} solved the puzzle.}}"
+    args: { names: string, count: number }
+    note: Who solved the puzzle, once the puzzle is over. names is a list of first names.
+  slop.link.solvedBody:
+    text: Start a room of your own to solve the puzzle.
+    note: Under slop.link.solved. The finished room is never shown to someone who was not there, since the finished puzzle holds the answers.
+  slop.link.closed:
+    text: The room was closed before the puzzle was solved.
+    note: On the page behind a waiting room's link, when the person who asked ended the game early.
+  slop.link.neverMade.title:
+    text: The puzzle was never made
+    note: Heading of the page behind a waiting room's link when no puzzle came of the words and more than an hour has gone by.
+  slop.link.neverMade.body:
+    text: Ask whoever sent the link for a new link.
+    note: Under slop.link.neverMade.title. Nobody is named, since the page may be read long after.
+  slop.link.notFound.title:
+    text: The room link doesn't work
+    note: Heading when no waiting room has the link, usually because part of the address was cut off.
+  slop.link.notFound.body:
+    text: Part of the link may be missing. Ask for the link again.
+    note: Under slop.link.notFound.title.
+  slop.link.denied.title:
+    text: You can't join the room
+    note: Heading when the person who asked had removed the reader from the room.
+  slop.link.denied.body:
+    text: The host of the room removed you.
+    note: Under slop.link.denied.title.
+  slop.link.failed:
+    text: The room link didn't load
+    note: Heading when the page behind a waiting room's link could not load. A sentence with the reason follows.
+  slop.link.join:
+    text: Join the waiting room
+    note: Button for someone signed in, or a guest, while the puzzle is being made. At most 24 characters.
+  slop.link.joinPuzzle:
+    text: Join the puzzle
+    note: Button for someone signed in, or a guest, while the puzzle is being solved. At most 24 characters.
+  slop.link.play:
+    text: Solve the puzzle
+    note: Button once the puzzle has been solved by others. Starts a new room with the same puzzle, or goes back to the finished room for someone who was there. At most 24 characters.
+  slop.link.signInWait:
+    text: Sign in to wait with friends and solve the puzzle.
+    note: Over the sign-in buttons while the puzzle is being made. Signing in comes back to the page.
+  slop.link.signInSolve:
+    text: Sign in to join the puzzle.
+    note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+  slop.link.signInPlay:
+    text: Sign in to start a room and solve the puzzle.
+    note: Over the sign-in buttons once the puzzle has been solved by others.
+  slop.link.home:
+    text: Go to Crossy
+    note: Button on a page behind a waiting room's link with nothing left to join.

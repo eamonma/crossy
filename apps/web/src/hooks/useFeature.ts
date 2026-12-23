@@ -6,12 +6,13 @@ import { useSyncExternalStore } from "react";
 import type { Identity } from "../identity";
 
 export function useFeature(identity: Identity, feature: Feature): boolean {
-  return useSyncExternalStore(identity.onChange, () => {
+  const isOn = (): boolean => {
     const session = identity.getSession();
     return (
       session !== null &&
       !session.isAnonymous &&
       session.features?.includes(feature) === true
     );
-  });
+  };
+  return useSyncExternalStore(identity.onChange, isOn, isOn);
 }
