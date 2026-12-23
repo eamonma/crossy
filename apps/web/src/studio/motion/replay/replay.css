@@ -180,7 +180,7 @@
   place-items: center;
   height: 24px;
   border-radius: var(--radius-1);
-  color: var(--color-border-strong);
+  color: var(--color-text-subtle);
   font-size: var(--text-caption);
 }
 .rp-alphabet > [data-on] {
