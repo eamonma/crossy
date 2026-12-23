@@ -262,7 +262,8 @@ type CardProps = {
   selfId: string | undefined;
 };
 
-function Crew({
+/** The people with a seat in a room, as faces, or as the bar of their colours under a solved one. */
+function RoomPeople({
   game,
   selfId,
   bar = false,
@@ -329,7 +330,7 @@ export function RoomCard({
   kind,
 }: { kind: "live" | "recent" | "row" } & CardProps) {
   const title = gameTitle(game);
-  const crew = <Crew game={game} selfId={selfId} />;
+  const people = <RoomPeople game={game} selfId={selfId} />;
   const link = canCopyInvite(game)
     ? buildShareUrl({ code: game.inviteCode ?? null })
     : null;
@@ -358,12 +359,12 @@ export function RoomCard({
         <span className="flex items-center gap-3">
           <span className="flex w-16 shrink-0 flex-col gap-1">
             <Silhouette mask={game.puzzle.mask} className="size-16" />
-            <Crew game={game} selfId={selfId} bar />
+            <RoomPeople game={game} selfId={selfId} bar />
           </span>
           <span className="flex min-w-0 flex-col gap-1">
             {name}
             <span className="text-caption text-text-muted">{time}</span>
-            {crew}
+            {people}
           </span>
         </span>
         <span className="flex border-t border-dashed border-gold-6 pt-2">
@@ -407,7 +408,7 @@ export function RoomCard({
             )}
           {!row && (
             <span className="flex min-h-5 flex-wrap items-center justify-between gap-1">
-              {crew}
+              {people}
               {!link && (
                 <span className="font-mono text-caption text-text-muted">
                   {age}
@@ -419,12 +420,12 @@ export function RoomCard({
         {row &&
           (link ? (
             <>
-              {crew}
+              {people}
               <span className="w-28 shrink-0" />
             </>
           ) : (
             <>
-              {crew}
+              {people}
               <span className="min-w-6 text-right font-mono text-caption text-text-muted">
                 {age}
               </span>
