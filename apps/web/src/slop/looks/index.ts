@@ -5,10 +5,10 @@
 import type { Look, LookPage } from "./look";
 import { lookOf } from "./pick";
 
-const LOOKS = {} as const satisfies Record<
-  string,
-  () => Promise<{ readonly look: Look }>
->;
+const LOOKS = {
+  headline: () => import("./headline"),
+  pileup: () => import("./pileup"),
+} as const satisfies Record<string, () => Promise<{ readonly look: Look }>>;
 
 export type LookName = keyof typeof LOOKS;
 export const LOOK_NAMES = Object.keys(LOOKS) as LookName[];

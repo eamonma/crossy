@@ -133,9 +133,12 @@ describe("asking", () => {
     expect(asked).toEqual({ words: "shrimp law", size: 15, level: "medium" });
     expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
     expect(window.history.length).toBe(pages);
-    expect(
-      page.host.querySelector("[data-testid=waiting-room]"),
-    ).not.toBeNull();
+    // It waits a moment for the look the ask has.
+    await vi.waitFor(() =>
+      expect(
+        page.host.querySelector("[data-testid=waiting-room]"),
+      ).not.toBeNull(),
+    );
     expect(document.title).toBe("Making a puzzle · Crossy");
   });
 

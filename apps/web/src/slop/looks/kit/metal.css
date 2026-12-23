@@ -1,0 +1,72 @@
+/* Letters cast in metal: one drawing for their thickness and the dark line round them, and over it the
+   shine. */
+.art-metal {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin-inline: auto;
+  font-family: "Bowlby One", Impact, sans-serif;
+  line-height: 0.94;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skewX(-7deg);
+
+  & > i,
+  & > b {
+    font: inherit;
+  }
+  & > i {
+    position: absolute;
+    inset: 0;
+    color: #8e0f14;
+    -webkit-text-stroke: 0.13em #4a0509;
+    paint-order: stroke fill;
+    text-shadow:
+      0.01em 0.02em 0 #4a0509,
+      0.02em 0.045em 0 #4a0509,
+      0.03em 0.07em 0 #4a0509,
+      0.035em 0.1em 0 #4a0509,
+      0.05em 0.16em 0.08em rgb(0 0 0 / 0.55);
+  }
+  & > b {
+    position: relative;
+    color: transparent;
+    background: linear-gradient(
+      #fffbe0 8%,
+      #ffe45c 30%,
+      #f6a90f 48%,
+      #a65402 53%,
+      #ffc928 66%,
+      #fff3ac 88%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-stroke: 0.012em #fff6c4;
+  }
+  &[data-metal="chrome"] {
+    font-family: Anton, Impact, sans-serif;
+    line-height: 1.16;
+    letter-spacing: 0.012em;
+    transform: skewX(-9deg);
+
+    & > i {
+      color: #0b1a9e;
+      -webkit-text-stroke-color: #0a0f5c;
+      text-shadow:
+        0.01em 0.02em 0 #0a0f5c,
+        0.02em 0.045em 0 #0a0f5c,
+        0.03em 0.07em 0 #0a0f5c,
+        0.05em 0.13em 0.1em rgb(0 0 0 / 0.55);
+    }
+    & > b {
+      background-image: linear-gradient(
+        #fff 18%,
+        #cdd9e6 38%,
+        #fff 50%,
+        #37475f 54%,
+        #a9bace 68%,
+        #fff 84%
+      );
+    }
+  }
+}

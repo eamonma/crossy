@@ -255,12 +255,21 @@ importers:
       '@crossy/studio':
         specifier: workspace:*
         version: link:../../packages/studio
+      '@fontsource/anton':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/bowlby-one':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/geist-mono':
         specifier: ^5.2.8
         version: 5.2.8
       '@fontsource/newsreader':
         specifier: ^5.2.10
         version: 5.2.10
+      '@fontsource/saira-extra-condensed':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/schibsted-grotesk':
         specifier: ^5.2.8
         version: 5.2.8
@@ -1320,11 +1329,20 @@ packages:
   '@floating-ui/utils@0.2.11':
     resolution: {integrity: sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg==}
 
+  '@fontsource/anton@5.3.1':
+    resolution: {integrity: sha512-pwBxmiujC534yqy9tn2AXtBTavn9tXFADurVOSJmcu6W3QFTNr4A9r+u/BP50dJBDljkByH+neXr7ISteKt0Fg==}
+
+  '@fontsource/bowlby-one@5.3.1':
+    resolution: {integrity: sha512-stgMxqGNG38OGn4rE/aAgUt5KKkoJroPLg+ZVTx8De7m0y7mUQZJhlxi0YVi520LJ7AT3Wc63VdC6seB3YfVlQ==}
+
   '@fontsource/geist-mono@5.2.8':
     resolution: {integrity: sha512-YqZUb3X42GjRaHkibUNyE8K4Rk9A6I9Ez81YpJYiuJN4ggmTW2ixoQpa9EWCPfXZtIsCQJTyrDoV9OJOZO/UcA==}
 
   '@fontsource/newsreader@5.2.10':
     resolution: {integrity: sha512-TFaYzoFhDqarUyV2yYjgZZEwT4bpaj6sGBnXSnFknQ/QB8/9LzfY6IO9+inHOX4zzPp87Z7/KuG1OI5gr91Q3A==}
+
+  '@fontsource/saira-extra-condensed@5.3.1':
+    resolution: {integrity: sha512-nm7tB5yCpHmZWGFEUWURfbeF1uW/cG8pIthktA3qxAzvqOYbSRWP3c3y/A7WZH+PnPItcdUQPW3QlaGYcp/zCg==}
 
   '@fontsource/schibsted-grotesk@5.2.8':
     resolution: {integrity: sha512-CyyDW5aS89oKGFAVndOsJTQ5pqzKuPnSKWjrdJdMT5TD/eA2JyWapUBhvy6X/lqqrB/GNk74PIff7coPifeVyg==}
@@ -5815,9 +5833,15 @@ snapshots:
 
   '@floating-ui/utils@0.2.11': {}
 
+  '@fontsource/anton@5.3.1': {}
+
+  '@fontsource/bowlby-one@5.3.1': {}
+
   '@fontsource/geist-mono@5.2.8': {}
 
   '@fontsource/newsreader@5.2.10': {}
+
+  '@fontsource/saira-extra-condensed@5.3.1': {}
 
   '@fontsource/schibsted-grotesk@5.2.8': {}
 

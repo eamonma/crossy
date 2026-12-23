@@ -323,11 +323,14 @@ module.exports = {
         "can do nothing about it: of the app it may import the kit the looks share, the shape of a look " +
         "and the mascot, so none can reach the API, a waiting room's answers or another look.",
       severity: "error",
-      from: { path: "^apps/web/src/slop/looks/([^/]+)/" },
+      from: {
+        path: "^apps/web/src/slop/looks/([^/]+)/",
+        pathNot: "\\.test\\.tsx?$",
+      },
       to: {
         path: "^(apps/|packages/|@crossy/)",
         pathNot:
-          "^apps/web/src/slop/(Mascot\\.tsx|poses\\.ts|looks/(look\\.ts|kit/|$1/))",
+          "^apps/web/src/slop/(Mascot\\.tsx|poses\\.ts|looks/((look|useAwake)\\.ts|kit/|$1/))",
       },
     },
     {

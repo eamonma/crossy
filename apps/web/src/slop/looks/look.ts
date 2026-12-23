@@ -51,7 +51,8 @@ export interface RoomShown {
   /** The board is on the stage, and `Words` is not. */
   readonly board: boolean;
   readonly settled: boolean;
-  /** What was typed, or null. Words kept private are never here, not even for whoever typed them. */
+  /** What was typed, or null. Words kept private are never here, not even for whoever typed them, and
+   * none are once it is over. */
   readonly words: string | null;
   readonly kept: boolean;
   readonly act: Pick<Act, "on" | "pose">;
@@ -105,6 +106,8 @@ export interface Look {
   };
   /** Every joke, so that all of them are held to the naming rules. */
   readonly decks: Readonly<Record<string, Deck>>;
+  /** Jokes that belong to no step. */
+  readonly lines?: Readonly<Record<string, readonly string[]>>;
   /** What has to have come before the look is shown. If any of it does not, the page stays as it is. */
   readonly needs: {
     /** As `document.fonts.load` takes them. */

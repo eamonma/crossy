@@ -5,7 +5,7 @@
 //
 // A look (looks/look.ts) fills the places round all of this with art and changes none of it: the bar, the
 // line, the board, who is here and the presses are the same elements with a look on and without.
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { assignRoomColors, waitScreen } from "@crossy/protocol";
@@ -133,19 +133,37 @@ export function WaitView({
     scenes: dress?.scenes ?? scenesFrom(stepOf(line)),
     board,
     settled,
-    // Kept words are for one reader's eyes, and theirs may not be the only ones on the screen.
-    words: ask.words === null || ask.wordsPrivate ? null : typeset(ask.words),
+    // Kept words are for one reader's eyes, and theirs may not be the only ones on the screen. Nor does a
+    // look make a show of words that came to nothing, some of which Slop would not take.
+    words:
+      ask.words === null || ask.wordsPrivate || over
+        ? null
+        : typeset(ask.words),
     kept: ask.wordsPrivate,
     act: { on: act.on, pose: act.pose },
     still,
     leaving: art === "leaving",
   };
+  // The presses go when the puzzle is ready, and the slab keeps the height it had, so the art over it takes
+  // its bow where it stood.
+  const slab = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  const pressing = actions !== null;
+  useLayoutEffect(() => {
+    const { current } = slab;
+    if (current === null || dress === null) return;
+    if (pressing) current.style.minHeight = "";
+    else if (tall.current > 0) current.style.minHeight = `${tall.current}px`;
+    tall.current = current.offsetHeight;
+  });
+
+  const broke = dress?.broke ?? (() => {});
   /** What a look has for one place, or nothing. */
   const place = (at: keyof Look["room"]): ReactNode => {
     const Piece = look?.room[at];
     return (
       Piece !== undefined && (
-        <Art at={at.toLowerCase()} broke={dress?.broke ?? (() => {})}>
+        <Art at={at.toLowerCase()} broke={broke}>
           <Piece {...shown} />
         </Art>
       )
@@ -254,6 +272,7 @@ export function WaitView({
                       still={still}
                       deal={deal}
                       Him={look?.Him}
+                      broke={broke}
                     />
                   )}
                 </div>
@@ -280,7 +299,7 @@ export function WaitView({
           </div>
           <section className={cn("slop-panel", dress === null && "slop-wall")}>
             {place("Window")}
-            <div className="slop-slab">
+            <div ref={slab} className="slop-slab">
               {place("Beside")}
               {form ?? (
                 <>
@@ -447,6 +466,7 @@ function OverBoard({
   still,
   deal,
   Him,
+  broke,
 }: {
   act: Act;
   size: number;
@@ -454,6 +474,7 @@ function OverBoard({
   deal: number;
   /** As the look has him. */
   Him: Look["Him"] | undefined;
+  broke: () => void;
 }) {
   if (act.on !== "board") return null;
   return (
@@ -467,12 +488,14 @@ function OverBoard({
           {Him === undefined ? (
             <Mascot pose={act.pose} flip={act.flip ?? false} still={still} />
           ) : (
-            <Him
-              deal={deal}
-              pose={act.pose}
-              flip={act.flip ?? false}
-              still={still}
-            />
+            <Art at="him" broke={broke}>
+              <Him
+                deal={deal}
+                pose={act.pose}
+                flip={act.flip ?? false}
+                still={still}
+              />
+            </Art>
           )}
         </div>
       </div>

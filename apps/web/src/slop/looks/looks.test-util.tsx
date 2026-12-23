@@ -218,21 +218,27 @@ export async function faultsOf(look: Look): Promise<string[]> {
   if (new Set(ends).size > 1)
     faults.add("over: the art tells one kind of end from another");
 
-  for (const [name, deck] of Object.entries(look.decks))
-    for (const suit of SUITS) {
-      const cards = deck[suit];
-      if (cards.length < 8) faults.add(`${name}, ${suit}: fewer than 8 cards`);
-      if (new Set(cards).size !== cards.length)
-        faults.add(`${name}, ${suit}: a card is there twice`);
-      for (const card of cards) {
-        const text = card.replaceAll("|", " ");
-        for (const word of BANNED)
-          if (new RegExp(`\\b${word}\\b`, "i").test(text))
-            faults.add(`${name}, ${suit}: “${text}” says “${word}”`);
-        if (/[—–]| - |\.\.\./.test(text))
-          faults.add(`${name}, ${suit}: “${text}” has a dash or dots`);
-      }
+  const all = [
+    ...Object.entries(look.decks).flatMap(([name, deck]) =>
+      SUITS.map((suit) => [name, suit, deck[suit]] as const),
+    ),
+    ...Object.entries(look.lines ?? {}).map(
+      ([name, cards]) => [name, "asking", cards] as const,
+    ),
+  ];
+  for (const [name, suit, cards] of all) {
+    if (cards.length < 8) faults.add(`${name}, ${suit}: fewer than 8 cards`);
+    if (new Set(cards).size !== cards.length)
+      faults.add(`${name}, ${suit}: a card is there twice`);
+    for (const card of cards) {
+      const text = card.replaceAll("|", " ");
+      for (const word of BANNED)
+        if (new RegExp(`\\b${word}\\b`, "i").test(text))
+          faults.add(`${name}, ${suit}: “${text}” says “${word}”`);
+      if (/[—–]| - |\.\.\./.test(text))
+        faults.add(`${name}, ${suit}: “${text}” has a dash or dots`);
     }
+  }
 
   // The page where a puzzle is asked for: the posters put words in the field and nothing else is pressed.
   let asked = 0;
