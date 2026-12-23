@@ -292,7 +292,7 @@ export function CrewScreen({
               crew={crew}
               api={api}
               onSwitch={(invitations) =>
-                patch({ crew: { you: { invitations } } })
+                patch({ crew: { you: { ...crew.you, invitations } } })
               }
               onChanged={changed}
               onName={() => setNaming(true)}

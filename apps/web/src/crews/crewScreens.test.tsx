@@ -189,6 +189,23 @@ describe("a crew's page", () => {
     expect(other.screen.find("Remove from crew…")).toBeUndefined();
   });
 
+  it("lets whoever added a person withdraw the invitation, and not whoever made the crew", async () => {
+    const oskar = person("oskar", { asked: true, joinedAt: null });
+    const people = [person("theo"), person(MAYA), oskar];
+    // Theo has been in longest and may always. Maya may when she asked.
+    const theirs = { people, canRemove: "theo" };
+    const { screen } = await openCrew(
+      crew({ ...theirs, you: { invitations: "on", asked: ["oskar"] } }),
+    );
+    await screen.press("About Oskar");
+    expect(screen.find("Withdraw invitation…")).toBeDefined();
+    await screen.close();
+    open = null;
+    const other = await openCrew(crew({ ...theirs, madeBy: MAYA }));
+    await other.screen.press("About Oskar");
+    expect(other.screen.find("Withdraw invitation…")).toBeUndefined();
+  });
+
   it("takes a question back after asking, by the route that removes", async () => {
     const oskar = person("oskar", { asked: true, joinedAt: null });
     const { screen, calls } = await openCrew(
@@ -204,7 +221,7 @@ describe("a crew's page", () => {
   });
 
   it("turns invitations back on for a crew that went quiet, and puts the switch back when refused", async () => {
-    const quiet = crew({ you: { invitations: "quiet" } });
+    const quiet = crew({ you: { invitations: "quiet", asked: [] } });
     const { screen } = await openCrew(quiet, {
       "PATCH /crews/c1/me": { status: 500, json: {} },
     });

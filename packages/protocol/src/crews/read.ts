@@ -24,6 +24,7 @@ import type { Fields } from "../reading";
 import { SLOT_COUNT } from "../room-colors";
 import { CREW_TOKEN } from "./wire";
 import type {
+  AddPeopleRequest,
   Crew,
   CrewBrief,
   CrewGames,
@@ -119,7 +120,7 @@ function puzzleSolved(value: unknown): CrewPuzzleSolved {
 
 function crew(value: unknown): Crew {
   const o = fields(value);
-  const invitations = fields(o.you).invitations;
+  const { invitations, asked } = fields(o.you);
   if (
     invitations !== "on" &&
     invitations !== "muted" &&
@@ -131,7 +132,8 @@ function crew(value: unknown): Crew {
     ...brief(o),
     madeBy: check(o.madeBy, isText),
     canRemove: check(o.canRemove, isText),
-    you: { invitations },
+    // A server from before people could be added does not say.
+    you: { invitations, asked: check(asked, optional(isTexts)) ?? [] },
     on: rows(o.on, puzzleOn),
     lastSolvedAt: check(o.lastSolvedAt, orNull(isTime)),
   };
@@ -162,7 +164,7 @@ export function readCrewGames(value: unknown): CrewGames | null {
   return attempt(() => games(fields(value)));
 }
 
-/** The `crew` of `POST /crews` and `PATCH /crews/{id}`. */
+/** The `crew` of `POST /crews`, `PATCH /crews/{id}` and `POST /crews/{id}/people`. */
 export function readCrewAnswer(value: unknown): Crew | null {
   return attempt(() => crew(fields(value).crew));
 }
@@ -300,6 +302,17 @@ export function readMakeCrew(value: unknown): MakeCrewRequest | null {
       ...(name === undefined ? {} : { name }),
       ...(fromGameId === undefined ? {} : { fromGameId }),
       ...(people === undefined ? {} : { people: [...new Set(people)] }),
+    };
+  });
+}
+
+/** `POST /crews/{id}/people`. */
+export function readAddPeople(value: unknown): AddPeopleRequest | null {
+  return attempt(() => {
+    const o = fields(value);
+    return {
+      fromGameId: check(o.fromGameId, isText),
+      people: [...new Set(check(o.people, isTexts))],
     };
   });
 }

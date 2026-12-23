@@ -78,7 +78,10 @@ export async function crewsSeenBy(
         people: people.map(personOf),
         madeBy: crew.createdBy,
         canRemove: longest.userId,
-        you: { invitations: crew.invitations },
+        you: {
+          invitations: crew.invitations,
+          asked: people.flatMap((c) => (c.askedBy === viewer ? c.userId : [])),
+        },
         on: rooms.map((room) => ({
           ...room.face,
           startedBy: room.startedBy,

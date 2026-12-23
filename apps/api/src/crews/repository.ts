@@ -11,6 +11,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  or,
   sql,
 } from "drizzle-orm";
 import { schema } from "@crossy/db";
@@ -341,6 +342,36 @@ export async function takeOut(
   await tx.update(crews).set({ endedAt: now }).where(eq(crews.crewId, crewId));
 }
 
+/**
+ * The crew with an open question to a person that was asked at this finish, or that is the room's own
+ * crew. The first asked, or null.
+ */
+export async function askedAtFinish(
+  db: Reader,
+  userId: string,
+  gameId: string,
+  roomCrewId: string | null,
+): Promise<string | null> {
+  const rows = await db
+    .select({ crewId: invitations.crewId })
+    .from(invitations)
+    .innerJoin(crews, eq(crews.crewId, invitations.crewId))
+    .where(
+      and(
+        eq(invitations.userId, userId),
+        isOpenQuestion,
+        isNull(crews.endedAt),
+        or(
+          eq(invitations.fromGameId, gameId),
+          roomCrewId === null ? undefined : eq(invitations.crewId, roomCrewId),
+        ),
+      ),
+    )
+    .orderBy(invitations.askedAt, invitations.crewId)
+    .limit(1);
+  return rows[0]?.crewId ?? null;
+}
+
 /** Whether this person ever asked that one into the crew. */
 export async function hasAsked(
   db: Reader,
@@ -389,6 +420,18 @@ export async function wasRemoved(
     .from(crewRemovals)
     .where(isRemoval(crewId, userId));
   return rows.length > 0;
+}
+
+/** Everyone ever removed from a crew. */
+export async function removedFrom(
+  db: Reader,
+  crewId: string,
+): Promise<ReadonlySet<string>> {
+  const rows = await db
+    .select({ userId: crewRemovals.userId })
+    .from(crewRemovals)
+    .where(eq(crewRemovals.crewId, crewId));
+  return new Set(rows.map((row) => row.userId));
 }
 
 /** Home has told them. The first time stands. */
@@ -606,7 +649,7 @@ export interface TogetherRoom {
   }[];
 }
 
-/** Find a room and hold it, so that two people keeping its table at once do so in turn. */
+/** Find a room and hold it, so that two people at its finish make a crew or add to one in turn. */
 export async function lockRoom(
   tx: DbTx,
   gameId: string,

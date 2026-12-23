@@ -32,7 +32,7 @@ const MESSAGES: Record<CrewErrorCode | SharedCode, string> = {
   CREW_NOT_FOUND: "no such crew",
   CREW_LINK_NOT_FOUND: "no crew has this link",
   INVITATION_NOT_FOUND: "no such invitation",
-  CREW_KEPT: "a crew you are in or have been asked into keeps this room",
+  CREW_KEPT: "you have been asked into a crew at this finish",
   GAME_ENDED: "this puzzle is over",
   INVITATION_ENDED: "there is nothing to join",
   CREW_LINK_REPLACED: "this link has been replaced",

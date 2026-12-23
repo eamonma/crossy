@@ -4,8 +4,8 @@ status: normative
 
 # Crew vectors
 
-What an invitation is, when a crew stops asking, where an invitation shows, what a crew is called
-and how its table is drawn. The law is PROTOCOL.md section 12d; the reasons are in
+What an invitation is, when a crew stops asking, where an invitation shows, what a crew is called,
+which crew the people at a finish are, and how a crew's table is drawn. The law is PROTOCOL.md section 12d; the reasons are in
 `design/crews/ARCHITECTURE.md`. Each file was written before the code it pins (CLAUDE.md).
 
 | File             | Pins                                                                                            | Readers                                                     |
@@ -14,10 +14,12 @@ and how its table is drawn. The law is PROTOCOL.md section 12d; the reasons are 
 | `quiet.json`     | who is asked when someone starts a puzzle, when a crew goes quiet, what starts it again         | the API                                                     |
 | `placement.json` | from the list and the place: the band, the toast, the count, the finish                         | web, iOS, Android                                           |
 | `names.json`     | what a crew nobody named is called for each person, and a first name                            | the API, web, iOS, Android                                  |
+| `nearest.json`   | at a finish, which of the reader's crews these people are, or nearly are                        | web, iOS, Android                                           |
 | `table.json`     | the order of chairs, where each is drawn, and who has been in longest                           | the API (`order`, `longestIn`), web, iOS, Android (`seats`) |
 
-`packages/protocol/src/crews/` implements all five, and its tests run every case. Swift and Kotlin
-port `placement.json`, `names.json` and `table.json`'s `seats`, each reading the file by path. The
+`packages/protocol/src/crews/` implements all six, and its tests run every case. Swift and Kotlin
+port `placement.json`, `names.json`, `nearest.json` and `table.json`'s `seats`, each reading the
+file by path. The
 colour a person wears in a crew's room is `vectors/identity/room-colors.json`, its cases named
 "given first".
 
@@ -115,8 +117,9 @@ motion. `given.place` is one of:
   since the last press or key, null for none; `undo`, an id the person has just brought back.
 - `elsewhere`: any other page inside the app's frame. `covered`, under a sheet or a dialog.
 - `board`: a room, before and while it is solved.
-- `finish`: a room that is solved. `gameId`, its `crewId` as the game view gives it (null for
-  someone not in the crew), `completedAt`, and `playing` while the titles run.
+- `finish`: a room that is solved. `gameId`, `crewId`, `completedAt`, and `playing` while the titles
+  run. `crewId` is the crew the finish offers: the room's own as the game view gives it (null for
+  someone not in the crew), or else the near one (`nearest.json`), or null.
 
 `given.shown`, for home only, is what is drawn now, in the form of `then.band.groups` and
 `then.notices`. Absent, home is being opened.
@@ -157,7 +160,7 @@ that leads home. Never while `covered`.
 
 **A finish** shows one waiting card, and not while `playing`: the first puzzle, or else the first
 question, that belongs to this finish. One belongs when its `fromGameId` is this room, or when it is
-a puzzle from this room's crew asked at or after `completedAt`. The count leaves that one out, titles
+a puzzle from the crew `crewId` names asked at or after `completedAt`. The count leaves that one out, titles
 playing or not.
 
 ## `names.json`
@@ -173,6 +176,29 @@ which the app has its own words.
 **`first`.** The display name without white space at its ends, up to the first white space: the
 scalars of `COLLAPSIBLE_WHITESPACE` in `packages/protocol/src/display-name.ts`. Null for none. No
 casing and no folding (INV-1).
+
+## `nearest.json`
+
+At a finish, the reader's crew that the people who solved the puzzle are, or nearly are.
+
+- `given.you` is the reader. `given.people` is everyone with a seat in the room, each with a `role`.
+  A guest's seat is always a `spectator`'s.
+- `given.crews` are the crews the reader is in, most recently played first, as `GET /crews` sends
+  them. `asked` is somebody who has not answered.
+- `given.roomCrewId` is the room's own crew as the game view gives it, null for someone not in it.
+
+The people who solved are those who are not spectators. For each crew, `extra` is who solved and has
+no chair in it, asked or in, in the room's order; `missing` is who is in it, not only asked, and did
+not solve, in the crew's order; both together are its differences.
+
+1. The room's own crew, whatever its differences, and even if the reader solved alone.
+2. Nothing, when the reader only watched, or nobody else solved.
+3. Of the crews where more of those who solved have a chair than there are differences, the one with
+   the fewest differences, and of equals the first in the list.
+4. Nothing.
+
+`then` is null, or `crewId`, `missing`, `extra` and `fits`: whether the crew's chairs, asked ones
+included, and `extra` are twelve at most. An app offers to add `extra` only when it fits.
 
 ## `table.json`
 

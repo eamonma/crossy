@@ -16,15 +16,14 @@ export const canRemove = (
   you: string,
 ): boolean => !person.asked && person.userId !== you && crew.canRemove === you;
 
-/**
- * A question is taken back by whoever asked, or by whoever has been in longest. Only making a crew asks
- * anybody (PROTOCOL.md section 12d, "Making a crew"), so whoever asked is whoever made it.
- */
+/** A question is taken back by whoever asked, or by whoever has been in longest. */
 export const canTakeBack = (
-  crew: Pick<Crew, "canRemove" | "madeBy">,
-  person: Pick<CrewPerson, "asked">,
+  crew: Pick<Crew, "canRemove" | "you">,
+  person: Pick<CrewPerson, "userId" | "asked">,
   you: string,
-): boolean => person.asked && (crew.canRemove === you || crew.madeBy === you);
+): boolean =>
+  person.asked &&
+  (crew.canRemove === you || crew.you.asked.includes(person.userId));
 
 export function askLeave(crew: Crew, you: string, act: Act): Question {
   const words = C.leave;

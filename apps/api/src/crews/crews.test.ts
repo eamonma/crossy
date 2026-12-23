@@ -81,7 +81,7 @@ describe("making a crew (PROTOCOL.md section 12d)", () => {
           asked: false,
         },
       ],
-      you: { invitations: "on" },
+      you: { invitations: "on", asked: [] },
       on: [],
       lastSolvedAt: null,
     });

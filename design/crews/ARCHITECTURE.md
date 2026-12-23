@@ -201,7 +201,24 @@ game with two crews has no good answer to whose table is drawn and whose page ke
 **Two people keep the same table at once.** Maya and Theo both press at the finish. The first makes the
 crew and marks the finished room as the crew's. The second gets `409 CREW_KEPT`, and Theo's screen shows
 Maya's question. If Maya left Theo out, he is not told that: his own crew is made, and the room stays
-Maya's.
+Maya's. What stops the second press is the question Theo has open from that finish, and not that the
+room has a crew: people in a crew who solved with somebody new may want another crew, and the room they
+are in is their old crew's.
+
+**Nearly the same people.** Maya and Theo are a crew, and solve one with Oskar. Making a crew matches
+only exactly the same people, so that alone would leave two crews where there is one with somebody
+new. A finish therefore offers the near crew first (`nearestCrew`, `vectors/crews/nearest.json`), with
+Oskar to add. More people in common than differences is the line: two friends and somebody new are
+still that crew, and the reader with two strangers from a crew of ten are not. It is worked out in the
+app, from the reader's own crews, so nothing new is sent to anyone: Oskar, who came in by the room's
+link, still sees no crew until he is asked.
+
+**Adding is asking.** `POST /crews/{id}/people` writes the question that making a crew writes, for the
+same people and no others: those in one finished room together. It locks the room and then the crew, so
+two people adding Oskar write one question, and two people after the last chair get one between them.
+Somebody the crew removed is left out as a guest is, without a reason, since that they were removed is
+for them and whoever did it. `askedBy` is not on the wire for the same reason: each person is told whom
+they asked themselves, which is what taking a question back needs.
 
 ### Races
 
@@ -313,8 +330,8 @@ session reads the column, a clash looks as it does in any room.
 **Strangers.** There is no search, and only people with a seat in the same finished room can be asked.
 The link is the only other way in, and the person holding it presses Join.
 
-**Being asked too often** is bounded by the limit on making crews, by "these people are already a crew",
-and by the 30 days between one person's questions to another.
+**Being asked too often** is bounded by the limits on making crews and on adding people, by "these people
+are already a crew", and by the 30 days between one person's questions to another.
 
 **No Block button.** Everything a crew can send is a card inside the app from someone you have solved
 with, and Not now, mute and leave each end it.
